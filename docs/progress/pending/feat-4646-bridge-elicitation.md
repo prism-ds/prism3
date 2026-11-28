@@ -5,7 +5,7 @@ Write gates on the bridge were prose: nothing asked the person before a write th
 `handEdits: "overwrite"` (for the run, or for one set under `choices.sets`).
 
 - **What the person sees.** One form `elicitation/create` with no fields (accept, decline or cancel), naming each set
-  whose hand edits the overwrite replaces and how many members, read from the newest check this bridge ran whose
+  whose hand edits the overwrite replaces and how many variants, read from the newest check this bridge ran whose
   `previewHash` the confirm echoes. Each set's choice is resolved as the plugin's `choiceFor` resolves it. A check the
   bridge can't read (another bridge, or before a restart) is said, not guessed. Accept sends the confirm; anything
   else, a failed question included, sends nothing and `--record` logs `refused-by-bridge`. A confirm whose check found
@@ -23,8 +23,9 @@ Write gates on the bridge were prose: nothing asked the person before a write th
   -32002 record): already closed by #4663, whose `bridgeTransport` clears records only on a message carrying `result`
   or `error`, and a request carries neither. `skills/request-id` now holds it in process, and fails by name when the
   check is widened to any message with an id.
-- **Held for the owner:** the question and refusal text, the `commands.json` sentence, `prune` and node-removing
-  writes as later uses, and the file's name in the question (the plugin's link state doesn't carry it). All in the PR.
+- **Owner decisions (2026-11-28, on the PR):** the question counts variants, not members (string 1, C); the refusal
+  text, the `commands.json` sentence, `prune` and node-removing writes as later uses, and leaving the file's name out of
+  the question (the plugin's link state doesn't carry it) stand as built (A).
 - **Filed:** #4675, the adherence scorer counting a declined (`refused-by-bridge`) hashed confirm as a write.
 - **Tests.** `apps/plugin/test-agent-bridge.ts`, all pass; the test harness now tells a request from the bridge (it
   has a `method`) from a reply. Mutations, each failing by name, are in the PR.

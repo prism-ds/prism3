@@ -1443,7 +1443,7 @@ section('elicitation — the person is asked before update-components overwrites
   const q = declined.question[0]?.params;
   ok(declined.question.length === 1 && q?.mode === 'form' && JSON.stringify(q?.requestedSchema) === '{"type":"object","properties":{}}',
     `elicit/ask: an overwrite confirm sends one form elicitation/create with an empty schema (${JSON.stringify(q).slice(0, 200)})`);
-  ok(q?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 members), Card (1 member).\nThe plugin saves a named version first. Decline, and nothing is written.',
+  ok(q?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 variants), Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.',
     `elicit/counts: the question names the sets whose hand edits the overwrite replaces, from the check, and not Badge, which has none (${JSON.stringify(q?.message)})`);
   ok(declined.isError && !declined.reached && declined.value?.error === "The person declined, so update-components wasn't sent and nothing was written. Don't send it again unless they ask.",
     `elicit/decline: a decline sends nothing to the plugin, and figma_run says why (${JSON.stringify(declined.value)})`);
@@ -1454,7 +1454,7 @@ section('elicitation — the person is asked before update-components overwrites
     `elicit/accept: an accept sends the confirm, once, and returns the plugin's envelope (${JSON.stringify(accepted.value).slice(0, 160)})`);
   // One set's own choice counts as the plugin counts it: Card overwritten alone, the run's choice kept.
   const one = await confirm({ confirm: true, previewHash: HASH, choices: { handEdits: 'keep', sets: { Card: { handEdits: 'overwrite' } } } }, { action: 'decline' });
-  ok(/in 1 set: Card \(1 member\)\./.test(one.question[0]?.params?.message ?? '') && !one.reached,
+  ok(one.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.' && !one.reached,
     `elicit/per-set: a per-set overwrite is asked about, naming that set alone (${JSON.stringify(one.question[0]?.params?.message)})`);
   // What the bridge cannot read is said, not guessed: a check it did not run.
   const unknown = await confirm({ ...OVERWRITE, previewHash: 'h-not-checked-here' }, { action: 'decline' });

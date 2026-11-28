@@ -209,12 +209,12 @@ export const handEditsOverwritten = (check: AgentResult | null, args: unknown): 
     .filter((s) => (c.sets?.[s.set as string]?.handEdits ?? c.handEdits) === 'overwrite')
     .map((s) => ({ set: s.set as string, handEdited: s.counts!.handEdited as number }));
 };
-/** STRINGS FOR OWNER APPROVAL (#4646 step 3): the question, and figma_run's answer when nothing was sent. */
+/** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when nothing was sent. */
 export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null): string => [
   'Overwrite hand edits in this Figma file?',
   sets === null
     ? "update-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here."
-    : `update-components will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'member' : 'members'})`).join(', ')}.`,
+    : `update-components will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
   'The plugin saves a named version first. Decline, and nothing is written.',
 ].join('\n');
 export const overwriteRefusal = (why: 'decline' | 'cancel' | 'error', detail?: string): string =>
