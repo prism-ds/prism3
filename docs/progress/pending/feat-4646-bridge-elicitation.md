@@ -23,9 +23,10 @@ Write gates on the bridge were prose: nothing asked the person before a write th
   -32002 record): already closed by #4663, whose `bridgeTransport` clears records only on a message carrying `result`
   or `error`, and a request carries neither. `skills/request-id` now holds it in process, and fails by name when the
   check is widened to any message with an id.
-- **Owner decisions (2026-11-28, on the PR):** the question counts variants, not members (string 1, C); the refusal
-  text, the `commands.json` sentence, `prune` and node-removing writes as later uses, and leaving the file's name out of
-  the question (the plugin's link state doesn't carry it) stand as built (A).
+- **Owner decisions (2026-11-28, on the PR):** string 1, the question, is C: A's wording with "variants" in place of
+  "members", to match the plugin's own check line. Strings 2 to 7 are A, as built. Q1 A: `prune` is the next use, as
+  its own PR. Q2 A: the file's name comes into the question in a follow-up that adds it to the plugin's link state.
+  Q3 A: the bridge asks anyway when it can't read the check. Q4 A: every arm asks.
 - **Filed:** #4675, the adherence scorer counting a declined (`refused-by-bridge`) hashed confirm as a write.
 - **Tests.** `apps/plugin/test-agent-bridge.ts`, all pass; the test harness now tells a request from the bridge (it
   has a `method`) from a reply. Mutations, each failing by name, are in the PR.
