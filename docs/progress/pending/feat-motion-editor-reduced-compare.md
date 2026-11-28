@@ -1,0 +1,53 @@
+## (2026-11-28) — Motion editor PR 4: reduced motion and Compare (#4571)
+
+The fourth of the motion editor's build PRs (`docs/superpowers/motion-editor-proposal.md` §5 row 4, §3.3 and §3.4), on
+the owner's decisions on #4571 (all A). The stage on Theme › Motion gains two switches beside Slow motion.
+
+**Reduced motion** plays the stage as it plays under `prefers-reduced-motion`, whatever the viewer's OS says. Each track
+plays as its reduced kind says (`reducedKindOf`, Q-PT11 A): keep moves as it would, on the preset's `duration-reduced`;
+fade holds the element where it is seen and fades it instead; off jumps to its end. The timing is the one phase 3's
+"… / reduced" Figma styles bind (`figma-animation-styles.ts`): `duration-reduced`, with the preset's own easing and
+delay, so the switch previews what those styles hold and needed no owner call. On the timeline an off track draws no bar
+and greys out, a fade track reads "fade", and the bars are the reduced durations.
+
+**Compare** splits the stage into "This brand" and "Default", both playing from one Play on one time axis. The default
+is Q-ME5 A's: Prism3's default motion at this brand's tempo, the engine run again on the last good input with every
+motion lever dropped but the tempo, the brand's and each mode's (`state/motion-default.ts`). It is built only while
+Compare is on (one engine run, about 8ms). A brand track that plays otherwise than the default's (another preset,
+duration, curve, delay or reduced kind) is marked "changed"; the Reset that undoes it is the preset row's on the
+levers, as PR 2 built it.
+
+Both switches are view state in `preview/motion.ts`, like Slow motion, and never touch the brand. A switch repaints as
+a mode change does, so it plays nothing by itself, and Reduced motion starts off whatever the OS says: the OS still
+decides only whether the stage plays by itself (D9 A).
+
+### The gates
+
+`test:plays-the-data` gains three arms, every expected value from an emission and never from Studio code:
+
+- **Reduced.** In every brand and mode, with the switch on, each track's kind is read from the agent file's
+  `motion_patterns` (`reduced`), and its timing from `motion.preset.<path>.duration-reduced` with the preset's own easing
+  and delay. Keep: each property it moves is on that timing. Fade: the element's opacity is, its own properties don't
+  transition, and the opacity is moving after Play. Off: its properties don't transition. The timeline shows each kind
+  (`data-reduced`, no bar for off, the "fade" and "off" words), at rest and after Play, for the specimens too.
+- **Compare.** The default side is held to a second emission: the brand's design.md with every motion lever dropped
+  but its tempo (the gate's own reading of Q-ME5 A), compiled by the same CLI. Each side's transitions are its own
+  emission's, one Play sets both running, a brand row is marked changed exactly where the two emissions differ, and
+  both sides share one time axis. The fixture runs it in every mode, and with Reduced motion on in its first mode; each
+  example in its first mode, prism3 marking nothing.
+- **#4676, both items, closed here** because the reduced timeline rewrote the code they hold: each bar starts at its
+  emitted delay and is as long as its emitted duration, as a share of the longest, within 1px; and each Used by chip
+  reads the label the owner approved on #4665, from a table typed in the gate, not `patternLabel`.
+
+`test-chrome.mjs` section 4571: on web, turning the switches on and off leaves the persisted brand byte-identical with
+no write of `prism3:brandInput`, and a tempo edit then writes it (so the count can see a write); in the plugin, nothing
+is posted toward the main thread. `test-motion-input.ts` holds `motionDefaultInput` against a typed literal, and holds
+that it never changes the brand it is given.
+
+### Traps
+
+- Reduced durations are 100ms or less, so "is it running" must be read straight after Play, before any slower check.
+  The fade arm presses Play again for that reason.
+- With Compare on there are two of every moving element, so every reader in the gate filters by `data-motion-side`.
+- Not built: the spinner's and the progress sweep's reduced loops (§3.3's third bullet). The stage draws no loop, so
+  where one would play is the owner's (Q-ME4.4 on the PR).
