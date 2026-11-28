@@ -187,6 +187,11 @@ through the client with a form `elicitation/create` that has no fields, just acc
   `figma_run` returns an error that says the person declined, and `--record` logs `refused-by-bridge`.
   An answer the client can't give (an error, no answer within 10 minutes, a malformed one) writes nothing
   too. A confirm that overwrites no hand edits, by its check's counts, isn't asked about.
+- **When the call is cancelled.** The question goes with the call's own signal (#4678): a client that
+  cancels `figma_run` while the question is open withdraws it (`notifications/cancelled` for the
+  question), and an answer that arrives after that writes nothing. `--elicit-timeout-ms` (default
+  600000, ten minutes) sets how long the question waits; the suite shortens it to run into a real
+  timeout (`elicit/timeout`).
 - **As a task.** The question comes before the task. A decline is a plain result, and no task is made.
 - **Tied to the file.** The question doesn't change what the confirm is: it still has to echo the
   check's `previewHash`, and the plugin still refuses it if the file no longer hashes the same. So
@@ -199,7 +204,16 @@ nothing for it and `initialize` answers the same either way. It asks only a sess
 the preview, then a confirm that echoes its `previewHash`. Every arm asks, like tasks. The suite's
 `handshake/<version>-elicitation` and `elicit/…` arms hold this per revision.
 
-`prune`, `panels-clean` and any other write that removes nodes aren't asked about yet.
+**A prune confirm is asked about the same way** (the owner's Q1 A on #4677). `prune` with
+`confirm: true` deletes what its preview listed, so the question names how many styles, modes,
+variables and collections the preview's `prunePlan` holds, and how many canvas labels or backdrops
+(`staleFurniture`), from the newest `prune` run on this bridge whose `previewHash` the confirm echoes and
+which removed nothing. The same rules hold: the same sessions are asked, decline, cancel, a failed
+question and a timeout write nothing, a preview the bridge can't read is said, not guessed, a preview
+that found nothing stale isn't asked about, and a task is made only after an accept. The suite's
+`prune/…` arms hold this.
+
+`panels-clean` and any other write that removes nodes aren't asked about yet.
 
 ## What an agent reads on connecting (#3300)
 
