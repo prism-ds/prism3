@@ -207,12 +207,12 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{nbds.core.palette.red.400}",
+          "$value": "{nbds.core.palette.red.450}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
         },
         "focus": {
           "$type": "color",
-          "$value": "{nbds.core.palette.red.450}",
+          "$value": "{nbds.core.palette.info.450}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
         }
       },
@@ -961,7 +961,7 @@
           },
           "focus": {
             "$type": "color",
-            "$value": "{nbds.core.palette.red.550}",
+            "$value": "{nbds.core.palette.info.550}",
             "$description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `inverse.background.primary`"
           }
         },

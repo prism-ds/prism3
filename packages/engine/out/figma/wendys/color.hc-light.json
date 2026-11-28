@@ -891,14 +891,14 @@
       ],
       "description": "Focus ring color — 3:1 on background/primary",
       "value": {
-        "r": 0.5529412031173706,
-        "g": 0,
-        "b": 0.10588235408067703,
+        "r": 0.08627451211214066,
+        "g": 0.32549020648002625,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/650"
+        "name": "wds/core/palette/info/650"
       }
     },
     {
@@ -3689,14 +3689,14 @@
       ],
       "description": "Focus ring color — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.8705882430076599,
-        "g": 0.5176470875740051,
-        "b": 0.5058823823928833,
+        "r": 0.29411765933036804,
+        "g": 0.6313725709915161,
+        "b": 0.8941176533699036,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/300"
+        "name": "wds/core/palette/info/350"
       }
     },
     {

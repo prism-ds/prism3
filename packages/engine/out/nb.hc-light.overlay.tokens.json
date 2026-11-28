@@ -192,7 +192,7 @@
         },
         "focus": {
           "$type": "color",
-          "$value": "{nbds.core.palette.red.700}",
+          "$value": "{nbds.core.palette.info.650}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
         }
       },
@@ -815,7 +815,7 @@
           },
           "focus": {
             "$type": "color",
-            "$value": "{nbds.core.palette.red.350}",
+            "$value": "{nbds.core.palette.info.350}",
             "$description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `inverse.background.primary`"
           }
         },

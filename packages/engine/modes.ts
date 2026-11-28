@@ -56,7 +56,7 @@
  * regions by BORDER (the ≥4.5:1 border target), not by near-invisible tints.
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
-import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance } from './color';
+import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
 import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, ScrimStrength, outlineWashSteps } from './theme';
 
@@ -522,6 +522,35 @@ export const SEMANTICS = ['brand', 'success', 'warning', 'danger', 'info'] as co
 export const glassAlphaFamily = (palettePath: string, ns: string): string => {
   if (!palettePath.startsWith(`${ns}.`)) throw new Error(`glassAlphaFamily: '${palettePath}' is not a palette path under '${ns}'`);
   return `${palettePath.slice(ns.length + 1).replace(/\./g, '-')}-alpha`;
+};
+
+/**
+ * #4604 DECISION A, THE THRESHOLD (set by the build, as the decision asks, and recorded here). Two colors read as one
+ * where their OKLCH hues sit within `FOCUS_HUE_GAP` degrees and both carry at least `FOCUS_CHROMA_FLOOR` chroma: a
+ * color under the floor reads as gray, whatever its hue says, so a near-neutral action (the reference brand's master
+ * file, chroma 0.003) never trips it. 30 degrees is the width of one hue family: every committed brand is either
+ * under 1 degree (a red primary on a red destructive) or over 57, so the rule moves exactly the two red-primary brands
+ * and the number has room on both sides.
+ */
+export const FOCUS_HUE_GAP = 30;
+export const FOCUS_CHROMA_FLOOR = 0.06;
+const hueGap = (a: number, b: number): number => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+/** Whether two OKLCH colors read as the same hue family (the threshold above). */
+export const focusRingTooClose = (a: { c: number; h: number }, b: { c: number; h: number }): boolean =>
+  a.c >= FOCUS_CHROMA_FLOOR && b.c >= FOCUS_CHROMA_FLOOR && hueGap(a.h, b.h) <= FOCUS_HUE_GAP;
+/**
+ * The palette the focus ring is drawn from (#4604 decision A). The action palette, unless its anchor reads as the
+ * destructive one; then the first that does not, in this order: the info palette (a status hue every brand carries,
+ * and the web's familiar blue-family ring), then the neutral ramp, which no chromatic destructive can match.
+ * `lch` returns a palette's anchor color in OKLCH.
+ */
+export const focusRingPalette = (
+  pal: { action: string; danger: string; info: string; neutral: string },
+  lch: (palette: string) => { c: number; h: number },
+): string => {
+  const danger = lch(pal.danger);
+  for (const p of [pal.action, pal.info]) if (!focusRingTooClose(lch(p), danger)) return p;
+  return pal.neutral;
 };
 
 export const GROUND_INPUT: Record<string, string> = {
@@ -1501,7 +1530,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // at the `put` sites (the pick exceeds it), and the reported `ratio` is measured against the ground the
   // role's `against` names, so `lint-ratio-truth` verifies each ring on the surface it is painted on.
   const focusAnchor = paAnchor ?? theme.roleAnchorStep.action;
-  const focusRing = (ground: RGB): Rated => chromatic(r2p.action, focusAnchor, ground, cfg.actionMin);
+  // #4604 DECISION A (owner, 2026-11-26): A RING THAT WOULD READ AS DESTRUCTIVE TAKES ANOTHER HUE. Where the action
+  // color sits within `FOCUS_HUE_GAP` of the destructive one (`focusRingTooClose`, a red primary beside a red
+  // destructive), an action-colored ring on the safe Cancel under a red Delete reads as a second warning. The ring then
+  // takes the first palette in `focusRingPalette`'s order that clears the gap, at the same anchor and the same bar,
+  // so only its hue moves. Measured on the two anchors in this mode's palettes, so a `modePalettes` swap is honored.
+  const ringPalette = focusRingPalette(
+    { action: r2p.action, danger: r2p.danger, info: r2p.info, neutral: r2p.neutral },
+    (pal) => rgbToOklch(pStep(pal, pal === r2p.danger ? theme.destructiveAnchorStep ?? theme.roleAnchorStep.danger : focusAnchor).rgb),
+  );
+  const focusRing = (ground: RGB): Rated => chromatic(ringPalette, focusAnchor, ground, cfg.actionMin);
 
   // ------------------------------------------------------- interactive family
   // The coherent, generated, contrast-gated interactive colour family (docs/20) — the ONE
@@ -2471,7 +2509,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // action palette, and in wireframe EVERY chromatic role collapses onto the neutral ramp. Compared against
   // the value `border.focus` will carry (`asGround`, so a brand override of the ring is honoured).
   // `test.ts` (`a11y(#1782) status ≠ focus`) gates the resolved hexes, not this list.
-  const focusBorder = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb);
+  // In HC the ring is `actionRest`, unless #4604 moved it off the action palette: then it is that ring at HC's bar.
+  const focusBorder = hc && ringPalette === r2p.action ? rated(actionRest, baseRgb) : focusRing(baseRgb);
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
   for (const r of SEMANTICS) {
     const field = FIELD_STATUS_BORDERS.includes(r);
@@ -2481,7 +2520,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // HC already made the default ring respond — `actionRest` is gated at the escalated HC fill bar
   // (`actionMin` 7:1) and so already resolves a dark ring on the white HC page and a light one on the
   // black HC page, reproducing real-NB's own hand-authored HC focus EXACTLY (no `NB_KNOWN_DIVERGENCES`
-  // row for the HC modes). What was broken was only the standard modes, where `actionRest` is gated at
+  // row for the HC modes, until #4604 took the reference brand's ring off its red: see `ringPalette` above, and the
+  // rows it added). What was broken was only the standard modes, where `actionRest` is gated at
   // the 3:1 fill floor the anchor cleared on both the light and the dark page, so it stayed pinned. So
   // the fix is scoped to exactly what was inert: `focusRing` re-derives the standard-mode ring against
   // the page at `actionMin`, leaving the HC ring — already correct, already at max contrast, already

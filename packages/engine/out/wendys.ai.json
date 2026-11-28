@@ -6896,27 +6896,26 @@
     "border.focus": {
       "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`",
       "meaning": "Keyboard focus indication",
-      "when_to_use": "The keyboard-focus indicator on interactive elements. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
+      "when_to_use": "The keyboard-focus indicator on interactive elements. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use as a decorative divider (use `border.primary`). On an inverse band, use `inverse.border.focus`.",
       "mode_overrides": {
-        "light": "{wds.core.palette.primary.500}",
-        "dark": "{wds.core.palette.primary.400}",
-        "hc-light": "{wds.core.palette.primary.650}",
-        "hc-dark": "{wds.core.palette.primary.250}"
+        "light": "{wds.core.palette.info.500}",
+        "dark": "{wds.core.palette.info.450}",
+        "hc-light": "{wds.core.palette.info.650}",
+        "hc-dark": "{wds.core.palette.info.350}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
         "background.tertiary",
         "foreground.primary",
-        "foreground.secondary",
-        "foreground.tertiary"
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 5.88,
+          "ratio": 4.55,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -7063,10 +7062,10 @@
       "when_to_use": "The keyboard-focus indicator on interactive elements. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary`, `inverse.background.tertiary`, `inverse.foreground.primary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary`. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page ground; that is `border.focus`. Do not use as a decorative divider (use `inverse.border.primary`).",
       "mode_overrides": {
-        "light": "{wds.core.palette.primary.400}",
-        "dark": "{wds.core.palette.primary.500}",
-        "hc-light": "{wds.core.palette.primary.300}",
-        "hc-dark": "{wds.core.palette.primary.600}"
+        "light": "{wds.core.palette.info.450}",
+        "dark": "{wds.core.palette.info.550}",
+        "hc-light": "{wds.core.palette.info.350}",
+        "hc-dark": "{wds.core.palette.info.650}"
       },
       "sits_on": [
         "inverse.background.primary",
@@ -7080,7 +7079,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 4.93,
+          "ratio": 5.02,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -10353,7 +10352,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.focus",
         "color.foreground.brand",
         "color.icon.brand",
         "color.icon.link.default",
@@ -10385,7 +10383,6 @@
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.rest",
-        "color.inverse.border.focus",
         "color.inverse.foreground.brand",
         "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
@@ -10425,7 +10422,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.brand",
-        "color.border.focus",
         "color.icon.brand",
         "color.icon.link.default",
         "color.icon.link.focused",
@@ -10434,7 +10430,6 @@
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.rest",
         "color.inverse.border.brand",
-        "color.inverse.border.focus",
         "color.inverse.icon.brand",
         "color.inverse.icon.brand-subtle",
         "color.inverse.icon.link.default",
@@ -10474,13 +10469,11 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.brand",
-        "color.border.focus",
         "color.foreground.brand",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
         "color.inverse.border.brand",
-        "color.inverse.border.focus",
         "color.inverse.foreground.brand",
         "color.inverse.icon.brand-subtle",
         "color.inverse.icon.link.default",
@@ -10527,7 +10520,6 @@
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.rest",
-        "color.inverse.border.focus",
         "color.inverse.foreground.brand",
         "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
@@ -10553,7 +10545,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.focus",
         "color.foreground.brand",
         "color.icon.link.default",
         "color.icon.link.focused",
@@ -11839,7 +11830,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.focus",
         "color.icon.info-subtle",
+        "color.inverse.border.focus",
         "color.inverse.foreground.info",
         "color.text.info-subtle"
       ]
@@ -11858,8 +11851,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.focus",
         "color.icon.info",
         "color.icon.info-subtle",
+        "color.inverse.border.focus",
         "color.inverse.icon.info",
         "color.inverse.text.info",
         "color.text.info",
@@ -11873,6 +11868,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.focus",
         "color.border.info",
         "color.foreground.info",
         "color.icon.info-subtle",
@@ -11890,6 +11886,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.inverse.border.focus",
         "color.inverse.icon.info-subtle",
         "color.inverse.text.info-subtle"
       ]
@@ -11914,6 +11911,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.focus",
+        "color.inverse.border.focus",
         "color.inverse.foreground.info",
         "color.inverse.icon.info-subtle",
         "color.inverse.text.info-subtle"
