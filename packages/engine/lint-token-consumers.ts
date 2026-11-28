@@ -105,7 +105,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The brand family\'s border role: its full role set (see `color.text.*-subtle`).' },
   { match: 'color.foreground.brand-subtle', count: 1,
     reason: 'The brand family\'s subtle fill: its full role set (see `color.text.*-subtle`).' },
-  { match: 'core.palette.**', count: 16,
+  { match: 'core.palette.**', count: 15,
     reason: 'Ramp steps no semantic role aliases in any corpus brand. A ramp is emitted whole (`lint-ramp-steps`), so a brand\'s own roles and a consumer\'s own layouts can reach any step.' },
   { match: 'core.dimension.*', count: 12,
     reason: 'Steps of the dimension scale no semantic token aliases. The scale is emitted whole, as a ramp is, for consumers\' own layouts.' },
