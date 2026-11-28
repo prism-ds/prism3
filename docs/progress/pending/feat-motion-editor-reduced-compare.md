@@ -44,6 +44,19 @@ no write of `prism3:brandInput`, and a tempo edit then writes it (so the count c
 is posted toward the main thread. `test-motion-input.ts` holds `motionDefaultInput` against a typed literal, and holds
 that it never changes the brand it is given.
 
+Mutations, each committed first and each failing by name: `trackTiming` keeping the full duration under the switch
+(1,258 checks, e.g. "prism3 light: pattern 'dialog/enter' track 'scrim.opacity' reduced at rest (opacity): duration
+0.1s, got 0.3s"); every reduced kind played as keep (867, "… track 'panel.transform' reduced at rest (transform): off,
+it does not transition, got 0.1s"); Compare's default built without the brand's tempo, Q-ME5 B (945, "aurora light:
+Compare: default side: pattern 'dialog/enter' track 'scrim.opacity' at rest (opacity): duration 0.24s, got 0.3s");
+every bar at `left: 0; width: 100%` (269, #4676 item 1); every chip labeled "Pattern" (118, #4676 item 2); and the
+Reduced motion switch writing a preset slot (`#4571 web: the Reduced motion and Compare switches write nothing to the
+brand (2 writes of prism3:brandInput …)`).
+
+The proportion arm also caught a real defect while this was built: with Compare on, a side's label column, carrying
+"changed", took the whole half-width and the lane collapsed to 0px (72 failures, all the fixture's). The lane now has a
+72px floor, and inside a side the names and labels wrap.
+
 ### Traps
 
 - Reduced durations are 100ms or less, so "is it running" must be read straight after Play, before any slower check.
