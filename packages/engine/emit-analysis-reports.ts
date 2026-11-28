@@ -144,7 +144,8 @@ const sharedKeys = (def: ComponentDef): string[] => {
   for (const [k, r] of Object.entries(def.tokens ?? {})) byRef.set(r, [...(byRef.get(r) ?? []), k]);
   return [...byRef.values()].filter((ks) => ks.length >= 2).flat();
 };
-const PROBE_REFUSED = /is not a step of the space ladder|is not an icon size/;
+// #4599: a heavier state's literal reserve reads the rest stroke weight in px, so it refuses a probe name too.
+const PROBE_REFUSED = /is not a step of the space ladder|is not an icon size|is not a stroke weight this table knows/;
 
 /** The per-key path: one projection per shared key, the key alone repointed. Exact; the oracle `test.ts` compares the
  *  one-pass answer with, and the path a def whose projection refuses a probe name takes. */

@@ -2361,12 +2361,14 @@ export const figmaAnatomyPlan = (
         const k = fillKey(key, restCoord);
         return k !== undefined && def.tokens[k] ? def.tokens[k]! : resolveKey(key, 'strokeWidth');
       };
-      const at = keys.map((k) => strokeWeightPx(resolveKey(k, 'strokeWidth')));
-      const rest = keys.map((k) => strokeWeightPx(restRef(k)));
-      if (at.every((w, i) => w === rest[i])) strokeInLayout = true;
+      // The refs first: a member at its rest weights needs no px (and a synthetic def's own token names have none).
+      const atRefs = keys.map((k) => resolveKey(k, 'strokeWidth'));
+      const restRefs = keys.map(restRef);
+      const rest = atRefs.every((r, i) => r === restRefs[i]) ? undefined : restRefs.map(strokeWeightPx);
+      if (!rest || atRefs.map(strokeWeightPx).every((w, i) => w === rest[i])) strokeInLayout = true;
       else
         STROKE_PADDING_SIDES.forEach((side, i) => {
-          const base = rest[i]!;
+          const base = rest![i]!;
           if (!base) return;
           const was = paddingPx[side] ?? (bound[side] ? spacePx(bound[side]!.replace(/\//g, '.')) : 0);
           paddingPx[side] = was + base;
