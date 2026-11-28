@@ -27,6 +27,26 @@
           "$type": "color",
           "$value": "{pds3.core.palette.brand-b-primary.100}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows"
+        },
+        "success-subtle": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.success.100}",
+          "$description": "Subtle success tint surface — banners, badges, selected rows"
+        },
+        "warning-subtle": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.warning.100}",
+          "$description": "Subtle warning tint surface — banners, badges, selected rows"
+        },
+        "danger-subtle": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.danger.100}",
+          "$description": "Subtle danger tint surface — banners, badges, selected rows"
+        },
+        "info-subtle": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.info.100}",
+          "$description": "Subtle info tint surface — banners, badges, selected rows"
         }
       },
       "text": {
@@ -214,22 +234,6 @@
               "$type": "color",
               "$value": "{pds3.core.palette.brand-b-primary.750}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
-            }
-          },
-          "subtle-fill": {
-            "selected": {
-              "$type": "color",
-              "$value": {
-                "colorSpace": "srgb",
-                "components": [
-                  0.3686,
-                  0.2941,
-                  0.7647
-                ],
-                "alpha": 0.302,
-                "hex": "#5e4bc3"
-              },
-              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.30`; translucent, the selected background of a selectable control or an outline/text control)"
             }
           }
         }

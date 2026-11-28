@@ -6304,12 +6304,12 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.100}",
+          "$value": "{pds3.core.palette.primary.050}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.primary.100",
+              "aliasOf": "pds3.core.palette.primary.050",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -6353,12 +6353,12 @@
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.100}",
+          "$value": "{pds3.core.palette.success.050}",
           "$description": "Subtle success tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.success.100",
+              "aliasOf": "pds3.core.palette.success.050",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -6402,12 +6402,12 @@
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.100}",
+          "$value": "{pds3.core.palette.warning.050}",
           "$description": "Subtle warning tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.warning.100",
+              "aliasOf": "pds3.core.palette.warning.050",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -6451,12 +6451,12 @@
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.100}",
+          "$value": "{pds3.core.palette.danger.050}",
           "$description": "Subtle danger tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.danger.100",
+              "aliasOf": "pds3.core.palette.danger.050",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -6500,12 +6500,12 @@
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.100}",
+          "$value": "{pds3.core.palette.info.050}",
           "$description": "Subtle info tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.info.100",
+              "aliasOf": "pds3.core.palette.info.050",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -8047,43 +8047,43 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.550}",
+          "$value": "{pds3.core.palette.success.500}",
           "$description": "success border — SC 1.4.11 non-text contrast, 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.success.550",
-              "contrast": 5.51,
+              "aliasOf": "pds3.core.palette.success.500",
+              "contrast": 4.56,
               "against": "background.primary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.success.450}",
-                  "aliasOf": "pds3.core.palette.success.450",
-                  "contrast": 5.03,
+                  "$value": "{pds3.core.palette.success.500}",
+                  "aliasOf": "pds3.core.palette.success.500",
+                  "contrast": 4.25,
                   "against": "background.primary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{pds3.core.palette.success.600}",
-                  "aliasOf": "pds3.core.palette.success.600",
-                  "contrast": 6.7,
+                  "$value": "{pds3.core.palette.success.500}",
+                  "aliasOf": "pds3.core.palette.success.500",
+                  "contrast": 4.56,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{pds3.core.palette.success.450}",
-                  "aliasOf": "pds3.core.palette.success.450",
-                  "contrast": 5.44,
+                  "$value": "{pds3.core.palette.success.500}",
+                  "aliasOf": "pds3.core.palette.success.500",
+                  "contrast": 4.59,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.success.550}",
-                  "aliasOf": "pds3.core.palette.success.550",
-                  "contrast": 5.51,
+                  "$value": "{pds3.core.palette.success.500}",
+                  "aliasOf": "pds3.core.palette.success.500",
+                  "contrast": 4.56,
                   "against": "background.primary",
                   "min": 3
                 }
@@ -8103,43 +8103,43 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.550}",
+          "$value": "{pds3.core.palette.warning.500}",
           "$description": "warning border — SC 1.4.11 non-text contrast, 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.warning.550",
-              "contrast": 5.49,
+              "aliasOf": "pds3.core.palette.warning.500",
+              "contrast": 4.54,
               "against": "background.primary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.warning.450}",
-                  "aliasOf": "pds3.core.palette.warning.450",
-                  "contrast": 5.01,
+                  "$value": "{pds3.core.palette.warning.500}",
+                  "aliasOf": "pds3.core.palette.warning.500",
+                  "contrast": 4.27,
                   "against": "background.primary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{pds3.core.palette.warning.600}",
-                  "aliasOf": "pds3.core.palette.warning.600",
-                  "contrast": 6.71,
+                  "$value": "{pds3.core.palette.warning.500}",
+                  "aliasOf": "pds3.core.palette.warning.500",
+                  "contrast": 4.54,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{pds3.core.palette.warning.400}",
-                  "aliasOf": "pds3.core.palette.warning.400",
-                  "contrast": 6.35,
+                  "$value": "{pds3.core.palette.warning.500}",
+                  "aliasOf": "pds3.core.palette.warning.500",
+                  "contrast": 4.62,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.warning.550}",
-                  "aliasOf": "pds3.core.palette.warning.550",
-                  "contrast": 5.49,
+                  "$value": "{pds3.core.palette.warning.500}",
+                  "aliasOf": "pds3.core.palette.warning.500",
+                  "contrast": 4.54,
                   "against": "background.primary",
                   "min": 3
                 }
@@ -8159,43 +8159,43 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.550}",
+          "$value": "{pds3.core.palette.danger.500}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.danger.550",
-              "contrast": 5.54,
+              "aliasOf": "pds3.core.palette.danger.500",
+              "contrast": 4.56,
               "against": "background.primary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.danger.450}",
-                  "aliasOf": "pds3.core.palette.danger.450",
-                  "contrast": 4.96,
+                  "$value": "{pds3.core.palette.danger.500}",
+                  "aliasOf": "pds3.core.palette.danger.500",
+                  "contrast": 4.25,
                   "against": "background.primary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{pds3.core.palette.danger.600}",
-                  "aliasOf": "pds3.core.palette.danger.600",
-                  "contrast": 6.78,
+                  "$value": "{pds3.core.palette.danger.500}",
+                  "aliasOf": "pds3.core.palette.danger.500",
+                  "contrast": 4.56,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{pds3.core.palette.danger.400}",
-                  "aliasOf": "pds3.core.palette.danger.400",
-                  "contrast": 6.33,
+                  "$value": "{pds3.core.palette.danger.500}",
+                  "aliasOf": "pds3.core.palette.danger.500",
+                  "contrast": 4.59,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.danger.550}",
-                  "aliasOf": "pds3.core.palette.danger.550",
-                  "contrast": 5.54,
+                  "$value": "{pds3.core.palette.danger.500}",
+                  "aliasOf": "pds3.core.palette.danger.500",
+                  "contrast": 4.56,
                   "against": "background.primary",
                   "min": 3
                 }
@@ -10599,276 +10599,6 @@
                 }
               }
             }
-          },
-          "overlay": {
-            "hover": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.10",
-                  "contrast": 15.42,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.10}",
-                      "aliasOf": "pds3.core.palette.white-alpha.10",
-                      "contrast": 14.17,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.10}",
-                      "aliasOf": "pds3.core.palette.black-alpha.10",
-                      "contrast": 16.67,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.10}",
-                      "aliasOf": "pds3.core.palette.white-alpha.10",
-                      "contrast": 17.4,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.10}",
-                      "aliasOf": "pds3.core.palette.black-alpha.10",
-                      "contrast": 15.42,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            },
-            "pressed": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.20",
-                  "contrast": 12.09,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 10.06,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 13.07,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 12.63,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 12.09,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            },
-            "selected": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.20",
-                  "contrast": 12.09,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 10.06,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 13.07,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 12.63,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 12.09,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            }
-          },
-          "subtle-fill": {
-            "selected": {
-              "$type": "color",
-              "$value": "#1e1eff4d",
-              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.30`; translucent, the selected background of a selectable control or an outline/text control)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "tint": {
-                    "color": "{pds3.color.interactive.primary.fill.rest}",
-                    "opacity": "{pds3.opacity.30}"
-                  },
-                  "contrast": 8.37,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "interactive.primary.text.pressed",
-                  "modes": {
-                    "dark": {
-                      "$value": "#3d68fc4d",
-                      "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.rest}",
-                        "opacity": "{pds3.opacity.30}"
-                      },
-                      "contrast": 6.85,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.primary.text.pressed"
-                    },
-                    "hc-light": {
-                      "$value": "#1914e24d",
-                      "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.rest}",
-                        "opacity": "{pds3.opacity.30}"
-                      },
-                      "contrast": 8.09,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.primary.text.pressed"
-                    },
-                    "hc-dark": {
-                      "$value": "#86a7f74d",
-                      "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.rest}",
-                        "opacity": "{pds3.opacity.30}"
-                      },
-                      "contrast": 8.12,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.primary.text.pressed"
-                    },
-                    "brand-b": {
-                      "$value": "#5e4bc34d",
-                      "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.rest}",
-                        "opacity": "{pds3.opacity.30}"
-                      },
-                      "contrast": 8.03,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.primary.text.pressed"
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            }
           }
         },
         "destructive": {
@@ -11863,200 +11593,6 @@
                 }
               }
             }
-          },
-          "overlay": {
-            "hover": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.10",
-                  "contrast": 15.42,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.10}",
-                      "aliasOf": "pds3.core.palette.white-alpha.10",
-                      "contrast": 14.17,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.10}",
-                      "aliasOf": "pds3.core.palette.black-alpha.10",
-                      "contrast": 16.67,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.10}",
-                      "aliasOf": "pds3.core.palette.white-alpha.10",
-                      "contrast": 17.4,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.10}",
-                      "aliasOf": "pds3.core.palette.black-alpha.10",
-                      "contrast": 15.42,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            },
-            "pressed": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.20",
-                  "contrast": 12.09,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 10.06,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 13.07,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 12.63,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 12.09,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            },
-            "selected": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.20",
-                  "contrast": 12.09,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 10.06,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 13.07,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 12.63,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 12.09,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            }
           }
         },
         "neutral": {
@@ -13001,200 +12537,6 @@
                       "contrast": 11.73,
                       "against": "background.primary",
                       "min": 3
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            }
-          },
-          "overlay": {
-            "hover": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.10",
-                  "contrast": 15.42,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.10}",
-                      "aliasOf": "pds3.core.palette.white-alpha.10",
-                      "contrast": 14.17,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.10}",
-                      "aliasOf": "pds3.core.palette.black-alpha.10",
-                      "contrast": 16.67,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.10}",
-                      "aliasOf": "pds3.core.palette.white-alpha.10",
-                      "contrast": 17.4,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.10}",
-                      "aliasOf": "pds3.core.palette.black-alpha.10",
-                      "contrast": 15.42,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            },
-            "pressed": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.20",
-                  "contrast": 12.09,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 10.06,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 13.07,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 12.63,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 12.09,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    }
-                  },
-                  "figma": {
-                    "collection": "color",
-                    "modes": [
-                      "light",
-                      "dark",
-                      "hc-light",
-                      "hc-dark",
-                      "brand-b"
-                    ]
-                  }
-                }
-              }
-            },
-            "selected": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)",
-              "$extensions": {
-                "prism3": {
-                  "role": "semantic",
-                  "aliasOf": "pds3.core.palette.black-alpha.20",
-                  "contrast": 12.09,
-                  "against": "background.primary",
-                  "contrastModel": "ink-on-composite",
-                  "legibleFor": "text.primary",
-                  "min": 4.5,
-                  "modes": {
-                    "dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 10.06,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
-                    },
-                    "hc-light": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 13.07,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "hc-dark": {
-                      "$value": "{pds3.core.palette.white-alpha.20}",
-                      "aliasOf": "pds3.core.palette.white-alpha.20",
-                      "contrast": 12.63,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 7
-                    },
-                    "brand-b": {
-                      "$value": "{pds3.core.palette.black-alpha.20}",
-                      "aliasOf": "pds3.core.palette.black-alpha.20",
-                      "contrast": 12.09,
-                      "against": "background.primary",
-                      "contrastModel": "ink-on-composite",
-                      "legibleFor": "text.primary",
-                      "min": 4.5
                     }
                   },
                   "figma": {
@@ -18535,200 +17877,6 @@
                   }
                 }
               }
-            },
-            "overlay": {
-              "hover": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.10}",
-                "$description": "primary interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.10",
-                    "contrast": 14.17,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.10}",
-                        "aliasOf": "pds3.core.palette.black-alpha.10",
-                        "contrast": 14.41,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.10}",
-                        "aliasOf": "pds3.core.palette.white-alpha.10",
-                        "contrast": 17.4,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.10}",
-                        "aliasOf": "pds3.core.palette.black-alpha.10",
-                        "contrast": 16.67,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.10}",
-                        "aliasOf": "pds3.core.palette.white-alpha.10",
-                        "contrast": 14.17,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              },
-              "pressed": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.20}",
-                "$description": "primary interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.20",
-                    "contrast": 10.06,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 11.32,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 12.63,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 13.07,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 10.06,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              },
-              "selected": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.20}",
-                "$description": "primary interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.20",
-                    "contrast": 10.06,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 11.32,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 12.63,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 13.07,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 10.06,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              }
             }
           },
           "destructive": {
@@ -19713,200 +18861,6 @@
                   }
                 }
               }
-            },
-            "overlay": {
-              "hover": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.10}",
-                "$description": "destructive interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.10",
-                    "contrast": 14.17,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.10}",
-                        "aliasOf": "pds3.core.palette.black-alpha.10",
-                        "contrast": 14.41,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.10}",
-                        "aliasOf": "pds3.core.palette.white-alpha.10",
-                        "contrast": 17.4,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.10}",
-                        "aliasOf": "pds3.core.palette.black-alpha.10",
-                        "contrast": 16.67,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.10}",
-                        "aliasOf": "pds3.core.palette.white-alpha.10",
-                        "contrast": 14.17,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              },
-              "pressed": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.20}",
-                "$description": "destructive interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.20",
-                    "contrast": 10.06,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 11.32,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 12.63,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 13.07,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 10.06,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              },
-              "selected": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.20}",
-                "$description": "destructive interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.20",
-                    "contrast": 10.06,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 11.32,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 12.63,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 13.07,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 10.06,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              }
             }
           },
           "neutral": {
@@ -20876,200 +19830,6 @@
                         "contrast": 10.77,
                         "against": "inverse.background.primary",
                         "min": 3
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              }
-            },
-            "overlay": {
-              "hover": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.10}",
-                "$description": "neutral interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.10",
-                    "contrast": 14.17,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.10}",
-                        "aliasOf": "pds3.core.palette.black-alpha.10",
-                        "contrast": 14.41,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.10}",
-                        "aliasOf": "pds3.core.palette.white-alpha.10",
-                        "contrast": 17.4,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.10}",
-                        "aliasOf": "pds3.core.palette.black-alpha.10",
-                        "contrast": 16.67,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.10}",
-                        "aliasOf": "pds3.core.palette.white-alpha.10",
-                        "contrast": 14.17,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              },
-              "pressed": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.20}",
-                "$description": "neutral interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.20",
-                    "contrast": 10.06,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 11.32,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 12.63,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 13.07,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 10.06,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      }
-                    },
-                    "figma": {
-                      "collection": "color",
-                      "modes": [
-                        "light",
-                        "dark",
-                        "hc-light",
-                        "hc-dark",
-                        "brand-b"
-                      ]
-                    }
-                  }
-                }
-              },
-              "selected": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.white-alpha.20}",
-                "$description": "neutral interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)",
-                "$extensions": {
-                  "prism3": {
-                    "role": "semantic",
-                    "aliasOf": "pds3.core.palette.white-alpha.20",
-                    "contrast": 10.06,
-                    "against": "inverse.background.primary",
-                    "contrastModel": "ink-on-composite",
-                    "legibleFor": "inverse.text.primary",
-                    "min": 4.5,
-                    "modes": {
-                      "dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 11.32,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
-                      },
-                      "hc-light": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 12.63,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "hc-dark": {
-                        "$value": "{pds3.core.palette.black-alpha.20}",
-                        "aliasOf": "pds3.core.palette.black-alpha.20",
-                        "contrast": 13.07,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 7
-                      },
-                      "brand-b": {
-                        "$value": "{pds3.core.palette.white-alpha.20}",
-                        "aliasOf": "pds3.core.palette.white-alpha.20",
-                        "contrast": 10.06,
-                        "against": "inverse.background.primary",
-                        "contrastModel": "ink-on-composite",
-                        "legibleFor": "inverse.text.primary",
-                        "min": 4.5
                       }
                     },
                     "figma": {
@@ -29275,6 +28035,7 @@
       "colorFormat": "hex",
       "decisions": [
         "custom modes: brand-b (started from light) — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.",
+        "overrides: color overrides in light — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.",
         "modeLevers: global levers overridden in brand-b (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.",
         "namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 600 (hue 266.75) — the ramp is built around it.",
@@ -29294,7 +28055,7 @@
         "layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.",
         "typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/500/600/900; families display Playfair Display, title Playfair Display, body Inter, label Inter, caption Inter, eyebrow Inter, code JetBrains Mono; 'default' type scale. 80 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 21 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.",
         "disabled: 'reduced' (default) — disabled text and icons clear 3:1 against the contrast floor: dimmed but legible, never below 3:1, without the WCAG 1.4.3/1.4.11 inactive-component exemption. disabledStrategy 'full' raises them to 4.5:1.",
-        "interactive overlays: 'overlay-neutral' (default) — outline and text controls, rows and menus hover with a translucent neutral wash (interactive.<color>.overlay.*), contrast-checked on the blended surface. 'solid-tint' uses the control's own fill at an opacity step instead; 'none' adds no hover.",
+        "interactive overlays: 'none' — no translucent overlay tokens; outline and text controls hover with no change.",
         "modePalettes: in brand-b, primary → brand-b-primary, accent → brand-b-accent — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.",
         "neutral interactive emphasis: 'subtle' (default) — a light gray fill; inverse-surface variants are always generated.",
         "strict interactive contrast: off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it."

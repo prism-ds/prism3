@@ -1290,6 +1290,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 # Theme: prism3 (pds3.* / hex)
 
 - custom modes: brand-b (started from light) — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.
+- overrides: color overrides in light — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.
 - modeLevers: global levers overridden in brand-b (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.
 - namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.
 - primary: the brand color is pinned at step 600 (hue 266.75) — the ramp is built around it.
@@ -1309,7 +1310,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.
 - typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/500/600/900; families display Playfair Display, title Playfair Display, body Inter, label Inter, caption Inter, eyebrow Inter, code JetBrains Mono; 'default' type scale. 80 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 21 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.
 - disabled: 'reduced' (default) — disabled text and icons clear 3:1 against the contrast floor: dimmed but legible, never below 3:1, without the WCAG 1.4.3/1.4.11 inactive-component exemption. disabledStrategy 'full' raises them to 4.5:1.
-- interactive overlays: 'overlay-neutral' (default) — outline and text controls, rows and menus hover with a translucent neutral wash (interactive.<color>.overlay.*), contrast-checked on the blended surface. 'solid-tint' uses the control's own fill at an opacity step instead; 'none' adds no hover.
+- interactive overlays: 'none' — no translucent overlay tokens; outline and text controls hover with no change.
 - modePalettes: in brand-b, primary → brand-b-primary, accent → brand-b-accent — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.
 - neutral interactive emphasis: 'subtle' (default) — a light gray fill; inverse-surface variants are always generated.
 - strict interactive contrast: off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.
@@ -1347,11 +1348,11 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | foreground.success | success.500 | 3.76 | 3 | ✅ |
 | foreground.warning | warning.500 | 3.74 | 3 | ✅ |
 | foreground.info | info.500 | 3.74 | 3 | ✅ |
-| foreground.brand-subtle | primary.100 | — | — | · |
-| foreground.success-subtle | success.100 | — | — | · |
-| foreground.warning-subtle | warning.100 | — | — | · |
-| foreground.danger-subtle | danger.100 | — | — | · |
-| foreground.info-subtle | info.100 | — | — | · |
+| foreground.brand-subtle | primary.050 | — | — | · |
+| foreground.success-subtle | success.050 | — | — | · |
+| foreground.warning-subtle | warning.050 | — | — | · |
+| foreground.danger-subtle | danger.050 | — | — | · |
+| foreground.info-subtle | info.050 | — | — | · |
 | inverse.foreground.brand | primary.550 | 3.02 | 3 | ✅ |
 | inverse.foreground.success | success.500 | 3.92 | 3 | ✅ |
 | inverse.foreground.warning | warning.500 | 3.94 | 3 | ✅ |
@@ -1471,24 +1472,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.interactive.neutral.indicator.rest | neutral.025 | 18.13 | 3 | ✅ |
 | inverse.interactive.neutral.indicator.hover | neutral.100 | 14.04 | 3 | ✅ |
 | inverse.interactive.neutral.indicator.pressed | neutral.200 | 10.77 | 3 | ✅ |
-| interactive.primary.overlay.hover | black-alpha.10 | 15.42 | 4.5 | ✅ |
-| interactive.primary.overlay.pressed | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.primary.overlay.selected | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.neutral.overlay.hover | black-alpha.10 | 15.42 | 4.5 | ✅ |
-| interactive.neutral.overlay.pressed | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.neutral.overlay.selected | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.destructive.overlay.hover | black-alpha.10 | 15.42 | 4.5 | ✅ |
-| interactive.destructive.overlay.pressed | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.destructive.overlay.selected | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
 | disabled.fill | neutral.200 | — | — | · |
 | disabled.on-fill | neutral.550 | 3.05 | 3 | ✅ |
 | disabled.text | neutral.450 | 3.17 | 3 | ✅ |
@@ -1593,9 +1576,9 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.550 | 5.51 | 3 | ✅ |
 | border.brand | primary.500 | 4.58 | 3 | ✅ |
-| border.success | success.550 | 5.51 | 3 | ✅ |
-| border.warning | warning.550 | 5.49 | 3 | ✅ |
-| border.danger | danger.550 | 5.54 | 3 | ✅ |
+| border.success | success.500 | 4.56 | 3 | ✅ |
+| border.warning | warning.500 | 4.54 | 3 | ✅ |
+| border.danger | danger.500 | 4.56 | 3 | ✅ |
 | border.info | info.500 | 4.54 | 3 | ✅ |
 | border.focus | primary.600 | 7.82 | 3 | ✅ |
 | inverse.border.primary | neutral.800 | — | — | · |
@@ -1607,7 +1590,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.25 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.27 | 3 | ✅ |
 | inverse.border.focus | primary.450 | 5.03 | 3 | ✅ |
-| interactive.primary.subtle-fill.selected | primary.600 | — | — | · |
 
 ## prism3 — color mode: dark
 
@@ -1764,24 +1746,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.interactive.neutral.indicator.rest | neutral.950 | 18.13 | 3 | ✅ |
 | inverse.interactive.neutral.indicator.hover | neutral.850 | 15.00 | 3 | ✅ |
 | inverse.interactive.neutral.indicator.pressed | neutral.750 | 10.95 | 3 | ✅ |
-| interactive.primary.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| interactive.primary.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| interactive.primary.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| interactive.neutral.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| interactive.neutral.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| interactive.neutral.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| interactive.destructive.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| interactive.destructive.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| interactive.destructive.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.hover | black-alpha.10 | 14.41 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.pressed | black-alpha.20 | 11.32 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.selected | black-alpha.20 | 11.32 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.hover | black-alpha.10 | 14.41 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.pressed | black-alpha.20 | 11.32 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.selected | black-alpha.20 | 11.32 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.hover | black-alpha.10 | 14.41 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.pressed | black-alpha.20 | 11.32 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.selected | black-alpha.20 | 11.32 | 4.5 | ✅ |
 | disabled.fill | neutral.750 | — | — | · |
 | disabled.on-fill | neutral.450 | 3.04 | 3 | ✅ |
 | disabled.text | neutral.550 | 3.25 | 3 | ✅ |
@@ -1886,9 +1850,9 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.500 | 4.26 | 3 | ✅ |
 | border.brand | primary.500 | 4.24 | 3 | ✅ |
-| border.success | success.450 | 5.03 | 3 | ✅ |
-| border.warning | warning.450 | 5.01 | 3 | ✅ |
-| border.danger | danger.450 | 4.96 | 3 | ✅ |
+| border.success | success.500 | 4.25 | 3 | ✅ |
+| border.warning | warning.500 | 4.27 | 3 | ✅ |
+| border.danger | danger.500 | 4.25 | 3 | ✅ |
 | border.info | info.500 | 4.27 | 3 | ✅ |
 | border.focus | primary.450 | 5.03 | 3 | ✅ |
 | inverse.border.primary | neutral.200 | — | — | · |
@@ -1900,7 +1864,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.26 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.24 | 3 | ✅ |
 | inverse.border.focus | primary.600 | 7.30 | 3 | ✅ |
-| interactive.primary.subtle-fill.selected | primary.500 | — | — | · |
 
 ## prism3 — color mode: hc-light
 
@@ -2057,24 +2020,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.interactive.neutral.indicator.rest | white | 21.00 | 4.5 | ✅ |
 | inverse.interactive.neutral.indicator.hover | neutral.100 | 15.17 | 4.5 | ✅ |
 | inverse.interactive.neutral.indicator.pressed | neutral.200 | 11.64 | 4.5 | ✅ |
-| interactive.primary.overlay.hover | black-alpha.10 | 16.67 | 7 | ✅ |
-| interactive.primary.overlay.pressed | black-alpha.20 | 13.07 | 7 | ✅ |
-| interactive.primary.overlay.selected | black-alpha.20 | 13.07 | 7 | ✅ |
-| interactive.neutral.overlay.hover | black-alpha.10 | 16.67 | 7 | ✅ |
-| interactive.neutral.overlay.pressed | black-alpha.20 | 13.07 | 7 | ✅ |
-| interactive.neutral.overlay.selected | black-alpha.20 | 13.07 | 7 | ✅ |
-| interactive.destructive.overlay.hover | black-alpha.10 | 16.67 | 7 | ✅ |
-| interactive.destructive.overlay.pressed | black-alpha.20 | 13.07 | 7 | ✅ |
-| interactive.destructive.overlay.selected | black-alpha.20 | 13.07 | 7 | ✅ |
-| inverse.interactive.primary.overlay.hover | white-alpha.10 | 17.40 | 7 | ✅ |
-| inverse.interactive.primary.overlay.pressed | white-alpha.20 | 12.63 | 7 | ✅ |
-| inverse.interactive.primary.overlay.selected | white-alpha.20 | 12.63 | 7 | ✅ |
-| inverse.interactive.neutral.overlay.hover | white-alpha.10 | 17.40 | 7 | ✅ |
-| inverse.interactive.neutral.overlay.pressed | white-alpha.20 | 12.63 | 7 | ✅ |
-| inverse.interactive.neutral.overlay.selected | white-alpha.20 | 12.63 | 7 | ✅ |
-| inverse.interactive.destructive.overlay.hover | white-alpha.10 | 17.40 | 7 | ✅ |
-| inverse.interactive.destructive.overlay.pressed | white-alpha.20 | 12.63 | 7 | ✅ |
-| inverse.interactive.destructive.overlay.selected | white-alpha.20 | 12.63 | 7 | ✅ |
 | disabled.fill | neutral.200 | — | — | · |
 | disabled.on-fill | neutral.700 | 5.48 | 4.5 | ✅ |
 | disabled.text | neutral.550 | 4.54 | 4.5 | ✅ |
@@ -2179,9 +2124,9 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.42 | 4.5 | ✅ |
 | border.brand | primary.500 | 4.58 | 4.5 | ✅ |
-| border.success | success.600 | 6.70 | 4.5 | ✅ |
-| border.warning | warning.600 | 6.71 | 4.5 | ✅ |
-| border.danger | danger.600 | 6.78 | 4.5 | ✅ |
+| border.success | success.500 | 4.56 | 4.5 | ✅ |
+| border.warning | warning.500 | 4.54 | 4.5 | ✅ |
+| border.danger | danger.500 | 4.56 | 4.5 | ✅ |
 | border.info | info.500 | 4.54 | 4.5 | ✅ |
 | border.focus | primary.650 | 9.37 | 4.5 | ✅ |
 | inverse.border.primary | neutral.500 | — | — | · |
@@ -2193,7 +2138,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.59 | 4.5 | ✅ |
 | inverse.border.info | info.500 | 4.61 | 4.5 | ✅ |
 | inverse.border.focus | primary.350 | 7.57 | 4.5 | ✅ |
-| interactive.primary.subtle-fill.selected | primary.650 | — | — | · |
 
 ## prism3 — color mode: hc-dark
 
@@ -2350,24 +2294,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.interactive.neutral.indicator.rest | black | 21.00 | 4.5 | ✅ |
 | inverse.interactive.neutral.indicator.hover | neutral.850 | 16.07 | 4.5 | ✅ |
 | inverse.interactive.neutral.indicator.pressed | neutral.750 | 11.73 | 4.5 | ✅ |
-| interactive.primary.overlay.hover | white-alpha.10 | 17.40 | 7 | ✅ |
-| interactive.primary.overlay.pressed | white-alpha.20 | 12.63 | 7 | ✅ |
-| interactive.primary.overlay.selected | white-alpha.20 | 12.63 | 7 | ✅ |
-| interactive.neutral.overlay.hover | white-alpha.10 | 17.40 | 7 | ✅ |
-| interactive.neutral.overlay.pressed | white-alpha.20 | 12.63 | 7 | ✅ |
-| interactive.neutral.overlay.selected | white-alpha.20 | 12.63 | 7 | ✅ |
-| interactive.destructive.overlay.hover | white-alpha.10 | 17.40 | 7 | ✅ |
-| interactive.destructive.overlay.pressed | white-alpha.20 | 12.63 | 7 | ✅ |
-| interactive.destructive.overlay.selected | white-alpha.20 | 12.63 | 7 | ✅ |
-| inverse.interactive.primary.overlay.hover | black-alpha.10 | 16.67 | 7 | ✅ |
-| inverse.interactive.primary.overlay.pressed | black-alpha.20 | 13.07 | 7 | ✅ |
-| inverse.interactive.primary.overlay.selected | black-alpha.20 | 13.07 | 7 | ✅ |
-| inverse.interactive.neutral.overlay.hover | black-alpha.10 | 16.67 | 7 | ✅ |
-| inverse.interactive.neutral.overlay.pressed | black-alpha.20 | 13.07 | 7 | ✅ |
-| inverse.interactive.neutral.overlay.selected | black-alpha.20 | 13.07 | 7 | ✅ |
-| inverse.interactive.destructive.overlay.hover | black-alpha.10 | 16.67 | 7 | ✅ |
-| inverse.interactive.destructive.overlay.pressed | black-alpha.20 | 13.07 | 7 | ✅ |
-| inverse.interactive.destructive.overlay.selected | black-alpha.20 | 13.07 | 7 | ✅ |
 | disabled.fill | neutral.750 | — | — | · |
 | disabled.on-fill | neutral.300 | 4.87 | 4.5 | ✅ |
 | disabled.text | neutral.450 | 4.64 | 4.5 | ✅ |
@@ -2472,9 +2398,9 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.60 | 4.5 | ✅ |
 | border.brand | primary.500 | 4.58 | 4.5 | ✅ |
-| border.success | success.450 | 5.44 | 4.5 | ✅ |
-| border.warning | warning.400 | 6.35 | 4.5 | ✅ |
-| border.danger | danger.400 | 6.33 | 4.5 | ✅ |
+| border.success | success.500 | 4.59 | 4.5 | ✅ |
+| border.warning | warning.500 | 4.62 | 4.5 | ✅ |
+| border.danger | danger.500 | 4.59 | 4.5 | ✅ |
 | border.info | info.500 | 4.61 | 4.5 | ✅ |
 | border.focus | primary.300 | 8.88 | 4.5 | ✅ |
 | inverse.border.primary | neutral.500 | — | — | · |
@@ -2486,7 +2412,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.56 | 4.5 | ✅ |
 | inverse.border.info | info.500 | 4.54 | 4.5 | ✅ |
 | inverse.border.focus | primary.600 | 7.82 | 4.5 | ✅ |
-| interactive.primary.subtle-fill.selected | primary.300 | — | — | · |
 
 ## prism3 — color mode: brand-b
 
@@ -2643,24 +2568,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.interactive.neutral.indicator.rest | neutral.025 | 18.13 | 3 | ✅ |
 | inverse.interactive.neutral.indicator.hover | neutral.100 | 14.04 | 3 | ✅ |
 | inverse.interactive.neutral.indicator.pressed | neutral.200 | 10.77 | 3 | ✅ |
-| interactive.primary.overlay.hover | black-alpha.10 | 15.42 | 4.5 | ✅ |
-| interactive.primary.overlay.pressed | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.primary.overlay.selected | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.neutral.overlay.hover | black-alpha.10 | 15.42 | 4.5 | ✅ |
-| interactive.neutral.overlay.pressed | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.neutral.overlay.selected | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.destructive.overlay.hover | black-alpha.10 | 15.42 | 4.5 | ✅ |
-| interactive.destructive.overlay.pressed | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| interactive.destructive.overlay.selected | black-alpha.20 | 12.09 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.primary.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.neutral.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.hover | white-alpha.10 | 14.17 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.pressed | white-alpha.20 | 10.06 | 4.5 | ✅ |
-| inverse.interactive.destructive.overlay.selected | white-alpha.20 | 10.06 | 4.5 | ✅ |
 | disabled.fill | neutral.200 | — | — | · |
 | disabled.on-fill | neutral.550 | 3.05 | 3 | ✅ |
 | disabled.text | neutral.450 | 3.17 | 3 | ✅ |
@@ -2765,9 +2672,9 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.550 | 5.51 | 3 | ✅ |
 | border.brand | brand-b-primary.500 | 4.57 | 3 | ✅ |
-| border.success | success.550 | 5.51 | 3 | ✅ |
-| border.warning | warning.550 | 5.49 | 3 | ✅ |
-| border.danger | danger.550 | 5.54 | 3 | ✅ |
+| border.success | success.500 | 4.56 | 3 | ✅ |
+| border.warning | warning.500 | 4.54 | 3 | ✅ |
+| border.danger | danger.500 | 4.56 | 3 | ✅ |
 | border.info | info.500 | 4.54 | 3 | ✅ |
 | border.focus | brand-b-primary.550 | 6.42 | 3 | ✅ |
 | inverse.border.primary | neutral.800 | — | — | · |
@@ -2779,7 +2686,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.25 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.27 | 3 | ✅ |
 | inverse.border.focus | brand-b-primary.450 | 4.99 | 3 | ✅ |
-| interactive.primary.subtle-fill.selected | brand-b-primary.550 | — | — | · |
 
 ## prism3 — dimension axis
 

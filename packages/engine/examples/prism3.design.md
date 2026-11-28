@@ -78,6 +78,27 @@ radiusScale: 1
 # Icons keep text parity (4.5:1), the stricter of the two options.
 iconContrast: text
 
+# ── OWNER REFINEMENTS (#4604) ─────────────────────────────────────────────────────────────
+# Tweaks the owner tried in a themed file and asked to keep, moved here so contrast is checked and
+# every output picks them up.
+#
+# Entry 2, Hover fill → None (Studio's "Hover fill" control writes `outlineInteraction`). Outline and
+# text controls keep their rest look on hover, press and selected: no translucent wash. A side effect
+# the engine owes, not a second tweak: the three field status borders (danger, warning, success) no
+# longer have a washed ground to clear (#1782), so they go back to their 500 anchor in every mode.
+outlineInteraction: none
+
+# Entry 1, the five subtle tint surfaces one step lighter, on step 050 of their ramps in light (the
+# engine's default is 100). Each status ink is still measured on its tint, and a lighter tint only
+# raises its contrast.
+overrides:
+  light:
+    foreground.brand-subtle: { palette: primary, step: "050" }
+    foreground.success-subtle: { palette: success, step: "050" }
+    foreground.warning-subtle: { palette: warning, step: "050" }
+    foreground.danger-subtle: { palette: danger, step: "050" }
+    foreground.info-subtle: { palette: info, step: "050" }
+
 # Standard tempo: neither snappy (aurora) nor relaxed (harbor).
 motionPersonality: { tempo: standard }
 
