@@ -39,7 +39,11 @@
  * 2025-11-25 no execution, a task field ignored, no tasks/*) · record/late (#4656 item 2) · resources/tasks-scope (#4656 item 4)
  * elicit/plugin · elicit/check · handshake/<asked>-elicitation · elicit/ask · elicit/counts · elicit/decline · elicit/cancel · elicit/accept ·
  * elicit/per-set · elicit/no-check · elicit/keep · elicit/nothing-lost · elicit/bad-answer · elicit/task · elicit/no-capability · elicit/url-only ·
- * arm/0-elicit · skills/request-id (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
+ * arm/0-elicit · skills/request-id · elicit/file-name · elicit/file-name-clean · elicit/file-name-long · elicit/file-older-plugin
+ * (#4646, the owner's Q2 A on #4677: the question names the file the plugin's link state names, else "this Figma file".
+ * MUTATIONS, each failing by name: the name not passed → `elicit/file-name`, `elicit/file-name-clean`, `elicit/file-name-long`;
+ * no cleaning → `elicit/file-name-clean`; no cut → `elicit/file-name-long`; no fallback for an older plugin →
+ * `elicit/file-older-plugin`; the plugin's link state without the name → `#4646 file name` in test-agent-link.ts) (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
  * 2025-06-18 or later with a form-elicitation client. MUTATIONS, each failing by name: the revision check dropped →
  * `handshake/2024-11-05-elicitation`, `…/2025-03-26-elicitation`; the client check dropped → `elicit/no-capability`, `elicit/url-only`;
  * any non-decline taken as accept → `elicit/cancel`; per-set choices ignored → `elicit/per-set`; the nothing-lost skip dropped →
@@ -323,7 +327,7 @@ const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) =>
 
 const state = (on = true): AgentLinkState => ({
   v: 1, on, since: new Date().toISOString(), engineVersion: ENGINE_VERSION, build: 'test', pollMs: 1000,
-  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null,
+  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null,
 });
 
 /* ── mcp ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -1482,6 +1486,28 @@ section('elicitation — the person is asked before update-components overwrites
   await session('2025-11-25', { elicitation: { url: {} } });
   const urlOnly = await confirm(OVERWRITE, { action: 'decline' });
   ok(urlOnly.question.length === 0 && urlOnly.reached, `elicit/url-only: a client that declares URL elicitation only is not asked a form question (${urlOnly.question.length} asked)`);
+
+  // #4646, the owner's Q2 A on #4677: the question names the file the plugin's link state names. The names, and the
+  // lines they make, are literals written here (docs/34 shape 1).
+  await session('2025-11-25', { elicitation: {} });
+  const named = async (fileName: unknown, omit = false) => {
+    const st: Record<string, unknown> = { ...state(), fileName };
+    if (omit) delete st.fileName;
+    p.sendJson({ type: 'state', state: st });
+    await untilAsync(async () => JSON.stringify((await call('figma_status')).value?.plugin?.fileName) === JSON.stringify(omit ? undefined : fileName));
+    return (await confirm(OVERWRITE, { action: 'decline' })).question[0]?.params?.message as string | undefined;
+  };
+  const REST = '\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 variants), Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.';
+  const m1 = await named('Checkout flows');
+  ok(m1 === `Overwrite hand edits in the Figma file "Checkout flows"?${REST}`, `elicit/file-name: the question names the file from the plugin's link state (${JSON.stringify(m1)})`);
+  const m2 = await named('  Checkout\n\tflows\u202e ');
+  ok(m2 === `Overwrite hand edits in the Figma file "Checkout flows"?${REST}`, `elicit/file-name-clean: line breaks, tabs and control characters in the name collapse to one space (${JSON.stringify(m2)})`);
+  const m3 = await named('Q'.repeat(100));
+  ok(m3 === `Overwrite hand edits in the Figma file "${'Q'.repeat(79)}…"?${REST}`, `elicit/file-name-long: a name past 80 characters is cut to 80, the last an ellipsis (${JSON.stringify(m3?.split('\n')[0])})`);
+  const m4 = await named(undefined, true);
+  ok(m4 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-older-plugin: a plugin whose link state has no file name gets "this Figma file" (${JSON.stringify(m4?.split('\n')[0])})`);
+  p.sendJson({ type: 'state', state: state() });
+
   clearInterval(responder);
   p.sock.destroy();
   await session('2025-11-25', { tasks: {} });

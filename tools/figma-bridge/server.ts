@@ -209,9 +209,22 @@ export const handEditsOverwritten = (check: AgentResult | null, args: unknown): 
     .filter((s) => (c.sets?.[s.set as string]?.handEdits ?? c.handEdits) === 'overwrite')
     .map((s) => ({ set: s.set as string, handEdited: s.counts!.handEdited as number }));
 };
-/** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when nothing was sent. */
-export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null): string => [
-  'Overwrite hand edits in this Figma file?',
+/**
+ * How the question names the file (#4646, Q2 A on #4677): the name the plugin's link state carries, quoted, else "this
+ * Figma file" (a plugin from before the field, or a host that gives no name). Whitespace and control characters collapse
+ * to one space, and a long name is cut at `FILE_NAME_MAX` characters, so a name can't reshape the question.
+ */
+export const FILE_NAME_MAX = 80;
+export const fileLabel = (name: unknown): string => {
+  const clean = typeof name === 'string' ? name.replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim() : '';
+  if (!clean) return 'this Figma file';
+  const chars = [...clean];
+  return `the Figma file "${chars.length > FILE_NAME_MAX ? `${chars.slice(0, FILE_NAME_MAX - 1).join('').trimEnd()}…` : clean}"`;
+};
+/** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when
+ *  nothing was sent. The file's name in the first line (Q2 A) is held for approval in its PR. */
+export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null, fileName?: unknown): string => [
+  `Overwrite hand edits in ${fileLabel(fileName)}?`,
   sets === null
     ? "update-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here."
     : `update-components will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
@@ -743,6 +756,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     open, detach, onMessage, start,
     /** A run by id, while it is kept. */
     run: (id: string): Run | null => runs.get(id)?.run ?? null,
+    /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
+    fileName: (): unknown => (plugin ? pluginState?.fileName : undefined),
     /** The newest kept `update-components` check whose result carries this `previewHash` (#4646 step 3), or null. */
     checkFor: (previewHash: unknown): AgentResult | null => {
       if (typeof previewHash !== 'string' || !previewHash) return null;
@@ -1128,7 +1143,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     let why: 'decline' | 'cancel' | 'error';
     let detail: string | undefined;
     try {
-      const answer = await ctx.mcpReq.elicitInput({ mode: 'form', message: overwriteQuestion(sets), requestedSchema: { type: 'object', properties: {} } }, { timeout: ELICIT_TIMEOUT_MS });
+      const answer = await ctx.mcpReq.elicitInput({ mode: 'form', message: overwriteQuestion(sets, bridge.fileName()), requestedSchema: { type: 'object', properties: {} } }, { timeout: ELICIT_TIMEOUT_MS });
       if (answer.action === 'accept') return null;
       why = answer.action === 'decline' ? 'decline' : 'cancel';
     } catch (e) { why = 'error'; detail = (e as Error).message; }
