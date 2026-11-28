@@ -36945,6 +36945,7 @@ arm: {
   ok(typeof onePass === 'function' && typeof perKey === 'function', '#4229: emit-analysis-reports exports keysNotDrawn (one pass) and keysNotDrawnPerKey (the oracle)');
   if (typeof onePass === 'function' && typeof perKey === 'function') {
     const byId = new Map((componentDefs as Def[]).map((d) => [(d as { id: string }).id, d]));
+    const FIELD_RESERVE = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field'];
     // Every def whose answer is not empty is compared, the button family and the fields included (#4278 review): leaving
     // one out leaves a ref-comparing rule that moves only its answer to a report diff, which `regen.ts` rewrites and no
     // gate reads.
@@ -36959,6 +36960,9 @@ arm: {
       ok([...got.dropped].sort().join(', ') === want,
         `#4229: ${id}'s keys no plan draws are the same probed in one projection as one key at a time (one pass [${[...got.dropped].sort().join(', ')}] via ${got.via}; per key [${want}])`);
       if (id === 'banner') ok(got.via === 'per key', `#4229: banner's projection reads a shared key as a value, so it takes the per-key path (via ${got.via})`);
+      // #4599: a field's focus member holds its rest border as a literal reserve, so its projection compares its state
+      // weights' refs and reads the rest weight in px. Probe names refuse that, so the six fields take the per-key path.
+      else if (FIELD_RESERVE.includes(id)) ok(got.via === 'per key' && want !== '', `#4229: ${id}'s projection reads its rest stroke weight as a value (#4599), so it takes the per-key path (via ${got.via}; per key [${want}])`);
       else ok(got.via === 'one pass' && want !== '', `#4229: ${id} is answered in one projection, and has keys no plan draws, so the comparison is not of two empty sets (via ${got.via}; per key [${want}])`);
     }
     // The fallback's ANSWER, not only that banner takes it (#4278 review): banner's true answer is empty, so a fallback
