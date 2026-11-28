@@ -2695,6 +2695,14 @@ const writeComponentSet = async (
           if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') node.strokesIncludedInLayout = n.strokeInLayout === true;
         }
       }
+      // THE TRANSPARENT STROKE (#4599, Q1 A), drawn HERE, before the children are placed, as a painted stroke is: the
+      // border moves the content, and a centered overlay reads its sibling's offset. `claimDefaults` writes it again,
+      // last, as the plan's claim. Only ever on a bordered auto-layout frame, so the flag's write is allowed here.
+      if (n.clearStroke) {
+        node.strokes = [{ ...CLEAR_STROKE, color: { ...CLEAR_STROKE.color } }];
+        node.strokeAlign = 'INSIDE';
+        node.strokesIncludedInLayout = n.strokeInLayout === true;
+      }
       if (n.descendantFills) {
         // The ink lives on the VECTORs INSIDE the node, never on the node itself — a fill on the wrapper is
         // a painted square behind the glyph. True of a swapped instance, where a HOST is pushing ink down,

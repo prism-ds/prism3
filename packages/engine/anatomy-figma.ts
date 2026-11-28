@@ -4922,6 +4922,19 @@ const PAYLOAD_LITERAL_STROKE_CLAIM = '&&!(m.literalPaints&&m.literalPaints.strok
 const PAYLOAD_LITERAL_STROKE_COND = '||(n.literalPaints&&n.literalPaints.strokes)';
 const PAYLOAD_LITERAL_STROKE_PAINT = 'n.literalPaints&&n.literalPaints.strokes?__lit(n.literalPaints.strokes):';
 const LITERAL_STROKE_MARK_SLOT = '__LITERAL_STROKE_MARK__';
+/** #4599 — THE BORDER IN LAYOUT and THE TRANSPARENT STROKE, spliced in only for a payload whose plans carry them, as the
+ *  literal paint is: a set with no bordered auto-layout part writes \`false\` and \`[]\` as before, so its shell does not
+ *  grow (Dialog's one-variant unit sat 2 B under #1798's ceiling). */
+const CLEAR_STROKE_SLOT = '__CLEAR_STROKE__';
+const PAYLOAD_CLEAR_STROKE = "m.clearStroke?[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}]:";
+/** …and drawn in the paint pass, BEFORE the children are placed, as a painted stroke is: a centered overlay reads its
+ *  sibling's offset, which the border moves. \`claimDefaults\` writes it again, last, as the claim. */
+const CLEAR_STROKE_PAINT_SLOT = '__CLEAR_STROKE_PAINT__';
+const PAYLOAD_CLEAR_STROKE_PAINT = "  if(n.clearStroke){node.strokes=[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}];node.strokeAlign='INSIDE';node.strokesIncludedInLayout=!!n.strokeInLayout;}\n";
+const IN_LAYOUT_CLAIM_SLOT = '__IN_LAYOUT_CLAIM__';
+const IN_LAYOUT_PAINT_SLOT = '__IN_LAYOUT_PAINT__';
+const hasClearStroke = (n: FigmaNodePlan): boolean => n.clearStroke === true || n.children.some(hasClearStroke);
+const hasInLayout = (n: FigmaNodePlan): boolean => n.strokeInLayout === true || n.children.some(hasInLayout);
 const PAYLOAD_LITERAL_STROKE_MARK = 'if(!(n.literalPaints&&n.literalPaints.strokes))';
 const LITERAL_READBACK_SLOT = '__LITERAL_READBACK__';
 const PAYLOAD_LITERAL_READBACK = `  if(n.literalPaints){if(n.literalPaints.fills&&!__litHeld(node.fills,n.literalPaints.fills))misses.push(n.name+'.fills -> DISCARDED (literal '+n.literalPaints.fills.join(' + ')+' set, not retained)');if(n.literalPaints.strokes&&!__litHeld(node.strokes,[n.literalPaints.strokes]))misses.push(n.name+'.strokes -> DISCARDED (literal '+n.literalPaints.strokes+' set, not retained)');}
@@ -4988,6 +5001,10 @@ const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
     .replace(LITERAL_FONT_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_FONT : '')
     .replace(LITERAL_STROKE_MARK_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_STROKE_MARK : '')
     .replace(LITERAL_READBACK_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_READBACK : '')
+    .replace(CLEAR_STROKE_SLOT, roots.some(hasClearStroke) ? PAYLOAD_CLEAR_STROKE : '')
+    .replace(CLEAR_STROKE_PAINT_SLOT, roots.some(hasClearStroke) ? PAYLOAD_CLEAR_STROKE_PAINT : '')
+    .replace(IN_LAYOUT_CLAIM_SLOT, roots.some(hasInLayout) ? '!!m.strokeInLayout' : 'false')
+    .replace(IN_LAYOUT_PAINT_SLOT, roots.some(hasInLayout) ? '!!n.strokeInLayout' : 'false')
     // A function replacer, so the shipped source is inserted as written: a string replacement reads `$` patterns.
     .replace(NEST_OVERRIDES_DEF_SLOT, () => (roots.some(hasNestOverrides) ? 'const applyNestOverrides=' + applyNestOverridesSrc() + ';' : ''))
     .replace(NEST_OVERRIDES_SLOT, () => (roots.some(hasNestOverrides) ? PAYLOAD_NEST_OVERRIDES : ''))
@@ -5050,7 +5067,7 @@ const claimDefaults=(node,n,mode,layerOp)=>{
       // A TEXT fill has no neutral value — \`[]\` is invisible text — so an unpainted label is REPORTED.
       if(!P.fills${GRADIENT_CLAIM_SLOT}${LITERAL_FILL_CLAIM_SLOT}){if(t==='TEXT')misses.push(where+'.fills -> UNCLAIMED on a TEXT node (reported, not neutralized: [] is invisible text; the def must declare a text paint) — #865');else set('fills',[]);}
       // The weight is gated on the plan's binding (#1228): a literal write after the bind loop UNBINDS it.
-      if(!P.strokes${LITERAL_STROKE_CLAIM_SLOT}){set('strokes',m.clearStroke?[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}]:[]);if(!['strokeWeight',...__SIDE].some(k=>k in B))set('strokeWeight',1);set('strokeAlign','INSIDE');}
+      if(!P.strokes${LITERAL_STROKE_CLAIM_SLOT}){set('strokes',${CLEAR_STROKE_SLOT}[]);if(!['strokeWeight',...__SIDE].some(k=>k in B))set('strokeWeight',1);set('strokeAlign','INSIDE');}
       set('dashPattern',[]);
     }
   }
@@ -5062,7 +5079,7 @@ const claimDefaults=(node,n,mode,layerOp)=>{
     if(t==='FRAME')set('overflowDirection',m.overflowDirection||'NONE');
     // Parent-side auto-layout properties apply only on an auto-layout frame, and Figma THROWS on
     // \`strokesIncludedInLayout\` elsewhere — so gated on the PLAN's \`layoutMode\`. The flag is the plan's (#4599).
-    if(m.layoutMode){for(const k of ['itemSpacing','paddingLeft','paddingRight','paddingTop','paddingBottom'])if(!(k in B||k in(m.paddingPx||B)))set(k,0);set('strokesIncludedInLayout',!!m.strokeInLayout);}
+    if(m.layoutMode){for(const k of ['itemSpacing','paddingLeft','paddingRight','paddingTop','paddingBottom'])if(!(k in B||k in(m.paddingPx||B)))set(k,0);set('strokesIncludedInLayout',${IN_LAYOUT_CLAIM_SLOT});}
   }
   // The last two DETACH an applied text style on the host (#1567) — \`build\` re-applies it right after.
   if(t==='TEXT'){if(!m.textAlignVertical)set('textAlignVertical','TOP');set('textAlignHorizontal','LEFT');set('textAutoResize',m.textAutoResize||'WIDTH_AND_HEIGHT');set('textTruncation','DISABLED');set('paragraphSpacing',0);set('leadingTrim','NONE');}
@@ -5304,9 +5321,9 @@ ${LITERAL_FILL_SLOT}
     // The border-box motive is moot on an absolute node anyway: with no auto-layout there is no footprint
     // for the stroke to grow. \`&&node.layoutMode\` so an undefined layoutMode (a non-auto-layout frame) is
     // skipped, not compared true against \`'NONE'\`.
-    if(p){node.strokes=[p];${LITERAL_STROKE_MARK_SLOT}painted.strokes=1;if(!node.strokeWeight&&!['strokeWeight',...__SIDE].some(k=>wrote.indexOf(k)>=0))node.strokeWeight=1;node.strokeAlign='INSIDE';if('strokesIncludedInLayout' in node&&node.layoutMode&&node.layoutMode!=='NONE')node.strokesIncludedInLayout=!!n.strokeInLayout;}
+    if(p){node.strokes=[p];${LITERAL_STROKE_MARK_SLOT}painted.strokes=1;if(!node.strokeWeight&&!['strokeWeight',...__SIDE].some(k=>wrote.indexOf(k)>=0))node.strokeWeight=1;node.strokeAlign='INSIDE';if('strokesIncludedInLayout' in node&&node.layoutMode&&node.layoutMode!=='NONE')node.strokesIncludedInLayout=${IN_LAYOUT_PAINT_SLOT};}
   }
-  if(n.descendantFills){
+${CLEAR_STROKE_PAINT_SLOT}  if(n.descendantFills){
     // The ink lives on the VECTORs INSIDE the node, never on the node itself — a fill on the wrapper is a
     // painted square behind the glyph. True of a swapped instance (a HOST pushing ink down) and true of a
     // \`GLYPH\`, whose wrapper is the artboard Figma's SVG importer returned; one field, one meaning, from

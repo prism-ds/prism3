@@ -18749,7 +18749,11 @@ arm: {
       // 12 refs swapped back hash to the pre-#2945 literal (85641a65e850…), so nothing else in the pill moved.
       // Re-pinned by #3647 (owner Q192 A): the × glyph layer is renamed `dismissGlyph` → `closeGlyph`. Measured when
       // re-pinned: the new plans with `closeGlyph` swapped back hash to the #3346 literal (48c09571c7ca…), so only the name moved.
-      ok(pillHash === '84f9b7a09d286df0bfe9e3de362696d3a6e288bc8fc574ba8833bce054d6ce26',
+      // Re-pinned by #4599 (owner decisions Q1 A and Q2 A on #4674): the container lays its border out at rest
+      // (\`strokeInLayout\`) and holds a 1px literal reserve per side where it is selected (\`paddingPx\`). Measured when
+      // re-pinned: the new plans with those two fields removed and the reserve taken back off hash to the #3647 literal
+      // (84f9b7a09d28…), so only the border moved.
+      ok(pillHash === 'cc86c0325476a9a68c4f82e8196a01cb377b648e74c9d6fcc3a735146d7ea1af',
         `tag pill unchanged (#2945): the 45 pill members, materialized at the null brand, are byte-identical to main before the underline hug, its code-tier prose and #3346's selection mark aside (sha256 ${pillHash.slice(0, 12)}…)`);
       // #2946 review: after the hug the rung heights (28 / 36 / 44 / 56px) and "1.5 times its height" hold under Pill only, so
       // every shipped Tag string (everything but the maintainer-only `notes`) that states one names the style it is true of.
@@ -19675,7 +19679,10 @@ arm: {
           if (label?.nestVariant?.size !== size) bad.push(`label nests size=${String(label?.nestVariant?.size)}`);
           if (findIn(empty, 'placeholder')?.textStyle !== `${INPUT_STYLE[size]}/default`) bad.push(`placeholder ${String(findIn(empty, 'placeholder')?.textStyle)}`);
           if (findIn(filled, 'value')?.textStyle !== `${INPUT_STYLE[size]}/default`) bad.push(`value ${String(findIn(filled, 'value')?.textStyle)}`);
-          if (`${String(ctl?.bound.paddingTop)} ${String(ctl?.bound.paddingLeft)}` !== PAD[size]) bad.push(`padding ${String(ctl?.bound.paddingTop)} ${String(ctl?.bound.paddingLeft)}`);
+          // The padding binding, read at `filled` (#4599): at focus the 2px edge draws inside and the control holds its
+          // padding plus the 1px rest border as a literal reserve, which the round-trip gate measures as content position.
+          const filledCtl = findIn(filled, 'control');
+          if (`${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}` !== PAD[size]) bad.push(`padding ${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}`);
           if (ctl?.minWidth !== 120) bad.push(`minWidth ${String(ctl?.minWidth)}`);
           // The height: text-field FIXES it, select floors it (a wrapped value grows), textarea binds none (rows).
           const h = def === textField ? ctl?.bound.height : def === select ? ctl?.bound.minHeight : undefined;
@@ -22412,8 +22419,13 @@ arm: {
       if (lab?.nestTarget !== 'field-label' || JSON.stringify(lab?.nestVariant) !== JSON.stringify(wantLabel))
         offLabel.push(`${name}/label: ${lab?.nestTarget} ${JSON.stringify(lab?.nestVariant)}, want ${JSON.stringify(wantLabel)}`);
       const entry = control?.children.find((c) => c.name === 'entry');
-      if (control?.bound?.height !== HEIGHT[sz] || control?.bound?.paddingLeft !== INSET[ap][sz] || control?.bound?.paddingRight !== INSET[ap][sz] || entry?.minWidth !== 32)
-        offRow.push(`${name}: height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft}/${control?.bound?.paddingRight}, value ${entry?.minWidth} wide`);
+      // At focus the edge draws inside and each inset is held as a literal, the inset plus the 1px rest border (#4599, Q2 A).
+      const spacePxOf = (v: string): number => (Number(/^space\/([0-9]+)$/.exec(v)?.[1] ?? NaN) / 100) * 8;
+      const insetOk = (side: 'paddingLeft' | 'paddingRight'): boolean => st === 'focus-visible'
+        ? control?.bound?.[side] === undefined && control?.paddingPx?.[side] === spacePxOf(INSET[ap][sz]) + 1
+        : control?.bound?.[side] === INSET[ap][sz];
+      if (control?.bound?.height !== HEIGHT[sz] || !insetOk('paddingLeft') || !insetOk('paddingRight') || entry?.minWidth !== 32)
+        offRow.push(`${name}: height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
       const own = control ? planPaintVars({ ...control, children: [] }) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
       const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
@@ -25493,10 +25505,14 @@ arm: {
     ok(setJs.includes('componentPropertyDefinitions'), 'anatomy/set: the payload reads back the axes Figma actually DERIVED — a name it cannot parse is dropped silently');
     ok(/if\(seen\.has\(pos\)\)coincident\.push\(/.test(setJs), 'anatomy/set: coincident variants are reported — a perfectly-combined stack is invisible to the binding checks');
     ok(/if\(first\.box!==box\)footprint\.push\(/.test(setJs), 'anatomy/set: footprint drift is reported — an outline variant 2px wider than its filled sibling breaks a row of buttons and both variants are individually correct');
-    // BORDER-BOX. Figma's `strokesIncludedInLayout` defaults to ADDING the stroke to the auto-layout
-    // size; left alone, outline measured 62 where filled measured 60. It surfaced on the hug axis only —
-    // the bound (fixed) height absorbed the same 2px in silence.
-    ok(/strokesIncludedInLayout=false/.test(setJs), 'anatomy/set: strokes are excluded from layout — otherwise swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
+    // BORDER-BOX, AS CSS LAYS IT OUT (#4599, owner decisions Q1 A and Q2 A). The flag is the plan's at both of the
+    // payload's sites, and an unpainted member of a bordered part draws a transparent stroke, so its weight is in
+    // layout as its painted sibling's is. Without the second, outline measured 62 where filled measured 60 — #503,
+    // on the hug axis only (the bound height absorbs the same 2px in silence).
+    ok(/strokesIncludedInLayout=!!n\.strokeInLayout/.test(setJs) && /set\('strokesIncludedInLayout',!!m\.strokeInLayout\)/.test(setJs),
+      'anatomy/set: the border is in layout where the plan says, at both payload sites — the paint branch and claimDefaults');
+    ok(/m\.clearStroke\?\[\{type:'SOLID',color:\{r:0,g:0,b:0\},opacity:0\}\]:\[\]/.test(setJs),
+      'anatomy/set: an unpainted member of a bordered part draws a transparent stroke — otherwise swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
 
     // A def whose anatomy is structurally broken must FAIL, not warn. Four shapes, each a real
     // authoring mistake rather than a synthetic one.
@@ -25642,6 +25658,13 @@ arm: {
         if (opts.varValues && name in opts.varValues) return opts.varValues[name];
         const rung = /^border-width\/(.+)$/.exec(name)?.[1];
         if (rung !== undefined && rung in BORDER_PX) return BORDER_PX[rung];
+        // THE SPACE LADDER AND THE FOCUS WIDTH AT THEIR REAL PX (#4599). A heavier state's literal reserve is the bound
+        // padding's px plus the rest border's, computed at projection; against a hashed padding the stub would report
+        // footprint drift that no host can show. `space/<step>` is step ÷ 100 × 8 in every brand (the space scale is not
+        // a brand lever), and the focus width is 2px; both authored here from the emitted tokens, not from the projector.
+        const step = /^space\/([0-9]+)$/.exec(name)?.[1];
+        if (step !== undefined) return (Number(step) / 100) * 8;
+        if (name === 'focus/ring/width') return 2;
         return 8 + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 7) * 4;
       };
       // PER NAME, not one value for every variable (#801). The ring's coordinate is now the sum of TWO
@@ -25773,14 +25796,17 @@ arm: {
           set minHeight(v: unknown) { node._minH = typeof v === 'number' ? Math.fround(v) : v; },
           get width() {
             const bv = node.boundVariables as Record<string, { value?: number }>;
-            const stroked = (node.strokes as unknown[]).length > 0 && node.strokesIncludedInLayout !== false;
+            // THE BORDER IN LAYOUT, PER SIDE (#4599), in lockstep with `component-shim.ts`'s `strokeSide`: a side counts
+            // when the frame draws a stroke (a transparent one included), the flag is not off, and the stroke is INSIDE.
+            const stroked = (node.strokes as unknown[]).length > 0 && node.strokesIncludedInLayout !== false && (node.strokeAlign === undefined || node.strokeAlign === 'INSIDE');
+            const sideW = (k: string): number => stroked ? ((bv[k]?.value ?? (typeof node[k] === 'number' ? node[k] as number : undefined) ?? (node.strokeWeight as number)) || 0) : 0;
             // THE WEIGHT MAY BE BOUND (#1278). Live, `setBoundVariable('strokeWeight', v)` makes the
             // property read back as the variable's resolved value; the stub kept measuring the LITERAL,
             // so the moment `button`'s container bound its 1px the border-box term went to `2 x 0` and
             // the footprint drift below vanished — the arm reporting `[]`, which reads as "no drift" and
             // is really "cannot see the stroke". Bound-or-literal is what Figma does and what the padding
             // and size terms beside this already do.
-            const weight = (bv.strokeWeight?.value ?? bv.strokeTopWeight?.value ?? (node.strokeWeight as number)) || 0;   // #1332: the weight binds per-side
+            // #1332: the weight binds per side, so the left and right sides are read apart (#4599).
             if (bv.width) return bv.width.value ?? 0;
             // A hugging text under a max width (#1762) clamps to it, as `component-shim.ts` models the host.
             if (node.type === 'TEXT') return Math.min(((node.characters as string) || '').length * 6, typeof node.maxWidth === 'number' ? node.maxWidth : Infinity);
@@ -25796,7 +25822,7 @@ arm: {
             // floor never showed; with "Placeholder" at rest and "Entered text" at filled, the stub measured
             // the copy where the host measures the 320 control. Remove the control's `minWidth` and the
             // #1392 footprint arm fails again, by name.
-            return Math.max(typeof node.minWidth === 'number' ? node.minWidth : 0, pad + hug + (stroked ? 2 * weight : 0));
+            return Math.max(typeof node.minWidth === 'number' ? node.minWidth : 0, pad + hug + sideW('strokeLeftWeight') + sideW('strokeRightWeight'));
           },
           // BOTH AXES, for one reason: a claim about only one of them is half-unfalsifiable. `height` was
           // a plain `0` field, so `kid.resize(node.width+off*2, off*2)` — the ring's height ignoring its
@@ -25806,14 +25832,17 @@ arm: {
           // while measuring one side.
           get height() {
             const bv = node.boundVariables as Record<string, { value?: number }>;
-            const stroked = (node.strokes as unknown[]).length > 0 && node.strokesIncludedInLayout !== false;
-            const weight = (bv.strokeWeight?.value ?? bv.strokeTopWeight?.value ?? (node.strokeWeight as number)) || 0;   // bound-or-literal, #1278; per-side, #1332 — see the width getter
+            // Per side, bound-or-literal (#1278, #1332, #4599) — see the width getter.
+            const stroked = (node.strokes as unknown[]).length > 0 && node.strokesIncludedInLayout !== false && (node.strokeAlign === undefined || node.strokeAlign === 'INSIDE');
+            const sideW = (k: string): number => stroked ? ((bv[k]?.value ?? (typeof node[k] === 'number' ? node[k] as number : undefined) ?? (node.strokeWeight as number)) || 0) : 0;
             if (bv.height) return bv.height.value ?? 0;
-            const pad = (bv.paddingTop?.value ?? 0) + (bv.paddingBottom?.value ?? 0);
+            // A LITERAL side (#4599's reserve at a heavier state) counts where the side is not bound, as on the host.
+            const litY = (k: string): number => (typeof node[k] === 'number' ? node[k] as number : 0);
+            const pad = (bv.paddingTop?.value ?? litY('paddingTop')) + (bv.paddingBottom?.value ?? litY('paddingBottom'));
             const flow = ((node.children as Record<string, unknown>[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE');
             // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A literal
             // `minHeight` (the reserved-lines floor) holds the node at least that tall, as the host does.
-            return Math.max(typeof node.minHeight === 'number' ? node.minHeight : 0, pad + flow.reduce((a, c) => Math.max(a, (c.height as number) || 0), 0) + (stroked ? 2 * weight : 0));
+            return Math.max(typeof node.minHeight === 'number' ? node.minHeight : 0, pad + flow.reduce((a, c) => Math.max(a, (c.height as number) || 0), 0) + sideW('strokeTopWeight') + sideW('strokeBottomWeight'));
           },
           // Modeled as a plain settable field, so a payload that never writes it leaves `''` — which is
           // the empty-label set #510 shipped, and the state the read-back has to be able to report.
@@ -26893,7 +26922,8 @@ arm: {
         const font = text?.fontName as { family?: string } | undefined;
         const litMisses = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters|literalTint) ->|THREW/.test(m) && !/^mark\.(?!literalTint)/.test(m));
         const why = fills.length !== c.fills.length || !c.fills.every((h, i) => same(fills[i], h)) ? `fills ${JSON.stringify(fills)}`
-          : (c.edge ? !same(strokes[0], c.edge) : strokes.length !== 0) ? `strokes ${JSON.stringify(strokes)}`
+          // No edge is no VISIBLE edge: a bordered member with none draws the transparent stroke (#4599, Q1 A).
+          : (c.edge ? !same(strokes[0], c.edge) : !(strokes.length === 0 || (strokes.length === 1 && strokes[0]?.opacity === 0))) ? `strokes ${JSON.stringify(strokes)}`
           : !same(((text?.fills ?? []) as typeof fills)[0], c.ink) ? `ink ${JSON.stringify(text?.fills)}`
           : text?.characters !== c.word ? `wording ${String(text?.characters)}`
           : c.font && !(font?.family === c.font && text?.fontSize === 14) ? `font ${JSON.stringify(font)}`
@@ -28787,9 +28817,16 @@ arm: {
         `set properties: the axis read-back is unaffected — it filters type === 'VARIANT', because non-variant keys come back suffixed (${JSON.stringify(setRun.axes)})`);
 
       // MUTATION-TESTED, one per new read-back. Each of these passes if the check is dead.
-      // Every payload write of the border-box claim — the paints branch's guarded one and `claimDefaults`'
-      // (#1393). Global, so a `replace` with it removes both; see the FOOTPRINT arm below.
-      const STROKES_IN_LAYOUT_WRITES = /if\('strokesIncludedInLayout' in node&&node\.layoutMode&&node\.layoutMode!=='NONE'\)node\.strokesIncludedInLayout=false;|set\('strokesIncludedInLayout',false\);/g;
+      // The payload's transparent stroke (#4599, Q1 A), BOTH of its writes: the paint pass's (before the children are
+      // placed) and `claimDefaults`' (last, as the claim). Removing only one leaves the other holding the footprint, and
+      // the detector under test would then be correctly silent — #1393's lesson about the two flag writes, again.
+      // Typed here as literals, not read off the projector's constants. Global, so `replace` takes both: the filled
+      // members draw no stroke, their weight leaves the layout and the outline members outgrow them.
+      const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const CLEAR_STROKE_WRITE = new RegExp([
+        "m.clearStroke?[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}]:",
+        "if(n.clearStroke){node.strokes=[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}];node.strokeAlign='INSIDE';node.strokesIncludedInLayout=!!n.strokeInLayout;}",
+      ].map(esc).join('|'), 'g');
       // Returns the matching misses, so a caller that needs to assert something ABOUT the report — the
       // footprint delta below — can, rather than only that a report exists.
       const mutate = async (label: string, from: string | RegExp, to: string, want: RegExp) => {
@@ -28824,21 +28861,19 @@ arm: {
       // it would stay green with `coincident` gutted and something else complaining. This names it.
       await mutate('COINCIDENT members are reported — the #510 stacking bug through its own detector',
         'c.x=at(colW,col);c.y=at(rowH,row);', 'c.x=0;c.y=0;', /layout -> .* sits on top of .* at 0,0/);
-      // FOOTPRINT drift, produced the way it actually happened rather than by moving a number: leaving
-      // `strokesIncludedInLayout` at Figma's default adds the stroke to the hug axis, so every `outline`
-      // member measures 2px wider than the `filled` members it shares a group with. That is #503's defect
-      // restored, and it is invisible on the bound axis — the height absorbs the identical 2px in silence.
+      // FOOTPRINT drift, produced the way it would actually happen rather than by moving a number: with the border in
+      // layout (#4599), a `filled` member that draws NO stroke takes no layout space for its weight, so every `outline`
+      // member measures 2px wider than the `filled` members it shares a group with. That is #503's defect restored,
+      // and it is invisible on the bound axis — the height absorbs the identical 2px in silence. (Before #4599 the
+      // mutation was to leave `strokesIncludedInLayout` at Figma's default; the flag is now the plan's, so the
+      // transparent stroke is what holds the footprint.)
       // Matched on the DELTA (`(n+2) vs n`) rather than on `2x0 but 0x0`. The absolute widths were
       // literals only because the stub measured every node as a constant; it sizes from bindings now
       // (#536 item 3 — see the `width` note), so a pinned pair would be a landmark that goes stale on the
       // next size-token change while the claim it stands for — the stroke adds exactly 2px to the hug
       // axis — is unchanged. Backreference, so it is still the SAME group being compared.
-      // BOTH writes of the border-box claim go (#1393): the paints branch's AND `claimDefaults`', which since
-      // #1393 claims `strokesIncludedInLayout: false` on every auto-layout frame exactly as the plugin
-      // executor's does. Removing only one leaves the other holding the footprint, and the detector under
-      // test would then be correctly silent. `STROKES_IN_LAYOUT_WRITES` is global so `replace` takes both.
-      const drift = await mutate('FOOTPRINT drift is reported — an outlined member outgrows its group when the stroke joins the layout',
-        STROKES_IN_LAYOUT_WRITES, '',
+      const drift = await mutate('FOOTPRINT drift is reported — an outlined member outgrows its group when the filled member drops its transparent stroke',
+        CLEAR_STROKE_WRITE, '',
         /footprint -> .*appearance=outline.* measures \d+x\d+ but .*appearance=filled.* measures \d+x\d+/);
       const deltas = drift.map((m) => {
         const [, w1, h1, w2, h2] = /measures (\d+)x(\d+) but .* measures (\d+)x(\d+)/.exec(m)!;
@@ -29272,7 +29307,7 @@ arm: {
         // What this one adds is the SPLIT: `state` and `appearance` are exactly the siblings a chunk
         // boundary separates, so the report has to come from comparing the whole set.
         await mutateChunks('footprint drift is caught even when the cohort is split across chunks',
-          STROKES_IN_LAYOUT_WRITES, '',
+          CLEAR_STROKE_WRITE, '',
           /footprint -> .*appearance=outline.* measures \d+x\d+ but .*appearance=filled.* measures \d+x\d+/);
       }
 

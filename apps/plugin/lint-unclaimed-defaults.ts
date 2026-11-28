@@ -329,7 +329,7 @@ const VISUALLY_SIGNIFICANT: readonly Row[] = [
   // under `layoutMode` (both executors do). Without the arm this row would demand the claim on a
   // non-auto-layout box too — the standalone focus ring, an absolute stroked frame — where the executor
   // correctly makes no such write, and the gate would trip on the fix (#1266).
-  { prop: 'strokesIncludedInLayout', types: BOXES, deflt: 'false', seen: 'whether a border pushes the auto-layout box outwards', claimedBy: ['strokesIncludedInLayout'], arm: 'autolayout' },
+  { prop: 'strokesIncludedInLayout', types: BOXES, deflt: 'false, or true on a bordered frame at its rest weight (#4599)', seen: 'whether a border pushes the auto-layout box outwards', claimedBy: ['strokesIncludedInLayout'], arm: 'autolayout' },
   { prop: 'itemSpacing', types: BOXES, deflt: '0', seen: 'the gap between auto-layout children', claimedBy: ['itemSpacing'], arm: 'autolayout' },
   { prop: 'paddingLeft', types: BOXES, deflt: '0', seen: 'inner padding', claimedBy: ['paddingLeft'], arm: 'autolayout' },
   { prop: 'paddingRight', types: BOXES, deflt: '0', seen: 'inner padding', claimedBy: ['paddingRight'], arm: 'autolayout' },
