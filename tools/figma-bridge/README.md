@@ -178,7 +178,7 @@ An `update-components` confirm with `handEdits: "overwrite"`, for the whole run 
 through the client with a form `elicitation/create` that has no fields, just accept, decline or cancel:
 
 - **What it says.** The command, and each set whose hand edits the overwrite replaces, with how many
-  members are hand-edited. The counts come from the check: the newest `update-components` check this
+  variants are hand-edited. The counts come from the check: the newest `update-components` check this
   bridge ran whose `previewHash` the confirm echoes, each set's choice resolved as the plugin resolves it
   (its own `choices.sets[name]`, else the run's). A check that ran on another bridge, or before this one
   started, can't be read, and the question says so. It also says the plugin saves a named version first,
