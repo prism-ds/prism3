@@ -25721,6 +25721,15 @@ arm: {
       // Records the binding the way real Figma does — into `boundVariables` — so the read-back sees
       // what it would see live. A node that is NOT bound stays absent from it, which is the state the
       // read-back is meant to report.
+      // THE BORDER IN LAYOUT, PER SIDE (#4599), in lockstep with `component-shim.ts`'s `strokeSide`: a side's weight takes
+      // layout space when the frame draws a stroke (a transparent one included), the flag is not off, and the stroke is
+      // INSIDE (the Mac check of 2026-11-26: CENTER and OUTSIDE ignore the flag). Bound-or-literal (#1278), per side (#1332).
+      const borderOf = (n: Record<string, unknown>, k: string): number => {
+        if (!((n.strokes as unknown[] | undefined) ?? []).length || n.strokesIncludedInLayout === false) return 0;
+        if (n.strokeAlign !== undefined && n.strokeAlign !== 'INSIDE') return 0;
+        const bv = (n.boundVariables ?? {}) as Record<string, { value?: number }>;
+        return (bv[k]?.value ?? (typeof n[k] === 'number' ? n[k] as number : undefined) ?? (n.strokeWeight as number)) || 0;
+      };
       const mkNode = (type: string): Record<string, unknown> => {
         const node: Record<string, unknown> = {
           type, name: '', boundVariables: {} as Record<string, unknown>,
@@ -25796,10 +25805,8 @@ arm: {
           set minHeight(v: unknown) { node._minH = typeof v === 'number' ? Math.fround(v) : v; },
           get width() {
             const bv = node.boundVariables as Record<string, { value?: number }>;
-            // THE BORDER IN LAYOUT, PER SIDE (#4599), in lockstep with `component-shim.ts`'s `strokeSide`: a side counts
-            // when the frame draws a stroke (a transparent one included), the flag is not off, and the stroke is INSIDE.
-            const stroked = (node.strokes as unknown[]).length > 0 && node.strokesIncludedInLayout !== false && (node.strokeAlign === undefined || node.strokeAlign === 'INSIDE');
-            const sideW = (k: string): number => stroked ? ((bv[k]?.value ?? (typeof node[k] === 'number' ? node[k] as number : undefined) ?? (node.strokeWeight as number)) || 0) : 0;
+            // THE BORDER IN LAYOUT, PER SIDE (#4599) — see `borderOf`.
+            const sideW = (k: string): number => borderOf(node, k);
             // THE WEIGHT MAY BE BOUND (#1278). Live, `setBoundVariable('strokeWeight', v)` makes the
             // property read back as the variable's resolved value; the stub kept measuring the LITERAL,
             // so the moment `button`'s container bound its 1px the border-box term went to `2 x 0` and
@@ -25832,9 +25839,8 @@ arm: {
           // while measuring one side.
           get height() {
             const bv = node.boundVariables as Record<string, { value?: number }>;
-            // Per side, bound-or-literal (#1278, #1332, #4599) — see the width getter.
-            const stroked = (node.strokes as unknown[]).length > 0 && node.strokesIncludedInLayout !== false && (node.strokeAlign === undefined || node.strokeAlign === 'INSIDE');
-            const sideW = (k: string): number => stroked ? ((bv[k]?.value ?? (typeof node[k] === 'number' ? node[k] as number : undefined) ?? (node.strokeWeight as number)) || 0) : 0;
+            // Per side, bound-or-literal (#1278, #1332, #4599) — see `borderOf`.
+            const sideW = (k: string): number => borderOf(node, k);
             if (bv.height) return bv.height.value ?? 0;
             // A LITERAL side (#4599's reserve at a heavier state) counts where the side is not bound, as on the host.
             const litY = (k: string): number => (typeof node[k] === 'number' ? node[k] as number : 0);
@@ -25950,6 +25956,8 @@ arm: {
             const bv = p.boundVariables as Record<string, { value?: number }>;
             const gap = bv.itemSpacing?.value ?? 0;
             let at = bv.paddingLeft?.value ?? (typeof p.paddingLeft === 'number' ? p.paddingLeft : 0);
+            // …and the left border, where it is in layout (#4599), in lockstep with `component-shim.ts`'s `strokeSide`.
+            at += borderOf(p, 'strokeLeftWeight');
             for (const c of ((p.children as Record<string, unknown>[]) ?? [])) {
               if (c === node) return at;
               if (c.layoutPositioning === 'ABSOLUTE') continue;   // takes no cell, contributes no offset
@@ -25965,8 +25973,8 @@ arm: {
           get y() {
             const p = node.parent as Record<string, unknown> | null;
             if (node._absolute || !p || !p.layoutMode) return node._y as number;
-            if (p.counterAxisAlignItems !== 'CENTER') return (p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? 0;
-            return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2;
+            if (p.counterAxisAlignItems !== 'CENTER') return ((p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? 0) + borderOf(p, 'strokeTopWeight');
+            return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + (borderOf(p, 'strokeTopWeight') - borderOf(p, 'strokeBottomWeight')) / 2;
           },
           set y(v: number) { node._y = v; },
           constraints: null as unknown,
@@ -29513,25 +29521,28 @@ arm: {
         await paste(btn, placePage);
         const first = setOf(placePage);
         const box = (n: Record<string, unknown> | undefined) => `${String(n?.width)}x${String(n?.height)}`;
-        ok(at(first) === '0,0' && box(first) === '504x348',
+        // 496 since #4599, measured on that branch: the stub resolves `space/*` at its real px (a heavier state's literal
+        // reserve must agree with the bound paddings), and each button lays its border out, as CSS does. The kept-set
+        // fixtures below stay at a literal 504: they are inputs, not measurements.
+        ok(at(first) === '0,0' && box(first) === '496x348',
           `#1809 the first set on an empty page stays at 0,0; its box is pinned as the input to the arms below (${at(first)}, ${box(first)})`);
-        // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (504 + 160 = 664), top-aligned. Chunk 2
+        // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (496 + 160 = 656), top-aligned. Chunk 2
         // onward append into it and do not move it.
         const dRuns = await paste(destructive, placePage);
         const second = setOf(placePage, 'button-destructive');
-        ok(dRuns.length >= 2 && placePage.children.length === 2 && at(second) === '664,0' && at(first) === '0,0',
-          `#1809 a second set pasted onto the page lands beside the first, 160px clear and top-aligned, at 664,0 (${dRuns.length} chunks; button-destructive at ${at(second)}, button at ${at(first)})`);
+        ok(dRuns.length >= 2 && placePage.children.length === 2 && at(second) === '656,0' && at(first) === '0,0',
+          `#1809 a second set pasted onto the page lands beside the first, 160px clear and top-aligned, at 656,0 (${dRuns.length} chunks; button-destructive at ${at(second)}, button at ${at(first)})`);
         // PARITY: the plugin places the same set at the same coordinate on the same page.
         const placePlug: StubPage = { children: [] };
         await plug(btn, placePlug);
         await plug(destructive, placePlug);
-        ok(at(setOf(placePlug, 'button-destructive')) === '664,0' && at(setOf(placePlug, 'button-destructive')) === at(second),
+        ok(at(setOf(placePlug, 'button-destructive')) === '656,0' && at(setOf(placePlug, 'button-destructive')) === at(second),
           `#1809 parity: the plugin places the second set at the same coordinate (plugin ${at(setOf(placePlug, 'button-destructive'))}, paste ${at(second)})`);
         // (g) A REBUILD NEVER MOVES A SET: re-pasting `button` after the designer moved it leaves it there.
         first!.x = 5000;
         first!.y = 7000;
         const again = await paste(btn, placePage);
-        ok(again.every((r) => r.added === 0) && at(first) === '5000,7000' && at(second) === '664,0',
+        ok(again.every((r) => r.added === 0) && at(first) === '5000,7000' && at(second) === '656,0',
           `#1809 a re-paste leaves a set the designer moved where they put it, and its sibling where it was (button at ${at(first)}, button-destructive at ${at(second)})`);
 
         // (h) WHAT SHARES THE ROW PUSHES IT RIGHT; WHAT SITS ABOVE DOES NOT. A header-wide frame above the sets
@@ -29564,7 +29575,7 @@ arm: {
           `#1809 on a page with content and no set, the set lands right of it, top-aligned, at 760,40 (got ${at(setOf(introPage))})`);
 
         // (i') A NODE WHOLLY BELOW THE ROW DOES NOT PUSH THE SET. A note at x 600..1000, y 400..500, under the
-        // `button` set's 348-high row. Expected: 504 + 160 = 664,0, not the note's 1000 + 160, in both executors.
+        // `button` set's 348-high row. Expected: 496 + 160 = 656,0, not the note's 1000 + 160, in both executors.
         const belowPage: StubPage = { children: [] };
         const belowPlug: StubPage = { children: [] };
         for (const pg of [belowPage, belowPlug]) {
@@ -29572,16 +29583,16 @@ arm: {
           pg.children.push({ type: 'FRAME', name: 'below', x: 600, y: 400, width: 400, height: 100 });
           if (pg === belowPage) await paste(destructive, pg); else await plug(destructive, pg);
         }
-        ok(at(setOf(belowPage, 'button-destructive')) === '664,0' && at(setOf(belowPlug, 'button-destructive')) === '664,0',
-          `#1809 a node wholly below the row does not push the set: 664,0 in both executors (paste ${at(setOf(belowPage, 'button-destructive'))}, plugin ${at(setOf(belowPlug, 'button-destructive'))}; destructive set ${String(setOf(belowPage, 'button-destructive')?.height)} high)`);
+        ok(at(setOf(belowPage, 'button-destructive')) === '656,0' && at(setOf(belowPlug, 'button-destructive')) === '656,0',
+          `#1809 a node wholly below the row does not push the set: 656,0 in both executors (paste ${at(setOf(belowPage, 'button-destructive'))}, plugin ${at(setOf(belowPlug, 'button-destructive'))}; destructive set ${String(setOf(belowPage, 'button-destructive')?.height)} high)`);
 
         // (j) THE REMEDY THE MISS STATES IS TRUE, and the new set lands beside the old: rename the refused set
-        // aside and paste again. The renamed set is 504 wide (the same 36 members), so the new one lands at 664,0.
+        // aside and paste again. The renamed set is 496 wide (the same 36 members), so the new one lands at 656,0.
         setOf(renPage)!.name = 'button (earlier axes)';
         const remedy = await paste(btn, renPage);
         ok(remedy.every((r) => !r.misses.length) && renPage.children.length === 2 && kids(setOf(renPage)).length === 36
-          && at(setOf(renPage)) === '664,0' && kids(setOf(renPage, 'button (earlier axes)')).every((m, i) => m === renBefore[i]),
-          `#1809 after renaming the old set aside, the paste makes a fresh 36-member set beside it at 664,0 and leaves the old one as it was (${renPage.children.length} top-level, new set at ${at(setOf(renPage))}, misses ${JSON.stringify(remedy.map((r) => r.misses.length))})`);
+          && at(setOf(renPage)) === '656,0' && kids(setOf(renPage, 'button (earlier axes)')).every((m, i) => m === renBefore[i]),
+          `#1809 after renaming the old set aside, the paste makes a fresh 36-member set beside it at 656,0 and leaves the old one as it was (${renPage.children.length} top-level, new set at ${at(setOf(renPage))}, misses ${JSON.stringify(remedy.map((r) => r.misses.length))})`);
 
         // (k) #2610 — UNDER THE PAGE'S SECTION HEADER, as the plugin's \`placeNewSet\` places it (#2405, #2598). Every coordinate is a
         // literal worked by hand from the rule: the row's top is the sets' top, else the header's bottom + 80; the set takes the
@@ -31195,7 +31206,12 @@ arm: {
       // chunk's shell. icon-button does not use it. Against the main before #3163 it packed into 18; on top of #3163's
       // trim it packs into 17. Measured on the merge; every chunk stays under budget.
       const ibChunks = planSetChunks(ibSet);
-      ok(ibChunks.length === 17, `anatomy/icon-button: the set packs into 17 chunks (${ibChunks.length})`);
+      //
+      // 18 AS OF #4599 — a plan-byte move, not a shell one: every icon-button member's container now carries the border
+      // in layout (\`strokeInLayout\`), and the filled and text members a transparent stroke (\`clearStroke\`), so each member
+      // is a few bytes larger and the paste script splices in the two writes that read them. Re-pinned per the same
+      // standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 18, `anatomy/icon-button: the set packs into 18 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
