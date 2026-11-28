@@ -385,7 +385,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-card{border:1px solid;border-radius:var(--r-sm)}
 /* One time axis for every lane (§3.2): the columns are the timeline's, and each row takes them as a subgrid, so every
    lane starts at the same x and is the same width, and a bar's length and offset read across rows. */
-.mo-timeline{display:grid;grid-template-columns:minmax(110px,max-content) 1fr minmax(60px,max-content);gap:6px 10px;margin-top:12px}
+.mo-timeline{display:grid;grid-template-columns:minmax(110px,max-content) minmax(72px,1fr) minmax(60px,max-content);gap:6px 10px;margin-top:12px}
 .mo-tl-row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;font-size:11.5px}
 .mo-tl-name{color:var(--muted)}
 .mo-tl-lane{position:relative;height:14px;border-radius:var(--r-xs);background:var(--paper)}
@@ -395,7 +395,10 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-tl-off .mo-tl-name,.mo-tl-off .mo-tl-ms{color:var(--faint);opacity:.6}
 /* §3.4: Compare's two sides, each a scene and its timeline, side by side where they fit and stacked where they don't. */
 .mo-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px}
+/* A side is half the pane: the lane keeps its floor (72px, the timeline's), the names narrow and the labels wrap. */
 .mo-side{min-width:0}
+.mo-side .mo-timeline{grid-template-columns:minmax(80px,max-content) minmax(72px,1fr) minmax(60px,max-content)}
+.mo-side .mo-tl-ms,.mo-side .mo-tl-name{white-space:normal}
 .mo-side-cap{font-size:12px;font-weight:640;color:var(--ink2);margin:0 0 6px}
 .mo-tl-changed{font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 4px}
 .dm-block .mo-slowmo{color:var(--ink2)}
