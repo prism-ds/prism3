@@ -12,11 +12,16 @@
  * never play by themselves, and the section says "Reduced motion is on: playing once on request."; Play still plays
  * them once. The Slow motion choice is view state, kept here across repaints, and never written to the brand (#574).
  *
+ * THE STAGE'S TWO SWITCHES (#4571 PR 4, §3.3, §3.4): Reduced motion and Compare are view state like Slow motion, kept here
+ * across repaints and never written to the brand. A switch repaints as a mode change does, so it plays nothing by itself.
+ * Compare's default is the engine run on `motionDefaultInput(lastGoodInput)`, built only while Compare is on.
+ *
  * LEGACY MARKUP IN A LIGHT-PINNED HOST, SPECIMENS ON THE BRAND'S PAGE (plan §9.1), as `preview/depth.ts`.
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier.
  */
-import { currentMode, rp, subscribe, theme } from '../state/store';
+import { currentMode, lastGoodInput, rp, subscribe, theme } from '../state/store';
+import { motionDefaultInput } from '../state/motion-default';
 import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { DOMAINS, type PageData } from '../shell/pages';
@@ -25,7 +30,7 @@ import {
   durationRampSection, motionCurvesSection, motionStageSection, motionTransitionsSection, presetCurveOf, springsSection,
   type DurationsCopy, type StageCopy, type TransitionsCopy,
 } from './sections/index';
-import { buildTree, pxOf, subNode, type Theme } from '@prism3/engine';
+import { brandTheme, buildTree, pxOf, subNode, type BrandInput, type Theme } from '@prism3/engine';
 import { SG_SURFACES, ground, oppositeOf, palSection, sgContext, type SgRole } from './sections/kit';
 import { must } from '../must';
 
@@ -84,6 +89,14 @@ export const MOTION_PREVIEW_COPY = {
     ms: (ms: number) => `${ms}ms`,
     delay: (ms: number) => `${ms}ms delay`,
     pattern: patternLabel,
+    /** #4571 PR 4: DRAFT, in the PR's "Strings for owner approval". The switches and sides are wireframe A's words; a
+     *  reduced track's kind is the engine's own name for it (wireframe B). */
+    reducedView: 'Reduced motion',
+    compare: 'Compare',
+    brandSide: 'This brand',
+    defaultSide: 'Default',
+    changed: 'changed',
+    kind: { fade: 'fade', off: 'off' },
   } satisfies StageCopy,
 } as const;
 
@@ -96,6 +109,18 @@ let slowmo = 1;
  *  pattern of null plays the preset's first user. */
 let stagePreset: string | null = null;
 let stagePattern: string | null = null;
+/** The Reduced motion and Compare switches (#4571 PR 4, §3.3, §3.4): view state, kept for the session, never written to
+ *  the brand. Reduced motion starts off whatever the OS says: the OS decides only whether the stage plays by itself. */
+let reducedView = false;
+let compare = false;
+
+/** Compare's default (Q-ME5 A): the engine run again on the last good input with its motion levers dropped but its tempo
+ *  kept (`motionDefaultInput`). Once per input, and only while Compare is on. */
+let baseOf: { input: BrandInput; theme: Theme } | null = null;
+const defaultTheme = (): Theme => {
+  if (baseOf?.input !== lastGoodInput) baseOf = { input: lastGoodInput, theme: brandTheme(motionDefaultInput(lastGoodInput)) };
+  return baseOf.theme;
+};
 
 /** A distance token's px (`distance.nudge`, `space.<step>`), read from the brand's tree once per theme. Drawing only:
  *  where an element travels, never when. */
@@ -142,12 +167,17 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
       onPlay: () => { played = true; },
     }, C.transitions);
     if (!stagePreset || !mo.presets.some((p) => p.preset === stagePreset)) stagePreset = mo.presets[0]?.preset ?? '';
-    const stage = motionStageSection(c, mo, cur, distancePxOf(theme), {
-      preset: stagePreset, pattern: stagePattern, slowmo, reduced, played,
-      onPick: (preset, pattern) => { stagePreset = preset; stagePattern = pattern; paint('mode'); },
-      onSlowmo: (v) => { slowmo = v; paint('mode'); },
-      onPlay: () => { played = true; },
-    }, C.stage);
+    const base = compare ? defaultTheme() : null;
+    // The default side is offered whatever the switch says; it is built only once Compare is on.
+    const stage = motionStageSection(c, { mo, distancePx: distancePxOf(theme) },
+      base ? { mo: base.motion, distancePx: distancePxOf(base) } : { mo, distancePx: distancePxOf(theme) }, cur, {
+        preset: stagePreset, pattern: stagePattern, slowmo, reduced, played, reducedView, compare,
+        onPick: (preset, pattern) => { stagePreset = preset; stagePattern = pattern; paint('mode'); },
+        onSlowmo: (v) => { slowmo = v; paint('mode'); },
+        onPlay: () => { played = true; },
+        onReducedView: (on) => { reducedView = on; paint('mode'); },
+        onCompare: (on) => { compare = on; paint('mode'); },
+      }, C.stage);
     play = () => { traces.play(); stage.play(); };
     m.append(stage.node, motionCurvesSection(mo, cur, C.curves), durationRampSection(mo, cur, C.durations), springsSection(mo.spring, C.springs), traces.node);
 

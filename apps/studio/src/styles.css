@@ -391,6 +391,13 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-tl-lane{position:relative;height:14px;border-radius:var(--r-xs);background:var(--paper)}
 .mo-tl-bar{position:absolute;top:0;height:100%;min-width:2px;border-radius:var(--r-xs);background:var(--line2)}
 .mo-tl-ms{color:var(--faint);white-space:nowrap}
+/* #4571 PR 4 (§3.3): an off track under Reduced motion draws no bar and greys out. */
+.mo-tl-off .mo-tl-name,.mo-tl-off .mo-tl-ms{color:var(--faint);opacity:.6}
+/* §3.4: Compare's two sides, each a scene and its timeline, side by side where they fit and stacked where they don't. */
+.mo-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px}
+.mo-side{min-width:0}
+.mo-side-cap{font-size:12px;font-weight:640;color:var(--ink2);margin:0 0 6px}
+.mo-tl-changed{font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 4px}
 .dm-block .mo-slowmo{color:var(--ink2)}
 .mo-ramp-dur{min-width:150px}
 .mo-bar{display:block;height:6px;margin-top:4px;border-radius:3px;background:var(--ink2)}
