@@ -69,7 +69,10 @@ const withoutBrandB = (b: BrandInput): BrandInput => {
   const { 'brand-b': _s, ...surfaces } = (rest.surfaces ?? {}) as Record<string, unknown>;
   return { ...rest, ...(rest.surfaces ? { surfaces: surfaces as BrandInput['surfaces'] } : {}), brandColors: (rest.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 };
-const prism3 = withoutBrandB((exampleBrands as Record<string, BrandInput>).prism3);
+/** And without the owner's #4604 refinements (its light tint overrides, and Hover fill None), for the same reason:
+ *  these fixtures compare the whole override map, so they start from none, on the default wash. */
+const withoutRefinements = (b: BrandInput): BrandInput => { const { overrides: _o, outlineInteraction: _i, ...rest } = b; return rest as BrandInput; };
+const prism3 = withoutRefinements(withoutBrandB((exampleBrands as Record<string, BrandInput>).prism3));
 const PRISTINE = JSON.stringify(prism3);
 const reset = (input: BrandInput = prism3): void => store.initSession(structuredClone(input), { kind: 'example', id: 'prism3' });
 const pristine = (): boolean => JSON.stringify(store.brandState) === PRISTINE;
