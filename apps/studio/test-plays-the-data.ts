@@ -24,6 +24,10 @@
  *     clicked), every track has its element and its CSS property in that element's transition list, and every track
  *     has a timeline bar naming its preset. A count floor per brand and mode, so a stage that drew nothing fails.
  *   · USED BY: each preset's chips are exactly the patterns whose tracks name it or its exit half.
+ *   · LABELS (#4676 item 2): every chip's text is exactly its pattern's owner-approved label, from `CHIP_LABELS`, typed
+ *     here and never read from the stage's `patternLabel`; a pattern with no row fails. Each pattern's caption under the
+ *     stage starts with that label. One label changed fails `Used by <preset>'s chip '<pattern>' reads …`; the caption
+ *     back on the engine name fails `pattern '<p>': the caption starts with its chip label`.
  *   · ONE TIME AXIS (§3.2): every timeline lane starts at the same x and is as wide, and two tracks whose emitted
  *     duration and delay are equal draw bars of equal start and length, within 1px. A row sized to its own text fails
  *     `the timeline's lanes share one time axis` and `tracks … draw equal bars`.
@@ -89,6 +93,20 @@ const ok = (cond: boolean, label: string): void => {
 const CSS_OF: Record<string, string[]> = { opacity: ['opacity'], transform: ['transform'], size: ['height'], color: ['background-color', 'color'] };
 /** The floor on patterns per brand: the starter set is 22 (Q-PT16 A). */
 const MIN_PATTERNS = 22;
+/** The 22 chip labels, as the owner approved them (#4665, 2026-11-28; three changed on #4676, 2026-11-28). Typed by
+ *  hand, the expected side (docs/34): never derived from `patternLabel` or any rule that composes it. */
+const CHIP_LABELS: Record<string, string> = {
+  'dialog/enter': 'Dialog enter', 'dialog/exit': 'Dialog exit',
+  'dialog/bottom/enter': 'Bottom sheet enter', 'dialog/bottom/exit': 'Bottom sheet exit',
+  'dialog/end/enter': 'End panel enter', 'dialog/end/exit': 'End panel exit',
+  'toast/enter': 'Toast enter', 'toast/exit': 'Toast exit',
+  'tooltip/show': 'Tooltip show', 'tooltip/hide': 'Tooltip hide',
+  'popover/open': 'Popover open', 'popover/close': 'Popover close',
+  'accordion/expand': 'Accordion expand', 'accordion/collapse': 'Accordion collapse',
+  'fade/in': 'Fade in', 'fade/out': 'Fade out',
+  hover: 'Hover', pressed: 'Press', 'pressed/release': 'Release',
+  'tabs/select': 'Tabs select', 'switch/toggle': 'Switch toggle', 'segmented/select': 'Segmented control select',
+};
 
 // ── the emitted data, resolved here ─────────────────────────────────────────────────────────────
 type Node = { $value?: unknown; $extensions?: { prism3?: { modes?: Record<string, { $value: unknown }> } }; [k: string]: unknown };
@@ -334,7 +352,7 @@ try {
         const chips = await usedByChips(page);
         const want = usersOf(preset);
         const shown = await page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((x) => (x.textContent ?? '').trim()));
-        ok(shown.every((t) => t && !t.includes('/') && !chips.includes(t)), `${b.label}: Used by ${preset}'s chips show labels, not engine names (owner, #4665; ${shown.join(', ') || 'none'})`);
+        for (const [i, p] of chips.entries()) ok(CHIP_LABELS[p] !== undefined && shown[i] === CHIP_LABELS[p], `${b.label}: Used by ${preset}'s chip '${p}' reads ${JSON.stringify(CHIP_LABELS[p] ?? '(no approved label)')} (owner, #4665, #4676; reads ${JSON.stringify(shown[i])})`);
         ok(JSON.stringify([...chips].sort()) === JSON.stringify([...want].sort()), `${b.label}: Used by ${preset} is ${want.length ? want.join(', ') : 'nothing (a specimen)'}${JSON.stringify([...chips].sort()) === JSON.stringify([...want].sort()) ? '' : `, got ${chips.join(', ') || 'nothing'}`}`);
       }
 
@@ -357,6 +375,9 @@ try {
           await choosePreset(page, preset);
           await hooks.click(page.locator(`[data-p3="motion-used-by-chip"][data-pattern="${pattern}"]`));
           await page.waitForFunction((p) => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === p, pattern, { timeout: 5000 });
+          const cap = await page.evaluate(() => document.querySelector('[data-p3="motion-stage-block"] .mo-scene-cap')?.textContent ?? '');
+          const capLabel = CHIP_LABELS[pattern];
+          ok(!!capLabel && (cap === capLabel || cap.startsWith(`${capLabel} · `)), `${b.label} ${mode}: pattern '${pattern}': the caption starts with its chip label ${JSON.stringify(capLabel ?? '(no approved label)')} (owner, #4676; says ${JSON.stringify(cap)})`);
           const bars = await timelineOf(page);
           ok(bars.length === tracks.length, `${b.label} ${mode}: pattern '${pattern}': the timeline has one bar per track (${bars.length} of ${tracks.length})`);
           patternsSeen++;
