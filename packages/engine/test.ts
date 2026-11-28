@@ -14481,7 +14481,7 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   // NB, which is the check that the move is scoped. So is nb DARK WARNING: amber.500 measures 3.02:1 at the
   // shipped 0.1 (2.999 only at the hex dialect's 0.102), so it stays NB's authored step.
   { mode: 'light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/550' },     // WCAG: 500 at 2.96:1
-  { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },           // WCAG: 500 at 2.96:1 (450 was border.focus in nb dark until #4604 moved the ring to info)
+  { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },           // WCAG: 500 at 2.96:1 (450 was border.focus in dark until #4604 moved the ring to info)
   { mode: 'dark', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/450' },      // WCAG: 500 at 2.78:1
   { mode: 'hc-light', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/600' },       // HC: 500 at 3.66:1 (clears 3:1)
   { mode: 'hc-light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/600' },  // HC: 500 at 3.59:1 (clears 3:1)
@@ -48409,7 +48409,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // Owner, 2026-11-26: where a brand's primary is too close to its destructive color, the ring takes another hue and still
 // meets its focus floor in every mode. SUBJECT: the resolved `border.focus` / `inverse.border.focus` in every mode of every
 // committed brand plus a synthetic red-primary brand. ORACLE, typed here: the threshold (30 degrees of OKLCH hue, both at
-// least 0.06 chroma), and which committed brands are over it (the reference brand and wendys: a red primary on a red
+// least 0.06 chroma), and which committed brands are over it (the reference brand and the standard-dialect example: a red primary on a red
 // destructive); every other brand must keep its action-palette ring byte for byte. The hue math is written here, on
 // the emitted hexes, never through `focusRingTooClose`.
 // Mutation: make `focusRingPalette` return the action palette always → (1) and (2) fail by name.
@@ -48453,7 +48453,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // 52 = two rings × (nb 4 + wendys 4 + prism3 5 + aurora 4 + harbor 4 + nb-redesign 1 + red-minimal 4 modes), so a row
   // that fails to load, or a mode that drops out, fails the count.
   ok(cells === 52 && off.length === 0,
-    `#4604 decision A (1): over the threshold (nb, wendys, a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive, and every ring clears its floor (${cells} rings${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
+    `#4604 decision A (1): over the threshold (the two red-primary examples and a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive, and every ring clears its floor (${cells} rings${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
   ok(kept.length === 0, `#4604 decision A (2): every brand under the threshold keeps its ring on the action palette${kept.length ? ` — moved: ${kept.slice(0, 4).join('; ')}` : ''}`);
 }
 
