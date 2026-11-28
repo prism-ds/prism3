@@ -4710,6 +4710,9 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
   // Auto is neither `roleColors` nor `status` for that role.
   const oracle = (role, src) => {
     const inp = structuredClone(BOOT_INPUT);
+    // Without the boot brand's #4604 light tint overrides, which name the status palettes and hold them (#3391), so a
+    // borrow would be refused; the page drops them the same way below.
+    delete inp.overrides;
     if (inp.status) delete inp.status[role];
     if (inp.roleColors) delete inp.roleColors[role];
     if (src.startsWith('use:')) inp.roleColors = { ...(inp.roleColors ?? {}), [role]: src.slice(4) };
@@ -4725,7 +4728,8 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
   ];
   for (const { role, src, name, sel: selQ, hex: hexQ, pick: pickQ } of CASES) {
     const want = oracle(role, src);
-    const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+    const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+    await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
     await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
     const sel = page.locator(selQ);
     await sel.selectOption(src);
@@ -5371,7 +5375,12 @@ for (const host of ['web', 'figma']) {
   await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
   await hooks.need(page, '[data-p3="custom-mode-confirm"]');
   const rmList = await page.evaluate(() => [...document.querySelectorAll('[data-p3="custom-mode-confirm"] li')].map((li) => li.textContent));
-  ok(rmList.length > 0 && rmList.every((l) => l.startsWith('Surface: ')), `#1946: removing custom-2 lists the copy of light's surface it drops (${JSON.stringify(rmList)})`);
+  // Since #4604 light also carries the owner's five subtle tint overrides, which the copy took, so the confirm lists them
+  // first, in the confirm's own row format, typed here.
+  const RM_OVERRIDES = ['brand', 'success', 'warning', 'danger', 'info'].map((r) => `Role override: foreground.${r}-subtle`);
+  const rmSurfaces = rmList.filter((l) => !RM_OVERRIDES.includes(l));
+  ok(RM_OVERRIDES.every((l) => rmList.includes(l)) && rmSurfaces.length > 0 && rmSurfaces.every((l) => l.startsWith('Surface: ')),
+    `#1946: removing custom-2 lists the copy of light's surface and its five #4604 tint overrides it drops (${JSON.stringify(rmList)})`);
   await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
   // D10 (#2487 PR 5): a bounded wait whose result is the assertion, so a regression fails here by name instead of
   // timing out into the catch and skipping the rest of the Brand case.
@@ -6435,7 +6444,9 @@ const ICON_SECTION = () => {
 const PAIRED_NOTE = 'Icons follow their text color. Unpair them to set icons on their own.';
 const UNPAIRED_NOTE = 'Icons are set on their own. Pair them to follow their text color again.';
 for (const host of ['web', 'figma']) {
-  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
+  // The web arm compares the persisted override map, so it starts from none (the default theme's #4604 tints go).
+  if (host === 'web') await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
   await goPlace(page, 'brand');
   await hooks.click(page.locator('[data-p3="mode-on-wireframe"]'));
   await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="mode-option"]'), ...document.querySelectorAll('[data-p3="mode-select"] option')]
@@ -23076,7 +23087,9 @@ const RHYTHM_PLACES = {
   brand: { rows: 5, pairs: 1 }, 'color-palettes': { rows: 8, pairs: 4 }, 'color-fills': { rows: 5, pairs: 0 },
   // #3335: the settings card holds 3 levers (2 pairs), Disabled 1, Links 1; the action palette and the neutral emphasis
   // each open a set's card alone.
-  'color-interactive': { rows: 9, pairs: 4 },
+  // #4604: under the default theme's Hover fill None there is no Wash opacity lever, so the settings card holds 2 (1 pair):
+  // measured 8 rows and 3 pairs.
+  'color-interactive': DEFAULT_WASH ? { rows: 9, pairs: 4 } : { rows: 8, pairs: 3 },
   // #3079: Type's per-text-type levers moved into one card each, a card one row; measured 18 rows and 4 pairs.
   type: { rows: 18, pairs: 4 }, shape: { rows: 4, pairs: 1 },
   // #4571 (Q-ME3 A): Depth keeps softness and Shadow tint (2 rows; tint sits in Elevation's fold, so no pair), and
