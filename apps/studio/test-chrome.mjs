@@ -2617,7 +2617,10 @@ for (const s of SEARCH_SAMPLE) {
   ok(got === s.label, `#3093: ${s.key}'s label is "${s.label}" (the manifest says "${got}")`);
 }
 ok(SEARCH_PLACES.every((p) => Object.hasOwn(PLACE_CLICKS, p)) && Object.keys(PLACE_CLICKS).every((p) => SEARCH_PLACES.includes(p)), `#3093: the sweep visits every place (${SEARCH_PLACES.join(', ')})`);
-const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+// The default theme's Hover fill is None since #4604, which hides Wash opacity; the sweep needs every lever drawn, so it
+// runs on the default wash.
+await page.evaluate(() => window.__prism3TestEdit('outlineInteraction', 'overlay-neutral'));
 /** Search `q` on the page in view, and read whether each hook's lever block is shown in the levers pane. */
 const shows = async (q, hookIds) => {
   await page.locator('[data-p3="search-input"]').fill(q);
@@ -2819,11 +2822,11 @@ if (runs('7')) for (const host of ['web', 'figma']) {
 // =============================================================================================
 if (runs('8')) console.log(`\nInspect — the verdict opens Contrast, with Health first\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1205 pairs at or above floor';   // 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1115 pairs at or above floor';   // 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 // #3366 (Q3366.3 A) once had Health say "minimum"; #4190 V3 A supersedes it: Health and the bar both say "floor".
-const HEALTH_LINE = 'All 1205 pairs at or above their floor.';
+const HEALTH_LINE = 'All 1115 pairs at or above their floor.';
 const HEALTH_FLOOR_LINE = 'Most text, icon and fill colors are checked against the contrast floor: neutral 050 in Light, neutral 900 in Dark.';
-const HEALTH_MODES = ['Light: 241 of 241 at or above', 'Dark: 241 of 241 at or above', 'High contrast light: 241 of 241 at or above', 'High contrast dark: 241 of 241 at or above', 'Brand B: 241 of 241 at or above'];
+const HEALTH_MODES = ['Light: 223 of 223 at or above', 'Dark: 223 of 223 at or above', 'High contrast light: 223 of 223 at or above', 'High contrast dark: 223 of 223 at or above', 'Brand B: 223 of 223 at or above'];
 /** #2909 Q2909.7 A: the Decisions log, Inspect's third view, is cut; its two notes no lever said are on their levers
  *  (section "IA v2 phase 2" holds them). The notes still ship: the committed default theme still records them. */
 const INSPECT_TABS = ['Contrast', 'Tokens'];
@@ -4765,7 +4768,10 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
 if (runs('13c')) {
 console.log(`\nRemove a brand color — the confirm\n${'='.repeat(78)}`);
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  // The default theme's light overrides (#4604 entry 1) name the success palette, which holds it (#3391): success could
+  // not borrow accent. The subject here is the removal's confirm, so it starts from no overrides.
+  await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
   const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const accentRamp = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]')].some((n) => n.dataset.palette === 'accent'));
   // Make the removal cascade: success borrows accent (prism3's two gradients already have accent stops).
@@ -5175,10 +5181,10 @@ const SOFT_SETS = [['radiusScale', 'soft'], ['shadow.softness', 'soft']];
 /** T2 (v4 review) in concept v6's words: the namespace warning for each reserved or placeholder value. */
 const NS_WARN = { pds3: 'pds3 is the default theme’s placeholder. Set your brand’s namespace before you export.',
   prism: 'prism is reserved for the shipped catalog. Set your brand’s namespace before you export.' };
-/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 241 gated pairs per mode (Health's literal). */
+/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 223 gated pairs per mode (Health's literal; 241 until #4604). */
 const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
-// 1205 since #1729: Brand B, built on light, stays when Dark goes.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 482 pairs leave the contrast check (1205 becomes 723).';
+// 1205 since #1729: Brand B, built on light, stays when Dark goes. 1115 since #4604 (Hover fill None), 223 per mode.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 446 pairs leave the contrast check (1115 becomes 669).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
@@ -5299,7 +5305,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 3);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 723 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 669 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -7725,8 +7731,10 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
 // (QA-I10), the dashed connector (QA-I3), the spacing between sets (QA-I7), the add flow (QA-I4) and the Disabled
 // switch (QA-I8), each against a literal written above or here. THE ORACLE for a write is the persisted brand.
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
   try {
+    // On the default wash, which draws Wash opacity in the page-wide card: the default theme's Hover fill is None since #4604.
+    await page.evaluate(() => window.__prism3TestEdit('outlineInteraction', 'overlay-neutral'));
     await goPlace(page, 'color-interactive');
     const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
     const lay = await page.evaluate((iconHook) => {
@@ -12752,7 +12760,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1205 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1115 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Inspect, Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 

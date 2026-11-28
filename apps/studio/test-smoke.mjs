@@ -3136,6 +3136,9 @@ const OVERLAY_STEPS = (() => {
   if (!/\['selected', wash\.pressed\]/.test(modesSrc)) throw new Error('OVERLAY_ALPHA in packages/engine/modes.ts no longer gives selected the pressed step — the oracle needs restating');
   return { hover: m[1], pressed: m[2], selected: m[2] };
 })();
+/** The start-screen brands whose Hover fill is None (#4604 entry 2: the default theme), typed from the owner's entry:
+ *  they emit no wash, so the wash arms hold them to drawing none rather than judging one. */
+const NO_WASH_BRANDS = new Set(['Prism3']);
 const OVERLAY_PAL = (() => {
   const m = /const overlayPal\s*=\s*cfg\.family === 'light' \? '([\w-]+)' : '([\w-]+)'/.exec(modesSrc);
   if (!m) throw new Error('the overlayPal polarity ternary not found in packages/engine/modes.ts — this suite\'s oracle reads the wash palettes from there');
@@ -3293,6 +3296,7 @@ s5aArm: for (const brand of BRANDS) {
     const expectPal = dark ? OVERLAY_PAL.dark : OVERLAY_PAL.light;
     const ground = washEmission?.role('background.primary', mode)?.hex;
     const rows = await page.evaluate(READ_OVERLAY_ROWS);
+    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: Hover fill None draws no overlay-wash row (${rows.length})`); continue; }
     // Named, not counted: three built-in action palettes each carry an overlay row under `overlay-neutral`.
     ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
     for (const row of rows) {
@@ -5002,6 +5006,8 @@ for (const brand of BRANDS) {
     return (r + g + b) / 3 - 127.5;
   };
   for (const st of ['hover', 'pressed']) {
+    // Hover fill None (#4604): the Outline cell keeps its rest look, a transparent fill, on both grounds.
+    if (NO_WASH_BRANDS.has(brand)) { ok(onPage[st] === 'rgba(0, 0, 0, 0)' && onBand[st] === 'rgba(0, 0, 0, 0)', `${where}/${st}: Hover fill None paints no Outline wash on either ground — page ${onPage[st]}, band ${onBand[st]}`); continue; }
     const p = polarity(onPage[st]), b = polarity(onBand[st]);
     ok(p !== null && b !== null, `${where}/${st}: both grounds paint a translucent Outline wash — page ${onPage[st]}, band ${onBand[st]}`);
     ok(p !== null && b !== null && Math.sign(p) === -Math.sign(b) && p !== 0,
