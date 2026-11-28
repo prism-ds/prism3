@@ -6268,7 +6268,9 @@ for (const host of ['web', 'figma']) {
 // case began (#1974), is gone (the owner's QA-I10). THE ORACLE is the brand the web host persists after every edit (`prism3:brandInput`), read
 // before and after; what Pair leaves is a literal typed here. The dialog's words are the APPROVED copy, literal.
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  // The fixture compares the whole override map, so it starts from none: the default theme's #4604 light tints go.
+  await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
   const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const pickStep = async (rowSel, step) => {
     const row = `[data-p3="levers-pane"] ${rowSel}`;
@@ -6472,7 +6474,9 @@ for (const host of ['web', 'figma']) {
 // Q61 with one icon override: the dialog in Q52's words with the singular body (Q60); Cancel writes nothing, byte
 // for byte; Pair icons clears the override and writes iconContrast "text".
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  // The fixture compares the whole override map, so it starts from none: the default theme's #4604 light tints go.
+  await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
   const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const dialog = () => page.evaluate(() => {
     const d = document.querySelectorAll('[data-p3="icons-pair-confirm"]');
@@ -7028,17 +7032,22 @@ const EXPECT_INTERACTIVE_SPECIMENS = ['Interactive', 'Disabled', 'Links'];
 // button set, so its hook is the add row's. `outlineWash` (Q3335.3 A) is one block, under its hover key.
 const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'outlineWash.hover', 'neutralEmphasis', 'strictInteractiveContrast',
   'linkPalette', 'linkStateRungs', 'disabledStrategy', 'disabledMin'].map((k) => [k, `[data-p3="${kebabHook(k)}"]`]), ['interactivePalettes', '[data-p3="column-add"]']];
+/** Whether the default theme draws an outline wash: false since #4604 entry 2 (the owner's Hover fill → None), typed
+ *  from that entry and never read off the brand. Under None the overlay rows, the Wash opacity lever and the band
+ *  rows' hover wash are not drawn, and the literals below drop them; a section whose subject is the wash UI puts the
+ *  page on the default wash first (`onWash`). */
+const DEFAULT_WASH = false;
 /** The columns the default theme ships, in the owner's order (Q33): Primary, Neutral, Destructive. */
 const INTERACTIVE_COLUMNS = [['primary', 'Primary'], ['neutral', 'Neutral'], ['destructive', 'Destructive']];
 /** Every row a column draws under the default theme's outline hover (overlay-neutral: the overlay wash, no
  *  subtle tint), typed out per family and state; then the four link families' resting link. Literal (Q33). */
 const COLUMN_ROWS = (c) => [
   ...['fill', 'text', 'border'].flatMap((f) => [`interactive.${c}.${f}`, `inverse.interactive.${c}.${f}`]).flatMap((p) => [`${p}.rest`, `${p}.hover`, `${p}.pressed`]),
-  `interactive.${c}.overlay.hover`, `interactive.${c}.overlay.pressed`, `interactive.${c}.on-fill`, `inverse.interactive.${c}.on-fill`,
+  ...(DEFAULT_WASH ? [`interactive.${c}.overlay.hover`, `interactive.${c}.overlay.pressed`] : []), `interactive.${c}.on-fill`, `inverse.interactive.${c}.on-fill`,
 ];
 const INTERACTIVE_ROW_ROLES = [...INTERACTIVE_COLUMNS.flatMap(([c]) => COLUMN_ROWS(c)),
   'text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default'];
-if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * 22 + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × 22, and 4 link families)`);
+if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * (DEFAULT_WASH ? 22 : 20) + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × ${DEFAULT_WASH ? 22 : 20}, and 4 link families)`);
 /** THE ORACLE for a role in a mode, from the committed emission, never from the page: its hex (an 8-digit hex
  *  for a wash), the contrast the engine measured, and what it measured it against. */
 const EMIT = (() => {
@@ -7060,8 +7069,8 @@ const EMIT = (() => {
     return { hex: at.aliasOf ? hexOf(at.aliasOf) : (leaf.$value ?? '').toLowerCase(), contrast: at.contrast, against: at.against, min: at.min };
   };
 })();
-if (runs('19')) ok(/^#[0-9a-f]{6}$/.test(EMIT('dark', 'interactive.primary.text.hover')?.hex ?? '') && /^#[0-9a-f]{8}$/.test(EMIT('light', 'interactive.primary.overlay.hover')?.hex ?? ''),
-  `the oracle resolves a role and a wash per mode from the emission (${EMIT('dark', 'interactive.primary.text.hover')?.hex}, ${EMIT('light', 'interactive.primary.overlay.hover')?.hex})`);
+if (runs('19')) ok(/^#[0-9a-f]{6}$/.test(EMIT('dark', 'interactive.primary.text.hover')?.hex ?? '') && (DEFAULT_WASH ? /^#[0-9a-f]{8}$/.test(EMIT('light', 'interactive.primary.overlay.hover')?.hex ?? '') : EMIT('light', 'interactive.primary.overlay.hover') === null),
+  `the oracle resolves a role per mode from the emission, and a wash only where the default theme draws one (${EMIT('dark', 'interactive.primary.text.hover')?.hex}, ${EMIT('light', 'interactive.primary.overlay.hover')?.hex})`);
 /** Composite an `#rrggbb[aa]` over an opaque `#rrggbb`, as a hex. */
 const overHex = (fg, bg) => {
   const p = (h, i) => parseInt(h.slice(i, i + 2), 16);
@@ -7149,7 +7158,11 @@ for (const host of ['web', 'figma']) {
         preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
       };
     }, [INTERACTIVE_LEVERS.map(([, hk]) => hk), INTERACTIVE_ROW_ROLES]);
-    for (const [key, hk] of INTERACTIVE_LEVERS) ok(c.levers[hk] === 1 && c.visible[hk], `${host}: Interactive lever ${key} renders its hook ${hooks.role(hk)} once, shown — rendered ${c.levers[hk]}, shown ${c.visible[hk]}`);
+    for (const [key, hk] of INTERACTIVE_LEVERS) {
+      // Wash opacity is drawn only under a wash: under the default theme's Hover fill None (#4604) it is not drawn at all.
+      if (key === 'outlineWash.hover' && !DEFAULT_WASH) { ok(!c.levers[hk], `${host}: Interactive lever ${key} is not drawn under Hover fill None — rendered ${c.levers[hk]}`); continue; }
+      ok(c.levers[hk] === 1 && c.visible[hk], `${host}: Interactive lever ${key} renders its hook ${hooks.role(hk)} once, shown — rendered ${c.levers[hk]}, shown ${c.visible[hk]}`);
+    }
     const missing = INTERACTIVE_ROW_ROLES.filter((r) => c.rows[r] !== 1);
     ok(missing.length === 0, `${host}: Interactive renders each of its ${INTERACTIVE_ROW_ROLES.length} rows once${missing.length ? ` — levers rows lack ${missing.map((r) => `${r} (${c.rows[r]})`).join(', ')}` : ''}`);
     ok(c.strayLevers.length === 0, `${host}: every lever block on Interactive is one of its ${INTERACTIVE_LEVERS.length} keys${c.strayLevers.length ? ` — unclassified lever ${c.strayLevers.join(', ')}` : ''}`);
@@ -7237,7 +7250,7 @@ for (const host of ['web', 'figma']) {
             const x = specs.find((y) => y.row === row && y.st === s);
             const b = Object.fromEntries(x?.binds ?? []);
             const want = { ink: `inverse.interactive.${col}.text.${s}`, edge: row === 'Inverse outline' ? `inverse.interactive.${col}.border.${s}` : undefined,
-              fill: s === 'rest' ? undefined : `inverse.interactive.${col}.overlay.${s}` };
+              fill: s === 'rest' || !DEFAULT_WASH ? undefined : `inverse.interactive.${col}.overlay.${s}` };
             const exp = (k) => (want[k] ? sixHex(EMIT(mode, want[k])?.hex ?? null) : null);
             const got = { ink: sixHex(cssHex(x?.ink)), edge: sixHex(cssHex(x?.edge)), fill: sixHex(cssHex(x?.fill)) };
             const clear = (h) => h === null || /^#[0-9a-f]{6}00$/.test(h);
@@ -7471,8 +7484,10 @@ const chooseAnyMode = async (page, mode) => {
     || document.querySelector('[data-p3="mode-select"]')?.value === m, mode);
 };
 if (runs('19')) {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
   try {
+    // On the default wash, so Wash opacity is drawn and its section can be read (the default theme is None since #4604).
+    await page.evaluate(() => window.__prism3TestEdit('outlineInteraction', 'overlay-neutral'));
     await goPlace(page, 'color-interactive');
     const copy = await page.evaluate(() => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
@@ -8048,7 +8063,9 @@ for (const { w, h } of WIDTHS) {
 // too: the mode line is drawn once, and no card draws its overlay wash swatches as a separate group. EXPECTED is typed
 // here; ACTUAL is the persisted brand and the DOM.
 if (runs('19')) {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  // The section starts from the default wash and switches to Solid and back (the default theme is None since #4604).
+  await page.evaluate(() => window.__prism3TestEdit('outlineInteraction', 'overlay-neutral'));
   const group = (col) => `[data-p3="levers-pane"] [data-p3="interactive-column"][data-column="${col}"] [data-p3="int-group"][data-group="Outline & text hover"]`;
   const lever = group('primary');
   const pick = (col, st) => `${group(col)} [data-p3="int-pick"][data-role="interactive.${col}.hover-fill.${st}"]`;
@@ -9976,8 +9993,9 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const tokenless = names.filter((n) => n.token === null);
     const restRows = tokenless.filter((n) => n.place === 'color-interactive' && n.role === null && n.label === 'Rest');
     const others = tokenless.filter((n) => !restRows.includes(n));
-    ok(others.every((n) => n.role === 'surfaces.floorStep') && others.length <= 1 && restRows.length === 3,
-      `QA-B2: ${where}: only the contrast floor row and the 3 Outline & text hover Rest rows draw a name with no token under it — read ${JSON.stringify(tokenless.map((n) => [n.place, n.role, n.label]))}`);
+    // Under the default theme's Hover fill None (#4604) the group is its one line, with no Rest row.
+    ok(others.every((n) => n.role === 'surfaces.floorStep') && others.length <= 1 && restRows.length === (DEFAULT_WASH ? 3 : 0),
+      `QA-B2: ${where}: only the contrast floor row and the ${DEFAULT_WASH ? 3 : 0} Outline & text hover Rest rows draw a name with no token under it — read ${JSON.stringify(tokenless.map((n) => [n.place, n.role, n.label]))}`);
     const tokened = names.filter((n) => n.token !== null);
     // #2217 (heading pass 2): Type's family and italic rows, stacked over their control, carry the token on the label's line,
     // after it (or under it, when the two don't fit); every other row keeps it under its label.
@@ -14504,9 +14522,10 @@ const EXPECT_HEADINGS = {
     L1: ['Interactive settings', 'Primary interactive colors', 'Neutral interactive colors', 'Destructive interactive colors', 'Disabled', 'Links'],
     // #3116 (Q3116.2 A, Q3116.3 A): the method is "Hover fill", with "Wash color" under it while a wash is on (the default),
     // and every card's "Outline & text hover" group sits under Fill in place of "Overlay wash".
-    L2: ['Hover fill', 'Wash opacity', 'Strict interactive contrast', 'Primary action palette', 'Neutral emphasis', 'Full contrast', 'Reduced contrast floor', 'Link palette', 'Link states',
+    // Under the default theme's Hover fill None (#4604) there is no wash, so no Wash opacity and no Wash color.
+    L2: ['Hover fill', ...(DEFAULT_WASH ? ['Wash opacity'] : []), 'Strict interactive contrast', 'Primary action palette', 'Neutral emphasis', 'Full contrast', 'Reduced contrast floor', 'Link palette', 'Link states',
       'Fill', 'Outline & text hover', 'Fill · inverse', 'Text', 'Text · inverse', 'Border', 'Border · inverse', 'On-fill text', 'On-fill text · inverse'],
-    L3: ['Wash color', 'Hover', 'Pressed', 'Hover', 'Pressed', 'Visited'],
+    L3: [...(DEFAULT_WASH ? ['Wash color', 'Hover', 'Pressed'] : []), 'Hover', 'Pressed', 'Visited'],
   },
   type: {
     // Heading pass 2 (TY1 A and HP2, #2190): the library and the family for each text type are two sections, each titled by
