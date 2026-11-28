@@ -936,7 +936,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const shown = (ps: unknown): number => (Array.isArray(ps) ? ps.filter((x) => (x as { visible?: boolean })?.visible !== false).length : 0);
       // A literal paint (`literalPaints`, #2343 PR 5; WalletButton's ground since #3174) is a paint the plan gives too.
       if (!pn.paints?.fills && !pn.gradientFill && !pn.literalPaints?.fills && shown(hn.fills)) out.content.push(`${faultAt(name, at)}.fills: ${shown(hn.fills)} paint(s) (Prism3 expects none)`);
-      if (!pn.paints?.strokes && !pn.literalPaints?.strokes && shown(hn.strokes)) out.content.push(`${faultAt(name, at)}.strokes: ${shown(hn.strokes)} paint(s) (Prism3 expects none)`);
+      // The transparent stroke (`clearStroke`, #4599) is a stroke the plan gives too, so a bordered unpainted member keeps it.
+      if (!pn.paints?.strokes && !pn.literalPaints?.strokes && !pn.clearStroke && shown(hn.strokes)) out.content.push(`${faultAt(name, at)}.strokes: ${shown(hn.strokes)} paint(s) (Prism3 expects none)`);
       const kids = (hn.children ?? []) as (LiveNode & { fills?: unknown; strokes?: unknown })[];
       for (const c of pn.children ?? []) unpainted(c, kids.find((k) => String(k.name ?? '') === c.name), at === '.' ? c.name : `${at}/${c.name}`);
     };

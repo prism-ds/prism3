@@ -1471,6 +1471,10 @@ export const literalHeld = (arr: unknown, want: readonly string[]): boolean => {
 
 /** A LITERAL color (#2343 PR 5, `literalPaints`) as the solid paint the host takes: `#rrggbb`, or `#rrggbbaa` whose
  *  alpha becomes the paint's `opacity`. Exported for the paste twin's parity test. */
+/** The transparent stroke (#4599, Q1 A): black at opacity 0. Its color is never seen; only its weight counts. The paste
+ *  twin writes the same value (`anatomy-figma.ts`), and the parity gate compares the two. */
+export const CLEAR_STROKE = { type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 0 } as const;
+
 export const literalSolid = (hex: string): { type: 'SOLID'; color: { r: number; g: number; b: number }; opacity?: number } => {
   const c = (i: number): number => parseInt(hex.slice(i, i + 2), 16) / 255;
   const a = hex.length === 9 ? c(7) : 1;
@@ -1579,7 +1583,11 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
       // A LITERAL fill or stroke (#2343 PR 5) is claimed too: the plan states its color as a value.
       } else if (!n?.paints?.fills && !n?.gradientFill && !n?.literalPaints?.fills) set('fills', []);
       if (!n?.paints?.strokes && !n?.literalPaints?.strokes) {
-        set('strokes', []);
+        // THE TRANSPARENT STROKE (#4599, owner decision Q1 A): a member of a bordered part whose def paints no stroke
+        // here still draws one, a solid at opacity 0, so its weight is in layout as its painted siblings' is and the
+        // footprint holds across the axis (CSS's `border-color: transparent`). It is the plan's claim on this node,
+        // so it is written HERE, where the unpainted case is decided, after the paint branch has run.
+        set('strokes', n?.clearStroke ? [{ ...CLEAR_STROKE, color: { ...CLEAR_STROKE.color } }] : []);
         // Both are set by the paints branch when it strokes; neutralized together with `strokes` so the
         // three never disagree. Figma's own defaults, and invisible without a stroke to draw.
         //
@@ -1635,7 +1643,11 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
       // "#865 UNCLAIMED" miss on every non-auto-layout frame — 40 of them per icon run — and on the real
       // host the sibling site at the paint branch (uncaught) parked the standalone focus ring. It is a
       // border-only default anyway: with no auto-layout there is no footprint for the stroke to grow.
-      set('strokesIncludedInLayout', false);
+      // THE BORDER IN LAYOUT (#4599, owner decisions Q1 A and Q2 A): `true` where the plan says the stroke takes layout
+      // space (a bordered frame at its rest weight), `false` everywhere else, a heavier state's stroke included: that
+      // one draws inside and the plan holds the rest weight as a literal reserve in `paddingPx`. Always INSIDE beside
+      // it, the one alignment the host honors the flag under (the Mac check of 2026-11-26).
+      set('strokesIncludedInLayout', n.strokeInLayout === true);
       // The alignment and sizing four are written unconditionally by the `layoutMode` branch above, so
       // they are claimed whenever they apply and there is nothing to neutralize.
     }
@@ -2676,7 +2688,11 @@ const writeComponentSet = async (
           // motive is moot on an absolute node anyway: with no auto-layout there is no footprint for the
           // stroke to grow. `&& node.layoutMode` so an undefined layoutMode (a non-auto-layout frame) is
           // skipped, not compared true against `'NONE'`.
-          if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') node.strokesIncludedInLayout = false;
+          //
+          // IN LAYOUT AT REST (#4599, owner decisions Q1 A and Q2 A): the plan's `strokeInLayout` decides, as it does
+          // in `claimDefaults`, the two sites agreeing. A bordered auto-layout frame at its rest weight lays its border
+          // out as CSS's `border-box` does; a heavier state draws inside, with the rest weight reserved in `paddingPx`.
+          if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') node.strokesIncludedInLayout = n.strokeInLayout === true;
         }
       }
       if (n.descendantFills) {
