@@ -4780,10 +4780,12 @@ const anatomyErrors = (def: ComponentDef): string[] => {
   // pressed and focus-visible and the plain one at rest, so its text style moves with the interaction state while
   // its geometry does not. Type only: a state-keyed height or padding would move a box between one instance's before
   // and after, which the footprint rule exists to refuse. Expanded over the def's declared states like an axis.
-  // AND A `strokeEdges` KEY (#2695): the underline field's line thickens at focus. Both executors draw a stroke INSIDE
-  // the node and leave it out of the auto-layout size (`strokesIncludedInLayout: false`), so a state-keyed weight
-  // moves no box, which is the footprint rule's whole concern. AND A `strokeWidth` KEY (#3399, owner decision Q22 A), for
-  // the same reason: a focused field's border becomes the 2px focus edge, drawn inside, so the box keeps its size.
+  // AND A `strokeEdges` KEY (#2695): the underline field's line thickens at focus. AND A `strokeWidth` KEY (#3399, owner
+  // decision Q22 A): a focused field's border becomes the 2px focus edge, drawn inside, so the box keeps its size. Since
+  // #4599 (owner decisions Q1 A and Q2 A on #4674) the border is IN the auto-layout size at the part's rest weight, as CSS
+  // lays out a border; at a state whose weight differs from rest the projector leaves the stroke out of layout and holds
+  // the rest weight as a literal reserve in the padding (`FigmaNodePlan.strokeInLayout`, `paddingPx`), so a state-keyed
+  // weight still moves no box and no content, which is the footprint rule's whole concern.
   const keyAxes = (p: PartFields, key: string): Record<string, readonly string[]> =>
     key === p.type || key === p.strokeWidth || (p.strokeEdges && Object.values(p.strokeEdges).includes(key)) ? { ...(def.variants ?? {}), state: statesOf(def) } : (def.variants ?? {});
   for (const [n, p] of Object.entries(parts))
