@@ -1,4 +1,4 @@
-## (2026-11-28) — The Figma bridge asks the person before prune deletes, and a cancelled call drops its question (#4646, #4678)
+## (2026-11-28) — The Figma bridge asks the person before prune deletes, and a canceled call drops its question (#4646, #4678)
 
 The owner's Q1 A on #4677 named `prune` (confirm) as the next write the bridge asks the person about. This reuses
 #4677's mechanism as it stands, with no second path: `askBeforeWrite` now asks for either write, and a pure
@@ -12,7 +12,7 @@ The owner's Q1 A on #4677 named `prune` (confirm) as the next write the bridge a
   about. Revision gating, decline, cancel, a failed question, a timeout, the task order and every arm are #4677's, as
   approved (Q4 A). The decline, cancel and error answers now name the command they held back; `update-components`'s
   read exactly as approved.
-- **#4678, item 1: cancel.** `elicitInput` now gets the request's own `signal`. Before, a client that cancelled
+- **#4678, item 1: cancel.** `elicitInput` now gets the request's own `signal`. Before, a client that canceled
   `figma_run` while the question was up left the question open for up to ten minutes, and a late accept still wrote.
   Now the SDK sends `notifications/cancelled` for the question and drops any answer after it. `elicit/cancel-call`
   cancels mid-question, then answers accept anyway, and asserts nothing reached the plugin.
