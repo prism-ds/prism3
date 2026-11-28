@@ -24,7 +24,7 @@
  *  REDUCED MOTION (#4571 PR 4, §3.3). The Reduced motion switch plays the stage as it plays under
  *  `prefers-reduced-motion`, whatever the viewer's OS says: each track as its reduced kind (`reducedKindOf`) says, on its
  *  preset's `duration-reduced`, with the preset's own easing and delay, as phase 3's "… / reduced" Figma styles bind
- *  them. On the timeline an off track draws no bar and greys out, and a fade track says so.
+ *  them. On the timeline an off track draws no bar and grays out, and a fade track says so.
  *
  *  COMPARE (§3.4, Q-ME5 A). The Compare switch splits the stage in two, this brand and Prism3's default at this brand's
  *  tempo (the caller builds it, `state/motion-default.ts`), both playing from one Play on one time axis. A brand track
@@ -239,7 +239,7 @@ export const motionStageSection = (
       if (kind) row.dataset.reduced = kind;
       row.append(el('span', 'mo-tl-name mono', `${t.element} · ${t.property}`));
       const lane = el('div', 'mo-tl-lane');
-      // §3.3: an off track jumps to its end, so it draws no bar and its row greys out.
+      // §3.3: an off track jumps to its end, so it draws no bar and its row grays out.
       if (kind === 'off') row.classList.add('mo-tl-off');
       else {
         const b = hook(el('div', 'mo-tl-bar'), 'motion-timeline-bar');

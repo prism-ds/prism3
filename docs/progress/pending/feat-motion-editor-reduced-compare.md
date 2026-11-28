@@ -8,7 +8,7 @@ plays as its reduced kind says (`reducedKindOf`, Q-PT11 A): keep moves as it wou
 fade holds the element where it is seen and fades it instead; off jumps to its end. The timing is the one phase 3's
 "… / reduced" Figma styles bind (`figma-animation-styles.ts`): `duration-reduced`, with the preset's own easing and
 delay, so the switch previews what those styles hold and needed no owner call. On the timeline an off track draws no bar
-and greys out, a fade track reads "fade", and the bars are the reduced durations.
+and grays out, a fade track reads "fade", and the bars are the reduced durations.
 
 **Compare** splits the stage into "This brand" and "Default", both playing from one Play on one time axis. The default
 is Q-ME5 A's: Prism3's default motion at this brand's tempo, the engine run again on the last good input with every
