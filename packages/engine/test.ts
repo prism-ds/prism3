@@ -23,7 +23,7 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
-import { addBrandAsModes, brandModeName, brandPaletteName, brandSlug } from './brand-mode';
+import { addBrandAsModes, brandModeName, brandPaletteName, brandSlug, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { applyIconMap } from './icon-map';
 import { iconArtDuplicates } from './icon-art';
 import { parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
@@ -6800,41 +6800,122 @@ arm: {
     '#4472 a file with light only gains the second brand in light only');
   ok(JSON.stringify(prism3) === JSON.stringify(ex['prism3']), '#4472 addBrandAsModes leaves the file\'s brand as it was');
 
-  // (b) The round trip, both ways round: each role the second brand draws from a palette the mode swaps lands on the
-  // mode's copy of that palette, at the same step and color, and radius, density, motion, families and type sizes
-  // equal the second brand's own. The file's own modes don't move, and every contrast contract passes in the new ones.
-  for (const [hostId, incId] of [['prism3', 'harbor'], ['harbor', 'prism3']] as const) {
+  // (b) The round trip, over all six ordered pairs of the three example brands (aurora differs from the other two in
+  // radius, tempo, easing, shadow, weights, families and surfaces, so a held value written from the wrong brand shows).
+  // EXPECTED is the second brand compiled ON ITS OWN, never the translator's output read back (docs/34), in two forms:
+  //   · `solo`, its own design.md as it is. Each role it draws from its primary must land on the mode's copy of that
+  //     palette at the same step and color, unless a NAMED drop moves that role (`held` below differs from `solo` there).
+  //   · `held`, the same design.md with each named drop set to the file's value, as Q5 A says the file keeps it: the
+  //     brand as the file can hold it. Every color role (palette names read without the brand's prefix) and every
+  //     non-color token value in the emitted tree (radius, sizes, durations, easing, shadow, weights, heading sizes,
+  //     families) must equal the mode's. Only the named fields are set from the file, so a held value written from the
+  //     file's brand instead of the second brand's (a radius, a weight) still differs here, by token.
+  // The file's own modes don't move, and every contrast contract passes in the new ones.
+  const STATUS = ['success', 'warning', 'danger', 'info'];
+  // The drops `held` leaves as the second brand has them: per-mode data the file's own modes hold, palettes, and the
+  // gradients (color stops, compared by their roles' palettes). Role choices are set to the file's palette below.
+  const NOT_SET_FROM_FILE = new Set(['brandColors', 'surfaces', 'overrides', 'modeAnchors', 'modes', 'customModes', 'modeLevers', 'modePalettes', 'gradients', 'actionPalette', 'linkPalette', 'roleColors']);
+  const asHeld = (inc: BrandInput, host: BrandInput, dropped: { field: string }[]): BrandInput => {
+    const p = JSON.parse(JSON.stringify(inc)) as any, h = host as any;
+    for (const { field } of dropped) {
+      const seg = field.split('.');
+      if (NOT_SET_FROM_FILE.has(seg[0]!)) continue;
+      let hv: any = h; for (const s of seg) hv = hv?.[s];
+      let o = p; for (const s of seg.slice(0, -1)) o = (o[s] ??= {});
+      if (hv === undefined) delete o[seg[seg.length - 1]!]; else o[seg[seg.length - 1]!] = JSON.parse(JSON.stringify(hv));
+    }
+    // A role choice the file keeps: the role draws from the file's palette, so `held` takes that palette (the file's
+    // color, when the second brand has none of that name).
+    const choose = (pal: string): string => {
+      if (pal !== 'primary' && pal !== 'neutral' && !STATUS.includes(pal) && !(p.brandColors ?? []).some((c: any) => c.name === pal))
+        p.brandColors = [...(p.brandColors ?? []), JSON.parse(JSON.stringify((host.brandColors ?? []).find((c) => c.name === pal)))];
+      return pal;
+    };
+    const hAction = host.roleColors?.action ?? host.actionPalette ?? 'primary';
+    for (const { field } of dropped) {
+      if (field === 'actionPalette' || field === 'roleColors.action') { p.actionPalette = choose(hAction); if (p.roleColors) delete p.roleColors.action; }
+      else if (field === 'linkPalette') p.linkPalette = choose(host.linkPalette ?? hAction);
+      else if (field.startsWith('roleColors.')) { const r = field.slice('roleColors.'.length); (p.roleColors ??= {})[r] = choose((host.roleColors as any)?.[r] ?? r); }
+    }
+    return p as BrandInput;
+  };
+  // Every non-color token in the emitted tree, by `$type` and path below the root, at mode `m`: its per-mode value
+  // where it has one, its base value otherwise. Aliases are read without the root.
+  const tokensAt = (theme: Theme, m: string): Map<string, string> => {
+    const out = new Map<string, string>();
+    const walk = (n: any, path: string[]): void => {
+      if (!n || typeof n !== 'object') return;
+      if ('$value' in n) {
+        if (n.$type === 'color' || n.$type === 'gradient') return;
+        const mv = n.$extensions?.prism3?.modes?.[m];
+        out.set(`${n.$type} ${path.slice(1).join('.')}`, JSON.stringify(mv !== undefined ? (mv.$value ?? mv) : n.$value).split(`{${theme.root}.`).join('{'));
+        return;
+      }
+      for (const k of Object.keys(n)) if (!k.startsWith('$')) walk(n[k], [...path, k]);
+    };
+    walk(buildTree(theme).tree, []);
+    return out;
+  };
+  const pairs = [['prism3', 'harbor'], ['harbor', 'prism3'], ['prism3', 'aurora'], ['aurora', 'prism3'], ['harbor', 'aurora'], ['aurora', 'harbor']] as const;
+  for (const [hostId, incId] of pairs) {
     const host = ex[hostId] as BrandInput, inc = ex[incId] as BrandInput;
     const r = addBrandAsModes(host, inc);
-    const t = brandTheme(r.input), solo = brandTheme(inc);
-    const got = resolveAllModes(t), want = resolveAllModes(solo), before = resolveAllModes(brandTheme(host));
+    const t = brandTheme(r.input), solo = brandTheme(inc), heldTheme = brandTheme(asHeld(inc, host, r.dropped));
+    const got = resolveAllModes(t), want = resolveAllModes(solo), held = resolveAllModes(heldTheme), before = resolveAllModes(brandTheme(host));
+    const bare = (path: string) => path.replace(/^[^.]+\./, '').replace(`.palette.${incId}-`, '.palette.');
     for (const m of r.modes) {
-      const g = got.find((x) => x.mode === m.name)!, w = want.find((x) => x.mode === m.appearance)!;
+      const g = got.find((x) => x.mode === m.name)!, w = want.find((x) => x.mode === m.appearance)!, hw = held.find((x) => x.mode === m.appearance)!;
       // The roles are chosen from the second brand's own build (those on its primary), and the palette they must land
       // on is written here, never read from the translator's swap map.
       const off: string[] = [];
-      let checked = 0;
+      let checked = 0, governed = 0;
       for (const [k, role] of Object.entries(w.roles)) {
         const pm = role.path.match(/^[^.]+\.core\.palette\.primary\.(.+)$/);
         if (!pm) continue;
+        if (bare(hw.roles[k]?.path ?? '') !== bare(role.path) || hw.roles[k]?.hex !== role.hex) { governed++; continue; }
         checked++;
         const gr = g.roles[k];
         if (gr?.path !== `${t.root}.core.palette.${incId}-primary.${pm[1]}` || gr.hex !== role.hex) off.push(`${k}: ${role.path} ${role.hex} → ${gr?.path} ${gr?.hex}`);
       }
-      ok(checked > 30 && off.length === 0, `#4472 ${hostId} + ${incId}: every one of ${incId}'s ${checked} primary roles lands on its own step of ${incId}-primary in ${m.name} (off: ${JSON.stringify(off.slice(0, 3))})`);
-      const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-      ok(eq(t.dims.radiusByMode?.[m.name] ?? t.dims.radius, solo.dims.radius), `#4472 ${hostId} + ${incId}: ${m.name}'s radius is ${incId}'s`);
-      ok(eq(t.dims.sizesByMode?.[m.name] ?? t.dims.sizes, solo.dims.sizes), `#4472 ${hostId} + ${incId}: ${m.name}'s component sizes are ${incId}'s`);
-      ok(eq(t.motion.motionByMode?.[m.name]?.duration ?? t.motion.duration, solo.motion.duration), `#4472 ${hostId} + ${incId}: ${m.name}'s durations are ${incId}'s`);
-      ok(eq(t.typography.familiesByMode?.[m.name] ?? t.typography.families, solo.typography.families), `#4472 ${hostId} + ${incId}: ${m.name}'s font families are ${incId}'s`);
+      ok(checked > 10 && off.length === 0, `#4472 ${hostId} + ${incId}: every one of ${incId}'s ${checked} primary roles no named drop moves lands on its own step of ${incId}-primary in ${m.name} (${governed} moved by a named drop; off: ${JSON.stringify(off.slice(0, 3))})`);
+      const roleOff = Object.keys(hw.roles).filter((k) => !g.roles[k] || bare(g.roles[k]!.path) !== bare(hw.roles[k]!.path) || g.roles[k]!.hex !== hw.roles[k]!.hex);
+      ok(Object.keys(hw.roles).length > 100 && roleOff.length === 0 && Object.keys(g.roles).length === Object.keys(hw.roles).length,
+        `#4472 ${hostId} + ${incId}: every color role in ${m.name}, surfaces included, is ${incId}'s as the file holds it (off: ${JSON.stringify(roleOff.slice(0, 3))})`);
+      const gt = tokensAt(t, m.name), ht = tokensAt(heldTheme, m.appearance);
+      const tokOff = [...ht].filter(([k, v]) => gt.has(k) && gt.get(k) !== v).map(([k, v]) => `${k}: ${v} → ${gt.get(k)}`);
+      const types = new Set([...ht.keys()].filter((k) => gt.has(k)).map((k) => k.split(' ')[0]));
+      const needTypes = ['dimension', 'duration', 'cubicBezier', 'shadow', 'fontWeight', 'fontFamily', 'typography'];
+      ok(needTypes.every((x) => types.has(x)) && tokOff.length === 0,
+        `#4472 ${hostId} + ${incId}: every non-color token in ${m.name} (radius, sizes, durations, easing, shadow, weights, heading sizes, families) is ${incId}'s own (off: ${JSON.stringify(tokOff.slice(0, 3))}; missing types: ${JSON.stringify(needTypes.filter((x) => !types.has(x)))})`);
       const fails = Object.entries(g.roles).filter(([, x]) => x.min > 0 && x.ratio < x.min).map(([k]) => k);
       ok(fails.length === 0 && !(g.warnings ?? []).length, `#4472 ${hostId} + ${incId}: every contrast contract passes in ${m.name} (failing: ${JSON.stringify(fails.slice(0, 3))})`);
     }
     for (const b of before)
       ok(JSON.stringify(got.find((x) => x.mode === b.mode)?.roles) === JSON.stringify(b.roles), `#4472 ${hostId} + ${incId}: the file's own ${b.mode} mode doesn't move`);
   }
-  ok(JSON.stringify(hb.dropped.map((d) => d.field).sort()) === '["name","neutral","root","shadow.tint","status","typography.typeScale"]',
-    `#4472 prism3 + harbor names exactly harbor's six unheld fields (${JSON.stringify(hb.dropped.map((d) => d.field).sort())})`);
+  ok(JSON.stringify(hb.dropped.map((d) => d.field).sort()) === '["gradients","name","neutral","outlineInteraction","root","shadow.tint","status","typography.italicDefault","typography.italics","typography.responsive","typography.typeScale","typography.weights"]',
+    `#4472 prism3 + harbor names exactly the twelve fields the file keeps over harbor's (${JSON.stringify(hb.dropped.map((d) => d.field).sort())})`);
+  // Q5 A over both brands' fields: prism3 sets `outlineInteraction: none` and harbor leaves it at the default, so the
+  // new modes take the file's value, and that is named (it deletes a role harbor has on its own).
+  ok(hb.dropped.some((d) => d.field === 'outlineInteraction' && d.kept === "the file's value"),
+    `#4472 a brand-wide field the file sets and the design.md leaves at its default is named (${JSON.stringify(hb.dropped.find((d) => d.field === 'outlineInteraction'))})`);
+  // prism3's light overrides travel into prism3-light, with their palette swapped (Q5 A: per-mode data the mode holds).
+  ok(JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides?.['prism3-light' as never]?.['foreground.brand-subtle']) === '{"palette":"prism3-primary","step":"050"}',
+    `#4472 the second brand's light overrides reach its light mode, on its own copy of the palette (${JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides)})`);
+  // An unset field reads as the schema's default: the translator's table, held to `theme-schema.json` both ways.
+  {
+    const sch = JSON.parse(readFileSync(join(HERE, 'schema/theme-schema.json'), 'utf8')) as { properties: Record<string, { default?: unknown; properties?: Record<string, { default?: unknown }> }> };
+    const PER_MODE_LEVER = ['density'];   // held per mode by the lever code, which reads its own default
+    const top = Object.entries(sch.properties).filter(([k, v]) => v.default !== undefined && !PER_MODE_LEVER.includes(k));
+    const typo = Object.entries(sch.properties['typography']!.properties ?? {}).filter(([, v]) => v.default !== undefined);
+    const mism = [
+      ...top.filter(([k, v]) => JSON.stringify((UNSET_AS as any)[k]) !== JSON.stringify(v.default)).map(([k]) => k),
+      ...Object.keys(UNSET_AS).filter((k) => !top.some(([s]) => s === k)),
+      ...typo.filter(([k, v]) => JSON.stringify((TYPOGRAPHY_UNSET_AS as any)[k]) !== JSON.stringify(v.default)).map(([k]) => `typography.${k}`),
+      ...Object.keys(TYPOGRAPHY_UNSET_AS).filter((k) => !typo.some(([s]) => s === k)).map((k) => `typography.${k}`),
+    ];
+    ok(top.length > 20 && mism.length === 0, `#4472 an unset field reads as theme-schema.json's default, for each of its ${top.length + typo.length} defaults (differ: ${JSON.stringify(mism)})`);
+  }
 
   // (c) Every unheld field is named. The probe is aurora, plus a value for every schema field aurora leaves out (the
   // sentinel differs from any host value; dropped fields are compared, never read). `personality` is the one schema
@@ -6873,8 +6954,48 @@ arm: {
     }
     ok(paths.length > 90 && silent.length === 0, `#4472 into ${host.id}, every one of the probe's ${paths.length} fields is held or named (dropped silently: ${JSON.stringify(silent)})`);
   }
+  // The other shape: the FILE sets a field and the design.md leaves it out. The host is harbor plus the probe's value for
+  // every field harbor leaves out; the incoming brand states only its id and primary. Each host field is removed in
+  // turn: if the new modes' own data (their palettes, levers, surfaces, overrides and anchors) is unchanged by it, the
+  // new modes take that field from the file, as the file's value where the brand would have had the default, so it
+  // must be named. Left out, each for its reason: `id` (the file's name), `primary` and `brandColors` (swapped, or
+  // a palette no role of the brand draws from unless a role choice says so, which is named under that choice), and the
+  // fields keyed by the file's own modes, which a new mode never reads (#1946).
+  {
+    const OWN = ['id', 'primary', 'brandColors', 'modes', 'customModes', 'modeLevers', 'modePalettes', 'overrides', 'modeAnchors', 'surfaces'];
+    const hostProbe = JSON.parse(JSON.stringify(harbor)) as Record<string, any>;
+    for (const k of Object.keys(probe)) if (hostProbe[k] === undefined && !OWN.includes(k)) hostProbe[k] = JSON.parse(JSON.stringify(probe[k]));
+    Object.assign(hostProbe, { density: 'compact', radiusScale: 0.5 });   // harbor states both at the default, which loses the brand nothing
+    for (const parent of ['typography', 'motionPersonality', 'shadow'])
+      for (const k of Object.keys(probe[parent] ?? {})) if (hostProbe[parent][k] === undefined) hostProbe[parent][k] = JSON.parse(JSON.stringify(probe[parent][k]));
+    const bare = { id: 'bare', primary: aurora.primary } as unknown as BrandInput;
+    const newModes = (h: Record<string, any>) => {
+      const out = addBrandAsModes(h as BrandInput, bare), i = out.input as any, names = out.modes.map((m) => m.name);
+      const slice = (o: any) => names.map((n) => o?.[n] ?? null);
+      return { out, data: JSON.stringify([i.customModes.filter((c: any) => names.includes(c.name)), slice(i.modePalettes), slice(i.modeLevers), slice(i.surfaces), slice(i.overrides), slice(i.modeAnchors), i.brandColors.filter((c: any) => c.name.startsWith('bare-'))]) };
+    };
+    const full = newModes(hostProbe);
+    const hostPaths: string[] = [];
+    for (const k of Object.keys(hostProbe)) {
+      if (OWN.includes(k)) continue;
+      hostPaths.push(k);
+      if (['typography', 'motionPersonality', 'shadow'].includes(k)) for (const s of Object.keys(hostProbe[k])) hostPaths.push(`${k}.${s}`);
+    }
+    const silent: string[] = [];
+    for (const path of hostPaths) {
+      const h = JSON.parse(JSON.stringify(hostProbe)); const seg = path.split('.'); let o = h;
+      for (const s of seg.slice(0, -1)) o = o[s];
+      delete o[seg[seg.length - 1]!];
+      const named = full.out.dropped.some((d) => d.field === path || d.field.startsWith(`${path}.`) || path.startsWith(`${d.field}.`));
+      if (!named && newModes(h).data === full.data) silent.push(path);
+    }
+    ok(hostPaths.length > 70 && silent.length === 0, `#4472 every one of the file's ${hostPaths.length} fields the design.md leaves out is held or named (dropped silently: ${JSON.stringify(silent)})`);
+  }
 
-  // (d) Refusals: what the file has is never renamed (docs/44 §9.1), so a taken name stops the import.
+  // A surfaces key the added brand gets no mode for is named as such: the file has an hc-light mode, the brand doesn't.
+  const hcDrop = addBrandAsModes(harbor, { ...aurora, surfaces: { 'hc-light': {} } } as BrandInput).dropped.find((d) => d.field === 'surfaces.hc-light');
+  ok(hcDrop?.kept === 'nothing: aurora gets no hc-light mode in the file', `#4472 a surfaces mode the added brand doesn't get is named as the brand's, not the file's (${JSON.stringify(hcDrop)})`);
+  // (d) Refusals: a taken name stops the import, as built while docs/47 §4 E is held for the owner.
   ok(threw(() => addBrandAsModes(harbor, { ...harbor, root: 'other' })).includes("is the file's own brand"), '#4472 a brand can\'t be added to itself');
   ok(threw(() => addBrandAsModes({ ...harbor, customModes: [{ name: 'aurora-dark', base: 'dark' }] }, aurora)).includes("already has a mode named 'aurora-dark'"),
     '#4472 a mode name the file already has is refused, not renamed');

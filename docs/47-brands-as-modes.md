@@ -113,8 +113,8 @@ small. It lives in `brandModeName` (`packages/engine/brand-mode.ts`); the later 
 
 Owner, on §4 question B (comment 7251233031), A. Conversion adds the brand's new modes beside the old custom mode and
 never renames it in place. The old mode keeps its values and its frames until the designer moves them and Clean up
-removes it, and the plugin names every move. The translator already holds to this: a mode or palette name the file
-already has stops the import instead of renaming anything.
+removes it, and the plugin names every move. This decision is about converting a mode the file already has. What
+happens when a second brand's new modes would take a name the file already has is not part of it: that is §4 E.
 
 ## 3. The build plan
 
@@ -129,9 +129,22 @@ byte-identical**, and each engine phase proves it with `regen --check` and `nb-r
    original ask on today's modes. Tested by a round trip, and by a test that every dropped field is named.
    **Built:** `addBrandAsModes` in `packages/engine/brand-mode.ts`. It adds the second brand as one custom mode per
    appearance a custom mode can hold (light and dark), and holds its primary, its colors that share a name with the
-   file's, radius, density, tempo, easing roles, shadow, font families, weight roles, heading sizes and surfaces.
-   Everything else comes back named, with the value the file kept. Its gate is `test.ts` #4472: the round trip
-   against the second brand compiled on its own, and a probe that removes each schema field in turn.
+   file's, radius, density, tempo, easing roles, shadow, font families, weight roles, heading sizes, surfaces, and
+   its light and dark `overrides` and `modeAnchors` (each override's palette swapped as the mode swaps it).
+   Everything else comes back named, with the value the file kept. That includes a field the file sets and the
+   design.md leaves at the default, such as the file's `outlineInteraction`: the new modes take the file's value, so
+   it is named (§2.6). Its gate is `test.ts` #4472: the round trip against the second brand compiled on its own,
+   over all six ordered pairs of the example brands, and a probe that removes each schema field in turn, from the
+   design.md and from the file.
+   **Switching brand takes several mode changes until phase 5.** A brand added this way gets modes in every Figma
+   collection whose values it changes. Harbor added to prism3 gets them in three: `color`, `core.font` and `motion`
+   (`color.harbor-light`, `core.font.harbor-light`, `motion.harbor-light`, and the same for dark). Aurora, whose radius
+   differs, gets a fourth, `radius`. A designer switches an added brand by setting each of those on a frame.
+   This is what the owner's note on #4472 (comment 7251376767) found in a file with a custom mode as a second brand:
+   setting the color collection's mode did not switch the `core` collection's. §2.2's model makes it two changes, the
+   `brand` collection and the color pair, and phase 6's "set brand on selection" helper sets both at once. Phase 4
+   builds the axis and phase 5 emits the `brand` collection, so phase 5 settles it. Whether one change is the goal is
+   §4 F.
 3. **Close the per-brand gaps.** Neutral and status palette swaps (today only `primary` and `brandColors` swap
    per mode) and high contrast per brand (§2.3). The other §2.4 families already vary per mode through
    `modeLevers`; this phase checks each one reaches every surface and fills any gap it finds.
@@ -159,9 +172,10 @@ phases 3 to 6, and is not restated here: it describes code that moves, and a cop
 
 ## 4. Open questions, held for the owner
 
-Questions A and B were answered on 2026-11-29 and are now §2.11 and §2.12. Phase 2 raised C and D. Each is a name a
-designer sees, so neither is decided here; both live in `packages/engine/brand-mode.ts` and nowhere else, and phase 2
-is written with the recommended answer so that the other is a one-line change there.
+Questions A and B were answered on 2026-11-29 and are now §2.11 and §2.12. Phase 2 raised C and D, and its review
+raised E and F. C and D are names a designer sees, so neither is decided here; both live in
+`packages/engine/brand-mode.ts` and nowhere else, and phase 2 is written with the recommended answer so that the
+other is a one-line change there.
 
 **C. An added brand's mode names before the brand axis.** Until phase 4, an added brand's modes are custom modes, and
 a custom mode's name must be a slug, which is also its Figma mode name. "B · dark" (§2.7) is not a slug, so it can
@@ -174,6 +188,19 @@ only arrive with the brand axis.
 names (`<root>.core.palette.<name>.*`).
 - A (recommended): `<brand>-<palette>`, `harbor-primary` and `harbor-accent`, as Prism3's own `brand-b-primary` does.
 - B: `<brand>` for the primary and `<brand>-<palette>` for the rest.
+
+**E. A second brand whose mode or palette names the file already has.** This includes re-importing an updated
+design.md for a brand already added: `addBrandAsModes` on a file that already has `harbor-light` meets its own name.
+docs/44 §9.1 forbids renaming a mode the file holds; an incoming brand's modes don't exist yet, so naming them
+differently renames nothing, and §9.1 doesn't settle this. Phase 2 refuses, and names the clash, until this is answered.
+- A: refuse, as built.
+- B: update the existing added-brand modes in place. Nothing is renamed, and frames already on those modes follow.
+- C: add the new modes under another name.
+- Recommended: B for a re-import of the same brand, and A for a different brand whose names collide.
+
+**F. Is switching brand one mode change or several?** Today, and through phase 4, it takes one change per collection
+the brand has modes in: three for harbor added to prism3 (`color`, `core.font`, `motion`), four for aurora (§3 step 2). §2.2's model makes it two, the `brand`
+collection and the color pair, from phase 5. This asks whether two is the goal, or whether the build should aim for one.
 
 ---
 
