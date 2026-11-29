@@ -269,7 +269,7 @@ const checkView = (label: string, mode: string, view: View): void => {
   }
 };
 
-const brands = readdirSync(OUT).filter((f) => /^[a-z]+\.tokens\.json$/.test(f)).map((f) => f.split('.')[0]);
+const brands = readdirSync(OUT).filter((f) => /^[a-z0-9]+(?:-[a-z0-9]+)*\.tokens\.json$/.test(f)).map((f) => f.split('.')[0]);
 const represented: string[] = [];
 for (const brand of brands) {
   const canon = leavesOf(read(`${brand}.tokens.json`));
