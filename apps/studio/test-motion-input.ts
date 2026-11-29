@@ -24,6 +24,9 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as M from './src/state/motion-input';
 import { motionDefaultInput } from './src/state/motion-default';
+import * as T from './src/state/track-input';
+import { validateDesignMd } from './src/state/start-input';
+import { toDesignMd } from '@prism3/engine';
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -38,6 +41,8 @@ const load = (id: string): void => {
 };
 const presets = (): unknown => (store.brandState as BrandInput).motionPersonality?.presets;
 const resolved = (name: string) => brandTheme(structuredClone(store.brandState) as BrandInput).motion.presets.find((p) => p.preset === name)!;
+/** A brand as canonical JSON, keys sorted at every depth: "the same brand" whatever order a parser builds keys in. */
+const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
 const compiles = (): string => { try { brandTheme(structuredClone(store.brandState) as BrandInput); return ''; } catch (e) { return (e as Error).message; } };
 
 console.log('\n#4571 1. One slot at a time, at its path');
@@ -96,6 +101,74 @@ console.log("\n#4571 4. Compare's default: every motion lever dropped but tempo 
   bare.motionPersonality = { tempo: 'relaxed' } as BrandInput['motionPersonality'];
   ok(JSON.stringify(brandTheme(motionDefaultInput(h)).motion) === JSON.stringify(brandTheme(bare).motion),
     "#4571 Compare's default resolves to the motion of a brand that set only its tempo");
+}
+
+console.log('\n#4571 5. Track overrides, one element of one pattern (PR 5, §4.3)');
+{
+  load('harbor');
+  const loaded = JSON.stringify(store.brandState);
+  const tracks = (): unknown => (store.brandState as BrandInput).motionPersonality?.patterns;
+  /** The track as the engine resolves the edited brand: `brandTheme`'s own patterns, never the module's reader. */
+  const track = (pattern: string, key: string) => brandTheme(structuredClone(store.brandState) as BrandInput).motion.patterns!
+    .find((p) => p.name === pattern)!.tracks.find((t) => `${t.element}.${t.property}` === key)!;
+  T.setTrackField('toast/enter', 'toast.transform', 'preset', 'preset.pop');
+  ok(JSON.stringify(tracks()) === '{"toast/enter":{"toast.transform":{"preset":"preset.pop"}}}' && compiles() === '' && track('toast/enter', 'toast.transform').preset === 'pop',
+    `#4571 a track's preset writes motionPersonality.patterns['toast/enter']['toast.transform'].preset, the key whole, and the engine plays it (${JSON.stringify(tracks())})`);
+  ok(track('toast/enter', 'toast.opacity').preset === 'fade' && resolved('fade').duration.step === 'normal',
+    "#4571 a track override moves that one element: the toast's opacity and the fade preset itself keep the engine's");
+  T.setTrackField('toast/enter', 'toast.transform', 'distance', 'space.400');
+  ok(JSON.stringify(track('toast/enter', 'toast.transform').distance) === '{"token":"space.400"}', '#4571 a distance token writes, and the engine slides by it');
+  T.setTrackField('toast/enter', 'toast.transform', 'distance', 6);
+  ok(JSON.stringify(tracks()) === '{"toast/enter":{"toast.transform":{"preset":"preset.pop","distance":6}}}' && JSON.stringify(track('toast/enter', 'toast.transform').distance) === '{"px":6}',
+    `#4571 a distance in px writes a number, and the engine slides 6px (${JSON.stringify(tracks())})`);
+  T.setTrackField('dialog/enter', 'panel.transform', 'scale', 0.9);
+  ok(track('dialog/enter', 'panel.transform').scale === 0.9 && compiles() === '', '#4571 a start scale writes, and the engine scales from it');
+  T.setTrackField('toast/enter', 'toast.transform', 'reduced', 'keep');
+  ok(track('toast/enter', 'toast.transform').reduced === 'keep', '#4571 a reduced kind writes, and the engine keeps the movement under reduced motion');
+
+  // A track edit leaves Studio as design.md and comes back the same brand, through Studio's own import.
+  const back = validateDesignMd(toDesignMd(structuredClone(store.brandState) as BrandInput));
+  ok('input' in back && canon(back.input) === canon(store.brandState),
+    `#4571 a track edit exported as design.md and imported back is the same brand (${'input' in back ? canon((back.input as BrandInput).motionPersonality) : back.error.text})`);
+  ok('input' in back && JSON.stringify(brandTheme(back.input).motion) === JSON.stringify(brandTheme(structuredClone(store.brandState) as BrandInput).motion),
+    '#4571 the imported brand plays the same motion as the edited one');
+
+  // R7: the engine refuses a pattern whose every track goes off; Studio keeps the last good brand and says why.
+  T.setTrackField('fade/in', 'element.opacity', 'reduced', 'off');
+  store.rebuild();
+  ok(!!store.lastError && store.lastError.includes('R7') && store.lastError.includes("fade/in"), `#4571 every track of a pattern off is refused in the engine's words (${store.lastError})`);
+  T.setTrackField('fade/in', 'element.opacity', 'reduced', undefined);
+  store.rebuild();
+  ok(store.lastError === null, '#4571 putting the reduced kind back clears the refusal');
+
+  T.resetTrack('toast/enter', 'toast.transform');
+  ok(JSON.stringify(tracks()) === '{"dialog/enter":{"panel.transform":{"scale":0.9}}}', `#4571 a track reset removes its key and its emptied pattern (${JSON.stringify(tracks())})`);
+  T.setTrackField('dialog/enter', 'panel.transform', 'scale', undefined);
+  ok(JSON.stringify(store.brandState) === loaded, '#4571 resetting the last track override leaves the brand byte-identical to the one loaded');
+}
+
+console.log('\n#4571 6. The preset everywhere it plays, a lever change (PR 5, §4.3)');
+{
+  load('harbor');
+  const loaded = JSON.stringify(store.brandState);
+  T.presetEverywhere(store.theme.motion, 'fade', 'pop');
+  ok(JSON.stringify(presets()) === '{"fade":{"easing":"easing-role.enter","duration":"duration.fast"}}' && (store.brandState as BrandInput).motionPersonality?.patterns === undefined,
+    `#4571 fade everywhere as pop writes fade's slots, pop's (fast, on the enter role), and no track override (${JSON.stringify(presets())})`);
+  const pop = resolved('pop'), fade = resolved('fade');
+  ok(JSON.stringify([fade.duration, fade.easing, fade.delay]) === JSON.stringify([pop.duration, pop.easing, pop.delay]), '#4571 the engine plays fade as it plays pop');
+  const toast = brandTheme(structuredClone(store.brandState) as BrandInput).motion.patterns!.find((p) => p.name === 'toast/enter')!;
+  ok(toast.tracks.every((t) => t.preset === 'fade'), "#4571 the toast's tracks still name fade: the lever moved, not the track");
+  T.presetEverywhere(store.theme.motion, 'fade.exit', 'pop.exit');
+  ok(JSON.stringify((presets() as Record<string, { exit?: unknown }>).fade.exit) === '{"easing":"easing-role.exit","duration":"duration.instant"}',
+    `#4571 an exit half everywhere writes under .exit, pop's exit half (${JSON.stringify((presets() as Record<string, { exit?: unknown }>).fade.exit)})`);
+  M.resetPreset('fade');
+  ok(JSON.stringify(store.brandState) === loaded, '#4571 the preset row\'s Reset undoes the lever change, byte for byte');
+  // The spring rule, held: a spring-eased source leaves the duration to the engine.
+  M.setPresetSlot('press', 'own', 'easing', 'spring.snappy');
+  store.rebuild();
+  T.presetEverywhere(store.theme.motion, 'state', 'press');
+  ok(JSON.stringify((presets() as Record<string, unknown>).state) === '{"easing":"spring.snappy"}' && compiles() === '' && JSON.stringify(resolved('state').duration) === '{"spring":"snappy"}',
+    `#4571 a spring-eased preset everywhere writes the spring alone, and the engine plays its settle time (${JSON.stringify((presets() as Record<string, unknown>).state)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} motion preset-write assertions passed.`);
