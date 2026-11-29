@@ -128,7 +128,7 @@ export const checkboxGroup: ComponentDef = {
     // Replaces the provisional, held `size.*.gap` rung this def carried before the decision.
     'gap': 'space.0',
     // ── THE GROUP'S BLOCK PADDING — Prism 2's container `padding {top: 8, bottom: 8}` exactly (`space.100`
-    // = 8px on nb).
+    // = 8px on ref-legacy).
     'pad-y': 'space.100',
     // ── THE INLINE PADDING IS ZERO — Prism 2's container `padding {start: 0, end: 0}`, so the rows FILL the
     // group's full width. `PaddingDef.inlineLabel` is REQUIRED, so this binds `space.0` (0px, emitted in

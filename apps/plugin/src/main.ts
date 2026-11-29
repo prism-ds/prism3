@@ -890,7 +890,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // plugin knows the brand — by materializing the def BEFORE projection, which is what keeps
     // `figmaAnatomySet` itself brand-agnostic (`materializeForBrand`, `brand-def.ts`). Both come from the SAME
     // persisted `BrandInput` the knobs rehydrate from (`restoreInput`), read ONCE, so a pill-built button and
-    // an NB-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
+    // a Ref Legacy-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
     // `null` — the identity on both levers, so a themeless file builds byte-identically to before.
     let brandInput: BrandInput | null = null;
     try { brandInput = restoreInput(figma.root); } catch { /* untrusted/absent → defaults */ }

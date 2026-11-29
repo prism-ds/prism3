@@ -577,7 +577,7 @@ const upsertCollection = async (
   // also nothing for a migration to land on: every target would be un-planned. So the rename pass is skipped
   // rather than run against a guess — the write itself is unaffected.
   const root = planned.length ? rootOf(planned[0]) : '';
-  // NB: fetch ALL local variables (no type filter) — `getLocalVariablesAsync('COLOR')` returns ONLY
+  // Note: fetch ALL local variables (no type filter) — `getLocalVariablesAsync('COLOR')` returns ONLY
   // COLOR-typed vars, which would make `byName` empty for a FLOAT collection and break idempotency
   // (re-apply would re-create every FLOAT var → duplicates). We scope by `variableCollectionId`
   // anyway, so the unfiltered fetch is correct for both the colour and FLOAT (#146) executors.

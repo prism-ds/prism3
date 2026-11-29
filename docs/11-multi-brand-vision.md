@@ -156,7 +156,7 @@ tokens/
 ├── <modeA>/     <collection>.json   ← a collection that varies by mode (e.g. color light/dark)
 └── <modeB>/     <collection>.json
 ```
-Confirmed in-repo: NB's single-mode `color` sits in `shared/`; its desktop/mobile `typography`
+Confirmed in-repo: Ref Legacy's single-mode `color` sits in `shared/`; its desktop/mobile `typography`
 splits into per-mode dirs. **So the export layout is a direct function of the mode config
 (Pillar 1)** — a light-only brand emits flat/shared; enabling dark pushes the color collection
 into `light/`+`dark/`. (The reason is SD's file-globber: two files with the same DTCG path and
@@ -182,7 +182,7 @@ designer's export agree byte-for-byte:
 **The engine delta (Pillar 4 work):** `emit-dtcg` today emits a *single* `<id>.tokens.json` tree.
 Aligning = split it into per-collection files under the shared/per-mode layout, stamp the file-level
 `generator`+`figma` extensions, and expose the DTCG-spec / Style-Dictionary presets + extra-file
-toggles. Values already match (that's the NB regression); this aligns the *packaging*. `emit-figma`
+toggles. Values already match (that's the Ref Legacy regression); this aligns the *packaging*. `emit-figma`
 is the raw-Figma sibling and should share the same collection/mode partitioning.
 
 **Deferred (decide when building Pillar 4):** whether a single **pure, shared export module** can

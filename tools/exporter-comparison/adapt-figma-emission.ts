@@ -32,7 +32,7 @@
  *       TokenPress resolves aliases through `variableMap: Map<string, Variable>` keyed by `v.id`.
  *       So this adapter mints a synthetic id per variable and rewrites every alias name to that id.
  *       Measured safe, not assumed: variable names are globally unique across all collections in
- *       both brands (0 collisions), and all 727 nb / 731 aurora alias targets resolve to a known
+ *       both brands (0 collisions), and all 727 ref-legacy / 731 aurora alias targets resolve to a known
  *       name. If either were false the mapping would be ambiguous and this adapter could not exist.
  *
  *       A tinted wash is the one alias that carries a second alias (#2365): the emission writes it as

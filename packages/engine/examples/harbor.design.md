@@ -49,8 +49,8 @@ radiusScale: 1
 typography:
   typeScale: compact
 
-# A relaxed tempo — the third tempo (Aurora is snappy, NB standard), so the two
-# examples plus NB cover the whole motion lever.
+# A relaxed tempo — the third tempo (Aurora is snappy, Ref Legacy standard), so the two
+# examples plus Ref Legacy cover the whole motion lever.
 motionPersonality: { tempo: relaxed }
 
 # Gradients OFF (omitted) — the field-default abstain. Most systems ship none.

@@ -194,7 +194,7 @@ export const switchRow: ComponentDef = {
     'size.medium.control-box': 'type.body.sm.line-box',
 
     // ── THE NESTED CONTROL'S OWN HEIGHT (#1299-style pin). The `control` nest part binds this as its
-    // `height` so the nested instance is PINNED to the switch TRACK height — 24/32 on nb, 16/24 on aurora
+    // `height` so the nested instance is PINNED to the switch TRACK height — 24/32 on ref-legacy, 16/24 on aurora
     // (#1425) — and does NOT stretch to fill the `control-box` line box it is centered within. The pin
     // agrees with the atom's own intrinsic track height (both read `control.size.*.track`), so it fixes
     // the height without resizing the control. The control is NON-SQUARE (a track is 2:1), so the Row pins

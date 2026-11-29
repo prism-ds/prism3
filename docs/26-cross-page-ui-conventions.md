@@ -252,7 +252,7 @@ below is what separated them — run it per page, in this order.
 2b. **Compute token coverage from the brand the UI is RENDERING, not from a committed example.**
    Emitted names can depend on brand shape — breakpoint names are floor-COUNT dependent (6 floors →
    `xs`…`2xl`, 5 → `sm`…`2xl`), so comparing a 5-floor UI against 6-floor aurora invents a missing
-   `breakpoint.xs`. Palettes hit the same wall with NB's brand-specific palette names and a phantom
+   `breakpoint.xs`. Palettes hit the same wall with Ref Legacy's brand-specific palette names and a phantom
    0% coverage. Generate the theme from the sweep's own fixture and diff against that.
 3. **Measure the RENDERED page, never `textContent`.** *This is the rule that matters.* The one wrong
    finding in the whole review — "header casing is inconsistent" — came from comparing extracted

@@ -103,7 +103,7 @@ export const fieldLabel: ComponentDef = {
   },
   // WHEN each axis changes (#1611): runtime axes are held to one footprint, authoring axes are not.
   // `weight` is picked once per label, never toggled on a live one — so bold and regular are not compared
-  // (#1611: NB's Medium sets 1px wider than Regular at `small`).
+  // (#1611: Ref Legacy's Medium sets 1px wider than Regular at `small`).
   axisKinds: { size: 'authoring', emphasis: 'authoring', weight: 'authoring' },
 
   // THE WEIGHT AXIS CARRIES INTENTS, NOT ROLE NAMES (#1602, owner-decided 2026-09-23). `regular`/`bold`
@@ -113,7 +113,7 @@ export const fieldLabel: ComponentDef = {
   // below still name concrete roles (`type.body.*.strong` / `.default`), and that is deliberate: those
   // are the DEFAULT-brand resolution, so a themeless projection (`figmaAnatomySet(fieldLabel)`) is
   // byte-identical to before #1602, and a brand whose heaviest body cut is lighter than 700 repoints the
-  // `bold` tail to what it actually ships. NB (`body: [default, emphasis]`) resolves `bold` → `emphasis`
+  // `bold` tail to what it actually ships. Ref Legacy (`body: [default, emphasis]`) resolves `bold` → `emphasis`
   // (Medium/500), not the `strong` (700) it never emits — which is #1601's silent-miss, now closed. And
   // when a brand ships ONE body weight, the two intents coincide and the axis DROPS entirely (a variant
   // axis with one value is not an axis), which is why this def's projected surface is brand-conditional.
@@ -226,8 +226,8 @@ export const fieldLabel: ComponentDef = {
     // `rounded` default plays). The default resolution: `bold` → `.strong` (`weight-role.strong` =
     // `font.weight.700`, Inter's Bold — the `fontStyle` Prism 2's Bold variants set); `regular` →
     // `.default` (400, Inter Regular, Prism 2's default cell). `.emphasis` was always the trap here — it
-    // reads emphatic and is 600, a weight Prism 2's form-label never uses — and on NB it is precisely
-    // what `bold` resolves TO, because NB's heaviest body cut IS 500/emphasis: the intent picks the
+    // reads emphatic and is 600, a weight Prism 2's form-label never uses — and on Ref Legacy it is precisely
+    // what `bold` resolves TO, because Ref Legacy's heaviest body cut IS 500/emphasis: the intent picks the
     // brand's boldest body weight, and "boldest" is a fact about the brand, not a role name in this file.
     //
     // SIZE × WEIGHT, FULLY CROSSED, because Prism 2 crosses them: its `{size: Medium, weight: Bold}`

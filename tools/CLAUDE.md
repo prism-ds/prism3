@@ -125,7 +125,7 @@ the live ledger (all-correct → MATCH; one wrong → one WRONG-TOKEN; one blank
 → one UNKNOWN-NODE) — a self-check the author runs, NOT wired into `ci.yml`, so it adds no gate.
 
 **#1523 closed three REACH limits** the reconciler had against a live file (all correct-by-hand in the
-NB run — instrument limits, not file defects), each with its own by-name selftest arm: (1) glyph-container
+Ref Legacy run — instrument limits, not file defects), each with its own by-name selftest arm: (1) glyph-container
 ink the export snippet reports on a non-`INSTANCE` child shape now FOLDS onto the ledger's container
 coordinate (`foldDescendantInk`) instead of being skipped; (2) loose `icon/<name>` components (a
 standalone `COMPONENT`, no variantProperties) now MAP onto the ledger's `icon`/`name=<name>` coordinate

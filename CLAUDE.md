@@ -14,14 +14,14 @@ An npm-workspace monorepo for the **Prism3 design-token engine** and its surface
 | `apps/tokenpress/` | **TokenPress** (`@prism3/tokenpress`) — the public Figma Community plugin that exports Figma variables/styles *out* to DTCG. Ported in whole (copy first, adapt second), so it does **not** follow this repo's patterns inside `src/`: its own emitter and alias resolution, no `@prism3/engine` import. Treat it as a guest — read `apps/tokenpress/README.md` and its `agents.md` before editing, and don't "align" it with the engine: the duplication is measured, not accidental. |
 | `docs/` | The **design record** — the numbered design docs plus `superpowers/` working notes. |
 | `skills/` | The **shipped skills** (`prism3-theme`, `prism3-build-ui`, `prism3-motion`, `prism3-rebind`, `prism3-bridge`, `prism3-build-screens` for agents working *with* Prism3; `prism3-build-component` for agents working *on* the engine), gated by `lint-skills.ts`. Per-brand *payload* skills will be emitted by the engine (#668, not yet built) and will not live here. |
-| `reference/` | The **legacy hand-built token JSON** — Prism2 + New Balance. Read-only in practice: it is the engine's regression target, not a place to author. |
+| `reference/` | The **legacy hand-built token JSON** — Prism2 + Ref Legacy. Read-only in practice: it is the engine's regression target, not a place to author. |
 | `tools/` | **Measurement harnesses**, not wired into `ci.yml` except two gates (`exporter-comparison/gate.ts`, `claude-md-freshness/mutations.sh`): a tool answers a question and exits 0, a gate asserts an answer and fails, so the two stay in separate files. Depth: `tools/CLAUDE.md`. |
 
 Also read `README.md` (the signpost) and **`CONTRIBUTING.md`** — §3 is the canonical gate list, and `packages/engine/lint-doc-gates.ts` enforces that it matches CI. No Cursor/Copilot rules exist.
 
 ## Prism3 — the generation engine (start here for engine work)
 
-The engine generates the token layer instead of hand-authoring it: it reproduces New Balance from a small brand input, then generalizes to new brands. **No build, no `npm install`** — run it via `tsx`. For any engine task, read first:
+The engine generates the token layer instead of hand-authoring it: it reproduces Ref Legacy from a small brand input, then generalizes to new brands. **No build, no `npm install`** — run it via `tsx`. For any engine task, read first:
 - `docs/00-progress.md` — status, decisions log, next steps. **Read `docs/progress/pending/` first:** entries merged since the last fold wait there (#1807).
 - `docs/07-e2e-journey.md` — the designer↔developer↔agent pipeline + portable-core architecture.
 - `packages/engine/README.md` — how the engine works and how to run it.

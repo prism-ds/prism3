@@ -4,7 +4,7 @@
 // match what the engine emits (#281).
 //
 // Why this exists: regeneration used to be four separate commands, and only `emit-dtcg.ts`
-// (nb/aurora/harbor) was in the habitual path — so `tokens.html` and the ref-standard artifacts rotted
+// (ref-legacy/aurora/harbor) was in the habitual path — so `tokens.html` and the ref-standard artifacts rotted
 // silently across many merged PRs. Nothing caught it because every other gate (`test.ts`,
 // `ref-legacy-regression.ts`, alias resolution, contrast contracts) runs the engine LIVE and compares it
 // against itself; none of them ever reads the committed file.
@@ -35,7 +35,7 @@ const repoRoot = resolve(here, '..', '..');
 // #2583). See `ON_DEMAND_OUT` below.
 export type Step = { label: string; args: string[] };
 const STEPS: Step[] = [
-  { label: 'emit-dtcg      (nb · prism3 · aurora · harbor)', args: ['packages/engine/emit-dtcg.ts'] },
+  { label: 'emit-dtcg      (ref-legacy · prism3 · aurora · harbor)', args: ['packages/engine/emit-dtcg.ts'] },
   { label: 'ref-legacy-regression  (regression report)', args: ['packages/engine/ref-legacy-regression.ts'] },
   { label: 'cli            (ref-standard + fidelity)', args: ['packages/engine/cli.ts', 'packages/engine/examples/ref-standard.design.md', '--out', 'packages/engine/out', '--fidelity', '--committed'] },
   // #2997 PR 4 (Q2997.5 B) — the shadcn/ui theme and the Tailwind v4 theme, projected from the handoff files the two

@@ -273,8 +273,8 @@ section('orphan — a destination the host still resolves, to a node with no par
     const record = pd(NS, BASELINE_KEY);
     set(NS, BASELINE_KEY, '');
     const nb = (await previewUpdate(w.host, targets(w, TAG))).sets[0];
-    const nbRest = nb.states.find((s) => s.member === T('rest'));
-    ok(nbRest?.state === 'update', `orphan/no record: with its record cleared, the dangling Rest member reads to update, not without a record (${JSON.stringify(nbRest)})`);
+    const refLegacyRest = nb.states.find((s) => s.member === T('rest'));
+    ok(refLegacyRest?.state === 'update', `orphan/no record: with its record cleared, the dangling Rest member reads to update, not without a record (${JSON.stringify(refLegacyRest)})`);
     set(NS, BASELINE_KEY, record);
     const child = (restNode.children as Node[])[0];
     // A hand edit on a field (a layer's opacity): the dangle still makes the member "to update".

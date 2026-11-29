@@ -13,7 +13,7 @@ import { buildShadow, darkShadowSeed } from './theme-shadow';
 import { buildLayout } from './theme-layout';
 
 // ---------------------------------------------------------------------------
-// New Balance regression theme (measured anchors, NB dialect)
+// Ref Legacy regression theme (measured anchors, Ref Legacy dialect)
 // ---------------------------------------------------------------------------
 const oklchOf = (o: any): OKLCH => ({ l: o.l, c: o.c, h: o.h });
 
@@ -22,7 +22,7 @@ export type RampSpec = {
   anchor?: { oklch: OKLCH; stepNum: number };
 };
 
-/** NB regression specs from parsed measured data (kept stable so the regression stays comparable). */
+/** Ref Legacy regression specs from parsed measured data (kept stable so the regression stays comparable). */
 export const refLegacySpecsFrom = (s: RefLegacyMeasured): RampSpec[] => {
   return [
     { name: 'brand (red)', palette: 'red', role: 'brand', hue: s.primaryColor.oklch.h, chroma: s.primaryColor.oklch.c, anchor: { oklch: oklchOf(s.primaryColor.oklch), stepNum: 550 } },
@@ -41,12 +41,12 @@ export const refLegacyThemeFrom = (s: RefLegacyMeasured): Theme => {
     palette: spec.palette, role: spec.role, description: spec.name, steps: buildRamp(spec),
     ...(spec.role === 'success' || spec.role === 'warning' ? { hueSource: 'brand' as const } : {}),
   }));
-  // NB ships no blue; synthesise an info palette so the semantic layer is complete.
+  // Ref Legacy ships no blue; synthesise an info palette so the semantic layer is complete.
   palettes.push({ palette: 'info', role: 'info', description: 'info status', generated: 'blue', hueSource: 'default', steps: statusRamp(STATUS_DEFAULTS.info.h, STATUS_DEFAULTS.info.chroma) });
   const baseUnit = s.density?.baseUnit ?? 4;
   const baseMd = s.radius?.baseMd ?? 4;
-  // Engine taxonomy (not NB's): 8px space rhythm reproducing Prism2's numbered
-  // scale; NB's 4px grid still backs radius/borders. NB ships radius scale=1 and
+  // Engine taxonomy (not Ref Legacy's): 8px space rhythm reproducing Prism2's numbered
+  // scale; Ref Legacy's 4px grid still backs radius/borders. Ref Legacy ships radius scale=1 and
   // a 720px layout outlier.
   // The reference brand's radio dot is 70% of the box (#3086, owner Q816 A): 14px at medium, its master's hand edit.
   const dims = buildDims(baseUnit, 8, 'comfortable', 1, baseMd, [720], 70);
@@ -54,7 +54,7 @@ export const refLegacyThemeFrom = (s: RefLegacyMeasured): Theme => {
     id: 'ref-legacy', root: 'refds', namespace: `refds.${CORE_TIER}.palette`, colorFormat: 'rgb', modes: ALL_MODES, palettes,
     roleToPalette: { brand: 'red', neutral: 'neutral', success: 'green', warning: 'amber', danger: 'red', info: 'info', action: 'red' },
     roleAnchorStep: { brand: 550, neutral: 500, success: 500, warning: 500, danger: 550, info: 500, action: 550 },
-    linkPalette: 'red', linkAnchorStep: 550,   // NB links follow its action palette (brand red) — unset lever, byte-identical (#1496)
+    linkPalette: 'red', linkAnchorStep: 550,   // Ref Legacy links follow its action palette (brand red) — unset lever, byte-identical (#1496)
     disabledStrategy: 'reduced', disabledMin: 3, iconContrast: 'text',
     // The reference brand's outline and text hover fill (#3071, owner Q824 A): `neutral.050` on the light page, pressed
     // the next step (`neutral.100`). Not 025, which is the card ground: on a card the hover would disappear.
@@ -85,15 +85,15 @@ export const refLegacyThemeFrom = (s: RefLegacyMeasured): Theme => {
       trackingShift: { eyebrow: -1 },
       underline: { thickness: 0.05, offset: 0.25 },
     })),
-    // NB ships pure-black shadows. hc-dark takes the reduced dark layers, as in every brand (#4131, owner decision A).
+    // Ref Legacy ships pure-black shadows. hc-dark takes the reduced dark layers, as in every brand (#4131, owner decision A).
     shadow: ((sh) => ({ ...sh, shadowByMode: { 'hc-dark': darkShadowSeed(sh) } }))(buildShadow(s.neutralHue.hue, { tint: { amount: 0 } })),
-    // NB caps at 1920 + narrow 720. Its md margin is 44 (#3052, Q785 A). The 41px figure behind it is the
+    // Ref Legacy caps at 1920 + narrow 720. Its md margin is 44 (#3052, Q785 A). The 41px figure behind it is the
     // brand's desktop spec in its own two-mode layout, where md carries the 24-column, 16px-gutter grid:
     // whole-pixel 41px columns at 1440. It is not a property of this fixture's 5-breakpoint grid, where md
     // is 8 columns and a 44 margin gives 71px columns at 768 (#3070). 44 is the spacing step `space.550`
     // (#3408 Q-HT1 A), so `grid/margin` md links to `space/550`; before it, the link was `core/dimension/44`.
     layout: buildLayout({ containerMax: 1920, marginOverrides: { md: 44 } }),
-    gradient: { gradients: [] },                                     // NB ships no gradients (it had none)
+    gradient: { gradients: [] },                                     // Ref Legacy ships no gradients (it had none)
     notes: [
       // The regression fixture's own record. Its dark shadows are reduced, not the reference system's
       // heavier inverse shadows: lift-primary is the field's common choice.

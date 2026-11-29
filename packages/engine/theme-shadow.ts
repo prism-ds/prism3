@@ -17,7 +17,7 @@ import type { BrandInput } from './theme-types';
 //  - MODE-AWARE, LIFT-PRIMARY: full shadow in light; in dark the surface ladder
 //    lift carries elevation and the shadow is REDUCED (faded, more present only at
 //    the top steps) — NOT nulled (M3/Atlassian retain it), NOT heavier (rejecting
-//    NB's `inverse`). The semantic surface↔shadow pairing is Phase B.
+//    Ref Legacy's `inverse`). The semantic surface↔shadow pairing is Phase B.
 //  - offsetX = 0 (light directly above — the field-universal assumption); spread
 //    negative-and-growing to keep large shadows tight (Tailwind/Polaris/Radix).
 export type ShadowLayer = { offsetX: number; offsetY: number; blur: number; spread: number; alpha: number };
@@ -44,7 +44,7 @@ export const darkShadowSeed = (shadow: ShadowAxis): NonNullable<ShadowAxis['shad
   return { appearance: 'dark', colorRgb: shadow.colorRgb, softness: shadow.softness, tint: shadow.tint, layers };
 };
 // Base ramp at softness 1 — [keyY, keyBlur, keySpread, keyAlpha, ambY, ambBlur, ambSpread, ambAlpha].
-// Anchored to Tailwind/Polaris/NB curves; offsetY≈blur×0.6–0.7, spread tightens with size.
+// Anchored to Tailwind/Polaris/Ref Legacy curves; offsetY≈blur×0.6–0.7, spread tightens with size.
 /** One shadow layer's geometry and alpha: `[offsetY, blur, spread, alpha]`. */
 type LayerSpec = [offsetY: number, blur: number, spread: number, alpha: number];
 const SHADOW_BASE: { name: string; key: LayerSpec; amb: LayerSpec }[] = [
@@ -63,7 +63,7 @@ const SHADOW_BASE: { name: string; key: LayerSpec; amb: LayerSpec }[] = [
 export const buildShadow = (defaultHue: number | null, input: BrandInput['shadow'] = {}): ShadowAxis => {
   const softness = input.softness ?? 1;
   const tint: ShadowAxis['tint'] = { hue: input.tint?.hue ?? defaultHue, amount: input.tint?.amount ?? 0.15 };
-  // Shadow base colour: amount 0 = pure black (the NB dialect); any tint lifts it to a hue-tinted
+  // Shadow base colour: amount 0 = pure black (the Ref Legacy dialect); any tint lifts it to a hue-tinted
   // dark (Polaris/Comeau: a tinted near-black reads richer than dead grey). Layers reuse this RGB
   // and vary only alpha — one shadow colour per theme.
   //
@@ -93,7 +93,7 @@ export const buildShadow = (defaultHue: number | null, input: BrandInput['shadow
   //   2. The default (amount 0.15) is NOT byte-identical to the old curve — it drifts 0.86 ΔE00,
   //      driven by chroma now tracking the gamut ceiling rather than a flat 0.05. That is below
   //      the ~1.0 JND for a large flat field, so it is invisible in use, but committed artifacts
-  //      for tinted brands DO change (NB ships amount 0 → pure black → byte-identical).
+  //      for tinted brands DO change (Ref Legacy ships amount 0 → pure black → byte-identical).
   //
   // Chroma is a fraction of the in-gamut ceiling at that L (verified in gamut across 72 hues ×
   // 6 amounts), so `amount` means "how far toward as-chromatic-as-this-dark-can-be".

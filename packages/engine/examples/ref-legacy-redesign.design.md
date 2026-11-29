@@ -4,19 +4,19 @@
 # ⚠️ THIS IS A STARTING POINT, NOT THE FINISHED THEME. It captures the Ref Legacy
 # redesign as a first-pass BrandInput that the owner imports into the plugin and then
 # FINISHES BY HAND (1px hairline corners, and any manual tuning the engine's levers
-# can't yet express). Once NB is finished manually, THIS committed
+# can't yet express). Once Ref Legacy is finished manually, THIS committed
 # file is updated to the finished version. Until then, treat it as the authoritative
-# SEED — enough to compile cleanly and stand up a plausible NB — not the authoritative
+# SEED — enough to compile cleanly and stand up a plausible Ref Legacy — not the authoritative
 # final brand. It is HELD for the owner's review, never auto-merged.
 #
 # Every value below carries a short comment saying where it came from (measured anchor,
 # brand spec, or engine default left in place). Line heights use the engine's prism defaults
-# per the owner's decision — no NB-specific override in this seed.
+# per the owner's decision — no Ref Legacy-specific override in this seed.
 id: ref-legacy-redesign
 # The display name (#2859, #2915), which the library file's cover shows. Unset, it would show the id made readable.
 name: Ref Legacy Redesign
 
-# ROOT NAMESPACE (#1283) — this is a redesign OF Ref Legacy, so it emits under NB's own
+# ROOT NAMESPACE (#1283) — this is a redesign OF Ref Legacy, so it emits under Ref Legacy's own
 # `refds.*` namespace, the same <brand>ds convention the hand-built `ref-legacy` theme already uses.
 # Declared rather than defaulted (`prism`/`pds3` are reserved for a future canonical default).
 root: refds
@@ -25,10 +25,10 @@ root: refds
 modes: [light]
 
 # ── COLOR ───────────────────────────────────────────────────────────────────────────
-# Hero brand red — PANTONE 186 C / #CF0A2C, measured to OKLCH. This is NB's flame red.
+# Hero brand red — PANTONE 186 C / #CF0A2C, measured to OKLCH. This is Ref Legacy's hero red.
 primary: { l: 0.5418, c: 0.2151, h: 23.0 }
 
-# Neutral ramp PINNED to NB's near-black #151415 (a barely-warm off-black, hue ~325.7,
+# Neutral ramp PINNED to Ref Legacy's near-black #151415 (a barely-warm off-black, hue ~325.7,
 # almost no chroma). The `anchor` is the exact grey pinned verbatim at its lightness step;
 # hue/chroma are the derived readout of that same anchor. Verbatim from the brand spec.
 neutral: { hue: 325.7, chroma: 0.0025, anchor: { l: 0.1928, c: 0.0025, h: 325.7 } }
@@ -45,7 +45,7 @@ actionAnchorStep: 900
 neutralEmphasis: strong
 
 # The brand red carries DANGER/ERROR — re-base the `danger` role onto the primary palette
-# rather than letting the engine carve a separate red (docs/21). NB's red IS its error red.
+# rather than letting the engine carve a separate red (docs/21). Ref Legacy's red IS its error red.
 # (Hue matches, so no mismatch flag; the engine still re-derives + re-gates danger on the ramp.)
 roleColors: { danger: primary }
 
@@ -85,12 +85,12 @@ radiusScale: 0
 # Rounded (not pill) control shape — the pill-able controls stay rectangular-with-radius.
 controlShape: rounded
 #
-# NB uses 1px corners in places. The engine's scaled radius ramp rides an even 2px sub-grid,
+# Ref Legacy uses 1px corners in places. The engine's scaled radius ramp rides an even 2px sub-grid,
 # so 1px is UNREACHABLE from radiusScale/baseMd — the opt-in `radiusHairline: true` lever
 # (merged #1362) adds a fixed, unscaled `radius.hairline` = 1px sentinel and is the intended
 # path to that near-sharp 1px corner. It is DELIBERATELY LEFT OFF in this seed: the 1px
 # corners are part of the owner's manual finishing pass. Flag for the owner: flip
-# `radiusHairline: true` here if the finished NB wants the 1px rung engine-side.
+# `radiusHairline: true` here if the finished Ref Legacy wants the 1px rung engine-side.
 
 # ── LAYOUT ───────────────────────────────────────────────────────────────────────────
 # The brand's md grid margin is 44px (brand spec, #3052). The 41px figure is the brand's
@@ -103,8 +103,8 @@ layout: { marginOverrides: { md: 44 } }
 
 # ── TYPOGRAPHY ───────────────────────────────────────────────────────────────────────
 typography:
-  # Families per CATEGORY (#415). Display/title on ITC Garamond Std (NB's editorial serif);
-  # body/label/caption/eyebrow on Suisse Int'l (NB's workhorse grotesque). A lone name is
+  # Families per CATEGORY (#415). Display/title on ITC Garamond Std (Ref Legacy's editorial serif);
+  # body/label/caption/eyebrow on Suisse Int'l (Ref Legacy's workhorse grotesque). A lone name is
   # auto-padded with a system fallback stack. From the brand type spec.
   families: { display: ITC Garamond Std, title: ITC Garamond Std, body: "Suisse Int'l", label: "Suisse Int'l", caption: "Suisse Int'l", eyebrow: "Suisse Int'l" }
   # Sizes, in line with the brand's stored typography (#3077): display 64/72/80/96/128 up to
@@ -127,9 +127,9 @@ typography:
   # Per-role weight sets. Display/title run on the LIGHT (`subtle`, 300) Garamond cut; body,
   # caption and label ship default + emphasis. From the brand's stored typography (Q821 A).
   weights: { display: [subtle], title: [subtle], body: [default, emphasis], caption: [default, emphasis], label: [default, emphasis] }
-  # NB's Medium is 500, not the engine's default 600 — remap the `emphasis` weight-role numeric.
+  # Ref Legacy's Medium is 500, not the engine's default 600 — remap the `emphasis` weight-role numeric.
   weightRoles: { emphasis: 500 }
-  # CONDENSED FACE (#1368) — NB's display/title headings are set in ITC Garamond Std *Light
+  # CONDENSED FACE (#1368) — Ref Legacy's display/title headings are set in ITC Garamond Std *Light
   # Condensed* (PostScript `ITCGaramondStd-LtCond`), a WIDTH cut the numeric weight axis can't
   # reach. A verbatim FACE PIN binds the exact Figma face for the `subtle` (Light) slot each
   # category ships, OVERRIDING the numeric-weight → style derivation. `family` is the SAME face
@@ -152,13 +152,13 @@ typography:
 
 # Ref Legacy Redesign — redesign seed brief
 
-**This is a STARTING POINT the owner finishes by hand, not the final NB theme.** It compiles
-cleanly and stands up a plausible Ref Legacy: flame-red hero (PANTONE 186 C), a near-black
+**This is a STARTING POINT the owner finishes by hand, not the final Ref Legacy theme.** It compiles
+cleanly and stands up a plausible Ref Legacy: a red hero (PANTONE 186 C), a near-black
 neutral pinned to #151415, black (not red) actions, sharp corners, and an ITC Garamond /
-Suisse Int'l type pairing. Import it into the plugin, finish NB manually, then update this
+Suisse Int'l type pairing. Import it into the plugin, finish Ref Legacy manually, then update this
 committed file to the finished version.
 
-Ref Legacy reads as confident and editorial: the red is the flame, used as accent and for
+Ref Legacy reads as confident and editorial: the red is the hero color, used as accent and for
 danger/error, while the working UI runs on near-black — buttons are black, not red. Corners
 are sharp. Headlines are set in a light, condensed Garamond; the running UI is a clean Suisse
 grotesque.
@@ -167,13 +167,13 @@ grotesque.
 
 1. **Heading leading.** Now the stored leading from the finished file (`lineHeights`,
    `leadingShift`; owner decision Q821 A), replacing the earlier prism-default decision.
-2. **1px hairline corners.** NB uses 1px corners in places. The engine reaches 1px only via
+2. **1px hairline corners.** Ref Legacy uses 1px corners in places. The engine reaches 1px only via
    the opt-in `radiusHairline: true` lever (#1362), left OFF here on purpose. Flip it on if
-   the finished NB wants the 1px rung engine-side.
+   the finished Ref Legacy wants the 1px rung engine-side.
 3. **Condensed display face — now bound (#1368).** The display/title condensed cut
    (`ITCGaramondStd-LtCond`) is pinned engine-side via a verbatim FACE PIN on the `subtle`
    slot each category ships (`typography.faces`), so headings emit ITC Garamond Std *Light
    Condensed* directly — no longer a manual plugin step. (A brand needing a fuller condensed
-   weight ramp would pin more slots; NB ships the single Light cut.)
+   weight ramp would pin more slots; Ref Legacy ships the single Light cut.)
 
 *(Prose is authoring latitude — the MVP CLI consumes the frontmatter only.)*

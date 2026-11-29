@@ -472,7 +472,7 @@ const textStylePlanFrom = (
 ): TextStylePlan => {
   const styles = file.styles;
   // Primary face per family var name, from the Default-mode core-font family rows (value = primary face).
-  // NB: we deliberately use the DEFAULT-mode face for loadFontAsync + the fontName fallback. A brand
+  // Note: we deliberately use the DEFAULT-mode face for loadFontAsync + the fontName fallback. A brand
   // with a per-mode family override (`familiesByMode`) still binds `fontFamily` to the STRING var,
   // which carries the per-mode value at render — so the Default face is the correct thing to load for
   // the style's own fallback. No shipping brand sets `familiesByMode` today, so this path is currently

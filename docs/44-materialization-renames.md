@@ -56,7 +56,7 @@ one.
 emission — **distinct variables**, not per-mode rows, because a rename writes a name once however
 many modes carry a value for it:
 
-| collection | nb | aurora | ref-standard |
+| collection | ref-legacy | aurora | ref-standard |
 |---|---|---|---|
 | `color` | 236 | 236 | 236 |
 | `core-palette` | 122 | 162 | 182 |
@@ -286,7 +286,7 @@ Figma:
 | **over-claims** (all) | `color`-only rename | **TOTAL — blind** | **423–482 contradicted claims** |
 
 Both figures are **ranges across the three brands**, and per brand they are: under-covers 846 / 926 /
-964 (nb / aurora / ref-standard), over-claims 423 / 463 / 482 — the latter aggregating to **1,368**, which is
+964 (ref-legacy / aurora / ref-standard), over-claims 423 / 463 / 482 — the latter aggregating to **1,368**, which is
 what the gate prints. **These are a SNAPSHOT at a corpus of 2,076 keys** — both figures are
 functions of the non-`color` population, so every token addition moves them. `#1030`'s six veil leaves
 already did (846–964 → 858–976), and by 2026-08-26 the corpus is **2,112** rather than 2,076 (see the

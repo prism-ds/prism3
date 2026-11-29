@@ -53,7 +53,7 @@ import { NS } from './persist-figma';
 import { componentDefs } from '@prism3/engine/components';
 import { formerDefIds } from '@prism3/engine';
 
-/** The set `file-components.ts` names. Found by `isTemplateSet`, in any case — the owner's NB files carry
+/** The set `file-components.ts` names. Found by `isTemplateSet`, in any case — the owner's Ref Legacy files carry
  *  it as `_section-header` — the same match file setup's "already built" check uses. */
 export { SECTION_HEADER_SET };
 /** The variant a new header takes. The designer changes it by hand; a rebuild never resets it. */

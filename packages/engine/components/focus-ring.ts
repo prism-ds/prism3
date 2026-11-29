@@ -135,7 +135,7 @@ export const focusRing: ComponentDef = {
 
   // THE RING'S OWN SKIN, and the reason this def exists. Every one of these resolved only inside a
   // Figma file until now: the hand-authored ring docs/32 measured carried hardcoded `#2D65D4` and
-  // `#AFC7F3` fills, radius 0, and a stroke weight bound to a REMOTE New Balance variable — all
+  // `#AFC7F3` fills, radius 0, and a stroke weight bound to a REMOTE Ref Legacy variable — all
   // placeholders, none of them the emitted token. These bindings are checked against every brand's
   // generated tree, so the ring is bound to a verified contract rather than to a file's contents.
 

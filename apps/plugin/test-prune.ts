@@ -14,7 +14,7 @@
  * designer's work.
  *
  * Three arms. The SYNTHETIC arm states the namespace policy crisply on hand-built data — the gate. The
- * REAL-PLAN arm drives the same detector off the shipped NB plans, so `root` derivation and the
+ * REAL-PLAN arm drives the same detector off the shipped Ref Legacy plans, so `root` derivation and the
  * `<root>/…` names are the engine's actual ones, not a fixture that could drift from them. The
  * CONFIG-SHRINK arm (#1570) is end-to-end: it APPLIES a 6-breakpoint config with the real executors, then
  * a 2-breakpoint one, then prunes — so the detector is held to a file the engine itself wrote, and the
@@ -551,7 +551,7 @@ ok(missRes.misses.some((m) => m.startsWith('mode:layout/')) && missRes.misses.so
 
 
 // =============================================================================================
-// REAL-PLAN ARM — the shipped NB plans, so `root` and the `<root>/…` names are the engine's own.
+// REAL-PLAN ARM — the shipped Ref Legacy plans, so `root` and the `<root>/…` names are the engine's own.
 // =============================================================================================
 const theme = refLegacyThemeFrom(refLegacyMeasured);
 const wp = buildWritePlan(buildFigmaColor(theme));
@@ -666,7 +666,7 @@ for (const brand of ['ref-legacy', 'aurora', 'harbor', 'ref-standard']) {
   }
 }
 ok(committedSwept > 150 && committedMissed.length === 0,
-  `style provenance: every one of the ${committedSwept} COMMITTED style descriptions (nb/aurora/harbor/ref-standard) is recognized${committedMissed.length ? ` — MISSED ${committedMissed.slice(0, 3).join('; ')}` : ''}`);
+  `style provenance: every one of the ${committedSwept} COMMITTED style descriptions (ref-legacy/aurora/harbor/ref-standard) is recognized${committedMissed.length ? ` — MISSED ${committedMissed.slice(0, 3).join('; ')}` : ''}`);
 
 // THE LEGACY WORDS (#1623 sign-off). A client file applied before the Figma register moved still holds
 // styles described in the engine's OLD words, and a stranded one of those is exactly what this arm prunes.

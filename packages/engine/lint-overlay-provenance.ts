@@ -16,7 +16,7 @@
  *     `aliasOf: "refds.core.palette.neutral.050"`. 2057 also carried a stale `contrast`.
  *
  * WHY EVERY EXISTING GATE PASSED IT. Nothing was computed wrongly — the mode's rating was present the
- * whole time, 163/163 correct in `nb.hc-light`, merely filed at the wrong depth. `regen --check`
+ * whole time, 163/163 correct in `ref-legacy.hc-light`, merely filed at the wrong depth. `regen --check`
  * compares bytes of what the engine writes and the engine wrote the wrong thing consistently.
  * `lint-overlay-completeness.ts` (#708) asks WHICH leaves are in an overlay and what their `$value`
  * is, which were both right. `lint-ratio-truth.ts` (#956) recomputes ratios from the CANONICAL tree

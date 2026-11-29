@@ -84,7 +84,7 @@
  *                   `{ damping, stiffness }`: the bounce must be 1 − the damping ratio (the identity spike #2403
  *                   checked against `figma.motion.physicalSpringToNormalized`). Stiffness has no Figma form.
  * A mode other than `Default` reads the leaf's `$extensions.prism3.modes.<mode>` re-point, as the emitter does.
- * It runs on the shim's export for every applied brand, and on the emission's export for every brand, nb included.
+ * It runs on the shim's export for every applied brand, and on the emission's export for every brand, ref-legacy included.
  *
  * ── text spacing: the round trip to the engine's DTCG (#2423) ────────────────────────────────────────
  *

@@ -195,7 +195,7 @@ const designBrandsInExamples = (): string[] =>
  *
  * `ref-legacy` is absent ON PURPOSE and is not an omission: it has no `design.md` at all. It is a
  * hand-written regression fixture (`ref-legacy-fixture.ts`), which is the point of it — the brand whose numbers
- * were transcribed from the real New Balance tokens rather than generated from a brief.
+ * were transcribed from the real Ref Legacy tokens rather than generated from a brief.
  */
 const DESIGN_OF: Record<string, string> = Object.fromEntries(
   brandsOnDisk()
@@ -379,7 +379,7 @@ const styleDefOf = (kind: StyleKind, raw: Record<string, unknown>): StyleDef => 
 };
 
 /** Every emitted style for a brand, keyed by `styleKey`. A file the brand does not emit is absent from
- *  disk and contributes nothing — `gradient-styles.json` is an empty `styles` array for nb and ref-standard,
+ *  disk and contributes nothing — `gradient-styles.json` is an empty `styles` array for ref-legacy and ref-standard,
  *  because a brand gradient is opt-in, and "no paint styles emitted" is the correct expectation rather
  *  than a hole. It also means the paint kind's expectation for those brands is that the file's own paint
  *  styles are all EXTRA, which is exactly what arm (i) reports and at `low`. */

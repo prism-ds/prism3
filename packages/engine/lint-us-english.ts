@@ -392,7 +392,7 @@ const gated: string[] = [
   // `title`, and those titles are quoted verbatim in the gate's own failure messages, so an en-GB
   // spelling in one would reach a contributor's terminal the same way a shape title would.
   join(repo, 'packages/engine/schema/decisions-index.json'),
-  // The payload manifest (#674) and the NB measurement fixture — both authored, both kept out of
+  // The payload manifest (#674) and the Ref Legacy measurement fixture — both authored, both kept out of
   // regen, and both carrying prose that until #807 no prose gate had ever opened. The manifest states
   // a `why` on every payload/ours rule plus a multi-line `$comment`, and those reasons are the whole
   // mechanism by which a human classifies an emitted artifact; `ref-legacy-measured.json` carries `$comment`,

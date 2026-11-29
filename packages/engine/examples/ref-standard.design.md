@@ -3,7 +3,7 @@ version: alpha
 name: Ref Standard
 
 # ROOT NAMESPACE (#1283) — every token this brand emits sits under `rsds.*`.
-# `rsds` follows the same <brand>ds convention as `refds` (New Balance), `ads` (Aurora)
+# `rsds` follows the same <brand>ds convention as `refds` (Ref Legacy), `ads` (Aurora)
 # and `hds` (Harbor). Declared rather than defaulted: ref-standard reached `prism` through
 # the engine fallback, and `prism`/`pds3` are RESERVED for a future canonical default
 # theme, so no brand the engine SHIPS may root there.
@@ -202,8 +202,7 @@ elevation:
 
 ## Brand Identity
 **Brand:** Ref Standard
-**Tagline:** Quality Is Our Recipe® / "Keepin' It Fresh"
-**Positioning:** A quality-first quick-service restaurant brand that competes on fresh-never-frozen food, sass, and confident personality — not just speed or price.
+**Positioning:** A quality-first quick-service restaurant brand that competes on fresh food, sass, and confident personality — not just speed or price.
 
 ## Brand Personality
 **Traits:** Sassy, confident, irreverent, fresh, quality-obsessed
@@ -214,10 +213,10 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 **Primary:** Fast-food consumers ages 18-35 ordering on mobile — value quality and personality over pure convenience, high social-media literacy, short attention spans.
 **Secondary:** Family/lunchtime customers ordering pickup or delivery from the restaurant via desktop.
 **Audience context:** Mobile-first ordering. Often on the move (commute, break). Stop-the-scroll energy required for marketing surfaces; quiet efficiency required for transactional surfaces.
-**Key use cases:** Find a nearby Ref Standard, order food for pickup or delivery, customize menu items, manage Ref Standard Rewards, scan QR for in-store ordering, redeem offers.
+**Key use cases:** Find a nearby Ref Standard, order food for pickup or delivery, customize menu items, manage loyalty rewards, scan QR for in-store ordering, redeem offers.
 
 ## Visual Language
-**Direction:** High-energy, photography-forward, bold red color blocking on white. The cameo (the portrait mark) is the brand's anchor. Confident hierarchy, generous whitespace, modern type — a Ref Standard screen should feel obviously Ref Standard at a glance, not a generic QSR template.
+**Direction:** High-energy, photography-forward, bold red color blocking on white. The brand mark is the brand's anchor. Confident hierarchy, generous whitespace, modern type — a Ref Standard screen should feel obviously Ref Standard at a glance, not a generic QSR template.
 **Principles:**
 1. **Food (or product) is the hero** — every layout puts the menu item or offer front and center.
 2. **Bold, not loud** — confident use of the red on white, no rainbow palettes, no decoration competing with content.
@@ -225,11 +224,11 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 4. **Mobile-native** — design for thumb-reach phones first; desktop is a scaled-up phone.
 5. **Quality cues, never cute** — stay on the right side of "modern-classic"; avoid trendy gimmicks.
 
-**Signature elements:** The cameo (a redheaded portrait), the Wave script wordmark, the square hamburger motif, brand red blocks on white grounds.
+**Signature elements:** The brand mark, the script wordmark, a recurring product motif, brand red blocks on white grounds.
 
 ## Competitive Context
-**Differentiation:** Personality-driven where McDonald's and Burger King lean on scale or flame-grilling. Ref Standard wins on wit, food quality cues, and social-media-native voice.
-**Avoid resemblance to:** McDonald's golden-arch yellow/red warmth (Ref Standard red is cooler and standalone), Burger King's flame aesthetic, Chick-fil-A's earnest small-town vibe, Shake Shack's craft/upscale-casual look.
+**Differentiation:** Personality-driven where the largest competitors lean on scale or a signature cooking method. Ref Standard wins on wit, food quality cues, and social-media-native voice.
+**Avoid resemblance to:** a competitor's yellow/red warmth (Ref Standard red is cooler and standalone), a flame-grill aesthetic, an earnest small-town vibe, a craft/upscale-casual look.
 **Aesthetic anti-patterns:** NOT corporate minimalist (too sterile), NOT fast-casual upscale (too serious), NOT retro diner (too nostalgic), NOT generic flat (too forgettable), NOT glassmorphic, NOT neobrutalist. Ref Standard is modern + energetic — never stuffy.
 
 ## Brand self-test (run before presenting work)
@@ -237,7 +236,7 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 2. Is the food (or product) front and center, not buried below the fold?
 3. Does the copy have personality — would you smile reading it?
 4. Is the red Ref Standard red — warm, not aggressive, not pink, not orange?
-5. Is the cameo or Wave wordmark present in header/footer/watermark?
+5. Is the brand mark or wordmark present in header/footer/watermark?
 6. Does the layout feel confident — strong hierarchy, no clutter, no rainbow palette?
 7. Could this headline work as a tweet? (tone check)
 8. Are interactive elements obvious — no mystery-meat navigation?
@@ -247,13 +246,13 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 ## Colors
 
 ## Philosophy
-**Approach:** Red is the brand. The Ref Standard red carries the entire visual identity — everything else exists to support it. We do not dilute the red with competing brand colors, gradients, or decorative palettes. Backgrounds default to white; the red appears as accents, CTAs, and the cameo.
-**Palette strategy:** Monochromatic primary (red, with darker shades for state) over a neutral gray scale. A blue secondary exists for cause work and the Frosty sub-brand. A crimson tertiary adds depth in graphics. Semantic colors (success/warning/error/info) are distinct from brand red so urgency reads clearly.
+**Approach:** Red is the brand. The Ref Standard red carries the entire visual identity — everything else exists to support it. We do not dilute the red with competing brand colors, gradients, or decorative palettes. Backgrounds default to white; the red appears as accents, CTAs, and the brand mark.
+**Palette strategy:** Monochromatic primary (red, with darker shades for state) over a neutral gray scale. A blue secondary exists for cause work and a dessert sub-brand. A crimson tertiary adds depth in graphics. Semantic colors (success/warning/error/info) are distinct from brand red so urgency reads clearly.
 
 ## Primary Palette
 | Token | Hex | Usage |
 |-------|-----|-------|
-| `color-primary` | #C8102E | Ref Standard Red — primary CTAs, active states, brand accents, the cameo. The one true Ref Standard color. |
+| `color-primary` | #C8102E | Ref Standard Red — primary CTAs, active states, brand accents, the brand mark. The one true Ref Standard color. |
 | `color-primary-dark` | #9E0D24 | Hover state on primary; brand-color text on white when WCAG AA compliance needed at small sizes. |
 | `color-primary-darker` | #810A1E | Active/pressed state on primary. |
 | `color-primary-darkest` | #650817 | Border emphasis on active brand-primary surfaces. |
@@ -261,7 +260,7 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 ## Secondary Palette
 | Token | Hex | Usage |
 |-------|-----|-------|
-| `color-secondary` | #0077A3 | Ref Standard Blue — link color, default secondary brand surfaces, Frosty/cause communications. |
+| `color-secondary` | #0077A3 | Ref Standard Blue — link color, default secondary brand surfaces, sub-brand/cause communications. |
 | `color-secondary-light` | #00A3E0 | Inverse secondary text/icon on dark backgrounds. |
 | `color-secondary-dark` | #00658B | Hover/active state on secondary. |
 | `color-tertiary` | #9D2235 | Ref Standard Crimson — depth in graphic systems, sub-brand accents. Use sparingly. |
@@ -315,7 +314,7 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 
 **Combinations:**
 - Approved: red + white + neutral text. Red + crimson (#9D2235) for graphic depth in marketing.
-- Avoid: red + yellow combos ("we stay away from red and yellow combos because… gross." — Merch 2.0).
+- Avoid: red + yellow combos (merchandising guidance).
 - Avoid: brand-red and error-red on the same screen at the same time — they read identically and confuse meaning. Pick one signal.
 
 ## Technical Constraints
@@ -333,7 +332,7 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 
 ## Usage by Medium
 
-**Website / Web App (order.wendys.com):**
+**Website / Web App (the brand's live ordering site):**
 - White backgrounds dominate. Brand red appears as accents, CTAs, badges, and active states.
 - Live site uses #B0161F as a primary brand red surface (slightly different from the DS-defined #C8102E and the brand-guide-defined PMS 186 #CD2028) — see `conflicts.md`.
 - Body font defaults to `Roboto, Arial, sans-serif`; headlines and emphasis to `wendysFresh`.
@@ -347,10 +346,10 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 - Avoid the red+yellow combo per merch guidance.
 
 **CRM / Email:**
-- Simplified palette. White background, red CTA, neutral-1100 body text. Skip secondary blue unless the email is Frosty- or cause-related.
+- Simplified palette. White background, red CTA, neutral-1100 body text. Skip secondary blue unless the email is sub-brand- or cause-related.
 
 ## Dark Mode
-**Strategy:** The Fresh DS Foundations defines `inverse` variants for text/icon/border tokens (e.g., `color-text-primary-inverse` → #F0F1F1). Use these for dark contexts (dark hero overlays, footer). A full dark-mode theme is not currently shipped; treat dark surfaces as exceptions, not a parallel theme.
+**Strategy:** The design system's Foundations define `inverse` variants for text/icon/border tokens (e.g., `color-text-primary-inverse` → #F0F1F1). Use these for dark contexts (dark hero overlays, footer). A full dark-mode theme is not currently shipped; treat dark surfaces as exceptions, not a parallel theme.
 **Token mapping:** Inverse tokens swap text/icon/border to lighter neutrals; backgrounds invert to `color-neutral-1100` (#191A1B), `color-neutral-1000` (#2B2D2E), or `color-neutral-900` (#3F4143).
 
 ## Typography
@@ -363,7 +362,7 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 **Primary (display):** wendysFresh
 - Weights: 700 (Bold), 900 (Black)
 - Role: Headlines (Mega/Display), titles, buttons
-- Source: Self-hosted custom font (via `--font-wendys-fresh` CSS variable on order.wendys.com)
+- Source: Self-hosted custom font (via `--font-wendys-fresh` CSS variable on the brand's live ordering site)
 - Fallback: `"wendysFresh Fallback", Roboto, Arial, sans-serif`
 
 **Body:** Roboto
@@ -439,11 +438,11 @@ The Ref Standard brand voice is the friend who roasts the competition and lets y
 **OpenType features:** `font-feature-settings: "kern" 1, "liga" 1` on all text. No fancy alternates by default.
 
 ## Print/Campaign Note
-For non-web outputs, swap to **Intro** (body) and **GT Walsheim Ultra Bold** (headlines) per Ref Standard Brand Style Guide pp. 12–14 and the Merch 2.0 Style Guide. Web typography stays on `wendysFresh + Roboto`.
+For non-web outputs, swap to **Intro** (body) and **GT Walsheim Ultra Bold** (headlines) per the brand's print and merchandising style guides. Web typography stays on `wendysFresh + Roboto`.
 
 ## Layout & Spacing
 
-> **Provisional values.** The Fresh DS Foundations Figma file confirms the **token scale identifiers** (`3XS / 2XS / XS / S / M / L / XL / 2XL / 3XL / 4XL / 5XL`) but the precise pixel values for each step were not surfaced in the Foundations or Typography PDFs. The values below are inferred from the live order.wendys.com site (16px / 24px / 32px / 12px observed in computed CSS) and a standard 4px base T-shirt scale. **Update this file once Fresh DS App Kit / Web Kit PDFs (or the Figma variable values) are ingested.** See `conflicts.md`.
+> **Provisional values.** The design system's Foundations Figma file confirms the **token scale identifiers** (`3XS / 2XS / XS / S / M / L / XL / 2XL / 3XL / 4XL / 5XL`) but the precise pixel values for each step were not surfaced in the Foundations or Typography PDFs. The values below are inferred from the brand's live ordering site (16px / 24px / 32px / 12px observed in computed CSS) and a standard 4px base T-shirt scale. **Update this file once Fresh DS App Kit / Web Kit PDFs (or the Figma variable values) are ingested.** See `conflicts.md`.
 
 ## Philosophy
 **Density approach:** Balanced — Ref Standard UI breathes on marketing surfaces (hero, menu cards) and tightens on transactional surfaces (checkout, order summary). Whitespace signals confidence; cramped layouts feel cheap, which contradicts the "quality" pillar.
@@ -468,7 +467,7 @@ For non-web outputs, swap to **Intro** (body) and **GT Walsheim Ultra Bold** (he
 
 ## Application Rules
 **Component internal:**
-- Buttons: `space-s` vertical, `space-l` horizontal (matches the observed `12px 30px` and `12px 10px` pairs on order.wendys.com).
+- Buttons: `space-s` vertical, `space-l` horizontal (matches the observed `12px 30px` and `12px 10px` pairs on the brand's live ordering site).
 - Cards: `space-l` padding default; `space-xl` for large feature cards.
 - Form fields: `space-s` vertical padding, `space-m` gap between fields.
 - Modal/sheet body: `space-l` padding.
@@ -493,7 +492,7 @@ For non-web outputs, swap to **Intro** (body) and **GT Walsheim Ultra Bold** (he
 
 ## Elevation & Depth
 
-> **Radius scale confirmed** from Figma variables (`borderRadius/none / XS / S / M / L / XL / 2XL / 3XL / rounded`). The precise pixel value for each step was not surfaced in the Foundations PDF; values below are inferred from the live order.wendys.com site (where `2px`, `9999px`, `20px`, `3px`, `50px`, `17px` were observed) and a standard 4px-step progression. **Update once App Kit / Web Kit values are ingested.** See `conflicts.md`.
+> **Radius scale confirmed** from Figma variables (`borderRadius/none / XS / S / M / L / XL / 2XL / 3XL / rounded`). The precise pixel value for each step was not surfaced in the Foundations PDF; values below are inferred from the brand's live ordering site (where `2px`, `9999px`, `20px`, `3px`, `50px`, `17px` were observed) and a standard 4px-step progression. **Update once App Kit / Web Kit values are ingested.** See `conflicts.md`.
 
 ## Philosophy
 **Approach:** Ref Standard UI is essentially flat with a light touch of softening. Corners are subtly rounded — never sharp, never pillowy — which reads as approachable and modern without going playful or childish. Elevation is used sparingly: lift floating elements (modals, dropdowns, sticky bag), keep static cards flat with a border instead.
@@ -502,7 +501,7 @@ For non-web outputs, swap to **Intro** (body) and **GT Walsheim Ultra Bold** (he
 | Token | Value | Use |
 |-------|-------|-----|
 | `radius-none` | 0 | Full-bleed sections, images, banners. |
-| `radius-xs` | 2px | Small elements: tags, deal badges (the dominant value on order.wendys.com). |
+| `radius-xs` | 2px | Small elements: tags, deal badges (the dominant value on the brand's live ordering site). |
 | `radius-s` | 4px | Inputs, secondary buttons, compact cards. |
 | `radius-m` | 8px | **Default** for most interactive elements: cards, primary buttons, sheets. |
 | `radius-l` | 12px | Large cards, menu item cards, modal dialogs. |
@@ -531,7 +530,7 @@ For non-web outputs, swap to **Intro** (body) and **GT Walsheim Ultra Bold** (he
 |-------|-------|-----|
 | `shadow-flat` | none | Default state for static cards and layout containers. |
 | `shadow-sm` | `0 1px 4px -1px rgba(0,0,0,0.3)` | Subtle lift: sticky headers, hover state on interactive cards. |
-| `shadow-md` | `0 4px 8px 0 rgba(0,0,0,0.2)` | Dropdowns, popovers, sticky bottom bag (observed on order.wendys.com). |
+| `shadow-md` | `0 4px 8px 0 rgba(0,0,0,0.2)` | Dropdowns, popovers, sticky bottom bag (observed on the brand's live ordering site). |
 | `shadow-lg` | `0 0 18px 0 rgba(0,0,0,0.2)` | Modals, dialogs, full-screen overlays. |
 
 **Elevation rules:**
@@ -561,11 +560,11 @@ See Elevation & Depth above and the `rounded` tokens in the frontmatter.
 ## Rainbow Brand Palette
 **Description:** Using brand red, brand blue, crimson, and semantic colors all on the same screen as decoration. Ref Standard color strategy is monochromatic primary (red) on white. Multiple brand colors competing for attention dilute the red and feel generic-QSR.
 **Example:** A menu page where category headers are red, the hero card is blue, the deal badge is crimson, and the CTAs are red — all visible at once.
-**Instead:** Red is the lead. Use the blue only when contextually appropriate (Frosty sub-brand, links, cause work). Crimson is graphic depth, used sparingly. Most screens should read as red + neutral.
+**Instead:** Red is the lead. Use the blue only when contextually appropriate (the dessert sub-brand, links, cause work). Crimson is graphic depth, used sparingly. Most screens should read as red + neutral.
 **Severity:** error
 
 ## Red + Yellow combinations
-**Description:** Using brand red alongside any saturated yellow. Borrowed from Merch 2.0 — "stay away from red and yellow combos because… gross." Reads as McDonald's, not Ref Standard.
+**Description:** Using brand red alongside any saturated yellow. Borrowed from the brand's merchandising guidance. Reads as a competitor, not Ref Standard.
 **Instead:** Red + white + neutrals. If you need a contrast accent, use the brand blue or a neutral gray.
 **Severity:** error
 
@@ -575,9 +574,9 @@ See Elevation & Depth above and the `rounded` tokens in the frontmatter.
 **Instead:** Red appears in contained color-blocks: hero card, CTA, banner strip, product callout. Default page background is white.
 **Severity:** warning (ok in print/marketing campaigns; not in product UI)
 
-## Cameo or Wave alterations
-**Description:** Recoloring, rotating, skewing, animating the cameo, adding outlines, drop shadows, holding shapes, or cropping the Wave wordmark. The brand guide is unambiguous: "Drop shadows were cool back in nineteen ninety never. Outlines? You guessed it. No. Rotating is a definite no-no. Don't skew it. We know it's tempting, but don't change or animate the cameo. Ever."
-**Instead:** Use the official mark variants (Cameo_Full, Cameo_Red, Cameo_Black, Cameo_Reversed; Lockup variants; Wave_Red, Wave_Black, Wave_Reversed). Wave never crops. Cameo crop is allowed only at the bracket-defined bounding box.
+## Brand mark alterations
+**Description:** Recoloring, rotating, skewing, animating or cropping the brand mark or the wordmark, or adding outlines, drop shadows or holding shapes to either. The brand guide forbids every one of these.
+**Instead:** Use the official mark and wordmark variants (full color, single color, reversed; the lockups). The wordmark never crops; the mark crops only at its defined bounding box.
 **Severity:** error
 
 ## Decorative motion / bouncing UI
@@ -628,7 +627,7 @@ See Elevation & Depth above and the `rounded` tokens in the frontmatter.
 2. Is the food (or product) front and center, not buried below the fold?
 3. Does the copy have personality — would you smile reading it?
 4. Is the red Ref Standard red — warm, not aggressive, not pink, not orange?
-5. Is the cameo or Wave wordmark present in header/footer/watermark?
+5. Is the brand mark or wordmark present in header/footer/watermark?
 6. Does the layout feel confident — strong hierarchy, no clutter, no rainbow palette?
 7. Could this headline work as a tweet? (tone check)
 8. Are interactive elements obvious — no mystery-meat navigation?

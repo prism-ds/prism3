@@ -216,7 +216,7 @@ const MODE_SCOPED = ['aliasOf', 'contrast', 'against', 'min', 'contrastModel', '
  * all twelve overlays, every single one** naming a path its own `$value` does not resolve to —
  * `$value: {…palette.white}` beside `aliasOf: …palette.neutral.050` — and 2057 carrying a stale
  * contrast. The correct rating was present the whole time, at the top level, 163/163 right in
- * `nb.hc-light`. Nothing was computed wrongly; it was filed in the wrong place, which is why every
+ * `ref-legacy.hc-light`. Nothing was computed wrongly; it was filed in the wrong place, which is why every
  * gate stayed green: `regen --check` compares bytes of what the engine writes, and the engine wrote
  * the wrong thing consistently.
  *

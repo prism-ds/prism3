@@ -143,7 +143,7 @@ export const radioGroup: ComponentDef = {
     // Replaces the provisional, held `size.*.gap` rung this def carried before the decision.
     'gap': 'space.0',
     // ── THE GROUP'S BLOCK PADDING — Prism 2's `radio-button-group.json` container `padding {top: 8, bottom:
-    // 8}` exactly (`space.100` = 8px on nb), the same 8/8 as `checkbox-group` (the audit found them
+    // 8}` exactly (`space.100` = 8px on ref-legacy), the same 8/8 as `checkbox-group` (the audit found them
     // byte-for-byte identical here).
     'pad-y': 'space.100',
     // ── THE INLINE PADDING IS ZERO — Prism 2's container `padding {start: 0, end: 0}`, so the rows FILL the

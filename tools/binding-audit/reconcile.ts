@@ -47,7 +47,7 @@
  *
  * ── COVERAGE EXTENSIONS (#1523) — three REACH limits found in owner QA, all correct-by-hand ───────
  *
- * A live NB reconcile surfaced three coordinate shapes the diff could not place. None was a file
+ * A live Ref Legacy reconcile surfaced three coordinate shapes the diff could not place. None was a file
  * defect (every one was hand-checked correct); each was the instrument failing to line the two sides
  * up. Two are fixed here as pre-diff normalizations (`mapLooseComponents`, `foldDescendantInk` above),
  * the third is an investigation whose conclusion is recorded and pinned by the selftest:
@@ -223,7 +223,7 @@ export const mapLooseComponents = (ledger: Ledger, exp: BindingExport): BindingE
  *  glyph ink on a container that is NOT an instance in the live file (a `FRAME`/`GROUP` — spinner,
  *  checkbox mark/dash, switch glyphs, the loose-icon root, …), the snippet reports the container as a
  *  surface (`fills`/`strokes`, both UNBOUND) and the ink one level down on the child shape's
- *  `descendantFills` — 82 such binds in the live NB run, all correct by hand but unevaluated, plus the
+ *  `descendantFills` — 82 such binds in the live Ref Legacy run, all correct by hand but unevaluated, plus the
  *  child scoring UNKNOWN-NODE. This folds a child's `descendantFills` up onto the ledger's container
  *  coordinate so the expected bind is evaluated, and removes the child copy so it is not double-counted
  *  as UNKNOWN-NODE. It fires ONLY when the container itself reports NO `descendantFills` (an INSTANCE or
@@ -515,7 +515,7 @@ const selftest = (): void => {
   const otherVar = allVars.find((v) => v !== first.variable)!; // a DIFFERENT but valid ledger variable
 
   // Prepend a brand root to every bound value, exactly as #1097 materialization does to the plan's
-  // root-less names — a synthetic stand-in for the live NB `ads/` root. `ROOT` is not a ledger group,
+  // root-less names — a synthetic stand-in for the live Ref Legacy `ads/` root. `ROOT` is not a ledger group,
   // so `deriveRoot` picks it up; a clean rooted export must now normalize back to all-MATCH (it was
   // 100% WRONG-TOKEN before #1522), and a rooted export with one wrong bind must still surface it.
   const ROOT = 'ads';

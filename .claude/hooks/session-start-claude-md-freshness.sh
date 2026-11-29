@@ -170,8 +170,8 @@ paths=$(
 )
 [ -n "$paths" ] || exit 0
 
-# Line-oriented rather than word-oriented throughout: this repo has tracked paths with spaces in them
-# (`reference/New Balance/`), so splitting a path list on whitespace is a latent defect even where no
+# Line-oriented rather than word-oriented throughout: a tracked path can have spaces in it (this repo
+# carried one until #4645), so splitting a path list on whitespace is a latent defect even where no
 # CLAUDE.md sits under one today.
 differing=$(
   printf '%s\n' "$paths" | while IFS= read -r p; do
