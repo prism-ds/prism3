@@ -6,8 +6,10 @@ decisions (Q1 A role-based ids, Q3 A forward only, Q4 A the display name follows
 `ref-legacy-redesign`, display name "Ref Legacy Redesign". The fixture's file names follow: `theme-ref-legacy.ts`,
 `ref-legacy-fixture.ts`, `schema/ref-legacy-measured.json`, `fixtures/figma/ref-legacy/`, the 40 `out/` paths,
 `docs/02-ref-legacy-regression-pass.md`, and the regression gate, `ref-legacy-regression.ts`, with its report. The
-gate's rename moves its line in `verify.ts`, `ci.yml`, `CONTRIBUTING.md` §3, the PR template and `CLAUDE.md`, and
-nothing else in those files. The `nbds` root and `reference/` stay for phase 4.
+gate's rename moves its line in `verify.ts`, `ci.yml`, `CONTRIBUTING.md` §3, the PR template and `CLAUDE.md`. The
+only other edits in those files are the same mechanical id renames: three comments in `ci.yml` name the gate or the
+fixture, and the lever-sweep line in `CONTRIBUTING.md` §3 and the PR template names the redesign brief. `CLAUDE.md`
+changes by that one token only. The `nbds` root and `reference/` stay for phase 4.
 
 **What shows it is a rename.** The regression report is byte-identical to main's apart from the one line naming the
 script. Of the 40 renamed `out/` files, 35 are byte-identical, and the other 5 differ in 7 lines, each the id. The
