@@ -14,6 +14,11 @@
  *  · `css` — stock Style Dictionary's `name/kebab` over that path, `--<root>-<ref with "-" for ".">`, the custom property
  *    `packages/tokens/sd.ship.mjs` ships. Written out, not computed by Style Dictionary: the engine takes no dependency.
  *    `lint-spec-supplement.ts` holds every name to the authored token contract.
+ *
+ * THE DEF IS READ UNDER THE HOUSE BRAND'S OUTLINE HOVER (#4604). Under `outlineInteraction: none` the brand emits no
+ * `interactive.<c>.overlay.*`, so the authored def's wash entries would name tokens the brand does not ship (they
+ * surfaced as code-only names with no custom property behind them). `applyOutlineInteraction` drops them first, from
+ * the same theme the names come from. Every other lever stays at the def's own default.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -21,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { componentDefs } from './components/index';
 import { parseDesignMd } from './design-md';
 import { figmaArtifacts } from './emit-figma';
+import { applyOutlineInteraction } from './anatomy-figma';
 import { brandTheme } from './theme';
 import { specSupplement, SUPPLEMENT_DEFS, toYaml } from './spec-supplement';
 import type { TokenNames } from './spec-supplement';
@@ -30,9 +36,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const SUPPLEMENT_DIR = resolve(here, 'out', 'specs');
 const HOUSE_THEME_SRC = join(here, 'examples', 'prism3.design.md');
 
+const houseTheme = () => brandTheme(parseDesignMd(readFileSync(HOUSE_THEME_SRC, 'utf8')).input);
+
 /** The house brand's token names, from its own emission. */
-export const houseTokenNames = (): TokenNames => {
-  const theme = brandTheme(parseDesignMd(readFileSync(HOUSE_THEME_SRC, 'utf8')).input);
+export const houseTokenNames = (theme = houseTheme()): TokenNames => {
   const root = theme.root;
   const collectionOf = new Map<string, string>();
   const styles = new Set<string>();
@@ -51,11 +58,12 @@ export const houseTokenNames = (): TokenNames => {
 
 /** Each supplement's file name and text. */
 export const supplementFiles = (): { file: string; text: string }[] => {
-  const names = houseTokenNames();
+  const theme = houseTheme();
+  const names = houseTokenNames(theme);
   return SUPPLEMENT_DEFS.map((id) => {
     const def = componentDefs.find((d) => d.id === id);
     if (!def) throw new Error(`emit-spec-supplement: no def "${id}"`);
-    return { file: `${id}.supplement.yaml`, text: toYaml(specSupplement(def, names)) };
+    return { file: `${id}.supplement.yaml`, text: toYaml(specSupplement(applyOutlineInteraction(def, theme.outlineInteraction), names)) };
   });
 };
 

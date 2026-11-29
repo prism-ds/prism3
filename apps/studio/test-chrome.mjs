@@ -2617,7 +2617,10 @@ for (const s of SEARCH_SAMPLE) {
   ok(got === s.label, `#3093: ${s.key}'s label is "${s.label}" (the manifest says "${got}")`);
 }
 ok(SEARCH_PLACES.every((p) => Object.hasOwn(PLACE_CLICKS, p)) && Object.keys(PLACE_CLICKS).every((p) => SEARCH_PLACES.includes(p)), `#3093: the sweep visits every place (${SEARCH_PLACES.join(', ')})`);
-const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+// The default theme's Hover fill is None since #4604, which hides Wash opacity; the sweep needs every lever drawn, so it
+// runs on the default wash.
+await page.evaluate(() => window.__prism3TestEdit('outlineInteraction', 'overlay-neutral'));
 /** Search `q` on the page in view, and read whether each hook's lever block is shown in the levers pane. */
 const shows = async (q, hookIds) => {
   await page.locator('[data-p3="search-input"]').fill(q);
@@ -2819,11 +2822,11 @@ if (runs('7')) for (const host of ['web', 'figma']) {
 // =============================================================================================
 if (runs('8')) console.log(`\nInspect — the verdict opens Contrast, with Health first\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1205 pairs at or above floor';   // 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1115 pairs at or above floor';   // 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 // #3366 (Q3366.3 A) once had Health say "minimum"; #4190 V3 A supersedes it: Health and the bar both say "floor".
-const HEALTH_LINE = 'All 1205 pairs at or above their floor.';
+const HEALTH_LINE = 'All 1115 pairs at or above their floor.';
 const HEALTH_FLOOR_LINE = 'Most text, icon and fill colors are checked against the contrast floor: neutral 050 in Light, neutral 900 in Dark.';
-const HEALTH_MODES = ['Light: 241 of 241 at or above', 'Dark: 241 of 241 at or above', 'High contrast light: 241 of 241 at or above', 'High contrast dark: 241 of 241 at or above', 'Brand B: 241 of 241 at or above'];
+const HEALTH_MODES = ['Light: 223 of 223 at or above', 'Dark: 223 of 223 at or above', 'High contrast light: 223 of 223 at or above', 'High contrast dark: 223 of 223 at or above', 'Brand B: 223 of 223 at or above'];
 /** #2909 Q2909.7 A: the Decisions log, Inspect's third view, is cut; its two notes no lever said are on their levers
  *  (section "IA v2 phase 2" holds them). The notes still ship: the committed default theme still records them. */
 const INSPECT_TABS = ['Contrast', 'Tokens'];
@@ -4707,6 +4710,9 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
   // Auto is neither `roleColors` nor `status` for that role.
   const oracle = (role, src) => {
     const inp = structuredClone(BOOT_INPUT);
+    // Without the boot brand's #4604 light tint overrides, which name the status palettes and hold them (#3391), so a
+    // borrow would be refused; the page drops them the same way below.
+    delete inp.overrides;
     if (inp.status) delete inp.status[role];
     if (inp.roleColors) delete inp.roleColors[role];
     if (src.startsWith('use:')) inp.roleColors = { ...(inp.roleColors ?? {}), [role]: src.slice(4) };
@@ -4722,7 +4728,8 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
   ];
   for (const { role, src, name, sel: selQ, hex: hexQ, pick: pickQ } of CASES) {
     const want = oracle(role, src);
-    const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+    const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+    await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
     await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
     const sel = page.locator(selQ);
     await sel.selectOption(src);
@@ -4765,7 +4772,10 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
 if (runs('13c')) {
 console.log(`\nRemove a brand color — the confirm\n${'='.repeat(78)}`);
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  // The default theme's light overrides (#4604 entry 1) name the success palette, which holds it (#3391): success could
+  // not borrow accent. The subject here is the removal's confirm, so it starts from no overrides.
+  await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
   const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const accentRamp = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]')].some((n) => n.dataset.palette === 'accent'));
   // Make the removal cascade: success borrows accent (prism3's two gradients already have accent stops).
@@ -5175,10 +5185,10 @@ const SOFT_SETS = [['radiusScale', 'soft'], ['shadow.softness', 'soft']];
 /** T2 (v4 review) in concept v6's words: the namespace warning for each reserved or placeholder value. */
 const NS_WARN = { pds3: 'pds3 is the default theme’s placeholder. Set your brand’s namespace before you export.',
   prism: 'prism is reserved for the shipped catalog. Set your brand’s namespace before you export.' };
-/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 241 gated pairs per mode (Health's literal). */
+/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 223 gated pairs per mode (Health's literal; 241 until #4604). */
 const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
-// 1205 since #1729: Brand B, built on light, stays when Dark goes.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 482 pairs leave the contrast check (1205 becomes 723).';
+// 1205 since #1729: Brand B, built on light, stays when Dark goes. 1115 since #4604 (Hover fill None), 223 per mode.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 446 pairs leave the contrast check (1115 becomes 669).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
@@ -5299,7 +5309,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 3);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 723 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 669 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -5365,7 +5375,12 @@ for (const host of ['web', 'figma']) {
   await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
   await hooks.need(page, '[data-p3="custom-mode-confirm"]');
   const rmList = await page.evaluate(() => [...document.querySelectorAll('[data-p3="custom-mode-confirm"] li')].map((li) => li.textContent));
-  ok(rmList.length > 0 && rmList.every((l) => l.startsWith('Surface: ')), `#1946: removing custom-2 lists the copy of light's surface it drops (${JSON.stringify(rmList)})`);
+  // Since #4604 light also carries the owner's five subtle tint overrides, which the copy took, so the confirm lists them
+  // first, in the confirm's own row format, typed here.
+  const RM_OVERRIDES = ['brand', 'success', 'warning', 'danger', 'info'].map((r) => `Role override: foreground.${r}-subtle`);
+  const rmSurfaces = rmList.filter((l) => !RM_OVERRIDES.includes(l));
+  ok(RM_OVERRIDES.every((l) => rmList.includes(l)) && rmSurfaces.length > 0 && rmSurfaces.every((l) => l.startsWith('Surface: ')),
+    `#1946: removing custom-2 lists the copy of light's surface and its five #4604 tint overrides it drops (${JSON.stringify(rmList)})`);
   await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
   // D10 (#2487 PR 5): a bounded wait whose result is the assertion, so a regression fails here by name instead of
   // timing out into the catch and skipping the rest of the Brand case.
@@ -6262,7 +6277,9 @@ for (const host of ['web', 'figma']) {
 // case began (#1974), is gone (the owner's QA-I10). THE ORACLE is the brand the web host persists after every edit (`prism3:brandInput`), read
 // before and after; what Pair leaves is a literal typed here. The dialog's words are the APPROVED copy, literal.
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  // The fixture compares the whole override map, so it starts from none: the default theme's #4604 light tints go.
+  await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
   const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const pickStep = async (rowSel, step) => {
     const row = `[data-p3="levers-pane"] ${rowSel}`;
@@ -6427,7 +6444,9 @@ const ICON_SECTION = () => {
 const PAIRED_NOTE = 'Icons follow their text color. Unpair them to set icons on their own.';
 const UNPAIRED_NOTE = 'Icons are set on their own. Pair them to follow their text color again.';
 for (const host of ['web', 'figma']) {
-  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
+  // The web arm compares the persisted override map, so it starts from none (the default theme's #4604 tints go).
+  if (host === 'web') await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
   await goPlace(page, 'brand');
   await hooks.click(page.locator('[data-p3="mode-on-wireframe"]'));
   await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="mode-option"]'), ...document.querySelectorAll('[data-p3="mode-select"] option')]
@@ -6466,7 +6485,9 @@ for (const host of ['web', 'figma']) {
 // Q61 with one icon override: the dialog in Q52's words with the singular body (Q60); Cancel writes nothing, byte
 // for byte; Pair icons clears the override and writes iconContrast "text".
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  // The fixture compares the whole override map, so it starts from none: the default theme's #4604 light tints go.
+  await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
   const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const dialog = () => page.evaluate(() => {
     const d = document.querySelectorAll('[data-p3="icons-pair-confirm"]');
@@ -7022,17 +7043,22 @@ const EXPECT_INTERACTIVE_SPECIMENS = ['Interactive', 'Disabled', 'Links'];
 // button set, so its hook is the add row's. `outlineWash` (Q3335.3 A) is one block, under its hover key.
 const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'outlineWash.hover', 'neutralEmphasis', 'strictInteractiveContrast',
   'linkPalette', 'linkStateRungs', 'disabledStrategy', 'disabledMin'].map((k) => [k, `[data-p3="${kebabHook(k)}"]`]), ['interactivePalettes', '[data-p3="column-add"]']];
+/** Whether the default theme draws an outline wash: false since #4604 entry 2 (the owner's Hover fill → None), typed
+ *  from that entry and never read off the brand. Under None the overlay rows, the Wash opacity lever and the band
+ *  rows' hover wash are not drawn, and the literals below drop them; a section whose subject is the wash UI puts the
+ *  page on the default wash first (`onWash`). */
+const DEFAULT_WASH = false;
 /** The columns the default theme ships, in the owner's order (Q33): Primary, Neutral, Destructive. */
 const INTERACTIVE_COLUMNS = [['primary', 'Primary'], ['neutral', 'Neutral'], ['destructive', 'Destructive']];
 /** Every row a column draws under the default theme's outline hover (overlay-neutral: the overlay wash, no
  *  subtle tint), typed out per family and state; then the four link families' resting link. Literal (Q33). */
 const COLUMN_ROWS = (c) => [
   ...['fill', 'text', 'border'].flatMap((f) => [`interactive.${c}.${f}`, `inverse.interactive.${c}.${f}`]).flatMap((p) => [`${p}.rest`, `${p}.hover`, `${p}.pressed`]),
-  `interactive.${c}.overlay.hover`, `interactive.${c}.overlay.pressed`, `interactive.${c}.on-fill`, `inverse.interactive.${c}.on-fill`,
+  ...(DEFAULT_WASH ? [`interactive.${c}.overlay.hover`, `interactive.${c}.overlay.pressed`] : []), `interactive.${c}.on-fill`, `inverse.interactive.${c}.on-fill`,
 ];
 const INTERACTIVE_ROW_ROLES = [...INTERACTIVE_COLUMNS.flatMap(([c]) => COLUMN_ROWS(c)),
   'text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default'];
-if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * 22 + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × 22, and 4 link families)`);
+if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * (DEFAULT_WASH ? 22 : 20) + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × ${DEFAULT_WASH ? 22 : 20}, and 4 link families)`);
 /** THE ORACLE for a role in a mode, from the committed emission, never from the page: its hex (an 8-digit hex
  *  for a wash), the contrast the engine measured, and what it measured it against. */
 const EMIT = (() => {
@@ -7054,8 +7080,8 @@ const EMIT = (() => {
     return { hex: at.aliasOf ? hexOf(at.aliasOf) : (leaf.$value ?? '').toLowerCase(), contrast: at.contrast, against: at.against, min: at.min };
   };
 })();
-if (runs('19')) ok(/^#[0-9a-f]{6}$/.test(EMIT('dark', 'interactive.primary.text.hover')?.hex ?? '') && /^#[0-9a-f]{8}$/.test(EMIT('light', 'interactive.primary.overlay.hover')?.hex ?? ''),
-  `the oracle resolves a role and a wash per mode from the emission (${EMIT('dark', 'interactive.primary.text.hover')?.hex}, ${EMIT('light', 'interactive.primary.overlay.hover')?.hex})`);
+if (runs('19')) ok(/^#[0-9a-f]{6}$/.test(EMIT('dark', 'interactive.primary.text.hover')?.hex ?? '') && (DEFAULT_WASH ? /^#[0-9a-f]{8}$/.test(EMIT('light', 'interactive.primary.overlay.hover')?.hex ?? '') : EMIT('light', 'interactive.primary.overlay.hover') === null),
+  `the oracle resolves a role per mode from the emission, and a wash only where the default theme draws one (${EMIT('dark', 'interactive.primary.text.hover')?.hex}, ${EMIT('light', 'interactive.primary.overlay.hover')?.hex})`);
 /** Composite an `#rrggbb[aa]` over an opaque `#rrggbb`, as a hex. */
 const overHex = (fg, bg) => {
   const p = (h, i) => parseInt(h.slice(i, i + 2), 16);
@@ -7143,7 +7169,11 @@ for (const host of ['web', 'figma']) {
         preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
       };
     }, [INTERACTIVE_LEVERS.map(([, hk]) => hk), INTERACTIVE_ROW_ROLES]);
-    for (const [key, hk] of INTERACTIVE_LEVERS) ok(c.levers[hk] === 1 && c.visible[hk], `${host}: Interactive lever ${key} renders its hook ${hooks.role(hk)} once, shown — rendered ${c.levers[hk]}, shown ${c.visible[hk]}`);
+    for (const [key, hk] of INTERACTIVE_LEVERS) {
+      // Wash opacity is drawn only under a wash: under the default theme's Hover fill None (#4604) it is not drawn at all.
+      if (key === 'outlineWash.hover' && !DEFAULT_WASH) { ok(!c.levers[hk], `${host}: Interactive lever ${key} is not drawn under Hover fill None — rendered ${c.levers[hk]}`); continue; }
+      ok(c.levers[hk] === 1 && c.visible[hk], `${host}: Interactive lever ${key} renders its hook ${hooks.role(hk)} once, shown — rendered ${c.levers[hk]}, shown ${c.visible[hk]}`);
+    }
     const missing = INTERACTIVE_ROW_ROLES.filter((r) => c.rows[r] !== 1);
     ok(missing.length === 0, `${host}: Interactive renders each of its ${INTERACTIVE_ROW_ROLES.length} rows once${missing.length ? ` — levers rows lack ${missing.map((r) => `${r} (${c.rows[r]})`).join(', ')}` : ''}`);
     ok(c.strayLevers.length === 0, `${host}: every lever block on Interactive is one of its ${INTERACTIVE_LEVERS.length} keys${c.strayLevers.length ? ` — unclassified lever ${c.strayLevers.join(', ')}` : ''}`);
@@ -7231,7 +7261,7 @@ for (const host of ['web', 'figma']) {
             const x = specs.find((y) => y.row === row && y.st === s);
             const b = Object.fromEntries(x?.binds ?? []);
             const want = { ink: `inverse.interactive.${col}.text.${s}`, edge: row === 'Inverse outline' ? `inverse.interactive.${col}.border.${s}` : undefined,
-              fill: s === 'rest' ? undefined : `inverse.interactive.${col}.overlay.${s}` };
+              fill: s === 'rest' || !DEFAULT_WASH ? undefined : `inverse.interactive.${col}.overlay.${s}` };
             const exp = (k) => (want[k] ? sixHex(EMIT(mode, want[k])?.hex ?? null) : null);
             const got = { ink: sixHex(cssHex(x?.ink)), edge: sixHex(cssHex(x?.edge)), fill: sixHex(cssHex(x?.fill)) };
             const clear = (h) => h === null || /^#[0-9a-f]{6}00$/.test(h);
@@ -7465,8 +7495,10 @@ const chooseAnyMode = async (page, mode) => {
     || document.querySelector('[data-p3="mode-select"]')?.value === m, mode);
 };
 if (runs('19')) {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
   try {
+    // On the default wash, so Wash opacity is drawn and its section can be read (the default theme is None since #4604).
+    await page.evaluate(() => window.__prism3TestEdit('outlineInteraction', 'overlay-neutral'));
     await goPlace(page, 'color-interactive');
     const copy = await page.evaluate(() => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
@@ -7597,6 +7629,7 @@ if (runs('19')) {
         // Without the default theme's Brand B (#1729), whose two ramps would be free colors too: accent is the one left.
         delete o.input.customModes; delete o.input.modePalettes; delete o.input.modeLevers;
         if (o.input.surfaces) delete o.input.surfaces['brand-b'];   // its snapshot of light's surfaces (#1946) goes with it
+        if (o.input.overrides) delete o.input.overrides['brand-b'];   // and its subtle-tint overrides (#4604 Q1 A), which name its ramps
         o.input.brandColors = (o.input.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-'));
         (o.input.brandColors ??= []).push(...['acc-n', 'own-n'].map((name, h) => ({ name, oklch: { l: 0.55, c: 0.15, h: 40 + 90 * h } })));
         o.input.interactivePalettes = [{ name: 'own-n', palette: 'acc-n' }];
@@ -7725,8 +7758,10 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
 // (QA-I10), the dashed connector (QA-I3), the spacing between sets (QA-I7), the add flow (QA-I4) and the Disabled
 // switch (QA-I8), each against a literal written above or here. THE ORACLE for a write is the persisted brand.
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
   try {
+    // On the default wash, which draws Wash opacity in the page-wide card: the default theme's Hover fill is None since #4604.
+    await page.evaluate(() => window.__prism3TestEdit('outlineInteraction', 'overlay-neutral'));
     await goPlace(page, 'color-interactive');
     const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
     const lay = await page.evaluate((iconHook) => {
@@ -8040,7 +8075,9 @@ for (const { w, h } of WIDTHS) {
 // too: the mode line is drawn once, and no card draws its overlay wash swatches as a separate group. EXPECTED is typed
 // here; ACTUAL is the persisted brand and the DOM.
 if (runs('19')) {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  // The section starts from the default wash and switches to Solid and back (the default theme is None since #4604).
+  await page.evaluate(() => window.__prism3TestEdit('outlineInteraction', 'overlay-neutral'));
   const group = (col) => `[data-p3="levers-pane"] [data-p3="interactive-column"][data-column="${col}"] [data-p3="int-group"][data-group="Outline & text hover"]`;
   const lever = group('primary');
   const pick = (col, st) => `${group(col)} [data-p3="int-pick"][data-role="interactive.${col}.hover-fill.${st}"]`;
@@ -9968,8 +10005,9 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const tokenless = names.filter((n) => n.token === null);
     const restRows = tokenless.filter((n) => n.place === 'color-interactive' && n.role === null && n.label === 'Rest');
     const others = tokenless.filter((n) => !restRows.includes(n));
-    ok(others.every((n) => n.role === 'surfaces.floorStep') && others.length <= 1 && restRows.length === 3,
-      `QA-B2: ${where}: only the contrast floor row and the 3 Outline & text hover Rest rows draw a name with no token under it — read ${JSON.stringify(tokenless.map((n) => [n.place, n.role, n.label]))}`);
+    // Under the default theme's Hover fill None (#4604) the group is its one line, with no Rest row.
+    ok(others.every((n) => n.role === 'surfaces.floorStep') && others.length <= 1 && restRows.length === (DEFAULT_WASH ? 3 : 0),
+      `QA-B2: ${where}: only the contrast floor row and the ${DEFAULT_WASH ? 3 : 0} Outline & text hover Rest rows draw a name with no token under it — read ${JSON.stringify(tokenless.map((n) => [n.place, n.role, n.label]))}`);
     const tokened = names.filter((n) => n.token !== null);
     // #2217 (heading pass 2): Type's family and italic rows, stacked over their control, carry the token on the label's line,
     // after it (or under it, when the two don't fit); every other row keeps it under its label.
@@ -12799,7 +12837,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1205 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1115 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Inspect, Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -14543,9 +14581,10 @@ const EXPECT_HEADINGS = {
     L1: ['Interactive settings', 'Primary interactive colors', 'Neutral interactive colors', 'Destructive interactive colors', 'Disabled', 'Links'],
     // #3116 (Q3116.2 A, Q3116.3 A): the method is "Hover fill", with "Wash color" under it while a wash is on (the default),
     // and every card's "Outline & text hover" group sits under Fill in place of "Overlay wash".
-    L2: ['Hover fill', 'Wash opacity', 'Strict interactive contrast', 'Primary action palette', 'Neutral emphasis', 'Full contrast', 'Reduced contrast floor', 'Link palette', 'Link states',
+    // Under the default theme's Hover fill None (#4604) there is no wash, so no Wash opacity and no Wash color.
+    L2: ['Hover fill', ...(DEFAULT_WASH ? ['Wash opacity'] : []), 'Strict interactive contrast', 'Primary action palette', 'Neutral emphasis', 'Full contrast', 'Reduced contrast floor', 'Link palette', 'Link states',
       'Fill', 'Outline & text hover', 'Fill · inverse', 'Text', 'Text · inverse', 'Border', 'Border · inverse', 'On-fill text', 'On-fill text · inverse'],
-    L3: ['Wash color', 'Hover', 'Pressed', 'Hover', 'Pressed', 'Visited'],
+    L3: [...(DEFAULT_WASH ? ['Wash color', 'Hover', 'Pressed'] : []), 'Hover', 'Pressed', 'Visited'],
   },
   type: {
     // Heading pass 2 (TY1 A and HP2, #2190): the library and the family for each text type are two sections, each titled by
@@ -23096,7 +23135,9 @@ const RHYTHM_PLACES = {
   brand: { rows: 5, pairs: 1 }, 'color-palettes': { rows: 8, pairs: 4 }, 'color-fills': { rows: 5, pairs: 0 },
   // #3335: the settings card holds 3 levers (2 pairs), Disabled 1, Links 1; the action palette and the neutral emphasis
   // each open a set's card alone.
-  'color-interactive': { rows: 9, pairs: 4 },
+  // #4604: under the default theme's Hover fill None there is no Wash opacity lever, so the settings card holds 2 (1 pair):
+  // measured 8 rows and 3 pairs.
+  'color-interactive': DEFAULT_WASH ? { rows: 9, pairs: 4 } : { rows: 8, pairs: 3 },
   // #3079: Type's per-text-type levers moved into one card each, a card one row; measured 18 rows and 4 pairs.
   type: { rows: 18, pairs: 4 }, shape: { rows: 4, pairs: 1 },
   // #4571 (Q-ME3 A): Depth keeps softness and Shadow tint (2 rows; tint sits in Elevation's fold, so no pair), and
