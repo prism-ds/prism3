@@ -16,8 +16,13 @@ the `variableId` → path pairs taken below the root is identical before and aft
 each is byte-identical to its old content with the root substituted. The regression report and the gate's stdout are
 byte-identical to main's. `token-contract.ts --check` reports the same 728 guaranteed names, unchanged at 16.1.0;
 only the `corpus` label moved, through `--accept`. The client-id ratchet fell through `--accept`: root hits 12,304 to
-206, full-name hits 83 to 44 (the 28 reference paths among them).
+207, full-name hits 83 to 44 (the 28 reference paths among them).
 
-**What stayed, and why.** The 206 root hits left are TokenPress's own sample tokens, tests and docs (a guest, held
-for the owner in the PR) and one history comment in `version.ts`. The full-name prose, including two comments that
+**One gate needed a record, not a rename.** Re-rooting renames all 797 Figma variables the fixture owns, and
+`lint-materialization-renames` failed until a rule accounted for them. `brand-roots-1283` already records a root
+move, so the old root joins its `RETIRED_ROOT_PREFIXES`: a file materialized before the move renames in place on the
+next run instead of being orphaned.
+
+**What stayed, and why.** The 207 root hits left are TokenPress's own sample tokens, tests and docs (205, a guest,
+held for the owner in the PR), one history comment in `version.ts`, and that register entry. The full-name prose, including two comments that
 cite the old directory as this repo's path with a space, is phase 5.
