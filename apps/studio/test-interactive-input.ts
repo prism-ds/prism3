@@ -30,7 +30,10 @@ const ok = (cond: boolean, label: string): void => {
   failed++;
   console.error(`  ✗ ${label}`);
 };
-const prism3 = (exampleBrands as Record<string, BrandInput>).prism3;
+/** The default theme without the owner's #4604 refinements (its light tint overrides, and Hover fill None): these
+ *  fixtures compare the whole override map and drive the wash, so they start from no overrides on the default wash. */
+const withoutRefinements = (b: BrandInput): BrandInput => { const { overrides: _o, outlineInteraction: _i, ...rest } = structuredClone(b); return rest as BrandInput; };
+const prism3 = withoutRefinements((exampleBrands as Record<string, BrandInput>).prism3);
 const PRISTINE = JSON.stringify(prism3);
 const reset = (): void => store.initSession(structuredClone(prism3), { kind: 'example', id: 'prism3' });
 const takes = (): boolean => { try { brandTheme(structuredClone(store.brandState)); return true; } catch { return false; } };

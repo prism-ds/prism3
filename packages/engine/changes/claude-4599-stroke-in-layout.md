@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+The Figma builder now lays out a bordered component's border the way CSS lays out a border-box border (#4599, owner decisions Q1 A and Q2 A on #4674). On each of the 32 bordered auto-layout parts, the stroke is drawn inside and counted in the layout at the part's rest weight, so the content sits the border's width further in and a hugging axis grows by it, as in code. Every member of such a part draws a stroke, a transparent one where the design paints none, so a filled button keeps its outline sibling's footprint. A heavier state's stroke (a focused field's 2px edge, a selected tag's or toggle's thick one) is drawn inside without moving anything: at that state the stroke is out of layout and the rest weight is added to the padding as a literal value. The five bordered parts without auto layout (the provider logo's tile edge, the standalone focus ring and the divider's three rules) keep their strokes out of layout, by name.

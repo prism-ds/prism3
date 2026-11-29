@@ -29,7 +29,20 @@ export type Page = { children: Node[] };
 /** A NUMERIC value per variable, deterministic from the name, non-zero, and DIFFERENT per name — the
  *  last part is not cosmetic: equal values would let the executor bind the wrong variable and still
  *  measure right. Same function the engine's stub uses, so the two paths measure identically. */
-export const varValue = (name: string): number => 8 + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 7) * 4;
+export const varValue = (name: string): number => {
+  // THE SPACE LADDER, THE BORDER RUNGS AND THE FOCUS WIDTH AT THEIR REAL PX (#4599), as the engine's stub resolves them.
+  // A heavier state's literal reserve is the bound padding's px plus the rest border's, computed at projection; against
+  // hashed values the bound sides and the literal ones would disagree by numbers no host can show. Each is still
+  // different per name along its own scale. `space/<step>` is step ÷ 100 × 8 in every brand (not a brand lever); the
+  // rungs are `tree.ts`'s 0/1/2/4/6, and the focus width 2 (`SHIM_STROKE`).
+  const step = /^space\/([0-9]+)$/.exec(name)?.[1];
+  if (step !== undefined) return (Number(step) / 100) * 8;
+  const rung = /^border-width\/(.+)$/.exec(name)?.[1];
+  const BORDER_PX: Record<string, number> = { none: 0, hairline: 1, thick: 2, heavy: 4, 'x-heavy': 6 };
+  if (rung !== undefined && rung in BORDER_PX) return BORDER_PX[rung]!;
+  if (name === 'focus/ring/width') return 2;
+  return 8 + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 7) * 4;
+};
 /** The brand root the shim's FILE carries (#1097) — see `mkVar`. Foreign on purpose. */
 export const SHIM_ROOT = 'zzclient';
 
@@ -802,8 +815,22 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const bv = n.boundVariables as Record<string, { value?: number }>;
     return (bv.paddingLeft?.value ?? lit(n, 'paddingLeft')) + (bv.paddingRight?.value ?? lit(n, 'paddingRight'));
   };
-  const strokeX = (n: Node): number =>
-    (n.strokes as unknown[]).length > 0 && n.strokesIncludedInLayout !== false ? 2 * (n.strokeWeight as number) : 0;
+  // THE BORDER IN LAYOUT (#4599), per side, as the host lays it out: a side's weight takes layout space when the frame
+  // draws a stroke (a paint, a transparent one included), the flag is not off, and the stroke is INSIDE — the Mac check
+  // of 2026-11-26 found CENTER and OUTSIDE ignore the flag in silence, and per-side weights each count on their own
+  // side. A bound weight lives on the four per-side keys (#1332), so the variable's value is read there first.
+  // A frame with `strokes: []` takes none, as the host does: the owner's Mac check of 2026-11-28 measured a weight with
+  // no paint, flag on and INSIDE, at 72x56 with the child at 16,16, against 74x58 with the child at 17,17 once a paint
+  // is added. That is why an unpainted member of a bordered part draws a transparent stroke (Q1 A): it is required.
+  const strokeSide = (n: Node, side: 'Top' | 'Right' | 'Bottom' | 'Left'): number => {
+    if (!((n.strokes as unknown[] | undefined)?.length) || n.strokesIncludedInLayout === false) return 0;
+    if (n.strokeAlign !== undefined && n.strokeAlign !== 'INSIDE') return 0;
+    const k = `stroke${side}Weight`;
+    const bound = (n.boundVariables as Record<string, { value?: number }> | undefined)?.[k]?.value;
+    return bound ?? (typeof n[k] === 'number' ? n[k] as number : typeof n.strokeWeight === 'number' ? n.strokeWeight : 0);
+  };
+  const strokeX = (n: Node): number => strokeSide(n, 'Left') + strokeSide(n, 'Right');
+  const strokeY = (n: Node): number => strokeSide(n, 'Top') + strokeSide(n, 'Bottom');
   const flowOf = (n: Node): Node[] =>
     ((n.children as Node[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE' && !(opts.layoutModel && c.visible === false));
   /** Is this node's OWN width fixed — a frame's mode on its x axis, an instance's on its main's, a text
@@ -845,12 +872,12 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const content = src.layoutMode === 'VERTICAL'
       ? kids.reduce((a, h) => a + h, 0) + Math.max(0, kids.length - 1) * gapOf(src)
       : kids.reduce((a, h) => Math.max(a, h), 0);
-    return padY(n) + content;
+    return padY(n) + strokeY(n) + content;
   };
   /** A stretched child's height: the row's, inside the row's own block padding. */
   const stretchedHeight = (n: Node): number => {
     const p = n.parent as Node;
-    return ((p.height as number) || 0) - padY(p);
+    return ((p.height as number) || 0) - padY(p) - strokeY(p);
   };
   const gapOf = (p: Node): number => (p.boundVariables as Record<string, { value?: number }>).itemSpacing?.value ?? 0;
   /** A node's own width FLOOR — a literal `minWidth`, or one bound to a variable. An INSTANCE that sets none keeps
@@ -1037,6 +1064,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         const gap = bv.itemSpacing?.value ?? 0;
         // A LITERAL padding (#1667's reserve beside a pinned icon) counts when the side is not bound.
         let at = bv.paddingLeft?.value ?? (typeof p.paddingLeft === 'number' ? p.paddingLeft : 0);
+        // …and the left border, where it is in layout (#4599): the content starts inside it, as CSS's does.
+        at += strokeSide(p, 'Left');
         // A COLUMN'S CROSS AXIS (#2518, `layoutModel` only): a flow child of a VERTICAL frame sits at the left padding,
         // moved by the frame's `counterAxisAlignItems` — half its slack across at CENTER, all of it at MAX — the way
         // the host places a hugging row inside a wider column. Without `layoutModel` the old reading stands, so no
@@ -1069,8 +1098,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (node._absolute && p && typeof node._fromBottom === 'number') return ((p.height as number) || 0) - ((node.height as number) || 0) - node._fromBottom;
         if (node._absolute || !p || !p.layoutMode) return node._y as number;
         // A LITERAL top padding counts where no variable is bound (#3360: the first-line pair writes a number).
-        if (p.counterAxisAlignItems !== 'CENTER') return (p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? (typeof p.paddingTop === 'number' ? p.paddingTop : 0);
-        return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2;
+        // The top border counts where it is in layout (#4599), and a centered child moves by half the difference of the
+        // two borders, which is zero wherever they match.
+        if (p.counterAxisAlignItems !== 'CENTER') return ((p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? (typeof p.paddingTop === 'number' ? p.paddingTop : 0)) + strokeSide(p, 'Top');
+        return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + (strokeSide(p, 'Top') - strokeSide(p, 'Bottom')) / 2;
       },
       set y(v: number) { node._y = v; node._fromBottom = undefined; },
       // FIXED-OR-HUG. A bound axis is FIXED at its variable's value; everything else hugs its FLOW
@@ -1086,7 +1117,6 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // geometry assertion written to catch it, since `0 + 4` and `4` are the same number.
       get height() {
         const bv = node.boundVariables as Record<string, { value?: number }>;
-        const stroked = (node.strokes as unknown[]).length > 0 && node.strokesIncludedInLayout !== false;
         // STRETCHED across a hugging row (`stretchFloorsHug`): the row's height, whatever this node is bound at.
         if (stretchesY(node)) return stretchedHeight(node);
         if (bv.height) return bv.height.value ?? 0;
@@ -1112,7 +1142,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
           // …a child stretched across this row's height counts at its own content height (`stretchFloorsHug`).
           : flow.reduce((a, c) => Math.max(a, (stretchesY(c) ? contentHeight(c) : (c.height as number)) || 0), 0);
         // THE FLOOR: a bound `minHeight` holds a hugging frame at least that tall, as the host does.
-        return Math.max(bv.minHeight?.value ?? 0, litFloor, pad + content + (stroked ? 2 * (node.strokeWeight as number) : 0));
+        return Math.max(bv.minHeight?.value ?? 0, litFloor, pad + content + strokeY(node));
       },
       // Releases the aspect-ratio lock (#682). Counted as well as applied: the port field is optional and
       // the executor calls it `?.()`, so a port that lost the method would skip the unlock in silence.

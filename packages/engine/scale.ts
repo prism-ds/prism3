@@ -238,6 +238,21 @@ export const spacePx = (ref: string): number => {
   if (m?.[1] === undefined || !SPACE_KEYS.includes(m[1])) throw new Error(`spacePx: '${ref}' is not a step of the space ladder`);
   return (Number(m[1]) / 100) * SPACE_BASE;
 };
+/** A stroke-weight ref's px (#4599): the `border-width.*` rungs and the focus ring's width, fixed in `tree.ts` (not a
+ *  brand lever). The projector needs the number for one write only, the literal reserve a state whose weight differs
+ *  from the part's rest weight takes in place of its stroke (owner decision Q2 A on #4674). `test.ts` checks every
+ *  entry against the emitted tree of two brands (`#4599 STROKE_WEIGHT_PX`), so the two are compared rather than one
+ *  read from the other. Throws on any other
+ *  ref, so a part that binds its stroke to a new token fails here by name. */
+export const STROKE_WEIGHT_PX: Readonly<Record<string, number>> = {
+  'border-width.none': 0, 'border-width.hairline': 1, 'border-width.thick': 2, 'border-width.heavy': 4, 'border-width.x-heavy': 6,
+  'focus.ring.width': 2,
+};
+export const strokeWeightPx = (ref: string): number => {
+  const px = STROKE_WEIGHT_PX[ref];
+  if (px === undefined) throw new Error(`strokeWeightPx: '${ref}' is not a stroke weight this table knows (${Object.keys(STROKE_WEIGHT_PX).join(', ')})`);
+  return px;
+};
 /** How many ladder steps each density moves a comfortable spacing step. */
 export const DENSITY_SPACE_SHIFT: Record<Density, number> = { compact: -1, comfortable: 0, spacious: 1 };
 /** A def's comfortable `space.<key>` ref, moved for `density`: one step down at compact, one up at spacious,

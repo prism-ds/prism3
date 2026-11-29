@@ -136,7 +136,7 @@ Keyed by `size`, `state`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | 32px (literal) | build width 48px (literal); build height 56px (literal); radius `radius.sm`; stroke `focus.ring.width` |
+| `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 48px (literal); build height 56px (literal); radius `radius.sm`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
 | `container/content/caret` | — | — | `icon.size.sm` | `border-width.hairline` | — | — |
 
@@ -144,7 +144,7 @@ Keyed by `size`, `state`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | 32px (literal) | build width 48px (literal); build height 56px (literal); radius `radius.sm`; stroke `focus.ring.width` |
+| `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 48px (literal); build height 56px (literal); radius `radius.sm`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
 
 **size=medium, state=disabled**
@@ -179,7 +179,7 @@ Keyed by `size`, `state`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | 32px (literal) | build width 44px (literal); build height 44px (literal); radius `radius.sm`; stroke `focus.ring.width` |
+| `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 44px (literal); build height 44px (literal); radius `radius.sm`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
 | `container/content/caret` | — | — | `icon.size.xs` | `border-width.hairline` | — | — |
 
@@ -187,7 +187,7 @@ Keyed by `size`, `state`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | 32px (literal) | build width 44px (literal); build height 44px (literal); radius `radius.sm`; stroke `focus.ring.width` |
+| `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 44px (literal); build height 44px (literal); radius `radius.sm`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
 
 **size=small, state=disabled**
@@ -222,7 +222,7 @@ Keyed by `size`, `state`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | 32px (literal) | build width 56px (literal); build height 64px (literal); radius `radius.sm`; stroke `focus.ring.width` |
+| `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 56px (literal); build height 64px (literal); radius `radius.sm`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
 | `container/content/caret` | — | — | `icon.size.md` | `border-width.hairline` | — | — |
 
@@ -230,7 +230,7 @@ Keyed by `size`, `state`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | 32px (literal) | build width 56px (literal); build height 64px (literal); radius `radius.sm`; stroke `focus.ring.width` |
+| `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 56px (literal); build height 64px (literal); radius `radius.sm`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
 
 **size=large, state=disabled**
@@ -265,7 +265,7 @@ Keyed by `size`, `state`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | 32px (literal) | build width 68px (literal); build height 72px (literal); radius `radius.lg`; stroke `focus.ring.width` |
+| `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 68px (literal); build height 72px (literal); radius `radius.lg`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
 | `container/content/caret` | — | — | `icon.size.xl` | `border-width.hairline` | — | — |
 
@@ -273,7 +273,7 @@ Keyed by `size`, `state`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | 32px (literal) | build width 68px (literal); build height 72px (literal); radius `radius.lg`; stroke `focus.ring.width` |
+| `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 68px (literal); build height 72px (literal); radius `radius.lg`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
 
 **size=x-large, state=disabled**

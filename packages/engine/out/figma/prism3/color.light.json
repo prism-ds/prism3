@@ -239,14 +239,14 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.8156862854957581,
-        "g": 0.8627451062202454,
-        "b": 0.9764705896377563,
+        "r": 0.886274516582489,
+        "g": 0.9176470637321472,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/core/palette/primary/050"
       }
     },
     {
@@ -258,14 +258,14 @@
       ],
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
-        "r": 0.6039215922355652,
-        "g": 0.9490196108818054,
-        "b": 0.7254902124404907,
+        "r": 0.8117647171020508,
+        "g": 0.95686274766922,
+        "b": 0.8549019694328308,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/100"
+        "name": "pds3/core/palette/success/050"
       }
     },
     {
@@ -278,13 +278,13 @@
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
         "r": 0.9647058844566345,
-        "g": 0.8392156958580017,
-        "b": 0.6980392336845398,
+        "g": 0.9058823585510254,
+        "b": 0.8352941274642944,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/100"
+        "name": "pds3/core/palette/warning/050"
       }
     },
     {
@@ -296,14 +296,14 @@
       ],
       "description": "Subtle danger tint — banners, badges, selected rows",
       "value": {
-        "r": 0.95686274766922,
-        "g": 0.8352941274642944,
-        "b": 0.8196078538894653,
+        "r": 0.9686274528503418,
+        "g": 0.8980392217636108,
+        "b": 0.8901960849761963,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/100"
+        "name": "pds3/core/palette/danger/050"
       }
     },
     {
@@ -315,14 +315,14 @@
       ],
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7529411911964417,
-        "g": 0.8823529481887817,
-        "b": 0.9490196108818054,
+        "r": 0.8588235378265381,
+        "g": 0.9254902005195618,
+        "b": 0.9607843160629272,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/100"
+        "name": "pds3/core/palette/info/050"
       }
     },
     {
@@ -819,14 +819,14 @@
       ],
       "description": "Success border — 3:1 on background/primary",
       "value": {
-        "r": 0.1411764770746231,
-        "g": 0.46666666865348816,
-        "b": 0.2862745225429535,
+        "r": 0.18039216101169586,
+        "g": 0.5215686559677124,
+        "b": 0.3294117748737335,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/550"
+        "name": "pds3/core/palette/success/500"
       }
     },
     {
@@ -837,14 +837,14 @@
       ],
       "description": "Warning border — 3:1 on background/primary",
       "value": {
-        "r": 0.5803921818733215,
-        "g": 0.364705890417099,
+        "r": 0.6470588445663452,
+        "g": 0.4117647111415863,
         "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/550"
+        "name": "pds3/core/palette/warning/500"
       }
     },
     {
@@ -855,14 +855,14 @@
       ],
       "description": "Danger border — 3:1 on background/primary",
       "value": {
-        "r": 0.7411764860153198,
-        "g": 0.21960784494876862,
-        "b": 0.21960784494876862,
+        "r": 0.8235294222831726,
+        "g": 0.25882354378700256,
+        "b": 0.2549019753932953,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/550"
+        "name": "pds3/core/palette/danger/500"
       }
     },
     {
@@ -1679,86 +1679,6 @@
       }
     },
     {
-      "name": "pds3/color/interactive/primary/overlay/hover",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Primary hover wash — 10% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.10196078568696976
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/10"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/primary/overlay/pressed",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Primary pressed wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/20"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/primary/overlay/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Primary selected wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/20"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/primary/subtle-fill/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Primary selected tinted wash — the primary fill at 30% over the page",
-      "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
-        "a": 0.3019607961177826
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/color/interactive/primary/fill/rest"
-      },
-      "aliasOpacity": {
-        "value": 30,
-        "name": "pds3/opacity/30"
-      }
-    },
-    {
       "name": "pds3/color/interactive/destructive/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
@@ -2099,63 +2019,6 @@
       }
     },
     {
-      "name": "pds3/color/interactive/destructive/overlay/hover",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Destructive hover wash — 10% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.10196078568696976
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/10"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/destructive/overlay/pressed",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Destructive pressed wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/20"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/destructive/overlay/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Destructive selected wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/20"
-      }
-    },
-    {
       "name": "pds3/color/interactive/neutral/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
@@ -2493,63 +2356,6 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/neutral/overlay/hover",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Neutral hover wash — 10% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.10196078568696976
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/10"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/neutral/overlay/pressed",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Neutral pressed wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/20"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/neutral/overlay/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Neutral selected wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/20"
       }
     },
     {
@@ -4382,63 +4188,6 @@
       }
     },
     {
-      "name": "pds3/color/inverse/interactive/primary/overlay/hover",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Primary hover wash on inverse — 10%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.10196078568696976
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/10"
-      }
-    },
-    {
-      "name": "pds3/color/inverse/interactive/primary/overlay/pressed",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Primary pressed wash on inverse — 20%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/20"
-      }
-    },
-    {
-      "name": "pds3/color/inverse/interactive/primary/overlay/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Primary selected wash on inverse — 20%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/20"
-      }
-    },
-    {
       "name": "pds3/color/inverse/interactive/destructive/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
@@ -4779,63 +4528,6 @@
       }
     },
     {
-      "name": "pds3/color/inverse/interactive/destructive/overlay/hover",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Destructive hover wash on inverse — 10%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.10196078568696976
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/10"
-      }
-    },
-    {
-      "name": "pds3/color/inverse/interactive/destructive/overlay/pressed",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Destructive pressed wash on inverse — 20%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/20"
-      }
-    },
-    {
-      "name": "pds3/color/inverse/interactive/destructive/overlay/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Destructive selected wash on inverse — 20%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/20"
-      }
-    },
-    {
       "name": "pds3/color/inverse/interactive/neutral/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
@@ -5173,63 +4865,6 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/200"
-      }
-    },
-    {
-      "name": "pds3/color/inverse/interactive/neutral/overlay/hover",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Neutral hover wash on inverse — 10%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.10196078568696976
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/10"
-      }
-    },
-    {
-      "name": "pds3/color/inverse/interactive/neutral/overlay/pressed",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Neutral pressed wash on inverse — 20%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/20"
-      }
-    },
-    {
-      "name": "pds3/color/inverse/interactive/neutral/overlay/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Neutral selected wash on inverse — 20%, opposite polarity to the page wash",
-      "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
-        "a": 0.20000000298023224
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/20"
       }
     },
     {
