@@ -235,7 +235,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   /** The last refusal the curve editor showed, by curve ('' for the add row), kept across a repaint. */
   let curveNo: { curve: string; text: string } | null = null;
   let addName = '';
-  const r2 = (n: number): number => Math.round(n * 100) / 100;
+  /** A handle coordinate to two places, so design.md stays legible. */
+  const r2 = (n: number): number => Number(n.toFixed(2));
   /** One curve's editor: its plot with two handles, dragged or moved by the arrow keys. Every move asks the engine
    *  first; a refused move keeps the handle where it was and shows the engine's message. A drag writes on release. */
   const curveEditor = (name: string, b0: readonly number[], readOnly: boolean, say: (t: string | null) => void): SVGElement => {
