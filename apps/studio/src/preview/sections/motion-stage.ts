@@ -168,8 +168,8 @@ export const motionStageSection = (
     stage.append(page);
   }
   const movers = drawPattern(c, mo, mode, chosen, stage, distancePx, s.slowmo);
-  // A specimen's caption is its preset's name (owner, #4665); a pattern's is its engine name and its placement.
-  const cap = chosen.name.startsWith('specimen:') ? s.preset : `${chosen.name}${chosen.label ? ` · ${chosen.label}` : ''}`;
+  // A specimen's caption is its preset's name (owner, #4665); a pattern's is its chip label and its placement (#4676).
+  const cap = chosen.name.startsWith('specimen:') ? s.preset : `${copy.pattern(chosen.name)}${chosen.label ? ` · ${chosen.label}` : ''}`;
   wrap.append(stage, el('p', 'mo-scene-cap', cap));
 
   // ── the timeline ─────────────────────────────────────────────────────────────────────────────
