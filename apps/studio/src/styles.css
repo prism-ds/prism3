@@ -116,12 +116,6 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-fo
 /* The product mark (#3164, Q3164.1 A): the same four hues lifted to OKLCH L 0.62, each stop 3:1 or more on both chrome grounds. */
 .logo{width:18px;height:18px;border-radius:var(--r-xs);background:conic-gradient(from 210deg,#7e6cf7,#0391c9,#00a22b,#e6443d,#7e6cf7)}
 
-.barbtn{display:flex;align-items:center;gap:9px;font:inherit;font-weight:560;border:1px solid var(--line2);background:var(--panel);padding:8px 13px;border-radius:var(--r-sm);font-size:13.5px;cursor:pointer;color:var(--ink);white-space:nowrap}
-.barbtn.open,.barbtn:hover{border-color:var(--ink2)}
-.barbtn .caret{color:var(--faint);margin-left:2px}
-.barbtn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-.barbtn.primary:hover{background:var(--ink2);border-color:var(--ink2)}
-
 /* The detail row moved to the Activity drawer in UI redesign S1.4 and takes the chrome's .p3-detail
    there (chrome.css), so its legacy rule went with it. */
 
@@ -167,24 +161,6 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-fo
 .pfield.slider .psl-range{width:150px;accent-color:var(--ink);height:32px;margin:0}
 .pfield.slider.ro{opacity:.5}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
-/* A segmented control is a FORM CONTROL, not a rung on the navigation ladder (#439). It was the last
-   user of the solid --ink selected fill that the mode chip just gave up — which left the loudest
-   selection treatment in the app governing whether a path prints long or short, the least
-   consequential choice on the page. Its own row is the evidence for what it is: Show (select) ·
-   Alias path (segmented) · Category (select), three controls of equal rank, with doc 26's existing
-   rule picking the form (3+ options -> select, binary -> segmented).
-   So it reads at the weight of the select beside it: a recessed --paper track with a raised
-   --panel thumb, matching the select's fill and type size rather than out-shouting the page.
-   The principle this states: selection weight tracks SCOPE, and a display preference has none. */
-/* #3911: no page draws `.seg` / `.seg-b` any more. The Alias path control, its last user, is the shared `.p3-seg`
-   (lever-kit `choice`). These rules stay until the next `lint-live-css.mjs --accept` drops them from the baseline. */
-.seg{display:flex;border:1px solid var(--line2);border-radius:var(--r-xs);padding:2px;gap:2px;background:var(--paper)}
-.seg-b{border:0;background:none;font:inherit;font-size:13.5px;color:var(--muted);padding:calc(var(--ctl-py) - 2px) 12px;border-radius:5px;cursor:pointer}
-.seg-b:hover{color:var(--ink)}
-/* Q195 (#2487): the selected segment was told from its neighbors only by weight and a near-white fill (about 1.1:1), so
-   it gets a 2px --ink underline, held at 3:1 or more against its own fill and its neighbors' ground in test-chrome. An
-   underline, as the token list's nested tier segment draws its selection (.tok-seg, below). */
-.seg-b.on{background:var(--panel);color:var(--ink);font-weight:560;box-shadow:inset 0 -2px 0 var(--ink),0 1px 2px rgba(20,22,30,.10)}
 
 /* Native color inputs: strip the browser's swatch inset so the color fills the whole control (no white gutter). */
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
@@ -299,7 +275,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-spring-nums{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}
 .mo-toolbar{display:flex;justify-content:flex-end;margin:0 0 4px;padding-top:20px}
 .mo-slowmo{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
-.mo-slowmo-sel{font:inherit;font-size:12px;color:var(--ink2);background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-xs);padding:4px 8px;cursor:pointer}
 .mo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:14px 0 2px}
 @media(max-width:760px){.mo-grid{grid-template-columns:repeat(2,1fr)}}
 .mo-col{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -317,9 +292,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    opacity multiplies its already-floor ratio down below the gate (measured 3.12:1 rendered),
    invisible to lint:contrast because the gate checks the token value, not the composited render.
    De-emphasis here comes from a darker ink at full opacity instead, never from fading a floor value. */
-.mo-coldesc{font-size:11.5px;color:var(--muted)}
-.mo-replay{margin-top:14px;border:1px solid var(--line2);background:var(--panel);border-radius:var(--r-sm);padding:7px 14px;font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer}
-.mo-replay:hover{border-color:var(--ink);color:var(--ink)}
 /* S9.2: the Depth & motion preview's traces never play by themselves under reduced motion (owner decision D9 A); Play
    plays them once on request. So the old rule that froze every dot at its end under reduced motion is gone: it would
    have swallowed the one play the viewer asked for. */
@@ -339,7 +311,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .dm-block .sh-tintcap{color:var(--ink2)}
 .dm-block .sh-tintnote{color:var(--ink2)}
 .dm-block .mo-toolbar{justify-content:flex-start;align-items:center;gap:14px;padding-top:0;margin:0 0 6px}
-.dm-block .mo-replay{margin-top:0}
 /* #4571 PR 3: the motion stage. The scene is a small page; each element's two looks and its transition are inline,
    from the preset its track names (preview/sections/motion-stage.ts). These rules are layout only, never a timing. */
 .mo-toolbar .p3-mo-preset{min-width:120px}
@@ -410,7 +381,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-spin-loop{flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--ink)}
 .mo-ez-roles{display:flex;flex-wrap:wrap;gap:4px}
 .mo-ez-role{font-size:10.5px;line-height:1.4;padding:1px 6px;border:1px solid var(--line2);border-radius:999px;color:var(--ink2)}
-.dm-block .mo-ramp-note,.dm-block .mo-meta,.dm-block .mo-coldesc,.dm-block .mo-ez-bez,.dm-block .mo-spring-nums{color:var(--ink2)}
+.dm-block .mo-ramp-note,.dm-block .mo-meta,.dm-block .mo-ez-bez,.dm-block .mo-spring-nums{color:var(--ink2)}
 /* #1667 button-layout specimen. Since UI redesign S8.2 the buttons are drawn in the brand's action colors (set
    inline, G7) directly on the section's ground, the brand's page; `--ink`/`--panel` below are only the fallback.
    `.btnl-pinned` is Locked to edges: the icon is out of flow at the visual padding, and the button pads that side
@@ -426,28 +397,22 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    (`--ink`, `--muted`, `--line`). A set that can't be built is grayed by its text tier, never by opacity, so its
    reason stays legible. Since #2700 these lines sit in the preview pane's focused-family block; the list and the action bar
    are the levers pane's, in the chrome (`chrome.css`, `.p3-cp-*`). */
-.cset{display:flex;flex-direction:column;gap:12px;margin-top:6px}
 .cset-list{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .cset-item{padding:12px 0;border-bottom:1px solid var(--line)}
 .cset-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;font-size:14px;color:var(--ink)}
-label.cset-head{cursor:pointer}
-.cset-radio{align-self:center;width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .cset-name{font-weight:650}
 .cset-parts,.cset-last{font-size:12px;color:var(--muted)}
 .cset-last{margin-left:auto}
 .cset-body{display:flex;flex-direction:column;gap:3px;margin-top:4px}
-.cset-radio~.cset-name{margin-left:2px}
 .cset-summary,.cset-meta,.cset-spacing,.cset-reason,.cset-note{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
 .cset-summary{color:var(--ink2)}
 .cset-spacing{font-size:11.5px}
 .cset-off .cset-name{color:var(--muted);font-weight:560}
 .cset-reason{color:var(--ink2)}
-/* The plugin's set radios sit in the chrome's Components preview, so their ring is the chrome's (#2144). */
-.cset-radio:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 /* B2 (#2487): the other legacy controls lent into the chrome, which drew the browser's 1px ring: the token list's
-   segments and its scrolling table (Inspect), the motion replay and its speed (Depth & motion), and every .select, the
-   Brand style guide's surface among them. The chrome's ring, as the set radios'. */
-:is(.seg-b,.pvseg-b,.pv-tscroll,.mo-replay,.mo-slowmo-sel,.select):focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
+   segments and its scrolling table (Inspect), and every .select, the Brand style guide's surface among them. The
+   chrome's ring. */
+:is(.pvseg-b,.pv-tscroll,.select):focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 /* Focus ring (review) — the numbers beside a live specimen; 2px at 2px offset is judged by eye. */
 .fr-wrap{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
 .fr-list{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -551,10 +516,6 @@ label.cset-head{cursor:pointer}
 /* Status DOTS are non-text (SC 1.4.11, 3:1) and already cleared that bar — they join the set for
    consistency, not compliance. One status green should be one green. */
 .ratio{font-variant-numeric:tabular-nums;color:var(--muted)}
-/* .errbar is the boot-failure card's (entry.ts), pinned light. The engine-error line it also drew until UI
-   redesign S13.1 is the chrome's error strip now (chrome.css .p3-errstrip, shell/notices.ts).
-   (No backticks in this stylesheet — it is a template literal; see #366.) */
-.errbar{border:1px solid #f2c6c6;background:#fdecec;color:#a12;border-radius:var(--r-sm);padding:10px 14px;font-size:13px;margin-bottom:16px}
 
 /* Style guide (Preview → Style guide) — specimen layout; shell/pill come from .psec/.sub-lab/.tpill */
 /* The surface picker — one control for the whole view, above the sections it governs. */

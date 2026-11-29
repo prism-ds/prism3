@@ -1925,6 +1925,71 @@
     "url": "/index.html"
    }
   },
+  ".mo-scene-page #1": {
+   "sel": ".mo-scene-page",
+   "conds": [],
+   "props": [
+    "bottom",
+    "column-gap",
+    "display",
+    "flex-direction",
+    "left",
+    "position",
+    "right",
+    "row-gap",
+    "top"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-scene-line #1": {
+   "sel": ".mo-scene-line",
+   "conds": [],
+   "props": [
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "height",
+    "width"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-scene-line:nth-child(2) #1": {
+   "sel": ".mo-scene-line:nth-child(2)",
+   "conds": [],
+   "props": [
+    "width"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-scene-line:nth-child(3) #1": {
+   "sel": ".mo-scene-line:nth-child(3)",
+   "conds": [],
+   "props": [
+    "width"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".mo-scene-cap #1": {
    "sel": ".mo-scene-cap",
    "conds": [],
@@ -1951,6 +2016,64 @@
    ],
    "seen": {
     "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-scrim #1": {
+   "sel": ".mo-scrim",
+   "conds": [],
+   "props": [
+    "bottom",
+    "left",
+    "right",
+    "top"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-panel #1": {
+   "sel": ".mo-panel",
+   "conds": [],
+   "props": [
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "box-sizing",
+    "height",
+    "left",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "top",
+    "width"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-content #1": {
+   "sel": ".mo-content",
+   "conds": [],
+   "props": [
+    "column-gap",
+    "display",
+    "flex-direction",
+    "position",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:smoke",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2107,6 +2230,32 @@
    ],
    "seen": {
     "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tl-off .mo-tl-name #1": {
+   "sel": ".mo-tl-off .mo-tl-name",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tl-off .mo-tl-ms #1": {
+   "sel": ".mo-tl-off .mo-tl-ms",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:smoke",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2470,7 +2619,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2487,7 +2636,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2504,7 +2653,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2535,7 +2684,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2564,7 +2713,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2579,7 +2728,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2624,7 +2773,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2643,7 +2792,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2662,7 +2811,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2675,7 +2824,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2689,7 +2838,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2706,7 +2855,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2725,7 +2874,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2744,7 +2893,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2763,7 +2912,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2782,7 +2931,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2795,7 +2944,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2808,12 +2957,12 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
-  ":is(.seg-b, .pvseg-b, .pv-tscroll, .mo-replay, .mo-slowmo-sel, .select):focus-visible #1": {
-   "sel": ":is(.seg-b, .pvseg-b, .pv-tscroll, .mo-replay, .mo-slowmo-sel, .select):focus-visible",
+  ":is(.pvseg-b, .pv-tscroll, .select):focus-visible #1": {
+   "sel": ":is(.pvseg-b, .pv-tscroll, .select):focus-visible",
    "conds": [],
    "props": [
     "outline-color",
@@ -3567,7 +3716,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".sg-failpill .sg-fx #1": {
@@ -3586,7 +3735,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".ctable #1": {
@@ -4802,7 +4951,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".sg-fx #1": {
@@ -4817,7 +4966,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".sg-tcg #1": {
@@ -6628,7 +6777,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".sg-ratio-mk #1": {
@@ -6797,12 +6946,6 @@
   ".start-go #1",
   ".start-go:hover #1",
   ".chrome #1",
-  ".barbtn #1",
-  ".barbtn.open #1",
-  ".barbtn:hover #1",
-  ".barbtn .caret #1",
-  ".barbtn.primary #1",
-  ".barbtn.primary:hover #1",
   ".start-file #1",
   ".start-upload #1",
   ".pfield.r #1",
@@ -6813,10 +6956,6 @@
   ".pfield.slider .psl-range #1",
   ".pfield.slider.ro #1",
   ".panel #1",
-  ".seg #1",
-  ".seg-b #1",
-  ".seg-b:hover #1",
-  ".seg-b.on #1",
   ".rx #1",
   ".rx:hover #1",
   ".band #1",
@@ -6834,21 +6973,9 @@
   ".chips #1",
   ".pv-tally.no #1",
   ".mo-ramp td:nth-child(4) #1",
-  ".mo-slowmo-sel #1",
-  ".mo-coldesc #1",
-  ".mo-replay #1",
-  ".mo-replay:hover #1",
-  ".dm-block .mo-replay #1",
   ".mo-usedby-none #1",
-  ".mo-scene-page #1",
-  ".mo-scene-line #1",
-  ".mo-scene-line:nth-child(2) #1",
-  ".mo-scene-line:nth-child(3) #1",
-  ".mo-scrim #1",
-  ".mo-panel #1",
   ".mo-panel-bottom #1",
   ".mo-panel-end #1",
-  ".mo-content #1",
   ".mo-toast #1",
   ".mo-tooltip #1",
   ".mo-popover #1",
@@ -6870,24 +6997,15 @@
   ".mo-cardwin #1",
   ".mo-cards #1",
   ".mo-card #1",
-  ".mo-tl-off .mo-tl-name #1",
-  ".mo-tl-off .mo-tl-ms #1",
   ".mo-tl-changed #1",
-  ".dm-block .mo-coldesc #1",
-  ".cset #1",
-  "label.cset-head #1",
-  ".cset-radio #1",
   ".cset-last #1",
   ".cset-last #2",
-  ".cset-radio ~ .cset-name #1",
   ".cset-reason #1",
   ".cset-off .cset-name #1",
   ".cset-reason #2",
-  ".cset-radio:focus-visible #1",
   ".pair-path #1",
   ".pair-sub #1",
   ".tok-empty #1",
-  ".errbar #1",
   ".sg-floor-lab + .sub-lab #1",
   ".mtbl-mode .select #1",
   ".mtbl-mode .select.set #1",
