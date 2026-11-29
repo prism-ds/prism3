@@ -53,6 +53,15 @@ import { actionReading, framelessReading } from './test-bounded.mjs';
 const HOOK_LITERAL = /data-p3="([a-z0-9]+(?:-[a-z0-9]+)*)"/g;
 /** The line a timed-out action adds to Playwright's error (#4679), which a suite's case report reads by these words. */
 export const WHY = 'why it never became actionable:';
+/** An error as one line for a catch that reports it briefly (#4698): its first line, then its WHY line when it carries
+ *  one, whole. A catch that printed the first line alone dropped the WHY line #4679 added, so a timed-out click or scroll
+ *  caught there failed as a bare actionability timeout. test-chrome's `stopped()` keeps more (the call log's reason);
+ *  this keeps the two lines every catch owes. Colors are stripped and each line trimmed, as `stopped()` reads them. */
+export const firstLineAndWhy = (e) => {
+  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim());
+  const why = lines.slice(1).find((l) => l.startsWith(WHY));
+  return why ? `${lines[0]} · ${why}` : lines[0];
+};
 
 /** Every spelling of `data-p3` a suite may use. EXPECTED is read from the first one only, so any other
  *  spelling — `[data-p3=role]`, `[data-p3='role']`, a selector built by concatenation — would name a hook

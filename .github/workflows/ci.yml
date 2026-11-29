@@ -1057,6 +1057,12 @@ jobs:
       - name: The production-freshness check decides by the commits Vercel would build (#4634)
         run: npx tsx .github/scripts/test-deploy-freshness.ts
 
+      # #4660 — the test for `.github/scripts/registry-served.mjs`, the daily check (`deploy-freshness.yml`'s second step)
+      # that production serves each hosted shadcn registry item as committed. Not a merge gate; this tests its verdict
+      # with a local server on 127.0.0.1 and its git half in a throwaway repo in $TMPDIR. No outside network.
+      - name: The registry-served check names each missing or stale item (#4660)
+        run: npx tsx .github/scripts/test-registry-served.ts
+
   studio:
     # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
     needs: [changes]

@@ -166,6 +166,7 @@
 - [ ] `bash .github/scripts/test-docs-only.sh` → _all cases hold_ — the docs-only exemption (#3698 R4): the classifier and the aggregator's half, by literal cases; a docs change that also touches an app file is never exempt
 - [ ] `bash .github/scripts/test-all-gates.sh` → _all cases hold_ — the base cases of the `gates` aggregator, `all-gates.sh` (#3736): failure, cancelled, skipped, an empty and an unreadable NEEDS each fail by job name
 - [ ] `npx tsx .github/scripts/test-deploy-freshness.ts` → _all cases hold_ — the test for `deploy-freshness.mjs`, the daily production-freshness monitor (#4634), which is not a merge gate: its decision by literal cases, and its git half in a throwaway repo with the real `vercel-ignore.sh`, no network
+- [ ] `npx tsx .github/scripts/test-registry-served.ts` → _all cases hold_ — the test for `registry-served.mjs`, the daily check that production serves each hosted shadcn registry item as committed (#4660), which is not a merge gate: its verdict against a local server, its git half in a throwaway repo
 - [ ] `bash .github/scripts/test-install-chromium.sh` → _all pass_ — the test for `install-chromium.sh`, which all four browser jobs run (#2981): a stand-in install and dpkg lock in `$TMPDIR`, no browser, no network
 
 ## out/* + fixtures

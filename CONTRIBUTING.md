@@ -1880,6 +1880,10 @@ npx tsx .github/scripts/test-deploy-freshness.ts # the test for deploy-freshness
                                           # production-freshness monitor (#4634), which is not a merge
                                           # gate: its decision by literal cases, its git half in a
                                           # throwaway repo in $TMPDIR with the real vercel-ignore.sh
+npx tsx .github/scripts/test-registry-served.ts # the test for registry-served.mjs, the daily
+                                          # check that production serves each hosted shadcn registry
+                                          # item as committed (#4660), not a merge gate: a local server
+                                          # on 127.0.0.1 and a throwaway repo in $TMPDIR
 bash .github/scripts/test-install-chromium.sh # the test for install-chromium.sh, which all four
                                           # browser jobs run (#2981). A stand-in install and dpkg
                                           # lock in $TMPDIR: no browser, no network. Its stall/…

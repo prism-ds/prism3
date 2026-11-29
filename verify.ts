@@ -1461,6 +1461,13 @@ export const GATES: Gate[] = [
     cmd: ['npx', 'tsx', '.github/scripts/test-deploy-freshness.ts'],
   },
   {
+    // #4660 — the test for the daily registry-served check (`registry-served.mjs`), which is not a merge gate: its
+    // verdict against a local server on 127.0.0.1 and its git half in a throwaway repo in $TMPDIR. No `after`.
+    id: 'registry-served',
+    ciStep: 'The registry-served check names each missing or stale item (#4660)',
+    cmd: ['npx', 'tsx', '.github/scripts/test-registry-served.ts'],
+  },
+  {
     id: 'smoke',
     ciStep: 'Studio headless smoke suite (#775)',
     cmd: ws('@prism3/studio', 'test:smoke'),
