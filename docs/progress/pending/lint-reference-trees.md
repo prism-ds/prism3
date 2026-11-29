@@ -10,7 +10,7 @@ mutation (one DTCG `variableId`, one raw-figma `alias.name`) passed every gate.
   engine (docs/34 shape 2). Brands are discovered, one per directory under `reference/`, so #4702's re-root needs no
   edit here; the gate passes on `main` and on #4702's head. It fails by name on: `PARSE`, `NOT JSON`, `SHAPE`,
   `RAW ID` (one id, two names), `RAW ALIAS ID`, `RAW ALIAS NAME`, `DTCG ALIAS`, `VARIABLEID`, `VARIABLEID DUP`,
-  `VARIABLEID NAME`, `VARIABLEID MISSING`, `RAW ORPHAN`, `ALIAS AGREE` and `UNREPRESENTED`.
+  `VARIABLEID NAME`, `VARIABLEID MISSING`, `COMPOSITE PARTS`, `RAW ORPHAN`, `ALIAS AGREE` and `UNREPRESENTED`.
 - **Wired** into `verify.ts`, `ci.yml`, `CONTRIBUTING.md` §3, the PR template and the `CLAUDE.md` engine gate list.
 
 ### Two checks beyond the issue's list, and why
@@ -37,14 +37,20 @@ the linked token itself. The reverse is now asserted by the shape of the files, 
 
 - **`VARIABLEID MISSING`.** A token with no `variableId` must carry a `styleId` (a text or effect style: 115 in
   Prism2, 29 in `ref-legacy`) or be a composite, a token whose path is the parent of at least one raw-figma
-  variable's name (Prism2's 15 `motion.transition.<name>` tokens across its three mode files).
+  variable's name and at which no token, in any mode, carries a `variableId` (Prism2's 15
+  `motion.transition.<name>` tokens across its three mode files). Without that last condition, a token that lost its
+  id in one mode plus a stray raw variable under its name hid each other: each error made the other look like a
+  composite and its part.
+- **`COMPOSITE PARTS`.** Which parts a composite has is structure the files already carry: its `$value` keys
+  (`duration`, `delay`, `timingFunction`) must be exactly the last name segments of its part variables in the same
+  mode, both ways. Deleting one part variable fails by name instead of passing while another part remains.
 - **`RAW ORPHAN`.** Every raw-figma variable is named by some token's `variableId`, or is a part of such a
   composite: its name minus the last segment is the composite's path (Prism2's 15 transition part variables).
 
 ### What it doesn't check
 
-Values (`ref-legacy-regression.ts` holds the ones the engine reproduces), and a composite's parts against the
-composite's value, since they are not linked by id.
+Values (`ref-legacy-regression.ts` holds the ones the engine reproduces), and a composite part's value or alias
+against the composite's, since parts are not linked by id. Which parts exist is checked.
 
 ### Mutations, each failing by name
 
@@ -53,4 +59,6 @@ alias name (`RAW ALIAS NAME`); change a `variableId` to one that doesn't exist (
 elsewhere (`VARIABLEID DUP`, `VARIABLEID NAME`); retarget a DTCG alias to another real token (`ALIAS AGREE` alone);
 drop a brand from the walk (`UNREPRESENTED`, against `git ls-files reference/`); rename a brand's `raw-figma/` folder
 (`UNREPRESENTED`); delete one token's `variableId` (`VARIABLEID MISSING`, `RAW ORPHAN`); delete a linked DTCG token
-(`RAW ORPHAN`).
+(`RAW ORPHAN`); delete one token's `variableId` in one mode and add a raw variable under its name
+(`VARIABLEID MISSING`, `RAW ORPHAN`); delete one composite part variable from every mode (`COMPOSITE PARTS`), or
+from one mode only (`COMPOSITE PARTS`, that mode).

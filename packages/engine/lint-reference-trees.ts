@@ -50,6 +50,11 @@
  *   VARIABLEID MISSING  a DTCG token has no `variableId` and is neither a style (it carries no `styleId`) nor a
  *                   composite (no raw-figma variable is a part of it, see RAW ORPHAN). Deleting a token's
  *                   `variableId` fails here.
+ *                   A path at which any token, in any mode, carries a `variableId` is never a composite, so a
+ *                   lost id plus a stray raw variable under the token's name fails both arms instead of hiding.
+ *   COMPOSITE PARTS a composite's `$value` keys (`duration`, `delay`, `timingFunction`, ...) are not exactly the last
+ *                   name segments of its part variables in the same mode (raw `$mode` against the DTCG file's
+ *                   `$extensions.figma.mode`), both ways: deleting one part variable fails here, by structure.
  *   RAW ORPHAN      a raw-figma variable is named by no DTCG token's `variableId` and is not a part of a composite:
  *                   a DTCG token with no `variableId` whose path is the variable's name minus its last segment
  *                   (a motion transition's `duration`, `timingFunction`, ...). Deleting a linked DTCG token, or its
@@ -71,8 +76,8 @@
  * Reverse coverage is checked by structure, with no list of exceptions (VARIABLEID MISSING, RAW ORPHAN): a brand's
  * motion transitions are one composite token each in DTCG and several part variables in raw-figma, and text and
  * effect styles carry a `styleId` instead of a `variableId`. Both shapes are recognized from the files, so a
- * composite or a style added later needs no edit here. A composite's parts are not linked by id, so their values
- * and aliases are not compared with the composite's.
+ * composite or a style added later needs no edit here. Which parts a composite has is checked (COMPOSITE PARTS); a
+ * part is not linked by id, so its value and alias are not compared with the composite's.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -154,7 +159,7 @@ function checkBrand(brand: string): BrandReport {
   // ── raw-figma ──
   const rawName = new Map<string, string>(); // VariableID → name
   const rawAlias = new Map<string, string | null>(); // `${id}|${$mode}` → alias target name, or null
-  const rawEntries: { file: string; id: string; name: string; alias: Record<string, Json> | undefined }[] = [];
+  const rawEntries: { file: string; mode: string; id: string; name: string; alias: Record<string, Json> | undefined }[] = [];
   for (const f of rawFiles) {
     const j = readJson(f);
     if (j === undefined) continue;
@@ -173,7 +178,7 @@ function checkBrand(brand: string): BrandReport {
       rawName.set(v.id, v.name);
       const alias = isObj(v.alias) ? v.alias : undefined;
       rawAlias.set(`${v.id}|${mode}`, alias && typeof alias.name === 'string' ? alias.name : null);
-      rawEntries.push({ file: f, id: v.id, name: v.name, alias });
+      rawEntries.push({ file: f, mode, id: v.id, name: v.name, alias });
     }
   }
   let rawAliases = 0;
@@ -233,7 +238,9 @@ function checkBrand(brand: string): BrandReport {
     return out;
   };
 
-  // A composite is a token with no `variableId` whose path is the parent of at least one raw-figma variable's name.
+  // A composite is a token with no `variableId` whose path is the parent of at least one raw-figma variable's name,
+  // and at which no token carries a `variableId` in any mode: a path linked elsewhere is a token that lost its id, and
+  // a stray raw variable under its name must not turn it into a composite (that pair would hide both errors).
   const parentKeys = (name: string): string[] => {
     const parent = name.split('/').slice(0, -1);
     return parent.length ? [norm(parent), norm([wrapper ?? '', ...parent])] : [];
@@ -247,7 +254,17 @@ function checkBrand(brand: string): BrandReport {
     const ext = isObj(t.node.$extensions) && isObj(t.node.$extensions.figma) ? t.node.$extensions.figma : undefined;
     return ext && typeof ext.styleId === 'string' && ext.styleId ? ext.styleId : undefined;
   };
-  const compositePaths = new Set(tokens.filter((t) => !idOf(t) && rawParents.has(norm(t.path))).map((t) => norm(t.path)));
+  const linkedPaths = new Set(tokens.filter((t) => idOf(t)).map((t) => norm(t.path)));
+  const compositePaths = new Set(
+    tokens.filter((t) => !idOf(t) && !linkedPaths.has(norm(t.path)) && rawParents.has(norm(t.path))).map((t) => norm(t.path)),
+  );
+  // A composite's parts, by mode: the last name segment of every raw variable under its path, in that raw `$mode`.
+  const partsOf = (t: Token): Set<string> =>
+    new Set(
+      rawEntries
+        .filter((e) => e.mode === String(t.figmaMode) && parentKeys(e.name).includes(norm(t.path)))
+        .map((e) => norm([e.name.split('/').at(-1)!])),
+    );
 
   let dtcgAliases = 0;
   let linked = 0;
@@ -273,7 +290,17 @@ function checkBrand(brand: string): BrandReport {
     const id = idOf(t);
     if (!id) {
       if (styleOf(t)) styled++;
-      else if (compositePaths.has(norm(t.path))) composites++;
+      else if (compositePaths.has(norm(t.path))) {
+        composites++;
+        // which parts exist is structure: the composite's `$value` keys and its parts' last segments, both ways
+        const v = t.node.$value;
+        const keys = new Set(isObj(v) ? Object.keys(v).map((k) => norm([k])) : []);
+        const parts = partsOf(t);
+        for (const k of [...keys].sort(localeFreeCompare))
+          if (!parts.has(k)) fail('COMPOSITE PARTS', `${where}: $value key "${k}" has no raw-figma part variable in mode "${t.figmaMode}"`);
+        for (const k of [...parts].sort(localeFreeCompare))
+          if (!keys.has(k)) fail('COMPOSITE PARTS', `${where}: raw-figma part "${k}" (mode "${t.figmaMode}") is not a key of its $value`);
+      }
       else fail('VARIABLEID MISSING', `${where}: no variableId, no styleId, and no raw-figma variable is a part of it`);
       continue;
     }
