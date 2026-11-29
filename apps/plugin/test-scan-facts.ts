@@ -26,7 +26,7 @@
  *
  * The expected values are the one-pass scan's output and Node's byte counts, never anything the command computes.
  */
-import { factsPagesSnapshot } from '../../packages/engine/fixtures/file-facts-pages';
+import { factsPagesSnapshot } from '@prism3/engine/harness';
 import { scanOpenFile, type FactsHost, type ScopeChoice } from './src/file-facts-figma';
 import type { AgentResult } from './src/agent-protocol';
 import { joinBridge } from '../../tools/file-seed-comparison/scan-script';
