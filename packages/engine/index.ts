@@ -63,7 +63,11 @@ export { durationTargetsFor, easingSourceOf, patternsReachedBy, presetAdvisories
 export type { EasingSource, PresetAdvisory, SlotTarget } from './motion-editor';
 // The motion previews (#4571 PR 3): a spring as the CSS `linear()` curve a preview plays it on, the patterns' track key.
 export { springLinearEasing } from './spring';
-export { reducedKindOf, trackKey } from './motion-patterns';
+export { MOTION_PATTERNS, reducedKindOf, trackKey } from './motion-patterns';
+// The track editor (#4571 PR 5): what a track override may set, from the lists `resolvePatterns` checks.
+export { trackTargets } from './motion-editor';
+// The "everywhere" write (#4571 PR 5): each preset half's default slots, so a lever change writes only what moves.
+export { MOTION_PRESET_DEFAULTS, exitStepOf } from './theme-motion';
 export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
 export { parseDesignMd, toDesignMd } from './design-md';

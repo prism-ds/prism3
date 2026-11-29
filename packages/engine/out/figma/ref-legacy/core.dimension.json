@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "nbds/core/dimension/0",
+      "name": "refds/core/dimension/0",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "0px — dimension primitive",
@@ -12,7 +12,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/1",
+      "name": "refds/core/dimension/1",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "1px — dimension primitive",
@@ -21,7 +21,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/2",
+      "name": "refds/core/dimension/2",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "2px — dimension primitive",
@@ -30,7 +30,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/3",
+      "name": "refds/core/dimension/3",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "3px — dimension primitive",
@@ -39,7 +39,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/4",
+      "name": "refds/core/dimension/4",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "4px — dimension primitive",
@@ -48,7 +48,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/5",
+      "name": "refds/core/dimension/5",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "5px — dimension primitive",
@@ -57,7 +57,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/6",
+      "name": "refds/core/dimension/6",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "6px — dimension primitive",
@@ -66,7 +66,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/8",
+      "name": "refds/core/dimension/8",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "8px — dimension primitive",
@@ -75,7 +75,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/10",
+      "name": "refds/core/dimension/10",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "10px — dimension primitive",
@@ -84,7 +84,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/12",
+      "name": "refds/core/dimension/12",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "12px — dimension primitive",
@@ -93,7 +93,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/16",
+      "name": "refds/core/dimension/16",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "16px — dimension primitive",
@@ -102,7 +102,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/18",
+      "name": "refds/core/dimension/18",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "18px — dimension primitive",
@@ -111,7 +111,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/20",
+      "name": "refds/core/dimension/20",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "20px — dimension primitive",
@@ -120,7 +120,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/24",
+      "name": "refds/core/dimension/24",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "24px — dimension primitive",
@@ -129,7 +129,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/28",
+      "name": "refds/core/dimension/28",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "28px — dimension primitive",
@@ -138,7 +138,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/30",
+      "name": "refds/core/dimension/30",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "30px — dimension primitive",
@@ -147,7 +147,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/32",
+      "name": "refds/core/dimension/32",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "32px — dimension primitive",
@@ -156,7 +156,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/36",
+      "name": "refds/core/dimension/36",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "36px — dimension primitive",
@@ -165,7 +165,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/40",
+      "name": "refds/core/dimension/40",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "40px — dimension primitive",
@@ -174,7 +174,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/44",
+      "name": "refds/core/dimension/44",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "44px — dimension primitive",
@@ -183,7 +183,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/48",
+      "name": "refds/core/dimension/48",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "48px — dimension primitive",
@@ -192,7 +192,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/52",
+      "name": "refds/core/dimension/52",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "52px — dimension primitive",
@@ -201,7 +201,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/56",
+      "name": "refds/core/dimension/56",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "56px — dimension primitive",
@@ -210,7 +210,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/60",
+      "name": "refds/core/dimension/60",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "60px — dimension primitive",
@@ -219,7 +219,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/64",
+      "name": "refds/core/dimension/64",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "64px — dimension primitive",
@@ -228,7 +228,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/68",
+      "name": "refds/core/dimension/68",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "68px — dimension primitive",
@@ -237,7 +237,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/72",
+      "name": "refds/core/dimension/72",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "72px — dimension primitive",
@@ -246,7 +246,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/76",
+      "name": "refds/core/dimension/76",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "76px — dimension primitive",
@@ -255,7 +255,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/80",
+      "name": "refds/core/dimension/80",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "80px — dimension primitive",
@@ -264,7 +264,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/84",
+      "name": "refds/core/dimension/84",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "84px — dimension primitive",
@@ -273,7 +273,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/88",
+      "name": "refds/core/dimension/88",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "88px — dimension primitive",
@@ -282,7 +282,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/92",
+      "name": "refds/core/dimension/92",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "92px — dimension primitive",
@@ -291,7 +291,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/96",
+      "name": "refds/core/dimension/96",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "96px — dimension primitive",
@@ -300,7 +300,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/100",
+      "name": "refds/core/dimension/100",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "100px — dimension primitive",
@@ -309,7 +309,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/104",
+      "name": "refds/core/dimension/104",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "104px — dimension primitive",
@@ -318,7 +318,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/108",
+      "name": "refds/core/dimension/108",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "108px — dimension primitive",
@@ -327,7 +327,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/112",
+      "name": "refds/core/dimension/112",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "112px — dimension primitive",
@@ -336,7 +336,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/116",
+      "name": "refds/core/dimension/116",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "116px — dimension primitive",
@@ -345,7 +345,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/120",
+      "name": "refds/core/dimension/120",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "120px — dimension primitive",
@@ -354,7 +354,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/124",
+      "name": "refds/core/dimension/124",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "124px — dimension primitive",
@@ -363,7 +363,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/128",
+      "name": "refds/core/dimension/128",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "128px — dimension primitive",
@@ -372,7 +372,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/dimension/720",
+      "name": "refds/core/dimension/720",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "720px — dimension primitive",

@@ -51,7 +51,7 @@ const flag = (f: string): string | undefined => { const i = args.indexOf(f); ret
 
 /** The repo-derived rows (`snapshots.ts`). */
 export const REPO_ROWS: Record<string, string> = {
-  'reference-brand': 'reference/New Balance/tokens/raw-figma',
+  'reference-brand': 'reference/ref-legacy/tokens/raw-figma',
   prism2: 'reference/Prism2/tokens/raw-figma',
   'emission-prism3': 'packages/engine/out/figma/prism3',
   'emission-aurora': 'packages/engine/out/figma/aurora',

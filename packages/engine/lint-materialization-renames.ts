@@ -502,7 +502,7 @@ if (!isTotal(acct)) {
     `    base ${base.slice(0, 8)} (${baseRef}, ${cmp.label}) · ${acct.beforeCount} keys → working tree · ${acct.afterCount} keys`,
     // The roots are printed because a wrong one changes every claim silently: with the root mis-read, the
     // #1097 rule's domain matches every live name and the report fills with contradictions that have
-    // nothing to do with the diff. Seeing `nb@nbds` rules that out in one glance.
+    // nothing to do with the diff. Seeing `nb@refds` rules that out in one glance.
     `    brand roots (from the DTCG trees, not the emission): ${per.map((p) => `${p.brand}@${p.root}`).join(' · ')}`,
     `    ${acct.removed.length} removed · ${acct.added.length} added · ${claimTally}`,
     '',

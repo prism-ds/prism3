@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "nbds/core/font/family/display",
+      "name": "refds/core/font/family/display",
       "resolvedType": "STRING",
       "scopes": [
         "FONT_FAMILY"
@@ -14,7 +14,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/family/title",
+      "name": "refds/core/font/family/title",
       "resolvedType": "STRING",
       "scopes": [
         "FONT_FAMILY"
@@ -25,7 +25,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/family/body",
+      "name": "refds/core/font/family/body",
       "resolvedType": "STRING",
       "scopes": [
         "FONT_FAMILY"
@@ -36,7 +36,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/family/label",
+      "name": "refds/core/font/family/label",
       "resolvedType": "STRING",
       "scopes": [
         "FONT_FAMILY"
@@ -47,7 +47,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/family/caption",
+      "name": "refds/core/font/family/caption",
       "resolvedType": "STRING",
       "scopes": [
         "FONT_FAMILY"
@@ -58,7 +58,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/family/eyebrow",
+      "name": "refds/core/font/family/eyebrow",
       "resolvedType": "STRING",
       "scopes": [
         "FONT_FAMILY"
@@ -69,7 +69,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/family/code",
+      "name": "refds/core/font/family/code",
       "resolvedType": "STRING",
       "scopes": [
         "FONT_FAMILY"
@@ -80,7 +80,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/10",
+      "name": "refds/core/font/size/10",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "10px (0.625rem) font size",
@@ -89,7 +89,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/11",
+      "name": "refds/core/font/size/11",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "11px (0.6875rem) font size",
@@ -98,7 +98,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/12",
+      "name": "refds/core/font/size/12",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "12px (0.75rem) font size",
@@ -107,7 +107,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/14",
+      "name": "refds/core/font/size/14",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "14px (0.875rem) font size",
@@ -116,7 +116,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/16",
+      "name": "refds/core/font/size/16",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "16px (1rem) font size",
@@ -125,7 +125,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/18",
+      "name": "refds/core/font/size/18",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "18px (1.125rem) font size",
@@ -134,7 +134,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/20",
+      "name": "refds/core/font/size/20",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "20px (1.25rem) font size",
@@ -143,7 +143,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/24",
+      "name": "refds/core/font/size/24",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "24px (1.5rem) font size",
@@ -152,7 +152,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/28",
+      "name": "refds/core/font/size/28",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "28px (1.75rem) font size",
@@ -161,7 +161,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/32",
+      "name": "refds/core/font/size/32",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "32px (2rem) font size",
@@ -170,7 +170,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/36",
+      "name": "refds/core/font/size/36",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "36px (2.25rem) font size",
@@ -179,7 +179,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/40",
+      "name": "refds/core/font/size/40",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "40px (2.5rem) font size",
@@ -188,7 +188,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/48",
+      "name": "refds/core/font/size/48",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "48px (3rem) font size",
@@ -197,7 +197,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/56",
+      "name": "refds/core/font/size/56",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "56px (3.5rem) font size",
@@ -206,7 +206,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/64",
+      "name": "refds/core/font/size/64",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "64px (4rem) font size",
@@ -215,7 +215,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/72",
+      "name": "refds/core/font/size/72",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "72px (4.5rem) font size",
@@ -224,7 +224,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/80",
+      "name": "refds/core/font/size/80",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "80px (5rem) font size",
@@ -233,7 +233,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/96",
+      "name": "refds/core/font/size/96",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "96px (6rem) font size",
@@ -242,7 +242,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/112",
+      "name": "refds/core/font/size/112",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "112px (7rem) font size",
@@ -251,7 +251,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/128",
+      "name": "refds/core/font/size/128",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "128px (8rem) font size",
@@ -260,7 +260,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/144",
+      "name": "refds/core/font/size/144",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "144px (9rem) font size",
@@ -269,7 +269,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/size/160",
+      "name": "refds/core/font/size/160",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "160px (10rem) font size",
@@ -278,7 +278,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight/300",
+      "name": "refds/core/font/weight/300",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "Font weight 300",
@@ -287,7 +287,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight/400",
+      "name": "refds/core/font/weight/400",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "Font weight 400",
@@ -296,7 +296,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight/600",
+      "name": "refds/core/font/weight/600",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "Font weight 600",
@@ -305,7 +305,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight/700",
+      "name": "refds/core/font/weight/700",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "Font weight 700",
@@ -314,7 +314,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight/900",
+      "name": "refds/core/font/weight/900",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "Font weight 900",
@@ -323,7 +323,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight-role/subtle",
+      "name": "refds/core/font/weight-role/subtle",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_WEIGHT"
@@ -332,12 +332,12 @@
       "value": 300,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/font/weight/300"
+        "name": "refds/core/font/weight/300"
       },
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight-role/default",
+      "name": "refds/core/font/weight-role/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_WEIGHT"
@@ -346,12 +346,12 @@
       "value": 400,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/font/weight/400"
+        "name": "refds/core/font/weight/400"
       },
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight-role/emphasis",
+      "name": "refds/core/font/weight-role/emphasis",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_WEIGHT"
@@ -360,12 +360,12 @@
       "value": 600,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/font/weight/600"
+        "name": "refds/core/font/weight/600"
       },
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight-role/strong",
+      "name": "refds/core/font/weight-role/strong",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_WEIGHT"
@@ -374,12 +374,12 @@
       "value": 700,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/font/weight/700"
+        "name": "refds/core/font/weight/700"
       },
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/weight-role/max",
+      "name": "refds/core/font/weight-role/max",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_WEIGHT"
@@ -388,12 +388,12 @@
       "value": 900,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/font/weight/900"
+        "name": "refds/core/font/weight/900"
       },
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/display/strong",
+      "name": "refds/core/font/style/display/strong",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for display strong text styles",
@@ -402,7 +402,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/title/strong",
+      "name": "refds/core/font/style/title/strong",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for title strong text styles",
@@ -411,7 +411,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/body/default",
+      "name": "refds/core/font/style/body/default",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for body default text styles",
@@ -420,7 +420,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/body/strong",
+      "name": "refds/core/font/style/body/strong",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for body strong text styles",
@@ -429,7 +429,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/label/default",
+      "name": "refds/core/font/style/label/default",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for label default text styles",
@@ -438,7 +438,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/label/emphasis",
+      "name": "refds/core/font/style/label/emphasis",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for label emphasis text styles",
@@ -447,7 +447,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/caption/default",
+      "name": "refds/core/font/style/caption/default",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for caption default text styles",
@@ -456,7 +456,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/caption/strong",
+      "name": "refds/core/font/style/caption/strong",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for caption strong text styles",
@@ -465,7 +465,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/eyebrow/emphasis",
+      "name": "refds/core/font/style/eyebrow/emphasis",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for eyebrow emphasis text styles",
@@ -474,7 +474,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "nbds/core/font/style/code/default",
+      "name": "refds/core/font/style/code/default",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for code default text styles",

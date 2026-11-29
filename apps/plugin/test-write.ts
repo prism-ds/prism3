@@ -26,7 +26,7 @@ import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/ha
 
 /**
  * The brand namespace every emitted variable carries (#1097) and the `core` tier the primitives sit under
- * (#1102), spelled HERE rather than imported. `refLegacyThemeFrom(refLegacyMeasured)` roots at `nbds`, and this file's
+ * (#1102), spelled HERE rather than imported. `refLegacyThemeFrom(refLegacyMeasured)` roots at `refds`, and this file's
  * whole job is to check the executor against names it did not compute — a helper imported from the
  * emitter would agree with the emitter about the namespace by construction (`docs/34` shape 11).
  *
@@ -34,7 +34,7 @@ import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/ha
  * that is what a designer's file holds, and reaching the rooted target from it is the migration under
  * test. So a name in this file is rooted iff it is something the engine WRITES.
  */
-const NB_ROOT = 'nbds';
+const NB_ROOT = 'refds';
 const nbVar = (tail: string): string => `${NB_ROOT}/${tail}`;
 
 let failed = 0;

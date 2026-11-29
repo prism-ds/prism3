@@ -20,7 +20,7 @@
  * browses by hand. So the same rung is spelled two ways on purpose, and a reader who generalises from one
  * to the other gets a name Figma does not have. `font-fluid/*` also stays OUT of `core` (it is a computed
  * tier, not a primitive) and lands in `type-sets` rooted but untiered. And the root spelled depends on
- * WHICH BRAND drives the block: the variable block below is NB's, so it is `nbds/`, while the #680
+ * WHICH BRAND drives the block: the variable block below is NB's, so it is `refds/`, while the #680
  * fixtures further down are aurora's and so are `ads/` (#1283). That the two differ in one file is the whole
  * content of #1097 — a read path that hard-coded either one would pass half this file.
  *
@@ -186,16 +186,16 @@ console.log('plugin TYPOGRAPHY write-adapter (#237) — executors against in-mem
 const coreFont = vShim.collections.find((c) => c.name === 'core')!;
 const typeSets = vShim.collections.find((c) => c.name === 'type-sets')!;
 ok(!!coreFont && !!typeSets, 'both font collections created: core + type-sets');
-const familyVars = vShim.vars.filter((v) => v.name.startsWith('nbds/core/font/family/'));
+const familyVars = vShim.vars.filter((v) => v.name.startsWith('refds/core/font/family/'));
 ok(familyVars.length > 0 && familyVars.every((v) => v.resolvedType === 'STRING' && typeof Object.values(v.valuesByMode)[0] === 'string'),
-  'nbds/core/font/family/* created as STRING vars with string values');
-ok(vShim.vars.some((v) => v.name.startsWith('nbds/core/font/size/') && v.resolvedType === 'FLOAT'), 'nbds/core/font/size/* created as FLOAT vars');
+  'refds/core/font/family/* created as STRING vars with string values');
+ok(vShim.vars.some((v) => v.name.startsWith('refds/core/font/size/') && v.resolvedType === 'FLOAT'), 'refds/core/font/size/* created as FLOAT vars');
 // The computed tier is the one that must NOT have moved under `core`: it is emitted into `type-sets` and
 // rooted, but untiered. Pinned next to its primitive sibling because "everything font-ish went under
 // core" is the plausible wrong reading of the change above, and nothing else here would catch it.
 ok(vShim.vars.filter((v) => v.variableCollectionId === typeSets.id).length > 0
-  && vShim.vars.filter((v) => v.variableCollectionId === typeSets.id).every((v) => v.name.startsWith('nbds/font-fluid/')),
-  'nbds/font-fluid/* stays OUT of the core tier — rooted, in type-sets, not under nbds/core/');
+  && vShim.vars.filter((v) => v.variableCollectionId === typeSets.id).every((v) => v.name.startsWith('refds/font-fluid/')),
+  'refds/font-fluid/* stays OUT of the core tier — rooted, in type-sets, not under refds/core/');
 ok(vr1.bound > 0 && vr1.misses.length === 0, `weight-role aliases bound (${vr1.bound}), 0 misses`);
 const firstCreated = vr1.collections.reduce((n, c) => n + c.created, 0);
 const secondCreated = vr2.collections.reduce((n, c) => n + c.created, 0);

@@ -123,7 +123,7 @@ What it doesn't do:
 - `color.ts` — sRGB ↔ OKLCH, sRGB → CIELAB, CIEDE2000, WCAG contrast + dual-side window, gamut-aware max chroma. No deps.
 - `ramp.ts` — ramp generation per spec §5.1–5.2: exact anchor pinning, 20-step scale, chroma **arc** (tapers toward both ends), gamut clamp, 5 tonal bands, contrast-role placement.
 - `scale.ts` — the dimension axis: a primitive 4px grid + `space` (density-driven) and `radius` (scale-driven) semantic ramps. Same primitives+aliases shape as color; two levers (density enum, radius scalar) carry all the variance.
-- `theme.ts` — builds a brand-agnostic `Theme` (palettes, role→palette map, namespace, color format, dimension axis). Two entry points: `refLegacyTheme()` (measured NB anchors, `nbds.*`/rgb) and `brandTheme(input)` (white-label: synthesizes status hues, carves a danger red, applies a form factor, `prism.*`/hex). It is a barrel: each axis lives in its own `theme-*.ts` module (`theme-types.ts` for the shared types, then `-color`, `-dims`, `-motion`, `-type`, `-shadow`, `-layout`, `-gradient`, `-brand` for `brandTheme` and `-nb` for the regression theme), and `lint-theme-split.ts` keeps `theme.ts` to re-exports.
+- `theme.ts` — builds a brand-agnostic `Theme` (palettes, role→palette map, namespace, color format, dimension axis). Two entry points: `refLegacyTheme()` (measured NB anchors, `refds.*`/rgb) and `brandTheme(input)` (white-label: synthesizes status hues, carves a danger red, applies a form factor, `prism.*`/hex). It is a barrel: each axis lives in its own `theme-*.ts` module (`theme-types.ts` for the shared types, then `-color`, `-dims`, `-motion`, `-type`, `-shadow`, `-layout`, `-gradient`, `-brand` for `brandTheme` and `-nb` for the regression theme), and `lint-theme-split.ts` keeps `theme.ts` to re-exports.
 - `modes.ts` — appearance modes (light / dark / hc-light / hc-dark). Resolves each semantic role to a primitive step by contrast target against the mode's surface. Brand-agnostic — paths/palette names come from the `Theme`.
 - `ref-legacy-regression.ts` — diffs generated NB ramps against the real NB tokens (ΔE00 per step), checks the contrast contracts, writes `ref-legacy-regression-report.md`.
 - `emit-dtcg.ts` — emits a DTCG tree per theme (`out/<id>.tokens.json`), generates the per-mode semantic layer, validates every alias resolves, every mode contrast contract holds, and the BrandInput conforms to the schema; writes `modes-report.md` + the `.ai.json` sidecar. Also **exports the reusable core** (`buildTree` / `emitTheme` / `validateBrandInput`) behind an `isMain` guard, so the CLI is a thin entry point over it, not a second pipeline; the prism3, aurora and harbor themes are compiled from `examples/*.design.md`.
@@ -247,7 +247,7 @@ surface override, so it keeps the white/`neutral.950` defaults unchanged.
 
 Two emit profiles prove the same engine serves both regression and product:
 
-- **`out/ref-legacy.tokens.json`** — NB's own dialect (primitives `nbds.palette.<name>.<step>`,
+- **`out/ref-legacy.tokens.json`** — NB's own dialect (primitives `refds.palette.<name>.<step>`,
   `rgb(r, g, b)`, padded steps) so it is byte-comparable with the hand-built NB
   tokens.
 - **`out/aurora.tokens.json`** — the product dialect (`prism.*`, hex,

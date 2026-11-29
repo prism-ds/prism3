@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "nbds/blur/glass",
+      "name": "refds/blur/glass",
       "resolvedType": "FLOAT",
       "scopes": [
         "EFFECT_FLOAT"

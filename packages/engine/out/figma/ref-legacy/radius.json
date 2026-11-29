@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "nbds/radius/none",
+      "name": "refds/radius/none",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -12,11 +12,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/0"
+        "name": "refds/core/dimension/0"
       }
     },
     {
-      "name": "nbds/radius/sm",
+      "name": "refds/radius/sm",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -25,11 +25,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/2"
+        "name": "refds/core/dimension/2"
       }
     },
     {
-      "name": "nbds/radius/md",
+      "name": "refds/radius/md",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -38,11 +38,11 @@
       "value": 4,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/4"
+        "name": "refds/core/dimension/4"
       }
     },
     {
-      "name": "nbds/radius/lg",
+      "name": "refds/radius/lg",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -51,11 +51,11 @@
       "value": 6,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/6"
+        "name": "refds/core/dimension/6"
       }
     },
     {
-      "name": "nbds/radius/xl",
+      "name": "refds/radius/xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -64,11 +64,11 @@
       "value": 8,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/8"
+        "name": "refds/core/dimension/8"
       }
     },
     {
-      "name": "nbds/radius/2xl",
+      "name": "refds/radius/2xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -77,11 +77,11 @@
       "value": 12,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/12"
+        "name": "refds/core/dimension/12"
       }
     },
     {
-      "name": "nbds/radius/3xl",
+      "name": "refds/radius/3xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -90,11 +90,11 @@
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/16"
+        "name": "refds/core/dimension/16"
       }
     },
     {
-      "name": "nbds/radius/round",
+      "name": "refds/radius/round",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -103,11 +103,11 @@
       "value": 128,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/128"
+        "name": "refds/core/dimension/128"
       }
     },
     {
-      "name": "nbds/radius/capsule",
+      "name": "refds/radius/capsule",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -117,7 +117,7 @@
       "alias": null
     },
     {
-      "name": "nbds/radius/hairline",
+      "name": "refds/radius/hairline",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -126,7 +126,7 @@
       "value": 1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/1"
+        "name": "refds/core/dimension/1"
       }
     }
   ]

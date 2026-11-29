@@ -142,7 +142,7 @@ npx tsx tools/figma-mcp/agent-link.ts send apply-theme --brand aurora
 npx tsx tools/figma-mcp/agent-link.ts send build-components '{"def":"button"}'
 npx tsx tools/figma-mcp/agent-link.ts send file-setup
 npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"collections":["color"]}'
-npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"tables":["Primary — nbds"]}'   # one table, by title or key
+npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"tables":["Primary — refds"]}'   # one table, by title or key
 npx tsx tools/figma-mcp/agent-link.ts send prune '{"confirm":false}' --brand aurora
 npx tsx tools/figma-mcp/agent-link.ts send readback
 npx tsx tools/figma-mcp/agent-link.ts send inspect '{"ids":["12:34"],"depth":1}'          # read-only: any layer
@@ -192,7 +192,7 @@ Rules:
 
 - **One command in flight at a time.** Send, read until done, then send the next.
 - **Work up to a full style guide one table at a time.** `style-guide` takes `tables`, a list of table titles as
-  drawn ("Primary — nbds") or keys, in any case. A name that matches no table comes back in
+  drawn ("Primary — refds") or keys, in any case. A name that matches no table comes back in
   `result.verdict.summary` with every title the run can draw. A filtered run never deletes or reports another
   table as stale; run without `tables` to have the generator judge those.
 - **`prune` with `confirm: true` deletes.** Send the preview (`confirm: false`) first and report its

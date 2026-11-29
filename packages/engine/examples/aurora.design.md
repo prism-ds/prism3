@@ -10,7 +10,7 @@ id: aurora
 name: Aurora
 
 # ROOT NAMESPACE (#1283) — every token this brand emits sits under `ads.*`.
-# `ads` is "Aurora Design System", the same <brand>ds convention New Balance already uses (`nbds`).
+# `ads` is "Aurora Design System", following the <brand>ds convention.
 # Declared rather than defaulted: `prism` and `pds3` are RESERVED for a future canonical
 # default theme, so a named brand states its own root instead of borrowing the default.
 root: ads

@@ -27,6 +27,8 @@
  *                whole token included, is rejoined and compared too, so a one-word name in camel casing (`FooBar`)
  *                is still found. A multi-word entry without a real `joined` fails by name. So the list never
  *                spells a name out, and neither does this gate's output: a hashed hit is named by its hash prefix.
+ *                An entry with `id: true` is a hashed id (a retired brand root, say): its rule is
+ *                `client-id:sha256-id:<prefix>`, and it is ratcheted like `ids`, fold inputs included.
  *
  * Two hits that overlap are one hit, credited to the first rule in list order (ids before names), so `wendys` counts
  * once and not as both an id and a name.
@@ -56,7 +58,8 @@
  * Two entries, the fold's inputs (`docs/progress/pending/**`, `packages/engine/changes/**`), are exempt from the id
  * ratchet only (owner decision Q-a A, 2026-11-28). Progress prose legitimately names the fixture ids, and the fold
  * can't run `--accept`. But the fold copies both verbatim into public history, so their contents are still read, and a
- * full client name or a hashed name there fails outright (`FOLD INPUT`), with no baseline to absorb it. Their paths
+ * full client name or a hashed name there fails outright (`FOLD INPUT`), with no baseline to absorb it. A hashed id
+ * (`id: true`) is an id, so it is exempt there like the plain ids. Their paths
  * are read too, since a fold input's file name comes from its branch name. A binary one has its path read only and
  * is counted apart.
  *
@@ -139,21 +142,25 @@ const RUN_AT_LIMIT = 'QuOrVaLiNtH'; // Qu|Or|Va|Li|Nt|H: 6 parts
 const RUN_PAST_LIMIT = 'qUoRVaLiNtH'; // q|Uo|R|Va|Li|Nt|H: 7 parts
 const PLANTED_PAIR = ['zentrava', 'morquil'];
 const PLANTED_PAIR_HASH: DenyHash = { sha256: '5d9afaf19495721a285a02c16b9323733ac2d15b2ad89a42bda33567d5b5b86c', words: 2, joined: '5245e04d9045ed5baaf598a2cc87cd733d64b7df753375fc9bf9f9e5289e3cb5' };
+// A made-up id, hashed as an `id: true` entry, so the id-hash path (its own rule, ratcheted, exempt in a fold input)
+// runs over the tree and the self-checks on every run.
+const PLANTED_ID_WORD = 'vexmordal';
+const PLANTED_ID_HASH: DenyHash = { sha256: '0e5f4eb8540c7dd01b06ae06fa0a4e4947903d0d2a5b1911f6a02f975ddf8f95', words: 1, id: true };
 const PLANTED_ARM = 'packages/engine/fixtures/client-id-arm.txt';
 /** What the scan must find in `PLANTED_ARM`, as `rule@line`, in order. */
-const PLANTED_EXPECT = (hashRule: string): string[] => [
-  'client-id:wendys@3', 'client-id:nb@4', 'client-id:nbds@5', 'client-id:nb@6', `${hashRule}@7`,
+const PLANTED_EXPECT = (hashRule: string, hashIdRule: string): string[] => [
+  'client-id:wendys@3', 'client-id:nb@4', 'client-id:nbds@5', 'client-id:nb@6', `${hashRule}@7`, `${hashIdRule}@8`,
 ];
 
 // ---- the rules ------------------------------------------------------------------------------------------------
 type Hit = { rule: string; index: number; end: number };
-const hashRule = (h: DenyHash): string => `client-id:sha256:${h.sha256.slice(0, 12)}`;
+const hashRule = (h: DenyHash): string => `client-id:${h.id ? 'sha256-id' : 'sha256'}:${h.sha256.slice(0, 12)}`;
 const PATTERNS = [
   ...CLIENT_DENY_LIST.ids.map(({ name, re }) => ({ rule: `client-id:${name}`, re })),
   ...CLIENT_DENY_LIST.names.map(({ name, re }) => ({ rule: `client-name:${name}`, re })),
 ];
-const HASHES: DenyHash[] = [...CLIENT_DENY_LIST.hashes, PLANTED_HASH, PLANTED_PAIR_HASH];
-const PLANTED_COUNT = 2;
+const HASHES: DenyHash[] = [...CLIENT_DENY_LIST.hashes, PLANTED_HASH, PLANTED_PAIR_HASH, PLANTED_ID_HASH];
+const PLANTED_COUNT = 3;
 const HASH_BY_DIGEST = new Map(HASHES.map((h) => [h.sha256, h]));
 /** A multi-word name run together is one word, so each single word is also compared with the `joined` digests. */
 const HASH_BY_JOINED = new Map(HASHES.flatMap((h) => (h.joined ? [[h.joined, h] as const] : [])));
@@ -221,6 +228,8 @@ const CLIENT_ID_SELF_CHECK: { sample: string; want: string | null }[] = [
   { sample: `import theme from './${PLANTED_PAIR.join('')}.json'`, want: hashRule(PLANTED_PAIR_HASH) },
   { sample: `const ${PLANTED_PAIR.join('')}Theme = {}`, want: hashRule(PLANTED_PAIR_HASH) },
   { sample: `${PLANTED_PAIR[0]}s ${PLANTED_PAIR[1]}ia`, want: null },
+  { sample: `{${PLANTED_ID_WORD}.core.palette.red.500}`, want: hashRule(PLANTED_ID_HASH) },
+  { sample: `out/figma/x/${PLANTED_ID_WORD}/core.json`, want: hashRule(PLANTED_ID_HASH) },
   // The one-word planted name in a camel casing, which the case split cuts in two.
   { sample: `brand: '${CAMEL_WORD}'`, want: hashRule(PLANTED_HASH) },
   { sample: `const ${CAMEL_WORD}Theme = {}`, want: hashRule(PLANTED_HASH) },
@@ -246,6 +255,7 @@ for (const [spelling, parts] of [[RUN_AT_LIMIT, MAX_RUN], [RUN_PAST_LIMIT, MAX_R
   if (got.length !== parts || got.map((w) => w.word).join('') !== PLANTED_WORD) fail(`SELF-CHECK  "${spelling}" should be the planted word in ${parts} case parts (MAX_RUN ${MAX_RUN}${parts > MAX_RUN ? ' + 1' : ''}), got ${got.length}: re-spell the sample with MAX_RUN`);
 }
 if (sha256(PLANTED_WORD) !== PLANTED_HASH.sha256) fail(`SELF-CHECK  PLANTED_HASH is not the SHA-256 of the planted word, so the hash path is untested`);
+if (sha256(PLANTED_ID_WORD) !== PLANTED_ID_HASH.sha256 || !PLANTED_ID_HASH.id || hashRule(PLANTED_ID_HASH) === hashRule({ ...PLANTED_ID_HASH, id: undefined })) fail(`SELF-CHECK  PLANTED_ID_HASH is not the SHA-256 of the planted id with id: true and a rule of its own, so the id-hash path is untested`);
 if (sha256(PLANTED_PAIR.join(' ')) !== PLANTED_PAIR_HASH.sha256 || sha256(PLANTED_PAIR.join('')) !== PLANTED_PAIR_HASH.joined) fail(`SELF-CHECK  PLANTED_PAIR_HASH is not the SHA-256 of the planted pair (spaced and joined), so the multi-word hash path is untested`);
 
 // ---- the hash entries: is each one whole? -------------------------------------------------------------------
@@ -265,6 +275,7 @@ const HASH_ENTRY_SELF_CHECK: { label: string; entry: DenyHash; bad: boolean }[] 
   { label: 'a two-word entry whose joined is its spaced digest', entry: { sha256: sha256('vellmar oskiri'), words: 2, joined: sha256('vellmar oskiri') }, bad: true },
   { label: 'the planted pair', entry: PLANTED_PAIR_HASH, bad: false },
   { label: 'the planted word', entry: PLANTED_HASH, bad: false },
+  { label: 'the planted id', entry: PLANTED_ID_HASH, bad: false },
 ];
 for (const { label, entry, bad } of HASH_ENTRY_SELF_CHECK) {
   const problem = hashEntryProblem(entry);
@@ -298,6 +309,7 @@ const idsOnly = (path: string): boolean => !allowed(path) && ALLOW_RES.some((a) 
 /** In a path exempt from the id ratchet only, every hit that is not a plain id fails outright: full names and hashes.
  *  The path is read as well as the contents (`null` for a binary file), because a fold input's file name comes from
  *  its branch name. Each finding is at `'path'` or at an offset in `txt`. */
+// A hashed id's rule is `client-id:sha256-id:`, which this prefix does not match: it is an id, and ids are exempt here.
 const isAbsolute = (h: Hit): boolean => h.rule.startsWith('client-name:') || h.rule.startsWith('client-id:sha256:');
 const foldInputFailures = (path: string, txt: string | null): { rule: string; at: 'path' | number }[] => {
   if (!idsOnly(path)) return [];
@@ -318,6 +330,9 @@ const FOLD_INPUT_SELF_CHECK: { path: string; txt: string; want: string | null; w
   { path: 'docs/progress/pending/sc-fold.md', txt: sampleWanting((w) => w.startsWith('client-name:')), want: 'client-name:*' },
   { path: 'docs/progress/pending/sc-fold.md', txt: sampleWanting((w) => w === 'client-id:nbds'), want: null },
   { path: 'packages/engine/changes/sc-fold.md', txt: sampleWanting((w) => w === 'client-id:wendys'), want: null },
+  // A hashed id is an id: exempt in a fold input, in its contents and its path alike.
+  { path: 'docs/progress/pending/sc-fold.md', txt: `the ${PLANTED_ID_WORD} root stays`, want: null },
+  { path: `packages/engine/changes/rename-${PLANTED_ID_WORD}.md`, txt: 'clean prose', want: null },
   // The file name alone, with clean contents: a pending entry named from a branch, and a camel-cased change note.
   { path: `docs/progress/pending/feat-${PLANTED_PAIR.join('-')}-theme.md`, txt: 'clean prose', want: hashRule(PLANTED_PAIR_HASH), where: 'path' },
   { path: `packages/engine/changes/feat-${PLANTED_PAIR[0]}${PLANTED_PAIR[1][0].toUpperCase()}${PLANTED_PAIR[1].slice(1)}Theme.md`, txt: 'clean prose', want: hashRule(PLANTED_PAIR_HASH), where: 'path' },
@@ -384,7 +399,7 @@ if (!tracked.includes(PLANTED_ARM)) fail(`PLANTED ARM ${PLANTED_ARM} is not a tr
 else if (allowed(PLANTED_ARM)) fail(`PLANTED ARM ${PLANTED_ARM} is allowlisted, so its hits are not counted and nothing proves a hit outside the allowlist is reported`);
 else if (plantedSeen === null) fail(`PLANTED ARM ${PLANTED_ARM} is tracked but the walk did not read it`);
 else {
-  const want = PLANTED_EXPECT(hashRule(PLANTED_HASH)).join(', ');
+  const want = PLANTED_EXPECT(hashRule(PLANTED_HASH), hashRule(PLANTED_ID_HASH)).join(', ');
   const got = (plantedSeen as string[]).join(', ');
   if (got !== want) fail(`PLANTED ARM ${PLANTED_ARM} should report ${want}; the scan found ${got || 'nothing'}`);
 }

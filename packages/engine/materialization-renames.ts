@@ -106,7 +106,7 @@ export const varKey = (collection: string, name: string): VarKey => `${collectio
  * ── `root` IS A PARAMETER AND NOT A CONSTANT, AND THAT IS THE #1097 DEFECT CLASS (`docs/44` §7) ────
  *
  * Since #1097 every emitted variable name begins with the brand's own `theme.root` — `prism` by default,
- * `nbds` for New Balance, whatever a client picks. **A rule may therefore not spell the first segment**,
+ * `refds` for New Balance, whatever a client picks. **A rule may therefore not spell the first segment**,
  * for the same reason no read path may: Prism2 hardcoded `pds/` and the bug was invisible in testing,
  * because you test with the brand whose prefix you hardcoded. Two of this corpus's three Figma-emitting
  * brands root at `prism`, so a hardcoded `prism/` would be caught by one brand in three.
@@ -142,7 +142,11 @@ const CORE_TIER = 'core';
 
 /**
  * Root namespaces a brand may have been materialized under BEFORE #1283 — `prism`, the engine
- * default two of the example brands inherited without choosing it.
+ * default two of the example brands inherited without choosing it — and the roots #4645 phase 4
+ * retired: the `ref-legacy` fixture's, now `refds`, and the `ref-standard` fixture's, now `rsds`.
+ * Those two entries are the one place outside the client-id deny-list and history where a retired
+ * root is still spelled on purpose: a file materialized before the move wears it, and without it
+ * `brand-roots-1283` could not rename those variables in place.
  *
  * Spelled literally here, like `CORE_TIER` above and for the same reason: importing `RESERVED_ROOTS`
  * from `theme.ts` would make this register agree with the emitter by construction, and this module's
@@ -150,7 +154,7 @@ const CORE_TIER = 'core';
  * answer different questions — `theme.ts` asks what a brand may DECLARE today, this asks what a
  * variable may already be WEARING in a file someone is about to re-run the plugin against.
  */
-const RETIRED_ROOT_PREFIXES = ['prism/'];
+const RETIRED_ROOT_PREFIXES = ['prism/', 'nbds/', 'wds/'];
 const CORE_GROUPS: readonly string[] = ['palette', 'dimension', 'font'];
 
 /**
@@ -237,7 +241,7 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
     why:
       'The shipped brands took per-brand root namespaces: aurora `prism/*` -> `ads/*`, harbor '
       + '`prism/*` -> `hds/*` and the third example brand `prism/*` -> `wds/*`, following the `<brand>ds` '
-      + 'convention the reference brand has always used (`nbds`). '
+      + 'convention the reference brand uses (`refds`). '
       + '`prism` and `pds3` are now RESERVED for a future canonical default theme, so no named brand may '
       + 'declare either — all three had been sitting on `prism` by inheriting the engine default rather '
       + 'than by choosing it, the third because the standard dialect had no way to declare one at all. Only the FIRST SEGMENT moves: every token name below the root is '

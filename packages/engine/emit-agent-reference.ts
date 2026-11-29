@@ -453,7 +453,7 @@ const names = (ref: any): Map<string, string> => {
  * shrink the moment a brand input was retired, and stop catching the very name it exists to catch (docs/34).
  * Matched as a whole word in any case, so `pds3` (a scale name) and `prism` do not hit.
  */
-export const LEGACY_NAMESPACES = ['nbds', 'pds'] as const;
+export const LEGACY_NAMESPACES = ['refds', 'pds'] as const;
 const LEGACY_RE = new RegExp(`(?<![\\w-])(${LEGACY_NAMESPACES.join('|')})(?![\\w-])`, 'i');
 
 /** Each named entry (or the whole text, when no entry holds it) that spells a legacy namespace, by name. */

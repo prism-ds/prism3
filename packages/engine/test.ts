@@ -453,7 +453,7 @@ const loadedRows = <R,>(rows: R[], at: number | string = 1): R[] => rows.filter(
 
 // #1097 — every emitted Figma variable name begins with the BRAND'S OWN ROOT, so an arm that looks a
 // variable up by name needs the root rather than a spelled prefix. Taken from the theme, which is where
-// the root is configured, and never from `out/figma/**`, which is the side under test. Spelling `nbds/`
+// the root is configured, and never from `out/figma/**`, which is the side under test. Spelling `refds/`
 // here would still pass for the two corpus brands rooted at `prism` and would hide exactly the defect
 // #1097's read paths were rebuilt to avoid — see `materialization-renames.ts`'s `root` note.
 const NB_ROOT = refLegacyTheme().root;
@@ -578,7 +578,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
   //    harbor and ref-standard were all in. Checked against the RAW frontmatter rather than the parsed input:
   //    a parse that defaulted the field would report a declaration that is not written anywhere.
   //    `ref-legacy` has no `design.md` — it is not built from a `BrandInput` at all (`refLegacyThemeFrom` spells
-  //    `root: 'nbds'` directly), so it never touches the fallback. NAMED, not counted: a second
+  //    `root: 'refds'` directly), so it never touches the fallback. NAMED, not counted: a second
   //    catalog brand without a brief is a decision, and this arm makes it one.
   const briefless = catalog.filter((id) => !existsSync(resolve(HERE, `./examples/${id}.design.md`)));
   ok(briefless.join(',') === 'ref-legacy',
@@ -2940,7 +2940,7 @@ for (const b of brands) {
   // The prefix is spelled out per call rather than built from a constant: a missing name returns `null`
   // here, so a stale prefix reads as "scopes are null" on all twelve at once — and a prefix derived from
   // the emitter could not report that at all. The NAMESPACE is added once, by `nbVar`, because it is the
-  // one segment that is brand-specific rather than structural: writing `nbds/` twelve times would make
+  // one segment that is brand-specific rather than structural: writing `refds/` twelve times would make
   // this block the thing that has to be edited when a brand renames its root, which is the mistake
   // #1097 exists to stop the READ paths making.
   const scopeOf = (n: string) => JSON.stringify(byName.get(nbVar(n))?.scopes ?? null);
@@ -5309,7 +5309,7 @@ arm: {
   const auroraTheme = exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput));
   if (!auroraTheme) break arm;
   const auroraFloat = buildFloatWritePlan(auroraTheme);
-  // Aurora's root — `prism`, where nb's is `nbds`. Read off the theme for the reason `NB_ROOT` is, and
+  // Aurora's root — `prism`, where nb's is `refds`. Read off the theme for the reason `NB_ROOT` is, and
   // used here rather than `NB_ROOT` because this block's plans are aurora's: a cross-brand prefix would
   // make every alias arm below vacuous.
   const aRoot = auroraTheme.root;
@@ -12138,8 +12138,8 @@ arm: {
   // other way to name one, and a shipped brand may not sit on the reserved `prism`. So the arm names
   // exactly what the block applies rather than counting zero: "engine defaults everywhere but the
   // namespace" is the property ref-standard carries now, and a second lever appearing here is a decision.
-  ok(xApplied.join(' | ') === 'root=wds', `ref-standard: the ONLY x-prism3 lever is the root namespace — everything else is engine defaults (got: ${xApplied.join(' | ') || 'NONE'})`);
-  ok(input.root === 'wds', `ref-standard: the declared root reaches the BrandInput rather than falling back to the reserved default (got '${input.root ?? 'undefined → prism'}')`);
+  ok(xApplied.join(' | ') === 'root=rsds', `ref-standard: the ONLY x-prism3 lever is the root namespace — everything else is engine defaults (got: ${xApplied.join(' | ') || 'NONE'})`);
+  ok(input.root === 'rsds', `ref-standard: the declared root reaches the BrandInput rather than falling back to the reserved default (got '${input.root ?? 'undefined → prism'}')`);
   // THE PLAIN-SPEC GUARANTEE KEEPS A WITNESS OF ITS OWN, and it is synthetic on purpose. It used to be
   // the arm above — "ref-standard has no x-prism3 block" — which made a guarantee about the DIALECT depend on
   // one brand never needing a lever. It needed one. A base-spec document with no extension block still
@@ -14642,7 +14642,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // `NB_KNOWN_RENAMES` exists below rather than a fixture edit).
     // ── AND #1097/#1102's TWO SEGMENTS ARE STILL PART OF THE SAME TRANSLATION ───────────────────────
     //
-    // The emitted name is `nbds/color/<role>` and, in the palette file, `nbds/core/palette/<step>`. Same
+    // The emitted name is `refds/color/<role>` and, in the palette file, `refds/core/palette/<step>`. Same
     // situation the tier was in and the same answer — the relation is stated here, not written into the
     // fixture — and these two still strip, so they still carry their preconditions.
     //
@@ -14858,7 +14858,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
       if (known) {
         hit.add(`${known.mode}|${known.name}`);
         // The emitted ALIAS TARGET is a variable name too, so it goes through the same translation — the
-        // divergence table records `palette/red/450`, the emission now says `nbds/core/palette/red/450`.
+        // divergence table records `palette/red/450`, the emission now says `refds/core/palette/red/450`.
         if ((fv.alias?.name ?? null) !== known.nb || (ov.alias ? deTier(ov.alias.name) : null) !== known.engine)
           aliasBad.push(`${name} [divergence CHANGED: recorded ${known.nb}→${known.engine}, got ${fv.alias?.name}→${ov.alias ? deTier(ov.alias.name) : null}]`);
         continue; // the value differs *because* the alias does — one finding, not two
@@ -15294,7 +15294,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
 
   // (h) Every dims var carries a non-empty description from the DTCG tree — the
   // source-of-truth prose lands in Figma's Variables-panel sidebar (namespace
-  // stays out of the variable name per §3, but the DTCG `nbds.space.100 — 8px
+  // stays out of the variable name per §3, but the DTCG `refds.space.100 — 8px
   // (1× 8px base)` prose is visible on hover).
   const emptyDescs: string[] = [];
   for (const c of allDimColls) for (const v of c.variables) {
@@ -15995,7 +15995,7 @@ arm: {
   const xs = layout.find((l) => l.$mode === 'xs');
   // Rooted at AURORA's own root, read from the theme — not `NB_ROOT`, and not the first segment of an
   // emitted name. This is the arm the corpus-wide default would hide: aurora and nb sit at different
-  // roots, so a hardcoded `nbds/` here would fail while a hardcoded `prism/` would pass, and only one of
+  // roots, so a hardcoded `refds/` here would fail while a hardcoded `prism/` would pass, and only one of
   // those two mistakes is visible from this block.
   const xsCols = xs?.variables.find((v) => v.name === `${aurora.root}/grid/columns`);
   ok(!!xsCols && xsCols.value === brand.grid.xs.columns.$value, `CR-08: the xs grid carries aurora's base column count (${brand.grid.xs.columns.$value}), not dropped`);
@@ -16367,11 +16367,11 @@ arm: {
     if (!b) { g2.push(`${id}: not loaded`); continue; }
     const rows = rowsOf(b.theme);
     if (rows.md?.margin.value !== 44) g2.push(`${id} md margin ${rows.md?.margin.value} ≠ 44`);
-    if (rows.md?.margin.alias !== 'nbds/space/550') g2.push(`${id} md margin → ${rows.md?.margin.alias} (want nbds/space/550)`);
-    if (rows.sm?.margin.value !== 16 || rows.sm?.margin.alias !== 'nbds/space/200') g2.push(`${id} sm margin ${rows.sm?.margin.value} → ${rows.sm?.margin.alias} (want 16 → nbds/space/200)`);
+    if (rows.md?.margin.alias !== 'refds/space/550') g2.push(`${id} md margin → ${rows.md?.margin.alias} (want refds/space/550)`);
+    if (rows.sm?.margin.value !== 16 || rows.sm?.margin.alias !== 'refds/space/200') g2.push(`${id} sm margin ${rows.sm?.margin.value} → ${rows.sm?.margin.alias} (want 16 → refds/space/200)`);
     const { tree } = buildTree(b.theme);
-    const dt = (tree as any).nbds?.grid?.md?.margin?.$value;
-    if (dt !== '{nbds.space.550}') g2.push(`${id} DTCG grid.md.margin ${JSON.stringify(dt)} (want {nbds.space.550})`);
+    const dt = (tree as any).refds?.grid?.md?.margin?.$value;
+    if (dt !== '{refds.space.550}') g2.push(`${id} DTCG grid.md.margin ${JSON.stringify(dt)} (want {refds.space.550})`);
   }
   ok(g2.length === 0, `#3052 G2: the reference brand's md margin is 44 and links to space/550 (#3408); sm stays 16 on space/200${g2.length ? ` — ${g2.join('; ')}` : ''}`);
 
@@ -16768,7 +16768,7 @@ arm: {
       `figma generalise (${id}): every layout grid alias resolves within THIS brand's space or dimension collection (${layoutAliasRows}/${layout.length * 2} rows selected)` + (layoutAliasBad.length ? ` — ${layoutAliasBad.slice(0, 3).join(', ')}` : ''));
 
     // (e) THE NAMESPACE, AND #1097 INVERTED THIS ARM. It used to read "no brand prefix": `figName` stripped
-    // exactly one root segment and this walked every emitted name asserting none of `prism/`, `nbds/` or
+    // exactly one root segment and this walked every emitted name asserting none of `prism/`, `refds/` or
     // `acme/` survived. #1097 made the namespace the point — a Figma variable now spells its DTCG path in
     // full, root included — so the same walk asks the opposite question, and it is the STRONGER one: the
     // old form was satisfied by an emitter that dropped the root, and by one that never had it.
@@ -16789,7 +16789,7 @@ arm: {
       ...fluid.flatMap((f) => f.variables.map((v) => v.name)),
     ];
     // #3575: the root set is READ from every corpus brand's theme, never spelled. The literal it replaces,
-    // `['prism', 'nbds', 'acme']`, held neither root this loop walks (`ads`, `wds`), so a doubled
+    // `['prism', 'refds', 'acme']`, held neither root this loop walks (`ads`, `rsds`), so a doubled
     // `ads/ads/…` never matched and the assertion below could not fail. This brand's own root is always in
     // the set (that is the doubled case); the others catch one corpus brand's root, or the engine's default root, leaking into another.
     // Roots come from the themes (the input), the names from the emitter (the subject): docs/34 shape 2.
@@ -22849,7 +22849,7 @@ arm: {
     // The NB master theme's brand input, COPIED as literal values (the owner's file, 2026-09-28; identical to
     // the switch block's `NB_MASTER`), so this check does not move when that file does. It opts out of the
     // overlay wash (`outlineInteraction: solid-tint`), so its hover members measure on the bare ground.
-    const NB_MASTER_1782: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+    const NB_MASTER_1782: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
     const SH_CORPUS: Array<[string, Theme]> = loadedRows([
       ...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
       ['prism3', exampleTheme('prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input))],
@@ -23107,7 +23107,7 @@ arm: {
     // fixtures), plus prism3 and the NB master theme — the brand the owner works in. The master's brand
     // input is COPIED here as literal values (the owner's file, 2026-09-28; byte-identical to the #1354
     // block's copy), so this check does not move when that file does.
-    const NB_MASTER_1710: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+    const NB_MASTER_1710: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
     const RO_CORPUS: Array<[string, Theme]> = loadedRows([
       ...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
       ['prism3', exampleTheme('prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input))],
@@ -24796,7 +24796,7 @@ arm: {
     // see below for the assertion that a merged set would have let through.
     const emittedEffects = new Set<string>();
     // #1097 — `emitted` HOLDS TAILS, `emittedStyles`/`emittedEffects` HOLD NAMES, and the asymmetry is the
-    // artifact's own: a variable is emitted as `nbds/size/md/height`, a style as `label/md/emphasis` with no
+    // artifact's own: a variable is emitted as `refds/size/md/height`, a style as `label/md/emphasis` with no
     // namespace and no tier. A plan's bound variable names are root-relative (see `figmaVarName`), so the
     // comparison space for variables is tail space and for styles it is name space.
     //
@@ -25667,13 +25667,13 @@ arm: {
     /** The brand namespace every variable in the stubbed file carries (#1097) — and DELIBERATELY a root
      *  no brand in the corpus emits.
      *
-     *  A real Figma file holds `nbds/size/md/height`; a plan binds `size/md/height`, because a plan is a
+     *  A real Figma file holds `refds/size/md/height`; a plan binds `size/md/height`, because a plan is a
      *  function of the def alone and knows no brand (see `figmaVarName`). The two spaces meet in the
      *  executors, which key the live variables by TAIL. Rooting the stub is therefore what makes this
      *  block model a real file at all — before #1097 the stub's names WERE the plan's names, and the
      *  lookup could not be wrong.
      *
-     *  `zzstub` rather than `nbds` or `prism` is the whole return on it: every one of the ~25 paste
+     *  `zzstub` rather than `refds` or `prism` is the whole return on it: every one of the ~25 paste
      *  assertions below becomes a statement that the binding works for a namespace nobody has spelled,
      *  and both executors are driven through it (the paste payload and, at the parity gate,
      *  `applyComponentPlan`). An executor that sliced a literal prefix — Prism2's actual bug, hardcoded
@@ -31719,8 +31719,8 @@ arm: {
     const dimsCreate = passJs('ref-legacy', 'dims-create');
     const wanted = [...new Set(button.variants.size.flatMap((s) => planBoundVars(figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root)))];
     // TWO SPACES, ONE COMPARISON (#1097). `wanted` is root-relative — a plan binds `size/md/height` and
-    // knows no brand — while the payload creates the name Figma will hold, `nbds/core/dimension/0` and
-    // `nbds/size/md/height`. `nbFixName` is the fixture's own hand-written translation (root on, `core/` for
+    // knows no brand — while the payload creates the name Figma will hold, `refds/core/dimension/0` and
+    // `refds/size/md/height`. `nbFixName` is the fixture's own hand-written translation (root on, `core/` for
     // a core group), not something imported from the emitter, so a wrong translation on either side shows
     // up here rather than cancelling out. The QUOTES stay: dropping them to be root-agnostic would let
     // any prefix satisfy the substring test, including a doubled one.
@@ -32459,7 +32459,7 @@ arm: {
   type MotionPasteResult = { collections: { total: number; created: number }[]; bound: number; misses: string[] };
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<MotionPasteResult>;
   const run = (shim: FileShim) => new AsyncFunction('figma', passJs('ref-legacy', 'motion-vars'))(shim);
-  const name = 'nbds/motion/duration-ms/200';
+  const name = 'refds/motion/duration-ms/200';
   const planned = buildMotionVarPlan(refLegacyTheme()).flatMap((p) => p.rows);
   ok(planned.find((r) => r.name === name)?.resolvedType === 'TIMING', `materialise: ${name} is a planned TIMING row (the seed below targets a real row)`);
 
@@ -32519,7 +32519,7 @@ arm: {
   // The component tier is the reason this pass exists (#327 binds it), so name it explicitly
   // rather than trusting the axis-coverage check to imply it.
   // Rooted (#1097). `includes` on a quoted string is a substring test, so an unrooted `"size/md/height"`
-  // matches nothing in a payload full of `"nbds/size/md/height"` and these five arms would report the
+  // matches nothing in a payload full of `"refds/size/md/height"` and these five arms would report the
   // component tier missing — the right verdict for the wrong reason. Note the direction that does NOT
   // work: dropping the quotes to make the test root-agnostic would match the rooted name as a substring
   // and pass whatever the prefix turned out to be, including a doubled one.
@@ -33225,7 +33225,7 @@ arm: {
   const guaranteedCount = Object.keys(live.guaranteed).length;
   // Non-vacuity floor. Not an exact count — the baseline file already pins that, and duplicating it
   // here would just be two things to update. This guards the COMPUTATION going dark instead: the
-  // first cut of this intersected paths WITH the configurable root included (`nbds.*` vs `prism.*`)
+  // first cut of this intersected paths WITH the configurable root included (`refds.*` vs `prism.*`)
   // and returned 0, which would have made every assertion below vacuously true.
   ok(guaranteedCount > 400, `contract: the guaranteed surface is non-empty and substantial (${guaranteedCount} paths — a root-prefix bug here yields 0)`);
   // SEVEN since #1479's contract accept, which added `minimal-bp2` — the sparse input WITH a
@@ -36228,7 +36228,7 @@ arm: {
       if (!plannedBy.has(j.$collection)) plannedBy.set(j.$collection, new Set<string>());
       for (const v of j.variables) plannedBy.get(j.$collection)!.add(v.name);
     }
-    // #1097 — `plannedBy` is read out of the artifacts, so its names are ROOTED (`nbds/color/…`) while the
+    // #1097 — `plannedBy` is read out of the artifacts, so its names are ROOTED (`refds/color/…`) while the
     // map's rows are TAILS. The root is added here, per brand, from that brand's configured value: this
     // lookup and the `breaks` message both have to happen in the emission's own space or the arm reports
     // 100% breaks and diagnoses the namespace instead of the map.
@@ -36901,7 +36901,7 @@ arm: {
   // #1097 — THE ROOT IS A PARAMETER, AND IT IS SYNTHETIC HERE ON PURPOSE. `composeVariableRenames` is the
   // one layer that knows the brand root: the contract rows it looks up are TAILS, the rules take the root
   // as an argument, and the composed `to` is a fully rooted name. Every arm below drives it with a root
-  // that appears nowhere in the corpus, so a read path that spelled `prism/` or `nbds/` literally would
+  // that appears nowhere in the corpus, so a read path that spelled `prism/` or `refds/` literally would
   // fail here while passing under a real brand — the Prism2 bug's exact signature, and the reason the
   // expectations below carry `zzcompose/` rather than a brand's own prefix.
   const CROOT = 'zzcompose';
@@ -37835,7 +37835,7 @@ arm: {
 // The NB master theme's brand input, COPIED here as literal values (the owner's file, 2026-09-28) — a
 // fixture, not a path, so the test does not move when that file does. Module scope since #1387's block
 // below reads it too.
-const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
 
 // ---- #2778 (owner, 2026-11-18, Q362 A): THE BUILD RULES SHIP IN THEIR OWN LIST ------------------------------------
 // `docs.implementation` holds the rules a developer acts on and a designer placing the component does not; `docs.do`
@@ -37925,7 +37925,7 @@ const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "mod
 //   (3) one override (`fill.hover`) left on `brand-neutral`, its brand color kept so the input still builds →
 //       `#3336 light: no role aliases brand-neutral — interactive.primary.fill.hover`, with (2)'s failure and the premise
 {
-  const REF_NEUTRAL_3336: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "neutral", "step": "400"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+  const REF_NEUTRAL_3336: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "neutral", "step": "400"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
   // The decided mapping, role → `<neutral step> <hex>`, light (the brand's only mode). Input overrides and the
   // engine's own derived picks alike: a later engine change that moves either fails here by name.
   const WANT: Record<string, string> = {
@@ -38903,10 +38903,10 @@ arm: {
     const seedLight = seed3071 ? resolveAllModes(seed3071).find((m) => m.mode === 'light')?.roles : undefined;
     const wrong: string[] = [];
     for (const c of ['primary', 'neutral', 'destructive']) for (const st of STATES_3071) {
-      const v = dtcg.nbds?.color?.interactive?.[c]?.['hover-fill']?.[st]?.$value;
-      if (v !== `{nbds.core.palette.neutral.${want[st]}}`) wrong.push(`DTCG ${c}.${st} ${v}`);
-      const a = fig.find((x) => x.name === `nbds/color/interactive/${c}/hover-fill/${st}`)?.alias?.name;
-      if (a !== `nbds/core/palette/neutral/${want[st]}`) wrong.push(`Figma ${c}/${st} ${a}`);
+      const v = dtcg.refds?.color?.interactive?.[c]?.['hover-fill']?.[st]?.$value;
+      if (v !== `{refds.core.palette.neutral.${want[st]}}`) wrong.push(`DTCG ${c}.${st} ${v}`);
+      const a = fig.find((x) => x.name === `refds/color/interactive/${c}/hover-fill/${st}`)?.alias?.name;
+      if (a !== `refds/core/palette/neutral/${want[st]}`) wrong.push(`Figma ${c}/${st} ${a}`);
       const sp = seedLight?.[`interactive.${c}.hover-fill.${st}`]?.path;
       if (!sp?.endsWith(`.neutral.${want[st]}`)) wrong.push(`seed ${c}.${st} ${sp}`);
     }
@@ -39969,7 +39969,7 @@ arm: {
   // composed.** `account` reads `to = varKey(collection, rule.map(...))` per rule, and `multiplyClaimed`
   // exists to make two rules claiming one key a FAILURE. So an un-rooted, `appearance`-tiered name now
   // needs two hops that the accounting will not compose — #1097 to take the root, #1148 to drop the tier —
-  // and #1097's rule alone claims an image (`nbds/color/appearance/…`) that #1148 stopped emitting. That is
+  // and #1097's rule alone claims an image (`refds/color/appearance/…`) that #1148 stopped emitting. That is
   // a contradicted claim, correctly.
   //
   // Composing hops is `materialize`'s job, not the accounting's, and `test.ts` covers it there: the (f3)
@@ -39992,7 +39992,7 @@ arm: {
   // would report that as a pass.
   //
   // **THE FIXTURE NAME IS PART OF THE DECLARATION AS OF #1283, AND THE REASON IS NOT CONVENIENCE.** Fixture
-  // B is nb-only and nb has been rooted at `nbds` since #1097 — it has never worn a retired root, so
+  // B is nb-only and nb has been rooted at `refds` since #1097 — it has never worn a retired root, so
   // `brand-roots-1283`'s domain is empty over every key in it and no honest key could be added there. Two
   // wrong ways out, both rejected: declaring `0` for it in fixture B is the silent pass this arm exists to
   // refuse, and inventing a `prism/`-rooted nb key would be a fixture asserting a rename that never
@@ -40272,7 +40272,7 @@ arm: {
   // ---- THE TABLE (`docs/44` §5), derived here rather than cited from the doc ----
   //
   // THE SYNTHETIC NAMESPACE IS `zzclient`, AND IT MUST BE ONE NO BRAND USES (`docs/44` §7). Two of the
-  // three Figma-emitting brands root at `prism` and one at `nbds`, so a transform hardcoded to `prism/`
+  // three Figma-emitting brands root at `prism` and one at `refds`, so a transform hardcoded to `prism/`
   // would be caught by ONE brand out of three. That margin is too thin to rely on: driving the fixture
   // with a root outside the corpus makes the check independent of which roots the corpus happens to
   // contain, rather than a bet on its diversity.
