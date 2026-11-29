@@ -42226,7 +42226,7 @@ arm: {
     }
   }
   // harbor joined the set when #1119 committed its emission: 5 brands × 4 modes.
-  ok(BRANDS.join(',') === 'aurora,harbor,nb,prism3,ref-standard' && measured === 20 * PAIRS.length && low.length === 0,
+  ok(BRANDS.join(',') === 'aurora,harbor,prism3,ref-legacy,ref-standard' && measured === 20 * PAIRS.length && low.length === 0,
     `#2428 code-input contrast: the character clears 4.5:1 on both page grounds and every cell border 3:1 against the page in all 20 brand × mode cells (${measured} pairs measured over ${BRANDS.join(', ')}, lowest ${lowest.toFixed(2)}:1${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''})`);
 }
 
