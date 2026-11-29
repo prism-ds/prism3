@@ -33,7 +33,7 @@
  *   2. `install`, when something persists: the one paste of the bundle, kept as a live module in a global, or as text
  *      in `clientStorage` compiled by each later step. Every later step is a few kilobytes.
  *   3. `defs`: resolves the scope and lists the local variables, collections and styles, plus the plan (the pages in
- *      scope). For `--scope file` it loads no page.
+ *      scope). For `--scope file`, or a list of page ids only, it loads no page; a list naming a layer loads every page.
  *   4. `batch`, per page: loads that page and walks its top-level layers from where the last batch stopped until the
  *      time budget (`--budget`, default 3,000 ms from the call's start) is spent, always at least one layer. The walk
  *      starts fresh at each top-level layer (`file-facts.ts`, THE RESUMABLE SCAN), so where a batch stops moves no count.
@@ -41,6 +41,11 @@
  *      step kept the whole text, and each later slice is a `read` of a few hundred bytes that runs no scan. With none,
  *      a later slice reruns the step over the same layers (`to` fixed by its first call), which yields the same text.
  *   6. `clear`: removes everything the run kept (the global, every `p3ff/` key in `clientStorage`, the probe's marks).
+ * A step that finds its cache gone returns `miss`, and `next` reinstalls or recomputes; after a second miss of the
+ * same kind it stops using that cache for the rest of the run (THE LOOP GUARD, below) and says so on stderr. A kept
+ * text replaces the one before it, so `clientStorage` holds the code and one step's text at a time. Figma's plugin
+ * docs give each plugin 5 MB of `clientStorage` (https://developers.figma.com/docs/plugins/api/figma-clientStorage/);
+ * whether `use_figma` gets the same quota is unconfirmed, and a write over it fails the call rather than missing.
  `--cache none` runs neither the probe, the install nor the clear: no script it prints names `clientStorage` or a
  global, for a job whose rules keep it off both. Every step then carries the bundle.
  * `next` reads the results saved so far and prints the one script to run now; `join` reassembles every step's text,
@@ -203,24 +208,29 @@ const prelude = async (step: string, caches: Caches): Promise<string> => {
   if (caches.code === 'storage') return `const S=await figma.clientStorage.getAsync(${J(await codeKey())});if(typeof S!=='string')${miss}const M=(new Function(S))();`;
   return `${await bundle()}\nconst M=__p3;`;
 };
-/** The lines that keep a step's text (when a result cache is on) and return slice `k`. */
-const deliver = (run: Run, caches: Caches, name: string, k: number): string => {
-  const keep = caches.result === 'global' ? `(globalThis.__p3ffParts=globalThis.__p3ffParts||{})[${J(name)}]=X;`
-    : caches.result === 'storage' ? `await figma.clientStorage.setAsync(${J(partKey(run, name))},X);` : '';
+/**
+ * The lines that keep a step's text (when a result cache is on) and return slice `k`. A kept text replaces the one
+ * before it, `prev` (every slice of which `next` has read before it moves on), so the cache holds one text at a time,
+ * never the sum of a run's texts: `clientStorage` has a per-plugin quota (README).
+ */
+const deliver = (run: Run, caches: Caches, name: string, k: number, prev: string | null): string => {
+  const drop = prev && prev !== name ? `await figma.clientStorage.deleteAsync(${J(partKey(run, prev))});` : '';
+  const keep = caches.result === 'global' ? `globalThis.__p3ffParts={[${J(name)}]:X};`
+    : caches.result === 'storage' ? `${drop}await figma.clientStorage.setAsync(${J(partKey(run, name))},X);` : '';
   return `${keep}return envelope(Object.assign({format:F,run:${J(run.id)},name:${J(name)}},Y),X,${k},${budgetOf(run)},${RETURN_CAP});`;
 };
 
-export const defsScript = async (run: Run, caches: Caches, k = 0): Promise<string> => [
+export const defsScript = async (run: Run, caches: Caches, k = 0, prev: string | null = null): Promise<string> => [
   `const F=${J(STEP_FORMAT)};`, helpers(), await prelude('defs', caches),
   `const X=await M.defs(figma,{kind:'defs',scope:${J(run.scope)}}),Y={step:'defs'};`,
-  deliver(run, caches, 'defs', k),
+  deliver(run, caches, 'defs', k, prev),
 ].join('\n');
 
 export type BatchSpec = { name: string; page: string; index: number; roots: string[] | null; from: number; to?: number };
-export const batchScript = async (run: Run, caches: Caches, spec: BatchSpec, k = 0): Promise<string> => [
+export const batchScript = async (run: Run, caches: Caches, spec: BatchSpec, k = 0, prev: string | null = null): Promise<string> => [
   `const F=${J(STEP_FORMAT)},T0=Date.now();`, helpers(), await prelude('batch', caches),
   `const R=await M.batch(figma,${J({ kind: 'batch', ...spec, budget: run.budget })},T0,()=>Date.now()),X=R.text,Y=Object.assign({step:'batch'},R.meta);`,
-  deliver(run, caches, spec.name, k),
+  deliver(run, caches, spec.name, k, prev),
 ].join('\n');
 
 /** A later slice of a kept text: runs no scan, carries no bundle. */
@@ -241,12 +251,22 @@ return {format:F,step:'clear',run:${J(run.id)},keys,storage};`;
 
 type Result = Record<string, any>;
 type Text = { name: string; length: number; fnv: string; slices: number; got: Map<number, string>; meta: Result };
-type BatchDone = { page: string; from: number; to: number; total: number; ids: string; text: string };
+type BatchDone = { name: string; page: string; from: number; to: number; total: number; ids: string; text: string };
 export type RunState = {
   probes: Result[]; caches: Caches | null; installed: boolean;
   defs: Text | null; plan: PlanPage[] | null; defsText: string | null;
   page: number; cursor: number; batch: Text | null; batches: BatchDone[]; cleared: boolean;
+  /** Cache misses so far, by kind, and what the run fell back to after a repeated one (the loop guard, below). */
+  misses: { code: number; part: number }; fallback: string[];
 };
+/**
+ * THE LOOP GUARD. A host can keep state across the two probes and drop it afterwards, or drop a step's kept text
+ * before its read. One miss is recovered (reinstall, or recompute); a second miss of the same kind means the cache
+ * can't be trusted, so the run stops using it: no code cache (every step carries the bundle) after a second code
+ * miss, no result cache (a later slice reruns its step) after a second part miss. Without this, `next` would print
+ * the install, or the step and its read, forever.
+ */
+export const MISS_LIMIT = 2;
 export class RunError extends Error {}
 
 const complete = (t: Text): string | null => {
@@ -265,13 +285,27 @@ const addSlice = (t: Text | null, r: Result): Text => {
 
 /** Replays the saved results in order. Throws `RunError`, by name, on a result that is not the one asked for. */
 export const replay = (run: Run, results: Result[]): RunState => {
-  const s: RunState = { probes: [], caches: run.cache === 'auto' ? null : { code: run.cache, result: run.cache }, installed: false, defs: null, plan: null, defsText: null, page: 0, cursor: 0, batch: null, batches: [], cleared: false };
+  const s: RunState = { probes: [], caches: run.cache === 'auto' ? null : { code: run.cache, result: run.cache }, installed: false, defs: null, plan: null, defsText: null, page: 0, cursor: 0, batch: null, batches: [], cleared: false, misses: { code: 0, part: 0 }, fallback: [] };
   results.forEach((r, n) => {
     const where = `result ${n}`;
     if (r?.format !== STEP_FORMAT) throw new RunError(`${where} is not a ${STEP_FORMAT} result: save the value use_figma returned, unedited`);
     if (r.run !== undefined && r.run !== run.id) throw new RunError(`${where} belongs to run ${r.run}, not this run (${run.id})`);
-    if (r.miss === 'code') { s.installed = false; return; }
-    if (r.miss === 'part') { if (r.name === 'defs') s.defs = null; else s.batch = null; return; }
+    if (r.miss === 'code') {
+      s.installed = false;
+      if (++s.misses.code >= MISS_LIMIT && s.caches && s.caches.code !== 'none') {
+        s.caches = { ...s.caches, code: 'none' };
+        s.fallback.push(`the installed scan was lost ${s.misses.code} times: every step carries the bundle from here`);
+      }
+      return;
+    }
+    if (r.miss === 'part') {
+      if (r.name === 'defs') s.defs = null; else s.batch = null;
+      if (++s.misses.part >= MISS_LIMIT && s.caches && s.caches.result !== 'none') {
+        s.caches = { ...s.caches, result: 'none' };
+        s.fallback.push(`a kept text was lost ${s.misses.part} times: later slices rerun their step from here`);
+      }
+      return;
+    }
     switch (r.step) {
       case 'probe': s.probes.push(r); if (!s.caches && s.probes.length === 2) s.caches = decideCaches(r); return;
       case 'install': if (!r.ok) throw new RunError(`${where}: the install did not leave a module behind`); s.installed = true; return;
@@ -293,7 +327,7 @@ export const replay = (run: Run, results: Result[]): RunState => {
     const text = complete(s.batch);
     if (!text) return;
     const m = s.batch.meta;
-    s.batches.push({ page: m.page, from: m.from, to: m.to, total: m.total, ids: m.ids, text });
+    s.batches.push({ name: m.name, page: m.page, from: m.from, to: m.to, total: m.total, ids: m.ids, text });
     s.batch = null;
     s.cursor = m.to;
     if (s.cursor >= m.total) { s.page++; s.cursor = 0; }
@@ -302,9 +336,14 @@ export const replay = (run: Run, results: Result[]): RunState => {
 };
 const batchName = (p: PlanPage, from: number) => `b${p.index}-${from}`;
 
-export type Next = { label: string; script: string } | { done: true };
+/** `notes`: what the loop guard fell back to, for `next` to say on stderr. */
+export type Next = { label: string; script: string; notes: string[] } | { done: true; notes: string[] };
 export const nextStep = async (run: Run, results: Result[]): Promise<Next> => {
   const s = replay(run, results);
+  const n = await nextOf(run, s);
+  return { ...n, notes: s.fallback } as Next;
+};
+const nextOf = async (run: Run, s: RunState): Promise<{ label: string; script: string } | { done: true }> => {
   if (!s.caches) return { label: `probe ${s.probes.length + 1} of 2: what persists between calls`, script: probeScript(run) };
   const c = s.caches;
   if (c.code !== 'none' && !s.installed) return { label: `install: the one paste of the scan (${c.code})`, script: await installScript(run, c) };
@@ -317,7 +356,9 @@ export const nextStep = async (run: Run, results: Result[]): Promise<Next> => {
   if (s.page < plan.length) {
     const p = plan[s.page];
     const name = batchName(p, s.cursor);
-    if (!s.batch) return { label: `batch: page ${s.page + 1} of ${plan.length}, from layer ${s.cursor}`, script: await batchScript(run, c, { name, page: p.page, index: p.index, roots: p.roots, from: s.cursor }) };
+    // The text kept before this one: the last batch's, or the defs' for the first batch.
+    const prev = s.batches.length ? s.batches[s.batches.length - 1].name : 'defs';
+    if (!s.batch) return { label: `batch: page ${s.page + 1} of ${plan.length}, from layer ${s.cursor}`, script: await batchScript(run, c, { name, page: p.page, index: p.index, roots: p.roots, from: s.cursor }, 0, prev) };
     const k = [...Array(s.batch.slices).keys()].find((i) => !s.batch!.got.has(i))!;
     const m = s.batch.meta;
     return {
@@ -403,24 +444,30 @@ const selftest = async (): Promise<void> => {
       return JSON.parse(sent);
     } finally { (globalThis as { Function: unknown }).Function = NodeFunction; }
   };
-  type Capture = { report: string; scripts: string[]; labels: string[]; loads: string[][]; store: Map<string, unknown>; caches: Caches | null };
+  /** `heldOne`: after every call, the store held at most one kept text, the current step's, beside the fixed keys. */
+  type Capture = { report: string; scripts: string[]; labels: string[]; loads: string[][]; store: Map<string, unknown>; caches: Caches | null; notes: string[]; heldOne: boolean };
   const capture = async (snap: Snap, scope: ScopeArg, env: Env, opts: Partial<Run> = {}, between?: (n: number, store: Map<string, unknown>) => void, selection?: string[]): Promise<Capture> => {
     const run: Run = { format: RUN_FORMAT, id: randomBytes(4).toString('hex'), scope, budget: 0, cache: 'auto', ...opts };
     const store = new Map<string, unknown>(), loads: string[] = [], perCall: string[][] = [];
     const host = hostOf(snap, env, store, loads);
     if (selection) host.currentPage.selection = selection.map((id) => ({ id }));
     const results: Result[] = [], scripts: string[] = [], labels: string[] = [];
+    const fixed = new Set([`${KEY}/probe`, await codeKey()]), parts = `${KEY}/part/${run.id}/`;
+    let heldOne = true;
     for (let n = 0; n < 2000; n++) {
       const next = await nextStep(run, results);
-      if ('done' in next) return { report: joinRun(run, results), scripts, labels, loads: perCall, store, caches: replay(run, results).caches };
+      if ('done' in next) return { report: joinRun(run, results), scripts, labels, loads: perCall, store, caches: replay(run, results).caches, notes: next.notes, heldOne };
       scripts.push(next.script); labels.push(next.label);
       loads.length = 0;
-      results.push(await call(next.script, host, env));
+      const r = await call(next.script, host, env);
+      results.push(r);
       perCall.push([...loads]);
+      const kept = [...store.keys()].filter((k) => !fixed.has(k));
+      if (kept.length > 1 || kept.some((k) => !k.startsWith(parts) || (r.name && !r.miss && k !== parts + r.name))) heldOne = false;
       between?.(n, store);
     }
     // A run that never finishes fails its arm by name rather than crash the self-test.
-    return { report: 'the run did not finish in 2000 calls', scripts, labels, loads: perCall, store, caches: null };
+    return { report: 'the run did not finish in 2000 calls', scripts, labels, loads: perCall, store, caches: null, notes: [], heldOne: false };
   };
   const oneshot = async (snap: Snap, scope: ScopeArg, selection?: string[]) => {
     const host = hostOf(snap, { global: false, storage: false, compile: false }, new Map(), []);
@@ -449,6 +496,17 @@ const selftest = async (): Promise<void> => {
   // The cache vanishes after the third call (the defs step's), the way a host recycles its state: the run recovers.
   const forced = await capture(fixture, { from: 'whole-file' }, STORE, { ...small, cache: 'none' });
   const lost = await capture(fixture, { from: 'whole-file' }, STORE, small, (n, st) => { if (n === 3) st.clear(); });
+  // The loop guard: a host that keeps state across the two probes (calls 0 and 1) and drops it after every later call.
+  const amnesiac = await capture(fixture, { from: 'whole-file' }, STORE, small, (n, st) => { if (n >= 1) st.clear(); });
+  const dropGlobals = () => { for (const k of Object.keys(globalThis)) if (k.startsWith('__p3ff')) delete (globalThis as Record<string, unknown>)[k]; };
+  const amnesiacGlobal = await capture(fixture, { from: 'whole-file' }, GLOBAL, small, (n) => { if (n >= 1) dropGlobals(); });
+  // The same, as crafted results: two code misses in a row, and `next` stops printing the install.
+  const kept = { format: STEP_FORMAT, step: 'probe', run: 'r9', before: { global: 'absent', storage: 'kept' }, storage: 'ok', compile: 'ok' };
+  const okInstall = { format: STEP_FORMAT, step: 'install', run: 'r9', cache: 'storage', ok: true };
+  const codeMiss = { format: STEP_FORMAT, step: 'defs', miss: 'code' };
+  const run9: Run = { format: RUN_FORMAT, id: 'r9', scope: { from: 'whole-file' }, budget: 0, cache: 'auto' };
+  const afterOneMiss = await nextStep(run9, [kept, kept, okInstall, codeMiss]);
+  const afterTwoMisses = await nextStep(run9, [kept, kept, okInstall, codeMiss, okInstall, codeMiss]);
   const big = (c: Capture) => c.scripts.filter((s) => s.length > 10000).length;
   const tiny = (c: Capture) => Math.max(...c.scripts.filter((s) => s.length <= 10000).map((s) => s.length));
 
@@ -491,6 +549,9 @@ const selftest = async (): Promise<void> => {
   const { run: run1, results: res1 } = await storedResults();
   const firstBatch = res1.findIndex((r) => r.step === 'batch');
   const dropped = res1.filter((_, i) => i !== res1.findIndex((r) => r.step === 'batch' && r.from > 0));
+  // A batch that passes `replay` (its name is the one asked for) but states a `from` one layer early: only `join`'s gap check sees it.
+  const laterBatch = res1.findIndex((r) => r.step === 'batch' && r.from > 0);
+  const gapped = res1.map((r, i) => (i === laterBatch ? { ...r, from: r.from - 1 } : r));
   const edited = res1.map((r, i) => (i === firstBatch ? { ...r, ids: '00000000' } : r));
   const corrupt = res1.map((r) => (r.step === 'read' && r.name === 'defs' ? { ...r, text: `${r.text.slice(0, -1)}#` } : r));
   let missingId = '';
@@ -507,10 +568,16 @@ const selftest = async (): Promise<void> => {
     ['--scope <page ids> equals the one-pass scan', pages.report === (await oneshot(fixture, { from: 'ids', ids: ['p:3', 'p:1'] }))],
     ['--scope selection equals the one-pass scan', sel.report === (await oneshot(fixture, { from: 'selection' }, ['p1:cta', 'p1:card1']))],
     ['a cache lost mid-run is reinstalled and recomputed, and the report still equals', lost.report === whole && lost.labels.filter((l) => l.startsWith('install')).length === 2],
-    ['the bundle is pasted once with a cache, and every later script is small', big(stored) === 1 && big(global) === 1 && tiny(stored) < 6000],
+    ['the bundle is pasted once with a cache, and every later script is under 2,000 characters', big(stored) === 1 && big(global) === 1 && tiny(stored) < 2000 && tiny(global) < 2000],
+    ['loop guard: a host that drops clientStorage after the probes falls back to no code cache, then no result cache, and finishes', amnesiac.report === whole && amnesiac.labels.filter((l) => l.startsWith('install')).length === MISS_LIMIT && amnesiac.notes.length === 2],
+    ['loop guard: a host that drops its globals after the probes falls back the same way, and finishes', amnesiacGlobal.report === whole && amnesiacGlobal.labels.filter((l) => l.startsWith('install')).length === MISS_LIMIT && amnesiacGlobal.notes.length === 2],
+    ['loop guard: one code miss reinstalls; a second prints defs carrying the bundle, with a note', 'script' in afterOneMiss && afterOneMiss.label.startsWith('install') && 'script' in afterTwoMisses && afterTwoMisses.label.startsWith('defs') && afterTwoMisses.script.length > 10000 && afterTwoMisses.notes.length === 1],
+    ['clientStorage holds at most one kept text at a time, the current step\'s, beside the probe and code keys', stored.heldOne && noCompile.heldOne && layers.heldOne && p2.heldOne],
     ['without a cache, every step carries the bundle and later slices rerun it', big(none) === none.labels.filter((l) => /^(defs|batch)/.test(l)).length && none.labels.some((l) => / slice 2 /.test(l))],
     ['every script fits use_figma\'s code limit', [none, stored, global, p2].every((c) => c.scripts.every((s) => s.length <= SCRIPT_CHARS))],
     ['--scope file: the defs step loads no page', [none, stored, global].every((c) => c.labels.every((l, i) => !l.startsWith('defs') || c.loads[i].length === 0))],
+    ['--scope <page ids>: the defs step loads no page', pages.labels.every((l, i) => !l.startsWith('defs') || pages.loads[i].length === 0)],
+    ['--scope <layer ids>: the defs step loads every page (a layer can sit on any page)', layers.labels.some((l, i) => l.startsWith('defs') && layers.loads[i].length === fixture.pages.length)],
     ['a batch loads only its own page', [none, stored, layers, pages].every((c) => c.labels.every((l, i) => !l.startsWith('batch') || c.loads[i].length <= 1))],
     ['more than one slice and more than one batch per page were exercised', stored.labels.some((l) => / slice 2 /.test(l)) && stored.labels.filter((l) => l.startsWith('batch: page 1 ')).length > 1],
     ['--cache none: the joined report equals, and no script touches clientStorage or a global', forced.report === whole && forced.store.size === 0 && forced.scripts.every((x) => !/clientStorage|globalThis/.test(x))],
@@ -521,7 +588,8 @@ const selftest = async (): Promise<void> => {
       [`byte cap/${k}: the slices join back to the text, no surrogate pair split`, c.joins && c.pairs],
     ] as const),
     ['byte cap: a return over the cap fails the call by name', /serializes to \d+ bytes, over the 120-byte return cap/.test(over)],
-    ['join refuses a page whose batches leave a gap', /a batch covers layers|asked for/.test(refused(() => joinRun(run1, dropped)))],
+    ['a dropped batch is refused by replay: the next result is not the one asked for', /asked for/.test(refused(() => joinRun(run1, dropped)))],
+    ['join refuses a page whose batches leave a gap (a batch whose from disagrees with its name)', /a batch covers layers/.test(refused(() => joinRun(run1, gapped)))],
     ['join refuses a page whose top-level layers changed between batches', /top-level layers changed|covered other layers/.test(refused(() => joinRun(run1, edited)))],
     ['join refuses a slice that does not hash to its stated value', /does not match its stated length and hash/.test(refused(() => joinRun(run1, corrupt)))],
     ['join refuses a result from another run', /belongs to run/.test(refused(() => joinRun({ ...run1, id: 'other' }, res1)))],
@@ -529,7 +597,7 @@ const selftest = async (): Promise<void> => {
     ['--scope values parse, and a bad one does not', J(['file', 'selection', '1:2,3:4', 'a b', ''].map(parseScope)) === J([{ from: 'whole-file' }, { from: 'selection' }, { from: 'ids', ids: ['1:2', '3:4'] }, null, null])],
   ] as const;
   for (const [label, ok] of results) console.log(`${ok ? '✓' : '✗'} ${label}`);
-  console.log(`bundle: ${(await bundle()).length} characters; install: ${(await installScript(run0, { code: 'storage', result: 'storage' })).length}; largest later script: ${tiny(stored)}; Prism 2 capture: ${p2.scripts.length} calls`);
+  console.log(`bundle: ${(await bundle()).length} characters; install: ${(await installScript(run0, { code: 'storage', result: 'storage' })).length}; largest later script: ${Math.max(tiny(stored), tiny(global))}; Prism 2 capture: ${p2.scripts.length} calls`);
   if (results.some(([, ok]) => !ok)) process.exit(1);
 };
 
@@ -555,6 +623,7 @@ if (isEntry(import.meta.url)) {
     } else if (cmd === 'next' && dir) {
       const results = readResults(dir);
       const next = await nextStep(readRun(dir), results);
+      for (const note of next.notes) console.error(`note: ${note}`);
       if ('done' in next) console.error(`done: every step is saved. Now: npx tsx tools/file-seed-comparison/scan-script.ts join ${dir} --out <report.json>`);
       else {
         process.stdout.write(`${next.script}\n`);

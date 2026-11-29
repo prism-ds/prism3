@@ -7,8 +7,8 @@
  * Two steps, each short enough for the host's execution deadline:
  *   · `defs`: resolves the scope and lists every local variable, collection and style (a definitions part over no
  *     pages), plus the plan: the pages in scope, in file order, with each page's named layers for a layer scope. For
- *     `--scope file` it loads no page; `selection` loads the current page; a list of ids loads every page, as the
- *     one-pass scan does, because a layer id can sit on any page.
+ *     `--scope file`, or a list of page ids only, it loads no page; `selection` loads the current page; a list naming
+ *     any layer id loads every page, as the one-pass scan does, because a layer id can sit on any page.
  *   · `batch`: loads one page and walks its top-level layers (or its named layers) from `from`, one usage part per
  *     layer, until `to`, or, with no `to`, until the time budget is spent (always at least one layer). The walk
  *     starts fresh at each top-level layer, so the batch boundary moves no count.
@@ -42,8 +42,11 @@ const narrowed = (host: FactsHost, pages: readonly Page[]): FactsHost => ({
 });
 
 export async function defs(host: FactsHost, args: DefsArgs): Promise<string> {
-  // The whole file needs page ids and names only: shells, so no page loads (`scopePages` reads nothing else for it).
-  const shells = args.scope.from === 'whole-file' ? host.root.children.map((p) => ({ id: p.id, name: p.name, children: [] as FactsPage['children'] })) : null;
+  // The whole file, or a list of page ids only, needs page ids and names: shells, so no page loads. `scopePages` reads
+  // nothing else for either: it searches page children only for an id that is not a page id (#2853 review).
+  const pageIds = new Set(host.root.children.map((p) => p.id));
+  const pagesOnly = args.scope.from === 'whole-file' || (args.scope.from === 'ids' && args.scope.ids.length > 0 && args.scope.ids.every((id) => pageIds.has(id)));
+  const shells = pagesOnly ? host.root.children.map((p) => ({ id: p.id, name: p.name, children: [] as FactsPage['children'] })) : null;
   const src = await figmaFactsSource(shells ? narrowed(host, shells) : host, args.scope);
   const scope = src.scope as FactsScope;
   const plan: PlanPage[] = src.pages.map((p, i) => ({ page: p.id, index: scope.pages[i].index, roots: scope.kind === 'nodes' ? p.children.map((n) => n.id) : null }));
