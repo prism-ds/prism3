@@ -49,6 +49,8 @@ export type AgentLinkDeps = {
   cancel(handle: unknown): void;
   /** Called whenever the published state changes (the panel's control re-renders from it). */
   onState?(s: AgentLinkState): void;
+  /** #4646 (Q2 A on #4677): the open file's name, read on each publish. Absent, or a throw, publishes null. */
+  fileName?(): string | null;
 };
 
 const readJson = (root: SharedDataPort, key: string): { ok: true; value: unknown } | { ok: false; error: string } => {
@@ -108,13 +110,16 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   const { root } = deps;
   let state: AgentLinkState = {
     v: AGENT_PROTOCOL_VERSION, on: false, since: null, engineVersion: deps.engineVersion, build: deps.build,
-    pollMs: MAILBOX.pollMs, transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null,
+    pollMs: MAILBOX.pollMs, transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null, fileName: null,
+  };
+  const fileName = (): string | null => {
+    try { const n = deps.fileName?.(); return typeof n === 'string' ? n : null; } catch { return null; }
   };
   let timer: unknown = null;
   let busy = false;
 
   const publish = (patch: Partial<AgentLinkState>, write = true): void => {
-    state = { ...state, ...patch };
+    state = { ...state, ...patch, fileName: fileName() };
     // `link` is written on switch on/off and after each command — not on every poll, which would make a
     // document change (and an undo step) every second while the link idles.
     if (write) { try { root.setSharedPluginData(MAILBOX.ns, MAILBOX.link, JSON.stringify(state)); } catch { /* reported by status */ } }
