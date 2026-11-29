@@ -8634,7 +8634,8 @@ for (const host of ['web', 'figma']) {
 // own browser (test-smoke, test-site-headers, test-export-parity, lint-live-css, and the plugin's test-start-screen,
 // test-build-verdict, test-style-guides-page, test-agent-bridge) must install `boundEvaluates` on it before any page,
 // and pass every rule above. Which files launch a browser is read off the repo's code, not off the list, so a new suite
-// is caught by name until it is listed, or exempted with its reason.
+// is caught by name until it is listed, or exempted with its reason. Since #4657 a file the bound cannot reach because of
+// a package boundary (the engine's `shadcn-browser.ts`) is held instead to a bound of its own (OWN_BOUND, below).
 {
   const RULES = [
     ['a CDP Runtime evaluate (unbounded: use page.evaluate)', new RegExp(['Runtime', '(evaluate|callFunctionOn|awaitPromise)\\b'].join('\\.'))],
@@ -8670,10 +8671,25 @@ for (const host of ['web', 'figma']) {
   const EXEMPT = {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
     'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
-    'packages/engine/shadcn-browser.ts': 'the engine package does not import from apps/ (#4657)',
     'packages/tokens/qa/render-qa.mjs': 'a manual QA render, not run by CI (#4657)',
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+  };
+  // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
+  // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
+  // definition and nowhere else, and that definition racing its evaluate against `bound(`.
+  const OWN_BOUND = ['packages/engine/shadcn-browser.ts'];
+  const EVAL_RE = new RegExp(['\\.(evaluate', 'evaluateAll', 'evaluateHandle', '\\$eval', '\\$\\$eval)\\('].join('|'));
+  const lintOwn = (src) => {
+    const lines = codeOf(src);
+    const out = [];
+    lines.forEach((l, i) => { for (const [what, re] of RULES) if (re.test(l)) out.push(`line ${i + 1}: ${what}`); });
+    const defAt = lines.findIndex((l) => /^export const boundedEvaluate = /.test(l));
+    const defEnd = defAt < 0 ? -1 : lines.findIndex((l, i) => i >= defAt && /;\s*$/.test(l));
+    if (defAt < 0) out.push('boundedEvaluate is not defined');
+    else if (!lines.slice(defAt, defEnd + 1).some((l) => /\bbound\(/.test(l) && EVAL_RE.test(l))) out.push(`line ${defAt + 1}: boundedEvaluate does not race its evaluate against bound()`);
+    lines.forEach((l, i) => { if (EVAL_RE.test(l) && !(i >= defAt && i <= defEnd)) out.push(`line ${i + 1}: an evaluate outside boundedEvaluate (unbounded)`); });
+    return out;
   };
   const LAUNCH = new RegExp(['\\b(chromium|firefox|webkit)\\.launch(PersistentContext)?\\(', '\\blaunchWithoutWebFonts\\('].join('|'));
   const launches = (src) => codeOf(src).some((l) => LAUNCH.test(l) && !/^\s*export\b/.test(l));
@@ -8685,15 +8701,31 @@ for (const host of ['web', 'figma']) {
   const FILES = Object.fromEntries(['apps', 'packages', 'tools'].flatMap(walk).map((f) => [f, readFileSync(join(REPO, f), 'utf8')]));
   const scope = (files) => {
     const launchers = Object.keys(files).filter((f) => launches(files[f])).sort();
-    return { launchers, unheld: launchers.filter((f) => !SUITES.includes(f) && !(f in EXEMPT)) };
+    return { launchers, unheld: launchers.filter((f) => !SUITES.includes(f) && !OWN_BOUND.includes(f) && !(f in EXEMPT)) };
   };
   const { launchers, unheld } = scope(FILES);
   ok(unheld.length === 0, `#4647 lint-chrome-bounds: every file that launches a browser is a held suite or exempt with its reason${unheld.length ? ` — not listed: ${unheld.join(', ')}` : ''}`);
-  const stale = [...SUITES, ...Object.keys(EXEMPT)].filter((f) => !launchers.includes(f));
+  const stale = [...SUITES, ...OWN_BOUND, ...Object.keys(EXEMPT)].filter((f) => !launchers.includes(f));
   ok(stale.length === 0, `#4647 lint-chrome-bounds: every listed suite still launches a browser${stale.length ? ` — no launch found in: ${stale.join(', ')}` : ''}`);
   for (const f of SUITES) {
     const got = f in FILES ? lint(FILES[f]) : ['the file is missing'];
     ok(got.length === 0, `#4647 lint-chrome-bounds: ${f} installs boundEvaluates before its first page and makes no call the bound cannot reach${got.length ? ` — ${got.slice(0, 4).join('; ')}` : ''}`);
+  }
+  for (const f of OWN_BOUND) {
+    const got = f in FILES ? lintOwn(FILES[f]) : ['the file is missing'];
+    ok(got.length === 0, `#4657 lint-chrome-bounds: ${f} sends every evaluate through its own boundedEvaluate, which races it against bound()${got.length ? ` — ${got.slice(0, 4).join('; ')}` : ''}`);
+  }
+  // #4657, planted: a raw evaluate added to the engine file, and its bound dropped from boundedEvaluate, each fail by name.
+  {
+    const own = FILES['packages/engine/shadcn-browser.ts'] ?? '';
+    const at = own.split('\n').length + 1;
+    const raw = lintOwn(`${own}\nawait page.${'eval' + 'uate'}('1');`);
+    ok(raw.some((f) => f === `line ${at}: an evaluate outside boundedEvaluate (unbounded)`),
+      `#4657 lint-chrome-bounds: a planted raw evaluate in shadcn-browser.ts fails it by name (${raw.slice(-1)[0] ?? 'nothing found'})`);
+    const unraced = own.replace(/\bbound\(what, (page\.evaluate\(expr\)) as Promise<T>, ms\)/, '$1 as Promise<T>');
+    const dropped = lintOwn(unraced);
+    ok(unraced !== own && dropped.some((f) => f.endsWith(': boundedEvaluate does not race its evaluate against bound()')),
+      `#4657 lint-chrome-bounds: shadcn-browser.ts with boundedEvaluate's bound dropped fails it by name (${dropped.slice(-1)[0] ?? 'nothing found'})`);
   }
   const PLANTS = [
     ['a CDP Runtime evaluate', `await cdp.send('${['Runtime', 'evaluate'].join('.')}', { expression: '1' });`],

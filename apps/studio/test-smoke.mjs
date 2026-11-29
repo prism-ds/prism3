@@ -48,7 +48,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
 import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, watchStalls } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
@@ -638,7 +638,7 @@ const downloadSet = async (page, id, expect) => {
   const unread = [];
   for (const [name, dl] of got) {
     try { out[name] = JSON.parse(await readFile(await dl.path(), 'utf8')); } catch (e) {
-      unread.push(`${name}: ${(await dl.failure().catch(() => null)) ?? String(e?.message ?? e).split('\n')[0]}`);
+      unread.push(`${name}: ${(await dl.failure().catch(() => null)) ?? firstLineAndWhy(e)}`);
     }
   }
   Object.defineProperty(out, 'why', {
@@ -2255,7 +2255,7 @@ const settledClick = async (page, selector, label) => {
       return { ok: false, why: prev === null ? 'it is not in the page' : `it was still moving after ${frames} frames (last box ${prev})` };
     }, [selector, SETTLE_CLICK_MS]),
     new Promise((r) => setTimeout(() => r({ ok: false, dead: true }), SETTLE_CLICK_MS + 1000)),
-  ]).catch((e) => ({ ok: false, why: String(e?.message ?? e).split('\n')[0] }));
+  ]).catch((e) => ({ ok: false, why: firstLineAndWhy(e) }));
   if (settled.dead) { await closeDead(page, label); return false; }
   if (!settled.ok) { ok(false, `${label}: ${selector} did not settle before its click — ${settled.why}`); return false; }
   try {
@@ -2265,7 +2265,7 @@ const settledClick = async (page, selector, label) => {
     // A renderer that froze AFTER the settle (measured: the click then times out, and the page is dead) is named
     // as dead here, at the first failure, rather than one call later.
     if (!await rendersFrame(page)) { await closeDead(page, label); return false; }
-    ok(false, `${label}: the click on ${selector} did not land — ${String(e?.message ?? e).split('\n')[0]}`);
+    ok(false, `${label}: the click on ${selector} did not land — ${firstLineAndWhy(e)}`);
     return false;
   }
 };
@@ -3608,7 +3608,7 @@ s5aArm: for (const brand of BRANDS) {
   const err8 = await errState();
   ok(thrown8.length === 0 && err8.shown && /at most seven breakpoints/.test(err8.text) && JSON.stringify(rows8) === JSON.stringify(['0', '320', '480', '768', '1024', '1440', '1920', '2560']),
     `${brand}: #2513: eight breakpoints draw on the Layout page with the error line and no page error — rows ${JSON.stringify(rows8)}, line ${err8.shown ? `"${err8.text.slice(0, 80)}"` : 'not shown'}, ${thrown8.length} page error(s)${thrown8.length ? ` (${thrown8[0]})` : ''}`);
-  await hooks.click(page.locator('[data-p3="bp-remove"]').nth(1), { timeout: 5000 }).catch((e) => thrown8.push(`Remove: ${String(e?.message ?? e).split('\n')[0]}`));
+  await hooks.click(page.locator('[data-p3="bp-remove"]').nth(1), { timeout: 5000 }).catch((e) => thrown8.push(`Remove: ${firstLineAndWhy(e)}`));
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="bp-input"]').length === 7, null, { timeout: 5000 }).catch(() => {});
   const cleared8 = await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).then(() => true, () => false);
   await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.layout?.breakpoints?.length === 7; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
