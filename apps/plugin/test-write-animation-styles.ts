@@ -20,9 +20,12 @@
  * read from `figma-animation-styles.ts` or `MOTION_PATTERNS`. What is read back is what landed in the shim.
  */
 import { buildAnimationStylesPlan, buildMotionVarPlan } from '@prism3/engine/figma';
-import { brandTheme, type BrandInput } from '@prism3/engine';
-import { applyAnimationStylesPlan, animationStylesNote } from './src/write-animation-styles';
+import { brandTheme, type BrandInput, EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
+import { applyAnimationStylesPlan, animationStylesNote, type AnimationStylesResult } from './src/write-animation-styles';
 import { planStyleGuide } from './src/style-guide';
+import { FileShim } from './file-shim';
+import { runApplyTheme, themePlans } from './src/apply-theme';
+import { themeDue, emissionOf } from './src/theme-emission';
 
 let failed = 0;
 let executed = 0;
@@ -30,6 +33,15 @@ const ok = (cond: boolean, label: string): void => {
   executed++;
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
+};
+/** Every apply goes through here, so a throw that escapes the executor fails by name rather than crashing the suite
+ *  (#4690 review: a host throw used to end the run with no assertion naming it). */
+const THREW: AnimationStylesResult = { written: false, skipped: 'the apply threw', total: 0, created: 0, entries: 0, bound: 0, misses: [] };
+const apply = async (what: string, ...args: Parameters<typeof applyAnimationStylesPlan>): Promise<AnimationStylesResult> => {
+  try { return await applyAnimationStylesPlan(...args); } catch (e) {
+    ok(false, `${what}: the apply completes rather than throwing (threw: ${e instanceof Error ? e.message : String(e)})`);
+    return THREW;
+  }
 };
 
 // ---- the shim ----------------------------------------------------------------------------------------------------
@@ -44,11 +56,14 @@ class ShimAnimationStyle {
   description = '';
   #entries: Entry[] = [];
   #plugin = new Map<string, string>();
-  constructor(private readonly kinds: ReadonlyMap<string, string>) {}
+  /** `refuse`: the host's throw for one style's entry, or null (#4690 review: a host that refuses one entry). */
+  constructor(private readonly kinds: ReadonlyMap<string, string>, private readonly refuse?: (style: string, styleId: string) => string | null) {}
   get animationEntries(): readonly Entry[] { return [...this.#entries]; }
   async addAnimationEntryAsync(styleId: string, props: Record<string, unknown> = {}): Promise<Entry> {
     const name = this.kinds.get(styleId);
     if (!name) throw new Error(`No available animation found with presetId ${styleId}`);
+    const refused = this.refuse?.(this.name, styleId);
+    if (refused) throw new Error(refused);
     const e: Entry = Object.freeze({ id: `E:${++nextId}`, name, styleId, props: Object.freeze({ ...props }) });
     this.#entries.push(e);
     return e;
@@ -62,13 +77,13 @@ class ShimAnimationStyle {
   setSharedPluginData(ns: string, k: string, v: string): void { this.#plugin.set(`${ns}:${k}`, v); }
 }
 type ShimVar = { id: string; name: string; hidden: boolean; variableCollectionId: string };
-const shimOf = (vars: ShimVar[], kindIds: readonly string[], propsOf: Record<string, string[]> = {}) => {
+const shimOf = (vars: ShimVar[], kindIds: readonly string[], propsOf: Record<string, string[]> = {}, refuse?: (style: string, styleId: string) => string | null) => {
   const kinds = new Map(kindIds.map((id) => [id, LABEL_OF(id)] as const));
   const styles: ShimAnimationStyle[] = [];
   return {
     styles,
     getLocalCustomAnimationStylesAsync: async () => [...styles],
-    createCustomAnimationStyle: () => { const s = new ShimAnimationStyle(kinds); styles.push(s); return s; },
+    createCustomAnimationStyle: () => { const s = new ShimAnimationStyle(kinds, refuse); styles.push(s); return s; },
     motion: { figmaAnimationStyles: () => [...kinds].map(([styleId, name]) => ({ styleId, name, ...(propsOf[styleId] ? { props: Object.fromEntries(propsOf[styleId].map((k) => [k, 'number'])) } : {}) })) },
     variables: {
       getLocalVariablesAsync: async () => vars,
@@ -115,7 +130,7 @@ const plan = buildAnimationStylesPlan(theme);
 const vars = varsOf(theme);
 const byId = new Map(vars.map((v) => [v.id, v] as const));
 const host = shimOf(vars, HOST_KINDS);
-const first = await applyAnimationStylesPlan(plan, host);
+const first = await apply('the first apply', plan, host);
 const written = host.styles.map((s) => s.name);
 
 console.log('\nanimation styles: one per pattern (or moving element), and its reduced sibling');
@@ -165,7 +180,7 @@ ok(host.styles.every((s) => s.description.length > 0 && !/motion\.|preset/.test(
 
 console.log('\nan update replaces the entries and keeps each style');
 const idsBefore = new Map(host.styles.map((s) => [s.name, { id: s.id, key: s.key, entries: s.animationEntries.map((e) => e.id) }]));
-const second = await applyAnimationStylesPlan(plan, host);
+const second = await apply('the second apply', plan, host);
 const kept = host.styles.filter((s) => idsBefore.get(s.name)?.id === s.id && idsBefore.get(s.name)?.key === s.key).length;
 const stale = host.styles.filter((s) => s.animationEntries.some((e) => idsBefore.get(s.name)?.entries.includes(e.id))).map((s) => s.name);
 ok(second.created === 0 && host.styles.length === EXPECTED_STYLES.length && kept === EXPECTED_STYLES.length,
@@ -178,26 +193,26 @@ console.log('\nre-pointing a preset re-times the styles without touching them');
 // them changes. Only the variables' values would, and they are the motion stage's.
 const slower = brandTheme({ ...input, motionPersonality: { presets: { surface: { duration: 'duration.slow' } } } } as BrandInput);
 const host2 = shimOf(varsOf(slower), HOST_KINDS);
-await applyAnimationStylesPlan(buildAnimationStylesPlan(slower), host2);
+await apply('the re-pointed brand', buildAnimationStylesPlan(slower), host2);
 const bindings = (h: typeof host, vs: ShimVar[]) => { const m = new Map(vs.map((v) => [v.id, v.name])); return JSON.stringify(h.styles.map((s) => [s.name, s.animationEntries.map((e) => [e.name, ...aliasesOf(e.props).map(([k, v]) => `${k}=${v && m.get(v.id)}`)])])); };
 ok(bindings(host, vars) === bindings(host2, varsOf(slower)),
   'a brand that re-points the surface preset writes the same styles, bound to the same preset variables');
 
 console.log('\nwhat is reported');
-const noKinds = await applyAnimationStylesPlan(plan, shimOf(vars, ['Opacity']));
+const noKinds = await apply('a Figma that lists one kind', plan, shimOf(vars, ['Opacity']));
 ok(noKinds.misses.some((m) => /this Figma has no 'Scale' animation for its scale entry/.test(m)) && noKinds.misses.every((m) => !/'Opacity'/.test(m)),
   `an entry kind this Figma does not list is a miss, named, and the rest are written (${noKinds.misses.length} misses, e.g. ${JSON.stringify(noKinds.misses[0])})`);
-const noVars = await applyAnimationStylesPlan(plan, shimOf([], HOST_KINDS));
+const noVars = await apply('a file without the preset variables', plan, shimOf([], HOST_KINDS));
 ok(noVars.bound === 0 && noVars.misses.some((m) => m.endsWith(`${ROOT}/motion/preset/surface/duration`)),
   `a file without the preset variables reports each binding it could not make (${noVars.misses.length} misses)`);
 // An animation that lists the properties it takes is held to them: Scale without a `scale` property is a named miss.
-const noScaleProp = await applyAnimationStylesPlan(plan, shimOf(vars, HOST_KINDS, { Scale: ['duration', 'easing'] }));
+const noScaleProp = await apply('a Scale with no scale property', plan, shimOf(vars, HOST_KINDS, { Scale: ['duration', 'easing'] }));
 ok(noScaleProp.misses.some((m) => m === "Dialog / enter / panel / default: the 'Scale' animation has no 'scale' property"),
   `a property an animation does not list is a miss, named, not written blind (${JSON.stringify(noScaleProp.misses[0])})`);
 // #4690: a host with the API that lists none of the animations the entries are added from says so once, and creates
 // nothing: no empty style per row, no miss per entry.
 const unlistedHost = shimOf(vars, []);
-const unlisted = await applyAnimationStylesPlan(plan, unlistedHost);
+const unlisted = await apply('a Figma that lists none', plan, unlistedHost);
 ok(!unlisted.written && unlisted.created === 0 && unlistedHost.styles.length === 0 && unlisted.misses.length === 0
   && unlisted.listed === 0 && /lists none of the animations/.test(unlisted.skipped ?? '') && animationStylesNote(unlisted).includes(unlisted.skipped ?? '\u0000'),
 `#4690: a Figma that lists none of the animations creates no empty style and says so once (${unlistedHost.styles.length} styles, ${unlisted.misses.length} misses, note ${JSON.stringify(animationStylesNote(unlisted))})`);
@@ -206,7 +221,26 @@ ok(!unlisted.written && unlisted.created === 0 && unlistedHost.styles.length ===
 ok(first.written && first.entries === plan.styles.reduce((n, r) => n + r.entries.length, 0) && host.styles.every((s) => s.animationEntries.length > 0)
   && !first.misses.some((m) => /has no '.*' animation/.test(m)),
 `#4690: every entry is added by the animation's styleId, not its label, so no style is empty (${first.entries} entries; empty: ${host.styles.filter((s) => !s.animationEntries.length).length})`);
-const skipped = await applyAnimationStylesPlan(plan, { variables: host.variables });
+// #4690 review, should-fix 1: the host throws on ONE entry (Dialog / enter / panel's Scale). That entry is a named miss in
+// the host's words, its bindings are not counted, and every other entry is still written. The throw is caught here too,
+// so the mutation that drops the executor's catch fails by THIS name, not by a crash.
+const REFUSED_STYLE = 'Dialog / enter / panel / default';
+const REFUSAL = 'in addAnimationEntryAsync: test host refuses this entry';
+const refuseOne = (style: string, styleId: string): string | null => (style === REFUSED_STYLE && styleId === 'Scale' ? REFUSAL : null);
+const refusingHost = shimOf(vars, HOST_KINDS, {}, refuseOne);
+let refusedThrew = '';
+let refused = THREW;
+try { refused = await applyAnimationStylesPlan(plan, refusingHost); } catch (e) { refusedThrew = e instanceof Error ? e.message : String(e); }
+const allEntries = plan.styles.reduce((n, r) => n + r.entries.length, 0);
+const refusedStyle = refusingHost.styles.find((st) => st.name === REFUSED_STYLE);
+const refusalMisses = refused.misses.filter((m) => m.includes(REFUSAL));
+const emptyElsewhere = refusingHost.styles.filter((st) => st !== refusedStyle && !st.animationEntries.length).map((st) => st.name);
+ok(!refusedThrew && refused.written && refused.entries === allEntries - 1 && refusingHost.styles.length === EXPECTED_STYLES.length && emptyElsewhere.length === 0
+  && JSON.stringify(refusedStyle?.animationEntries.map((e) => e.styleId)) === JSON.stringify(['Opacity'])
+  && JSON.stringify(refusalMisses) === JSON.stringify([`${REFUSED_STYLE}: the scale entry ('Scale') was not added, Figma refused the write (Error: ${REFUSAL})`])
+  && refused.bound === first.bound - 2 && refused.misses.length === first.misses.length + 1,
+`#4690: an entry the host throws on is a named miss, and every other entry is still written (threw: ${refusedThrew || 'no'}; ${refused.entries} of ${allEntries - 1} entries; ${REFUSED_STYLE} holds ${JSON.stringify(refusedStyle?.animationEntries.map((e) => e.styleId))}; empty elsewhere: ${emptyElsewhere.length}; misses ${JSON.stringify(refusalMisses)}; bound ${refused.bound} of ${first.bound - 2})`);
+const skipped = await apply('a Figma with no animation styles', plan, { variables: host.variables });
 ok(!skipped.written && /no animation styles/.test(skipped.skipped ?? ''),
   `a Figma with no animation styles skips them and says so (${JSON.stringify(skipped.skipped)})`);
 
@@ -246,7 +280,7 @@ ok(silent.length === 0, `no entry's edge, own-size distance or delay is dropped 
 // A brand that re-points a preset's delay: every style playing on that preset names the delay it can't carry.
 const delayed = brandTheme({ ...input, motionPersonality: { presets: { surface: { delay: 'delay.show' } } } } as BrandInput);
 const host3 = shimOf(varsOf(delayed), HOST_KINDS);
-const r3 = await applyAnimationStylesPlan(buildAnimationStylesPlan(delayed), host3);
+const r3 = await apply('a delayed brand', buildAnimationStylesPlan(delayed), host3);
 const byId3 = new Map(varsOf(delayed).map((v) => [v.id, v.name] as const));
 const onSurface = host3.styles.filter((st) => st.animationEntries.some((e) => /\/motion\/preset\/surface\/duration(-reduced)?$/.test(byId3.get((e.props.duration as { id: string })?.id) ?? ''))).map((st) => st.name);
 const delayOff = onSurface.filter((n) => !missFor(r3, n, /its 400ms delay \(prism\/motion\/preset\/surface\/delay\)/) || !stamped(host3, n).includes('its delay'));
@@ -287,6 +321,28 @@ ok(reducedWordsOff.length === 0, `a folder with no reduced style says in its row
 const sheetRow = rowOf('Dialog / bottom / enter / panel');
 ok(sheetRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: the edge it slides from and its own-size distance)`,
   `a row says what its style doesn't carry yet (Dialog / bottom / enter / panel: ${JSON.stringify(sheetRow?.extra?.[0]?.value)})`);
+
+console.log('\nApply Theme completes when the host throws on one animation entry (#4690 review, should-fix 1)');
+// The whole Apply Theme, on the file shim with this suite's animation-style host grafted on: the stage runs after the
+// motion stage made the preset variables, the host throws on one entry, and the apply still reaches its last steps
+// (the brand input saved and the print stamped), read back with `themeDue` as `main.ts` reads it.
+{
+  const brand = (exampleBrands as Record<string, BrandInput>).harbor;
+  const file = new FileShim();
+  const faces = new Map<string, { family: string; style: string }>();
+  for (const r of themePlans(brand).textPlan) faces.set(`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle });
+  file.faces = [...faces.values()];
+  const anim = shimOf([], HOST_KINDS, {}, refuseOne);
+  Object.assign(file, { createCustomAnimationStyle: anim.createCustomAnimationStyle, getLocalCustomAnimationStylesAsync: anim.getLocalCustomAnimationStylesAsync, motion: anim.motion });
+  let threw = '';
+  let run: Awaited<ReturnType<typeof runApplyTheme>> | null = null;
+  try { run = await runApplyTheme(brand, file as any); } catch (e) { threw = e instanceof Error ? e.message : String(e); }
+  const as = run?.guarded.ok ? run.guarded.result.as : null;
+  const wantEntries = themePlans(brand).animationPlan.styles.reduce((n, r) => n + r.entries.length, 0);
+  const saved = !!run && !themeDue(file.root as any, brand, () => emissionOf(themePlans(brand)));
+  ok(!threw && !!as && as.written && as.entries === wantEntries - 1 && as.misses.filter((m) => m.includes(REFUSAL)).length === 1 && saved,
+    `#4690: Apply Theme completes and saves the brand when the host throws on one animation entry, which is a named miss (threw: ${threw || 'no'}; ${as?.entries ?? 0} of ${wantEntries - 1} entries; refusal misses: ${as?.misses.filter((m) => m.includes(REFUSAL)).length ?? 0}; brand saved: ${saved})`);
+}
 
 console.log(`\nplugin ANIMATION STYLES write-adapter: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);
 if (failed) process.exit(1);

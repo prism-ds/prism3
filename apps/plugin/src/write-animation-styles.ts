@@ -29,6 +29,7 @@
  */
 import type { AnimationEntryKind, AnimationStylesPlan } from '@prism3/engine/figma';
 import { bindingTargets } from './binding-targets';
+import { failureDetail } from './host-detail';
 import { markOwned, type Markable } from './provenance';
 
 /** The Figma animation each entry kind is added from, by its `styleId` in `figma.motion.figmaAnimationStyles()` (the seven
@@ -133,6 +134,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       const kind = kindName ? kinds.get(kindName) : undefined;
       if (!kindName || !kind) { misses.push(`${row.name}: this Figma has no ${kindName ? `'${kindName}' animation` : 'animation'} for its ${entry.kind} entry`); continue; }
       const props: Record<string, unknown> = {};
+      const boundBefore = bound;
       const takes = (key: string): boolean => {
         if (!kind.props || kind.props.has(key)) return true;
         misses.push(`${row.name}: the '${kindName}' animation has no '${key}' property`);
@@ -157,7 +159,16 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       if (entry.from && FIGMA_ENTRY_PROPS.from && takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = entry.from;
       else if (entry.from && !FIGMA_ENTRY_PROPS.from) unwritten(NOT_CARRIED.edge, `the edge it slides from (${entry.from})`);
       if (entry.scale !== undefined && takes(FIGMA_ENTRY_PROPS.scale)) props[FIGMA_ENTRY_PROPS.scale] = entry.scale;
-      await s.addAnimationEntryAsync(kind.styleId, props);
+      // ONE ENTRY THE HOST REFUSES IS ONE MISS (#4690 review, should-fix 1). A throw here would end Apply Theme before the
+      // brand input is saved; instead it is named, the host's reason in `failureDetail` form after a head the report cuts at
+      // (#4253), and the other entries are still written.
+      try {
+        await s.addAnimationEntryAsync(kind.styleId, props);
+      } catch (err) {
+        bound = boundBefore;   // its bindings never landed
+        misses.push(`${row.name}: the ${entry.kind} entry ('${kindName}') was not added, Figma refused the write (${failureDetail(err)})`);
+        continue;
+      }
       entries++;
     }
     // In one stated order, delay, edge, distance, whatever order the entries met them in.

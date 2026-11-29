@@ -33,9 +33,17 @@ and 65 misses, one per entry, each "this Figma has no 'Opacity' animation …". 
   (`LABEL_OF`, since the real labels were never recorded), and an unknown id throws the host's own "No available
   animation found with presetId". The style guide still shows each entry's label, as Figma shows it.
 
+- **One entry the host refuses is one miss** (review should-fix 1). Every entry now reaches the real host, some with
+  props no check has tried there, and `apply-theme.ts` calls the stage with no `try`. A throw from
+  `addAnimationEntryAsync` is now caught per entry and named: "<style>: the <kind> entry ('<Animation>') was not
+  added, Figma refused the write (<class>: <host message>)" (**DRAFT copy, the owner's**). The reason is in
+  `failureDetail` form after "Figma refused the write (", a head Report a problem already cuts at (#4253), so the
+  report keeps only the class; `test-report-redaction.ts` holds the line. The other entries are still
+  written, and Apply Theme goes on to save the brand.
+
 ### Checked
 
-- `test-write-animation-styles.ts`: two new checks (#4690), and every check before them still holds.
+- `test-write-animation-styles.ts`: four new checks (#4690), and every apply runs through a wrapper that turns an escaped throw into a named failure, and every check before them still holds.
 - **Mutations, each failing by name:**
 
   | Mutation | Fails |
@@ -43,6 +51,7 @@ and 65 misses, one per entry, each "this Figma has no 'Opacity' animation …". 
   | `main`'s executor, unchanged, against the corrected shim | `#4690: every entry is added by the animation's styleId, not its label, so no style is empty (0 entries; empty: 59)`, the JOB 107 result exactly, with 65 misses |
   | the lookup keyed by `name` again | `every expected animation style is written … (0 written, 59 expected …)` |
   | the up-front check removed | `#4690: a Figma that lists none of the animations creates no empty style and says so once (59 styles, 65 misses …)` |
+  | the per-entry catch removed | `#4690: an entry the host throws on is a named miss, and every other entry is still written (threw: …)` and `#4690: Apply Theme completes and saves the brand when the host throws on one animation entry …` |
 
 **Trap.** A shim that agrees with the code passes forever. This one was typed from the checks' *list*, but not from the
 *argument position* the checks used. When a host check names an identifier, record which argument or field it went in.
