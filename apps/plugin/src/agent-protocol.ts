@@ -238,6 +238,11 @@ export type AgentLinkState = {
   lastCommand: { id: string; cmd: string; ok: boolean; finishedAt: string; headline: string } | null;
   /** An inbox the plugin could not read, or entries it could not answer by id. */
   inboxError: string | null;
+  /** #4646 (Q2 A on #4677): the open file's name (`figma.root.name`), read on each publish so a rename shows; null when
+   *  the host gives none. The bridge names the file in the question it asks before a write. Added without a version bump:
+   *  no field changes meaning and no command's args change shape (the header's rule). A plugin from before it omits the
+   *  field, and a reader takes that as unknown, the same as null. */
+  fileName: string | null;
 };
 
 /** Ids go into shared-plugin-data KEY names (`result:<id>`), so they are kept to a key-safe alphabet. */

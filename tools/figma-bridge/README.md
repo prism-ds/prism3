@@ -183,6 +183,13 @@ through the client with a form `elicitation/create` that has no fields, just acc
   (its own `choices.sets[name]`, else the run's). A check that ran on another bridge, or before this one
   started, can't be read, and the question says so. It also says the plugin saves a named version first,
   which it does before every update.
+- **Which file.** The question names the file by the name the plugin's link state carries
+  (`AgentLinkState.fileName`, read from `figma.root.name` each time the plugin publishes its state, so a
+  rename shows after the next command; the owner's Q2 A on #4677). Line breaks and control characters
+  collapse to one space, each `"` becomes `'` so the name can't close the quotes early (Q4 A on #4684),
+  and a name past 80 characters is cut. A plugin from before the field, or a host that throws or gives
+  no name, gets "this Figma file". The name is shown, not trusted: the `previewHash` is still
+  what ties the write to the file.
 - **What happens.** Accept, and the confirm is sent as usual. Decline or cancel, and nothing is sent:
   `figma_run` returns an error that says the person declined, and `--record` logs `refused-by-bridge`.
   An answer the client can't give (an error, no answer within 10 minutes, a malformed one) writes nothing
@@ -208,7 +215,8 @@ the preview, then a confirm that echoes its `previewHash`. Every arm asks, like 
 `confirm: true` deletes what its preview listed, so the question names how many styles, modes,
 variables and collections the preview's `prunePlan` holds, and how many canvas labels or backdrops
 (`staleFurniture`), from the newest `prune` run on this bridge whose `previewHash` the confirm echoes and
-which removed nothing. The same rules hold: the same sessions are asked, decline, cancel, a failed
+which removed nothing. It names the file the same way ("Delete stale items from the Figma file …?").
+The same rules hold: the same sessions are asked, decline, cancel, a failed
 question and a timeout write nothing, a preview the bridge can't read is said, not guessed, a preview
 that found nothing stale isn't asked about, and a task is made only after an accept. The suite's
 `prune/…` arms hold this.

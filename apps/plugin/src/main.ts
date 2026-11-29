@@ -2661,6 +2661,7 @@ const dispatch = createDispatcher({
 });
 export const agentLink = createAgentLink({
   root: figma.root,
+  fileName: () => figma.root.name,
   dispatch: (raw, transport) => dispatch(raw, transport),
   engineVersion: ENGINE_VERSION,
   build: PRISM3_BUILD,
