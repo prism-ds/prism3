@@ -11,8 +11,11 @@
  *   - `removeAnimationEntry(id)` removes one, and throws for an id the style does not hold;
  *   - each of `figma.motion.figmaAnimationStyles()` has a `styleId` (`Position`, `Opacity`, …: the ids both app checks
  *     passed to `addAnimationEntryAsync`) and a `name` that is NOT its id (#4690: on a real host, matching the seven by
- *     `name` found none, and 59 styles were written empty). The real labels were never recorded, so the shim's are
- *     stand-ins (`LABEL_OF`) chosen only to differ from the id; an unknown id throws the host's own words.
+ *     `name` found none, and 59 styles were written empty). The 2026-11-29 Mac check on #4694 (issue comment 7260597183)
+ *     recorded the real ones: each `name` is a localization key (`motion.preset_name.scale`), and each animation lists
+ *     its props. The shim's host lists exactly those (`HOST_NAMES`, `HOST_PROPS`), so an entry property the real host
+ *     does not have is a miss here too (#4690: `scale` on `Scale` was one, on the real host and not in the old shim);
+ *     an unknown id throws the host's own words.
  * Its variables are the motion collection the plugin writes (`buildMotionVarPlan`), each with the published or hidden
  * flag the plan gives it, so "no primitive is bound" is read off the same flags Figma gets.
  *
@@ -46,8 +49,27 @@ const apply = async (what: string, ...args: Parameters<typeof applyAnimationStyl
 
 // ---- the shim ----------------------------------------------------------------------------------------------------
 type Entry = { id: string; name: string; styleId: string; props: Readonly<Record<string, unknown>> };
-/** A stand-in label per id, different from it, as a real host's is (#4690). Never the id, never derived by the executor. */
-const LABEL_OF = (styleId: string): string => `Figma ${styleId.toLowerCase()} animation`;
+/** Each animation's `name` as the real host gives it, a localization key, never its id (the 2026-11-29 Mac check on #4694,
+ *  issue comment 7260597183), typed. Never derived by the executor. */
+const HOST_NAMES: Record<string, string> = {
+  TextStagger: 'motion.preset_name.text_stagger', Position: 'motion.preset_name.position', Scale: 'motion.preset_name.scale',
+  Rotation: 'motion.preset_name.rotation', Size: 'motion.preset_name.size', Opacity: 'motion.preset_name.opacity', Path: 'motion.preset_name.path',
+};
+const LABEL_OF = (styleId: string): string => HOST_NAMES[styleId] ?? `motion.preset_name.${styleId.toLowerCase()}`;
+/** Each animation's props, in the order the real host listed them (same check, same comment), typed. */
+const HOST_PROPS: Record<string, string[]> = {
+  TextStagger: ['positionEnabled', 'positionVisible', 'rotationEnabled', 'rotationVisible', 'scaleEnabled', 'scaleVisible', 'opacityEnabled', 'opacityVisible',
+    'blurEnabled', 'blurVisible', 'animationDirection', 'direction', 'distance', 'rotationDirection', 'rotationAmount', 'scaleAmount', 'opacityAmount', 'blurAmount',
+    'delay', 'duration', 'easing', 'textDelayGrouping', 'presetStaggerOverlap', 'textDelayOrder', 'clipContent', 'elementTransformOriginMode',
+    'elementTransformOriginX', 'elementTransformOriginY'],
+  Position: ['type', 'direction', 'distance', 'axis', 'startX', 'startY', 'endX', 'endY', 'delay', 'duration', 'easing'],
+  Scale: ['type', 'axis', 'amount', 'wStartWithDivider', 'wEndWithoutDivider', 'hStartWithoutDivider', 'wEndWithDivider', 'hStartWithDivider', 'hEndWithoutDivider', 'delay', 'duration', 'easing'],
+  Rotation: ['type', 'direction', 'amount', 'start', 'end', 'delay', 'duration', 'easing'],
+  Size: ['type', 'amount', 'axis', 'startWidth', 'startHeight', 'endWidth', 'endHeight', 'delay', 'duration', 'easing'],
+  Opacity: ['type', 'amount', 'startFrame', 'endFrame', 'delay', 'duration', 'easing'],
+  Path: ['type', 'direction', 'axis', 'segment', 'pathStartStartFrame', 'pathStartEndWithoutDivider', 'pathEndStartWithoutDivider', 'pathStartEndWithDivider',
+    'pathEndStartWithDivider', 'pathEndEndFrame', 'delay', 'duration', 'easing'],
+};
 let nextId = 0;
 class ShimAnimationStyle {
   readonly id = `S:${++nextId}`;
@@ -129,7 +151,7 @@ const theme = brandTheme(input);
 const plan = buildAnimationStylesPlan(theme);
 const vars = varsOf(theme);
 const byId = new Map(vars.map((v) => [v.id, v] as const));
-const host = shimOf(vars, HOST_KINDS);
+const host = shimOf(vars, HOST_KINDS, HOST_PROPS);
 const first = await apply('the first apply', plan, host);
 const written = host.styles.map((s) => s.name);
 
@@ -166,9 +188,25 @@ const fullOff = host.styles.filter((s) => s.name.endsWith(' / default')).flatMap
 ok(reducedOff.length === 0 && fullOff.length === 0,
   `a reduced style plays on each preset's duration-reduced, and a full one on its duration (wrong: ${[...new Set([...reducedOff, ...fullOff])].join(', ') || 'none'})`);
 const panel = host.styles.find((s) => s.name === 'Dialog / enter / panel / default');
-ok(JSON.stringify(panel?.animationEntries.map((e) => [e.styleId, byId.get((e.props.duration as { id: string }).id)?.name, e.props.scale ?? null])) === JSON.stringify([
-  ['Opacity', `${ROOT}/motion/preset/surface/duration`, null], ['Scale', `${ROOT}/motion/preset/surface/duration`, 0.96]]),
-`Dialog / enter / panel / default fades (Opacity) and scales up from 0.96, both on the surface preset (got ${JSON.stringify(panel?.animationEntries.map((e) => e.styleId))})`);
+ok(JSON.stringify(panel?.animationEntries.map((e) => [e.styleId, byId.get((e.props.duration as { id: string }).id)?.name])) === JSON.stringify([
+  ['Opacity', `${ROOT}/motion/preset/surface/duration`], ['Scale', `${ROOT}/motion/preset/surface/duration`]]),
+`Dialog / enter / panel / default fades (Opacity) and scales (Scale), both on the surface preset (got ${JSON.stringify(panel?.animationEntries.map((e) => e.styleId))})`);
+// #4690 (the 2026-11-29 Mac check on #4694, comment 7260611251): Figma's Scale has no `scale` property, and an entry
+// without its own values plays Figma's default, in from 120% (`type: scaleIn, amount: 120`, width and height 120 → 100).
+// Each of the three scale entries carries its token's start scale instead, as a percent: in from it on an enter, out to
+// it on an exit. Typed: dialog 0.96 and popover 0.95 are the owner's (Q-PT10 A).
+const START = ['wStartWithDivider', 'hStartWithoutDivider', 'hStartWithDivider'], END = ['wEndWithoutDivider', 'wEndWithDivider', 'hEndWithoutDivider'];
+const scaleWant = (type: string, amount: number, from: number, to: number) => ({ type, amount, ...Object.fromEntries(START.map((k) => [k, from])), ...Object.fromEntries(END.map((k) => [k, to])) });
+const SCALE_WANT: Record<string, ReturnType<typeof scaleWant>> = {
+  'Dialog / enter / panel / default': scaleWant('scaleIn', 96, 96, 100),
+  'Dialog / exit / panel / default': scaleWant('scaleOut', 96, 100, 96),
+  'Popover / open / default': scaleWant('scaleIn', 95, 95, 100),
+};
+const scaleGot = (name: string) => { const e = host.styles.find((st) => st.name === name)?.animationEntries.find((x) => x.styleId === 'Scale'); return e ? Object.fromEntries(Object.entries(e.props).filter(([k]) => k !== 'duration' && k !== 'easing')) : null; };
+const scaleOff = Object.entries(SCALE_WANT).filter(([n, w]) => JSON.stringify(scaleGot(n)) !== JSON.stringify(w)).map(([n]) => `${n}: ${JSON.stringify(scaleGot(n))}`);
+const scaleStyles = host.styles.filter((st) => st.animationEntries.some((e) => e.styleId === 'Scale')).map((st) => st.name);
+ok(scaleOff.length === 0 && scaleStyles.length === Object.keys(SCALE_WANT).length && !first.misses.some((m) => /'Scale' animation has no/.test(m)),
+  `#4690: each Scale entry carries its token's start scale in Figma's own props, never Figma's 120 default (off: ${scaleOff.join('; ') || 'none'}; ${scaleStyles.length} scale styles; Scale misses: ${first.misses.filter((m) => /'Scale'/.test(m)).length})`);
 const toast = host.styles.find((s) => s.name === 'Toast / enter / default');
 ok(toast?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance === 8,
   `Toast / enter / default slides (Position) by distance.nudge's 8px (got ${JSON.stringify(toast?.animationEntries.map((e) => e.props.distance ?? null))})`);
@@ -192,7 +230,7 @@ console.log('\nre-pointing a preset re-times the styles without touching them');
 // A brand whose surface preset is re-pointed to a longer step: the styles bind the same preset variables, so nothing in
 // them changes. Only the variables' values would, and they are the motion stage's.
 const slower = brandTheme({ ...input, motionPersonality: { presets: { surface: { duration: 'duration.slow' } } } } as BrandInput);
-const host2 = shimOf(varsOf(slower), HOST_KINDS);
+const host2 = shimOf(varsOf(slower), HOST_KINDS, HOST_PROPS);
 await apply('the re-pointed brand', buildAnimationStylesPlan(slower), host2);
 const bindings = (h: typeof host, vs: ShimVar[]) => { const m = new Map(vs.map((v) => [v.id, v.name])); return JSON.stringify(h.styles.map((s) => [s.name, s.animationEntries.map((e) => [e.name, ...aliasesOf(e.props).map(([k, v]) => `${k}=${v && m.get(v.id)}`)])])); };
 ok(bindings(host, vars) === bindings(host2, varsOf(slower)),
@@ -205,10 +243,10 @@ ok(noKinds.misses.some((m) => /this Figma has no 'Scale' animation for its scale
 const noVars = await apply('a file without the preset variables', plan, shimOf([], HOST_KINDS));
 ok(noVars.bound === 0 && noVars.misses.some((m) => m.endsWith(`${ROOT}/motion/preset/surface/duration`)),
   `a file without the preset variables reports each binding it could not make (${noVars.misses.length} misses)`);
-// An animation that lists the properties it takes is held to them: Scale without a `scale` property is a named miss.
-const noScaleProp = await apply('a Scale with no scale property', plan, shimOf(vars, HOST_KINDS, { Scale: ['duration', 'easing'] }));
-ok(noScaleProp.misses.some((m) => m === "Dialog / enter / panel / default: the 'Scale' animation has no 'scale' property"),
-  `a property an animation does not list is a miss, named, not written blind (${JSON.stringify(noScaleProp.misses[0])})`);
+// An animation that lists the properties it takes is held to them: a Scale without an `amount` property is a named miss.
+const noScaleProp = await apply('a Scale with no amount property', plan, shimOf(vars, HOST_KINDS, { ...HOST_PROPS, Scale: ['duration', 'easing'] }));
+ok(noScaleProp.misses.some((m) => m === "Dialog / enter / panel / default: the 'Scale' animation has no 'amount' property"),
+  `a property an animation does not list is a miss, named, not written blind (${JSON.stringify(noScaleProp.misses.find((m) => /'Scale'/.test(m)))})`);
 // #4690: a host with the API that lists none of the animations the entries are added from says so once, and creates
 // nothing: no empty style per row, no miss per entry.
 const unlistedHost = shimOf(vars, []);
@@ -282,7 +320,7 @@ const silent = plan.styles.flatMap((st) => st.entries.filter((e) => e.from || (e
 ok(silent.length === 0, `no entry's edge, own-size distance or delay is dropped without a miss (silent: ${[...new Set(silent)].join(', ') || 'none'})`);
 // A brand that re-points a preset's delay: every style playing on that preset names the delay it can't carry.
 const delayed = brandTheme({ ...input, motionPersonality: { presets: { surface: { delay: 'delay.show' } } } } as BrandInput);
-const host3 = shimOf(varsOf(delayed), HOST_KINDS);
+const host3 = shimOf(varsOf(delayed), HOST_KINDS, HOST_PROPS);
 const r3 = await apply('a delayed brand', buildAnimationStylesPlan(delayed), host3);
 const byId3 = new Map(varsOf(delayed).map((v) => [v.id, v.name] as const));
 const onSurface = host3.styles.filter((st) => st.animationEntries.some((e) => /\/motion\/preset\/surface\/duration(-reduced)?$/.test(byId3.get((e.props.duration as { id: string })?.id) ?? ''))).map((st) => st.name);

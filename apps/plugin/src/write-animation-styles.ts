@@ -20,7 +20,8 @@
  * and a refused one answered "No available animation found with presetId". An animation's `name` is its label, which the
  * checks never recorded, so it is never matched: matching it wrote 59 empty styles on a real host (#4690). None animates a fill, so a color track has
  * no entry (`FIGMA_ENTRY_KINDS.color` is null, and the engine's plan writes none). Each value is written under the
- * property `FIGMA_ENTRY_PROPS` names; the 2026-11-24 check bound an entry's distance, duration and easing. The executor
+ * property `FIGMA_ENTRY_PROPS` names, and a scale under `FIGMA_SCALE_PROPS`'s (#4690: Figma's `Scale` has no `scale`);
+ * the 2026-11-24 check bound an entry's distance, duration and easing. The executor
  * reads each animation's own property list from `figma.motion.figmaAnimationStyles()` and names a property the
  * animation does not have as a miss, rather than write it blind. A kind this Figma does not list is a miss too.
  *
@@ -40,9 +41,26 @@ export const FIGMA_ENTRY_KINDS: Record<AnimationEntryKind, string | null> = {
 /** The property each value is written under on an entry. `null` is a value this build does not write: a preset's delay
  *  (0 for every default preset; a delayed preset plays at once in Figma until its property is named), and the edge a
  *  self-sized slide comes from (`Dialog / bottom`, `Dialog / end`). */
-export const FIGMA_ENTRY_PROPS: { duration: string; easing: string; delay: string | null; distance: string; scale: string; from: string | null } = {
-  duration: 'duration', easing: 'easing', delay: null, distance: 'distance', scale: 'scale', from: null,
+export const FIGMA_ENTRY_PROPS: { duration: string; easing: string; delay: string | null; distance: string; from: string | null } = {
+  duration: 'duration', easing: 'easing', delay: null, distance: 'distance', from: null,
 };
+/** How a scale is written on Figma's `Scale` animation (#4690). It has no `scale` property: the 2026-11-29 Mac check on
+ *  #4694 (issue comment 7260597183) read its props as `type, axis, amount, wStartWithDivider, wEndWithoutDivider,
+ *  hStartWithoutDivider, wEndWithDivider, hStartWithDivider, hEndWithoutDivider, delay, duration, easing`, and an entry
+ *  added without them played Figma's default, `type: scaleIn, amount: 120`, width and height from 120 to 100
+ *  (comment 7260611251). So `amount` is the scale the element moves away from, in percent, and the start and end fields
+ *  are the two ends of the move in percent. The engine's `scale` is that same away-from scale as a fraction (0.96).
+ *  An enter scales in from it to 100 (`scaleIn`, the observed default); an exit scales out from 100 to it (`scaleOut`,
+ *  not yet seen on a host). Every start and end field is written, with and without its divider, since the check did not
+ *  say which ones Figma plays. */
+export const FIGMA_SCALE_PROPS = {
+  type: 'type', amount: 'amount',
+  start: ['wStartWithDivider', 'hStartWithoutDivider', 'hStartWithDivider'],
+  end: ['wEndWithoutDivider', 'wEndWithDivider', 'hEndWithoutDivider'],
+  scaleIn: 'scaleIn', scaleOut: 'scaleOut',
+} as const;
+/** A fraction as Figma's percent, to a tenth (0.96 → 96). */
+const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 
 /** What a style doesn't carry, in the plain words the style guide's row says them in (DRAFT copy, #2857). */
 export const NOT_CARRIED = { delay: 'its delay', edge: 'the edge it slides from', distance: 'its own-size distance' } as const;
@@ -158,7 +176,15 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       if (entry.distance && 'self' in entry.distance) unwritten(NOT_CARRIED.distance, 'its own-size distance');
       if (entry.from && FIGMA_ENTRY_PROPS.from && takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = entry.from;
       else if (entry.from && !FIGMA_ENTRY_PROPS.from) unwritten(NOT_CARRIED.edge, `the edge it slides from (${entry.from})`);
-      if (entry.scale !== undefined && takes(FIGMA_ENTRY_PROPS.scale)) props[FIGMA_ENTRY_PROPS.scale] = entry.scale;
+      if (entry.scale !== undefined) {
+        // In on an enter, out on an exit (a `change` half has no scale entry today: hover and press are style-guide only).
+        const away = percentOf(entry.scale), out = row.half === 'exit';
+        const P = FIGMA_SCALE_PROPS;
+        if (takes(P.type)) props[P.type] = out ? P.scaleOut : P.scaleIn;
+        if (takes(P.amount)) props[P.amount] = away;
+        for (const k of P.start) if (takes(k)) props[k] = out ? 100 : away;
+        for (const k of P.end) if (takes(k)) props[k] = out ? away : 100;
+      }
       // ONE ENTRY THE HOST REFUSES IS ONE MISS (#4690 review, should-fix 1). A throw here would end Apply Theme before the
       // brand input is saved; instead it is named, the host's reason in `failureDetail` form after a head the report cuts at
       // (#4253), and the other entries are still written.

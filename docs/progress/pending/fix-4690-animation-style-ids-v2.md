@@ -56,3 +56,31 @@ and 65 misses, one per entry, each "this Figma has no 'Opacity' animation …". 
 
 **Trap.** A shim that agrees with the code passes forever. This one was typed from the checks' *list*, but not from the
 *argument position* the checks used. When a host check names an identifier, record which argument or field it went in.
+
+### Scale entries in Figma's own props (Mac check on #4694)
+
+The owner's Mac check (head dc6e1caf2, issue comments 7260597183 and 7260611251) passed: 59 styles, 65 entries, 130
+bindings, a clean re-apply. It found 12 misses where 9 were expected. The 3 extra ones were "the 'Scale' animation has
+no 'scale' property", on `Dialog / enter / panel`, `Dialog / exit / panel` and `Popover / open`. So those entries
+played Figma's default, scaling in from 120%, not the token's start scale.
+
+- **What the host has.** `figmaAnimationStyles()` lists Scale's props as `type, axis, amount, wStartWithDivider,
+  wEndWithoutDivider, hStartWithoutDivider, wEndWithDivider, hStartWithDivider, hEndWithoutDivider, delay, duration,
+  easing`. Its default is `type: scaleIn, amount: 120`, with width and height going from 120 to 100. Each animation's
+  `name` is a localization key (`motion.preset_name.scale`), not a label.
+- **The mapping (`FIGMA_SCALE_PROPS`).** `amount` is the scale the element moves away from, as a percent. The engine's
+  `scale` is that same value as a fraction (0.96 becomes 96). An enter writes `scaleIn`, with every start field at the
+  token's percent and every end field at 100. An exit writes `scaleOut`, starting at 100 and ending at the token's
+  percent. Every field is written, with and without its divider, because the check didn't show which ones Figma plays.
+  `scaleOut` and the exit's direction haven't been seen on a host yet, so a Mac check confirms them.
+- **The half comes from the engine.** `AnimationStyleRow` now carries `half`. A preset's `.exit` suffix isn't
+  reliable for this: `accordion/collapse` is an exit on `expand`.
+- **The shim lists the real props and names** (`HOST_PROPS`, `HOST_NAMES`). The old shim listed no props, so its
+  host accepted `scale` without complaint, the same agreement with the code as the label bug above.
+- **Checked.** A new arm asserts that the three Scale entries carry 96/96/95 in Figma's props, in on an enter and out
+  on an exit. The miss count is 9 again. Mutations, each failing by name: writing `scale` again fails the new arm and
+  `… 9 in all (… 12 misses)`, which is the Mac result exactly; always writing `scaleIn` fails the new arm on
+  `Dialog / exit / panel`; the old executor with the old prop-less shim fails the new arm.
+
+**Trap.** A shim with no props list treats every property as accepted. The real host lists them, so a stand-in host
+has to list them too.
