@@ -35,9 +35,9 @@ decides only whether the stage plays by itself (D9 A).
   emission's, one Play sets both running, a brand row is marked changed exactly where the two emissions differ, and
   both sides share one time axis. The fixture runs it in every mode, and with Reduced motion on in its first mode; each
   example in its first mode, prism3 marking nothing.
-- **#4676, both items, closed here** because the reduced timeline rewrote the code they hold: each bar starts at its
-  emitted delay and is as long as its emitted duration, as a share of the longest, within 1px; and each Used by chip
-  reads the label the owner approved on #4665, from a table typed in the gate, not `patternLabel`.
+- **#4676 item 1, closed here** because the reduced timeline rewrote the code it holds: each bar starts at its emitted
+  delay and is as long as its emitted duration, as a share of the longest, within 1px. (#4685 closed item 2, the chip
+  labels, with the owner's wording in its one `CHIP_LABELS` table; this PR's merge of `main` keeps that table alone.)
 
 `test-chrome.mjs` section 4571: on web, turning the switches on and off leaves the persisted brand byte-identical with
 no write of `prism3:brandInput`, and a tempo edit then writes it (so the count can see a write); in the plugin, nothing
@@ -49,13 +49,21 @@ Mutations, each committed first and each failing by name: `trackTiming` keeping 
 0.1s, got 0.3s"); every reduced kind played as keep (867, "… track 'panel.transform' reduced at rest (transform): off,
 it does not transition, got 0.1s"); Compare's default built without the brand's tempo, Q-ME5 B (945, "aurora light:
 Compare: default side: pattern 'dialog/enter' track 'scrim.opacity' at rest (opacity): duration 0.24s, got 0.3s");
-every bar at `left: 0; width: 100%` (269, #4676 item 1); every chip labeled "Pattern" (118, #4676 item 2); and the
-Reduced motion switch writing a preset slot (`#4571 web: the Reduced motion and Compare switches write nothing to the
+every bar at `left: 0; width: 100%` (269, #4676 item 1); and the Reduced motion switch writing a preset slot (`#4571 web: the Reduced motion and Compare switches write nothing to the
 brand (2 writes of prism3:brandInput …)`).
 
 The proportion arm also caught a real defect while this was built: with Compare on, a side's label column, carrying
 "changed", took the whole half-width and the lane collapsed to 0px (72 failures, all the fixture's). The lane now has a
 72px floor, and inside a side the names and labels wrap.
+
+Review fix: the off row's text was `--faint` at `opacity: .6`, about 2.48:1, under the 4.5:1 text floor, and no probe
+reached the Reduced motion state. It now reads at `--faint` alone (about 5:1); the missing bar and the word "off" still
+show the state. `test:smoke`'s Motion sweep now also measures the stage with Reduced motion and Compare on, on
+surface's 'dialog/enter' (which has an off track), in every brand: every off row's label must be among the nodes it
+measured, and every chrome text node holds 4.5:1. The off row back at `opacity: .6` fails it by name in all three
+brands ("Prism3 / Motion / Reduced motion, Compare: every one of 228 chrome text nodes meets WCAG 1.4.3 … span.mo-tl-ms.mono
+"surface · off" at 2.47:1"). (`test:chrome`'s probe leaves the Motion preview to `test:smoke` by design, so it could not
+reach the row.)
 
 ### Traps
 
