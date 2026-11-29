@@ -258,6 +258,31 @@ section('stale — switching on answers what was already queued, without running
   ok(link.on === true && link.transports.mailbox === true && !!link.since, 'the link record says on, mailbox listening');
 }
 
+/* ── the file's name (#4646, the owner's Q2 A on #4677) ─────────────────────────────────────────────── */
+section('file name — the link state names the open file, read on each publish');
+{
+  const link = () => JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
+  const panel = () => posted.filter((m) => m.type === 'agent-link-state').pop()?.state as AgentLinkState | undefined;
+  ok(link().fileName === 'agent-link test file' && panel()?.fileName === 'agent-link test file',
+    `#4646 file name: the link record and the panel's state carry the file's name (${JSON.stringify(link().fileName)}, ${JSON.stringify(panel()?.fileName)})`);
+  root.name = 'agent-link renamed file';
+  await send('status', {}, 'fname-1');
+  await main.agentLink.poll();
+  ok(link().fileName === 'agent-link renamed file', `#4646 file name: a rename shows at the next publish, after a command (${JSON.stringify(link().fileName)})`);
+  // A host that throws reading the name, or gives something other than a string, publishes null; the link keeps working.
+  Object.defineProperty(root, 'name', { configurable: true, get() { throw new Error('host refused the name'); } });
+  // The throw is caught here so a link that lets it escape fails this arm by name rather than ending the suite.
+  let escaped = '';
+  try { await send('status', {}, 'fname-2'); await main.agentLink.poll(); } catch (e) { escaped = (e as Error).message; }
+  ok(!escaped && link().fileName === null && panel()?.fileName === null && link().on === true,
+    `#4646 file name: a host that throws reading the name publishes null, and the link stays on (${escaped ? `escaped: ${escaped}` : `${JSON.stringify(link().fileName)}, ${JSON.stringify(panel()?.fileName)}`})`);
+  Object.defineProperty(root, 'name', { configurable: true, get: () => 42 });
+  await send('status', {}, 'fname-3');
+  await main.agentLink.poll();
+  ok(link().fileName === null, `#4646 file name: a host that gives a non-string name publishes null (${JSON.stringify(link().fileName)})`);
+  Object.defineProperty(root, 'name', { configurable: true, writable: true, enumerable: true, value: 'agent-link test file' });
+}
+
 /* ── status ─────────────────────────────────────────────────────────────────────────────────────────── */
 section('status');
 {
@@ -1091,7 +1116,7 @@ section('short status — the drawer row\'s high-level words (AS1 A)');
 {
   // The words are the owner's, typed here as literals; the states are built here, not read from the link.
   const base: AgentLinkState = { v: 1, on: true, since: '2026-10-06T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000,
-    transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null };
+    transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null, fileName: null };
   const cases: [string, AgentLinkState | null, { text: string; error: boolean } | null][] = [
     ['no state yet', null, null],
     ['off', { ...base, on: false, since: null, transports: { mailbox: false, bridge: false } }, null],
@@ -1350,7 +1375,7 @@ section('strip-place — where Minimize and Restore put the window, against lite
 section('strip-text — the strip\'s line for each state (#2949, Q2 A and Q3 A)');
 {
   const base: AgentLinkState = { v: 1, on: true, since: '2026-10-06T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000,
-    transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null };
+    transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null, fileName: null };
   const now = Date.parse('2026-10-06T10:00:00.000Z');
   const last = (cmd: string, finishedAt: string) => ({ ...base, lastCommand: { id: 'x', cmd, ok: true, finishedAt, headline: 'h' } });
   const cases: [string, AgentLinkState | null, { cmd: string; since: number } | null, { text: string; error: boolean } | null][] = [

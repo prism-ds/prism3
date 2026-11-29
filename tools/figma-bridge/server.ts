@@ -6,14 +6,15 @@
  * adds nothing to it: it builds the command envelope, hands it to the plugin, and returns the plugin's
  * result envelope unchanged.
  *
- *   npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG)
+ *   npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG)
  *   PRISM3_BRIDGE_ARM=0|1|2 picks what a fresh agent is shown, for the adherence test (#3440; unset is 2, today's bridge).
  *
  * TWO SIDES, ONE PROCESS:
  *   · stdio MCP on the official SDK (`@modelcontextprotocol/server`, #4646; the engine's handshake rule and protocol
  *     constants are imported from `packages/engine/mcp.ts`) with four tools — `figma_status`,
  *     `figma_run {cmd, args, timeoutMs}` (a plain call, or a task when the client asks for one, #4646 step 1; an
- *     `update-components` confirm that overwrites hand edits asks the person first, by elicitation, #4646 step 3),
+ *     `update-components` confirm that overwrites hand edits, and a `prune` confirm, ask the person first, by elicitation,
+ *     #4646 step 3),
  *     `figma_logs {since, limit}` and `figma_result {id}`;
  *   · a WebSocket server on 127.0.0.1 (RFC 6455, hand-rolled on `node:http` + `node:crypto` — no `ws`
  *     package). The plugin's UI iframe connects to it while the owner has the agent link switched on, and
@@ -168,7 +169,8 @@ export const negotiateBridgeHandshake = (want: unknown): string =>
 export const TASKS_SINCE = '2025-11-25';
 
 /**
- * ELICITATION (#4646 step 3). The bridge asks the person through the client before a write that discards their work.
+ * ELICITATION (#4646 step 3). The bridge asks the person through the client before a write that discards their work:
+ * an `update-components` confirm that overwrites hand edits, and (the owner's Q1 A on #4677) a `prune` confirm.
  * Elicitation is a CLIENT capability: the server declares nothing for it, so `capabilitiesFor` is unchanged and an
  * `initialize` answer looks the same with or without it. The bridge asks only a session that negotiated
  * `ELICITATION_SINCE` or later AND whose client declared form elicitation (`elicitation: {}`, the `2025-06-18` form, or
@@ -184,7 +186,8 @@ export const elicitsFor = (revision: string | undefined, client: unknown): boole
   if (e === null || typeof e !== 'object' || Array.isArray(e)) return false;
   return Object.keys(e).length === 0 || (e as { form?: unknown }).form !== undefined;
 };
-/** How long the bridge waits for the person's answer before it writes nothing. */
+/** How long the bridge waits for the person's answer before it writes nothing. `--elicit-timeout-ms` changes it, for the
+ *  test suite's real-timeout arm (#4678). */
 export const ELICIT_TIMEOUT_MS = 10 * 60_000;
 
 /** The first use (#4646 step 3): an `update-components` confirm that overwrites hand edits, for every set or for one. */
@@ -209,18 +212,86 @@ export const handEditsOverwritten = (check: AgentResult | null, args: unknown): 
     .filter((s) => (c.sets?.[s.set as string]?.handEdits ?? c.handEdits) === 'overwrite')
     .map((s) => ({ set: s.set as string, handEdited: s.counts!.handEdited as number }));
 };
-/** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when nothing was sent. */
-export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null): string => [
-  'Overwrite hand edits in this Figma file?',
+/**
+ * How the question names the file (#4646, Q2 A on #4677): the name the plugin's link state carries, quoted, else "this
+ * Figma file" (a plugin from before the field, or a host that gives no name). Whitespace and control characters collapse
+ * to one space, and a long name is cut at `FILE_NAME_MAX` characters, so a name can't reshape the question. Each `"` in
+ * the name becomes `'` (Q4 A on #4684), so the name can't close the quotes early and add a sentence of its own.
+ */
+export const FILE_NAME_MAX = 80;
+export const fileLabel = (name: unknown): string => {
+  const clean = typeof name === 'string' ? name.replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').replace(/"/g, "'").trim() : '';
+  if (!clean) return 'this Figma file';
+  const chars = [...clean];
+  return `the Figma file "${chars.length > FILE_NAME_MAX ? `${chars.slice(0, FILE_NAME_MAX - 1).join('').trimEnd()}…` : clean}"`;
+};
+/** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when
+ *  nothing was sent. The file's name in the first line (Q2 A) is held for approval in its PR. */
+export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null, fileName?: unknown): string => [
+  `Overwrite hand edits in ${fileLabel(fileName)}?`,
   sets === null
     ? "update-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here."
     : `update-components will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
   'The plugin saves a named version first. Decline, and nothing is written.',
 ].join('\n');
-export const overwriteRefusal = (why: 'decline' | 'cancel' | 'error', detail?: string): string =>
+/** figma_run's answer when the person said no, or couldn't be asked; `cmd` names the command that wasn't sent. */
+export const overwriteRefusal = (why: 'decline' | 'cancel' | 'error', detail?: string, cmd = 'update-components'): string =>
   why === 'error'
-    ? `The person couldn't be asked (${detail}), so update-components wasn't sent and nothing was written.`
-    : `The person ${why === 'decline' ? 'declined' : 'dismissed the question'}, so update-components wasn't sent and nothing was written. Don't send it again unless they ask.`;
+    ? `The person couldn't be asked (${detail}), so ${cmd} wasn't sent and nothing was written.`
+    : `The person ${why === 'decline' ? 'declined' : 'dismissed the question'}, so ${cmd} wasn't sent and nothing was written. Don't send it again unless they ask.`;
+
+/** The second use (#4646, the owner's Q1 A on #4677): a `prune` confirm, which deletes what its preview listed. */
+export const prunesStale = (cmd: unknown, args: unknown): boolean =>
+  cmd === 'prune' && args !== null && typeof args === 'object' && (args as { confirm?: unknown }).confirm === true;
+export type PruneCounts = { styles: number; modes: number; variables: number; collections: number; furniture: number };
+/**
+ * What a prune confirm deletes, counted from its preview's result envelope: `data.prunePlan` (styles, modes, variables and
+ * collections, counted as the plugin's `prunePlanCount` counts them) and `data.staleFurniture`, the canvas labels and
+ * backdrops a confirm also removes. Null when there is no preview to read.
+ */
+export const pruneDeletes = (check: AgentResult | null): PruneCounts | null => {
+  const d = (check?.result as { data?: { prunePlan?: unknown; staleFurniture?: unknown } } | undefined)?.data;
+  const plan = d?.prunePlan as { variables?: unknown; collections?: unknown; modes?: unknown; styles?: unknown } | undefined;
+  if (!plan || typeof plan !== 'object') return null;
+  const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
+  const sum = (x: unknown, key: string) => list(x).reduce<number>((n, g) => n + list((g as Record<string, unknown> | null)?.[key]).length, 0);
+  return {
+    styles: sum(plan.styles, 'names'), modes: sum(plan.modes, 'modes'), variables: sum(plan.variables, 'names'),
+    collections: list(plan.collections).length, furniture: list(d?.staleFurniture).length,
+  };
+};
+/** Owner's strings for prune (#4646, Q1 A on #4677), with the file named as the overwrite question names it (Q2 A). */
+export const pruneQuestion = (c: PruneCounts | null, fileName?: unknown): string => {
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const items = c === null ? [] : [
+    [c.styles, 'style', 'styles'], [c.modes, 'mode', 'modes'], [c.variables, 'variable', 'variables'],
+    [c.collections, 'collection', 'collections'], [c.furniture, 'canvas label or backdrop', 'canvas labels or backdrops'],
+  ].filter(([k]) => (k as number) > 0).map(([k, one, many]) => n(k as number, one as string, many as string));
+  return [
+    `Delete stale items from ${fileLabel(fileName)}?`,
+    c === null
+      ? "prune will delete the stale items its check found. That check didn't run through this bridge, so it can't list them here."
+      : `prune will delete what its check found stale: ${items.join(', ')}.`,
+    'The plugin saves a named version first. Decline, and nothing is written.',
+  ].join('\n');
+};
+/**
+ * The question a confirm needs before it is sent (#4646 step 3 and Q1 A), or null when it is not one the person is asked
+ * about, or when its check found it discards nothing. `check` is the check this bridge ran whose `previewHash` the confirm
+ * echoes, or null when the bridge has none: then the person is asked anyway, and told the items can't be listed (Q3 A).
+ * `fileName` is the plugin's link-state name, which both questions put in their first line (`fileLabel`).
+ */
+export const writeQuestion = (cmd: unknown, args: unknown, check: AgentResult | null, fileName?: unknown): string | null => {
+  if (overwritesHandEdits(cmd, args)) {
+    const sets = handEditsOverwritten(check, args);
+    return sets !== null && sets.length === 0 ? null : overwriteQuestion(sets, fileName);
+  }
+  if (prunesStale(cmd, args)) {
+    const c = pruneDeletes(check);
+    return c !== null && Object.values(c).every((k) => k === 0) ? null : pruneQuestion(c, fileName);
+  }
+  return null;
+};
 
 /**
  * SKILLS OVER MCP (#4646 step 2). The skills the bridge serves as MCP skills (`skills/list`, `skills/get`, and each file
@@ -324,7 +395,7 @@ export const createRecorder = (write: (line: string) => void, now: () => Date = 
   };
 };
 export type Recorder = ReturnType<typeof createRecorder>;
-export type RpcOptions = { arm?: BridgeArm; record?: Recorder };
+export type RpcOptions = { arm?: BridgeArm; record?: Recorder; elicitTimeoutMs?: number };
 
 /* ── RFC 6455 framing ───────────────────────────────────────────────────────────────────────────────── */
 
@@ -743,13 +814,18 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     open, detach, onMessage, start,
     /** A run by id, while it is kept. */
     run: (id: string): Run | null => runs.get(id)?.run ?? null,
-    /** The newest kept `update-components` check whose result carries this `previewHash` (#4646 step 3), or null. */
-    checkFor: (previewHash: unknown): AgentResult | null => {
+    /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
+    fileName: (): unknown => (plugin ? pluginState?.fileName : undefined),
+    /** The newest kept check of `cmd` whose result carries this `previewHash` (#4646 step 3), or null: an
+     *  `update-components` preview, or a `prune` run that carries the plan for that hash and removed nothing. */
+    checkFor: (cmd: string, previewHash: unknown): AgentResult | null => {
       if (typeof previewHash !== 'string' || !previewHash) return null;
       for (const r of [...runs.values()].reverse()) {
         const env = r.view.result;
-        const u = (env?.result as { data?: { update?: { mode?: unknown; previewHash?: unknown } } } | undefined)?.data?.update;
-        if (env && env.cmd === 'update-components' && u?.mode === 'preview' && u.previewHash === previewHash) return env;
+        if (!env || env.cmd !== cmd) continue;
+        const d = (env.result as { data?: { update?: { mode?: unknown; previewHash?: unknown }; prunePlan?: unknown; previewHash?: unknown; pruneApplied?: unknown } } | undefined)?.data;
+        if (cmd === 'update-components' && d?.update?.mode === 'preview' && d.update.previewHash === previewHash) return env;
+        if (cmd === 'prune' && d?.prunePlan && d.pruneApplied === undefined && d.previewHash === previewHash) return env;
       }
       return null;
     },
@@ -1115,24 +1191,27 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   };
 
   /**
-   * #4646 step 3: before a confirm that overwrites hand edits, ask the person, when this session can be asked
-   * (`elicitsFor`). Null means go on; otherwise nothing is queued and this is figma_run's answer. A check that found no
-   * hand edits under `overwrite` discards nothing, so it is not asked. An answer that is not an accept, or a question
-   * that could not be put, writes nothing.
+   * #4646 step 3: before a confirm that discards work (an overwrite of hand edits, or a prune), ask the person, when this
+   * session can be asked (`elicitsFor`). Null means go on; otherwise nothing is queued and this is figma_run's answer. A
+   * check that found nothing to discard is not asked (`writeQuestion`). An answer that is not an accept, or a question
+   * that could not be put, writes nothing. The request's own signal goes with the question (#4678): a cancelled
+   * figma_run drops it, and a late accept finds nothing waiting for it.
    */
-  type Ctx = Parameters<typeof streamTo>[0] & { mcpReq: { elicitInput(params: unknown, options?: unknown): Promise<{ action: string }> } };
+  type Ctx = Parameters<typeof streamTo>[0] & { mcpReq: { signal?: AbortSignal; elicitInput(params: unknown, options?: unknown): Promise<{ action: string }> } };
+  const elicitTimeoutMs = opts.elicitTimeoutMs ?? ELICIT_TIMEOUT_MS;
   const askBeforeWrite = async (p: { cmd: string; args: unknown; outcome(o: Outcome, error?: unknown): void }, ctx: Ctx): Promise<ReturnType<typeof text> | null> => {
-    if (!overwritesHandEdits(p.cmd, p.args) || !elicitsFor(revision, server.getClientCapabilities())) return null;
-    const sets = handEditsOverwritten(bridge.checkFor((p.args as { previewHash?: unknown }).previewHash), p.args);
-    if (sets !== null && sets.length === 0) return null;
+    if (!overwritesHandEdits(p.cmd, p.args) && !prunesStale(p.cmd, p.args)) return null;
+    if (!elicitsFor(revision, server.getClientCapabilities())) return null;
+    const message = writeQuestion(p.cmd, p.args, bridge.checkFor(p.cmd, (p.args as { previewHash?: unknown }).previewHash), bridge.fileName());
+    if (message === null) return null;
     let why: 'decline' | 'cancel' | 'error';
     let detail: string | undefined;
     try {
-      const answer = await ctx.mcpReq.elicitInput({ mode: 'form', message: overwriteQuestion(sets), requestedSchema: { type: 'object', properties: {} } }, { timeout: ELICIT_TIMEOUT_MS });
+      const answer = await ctx.mcpReq.elicitInput({ mode: 'form', message, requestedSchema: { type: 'object', properties: {} } }, { timeout: elicitTimeoutMs, signal: ctx.mcpReq.signal });
       if (answer.action === 'accept') return null;
       why = answer.action === 'decline' ? 'decline' : 'cancel';
     } catch (e) { why = 'error'; detail = (e as Error).message; }
-    const error = overwriteRefusal(why, detail);
+    const error = overwriteRefusal(why, detail, p.cmd);
     p.outcome('refused-by-bridge', error);
     return text({ error }, true);
   };
@@ -1365,7 +1444,11 @@ if (isMain) {
   for (const [uri, r] of loadResources()) if ('error' in r) say(`resource ${uri}: ${r.error}`);
   // The SDK loads first, so a checkout without `npm ci` stops here, before the socket opens (#4646).
   const { StdioServerTransport } = await import('@modelcontextprotocol/server/stdio');
-  const server = await createMcpServer(bridge, { arm: arm as BridgeArm, record });
+  // --elicit-timeout-ms <ms>: how long a question waits for the person (#4678); the test suite shortens it.
+  const et = argv.indexOf('--elicit-timeout-ms');
+  const elicitTimeoutMs = et >= 0 ? Number(argv[et + 1]) : ELICIT_TIMEOUT_MS;
+  if (!Number.isInteger(elicitTimeoutMs) || elicitTimeoutMs <= 0) { say(`bad --elicit-timeout-ms ${argv[et + 1]}`); process.exit(2); }
+  const server = await createMcpServer(bridge, { arm: arm as BridgeArm, record, elicitTimeoutMs });
   const bound = await listen(bridge, port).catch((e: Error) => {
     process.stderr.write(`[figma-bridge] cannot listen on localhost:${port} — ${e.message}\n`);
     process.exit(1);

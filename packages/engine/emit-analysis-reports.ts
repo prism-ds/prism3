@@ -23,6 +23,11 @@
  *    configurable root, the same keying `schema/token-contract.json` uses) that no def declares and no
  *    projected member binds. Primitives (`core.*`) are listed apart: semantic roles are what a def binds,
  *    so an unused primitive is the design working, not a gap.
+ *  · THE DEFS ARE READ UNDER THAT BRAND'S OUTLINE HOVER (#4604). `outlineInteraction` is the one lever that
+ *    decides whether a def's bound names exist at all: under `none` the brand emits no `interactive.<c>.overlay.*`
+ *    and no `subtle-fill.selected`, and `applyOutlineInteraction` drops the entries that name them. So the token
+ *    report reads each def through that one step, with the method taken from the same brand input the universe
+ *    is emitted from, and the two cannot disagree. Every other lever stays at the def's own default.
  *  · WHERE A BINDING LANDS IS SUMMARIZED PER AXIS, NOT PER MEMBER. Button projects 576 members; listing
  *    each one per token would make the page unreadable and the JSON tens of megabytes. Each part records
  *    the member count and, per axis, the values it was bound at — an axis bound at every value it has is
@@ -39,7 +44,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expandKey, type ComponentDef, type PartDef } from './component-schema';
-import { figmaAnatomySet, type FigmaNodePlan } from './anatomy-figma';
+import { applyOutlineInteraction, figmaAnatomySet, type FigmaNodePlan } from './anatomy-figma';
+import { parseDesignMd } from './design-md';
+import { brandTheme } from './theme';
 import { componentDefs } from './components/index';
 import { ICON_NAMES } from './icon-glyphs';
 import { COMPONENT_GLYPHS } from './component-glyphs';
@@ -51,6 +58,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
 const reportsDir = join(repo, REPORTS_DIR);
 const EMISSION = 'packages/engine/out/prism3.tokens.json';
+/** The brand input `EMISSION` is generated from; its outline hover method is read off it (header, #4604). */
+const EMISSION_INPUT = 'packages/engine/examples/prism3.design.md';
+const emissionOutline = brandTheme(parseDesignMd(readFileSync(join(repo, EMISSION_INPUT), 'utf8')).input).outlineInteraction;
 
 // Code-unit order everywhere, never `localeCompare`: a locale-dependent sort would make the reports differ by machine.
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -193,7 +203,8 @@ const tokenUsage = () => {
   }> = {};
   const notDrawnKeys = new Map<string, Set<string>>();
 
-  for (const def of defs) {
+  for (const authored of defs) {
+    const def = applyOutlineInteraction(authored, emissionOutline);
     for (const [key, ref] of Object.entries(def.tokens ?? {})) at(ref, def.id).keys.add(key);
     const plans = def.anatomy && def.figmaProperties ? figmaAnatomySet(def) : [];
     if (plans.length) notDrawnKeys.set(def.id, keysNotDrawn(def).dropped);

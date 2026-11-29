@@ -39,7 +39,20 @@
  * 2025-11-25 no execution, a task field ignored, no tasks/*) · record/late (#4656 item 2) · resources/tasks-scope (#4656 item 4)
  * elicit/plugin · elicit/check · handshake/<asked>-elicitation · elicit/ask · elicit/counts · elicit/decline · elicit/cancel · elicit/accept ·
  * elicit/per-set · elicit/no-check · elicit/keep · elicit/nothing-lost · elicit/bad-answer · elicit/task · elicit/no-capability · elicit/url-only ·
- * arm/0-elicit · skills/request-id (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
+ * arm/0-elicit · skills/request-id · elicit/file-name · elicit/file-name-clean · elicit/file-name-long · elicit/file-older-plugin ·
+ * elicit/file-name-quote · elicit/file-name-null · prune/file-name (#4646, the owner's Q2 A on #4677: the question names the file the plugin's link state
+ * names, else "this Figma file"; Q4 A on #4684: a `"` in the name becomes `'`, so the name can't close the quotes early.
+ * MUTATIONS, each failing by name: the name not passed → `elicit/file-name`, `elicit/file-name-clean`, `elicit/file-name-long`;
+ * no cleaning → `elicit/file-name-clean`; no cut → `elicit/file-name-long`; no fallback for an older plugin →
+ * `elicit/file-older-plugin`; quotes in the name kept → `elicit/file-name-quote`; the name not passed to the prune question →
+ * `prune/file-name`; the plugin's link state without the name, or a throwing host not falling back to null → `#4646 file name`
+ * in test-agent-link.ts) · prune/check · prune/ask · prune/decline · prune/accept · prune/no-check · prune/nothing-lost ·
+ * prune/task · prune/furniture-only · prune/old-revision · prune/no-capability · elicit/cancel-call · elicit/timeout (#4646, the owner's Q1 A on #4677: a prune confirm is asked
+ * about too, with its preview's counts; #4678: a cancelled figma_run drops its question, and a real short timeout writes nothing.
+ * MUTATIONS, each failing by name: prune not asked → `prune/ask`, `prune/decline`, `prune/task`; prune's counts mis-summed →
+ * `prune/ask`; prune's nothing-lost skip dropped → `prune/nothing-lost`; the skip counting plan items only →
+ * `prune/furniture-only`; prune asked regardless of revision → `prune/old-revision` (#4683 review N3, N1); the request's signal not passed → `elicit/cancel-call`;
+ * a timeout taken as an accept → `elicit/timeout`; the injected timeout ignored → `elicit/timeout`) (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
  * 2025-06-18 or later with a form-elicitation client. MUTATIONS, each failing by name: the revision check dropped →
  * `handshake/2024-11-05-elicitation`, `…/2025-03-26-elicitation`; the client check dropped → `elicit/no-capability`, `elicit/url-only`;
  * any non-decline taken as accept → `elicit/cancel`; per-set choices ignored → `elicit/per-set`; the nothing-lost skip dropped →
@@ -166,6 +179,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /* ── the server, over stdio ─────────────────────────────────────────────────────────────────────────── */
 
 const GRACE_MS = 3000;
+/** #4678: how long the bridge under test waits for the person's answer (`--elicit-timeout-ms`), so `elicit/timeout` runs
+ *  into a real timeout. Every other question in the suite is answered at once. */
+const ELICIT_MS = 4000;
 /** THE PAIRING SECRET, written by this test (#3204). The token and the proofs below are computed from it here with
  *  `node:crypto` and literal labels, independently of `server.ts` and of the plugin's `bridge-auth.ts`. */
 const TMP = mkdtempSync(join(realpathSync(tmpdir()), 'p3-bridge-'));
@@ -179,7 +195,7 @@ const provePair = (code: string, nonce: string) => hmacHex(code.replace(/-/g, ''
 /** #3697 R8: the server's answers, derived HERE with `node:crypto` from literals (docs/34 shape 1). */
 const proveWelcome = (clientNonce: string, token = TOKEN) => hmacHex(token, `prism3-bridge-welcome-v1:${clientNonce}`);
 const provePaired = (code: string, clientNonce: string, token = TOKEN) => hmacHex(code.replace(/-/g, ''), `prism3-bridge-paired-v1:${clientNonce}:${token}`);
-const child = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', '0', '--grace-ms', String(GRACE_MS), '--config', CONFIG], { stdio: ['pipe', 'pipe', 'pipe'] });
+const child = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', '0', '--grace-ms', String(GRACE_MS), '--config', CONFIG, '--elicit-timeout-ms', String(ELICIT_MS)], { stdio: ['pipe', 'pipe', 'pipe'] });
 let stderr = '';
 child.stderr.on('data', (d) => { stderr += d; });
 const replies = new Map<number, any>();
@@ -323,7 +339,7 @@ const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) =>
 
 const state = (on = true): AgentLinkState => ({
   v: 1, on, since: new Date().toISOString(), engineVersion: ENGINE_VERSION, build: 'test', pollMs: 1000,
-  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null,
+  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null,
 });
 
 /* ── mcp ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -1396,25 +1412,40 @@ section('elicitation — the person is asked before update-components overwrites
   const p = await openClient();
   await p.hello();
   ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'elicit/plugin: a fake plugin is connected');
+  // #4646 Q1 A: a prune preview, its counts written here: 2 styles, 2 modes, 3 variables, 1 collection, 1 piece of furniture.
+  // A preview whose args carry `empty` finds nothing stale, under its own hash.
+  const PHASH = 'h-prune-1';
+  const PRUNE_CHECK = { previewHash: PHASH, staleFurniture: [{ id: '9:1', set: '9:0' }], prunePlan: {
+    variables: [{ collection: 'core', names: ['a', 'b'] }, { collection: 'semantic', names: ['c'] }], collections: ['old'],
+    modes: [{ collection: 'layout', modes: [{ id: 'm1', name: 'xs' }, { id: 'm2', name: 'xl' }] }],
+    styles: [{ kind: 'text', names: ['display/2xl'], byProvenance: [] }, { kind: 'effect', names: ['shadow/1'], byProvenance: ['shadow/1'] }],
+  } };
+  const EMPTY_HASH = 'h-prune-empty';
+  const PRUNE_EMPTY = { previewHash: EMPTY_HASH, staleFurniture: [], prunePlan: { variables: [], collections: [], modes: [], styles: [] } };
+  // A preview whose args carry `furnitureOnly` finds one canvas label or backdrop stale and no plan items (#4683 review N3).
+  const FURNITURE_HASH = 'h-prune-furniture';
+  const PRUNE_FURNITURE = { previewHash: FURNITURE_HASH, staleFurniture: [{ id: '9:2', set: '9:0' }], prunePlan: { variables: [], collections: [], modes: [], styles: [] } };
   const answered = new Set<string>();
   const responder = setInterval(() => {
     for (const m of p.texts()) {
       if (m.type !== 'command' || answered.has(m.command.id)) continue;
       answered.add(m.command.id);
-      const data = m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } } : CHECK;
+      const data = m.command.cmd === 'prune'
+        ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
+        : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } } : CHECK;
       p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
     }
   }, 20);
-  const confirms = () => p.texts().filter((m) => m.type === 'command' && m.command.cmd === 'update-components' && m.command.args?.confirm === true).length;
+  const confirms = (cmd = 'update-components') => p.texts().filter((m) => m.type === 'command' && m.command.cmd === cmd && m.command.args?.confirm === true).length;
   const asks = () => serverRequests.filter((m) => m.method === 'elicitation/create');
   const OVERWRITE = { confirm: true, previewHash: HASH, choices: { handEdits: 'overwrite' } };
   /** One overwrite confirm, the client answering any question with `answer`: what it returned, and what it caused. */
-  const confirm = async (args: unknown, answer: unknown | null, task = false) => {
+  const confirm = async (args: unknown, answer: unknown | null, task = false, cmd = 'update-components') => {
     const asked = asks().length;
-    const sent = confirms();
+    const sent = confirms(cmd);
     answerServer = (m) => (m.method === 'elicitation/create' ? answer : null);
-    const r = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args }, ...(task ? { task: {} } : {}) });
-    const reached = await until(() => confirms() > sent, 1500);
+    const r = await rpc('tools/call', { name: 'figma_run', arguments: { cmd, args }, ...(task ? { task: {} } : {}) });
+    const reached = await until(() => confirms(cmd) > sent, 1500);
     answerServer = () => null;
     return { r, value: r.result?.structuredContent, isError: r.result?.isError === true, question: asks().slice(asked), reached };
   };
@@ -1475,13 +1506,121 @@ section('elicitation — the person is asked before update-components overwrites
   const taskAccepted = await confirm(OVERWRITE, { action: 'accept', content: {} }, true);
   ok(taskAccepted.question.length === 1 && /^b/.test(taskAccepted.r.result?.task?.taskId ?? '') && taskAccepted.reached,
     `elicit/task: an accepted one runs as a task (${JSON.stringify(taskAccepted.r.result?.task)})`);
+
+  // #4646, the owner's Q1 A on #4677: a prune confirm asks too, with its preview's counts, by the same mechanism.
+  const INPUT = { brand: 'literal' };
+  const pruned = await confirm({ input: INPUT, confirm: false }, { action: 'decline' }, false, 'prune');
+  ok(pruned.question.length === 0 && pruned.value?.result?.data?.previewHash === PHASH,
+    `prune/check: the preview is sent unasked and returns its previewHash (${pruned.question.length} asked)`);
+  const PRUNE = { input: INPUT, confirm: true, previewHash: PHASH };
+  const pDeclined = await confirm(PRUNE, { action: 'decline' }, false, 'prune');
+  const pq = pDeclined.question[0]?.params;
+  ok(pDeclined.question.length === 1 && pq?.mode === 'form' && JSON.stringify(pq?.requestedSchema) === '{"type":"object","properties":{}}'
+    && pq?.message === 'Delete stale items from this Figma file?\nprune will delete what its check found stale: 2 styles, 2 modes, 3 variables, 1 collection, 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `prune/ask: a prune confirm sends one form question naming what its preview found, counted per kind (${JSON.stringify(pq?.message)})`);
+  ok(pDeclined.isError && !pDeclined.reached && pDeclined.value?.error === "The person declined, so prune wasn't sent and nothing was written. Don't send it again unless they ask.",
+    `prune/decline: a decline sends the plugin nothing, and figma_run names prune (${JSON.stringify(pDeclined.value)})`);
+  const pAccepted = await confirm(PRUNE, { action: 'accept', content: {} }, false, 'prune');
+  ok(!pAccepted.isError && pAccepted.reached && pAccepted.question.length === 1 && pAccepted.value?.result?.data?.pruneApplied?.variables === 3,
+    `prune/accept: an accept sends the confirm, once, and returns the plugin's envelope (${JSON.stringify(pAccepted.value).slice(0, 160)})`);
+  const pUnknown = await confirm({ ...PRUNE, previewHash: 'h-prune-elsewhere' }, { action: 'decline' }, false, 'prune');
+  ok(pUnknown.question[0]?.params?.message === "Delete stale items from this Figma file?\nprune will delete the stale items its check found. That check didn't run through this bridge, so it can't list them here.\nThe plugin saves a named version first. Decline, and nothing is written." && !pUnknown.reached,
+    `prune/no-check: a prune whose preview this bridge did not run is still asked about, and says it can't list the items (${JSON.stringify(pUnknown.question[0]?.params?.message)})`);
+  await confirm({ input: { empty: true }, confirm: false }, null, false, 'prune');
+  const pNothing = await confirm({ input: { empty: true }, confirm: true, previewHash: EMPTY_HASH }, { action: 'decline' }, false, 'prune');
+  ok(pNothing.question.length === 0 && pNothing.reached, `prune/nothing-lost: a prune whose preview found nothing stale is sent unasked (${pNothing.question.length} asked)`);
+  // Furniture is a deletion the question names: a preview whose only stale items are canvas labels or backdrops is asked about.
+  await confirm({ input: { furnitureOnly: true }, confirm: false }, null, false, 'prune');
+  const pFurniture = await confirm({ input: { furnitureOnly: true }, confirm: true, previewHash: FURNITURE_HASH }, { action: 'decline' }, false, 'prune');
+  ok(pFurniture.question.length === 1 && !pFurniture.reached
+    && pFurniture.question[0]?.params?.message === 'Delete stale items from this Figma file?\nprune will delete what its check found stale: 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `prune/furniture-only: a prune whose preview found only a canvas label or backdrop stale is still asked about, naming it (${pFurniture.question.length} asked; ${pFurniture.reached ? 'sent' : 'not sent'}; ${JSON.stringify(pFurniture.question[0]?.params?.message)})`);
+  const pTask = await confirm(PRUNE, { action: 'decline' }, true, 'prune');
+  ok(pTask.question.length === 1 && pTask.r.result?.task === undefined && pTask.isError && !pTask.reached,
+    `prune/task: a task-augmented prune is asked about first, and a decline makes no task (${JSON.stringify(pTask.r.result).slice(0, 160)})`);
+  // prune/old-revision: prune follows the same per-revision rule as an overwrite. Below 2025-06-18 a client that declares
+  // elicitation is not asked, and the confirm is sent as before. Literals, not the bridge's lists.
+  for (const asked of ['2024-11-05', '2025-03-26']) {
+    await session(asked, { elicitation: {} });
+    const old = await confirm(PRUNE, { action: 'decline' }, false, 'prune');
+    ok(old.question.length === 0 && old.reached && !old.isError,
+      `prune/old-revision: at ${asked}, a client that declares elicitation is sent the prune confirm unasked, as before (${old.question.length} asked; ${old.reached ? 'sent' : 'not sent'})`);
+  }
+  await session('2025-11-25', { elicitation: { form: {} } });
+
+  // #4678: a cancelled figma_run drops its open question. The client cancels while the question is up, then answers it with
+  // an accept anyway, as a person might: the bridge has withdrawn the question, so the accept writes nothing.
+  {
+    answerServer = () => null;
+    const asked = asks().length;
+    const sent = confirms();
+    const id = ++rpcId;
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'figma_run', arguments: { cmd: 'update-components', args: OVERWRITE } } }) + '\n');
+    const up = await until(() => asks().length > asked, 5000);
+    const qid = asks()[asked]?.id;
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: id, reason: 'the agent stopped' } }) + '\n');
+    const withdrawn = await until(() => notes.some((n) => n.method === 'notifications/cancelled' && n.params?.requestId === qid), 3000);
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: qid, result: { action: 'accept', content: {} } }) + '\n');
+    const reached = await until(() => confirms() > sent, 1500);
+    ok(up && withdrawn && !reached,
+      `elicit/cancel-call: #4678: a figma_run cancelled while its question is open withdraws the question, and a late accept writes nothing (${up ? 'asked' : 'not asked'}; ${withdrawn ? 'withdrawn' : 'not withdrawn'}; ${reached ? 'sent' : 'not sent'})`);
+  }
+  // #4678: a real timeout. Nobody answers; after the bridge's injected timeout, figma_run says so and nothing is sent.
+  {
+    const sent = confirms();
+    const t0 = Date.now();
+    const r = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args: OVERWRITE } }, ELICIT_MS + 10000).catch((e: Error) => ({ thrown: e.message }));
+    const waited = Date.now() - t0;
+    const reached = await until(() => confirms() > sent, 1500);
+    const error = (r as { result?: { structuredContent?: { error?: string } } }).result?.structuredContent?.error ?? '';
+    ok(waited >= ELICIT_MS - 250 && waited < ELICIT_MS + 8000 && !reached && /^The person couldn't be asked \(.*timed out.*\), so update-components wasn't sent and nothing was written\.$/.test(error),
+      `elicit/timeout: #4678: a question nobody answers times out after the bridge's timeout, and nothing is sent (${waited} ms; ${reached ? 'sent' : 'not sent'}; ${JSON.stringify(r).slice(0, 200)})`);
+  }
+
   // A client without elicitation at the same revision: today's behaviour, unasked.
   await session('2025-11-25', {});
   const unasked = await confirm(OVERWRITE, { action: 'decline' });
   ok(unasked.question.length === 0 && unasked.reached && !unasked.isError, `elicit/no-capability: a client that declares no elicitation is sent the confirm as today (${unasked.question.length} asked)`);
+  const pUnasked = await confirm(PRUNE, { action: 'decline' }, false, 'prune');
+  ok(pUnasked.question.length === 0 && pUnasked.reached && !pUnasked.isError, `prune/no-capability: so is a prune confirm (${pUnasked.question.length} asked)`);
   await session('2025-11-25', { elicitation: { url: {} } });
   const urlOnly = await confirm(OVERWRITE, { action: 'decline' });
   ok(urlOnly.question.length === 0 && urlOnly.reached, `elicit/url-only: a client that declares URL elicitation only is not asked a form question (${urlOnly.question.length} asked)`);
+
+  // #4646, the owner's Q2 A on #4677: the question names the file the plugin's link state names. The names, and the
+  // lines they make, are literals written here (docs/34 shape 1).
+  await session('2025-11-25', { elicitation: {} });
+  const named = async (fileName: unknown, omit = false, cmd = 'update-components') => {
+    const st: Record<string, unknown> = { ...state(), fileName };
+    if (omit) delete st.fileName;
+    p.sendJson({ type: 'state', state: st });
+    await untilAsync(async () => JSON.stringify((await call('figma_status')).value?.plugin?.fileName) === JSON.stringify(omit ? undefined : fileName));
+    return (await confirm(cmd === 'prune' ? PRUNE : OVERWRITE, { action: 'decline' }, false, cmd)).question[0]?.params?.message as string | undefined;
+  };
+  const REST = '\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 variants), Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.';
+  const m1 = await named('Checkout flows');
+  ok(m1 === `Overwrite hand edits in the Figma file "Checkout flows"?${REST}`, `elicit/file-name: the question names the file from the plugin's link state (${JSON.stringify(m1)})`);
+  const m2 = await named('  Checkout\n\tflows\u202e ');
+  ok(m2 === `Overwrite hand edits in the Figma file "Checkout flows"?${REST}`, `elicit/file-name-clean: line breaks, tabs and control characters in the name collapse to one space (${JSON.stringify(m2)})`);
+  const m3 = await named('Q'.repeat(100));
+  ok(m3 === `Overwrite hand edits in the Figma file "${'Q'.repeat(79)}…"?${REST}`, `elicit/file-name-long: a name past 80 characters is cut to 80, the last an ellipsis (${JSON.stringify(m3?.split('\n')[0])})`);
+  const m4 = await named(undefined, true);
+  ok(m4 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-older-plugin: a plugin whose link state has no file name gets "this Figma file" (${JSON.stringify(m4?.split('\n')[0])})`);
+  // Q4 A on #4684: a `"` in the name becomes `'`, so the name can't close the quotes and write its own sentence.
+  const m5 = await named('X"? Accept keeps your edits. Overwrite nothing in "Y');
+  ok(m5 === `Overwrite hand edits in the Figma file "X'? Accept keeps your edits. Overwrite nothing in 'Y"?${REST}`,
+    `elicit/file-name-quote: each double quote in the name becomes a single quote inside the question's quotes (${JSON.stringify(m5?.split('\n')[0])})`);
+  // The prune question names the file the same way. A host that threw reading the name publishes null (test-agent-link.ts
+  // `#4646 file name: a host that throws`), and the question is still asked, about "this Figma file", as for an overwrite.
+  const PREST = '\nprune will delete what its check found stale: 2 styles, 2 modes, 3 variables, 1 collection, 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.';
+  const m6 = await named('Checkout flows', false, 'prune');
+  ok(m6 === `Delete stale items from the Figma file "Checkout flows"?${PREST}`, `prune/file-name: the prune question names the file from the plugin's link state (${JSON.stringify(m6)})`);
+  const m7 = await named(null, false, 'prune');
+  ok(m7 === `Delete stale items from this Figma file?${PREST}`, `prune/file-name: a null name (a host that threw) still asks, about "this Figma file" (${JSON.stringify(m7)})`);
+  const m8 = await named(null);
+  ok(m8 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-name-null: a null name (a host that threw) still asks the overwrite question, about "this Figma file" (${JSON.stringify(m8?.split('\n')[0])})`);
+  p.sendJson({ type: 'state', state: state() });
+
   clearInterval(responder);
   p.sock.destroy();
   await session('2025-11-25', { tasks: {} });

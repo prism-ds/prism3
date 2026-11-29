@@ -95,6 +95,53 @@
     "density": "comfortable",
     "radiusScale": 1,
     "iconContrast": "text",
+    "outlineInteraction": "none",
+    "overrides": {
+      "light": {
+        "foreground.brand-subtle": {
+          "palette": "primary",
+          "step": "050"
+        },
+        "foreground.success-subtle": {
+          "palette": "success",
+          "step": "050"
+        },
+        "foreground.warning-subtle": {
+          "palette": "warning",
+          "step": "050"
+        },
+        "foreground.danger-subtle": {
+          "palette": "danger",
+          "step": "050"
+        },
+        "foreground.info-subtle": {
+          "palette": "info",
+          "step": "050"
+        }
+      },
+      "brand-b": {
+        "foreground.brand-subtle": {
+          "palette": "brand-b-primary",
+          "step": "050"
+        },
+        "foreground.success-subtle": {
+          "palette": "success",
+          "step": "050"
+        },
+        "foreground.warning-subtle": {
+          "palette": "warning",
+          "step": "050"
+        },
+        "foreground.danger-subtle": {
+          "palette": "danger",
+          "step": "050"
+        },
+        "foreground.info-subtle": {
+          "palette": "info",
+          "step": "050"
+        }
+      }
+    },
     "motionPersonality": {
       "tempo": "standard"
     },

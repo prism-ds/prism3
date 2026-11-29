@@ -141,7 +141,7 @@ console.log('\nImport errors name their line (S7)\n');
   const file = S.validateDesignMd('');
   ok('error' in file && file.error.text === 'Nothing to import — the file is empty.', 'an empty FILE keeps today\'s sentence');
 
-  for (const id of ['prism3', 'aurora', 'harbor', 'wendys']) {
+  for (const id of ['prism3', 'aurora', 'harbor', 'ref-standard']) {
     const text = readFileSync(join(HERE, `../../packages/engine/examples/${id}.design.md`), 'utf8');
     const r = S.validatePaste(text);
     ok('input' in r, `the ${id} example brief imports cleanly`);

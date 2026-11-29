@@ -56,7 +56,7 @@
  * regions by BORDER (the ≥4.5:1 border target), not by near-invisible tints.
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
-import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance } from './color';
+import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
 import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, ScrimStrength, outlineWashSteps } from './theme';
 
@@ -523,6 +523,39 @@ export const glassAlphaFamily = (palettePath: string, ns: string): string => {
   if (!palettePath.startsWith(`${ns}.`)) throw new Error(`glassAlphaFamily: '${palettePath}' is not a palette path under '${ns}'`);
   return `${palettePath.slice(ns.length + 1).replace(/\./g, '-')}-alpha`;
 };
+
+/**
+ * #4604 DECISION A, THE THRESHOLD (set by the build, as the decision asks, and recorded here). Two colors read as one
+ * where their OKLCH hues sit within `FOCUS_HUE_GAP` degrees and both carry at least `FOCUS_CHROMA_FLOOR` chroma: a
+ * color under the floor reads as gray, whatever its hue says, so a near-neutral action (the reference brand's master
+ * file, chroma 0.003) never trips it. 30 degrees is the width of one hue family: every committed brand is either
+ * under 1 degree (a red primary on a red destructive) or over 57, so the rule moves exactly the two red-primary brands
+ * and the number has room on both sides.
+ */
+export const FOCUS_HUE_GAP = 30;
+export const FOCUS_CHROMA_FLOOR = 0.06;
+const hueGap = (a: number, b: number): number => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+/** Whether two OKLCH colors read as the same hue family (the threshold above). */
+export const focusRingTooClose = (a: { c: number; h: number | null }, b: { c: number; h: number | null }): boolean =>
+  // A color with no hue (pure gray) reads as gray, so it is never too close.
+  a.h !== null && b.h !== null && a.c >= FOCUS_CHROMA_FLOOR && b.c >= FOCUS_CHROMA_FLOOR && hueGap(a.h, b.h) <= FOCUS_HUE_GAP;
+/**
+ * The palette the focus ring is drawn from (#4604 decision A). The action palette, unless its anchor reads as the
+ * destructive one; then the first that does not, in this order: the info palette (a status hue every brand carries,
+ * and the web's familiar blue-family ring), then the neutral ramp, which no chromatic destructive can match.
+ * `lch` returns a palette's anchor color in OKLCH.
+ */
+export const focusRingPalette = (
+  pal: { action: string; danger: string; info: string; neutral: string },
+  lch: (palette: string) => { c: number; h: number | null },
+): string => {
+  const danger = lch(pal.danger);
+  for (const p of [pal.action, pal.info]) if (!focusRingTooClose(lch(p), danger)) return p;
+  return pal.neutral;
+};
+
+/** The grounds a moved focus ring keeps (#4604 review S2): the page and card ladders `border.focus`'s `sits_on` reads. */
+const FOCUS_RING_GROUNDS = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
 
 export const GROUND_INPUT: Record<string, string> = {
   'background.primary': 'base',
@@ -1461,7 +1494,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // interactive fill is gated at `fillFloorMin` against the floor (`background.secondary`), and since #1626
   // `fill.focused` / `fill.selected` ARE the rest step, so the radio's checked dot, the checkbox's checked box
   // and the switch's on track read the rest fill. On a `background.tertiary` card in `dark` that measured
-  // 2.71–2.86:1 (nb, harbor, wendys, prism3) — under SC 1.4.11. So every page `fill.rest` pick must ALSO
+  // 2.71–2.86:1 (nb, harbor, ref-standard, prism3) — under SC 1.4.11. So every page `fill.rest` pick must ALSO
   // clear the same bar against `background.tertiary`: `pickBrand`'s `alsoClear`, the nearest step to the
   // anchor that clears both. The recorded `against` stays the floor; `test.ts` measures the tertiary arm.
   // An authored pin stays `exact` (#331) and is applied verbatim. Its floor miss is the role's own
@@ -1501,7 +1534,30 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // at the `put` sites (the pick exceeds it), and the reported `ratio` is measured against the ground the
   // role's `against` names, so `lint-ratio-truth` verifies each ring on the surface it is painted on.
   const focusAnchor = paAnchor ?? theme.roleAnchorStep.action;
-  const focusRing = (ground: RGB): Rated => chromatic(r2p.action, focusAnchor, ground, cfg.actionMin);
+  // #4604 DECISION A (owner, 2026-11-26): A RING THAT WOULD READ AS DESTRUCTIVE TAKES ANOTHER HUE. Where the action
+  // color sits within `FOCUS_HUE_GAP` of the destructive one (`focusRingTooClose`, a red primary beside a red
+  // destructive), an action-colored ring on the safe Cancel under a red Delete reads as a second warning. The ring then
+  // takes the first palette in `focusRingPalette`'s order that clears the gap, at the same anchor and the same bar,
+  // so only its hue moves. Measured on the two anchors in this mode's palettes, so a `modePalettes` swap is honored.
+  const ringPalette = focusRingPalette(
+    { action: r2p.action, danger: r2p.danger, info: r2p.info, neutral: r2p.neutral },
+    (pal) => rgbToOklch(pStep(pal, pal === r2p.danger ? theme.destructiveAnchorStep ?? theme.roleAnchorStep.danger : focusAnchor).rgb),
+  );
+  const focusRing = (ground: RGB): Rated => chromatic(ringPalette, focusAnchor, ground, cfg.actionMin);
+  // #4604 review S1: A MOVED RING NEVER TAKES A RESTING BORDER'S COLOR. Moved onto the info palette, the ring at the
+  // action anchor can land on the very step `border.info` takes (500, where info 500 clears the bar), and then focus
+  // reads as an info boundary, against the `border.tertiary` promise that "the ring has its own hue so focus reads apart
+  // from every resting border". So a moved ring avoids every resting border on its own palette: each non-field status
+  // border is picked here exactly as the semantic loop below picks it (the field status borders avoid the ring
+  // themselves, #1782), and so are the neutral edge ladder and any border already put. `keep` holds extra grounds it
+  // must still clear at the non-text floor. An unmoved ring never comes through here, so it stays byte for byte.
+  const movedRing = (ground: RGB, keep: RGB[] = []): Rated => {
+    const resting = [
+      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).map((r) => chromatic(r2p[r], 500, ground, cfg.nonTextMin).rgb),
+      ...[...rgbByRole].filter(([k]) => /(^|\.)border\./.test(k) && !k.endsWith('.focus')).map(([, c]) => c),
+    ];
+    return rated(chromatic(ringPalette, focusAnchor, ground, cfg.actionMin, false, keep, resting, cfg.nonTextMin), ground);
+  };
 
   // ------------------------------------------------------- interactive family
   // The coherent, generated, contrast-gated interactive colour family (docs/20) — the ONE
@@ -1909,7 +1965,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // inverse surface so the contract covers it; before it existed the page border was the only
     // edge emitted and was verified against `background.primary` alone — a mid-tone clears 3:1 on
     // BOTH grounds just inside a window (page-contrast 3.00 … ~6.48 for the emitted inverse
-    // surface) and nothing checked the far edge. Wendy's brand red, never nudged, landed 3.30 on
+    // surface) and nothing checked the far edge. ref-standard's brand red, never nudged, landed 3.30 on
     // the inverse band — 0.30 from failing with every gate green, and a darker action color fails
     // outright. Following the ink retires that whole margin problem: the ink is gated at
     // `secondaryMin` against `invRgb`, a STRICTER bar than the border's `nonTextMin`, so the edge
@@ -2198,7 +2254,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // suddenly the harder ground: measured 4.01-4.27 against it, an AA text failure in the exact
     // pattern the tint exists for. It was never the floor's job to bound this — the two grounds are
     // independent, and gating on one while shipping on the other is what made the miss silent.
-    // Measured across the corpus: 4 of 5 brands failed in light mode (nb, aurora, wendys, minimal —
+    // Measured across the corpus: 4 of 5 brands failed in light mode (nb, aurora, ref-standard, minimal —
     // every white-page member, plus the web start screen's own default brand), harbor passed only
     // because its warm off-white canvas held the floor high. Costs exactly one rung (550 -> 600),
     // light mode only; dark modes already cleared both. The ink also gets MORE legible on the page,
@@ -2222,7 +2278,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // is the one that matches how the role is actually used (large text and non-text accents), and
     // the studio LABELS it as such rather than leaving the promise implicit.
     //
-    // That range said "~1.73" until #578 re-measured it. The floor is **wendys/brand at 1.45**, not
+    // That range said "~1.73" until #578 re-measured it. The floor is **ref-standard/brand at 1.45**, not
     // 1.73, so the headroom over the 4.5 option's 1.48 ceiling is a hair rather than the comfortable
     // gap the old number implied — the ordering that decided the bar survives, the margin does not.
     // Two traps for whoever re-checks this, both of which caught a previous pass:
@@ -2447,7 +2503,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const fieldWashRgb = fieldWash ? asGround('interactive.neutral.overlay.hover', rgbByRole.get('interactive.neutral.overlay.hover')!) : undefined;
   // The alpha a renderer actually applies, not the nominal one, and it is the BRAND'S DIALECT that decides
   // it (`emittedAlpha`, the rule `tree.ts` writes through). The hex dialect emits 8-digit hex
-  // (`#0000001a`), so 10% renders as 26/255 = 0.102; at the nominal 0.1, aurora and wendys light cleared
+  // (`#0000001a`), so 10% renders as 26/255 = 0.102; at the nominal 0.1, aurora and ref-standard light cleared
   // 3:1 here and measured 2.99–3.00 in the emitted tokens. The rgb dialect (NB) emits `rgba(0, 0, 0, 0.1)`
   // and Figma `a: 0.1`, so compositing NB at 0.102 held it to a wash darker than the one it ships (nb dark
   // warning moved 500 → 450 on that difference alone). A contract has to hold on what ships, per dialect.
@@ -2471,7 +2527,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // action palette, and in wireframe EVERY chromatic role collapses onto the neutral ramp. Compared against
   // the value `border.focus` will carry (`asGround`, so a brand override of the ring is honoured).
   // `test.ts` (`a11y(#1782) status ≠ focus`) gates the resolved hexes, not this list.
-  const focusBorder = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb);
+  // In HC the ring is `actionRest`, unless #4604 moved it off the action palette: then it is that ring at HC's bar.
+  const actionRing = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb);
+  const focusBorder = ringPalette === r2p.action ? actionRing : movedRing(baseRgb, FOCUS_RING_GROUNDS.flatMap((g) => {
+    // #4604 review S2: the moved ring keeps every ground the action-palette ring cleared at the non-text floor, so moving
+    // the hue never costs a ground the ring sat on before (the `sits_on` the sidecar publishes).
+    const c = rgbByRole.get(g);
+    return c && contrast(actionRing.rgb, asGround(g, c)) >= cfg.nonTextMin ? [asGround(g, c)] : [];
+  }));
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
   for (const r of SEMANTICS) {
     const field = FIELD_STATUS_BORDERS.includes(r);
@@ -2481,7 +2544,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // HC already made the default ring respond — `actionRest` is gated at the escalated HC fill bar
   // (`actionMin` 7:1) and so already resolves a dark ring on the white HC page and a light one on the
   // black HC page, reproducing real-NB's own hand-authored HC focus EXACTLY (no `NB_KNOWN_DIVERGENCES`
-  // row for the HC modes). What was broken was only the standard modes, where `actionRest` is gated at
+  // row for the HC modes, until #4604 took the reference brand's ring off its red: see `ringPalette` above, and the
+  // rows it added). What was broken was only the standard modes, where `actionRest` is gated at
   // the 3:1 fill floor the anchor cleared on both the light and the dark page, so it stayed pinned. So
   // the fix is scoped to exactly what was inert: `focusRing` re-derives the standard-mode ring against
   // the page at `actionMin`, leaving the HC ring — already correct, already at max contrast, already
@@ -2531,7 +2595,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   //
   // THIS IS THE ONE INVERSE ROLE A COMPONENT DEF BINDS BY NAME (`focus-ring`, via the `surface=inverse`
   // rewrite — docs/20 §9.11), so it is the path a rename has to land cleanly on more than any other.
-  put('inverse.border.focus', focusRing(invRgb),
+  put('inverse.border.focus', ringPalette === r2p.action ? focusRing(invRgb) : movedRing(invRgb),
       `Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1 on inverse.background.primary`, 'inverse.background.primary', cfg.nonTextMin);
 
   // ---- per-mode colour override layer (Phase A1) ----

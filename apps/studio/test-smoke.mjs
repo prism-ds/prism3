@@ -3097,6 +3097,33 @@ for (const brand of BRANDS) {
     const fieldsUnder = fieldsUnderBar(probe, where);
     ok((x.fields ? probe.fields.length >= 1 : true) && fieldsUnder.length === 0, `${where}: every one of ${probe.fields.length} form control(s) in the preview inks its value at its text bar${fieldsUnder.length ? ` — ${fieldsUnder.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
   }
+  // #4571 PR 4 (review S1): the stage with Reduced motion and Compare on, on a pattern with an off track (surface's
+  // 'dialog/enter'), in the last mode. These states exist only behind the two switches, so the sweep above never reaches
+  // the off row. Represented, not counted: every off row's label is among the nodes the probe measured, each held to
+  // WCAG 1.4.3 with the rest. Mutation this fails by name: the off row back at `opacity: .6` → `<brand> / Motion /
+  // Reduced motion, Compare: every one of … chrome text nodes meets WCAG 1.4.3 … span.mo-tl-ms.mono "surface · off" at 2.47:1`
+  // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
+  if (x.tab === 'motion') {
+    const where = `${brand} / Motion / Reduced motion, Compare`;
+    await page.locator('[data-p3="motion-stage-preset"]').selectOption('surface', { timeout: 15000 });
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
+    for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
+      await hooks.click(page.locator(`[data-p3="${role}"]`));
+      await page.waitForFunction((r) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === 'true', role, { timeout: 5000 });
+    }
+    await hooks.need(page, '[data-p3="motion-compare"]');
+    await settle(page, where);
+    const off = await page.evaluate(() => [...document.querySelectorAll('.mo-tl-off .mo-tl-ms')]
+      .map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44)));
+    const probe = await page.evaluate(LEGIBILITY_PROBE, x.sel);
+    assertParsed(where, probe.unparsed);
+    const missed = off.filter((t) => !probe.text.some((r) => r.cls === 'span.mo-tl-ms.mono' && r.text === t));
+    ok(off.length > 0 && missed.length === 0, `${where}: the stage draws an off row and the probe measures its label (${off.length} off row(s)${missed.length ? `, unmeasured: ${missed.join(' | ')}` : ''})`);
+    const chrome = probe.text.filter((r) => !r.specimen);
+    const chromeUnder = chrome.filter((r) => r.ratio < barOf(r));
+    ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
+  }
   }
   await ctx.close();
 }
@@ -3136,6 +3163,9 @@ const OVERLAY_STEPS = (() => {
   if (!/\['selected', wash\.pressed\]/.test(modesSrc)) throw new Error('OVERLAY_ALPHA in packages/engine/modes.ts no longer gives selected the pressed step — the oracle needs restating');
   return { hover: m[1], pressed: m[2], selected: m[2] };
 })();
+/** The start-screen brands whose Hover fill is None (#4604 entry 2: the default theme), typed from the owner's entry:
+ *  they emit no wash, so the wash arms hold them to drawing none rather than judging one. */
+const NO_WASH_BRANDS = new Set(['Prism3']);
 const OVERLAY_PAL = (() => {
   const m = /const overlayPal\s*=\s*cfg\.family === 'light' \? '([\w-]+)' : '([\w-]+)'/.exec(modesSrc);
   if (!m) throw new Error('the overlayPal polarity ternary not found in packages/engine/modes.ts — this suite\'s oracle reads the wash palettes from there');
@@ -3293,6 +3323,7 @@ s5aArm: for (const brand of BRANDS) {
     const expectPal = dark ? OVERLAY_PAL.dark : OVERLAY_PAL.light;
     const ground = washEmission?.role('background.primary', mode)?.hex;
     const rows = await page.evaluate(READ_OVERLAY_ROWS);
+    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: Hover fill None draws no overlay-wash row (${rows.length})`); continue; }
     // Named, not counted: three built-in action palettes each carry an overlay row under `overlay-neutral`.
     ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
     for (const row of rows) {
@@ -5002,6 +5033,8 @@ for (const brand of BRANDS) {
     return (r + g + b) / 3 - 127.5;
   };
   for (const st of ['hover', 'pressed']) {
+    // Hover fill None (#4604): the Outline cell keeps its rest look, a transparent fill, on both grounds.
+    if (NO_WASH_BRANDS.has(brand)) { ok(onPage[st] === 'rgba(0, 0, 0, 0)' && onBand[st] === 'rgba(0, 0, 0, 0)', `${where}/${st}: Hover fill None paints no Outline wash on either ground — page ${onPage[st]}, band ${onBand[st]}`); continue; }
     const p = polarity(onPage[st]), b = polarity(onBand[st]);
     ok(p !== null && b !== null, `${where}/${st}: both grounds paint a translucent Outline wash — page ${onPage[st]}, band ${onBand[st]}`);
     ok(p !== null && b !== null && Math.sign(p) === -Math.sign(b) && p !== 0,

@@ -252,7 +252,7 @@ Figma-target rendering (role→scopes, name transform, per-mode alias) lives in 
   fontFamily/fontSize/fontWeight to the existing font/font-fluid variables, and rendered
   a typography specimen frame with container/section fills bound to real
   `color/background|foreground/primary` (spike lesson). Next: dims/opacity/border variables;
-  shadow→Effect, gradient→Paint specs; and generalize (emit aurora/wendys).
+  shadow→Effect, gradient→Paint specs; and generalize (emit aurora/ref-standard).
 - **Dims — ✅ BUILT (2026-07-02).** `engine/emit-figma.ts` → seven FLOAT collections under
   `out/figma/nb/`: `dimension` (37 primitives — the fine-grid, standalone), `space` (18
   aliased to dimension), `radius` (5), `size` (15 — 5 t-shirts × height/padding-x/padding-y;
@@ -377,7 +377,7 @@ border-width). The **4** uncovered — `motion`, `breakpoint`, `grid`, `containe
    `palette/neutral/600`; every non-zero radius (`sm`/`md`/`lg`/`round`) flips
    its bound `dimension/N` alias → `dimension/0` so corners square off.
    Screenshot at `docs/assets/wireframe-specimen.png`. The parked
-   **aurora + wendys full-materialise** follow-up from #50 remains open (its
+   **aurora + ref-standard full-materialise** follow-up from #50 remains open (its
    own PR — end-to-end variable-artefact import for both brands, not just the
    wireframe subset). Once that lands, the [Figma-emitter] queue's only
    remaining spec item is **motion**, still deferred. *(Motion has since shipped, #2394; see
@@ -508,14 +508,14 @@ border-width). The **4** uncovered — `motion`, `breakpoint`, `grid`, `containe
    `dims-create`. On export, TokenPress types an unscoped `font/line-height/…` or `font/letter-spacing/…`
    variable as `number` by its path (#2616's shape); `test:readback-parity` holds every leaf to
    `out/<brand>.tokens.json` by path, type and value, and the exporter agreement gate pairs them.
-6. **✅ DONE (2026-07-04, #50) — Generalise** — emit aurora + wendys too (prove brand-agnostic).
+6. **✅ DONE (2026-07-04, #50) — Generalise** — emit aurora + ref-standard too (prove brand-agnostic).
    No fixtures for those, so gated on structural validity (every axis emits the right shape;
    every colour/dims/layout alias resolves *within each brand*; no namespace leakage — `figName`
    strips whichever root the brand carries). All three brands (nb fixture / aurora engine-native /
-   wendys STANDARD-dialect) compile through the same shell with no new adapter code. **The
+   ref-standard STANDARD-dialect) compile through the same shell with no new adapter code. **The
    alias-driven aurora gradient Paint Style now lands** — `gradient/brand → palette/primary/600` +
    `palette/accent/500`, `gradient/glow → accent/400` + `accent/700`, every stop resolving to a
-   colour leaf in aurora's own tree. **Materialise-to-verify (aurora + wendys into Figma via MCP)
+   colour leaf in aurora's own tree. **Materialise-to-verify (aurora + ref-standard into Figma via MCP)
    remains the one open follow-up** — deferred because the Figma MCP was disconnected mid-session.
 
 **Follow-up parked from typography (2026-07-02):** §4 fix 3b full form — ship a

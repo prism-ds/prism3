@@ -339,6 +339,19 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
       + 'as a demotion to brand-dependent.',
     domain: (collection, name) => collection === 'motion' && name === 'ads/motion/duration-ms/50',
   },
+  {
+    id: 'prism3-hover-fill-none-4604',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'The Prism3 brand\'s Hover fill is None (owner, #4604 entry 2, 2026-11-25), so it emits `outlineInteraction: none`\'s '
+      + 'token set: no outline wash. Its 18 `interactive.<primary|neutral|destructive>.overlay.<hover|pressed|selected>` '
+      + 'variables, on the page and the inverse band, and `interactive.primary.subtle-fill.selected` leave the color '
+      + 'collection. Nothing replaces them: under None the components that bound them drop the binding '
+      + '(`applyOutlineInteraction`) and keep their rest paint. The token contract is unmoved: the `minimal-levers` '
+      + 'corpus member already holds these names brand-dependent (#957).',
+    domain: (collection, name) => collection === 'color'
+      && /^pds3\/color\/(?:(?:inverse\/)?interactive\/(?:primary|neutral|destructive)\/overlay\/(?:hover|pressed|selected)|interactive\/primary\/subtle-fill\/selected)$/.test(name),
+  },
 ];
 
 // ---- the accounting ---------------------------------------------------------------------------

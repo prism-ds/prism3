@@ -6182,9 +6182,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{nbds.core.palette.red.400}",
-                  "aliasOf": "nbds.core.palette.red.400",
-                  "contrast": 5.97,
+                  "$value": "{nbds.core.palette.red.450}",
+                  "aliasOf": "nbds.core.palette.red.450",
+                  "contrast": 5.04,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6267,35 +6267,35 @@
         },
         "focus": {
           "$type": "color",
-          "$value": "{nbds.core.palette.red.550}",
+          "$value": "{nbds.core.palette.info.550}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "nbds.core.palette.red.550",
-              "contrast": 5.61,
+              "aliasOf": "nbds.core.palette.info.550",
+              "contrast": 5.53,
               "against": "background.primary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{nbds.core.palette.red.450}",
-                  "aliasOf": "nbds.core.palette.red.450",
-                  "contrast": 5.04,
+                  "$value": "{nbds.core.palette.info.450}",
+                  "aliasOf": "nbds.core.palette.info.450",
+                  "contrast": 5.03,
                   "against": "background.primary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{nbds.core.palette.red.700}",
-                  "aliasOf": "nbds.core.palette.red.700",
-                  "contrast": 10.02,
+                  "$value": "{nbds.core.palette.info.650}",
+                  "aliasOf": "nbds.core.palette.info.650",
+                  "contrast": 8.14,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
                 },
                 "hc-dark": {
-                  "$value": "{nbds.core.palette.red.300}",
-                  "aliasOf": "nbds.core.palette.red.300",
-                  "contrast": 8.76,
+                  "$value": "{nbds.core.palette.info.350}",
+                  "aliasOf": "nbds.core.palette.info.350",
+                  "contrast": 7.51,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
@@ -13613,35 +13613,35 @@
           },
           "focus": {
             "$type": "color",
-            "$value": "{nbds.core.palette.red.450}",
+            "$value": "{nbds.core.palette.info.450}",
             "$description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `inverse.background.primary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "nbds.core.palette.red.450",
-                "contrast": 5.04,
+                "aliasOf": "nbds.core.palette.info.450",
+                "contrast": 5.03,
                 "against": "inverse.background.primary",
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{nbds.core.palette.red.550}",
-                    "aliasOf": "nbds.core.palette.red.550",
-                    "contrast": 5.23,
+                    "$value": "{nbds.core.palette.info.550}",
+                    "aliasOf": "nbds.core.palette.info.550",
+                    "contrast": 5.15,
                     "against": "inverse.background.primary",
                     "min": 3
                   },
                   "hc-light": {
-                    "$value": "{nbds.core.palette.red.350}",
-                    "aliasOf": "nbds.core.palette.red.350",
-                    "contrast": 7.52,
+                    "$value": "{nbds.core.palette.info.350}",
+                    "aliasOf": "nbds.core.palette.info.350",
+                    "contrast": 7.51,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `inverse.background.primary`"
                   },
                   "hc-dark": {
-                    "$value": "{nbds.core.palette.red.650}",
-                    "aliasOf": "nbds.core.palette.red.650",
-                    "contrast": 8.28,
+                    "$value": "{nbds.core.palette.info.650}",
+                    "aliasOf": "nbds.core.palette.info.650",
+                    "contrast": 8.14,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `inverse.background.primary`"
