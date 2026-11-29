@@ -36,7 +36,7 @@
 import { readFileSync } from 'node:fs';
 import { applyIconMap, applyOutlineInteraction, applyButtonLayout, applyCurrentIndicator, DEFAULT_BUTTON_LAYOUT, figmaAnatomySet, planComponentName, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, componentDefs, diffAnatomy, unclassifiedFields, fieldCoverage, type Divergence, type HostNode, type ReadPorts, componentSpec, specMaterialize, type ComponentSpec, figmaVarName, figmaTextStyleName, brandMaterializer, type ComponentDef, validateComponentDef } from '@prism3/engine/components';
 import { buildFigmaColor, buildFigmaTextStyles, tailOf } from '@prism3/engine/figma';
-import { nbTheme } from '@prism3/engine/harness';
+import { refLegacyTheme } from '@prism3/engine/harness';
 import { sizeRefPx, type BrandInput } from '@prism3/engine';
 import { applyComponentPlan } from './src/write-components';
 import { makeShim, varValue } from './component-shim';
@@ -499,7 +499,7 @@ const TINTED = PROJECTED.flatMap((d) => { const m = applyOutlineInteraction(d, '
 // per size), "Locked to edges" (the pinned icons' `pin` — ABSOLUTE, constrained MIN/MAX, at the inset — and
 // the root's reserved `paddingPx`) and "One step smaller". No default def carries the edges fields, so without
 // these rows their predicates compare nothing.
-const nbPx = sizeRefPx(nbTheme().dims.sizes);
+const nbPx = sizeRefPx(refLegacyTheme().dims.sizes);
 const BUTTON_LAID = PROJECTED.flatMap((d) => ([
   ['edges', { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }],
   ['smaller', { ...DEFAULT_BUTTON_LAYOUT, content: 'smaller' }],
@@ -960,7 +960,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 // a literal per-coordinate table of the OWNER-DECIDED style each component text node must carry (button labels
 // take the emphasis LABEL style at their size rung; form controls and messages take the BODY / CAPTION reading
 // styles). A `type` flipped in a def diverges from THIS and fails by name. The INDEPENDENT floor is the emitted
-// style set (`buildFigmaTextStyles(nbTheme())` — the emitter, a code path separate from the projection, the same
+// style set (`buildFigmaTextStyles(refLegacyTheme())` — the emitter, a code path separate from the projection, the same
 // independence #1429 uses with `buildFigmaColor`): every style the contract names must really be emitted, so a
 // green is not "the def and the oracle agree on a name nothing emits".
 {
@@ -996,7 +996,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   };
 
   // THE INDEPENDENT ORACLE — the emitted style names, from the emitter and never from any plan.
-  const emittedStyleNames = new Set(buildFigmaTextStyles(nbTheme()).styles.map((s) => s.name));
+  const emittedStyleNames = new Set(buildFigmaTextStyles(refLegacyTheme()).styles.map((s) => s.name));
   ok(emittedStyleNames.size > 0, `#1514 the emitter produced composite text styles (independent-oracle floor: ${emittedStyleNames.size})`);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- recursive node walk over the shim tree
@@ -1627,11 +1627,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 // dropped from the PROJECTION fails the reachability floor by name, and a wash dropped from (or renamed in)
 // the EMISSION fails the resolution check by name. Neither is derivable from the other.
 {
-  // THE INDEPENDENT ORACLE — an overlay-neutral brand's emitted color-variable tails. `nbTheme()` is a real
+  // THE INDEPENDENT ORACLE — an overlay-neutral brand's emitted color-variable tails. `refLegacyTheme()` is a real
   // brand on the default `overlay-neutral`, measured 0-dangling; its variables come from the emitter, never
   // from any plan, which is the whole point (docs/34 shape 11). Tail space because a plan binds root-relative
   // and every emitted variable is `<root>/<tail>` — the same `tailOf` the paste executor keys `byName` on.
-  const { palette, color } = buildFigmaColor(nbTheme());
+  const { palette, color } = buildFigmaColor(refLegacyTheme());
   const emittedTails = new Set<string>();
   for (const c of [palette, ...color]) for (const v of c.variables ?? []) emittedTails.add(tailOf(v.name));
   ok(emittedTails.size > 0, `#1429 the overlay-neutral oracle emitted color variables (independent-oracle floor: ${emittedTails.size})`);

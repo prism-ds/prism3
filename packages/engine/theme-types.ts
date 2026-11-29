@@ -55,12 +55,12 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
 export const RESERVED_ROOTS = ['prism', 'pds3'] as const;
 
 // The NB *measurement* fixture (reverse-engineered NB anchors) — the regression
-// input for nbThemeFrom(). A DIFFERENT shape from the white-label BrandInput
+// input for refLegacyThemeFrom(). A DIFFERENT shape from the white-label BrandInput
 // contract (schema/theme-schema.json + .example.json); it carries measured OKLCH
 // + $source provenance and is consumed only by the NB regression, never by
 // brandTheme(). The engine core stays pure: it takes the *parsed* fixture as an
-// argument. File I/O (reading nb-measured.json) lives in the shell — nb-fixture.ts.
-export type NbMeasured = {
+// argument. File I/O (reading ref-legacy-measured.json) lives in the shell — ref-legacy-fixture.ts.
+export type RefLegacyMeasured = {
   primaryColor: { oklch: OKLCH };
   statusColors: { success: { oklch: OKLCH }; warning: { oklch: OKLCH } };
   neutralHue: { hue: number; chroma: number };

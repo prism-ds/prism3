@@ -63,7 +63,7 @@ import { figmaAnatomyPlan, figmaAnatomySet, planBoundVars, planPaintVars, planTe
 // All in the engine's public entries, which is why the value assertion can be co-located with the node one
 // instead of stranded in `test.ts` the way #1010's was.
 import { ENGINE_VERSION, brandTheme, buildTree, pxOf, leverManifest, parseDesignMd, type BrandInput } from '@prism3/engine';
-import { nbTheme, exampleBrands } from '@prism3/engine/harness';
+import { refLegacyTheme, exampleBrands } from '@prism3/engine/harness';
 // #1608 — the brand's COLOR emission, the host-side oracle for the outline-hover arm.
 import { buildFigmaTextStyles, buildFigmaColor, buildWritePlan } from '@prism3/engine/figma';
 // Source-text only, for `main.ts`'s wiring — see the `(5)` block below for what that can and cannot see.
@@ -3167,8 +3167,8 @@ ok(new Set(cb.rows.map((r) => r.size)).size === 3,
 // aurora and harbor through the committed example briefs. Expected is recomputed from the brand's OWN
 // two inputs (the box edge out of `control.size`, `radius.sm` out of the radius ramp); actual is the px
 // the corner's variable resolves to after `deref`, which is what a consumer following the alias gets.
-const brandThemes: Array<{ id: string; theme: ReturnType<typeof nbTheme> }> = [
-  { id: 'nb', theme: nbTheme() },
+const brandThemes: Array<{ id: string; theme: ReturnType<typeof refLegacyTheme> }> = [
+  { id: 'ref-legacy', theme: refLegacyTheme() },
   ...Object.entries(exampleBrands()).map(([id, input]) => ({ id, theme: brandTheme(input as never) })),
 ];
 const badPx: string[] = [];
@@ -3459,7 +3459,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // is not derived from the code under test). Removing the `applyWeightIntent` wrap puts `strong` back in
 // the plans, the host has no such style, and the NB lines below fail by their #1605 names.
 {
-  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
   const emittedStyles = (input: BrandInput): string[] => buildFigmaTextStyles(brandTheme(input)).styles.map((st) => st.name);
   const appliedStyles = (page: Page): string[] => {
     const set = page.children[0];
@@ -3516,7 +3516,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // from `materializeForBrand` puts the page wash back in the plans, the host has no such variable, and the
 // lines below fail by their #1608 names.
 {
-  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
   const hostFor = (input: BrandInput, plans: AnatomyPlan[]): ShimOpts => {
     const full = fullFor(plans);
     const colors = buildFigmaColor(brandTheme(input)).color.flatMap((c) => c.variables.map((v) => v.name.replace(/^[^/]+\//, '')));
@@ -3645,13 +3645,13 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // `materializeForBrand` reads the four button settings off the raw input (`brandButtonLayout`), and until
 // here nothing on the plugin side ran it with any of them set: `lint-lever-sweep.ts` restates the
 // composition rather than importing it, so hard-coding a setting in `brand-def.ts` left every gate green
-// (found in review of #1759). Each setting below goes through `materializeForBrand` on nb-redesign, and the
+// (found in review of #1759). Each setting below goes through `materializeForBrand` on ref-legacy-redesign, and the
 // medium member of the materialized button is compared to HAND-WRITTEN literals (docs/34): its label type
-// ref and text style, its icon ref, its floor and its pinned icons. nb-redesign's medium button is 44px high
+// ref and text style, its icon ref, its floor and its pinned icons. ref-legacy-redesign's medium button is 44px high
 // with a 12px visual padding, so the floor is 104 at the default 2.25 and 176 at 4. Mutation: hard-code
 // any one setting in `brandButtonLayout` to its default, and that setting's line below fails by name.
 {
-  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
   const medium = (extra: Partial<BrandInput>) => {
     const def = materializeForBrand(button, { ...nbInput, ...extra } as BrandInput);
     const root = figmaAnatomyPlan(def, 'medium', { leading: true, trailing: true, swapTarget: SWAP, appearance: 'filled', state: 'rest' }).root;
@@ -3662,12 +3662,12 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   };
   const base = medium({});
   ok(base.type === 'type.label.md.emphasis' && base.style === 'label/md/emphasis' && base.icon === 'icon.size.sm' && base.floor === 104 && base.pins === '',
-    `#1667 plugin button settings: nb-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.sm, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
+    `#1667 plugin button settings: ref-legacy-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.sm, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
   const weight = medium({ buttonLabelWeight: 'default' });
   ok(weight.type === 'type.label.md.default' && weight.style === 'label/md/default',
     `#1752 plugin button settings: buttonLabelWeight 'default' builds the medium label at type.label.md.default (label/md/default) (got ${weight.type} / ${weight.style})`);
   ok(buildFigmaTextStyles(brandTheme({ ...nbInput, buttonLabelWeight: 'default' } as BrandInput)).styles.some((st) => st.name === 'label/md/default'),
-    `#1752 plugin button settings: the nb-redesign host holds label/md/default under buttonLabelWeight 'default', so the medium label resolves`);
+    `#1752 plugin button settings: the ref-legacy-redesign host holds label/md/default under buttonLabelWeight 'default', so the medium label resolves`);
   const smaller = medium({ buttonContentSize: 'smaller' });
   ok(smaller.type === 'type.label.sm.emphasis' && smaller.icon === 'icon.size.xs',
     `#1667 plugin button settings: buttonContentSize 'smaller' builds the medium label at type.label.sm.emphasis with icon.size.xs (got ${smaller.type}, ${smaller.icon})`);
@@ -3687,14 +3687,14 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // =============================================================================================
 // `materializeForBrand` reads `controlShape` off the raw input (`input?.controlShape ?? 'rounded'`). The #1812 arms
 // below hold that each value MOVES the materialized defs; this one holds WHERE it moves them: each shape goes through
-// `materializeForBrand` on nb-redesign, and the medium filled button's four root corners are compared to HAND-WRITTEN
+// `materializeForBrand` on ref-legacy-redesign, and the medium filled button's four root corners are compared to HAND-WRITTEN
 // variable names (docs/34), never to `CONTROL_SHAPE_RUNG` or `applyControlShape`: unset and `rounded` bind
 // `radius/md`, `pill` `radius/capsule`, `boxed` `radius/none`, `hairline` `radius/hairline`. MUTATIONS, each failing
 // by name: `applyControlShape(def, 'rounded')` in `brand-def.ts` (the read dropped) → the pill, boxed and hairline
 // lines; `?? 'pill'` (a wrong default) → the unset line.
 {
-  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
-  // nb-redesign sets its own `controlShape`, so each case starts from the lever cleared: "unset" is really unset.
+  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  // ref-legacy-redesign sets its own `controlShape`, so each case starts from the lever cleared: "unset" is really unset.
   const corners = (extra: Partial<BrandInput>) => {
     const root = figmaAnatomyPlan(materializeForBrand(button, { ...nbInput, controlShape: undefined, ...extra } as BrandInput), 'medium', { leading: false, trailing: false, swapTarget: SWAP, appearance: 'filled', state: 'rest' }).root;
     const b = root.bound as Record<string, string | undefined>;
@@ -3710,7 +3710,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   for (const [label, extra, want] of CASES) {
     const got = corners(extra);
     ok(got.every((c) => c === want),
-      `#1761 plugin controlShape: nb-redesign with controlShape ${label} binds the medium button's four root corners to ${want} (got ${JSON.stringify(got)})`);
+      `#1761 plugin controlShape: ref-legacy-redesign with controlShape ${label} binds the medium button's four root corners to ${want} (got ${JSON.stringify(got)})`);
   }
 }
 
@@ -4152,7 +4152,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 
 
 // ---- THE MESSAGE ROW RESERVES THE STATUS GLYPH'S HEIGHT (text-field and select keep one footprint) ----
-// Measured live 2026-09-25 on the owner's `nb-redesign` brand: text-field reported 15 footprint misses and
+// Measured live 2026-09-25 on the owner's `ref-legacy-redesign` brand: text-field reported 15 footprint misses and
 // select 12, e.g. "status=error, state=rest measures 320x99 but status=default, state=rest measures 320x98".
 // Cause: the nested field-message draws a glyph beside its caption in the three validation statuses and none
 // in the default, and that brand's caption line box (12px at 1.25 = 15) is shorter than the glyph (16). The
@@ -4210,7 +4210,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     }
     return out;
   };
-  // The nb-redesign shape: a caption line box shorter than the glyph. TWO px under rather than its one since #3360, so the
+  // The ref-legacy-redesign shape: a caption line box shorter than the glyph. TWO px under rather than its one since #3360, so the
   // caption's set-down (half the difference, in every status) is a whole px and the rounded boxes below stay exact.
   const SHORT = GLYPH - 2;
   const SET_DOWN = (GLYPH - SHORT) / 2;
@@ -4347,8 +4347,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 
   // (a) A REAL BRAND'S LINE HEIGHT: the NB fixture's emitted `body/md/default`, its font size resolved
   // through the brand's own tree — the emitter, a code path separate from the projection.
-  const nbStyle = buildFigmaTextStyles(nbTheme()).styles.find((s) => s.name === VALUE)!;
-  const { tree: nbTree } = buildTree(nbTheme());
+  const nbStyle = buildFigmaTextStyles(refLegacyTheme()).styles.find((s) => s.name === VALUE)!;
+  const { tree: nbTree } = buildTree(refLegacyTheme());
   const sizeVar = (nbStyle.properties.fontSize as { variable: string }).variable.split('/');
   const sizeLeaf = sizeVar.slice(1).reduce<any>((o, k) => o?.[k], (nbTree as any)[sizeVar[0]]);
   const NB: Metrics = { fontSize: pxOf(nbTree as never, sizeLeaf), lineHeight: (nbStyle.properties.lineHeight as { value: Metrics['lineHeight'] }).value };
@@ -4611,8 +4611,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const CARET_INK = 'color/text/primary';
   const CARET_WIDTH = 'border-width/hairline';
   // One line of NB's value type: the emitted style's font size (through NB's own tree) × its line height.
-  const nbTreeAll = buildTree(nbTheme()).tree as any;
-  const nbStyles = buildFigmaTextStyles(nbTheme()).styles;
+  const nbTreeAll = buildTree(refLegacyTheme()).tree as any;
+  const nbStyles = buildFigmaTextStyles(refLegacyTheme()).styles;
   const nbLineOf = (style: string): number => {
     const st = nbStyles.find((x) => x.name === style)!;
     const sizeVar = (st.properties.fontSize as { variable: string }).variable.split('/');
@@ -5492,7 +5492,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // expected side is the materializer's own output, never the manifest.
 //
 // Bases: a literal minimal brand (the three required fields), aurora (`actionPalette: accent`, sharp
-// corners) and nb-redesign (the owner's NB shape: hairline controls, edge-locked button icons). Three,
+// corners) and ref-legacy-redesign (the owner's NB shape: hairline controls, edge-locked button icons). Three,
 // not every brief: each materialization runs one `brandTheme` per def, and this arm is the slowest in
 // the file at three.
 //
@@ -5540,7 +5540,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const materialized = (input: BrandInput): string => JSON.stringify(componentDefs.map((d) => materializeForBrand(d, input)));
   const brief = (f: string): BrandInput => parseDesignMd(readFileSync(new URL(`../../packages/engine/examples/${f}`, import.meta.url), 'utf8')).input;
   const minimal = { id: 'minimal-1812', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
-  const bases: [string, BrandInput][] = [['minimal', minimal], ['aurora', brief('aurora.design.md')], ['nb-redesign', brief('nb-redesign.design.md')]];
+  const bases: [string, BrandInput][] = [['minimal', minimal], ['aurora', brief('aurora.design.md')], ['ref-legacy-redesign', brief('ref-legacy-redesign.design.md')]];
   const baseOut = new Map(bases.map(([id, b]) => [id, materialized(b)]));
   const withDefault = leverManifest.filter((l) => l.default !== undefined);
   const drift: string[] = [];
@@ -5576,7 +5576,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // executor whose 1px fallback wrote over them reads back here with no weight bound. Expected names typed from the
 // decisions (Q333). Mutation: drop the per-side keys from either fallback guard in `write-components.ts`.
 {
-  const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input, fieldStyle: 'underline' } as BrandInput;
+  const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input, fieldStyle: 'underline' } as BrandInput;
   const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP });
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
@@ -5618,7 +5618,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // and ignore `searchFieldStyle` → `search-field takes its own style under outline fields`; change the lever's unset
 // default from `follow` to `outline` in `fieldStyleFor` → `Follow keeps search identical to fieldStyle`.
 {
-  const nb = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input;
+  const nb = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input;
   const find = (n: any, name: string): any => (n.name === name ? n : (n.children ?? []).map((c: any) => find(c, name)).find(Boolean));
   const def = (id: string) => componentDefs.find((d) => d.id === id)!;
   /** The edge every member of `id` draws under `input`, read off its control: `underline`, `outline`, or `mixed`. */
@@ -5739,7 +5739,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // visible gap from the ×. Read back off the host's own nodes. Expected names typed from the decisions (Q513, Q540, Q585,
 // Q589, Q592).
 {
-  const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input, tagStyle: 'underline' } as BrandInput;
+  const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input, tagStyle: 'underline' } as BrandInput;
   const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP });
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);

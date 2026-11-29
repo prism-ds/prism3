@@ -648,9 +648,9 @@ export const GATES: Gate[] = [
     cmd: engine('mcp-test.ts'),
   },
   {
-    id: 'nb-regression',
+    id: 'ref-legacy-regression',
     ciStep: 'NB regression',
-    cmd: engine('nb-regression.ts'),
+    cmd: engine('ref-legacy-regression.ts'),
   },
   {
     id: 'drift',

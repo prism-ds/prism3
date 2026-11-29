@@ -44,7 +44,7 @@ recipe recorded, not run) · Findings reference the ledger ids.
 |---|---|---|
 | engine-test | **VW** (specific arms) + RS (floors) | contract arm silent under M14; glyph pin moved with the ancestor under M1; M25 exposed the crash-not-failure genre live; MIN_ASSERTIONS floor present and reasoned sound. Suite-internal residuals from the map: generic `want` regexes in `mutate()` (shape 7), no replacement-count assertions, TEXT `height` still a constant in the stub, whole-payload `includes` probes (shape 12), icon guard's verdict-less false branch |
 | mcp-test | RS + one R? | hand-transcribed spec oracles; population floor 40; one shape-12 probe (journey ⑥'s `/frontmatter/` grep over a payload whose *input* contains the word) — recipe recorded |
-| nb-regression | RS | #659 fix landed as exact population pins ("exact, not floors", nb-regression.ts:55) |
+| ref-legacy-regression | RS | #659 fix landed as exact population pins ("exact, not floors", ref-legacy-regression.ts:55) |
 | drift (regen --check) | **VW** — M13 | the `removed` arm is structurally dead; a disabled emitter passed the FULL 45-gate list |
 | lint-materialization-renames | R? | `keysFromEmittedFile` parses both sides (reader as shared ancestor); partially covered by test.ts's doc-transcribed 846–964 pins, in a different gate; recipes recorded |
 | drift-coverage | RS (own comparison) + inherits M13 | the pin defends a file count; the quantity cannot fall when an emission stops |
@@ -206,7 +206,7 @@ committed mutated state: **45/45 PASS** (drift pair legitimately SKIPs on a dirt
 discipline — so the mutated state was wip-committed for the run, then hard-reset to checkpoint). Restored: clean.
 
 ### M8 — lint-us-english + lint-voice: VERIFIED-WEAK (shape 17: regen's artifact list feeds both the scanned set and the promise list)
-Checkpoint: (M8 wip). Mutation: regen.ts:50 — removed 'nb-regression-report.md' from ENGINE_ARTIFACTS.
+Checkpoint: (M8 wip). Mutation: regen.ts:50 — removed 'ref-legacy-regression-report.md' from ENGINE_ARTIFACTS.
 Observed: lint-us-english "✓ clean — no en-GB spellings in any shipped surface"; lint-voice "✓ clean" —
 the report left the gated set AND the emitted-reports promise in lockstep; neither gate's scope arms fired.
 Catchers (borrowed): regen --check count line + lint-payload-manifest STALE RULE (see run output) — both

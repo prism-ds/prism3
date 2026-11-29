@@ -15,18 +15,18 @@
  * Mirrors the engine suite's dependency-free `ok(...)` style; exits non-zero on any failure.
  */
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, deriveVariableRenames, isRefusal } from '@prism3/engine/figma';
-import { nbThemeFrom } from '@prism3/engine';
+import { refLegacyThemeFrom } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, orphansOf, strandedCollections, beginMigration } from './src/write-figma';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { FileShim } from './file-shim';
 import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { readFigmaVariables } from './src/read-figma';
-import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
+import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 
 /**
  * The brand namespace every emitted variable carries (#1097) and the `core` tier the primitives sit under
- * (#1102), spelled HERE rather than imported. `nbThemeFrom(nbMeasured)` roots at `nbds`, and this file's
+ * (#1102), spelled HERE rather than imported. `refLegacyThemeFrom(refLegacyMeasured)` roots at `nbds`, and this file's
  * whole job is to check the executor against names it did not compute — a helper imported from the
  * emitter would agree with the emitter about the namespace by construction (`docs/34` shape 11).
  *
@@ -89,14 +89,14 @@ class VariablesShim {
 }
 
 // ---- drive it -----------------------------------------------------------------------------
-const plan = buildWritePlan(buildFigmaColor(nbThemeFrom(nbMeasured)));
+const plan = buildWritePlan(buildFigmaColor(refLegacyThemeFrom(refLegacyMeasured)));
 const shim = new VariablesShim();
 // THE OPACITY AXIS, WRITTEN FIRST, as Apply Theme does (`apply-theme.ts`). Since 2026-09-29 every overlay-neutral
 // brand carries one tinted wash (`color/interactive/primary/subtle-fill/selected`, the selected tint Tag binds),
 // which aliases an `opacity/<n>` variable — so a color write into a file with no opacity axis names a miss for it,
 // correctly (#1646's "color before opacity" arm below pins that). These arms model a real Apply, so they write
 // the opacity collection first; the full FLOAT plan is not needed for what they measure.
-const opacityPlan = buildFloatWritePlan(nbThemeFrom(nbMeasured)).filter((p) => p.name === 'opacity');
+const opacityPlan = buildFloatWritePlan(refLegacyThemeFrom(refLegacyMeasured)).filter((p) => p.name === 'opacity');
 if (opacityPlan.length !== 1) throw new Error(`test-write: expected ONE opacity float plan, got ${opacityPlan.length}`);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
 const opacityFirst = (s: VariablesShim) => applyFloatPlan(opacityPlan, s as any);
@@ -728,7 +728,7 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(nbVar('color/
 // exists; this arm runs the two executors in that order, TWICE, and reads the file back. Expected names and
 // steps are HAND-NAMED: NB's page primary hover is the primary fill at opacity.20, its band hover at opacity.10.
 {
-  const tintTheme = { ...nbThemeFrom(nbMeasured), outlineInteraction: 'solid-tint' as const };
+  const tintTheme = { ...refLegacyThemeFrom(refLegacyMeasured), outlineInteraction: 'solid-tint' as const };
   const tintPlan = buildWritePlan(buildFigmaColor(tintTheme));
   const floatPlan = buildFloatWritePlan(tintTheme);
   const tShim = new VariablesShim();
@@ -815,7 +815,7 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(nbVar('color/
 // reference brand as it ships (`strong`), and the alias in each mode is read off the shim and resolved to a palette
 // variable's NAME. The expected steps are literals (owner Q825 B), not read off the plan or `SCRIM_STEPS`.
 {
-  const { scrimStrength: _strong, ...standardTheme } = nbThemeFrom(nbMeasured);
+  const { scrimStrength: _strong, ...standardTheme } = refLegacyThemeFrom(refLegacyMeasured);
   const standardPlan = buildWritePlan(buildFigmaColor(standardTheme));
   const sShim = new VariablesShim();
   await opacityFirst(sShim);

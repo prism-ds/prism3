@@ -1,7 +1,7 @@
 ---
-# New Balance — REDESIGN SEED BRIEF (frontmatter compiles 1:1 to BrandInput; see docs/07 §6).
+# Ref Legacy Redesign — REDESIGN SEED BRIEF (frontmatter compiles 1:1 to BrandInput; see docs/07 §6).
 #
-# ⚠️ THIS IS A STARTING POINT, NOT THE FINISHED THEME. It captures the New Balance
+# ⚠️ THIS IS A STARTING POINT, NOT THE FINISHED THEME. It captures the Ref Legacy
 # redesign as a first-pass BrandInput that the owner imports into the plugin and then
 # FINISHES BY HAND (1px hairline corners, and any manual tuning the engine's levers
 # can't yet express). Once NB is finished manually, THIS committed
@@ -12,12 +12,12 @@
 # Every value below carries a short comment saying where it came from (measured anchor,
 # brand spec, or engine default left in place). Line heights use the engine's prism defaults
 # per the owner's decision — no NB-specific override in this seed.
-id: nb-redesign
+id: ref-legacy-redesign
 # The display name (#2859, #2915), which the library file's cover shows. Unset, it would show the id made readable.
-name: New Balance
+name: Ref Legacy Redesign
 
-# ROOT NAMESPACE (#1283) — this is a redesign OF New Balance, so it emits under NB's own
-# `nbds.*` namespace, the same <brand>ds convention the hand-built `nb` theme already uses.
+# ROOT NAMESPACE (#1283) — this is a redesign OF Ref Legacy, so it emits under NB's own
+# `nbds.*` namespace, the same <brand>ds convention the hand-built `ref-legacy` theme already uses.
 # Declared rather than defaulted (`prism`/`pds3` are reserved for a future canonical default).
 root: nbds
 
@@ -150,15 +150,15 @@ typography:
   underline: { thickness: 0.05, offset: 0.25 }
 ---
 
-# New Balance — redesign seed brief
+# Ref Legacy Redesign — redesign seed brief
 
 **This is a STARTING POINT the owner finishes by hand, not the final NB theme.** It compiles
-cleanly and stands up a plausible New Balance: flame-red hero (PANTONE 186 C), a near-black
+cleanly and stands up a plausible Ref Legacy: flame-red hero (PANTONE 186 C), a near-black
 neutral pinned to #151415, black (not red) actions, sharp corners, and an ITC Garamond /
 Suisse Int'l type pairing. Import it into the plugin, finish NB manually, then update this
 committed file to the finished version.
 
-New Balance reads as confident and editorial: the red is the flame, used as accent and for
+Ref Legacy reads as confident and editorial: the red is the flame, used as accent and for
 danger/error, while the working UI runs on near-black — buttons are black, not red. Corners
 are sharp. Headlines are set in a light, condensed Garamond; the running UI is a clean Suisse
 grotesque.

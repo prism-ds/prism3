@@ -3,12 +3,12 @@
   "rows": {
     "reference-brand": {
       "kind": "repo: the reference brand's legacy Figma variable export (variables, no layers)",
-      "primary": { "l": 0.5418, "c": 0.2151, "h": 22.96, "source": "#CF0A2C, the hero red the reference brand's own brief pins (packages/engine/examples/nb-redesign.design.md `primary`); the file holds it as `color/red/550`" },
+      "primary": { "l": 0.5418, "c": 0.2151, "h": 22.96, "source": "#CF0A2C, the hero red the reference brand's own brief pins (packages/engine/examples/ref-legacy-redesign.design.md `primary`); the file holds it as `color/red/550`" },
       "accent": { "value": null, "source": "the brief declares no accent. The file names an amber `text/accent` role; a reader could defensibly propose it, so a pick here is scored `extra`, not `wrong`, and the findings discuss it" },
       "families": { "display": "ITC Garamond Std", "body": "Proxima Nova", "source": "the file's `font/family/display` and `font/family/body` roles. The redesign brief moved body to another face; the key is what the FILE says" },
       "density": { "value": "comfortable", "source": "`size/component/height-md` = 40px, nearest the comfortable 44px medium control" },
       "radiusScale": { "bucket": "standard", "source": "`radius/md` = 4px = the engine's base md (scale 1). The redesign brief sets 0; the key is what the FILE says" },
-      "actionPalette": { "value": "neutral", "source": "the reference brand's own brief pins `actionPalette: neutral` (packages/engine/examples/nb-redesign.design.md, \"actions are black, not red\"); the file's `button/foreground/primary/default` and `interactive/text/default` alias `color/neutral/950`" }
+      "actionPalette": { "value": "neutral", "source": "the reference brand's own brief pins `actionPalette: neutral` (packages/engine/examples/ref-legacy-redesign.design.md, \"actions are black, not red\"); the file's `button/foreground/primary/default` and `interactive/text/default` alias `color/neutral/950`" }
     },
     "prism2": {
       "kind": "repo: Prism 2's Figma variable export (variables, no layers, three modes)",

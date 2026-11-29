@@ -1,12 +1,12 @@
 # Auto-layout parity audit — projected components vs Prism 2
 
-**Date:** 2026-09-18 · **Lane:** engine · **Type:** audit (docs-only) · **Source:** #1475 (owner QA 2026-09-17), feeds #1469 · **Engine:** read off the committed defs and `packages/engine/out/figma/nb` at this branch's base
+**Date:** 2026-09-18 · **Lane:** engine · **Type:** audit (docs-only) · **Source:** #1475 (owner QA 2026-09-17), feeds #1469 · **Engine:** read off the committed defs and `packages/engine/out/figma/ref-legacy` at this branch's base
 
 Audit-first, per #1475: measure and report, change no engine code, def, gate, or committed artifact. Every number below is quoted from a run — the projected auto-layout was read **back off the offline host** (the `apps/plugin/test-roundtrip.ts` shim), not off the plan that wrote it, and the reference numbers are read straight from `reference/Prism2/component-specs/*.json`. The harness is in the appendix; it is not committed (this PR is docs-only), and it re-runs from a clean checkout in one command.
 
 ## What was measured, and how
 
-For every projected def (`componentDefs.filter(d => d.figmaProperties)`), the harness calls `figmaAnatomySet(def, { swapTarget })`, applies the plan through the real `applyComponentPlan` against `component-shim.ts`, then walks each built member and reads the auto-layout Figma actually holds: `layoutMode`, `primaryAxisAlignItems` / `counterAxisAlignItems`, `primaryAxisSizingMode` / `counterAxisSizingMode`, `layoutGrow`, `layoutAlign`, and the bound `itemSpacing` / padding variable **names**. Each bound name is resolved to its nb pixel value against the emitted `packages/engine/out/figma/nb/*.json` (e.g. `space/075 = 6`), so a "gap" is a real token bound to a real number, not the shim's synthetic placeholder.
+For every projected def (`componentDefs.filter(d => d.figmaProperties)`), the harness calls `figmaAnatomySet(def, { swapTarget })`, applies the plan through the real `applyComponentPlan` against `component-shim.ts`, then walks each built member and reads the auto-layout Figma actually holds: `layoutMode`, `primaryAxisAlignItems` / `counterAxisAlignItems`, `primaryAxisSizingMode` / `counterAxisSizingMode`, `layoutGrow`, `layoutAlign`, and the bound `itemSpacing` / padding variable **names**. Each bound name is resolved to its nb pixel value against the emitted `packages/engine/out/figma/ref-legacy/*.json` (e.g. `space/075 = 6`), so a "gap" is a real token bound to a real number, not the shim's synthetic placeholder.
 
 Auto-layout is structural — it does not vary across the state/appearance grid — so a member is read as representative, and the harness asserts every member agrees on the root `layoutMode` before trusting it.
 
@@ -77,7 +77,7 @@ The block/inline padding and the vertical hug match Prism 2 exactly. The two div
 
 ## Item 3 — `image-placeholder` footprint "misses"
 
-Not an auto-layout defect. `image-placeholder` binds **one** nominal dimension — `width → container.narrow`, resolved `720` in nb (`out/figma/nb/layout.md.json`, `out/nb.tokens.json`) — and declares `aspectRatio: 'ratio'` (`components/image-placeholder.ts:124`). The lock derives the other side, so the three ratio members measure, by design:
+Not an auto-layout defect. `image-placeholder` binds **one** nominal dimension — `width → container.narrow`, resolved `720` in nb (`out/figma/ref-legacy/layout.md.json`, `out/ref-legacy.tokens.json`) — and declares `aspectRatio: 'ratio'` (`components/image-placeholder.ts:124`). The lock derives the other side, so the three ratio members measure, by design:
 
 | ratio | `targetAspectRatio` read back | footprint |
 |---|---|---|
@@ -156,7 +156,7 @@ const PROJECTED = componentDefs.filter((d) => d.figmaProperties);
 
 // nb px resolver: name→value from the emitted figma variable files, keyed on the tail past the namespace.
 const nbPx = new Map<string, number>();
-const FIGMA_NB = 'packages/engine/out/figma/nb';
+const FIGMA_NB = 'packages/engine/out/figma/ref-legacy';
 for (const fn of readdirSync(FIGMA_NB).filter((n) => n.endsWith('.json'))) {
   const j = JSON.parse(readFileSync(`${FIGMA_NB}/${fn}`, 'utf8')) as { variables?: { name: string; value?: unknown; valuesByMode?: Record<string, unknown> }[] };
   for (const v of j.variables ?? []) {

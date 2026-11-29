@@ -284,7 +284,7 @@ a Prism3-side unfolder feeding it. Revised total ≈ **2 weeks + 2–3 days** on
 ## 10. Second repo-review (2026-08-06) — the separability estimate was wrong, and C is now the live option
 
 A Token-Press-side agent re-ran the §7 checklist against current TP source, and a Prism3-side spike
-ran Style Dictionary 5.5.0 against `out/nb.tokens.json`. Between them they **confirm** §7.6, **correct**
+ran Style Dictionary 5.5.0 against `out/ref-legacy.tokens.json`. Between them they **confirm** §7.6, **correct**
 §7.1, and surface one finding neither review had.
 
 ### 10a. The correction that matters — §7.1's "✅ cleaner than assumed" was measuring the wrong thing

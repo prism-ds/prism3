@@ -10,7 +10,7 @@
       "minOnSecondary": 2.69,
       "failingCells": 12,
       "failing": [
-        "nb/light",
+        "ref-legacy/light",
         "aurora/light",
         "harbor/light",
         "ref-standard/light",
@@ -53,8 +53,8 @@
       "minOnSecondary": 1.13,
       "failingCells": 23,
       "failing": [
-        "nb/light",
-        "nb/dark",
+        "ref-legacy/light",
+        "ref-legacy/dark",
         "aurora/light",
         "aurora/dark",
         "harbor/light",
@@ -81,7 +81,7 @@
   },
   "cells": [
     {
-      "brand": "nb",
+      "brand": "ref-legacy",
       "mode": "light",
       "background.primary": "#ffffff",
       "background.secondary": "#e8e9ea",
@@ -131,7 +131,7 @@
       }
     },
     {
-      "brand": "nb",
+      "brand": "ref-legacy",
       "mode": "dark",
       "background.primary": "#0c0d0f",
       "background.secondary": "#151719",
@@ -181,7 +181,7 @@
       }
     },
     {
-      "brand": "nb",
+      "brand": "ref-legacy",
       "mode": "hc-light",
       "background.primary": "#ffffff",
       "background.secondary": "#ffffff",
@@ -231,7 +231,7 @@
       }
     },
     {
-      "brand": "nb",
+      "brand": "ref-legacy",
       "mode": "hc-dark",
       "background.primary": "#000000",
       "background.secondary": "#000000",

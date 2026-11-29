@@ -243,7 +243,7 @@ Beware the cwd trap: the Bash tool's working directory persists between calls, s
    change, `out/*` must be regenerated and the diff reviewed on purpose.
 4. **Pure core / I/O shell separation.** No `node:*` / filesystem access in the
    theming core (`color`/`ramp`/`scale`/`modes`/`theme`). I/O lives in the shells
-   (`cli`/`emit-dtcg`/`nb-fixture`). This is load-bearing for Figma-sandbox/MCP
+   (`cli`/`emit-dtcg`/`ref-legacy-fixture`). This is load-bearing for Figma-sandbox/MCP
    portability — grep the diff for `node:` creeping into core.
 5. **Dependency-free.** No new npm packages; the colour math is owned. A new
    dependency reverses a core invariant — blocking unless explicitly agreed.

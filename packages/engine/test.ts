@@ -3,7 +3,7 @@
  *
  *   npx tsx packages/engine/test.ts
  *
- * Two layers the functional checks (nb-regression, emit-dtcg) don't cover:
+ * Two layers the functional checks (ref-legacy-regression, emit-dtcg) don't cover:
  *  1. colour-math invariants in color.ts (round-trips, contrast, gamut, ΔE).
  *  2. extreme white-label brands run end-to-end — a near-black primary, a red
  *     primary (danger-reuse), a light high-chroma yellow (hard-to-make-accessible
@@ -17,7 +17,7 @@ import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, contro
 import { codeOnlyText } from './code-only-register';
 import { at, deref, pxOf, buildTree, familyOf, aliasFaults, type AliasFault } from './tree';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
 import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
@@ -391,7 +391,7 @@ const approx = (a: number, b: number, eps: number) => Math.abs(a - b) <= eps;
 // FIXTURE. Unguarded, one refusal from `brandTheme` threw at the first such line and took the process
 // down with a stack trace: no summary, and no later arm ran — including the ones written to catch that
 // refusal. Measured before this helper: `theme.ts` refusing a neutral action palette crashed the suite
-// at the nb-redesign load in the #1368 face-pin block (then line 441 of about 26,000).
+// at the ref-legacy-redesign load in the #1368 face-pin block (then line 441 of about 26,000).
 //
 // So every example-brand load goes through `exampleTheme`. A throw records ONE named failure per brand
 // (`example brand <name> resolves`, with the engine's message) and returns undefined, and the arm that
@@ -410,7 +410,7 @@ const approx = (a: number, b: number, eps: number) => Math.abs(a - b) <= eps;
 const exampleLoadFailed = new Set<string>();
 /** The color variables a brand adds through `glassRoles` (#3073), by brand, root stripped. Spelled from the owner's
  *  decision (Q807 A: the reference brand adds `card`), never read off the input, so a stray one anywhere fails. */
-const BRAND_ADDED_GLASS: Record<string, string[]> = { nb: ['color/glass/card'] };
+const BRAND_ADDED_GLASS: Record<string, string[]> = { 'ref-legacy': ['color/glass/card'] };
 /** The color variables `outlineInteraction: opaque-fill` adds (#3071), by brand, root stripped: the opaque outline
  *  hover fill, hover and pressed, on the page and the band, per built-in column. Spelled from the owner's decision
  *  (Q824 A: the reference brand), never read off the input, so the family appearing on any other brand fails. */
@@ -418,7 +418,7 @@ const BRAND_ADDED_GLASS: Record<string, string[]> = { nb: ['color/glass/card'] }
  *  #4604 entry 2 (Hover fill → None on the house brand), never read off the input. */
 const BRAND_NO_WASH = new Set(['prism3']);
 const BRAND_OPAQUE_FILL: Record<string, string[]> = {
-  nb: ['', 'inverse/'].flatMap((g) => ['primary', 'neutral', 'destructive'].flatMap((c) => ['hover', 'pressed'].map((st) => `color/${g}interactive/${c}/hover-fill/${st}`))),
+  'ref-legacy': ['', 'inverse/'].flatMap((g) => ['primary', 'neutral', 'destructive'].flatMap((c) => ['hover', 'pressed'].map((st) => `color/${g}interactive/${c}/hover-fill/${st}`))),
 };
 const exampleTheme = <T = Theme,>(name: string, build: () => T): T | undefined => {
   try { return build(); } catch (e) {
@@ -427,7 +427,7 @@ const exampleTheme = <T = Theme,>(name: string, build: () => T): T | undefined =
     // simply loops over one row fewer and passes, and the #1268 assertion-site arm does not notice,
     // because every site in the loop still ran for the rows that loaded. Delete it and a refusal reads as
     // a green run with a shorter list (#1847, from the review of #1843). Measured: `theme.ts` refusing
-    // nb-redesign at density compact, with this line deleted, exits 0 at `0 failed`; no other arm builds
+    // ref-legacy-redesign at density compact, with this line deleted, exits 0 at `0 failed`; no other arm builds
     // that row. Another arm catching a dropped row is that arm's accident, not cover (docs/34 shape 18).
     if (!exampleLoadFailed.has(name)) { exampleLoadFailed.add(name); ok(false, `example brand ${name} resolves — the engine threw: ${(e as Error).message}`); }
     return undefined;
@@ -456,7 +456,7 @@ const loadedRows = <R,>(rows: R[], at: number | string = 1): R[] => rows.filter(
 // the root is configured, and never from `out/figma/**`, which is the side under test. Spelling `nbds/`
 // here would still pass for the two corpus brands rooted at `prism` and would hide exactly the defect
 // #1097's read paths were rebuilt to avoid — see `materialization-renames.ts`'s `root` note.
-const NB_ROOT = nbTheme().root;
+const NB_ROOT = refLegacyTheme().root;
 /** An nb variable's full emitted name, from its root-relative tail. */
 const nbVar = (tail: string): string => `${NB_ROOT}/${tail}`;
 /**
@@ -472,7 +472,7 @@ const nbVar = (tail: string): string => `${NB_ROOT}/${tail}`;
 // it fail or skip instead of crashing on the throw below. The run is already red by name at that point.
 const unloadedRoot = (brand: string): string => `(${brand} did not load)`;
 const BRAND_ROOTS: Record<string, string> = {
-  nb: NB_ROOT,
+  'ref-legacy': NB_ROOT,
   prism3: exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))?.root ?? unloadedRoot('prism3'),
   aurora: exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))?.root ?? unloadedRoot('aurora'),
   harbor: exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))?.root ?? unloadedRoot('harbor'),
@@ -492,7 +492,7 @@ const CORE_GROUPS = new Set(['palette', 'dimension', 'font']);
 /**
  * A pre-#1097 fixture variable name mapped to the name the engine emits today.
  *
- * The fixtures under `fixtures/figma/nb/` are frozen at the shape of the real NB Figma export
+ * The fixtures under `fixtures/figma/ref-legacy/` are frozen at the shape of the real NB Figma export
  * (normalised of its `pds/` prefix) and are deliberately NOT rewritten by a rename — their
  * `$collection` fields still read `font`/`font-fluid`, from before #66 renamed those collections. So
  * the transform is stated HERE, by hand, in exactly the two segments #1097/#1102 added: the brand
@@ -577,11 +577,11 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
   // 3. AND EACH ONE DECLARES ITS ROOT rather than inheriting the fallback, which is the state aurora,
   //    harbor and ref-standard were all in. Checked against the RAW frontmatter rather than the parsed input:
   //    a parse that defaulted the field would report a declaration that is not written anywhere.
-  //    `nb` has no `design.md` — it is not built from a `BrandInput` at all (`nbThemeFrom` spells
+  //    `ref-legacy` has no `design.md` — it is not built from a `BrandInput` at all (`refLegacyThemeFrom` spells
   //    `root: 'nbds'` directly), so it never touches the fallback. NAMED, not counted: a second
   //    catalog brand without a brief is a decision, and this arm makes it one.
   const briefless = catalog.filter((id) => !existsSync(resolve(HERE, `./examples/${id}.design.md`)));
-  ok(briefless.join(',') === 'nb',
+  ok(briefless.join(',') === 'ref-legacy',
     `#1283 exactly one shipped brand has no \`design.md\` brief and it is \`nb\` (got: ${briefless.join(', ') || 'NONE'}) — nb is a hand-built Theme, so the declaration arm below cannot cover it and says so rather than skipping quietly`);
   for (const id of catalog.filter((b) => !briefless.includes(b))) {
     const raw = readFileSync(resolve(HERE, `./examples/${id}.design.md`), 'utf8');
@@ -597,10 +597,10 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
   }
 }
 
-// ── EVERY committed example brief COMPILES (nb-redesign seed, #1362-adjacent) ─────────
+// ── EVERY committed example brief COMPILES (ref-legacy-redesign seed, #1362-adjacent) ─────────
 // The corpus briefs aurora/harbor (engine-native) and ref-standard (standard) already have
 // byte-exact coverage through regen: emit-dtcg + cli WRITE their artifacts and
-// `regen.ts --check` reads them back. A HELD seed brief like nb-redesign emits NO
+// `regen.ts --check` reads them back. A HELD seed brief like ref-legacy-redesign emits NO
 // committed artifact on purpose (the owner finishes NB by hand, then updates the file),
 // so nothing else in the suite runs it. This block is its regression, and it is written
 // to catch ANY committed brief that stops compiling — glob every examples/*.design.md,
@@ -608,13 +608,13 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
 // (validate → brandTheme → buildTree) asserting every alias resolves and every mode
 // contrast contract holds. Independence (docs/34): the oracle is the engine's own build,
 // not a recorded number, so a brief that breaks fails here by NAME. Represented, not
-// counted — the nb-redesign arm names the file, and the floor arm rejects an empty glob,
+// counted — the ref-legacy-redesign arm names the file, and the floor arm rejects an empty glob,
 // so coverage silently shrinking (a deleted brief, a mis-globbed dir) is a red, not a
 // quiet green over zero files.
 {
   const briefs = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort();
-  ok(briefs.includes('nb-redesign.design.md'),
-    `every-example-compiles: the nb-redesign seed brief is present (found: ${briefs.join(', ') || 'NONE'})`);
+  ok(briefs.includes('ref-legacy-redesign.design.md'),
+    `every-example-compiles: the ref-legacy-redesign seed brief is present (found: ${briefs.join(', ') || 'NONE'})`);
   ok(briefs.length >= 4,
     `every-example-compiles: examples/ holds the committed briefs, not an empty glob (found ${briefs.length})`);
   for (const file of briefs) {
@@ -761,11 +761,11 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
     `#1485(d): the unpinned title/subtle cut derives 'Light' (its OWN variable, not display's 'Light Condensed'), proving the pin is per-slot (got var=${JSON.stringify(titleCut?.variable)}, value=${JSON.stringify(cutValue(titleCut?.variable))})`);
   // (e) NB seed EMITS it — the real brand that motivated #1368 now binds the condensed cut engine-side.
   arm: {
-    const nb = exampleTheme('nb-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input));
+    const nb = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
     if (!nb) break arm;
     const nbRow = buildTextStylePlan(nb).find((r) => /^display\/.+\/subtle$/.test(r.name));
     ok(nbRow?.fontStyle === 'Light Condensed' && nbRow?.fontFamilyPrimary === 'ITC Garamond Std',
-      `#1368(e): nb-redesign display/subtle emits ITC Garamond Std / Light Condensed (got {${JSON.stringify(nbRow?.fontFamilyPrimary)}, ${JSON.stringify(nbRow?.fontStyle)}})`);
+      `#1368(e): ref-legacy-redesign display/subtle emits ITC Garamond Std / Light Condensed (got {${JSON.stringify(nbRow?.fontFamilyPrimary)}, ${JSON.stringify(nbRow?.fontStyle)}})`);
   }
   // (f) REFUSALS — each is a NAMED throw with its own mutation (docs/34: mutate the subject, confirm the
   // guard fires by name). Delete a guard and its assertion goes red.
@@ -1251,7 +1251,7 @@ for (const hx of ['#000000', '#333333', '#7f7f7f', '#808080', '#ffffff']) {
   ok(engineRolled.length === 0, `#3759 no hand-rolled contrast-ratio toFixed or two-place round under packages/engine (gates and tests aside) — print through formatRatio, store floorRatio (found: ${engineRolled.join(', ') || 'none'})`);
   for (const [n, res] of Object.entries(ENGINE_EXEMPT)) for (const re of res)
     ok(readFileSync(resolve(HERE, n), 'utf8').split('\n').some((t) => re.test(t) && handRolled(t)), `#3759 the ratio-scan exemption ${re} in ${n} still names a scanned line`);
-  for (const n of ['emit-dtcg.ts', 'nb-regression.ts', 'visualize.ts'])
+  for (const n of ['emit-dtcg.ts', 'ref-legacy-regression.ts', 'visualize.ts'])
     ok(engineSrc.includes(n) && /\bformatRatio\b/.test(readFileSync(resolve(HERE, n), 'utf8')), `#3759 packages/engine/${n} is in the ratio scan and prints through formatRatio`);
   for (const n of ['eval.ts', 'ai-metadata.ts'])
     ok(engineSrc.includes(n) && /\bfloorRatio\b/.test(readFileSync(resolve(HERE, n), 'utf8')), `#3759 packages/engine/${n} is in the ratio scan and stores its ratios through floorRatio`);
@@ -1527,7 +1527,7 @@ for (const b of brands) {
   const LADDER = ['default', 'hover', 'pressed', 'visited'] as const;
   const LINK_THEMES: Array<[string, ReturnType<typeof brandTheme>]> = [];
   for (const b of brands) { try { LINK_THEMES.push([b.id, brandTheme(b)]); } catch { /* covered elsewhere */ } }
-  LINK_THEMES.push(['nb', nbTheme()]);
+  LINK_THEMES.push(['ref-legacy', refLegacyTheme()]);
   LINK_THEMES.push(...loadedRows([
     ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
     ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
@@ -2413,7 +2413,7 @@ for (const b of brands) {
     // The same corpus the #288 tint contract sweeps, including the two extremes — a rule about ramp
     // INTERVALS has to hold where the ramp is hardest, which is exactly where reflection kicks in.
     const corpus: Array<[string, any]> = loadedRows([
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
       ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
       ['near-black', brandTheme({ id: 'nbk', primary: { l: 0.18, c: 0.04, h: 260 }, neutral: { hue: 260, chroma: 0.006, auto: true } } as any)],
@@ -2482,11 +2482,11 @@ for (const b of brands) {
   }
 }
 
-// nbTheme regression theme also clears every contract
+// refLegacyTheme regression theme also clears every contract
 {
-  const modes = resolveAllModes(nbTheme());
+  const modes = resolveAllModes(refLegacyTheme());
   const broken = modes.flatMap((m) => Object.entries(m.roles).filter(([, r]) => r.min > 0 && r.ratio < r.min).map(([k]) => `${m.mode}.${k}`));
-  ok(broken.length === 0, 'nbTheme all contracts pass' + (broken.length ? ` — FAILED: ${broken.join(', ')}` : ''));
+  ok(broken.length === 0, 'refLegacyTheme all contracts pass' + (broken.length ? ` — FAILED: ${broken.join(', ')}` : ''));
 }
 
 // INTERACTIVE COLOUR FAMILY (docs/20) — pin the family's intent where the frozen
@@ -2495,7 +2495,7 @@ for (const b of brands) {
 // the full slot/state shape, the historical neutral miss (§12) is a GATED contract that
 // passes in every mode, and the Figma slots carry slot-aware scopes.
 {
-  const modes = resolveAllModes(nbTheme());
+  const modes = resolveAllModes(refLegacyTheme());
   const light = modes.find((m) => m.mode === 'light')!.roles;
 
   // (a) the legacy interactive fills are gone — action.* and the stateful foreground.danger.*
@@ -2571,7 +2571,7 @@ for (const b of brands) {
     const dim: string[] = [], notBrand: string[] = [], notVivid: string[] = [], hcWeak: string[] = [];
     let pairs = 0;
     const themes: Array<[string, any]> = loadedRows([
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
       ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
       // REF-STANDARD EARNS ITS PLACE rather than padding the list: it is the brand that does NOT land on the
@@ -2686,7 +2686,7 @@ for (const b of brands) {
   //   recomputed from emitted hexes, never read off the role's own `ratio`.
   {
     const CORPUS: Array<[string, any]> = loadedRows([
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
       ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
@@ -2903,7 +2903,7 @@ for (const b of brands) {
     let strictCells = 0;
     const STRICT_CORPUS: Array<[string, any]> = [
       ...CORPUS,
-      ['nb+accent', { ...nbTheme(), interactivePalettes: [{ name: 'accent', palette: 'green', anchorStep: 500 }] }],
+      ['nb+accent', { ...refLegacyTheme(), interactivePalettes: [{ name: 'accent', palette: 'green', anchorStep: 500 }] }],
     ];
     for (const [id, base] of STRICT_CORPUS) {
       const built = buildTree({ ...(base as any), strictInteractiveContrast: true }).tree as any;
@@ -2933,7 +2933,7 @@ for (const b of brands) {
   }
 
   // (e) Figma slots are scoped by SLOT (fill→paint, text→TEXT_FILL, border→STROKE_COLOR).
-  const { color } = buildFigmaColor(nbTheme());
+  const { color } = buildFigmaColor(refLegacyTheme());
   const byName = new Map<string, any>(color.find((c) => c.$mode === 'light')!.variables.map((v: any) => [v.name, v]));
   // Names carry the brand namespace since #1097 and, since #1148, NO tier segment: #1013 gave the value
   // tier a `color/appearance/` prefix and the collapse took it away again, so these are `color/<role>`.
@@ -3037,7 +3037,7 @@ for (const b of brands) {
 {
   const ICON_SCOPES = ['FRAME_FILL', 'SHAPE_FILL'];
   const briefs = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort();
-  const iconBrands: Array<[string, Theme | undefined]> = [['nb', nbTheme()], ...briefs.map((file): [string, Theme | undefined] => [file, exampleTheme(file, () => {
+  const iconBrands: Array<[string, Theme | undefined]> = [['ref-legacy', refLegacyTheme()], ...briefs.map((file): [string, Theme | undefined] => [file, exampleTheme(file, () => {
     const text = readFileSync(resolve(HERE, `./examples/${file}`), 'utf8');
     const std = parseStandardDesignMd(text);
     return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input);
@@ -3095,7 +3095,7 @@ for (const b of brands) {
   ok(overlayFails.length === 0, 'interactive: overlays present, mode-adaptive, composited-contrast gated in every mode' + (overlayFails.length ? ` — ${overlayFails.slice(0, 3).join(',')}` : ''));
 
   // (g) the outlineInteraction lever opts out: 'none' emits NO overlay tokens.
-  const noOverlay = resolveAllModes({ ...nbTheme(), outlineInteraction: 'none' })
+  const noOverlay = resolveAllModes({ ...refLegacyTheme(), outlineInteraction: 'none' })
     .flatMap((m) => Object.keys(m.roles)).filter((k) => k.includes('.overlay.'));
   ok(noOverlay.length === 0, 'interactive: outlineInteraction=none emits no overlays' + (noOverlay.length ? ` — ${noOverlay.slice(0, 2).join(',')}` : ''));
 
@@ -3109,15 +3109,15 @@ for (const b of brands) {
     const noneRoles = (t: any) => resolveAllModes({ ...t, outlineInteraction: 'none' });
     const keysOf = (ms: any[]) => ms.flatMap((m) => Object.keys(m.roles)).filter((k) => k.includes('.subtle-fill.'));
 
-    ok(keysOf(tintRoles(nbTheme())).length > 0, '#288 solid-tint emits subtle-fill roles (it emitted NOTHING before)');
-    ok(keysOf(noneRoles(nbTheme())).length === 0, '#288 outlineInteraction=none still emits no subtle-fill');
+    ok(keysOf(tintRoles(refLegacyTheme())).length > 0, '#288 solid-tint emits subtle-fill roles (it emitted NOTHING before)');
+    ok(keysOf(noneRoles(refLegacyTheme())).length === 0, '#288 outlineInteraction=none still emits no subtle-fill');
     // Since 2026-09-29 (owner: the selected tint, "respect none") the default emits exactly ONE subtle fill,
     // `interactive.primary.subtle-fill.selected` on the page ground, in every mode — and at the very value a
     // solid-tint brand carries, so the leaf is one role under two levers rather than two derivations.
-    const defModes = resolveAllModes(nbTheme());
+    const defModes = resolveAllModes(refLegacyTheme());
     const defKeys = [...new Set(keysOf(defModes))];
     const tintSame = defModes.every((m, i) => {
-      const a = m.roles['interactive.primary.subtle-fill.selected'], b = tintRoles(nbTheme())[i].roles['interactive.primary.subtle-fill.selected'];
+      const a = m.roles['interactive.primary.subtle-fill.selected'], b = tintRoles(refLegacyTheme())[i].roles['interactive.primary.subtle-fill.selected'];
       return !!a && !!b && a.hex === b.hex && a.alpha === b.alpha;
     });
     ok(JSON.stringify(defKeys) === '["interactive.primary.subtle-fill.selected"]' && defModes.every((m) => !!m.roles['interactive.primary.subtle-fill.selected']) && tintSame,
@@ -3190,7 +3190,7 @@ for (const b of brands) {
     // The contract, on every brand INCLUDING the extremes — two example brands generalising is an
     // assumption, and the nominal step is only a starting point for the contract-driven walk.
     const brands: Array<[string, any]> = loadedRows([
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
       ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
       // near-black primary + a light high-chroma yellow: the two hardest ink/tint pairings the suite has.
@@ -3281,13 +3281,13 @@ for (const b of brands) {
     // The EXISTING opacity scale, transcribed by hand from the emitted `opacity.*` group (0 is no fill) — not
     // imported from the engine, so a step the engine invents is a step this list does not have.
     const SCALE = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-    const nbRedesign = exampleTheme('nb-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input));
-    const allBrands: Array<[string, any]> = loadedRows([...brands, ['nb-redesign', nbRedesign]]);
+    const nbRedesign = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
+    const allBrands: Array<[string, any]> = loadedRows([...brands, ['ref-legacy-redesign', nbRedesign]]);
 
     // And the tint must be VISIBLE against its ground, or the hover does nothing — the inert-control class
     // this repo has now hit three times (#288 itself, #305, pre-#297 leading). ΔE00 2.3 is the classic
     // just-noticeable bar. BOTH grounds, composited. No hold: #1614's up-step (#1621) is what makes the
-    // subtle-emphasis neutral clear it, and the #1613 nb-redesign band cells (ΔE00 2.00) are gone.
+    // subtle-emphasis neutral clear it, and the #1613 ref-legacy-redesign band cells (ΔE00 2.00) are gone.
     const invisible: string[] = [];
     let deJudged = 0;
     for (const [id, t] of allBrands) {
@@ -3410,8 +3410,8 @@ for (const b of brands) {
         // brand, roles, prefix, ground, step, composite
         // 20 since #2817: the primary hover ink deepened to clear every surface, so it clears opacity.20 and
         // the down-step no longer engages on this page (the two rows below still exercise it).
-        ['nb-redesign', nbr, '', 'background.primary', 20, '#d0d0d0'],
-        ['nb-redesign', nbr, 'inverse.', 'inverse.background.primary', 10, '#252525'],
+        ['ref-legacy-redesign', nbr, '', 'background.primary', 20, '#d0d0d0'],
+        ['ref-legacy-redesign', nbr, 'inverse.', 'inverse.background.primary', 10, '#252525'],
         ['aurora', aur, '', 'background.primary', 20, '#cce5f1'],
         ['aurora', aur, 'inverse.', 'inverse.background.primary', 10, '#252526'],
       ]);
@@ -3425,7 +3425,7 @@ for (const b of brands) {
       // THE DOWN-STEP GUARD ENGAGES where 20 fails the label, asserted with its PRECONDITION measured here
       // (if 20 stops failing, the arm is no longer testing the guard) and recorded in the description.
       // (the example's page row left in #2817: its deeper hover ink clears opacity.20, as the HAND row above says.)
-      for (const [id, R, prefix, groundKey] of loadedRows([['nb-redesign', nbr, 'inverse.', 'inverse.background.primary'], ['aurora', aur, 'inverse.', 'inverse.background.primary']] as any[][])) {
+      for (const [id, R, prefix, groundKey] of loadedRows([['ref-legacy-redesign', nbr, 'inverse.', 'inverse.background.primary'], ['aurora', aur, 'inverse.', 'inverse.background.primary']] as any[][])) {
         const ink = R[`${prefix}interactive.primary.text.hover`];
         const fillHex = R[`${prefix}interactive.primary.fill.rest`].hex;
         const at20 = contrast(hexToRgb(ink.hex), hexToRgb(mixHex(fillHex, R[groundKey].hex, 0.2)));
@@ -3525,11 +3525,11 @@ for (const b of brands) {
         // standard 20 (the only wash that moved, and the step rule's own answer, not an emitter change).
         const NB_REDESIGN = { ...STANDARD, 'interactive.neutral.hover': 20, 'interactive.neutral.pressed': 30, 'interactive.neutral.selected': 30, 'inverse.interactive.destructive.hover': 20 } as Record<string, number>;
         const examples: Array<[string, any, Record<string, number>]> = loadedRows([
-          ['nb', nbTheme(), STANDARD],
+          ['ref-legacy', refLegacyTheme(), STANDARD],
           ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input)), STANDARD],
           ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input)), STANDARD],
           ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input)), STANDARD],
-          ['nb-redesign', exampleTheme('nb-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input)), NB_REDESIGN],
+          ['ref-legacy-redesign', exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input)), NB_REDESIGN],
         ]);
         const moved: string[] = [];
         let cells = 0;
@@ -3563,7 +3563,7 @@ for (const b of brands) {
 // `dimension.*` — that is what makes this a tier rather than five magic numbers.
 {
   const brands: Array<[string, any]> = loadedRows([
-    ['nb', nbTheme()],
+    ['ref-legacy', refLegacyTheme()],
     ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
     ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
   ]);
@@ -3605,7 +3605,7 @@ for (const b of brands) {
 
   // The ladder pairs 1:1 with the component-size names, which is what lets the anatomy layer (#327)
   // map control size -> icon size by identity instead of reconciling two differently-shaped scales.
-  const sizeNames = nbTheme().dims.sizes.map((s: any) => s.name).join(',');
+  const sizeNames = refLegacyTheme().dims.sizes.map((s: any) => s.name).join(',');
   ok(ICON_PAIRED.join(',') === sizeNames && ICON_PAIRED.every((n) => ICON_SIZES.some((s) => s.name === n)),
     `#324 icon steps pair 1:1 with size.* names (paired ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
   // #4110 (owner OD-A3 A): exactly one step runs past the pairing, the 64px x-large avatar.
@@ -3818,8 +3818,8 @@ for (const b of brands) {
     ok(offLine.length === 0,
       `#2586 a glyph centered in the label line box sits on the title's first line within 0.25px, in every row` + (offLine.length ? ` — OFF: ${offLine.join('; ')}` : ''));
     const syn = got['aurora (label line height 1.5)'];
-    ok(!!syn && Math.abs(syn.md - 21) <= 0.5 && syn.md !== got['nb']?.md,
-      `#2586 a label line-height change moves the token: at 1.5, md is about 21px (14px × 1.5), not the corpus ${got['nb']?.md}px (got ${syn?.md}px)`);
+    ok(!!syn && Math.abs(syn.md - 21) <= 0.5 && syn.md !== got['ref-legacy']?.md,
+      `#2586 a label line-height change moves the token: at 1.5, md is about 21px (14px × 1.5), not the corpus ${got['ref-legacy']?.md}px (got ${syn?.md}px)`);
   }
 
   // ---- #2586: the label line box is unambiguous per rung, or the build says so (as #1220) ---------
@@ -3988,7 +3988,7 @@ for (const b of brands) {
   //
   // Measured, the margin is ONE px: the space extras already supply five of each density's six control
   // px at base 4, 6 and 8, and the exception is `spacious` `lg`'s 28px height. That combination is
-  // unreachable through either theme builder (`brandTheme` locks `GRID_BASE`, `nbThemeFrom` locks
+  // unreachable through either theme builder (`brandTheme` locks `GRID_BASE`, `refLegacyThemeFrom` locks
   // `comfortable`), which is why `buildDims` is exported — see its header. Asserting the grid CONTAINS
   // the px, with the px authored here rather than read off `dims.controls`, so the two halves stay
   // independent. Both directions: the negative control confirms 28 really is absent from the base-6
@@ -4030,7 +4030,7 @@ for (const b of brands) {
   // `lint-lever-sweep.ts` catches the same removal against the whole contract; this arm names the pair.
   {
     const brief1631 = (f: string): BrandInput => parseDesignMd(readFileSync(resolve(HERE, './examples', f), 'utf8')).input;
-    const briefs: [string, BrandInput][] = [['minimal', MINIMAL_BRAND], ['harbor', brief1631('harbor.design.md')], ['nb-redesign', brief1631('nb-redesign.design.md')]];
+    const briefs: [string, BrandInput][] = [['minimal', MINIMAL_BRAND], ['harbor', brief1631('harbor.design.md')], ['ref-legacy-redesign', brief1631('ref-legacy-redesign.design.md')]];
     for (const [id, input] of briefs)
       for (const density of ['comfortable', 'compact', 'spacious'] as const) {
         const th = id === 'minimal' ? brandTheme({ ...input, density }) : exampleTheme(`${id} (density ${density})`, () => brandTheme({ ...input, density }));
@@ -4060,14 +4060,14 @@ for (const b of brands) {
     const harbor = exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input));
     const refStandard = exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input));
     if (!harbor || !refStandard) break arm;
-    const ladders = { nb: ladder(nbTheme()), compact: ladder(compact), harbor: ladder(harbor), 'ref-standard': ladder(refStandard) };
+    const ladders = { 'ref-legacy': ladder(refLegacyTheme()), compact: ladder(compact), harbor: ladder(harbor), 'ref-standard': ladder(refStandard) };
     ok(new Set(Object.values(ladders)).size > 1,
       `#900 control.size.* is NOT brand-invariant — a family equal in every brand is the glyph ladder renamed (${Object.entries(ladders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
-    ok(ladders.compact === '12/16/20' && ladders.nb === '16/20/24' && ladders.harbor === ladders.nb && ladders['ref-standard'] === ladders.nb,
+    ok(ladders.compact === '12/16/20' && ladders['ref-legacy'] === '16/20/24' && ladders.harbor === ladders['ref-legacy'] && ladders['ref-standard'] === ladders['ref-legacy'],
       `#900 the compact fixture sits a FULL RUNG below nb/harbor/ref-standard (comfortable) — its \`md\` is their \`sm\` (${Object.entries(ladders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
     // Stated as the inverse of #324's invariance assertion, so the pair reads as one decision.
     const iconLadder = (t: any) => ICON_SIZES.map((s) => (buildTree(t).tree as any)[Object.keys(buildTree(t).tree)[0]].icon.size[s.name].$extensions.prism3.px).join('/');
-    ok(iconLadder(nbTheme()) === iconLadder(compact),
+    ok(iconLadder(refLegacyTheme()) === iconLadder(compact),
       '#900 …while `icon.size.*` IS equal across those same two brands — the two tiers are opposites by design, not by oversight');
 
     // The SAME check for `dot`, stated separately rather than folded into the ladder above, because a
@@ -4079,10 +4079,10 @@ for (const b of brands) {
     const dotLadder = (t: any) => CONTROL_RUNG_NAMES
       .map((n) => (buildTree(t).tree as any)[Object.keys(buildTree(t).tree)[0]].control?.size?.[n]?.dot?.$extensions?.prism3?.px ?? 'x')
       .join('/');
-    const dotLadders = { nb: dotLadder(nbTheme()), compact: dotLadder(compact), harbor: dotLadder(harbor), 'ref-standard': dotLadder(refStandard) };
+    const dotLadders = { 'ref-legacy': dotLadder(refLegacyTheme()), compact: dotLadder(compact), harbor: dotLadder(harbor), 'ref-standard': dotLadder(refStandard) };
     // nb is off this comparison since #3086: the reference brand sets a 70% radio dot (12/14/16), so its dot is no
     // longer the density ladder's half. harbor and ref-standard, at the default, still are; #3086's own gates hold nb's.
-    ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders["ref-standard"] === dotLadders.harbor && dotLadders.nb === '12/14/16',
+    ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders["ref-standard"] === dotLadders.harbor && dotLadders['ref-legacy'] === '12/14/16',
       `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/ref-standard 8/10/12, and nb's 70% radio dot is 12/14/16 (#3086) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
 
     // ---- AND THE CONSUMER HALF (#910): a def must READ the varying family, not the invariant one ----
@@ -4154,7 +4154,7 @@ for (const b of brands) {
         if (refs.length === 0) continue;
         if (refs.length !== sizes) shortfall.push(`${def.id}.${field} ${refs.length} of ${sizes} (${refs.map(([k]) => k).join(', ')})`);
         for (const [k, ref] of refs) {
-          const nbPx = pxOf(nbTheme(), ref as string);
+          const nbPx = pxOf(refLegacyTheme(), ref as string);
           const cPx = pxOf(compact, ref as string);
           if (nbPx === undefined || cPx === undefined || nbPx === cPx)
             invariant.push(`${def.id}.${k} → ${ref} (nb ${nbPx}, compact fixture ${cPx})`);
@@ -4367,7 +4367,7 @@ for (const b of brands) {
       primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true },
       modeLevers: { dark: { density: 'compact' } } } as any);
     const builds: [string, any][] = loadedRows([
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ...(['aurora', 'harbor', 'prism3'] as const).map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any]),
       ['minimal-compact', brandTheme(MINIMAL_COMPACT_BRAND)],
       ['per-mode-density', perModeDensity],
@@ -4722,7 +4722,7 @@ for (const b of brands) {
 // DISABLED — cross-cutting family (docs/20 §7): one treatment regardless of intent,
 // present in every mode, with its on-ink gated against the disabled surface.
 {
-  const modes = resolveAllModes(nbTheme());
+  const modes = resolveAllModes(refLegacyTheme());
   const shapeMissing: string[] = [];
   for (const m of modes)
     for (const k of ['fill', 'on-fill', 'text', 'icon', 'border'])
@@ -4742,7 +4742,7 @@ for (const b of brands) {
 // border (≥3:1 vs the page — the Prism2 improvement) + a READABLE placeholder (≥4.5 on the fill).
 // Everything stateful composes from other families (focus→border.focus, disabled→disabled.*).
 {
-  const modes = resolveAllModes(nbTheme());
+  const modes = resolveAllModes(refLegacyTheme());
   const shapeMissing: string[] = [];
   for (const m of modes)
     for (const k of ['fill', 'border.rest', 'border.hover', 'placeholder'])
@@ -4848,7 +4848,7 @@ for (const b of brands) {
 
   // (B) THE STEP, from the emitted files.
   const FIELD_HOVER_DELTA_MIN = 1.89;
-  const CORPUS_2926 = ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard'];
+  const CORPUS_2926 = ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard'];
   const MODES_2926 = ['light', 'dark', 'hc-light', 'hc-dark'];
   const rgbOf = (v: string): RGB => {
     const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/.exec(v);
@@ -4905,7 +4905,7 @@ for (const b of brands) {
   // ink (`text.primary`) sits at strictly HIGHER contrast against the page than the placeholder ink
   // (`text.secondary`). Recomputed from the roles' own colors (the lint-ratio-truth lesson, docs/34), so a
   // repoint of `label.empty` to `text.primary` collapses the gap and fails here as well as by name above.
-  const modes = resolveAllModes(nbTheme());
+  const modes = resolveAllModes(refLegacyTheme());
   const mutedFails: string[] = [];
   for (const m of modes) {
     const primary = m.roles['text.primary'], secondary = m.roles['text.secondary'], ground = m.roles['background.primary'];
@@ -4923,7 +4923,7 @@ for (const b of brands) {
 // light's target to all four modes → every mode identical). Pure + Figma-free: assert on the
 // generated alias rows directly, so the guarantee doesn't rest solely on a manual round-trip.
 {
-  const { modes, rows } = aliasRows('nb');
+  const { modes, rows } = aliasRows('ref-legacy');
   ok(modes.length === 4, `materialise: nb emits 4 colour modes (${modes.join('/')})`);
   ok(rows.length > 0 && rows.every(([, t]) => t.length === modes.length), 'materialise: every alias row carries one target per mode');
   ok(rows.some(([, t]) => new Set(t).size > 1), 'materialise: alias rows carry distinct per-mode targets (collapse-proof — not one target repeated)');
@@ -5123,7 +5123,7 @@ arm: {
 // re-asserted at the plan level: each colour var carries one create-value AND one alias-target
 // per mode, and background/primary's targets differ per mode.
 {
-  const plan = buildWritePlan(buildFigmaColor(nbTheme()));
+  const plan = buildWritePlan(buildFigmaColor(refLegacyTheme()));
   const { modes, create, aliases } = plan.color;
   ok(modes.length === 4, `write-plan: nb plan carries 4 colour modes (${modes.join('/')})`);
   ok(plan.palette.length > 0 && plan.palette.every((r) => r.hidden), 'write-plan: every `core` palette primitive is hidden from publishing');
@@ -5140,7 +5140,7 @@ arm: {
 // passes every check; then a NEGATIVE test — collapse background/primary to one target per mode —
 // must fail modesDistinct (the collapse guard the live verify pass has always caught).
 {
-  const plan = buildWritePlan(buildFigmaColor(nbTheme()));
+  const plan = buildWritePlan(buildFigmaColor(refLegacyTheme()));
   // Snapshot = what a read yields right after applyWritePlan: palette primitives + colour roles whose
   // per-mode value is the alias target NAME from the plan.
   const snapFrom = (aliasRowsIn: typeof plan.color.aliases): ReadbackSnapshot => ({
@@ -5191,7 +5191,7 @@ arm: {
 
 // READ-BACK on a SINGLE-MODE brand (#1662). A `modes: ['light']` brand writes one mode, so there is no
 // second target for background/primary to differ from; `size > 1` failed every such file vacuously
-// (first seen live on `nb-redesign`: "FAILED: modesDistinct"). Expected here: a faithful single-mode
+// (first seen live on `ref-legacy-redesign`: "FAILED: modesDistinct"). Expected here: a faithful single-mode
 // read PASSES modesDistinct and the whole contract, because nothing can have collapsed. Paired with an
 // arm that removes the probe — a single-mode pass must still mean "bound", not "unchecked".
 arm: {
@@ -5404,7 +5404,7 @@ arm: {
   ok(radial.every((row) => row.every((n) => Number.isFinite(n))), 'styles: radial gradient transform is finite');
 
   // NB — 7 shadow steps → 14 effect rows (light + dark), 0 gradients.
-  const nbStyles = buildStylesPlan(nbTheme());
+  const nbStyles = buildStylesPlan(refLegacyTheme());
   const nbLight = nbStyles.effects.filter((e) => e.name.startsWith('shadow/')).length;
   const nbDark = nbStyles.effects.filter((e) => e.name.startsWith('shadow-dark/')).length;
   ok(nbLight > 0 && nbLight === nbDark, `styles: NB emits N light + N dark effect rows (${nbLight}L / ${nbDark}D)`);
@@ -5440,7 +5440,7 @@ arm: {
 
 // TYPOGRAPHY WRITE PLANS (#237): the `core` font slice + `type-sets` VARIABLE plan + the Text Style plan.
 {
-  const nb = nbTheme();
+  const nb = refLegacyTheme();
   const fontVars = buildFontVarPlan(nb);
   // `core`, not `core-font`: #1097 merged the three primitive collections, so the typography primitives
   // and the dimension primitives now share ONE collection and `core/font` is a slice of it. The plan
@@ -5535,7 +5535,7 @@ arm: {
     ok(orderViolations(['display/sm/x', 'display/md/x', 'display/lg/x']).length > 0, 'font-plan #1476: the order gate fires on a hand-authored ascending list');
     ok(orderViolations(['display/lg/x', 'display/md/x', 'display/sm/x']).length === 0, 'font-plan #1476: the order gate is clean on a hand-authored descending list');
     // A brand whose largest family exceeds three rungs, to exercise the rank map past lg/md/sm.
-    const wide = exampleTheme('nb-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input));
+    const wide = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
     if (wide) {
       const wideNames = buildFigmaTextStyles(wide).styles.map((s) => s.name);
       ok(orderViolations(wideNames).length === 0, 'font-plan #1476: multi-rung families (3xl/2xl/xl…) are size-descending too');
@@ -5569,7 +5569,7 @@ arm: {
 {
   // (a) inverse surface-context: inverse.interactive.<color> present + gated against the
   //     inverse surface in every mode. Unconditional since #895 — see (a2).
-  const modes = resolveAllModes(nbTheme());
+  const modes = resolveAllModes(refLegacyTheme());
   const invFails: string[] = [];
   for (const m of modes)
     for (const c of ['primary', 'neutral', 'destructive']) {
@@ -5727,7 +5727,7 @@ arm: {
     const covered = (k: string): boolean => roleSet.has(`inverse.${k}`);
     // #3073: a brand's own glass roles are brand-dependent, so a static register cannot name them; the register's
     // glass entry states the rule for them. Spelled per brand (this arm reads the reference brand's modes).
-    const brandGlass = new Set(BRAND_ADDED_GLASS.nb.map((n) => n.replace(/^color\//, '').replace(/\//g, '.')));
+    const brandGlass = new Set(BRAND_ADDED_GLASS['ref-legacy'].map((n) => n.replace(/^color\//, '').replace(/\//g, '.')));
     const uncovered = [...roleSet].filter((k) => !isInv(k) && !covered(k) && !brandGlass.has(k)).map((k) => `color.${k}`).sort();
     const unregistered = uncovered.filter((k) => !INVERSE_GAP_PATHS.has(k));
     ok(unregistered.length === 0,
@@ -5786,7 +5786,7 @@ arm: {
     // `process.exit(1)`, so importing it killed `test.ts` before it reported anything. #988 moved it
     // to `grounds.ts`; the fork is held from both ends now rather than one.
     {
-      const light = resolveAllModes(nbTheme()).find((m) => m.mode === 'light')!;
+      const light = resolveAllModes(refLegacyTheme()).find((m) => m.mode === 'light')!;
       const roles = light.roles;
 
       // Re-derived here rather than read from the engine — the point is that a second derivation
@@ -5828,7 +5828,7 @@ arm: {
       // the raw sets fails on a difference that is not a fork, and a gate that cries wolf on a
       // designed-in difference is one nobody reads twice.
       const roleValued = [...actual].filter((g) => g in roles).sort();
-      const fromGate = groundsOf(nbTheme());
+      const fromGate = groundsOf(refLegacyTheme());
       const engineOnly = roleValued.filter((g) => !fromGate.includes(g));
       const gateOnly = fromGate.filter((g) => !roleValued.includes(g));
       ok(engineOnly.length === 0 && gateOnly.length === 0,
@@ -6126,7 +6126,7 @@ arm: {
     // onto `color`, so the stem is `color.<mode>.json` — one file per appearance mode, the shape the
     // value tier always had, under the short name. The floor arm on the next line is the only thing
     // between a fifth such move and a green suite — it is not decoration.
-    const figmaBrands = ['nb', 'aurora', 'harbor', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
+    const figmaBrands = ['ref-legacy', 'aurora', 'harbor', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
     ok(figmaBrands.length >= 4, `color: the emission covers ${figmaBrands.length} brands (floor 4) — a dropped brand must not read as a clean pass`);
     for (const brand of figmaBrands) {
       const dir = resolve(HERE, `./out/figma/${brand}`);
@@ -6258,7 +6258,7 @@ arm: {
   ok(invBdFails.length === 0, 'inverse: inverse.interactive.<color>.border.{rest,hover,pressed} each gated on the inverse surface in every mode' + (invBdFails.length ? ` — ${invBdFails.slice(0, 3).join(',')}` : ''));
 
   // (b) neutralEmphasis 'strong' → a bold neutral fill that clears the non-text floor, on-fill still gated.
-  const strong = resolveAllModes({ ...nbTheme(), neutralEmphasis: 'strong' });
+  const strong = resolveAllModes({ ...refLegacyTheme(), neutralEmphasis: 'strong' });
   const strongFails = strong.flatMap((m) => {
     const fill = m.roles['interactive.neutral.fill.rest'], on = m.roles['interactive.neutral.on-fill'];
     const bad: string[] = [];
@@ -6274,9 +6274,9 @@ arm: {
   // (`inverse.interactive.accent.*`), so a single `startsWith('interactive.accent')` sweep silently stops
   // covering the inverse half — the column's contracts would go unchecked with the arm still green.
   const isAccentRole = (k: string): boolean => k.startsWith('interactive.accent') || k.startsWith('inverse.interactive.accent');
-  const noAccent = resolveAllModes(nbTheme()).flatMap((m) => Object.keys(m.roles)).filter(isAccentRole);
+  const noAccent = resolveAllModes(refLegacyTheme()).flatMap((m) => Object.keys(m.roles)).filter(isAccentRole);
   ok(noAccent.length === 0, 'accent: no extra column with an empty interactivePalettes (never falls back to primary)' + (noAccent.length ? ` — ${noAccent.slice(0, 2).join(',')}` : ''));
-  const acc = resolveAllModes({ ...nbTheme(), interactivePalettes: [{ name: 'accent', palette: 'green', anchorStep: 500 }] });
+  const acc = resolveAllModes({ ...refLegacyTheme(), interactivePalettes: [{ name: 'accent', palette: 'green', anchorStep: 500 }] });
   const accLight = acc.find((m) => m.mode === 'light')!.roles;
   const accMissing = [
     ...['fill.rest', 'on-fill', 'text.rest', 'border.rest', 'border.hover', 'border.pressed', 'overlay.hover']
@@ -6352,14 +6352,14 @@ arm: {
 
   // (a) With the lever OFF both families share a bar, so they must still agree — this is what
   //     makes the change a no-op for every brand that hasn't opted into the looser icon floor.
-  const off = linkRoles(nbTheme());
+  const off = linkRoles(refLegacyTheme());
   ok(stepOf(off['text.link.default']) === stepOf(off['icon.link.default']),
     `#352: with iconContrast='text' the link families agree (${off['text.link.default'].path.split('.').pop()})`);
 
   // (b) With the lever ON they must DIVERGE — the icon link relaxes to its 3:1 floor while the
   //     text link holds 4.5:1. Before the decoupling both rendered the text-gated step and only
   //     the reported `min` moved, which is a gate that says 3 while showing you 4.5.
-  const on = linkRoles({ ...nbTheme(), iconContrast: '3:1' });
+  const on = linkRoles({ ...refLegacyTheme(), iconContrast: '3:1' });
   ok(stepOf(on['text.link.default']) === stepOf(off['text.link.default']),
     '#352: the icon lever does not disturb text link ink');
   // Never DARKER than the text link — a looser floor can only relax, never tighten.
@@ -7492,13 +7492,13 @@ arm: {
   ok(wrongCorner.length === 0,
     `badge corner: every contained status member binds radius/sm, every count and dot member radius/round, and every inline member radius/none${wrongCorner.length ? ` — wrong: ${wrongCorner.map((m) => `${planComponentName(m)} ${m.root.bound?.topLeftRadius}`).join('; ')}` : ''}`);
   // The token behind radius/sm scales per brand: 2px in nb and prism3, 4px in aurora (the owner's figures).
-  const smPx = (['nb', 'prism3', 'aurora'] as const).map((b) => {
-    const th = b === 'nb' ? nbTheme() : exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput));
+  const smPx = (['ref-legacy', 'prism3', 'aurora'] as const).map((b) => {
+    const th = b === 'ref-legacy' ? refLegacyTheme() : exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput));
     if (!th) return [b, undefined] as [string, number | undefined];
     const built = buildTree(th).tree;
     return [b, (built as any)[Object.keys(built)[0]]?.radius?.sm?.$extensions?.prism3?.px] as [string, number | undefined];
   });
-  ok(JSON.stringify(smPx) === JSON.stringify([['nb', 2], ['prism3', 2], ['aurora', 4]]),
+  ok(JSON.stringify(smPx) === JSON.stringify([['ref-legacy', 2], ['prism3', 2], ['aurora', 4]]),
     `badge corner: radius.sm is 2px in nb and prism3 and 4px in aurora (got ${JSON.stringify(smPx)})`);
   // The dot's size is its own fixed square, not the count's padding around nothing (the brief's ~6–12px dot).
   const dotPart: any = badgeDef.anatomy!.parts['dot'];
@@ -7516,7 +7516,7 @@ arm: {
       return dotRef.split('.').reduce((n: any, k) => n?.[k], tree[Object.keys(tree)[0]])?.$extensions?.prism3?.px;
     };
     const rows: [string, any][] = loadedRows([
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ...(['prism3', 'aurora', 'harbor'] as const).map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any]),
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
       ...(['prism3', 'aurora', 'harbor'] as const).flatMap((b) => (['compact', 'comfortable', 'spacious'] as const).map((density) =>
@@ -7530,7 +7530,7 @@ arm: {
 
   const themes: [string, any][] = loadedRows([
     ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
-    ['nb', nbTheme()],
+    ['ref-legacy', refLegacyTheme()],
     ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
     ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
     ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
@@ -7712,7 +7712,7 @@ arm: {
   // caption.md at small 15px, 14px on the reference brand, whose caption.md is the 10px step rather than 11px (measured
   // at #3475; caption's cozy leading makes the small line the taller of the two). A cell bound to another rung, or a
   // rung whose size or line height moved, fails here.
-  const LINE_BOX_PX: Record<string, string> = { nb: '14/14', prism3: '14/15', aurora: '14/15', harbor: '14/15', 'ref-standard': '14/15' };
+  const LINE_BOX_PX: Record<string, string> = { 'ref-legacy': '14/14', prism3: '14/15', aurora: '14/15', harbor: '14/15', 'ref-standard': '14/15' };
   const pxOfLeaf = (leaf: any) => String(leaf?.$extensions?.prism3?.px ?? leaf?.$value).replace(/px$/, '');
   const lineBoxPx = themes.map(([b, th]) => {
     const built = buildTree(th).tree as any;
@@ -7923,7 +7923,7 @@ arm: {
     // CONTRAST, as literals over every example brand × mode (20 cells).
     const themes: [string, any][] = loadedRows([
       ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
@@ -7990,7 +7990,7 @@ arm: {
 {
   const themes: [string, any][] = loadedRows([
     ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
-    ['nb', nbTheme()],
+    ['ref-legacy', refLegacyTheme()],
     ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
     ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
     ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
@@ -8219,7 +8219,7 @@ arm: {
   ok(tagDef.tokens['group-gap'] === 'space.100',
     `tag group spacing binds space.100 (${tagDef.tokens['group-gap']})`);
   const gapBuilds: [string, any][] = loadedRows([
-    ['nb', nbTheme()],
+    ['ref-legacy', refLegacyTheme()],
     ...(['aurora', 'harbor', 'prism3'] as const).map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any]),
     ...(['compact', 'comfortable', 'spacious'] as const).map((d) => [`harbor@${d}`, exampleTheme(`harbor (density ${d})`, () => brandTheme({ ...(exampleBrands()['harbor'] as BrandInput), density: d } as BrandInput))] as [string, any]),
   ]);
@@ -8380,7 +8380,7 @@ arm: {
   {
     const FLOORS: Record<string, string> = { compact: '40/56/64', comfortable: '56/64/88', spacious: '64/88/104' };
     const floorBuilds: [string, string, any][] = loadedRows([
-      ['nb', 'comfortable', nbTheme()],
+      ['ref-legacy', 'comfortable', refLegacyTheme()],
       ...(['aurora', 'harbor', 'prism3'] as const).map((b) => [b, 'comfortable', exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, string, any]),
       ...(['compact', 'spacious'] as const).map((d) => [`harbor@${d}`, d, exampleTheme(`harbor (density ${d})`, () => brandTheme({ ...(exampleBrands()['harbor'] as BrandInput), density: d } as BrandInput))] as [string, string, any]),
     ], 2);
@@ -8439,7 +8439,7 @@ arm: {
   //   · medium, 24px label: 12+4+24+0+44 = 84; with the 20px icon: 12+20+4+4+24+44 = 108;
   //   · large, 24px label: 16+4+24+0+56 = 100; with the 24px icon: 16+24+4+4+24+56 = 128.
   {
-    const widthBrands: [string, any][] = loadedRows([['nb', nbTheme()], ...(['aurora', 'harbor', 'prism3'] as const).map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any])]);
+    const widthBrands: [string, any][] = loadedRows([['ref-legacy', refLegacyTheme()], ...(['aurora', 'harbor', 'prism3'] as const).map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any])]);
     for (const [b, th] of widthBrands) {
       const built = buildTree(th).tree;
       const root = Object.keys(built)[0];
@@ -8606,7 +8606,7 @@ arm: {
   const tagThemes = (lever?: string): [string, any][] => {
     const on = (id: string, i: any) => exampleTheme(lever ? `${id} (outlineInteraction ${lever})` : id, () => brandTheme({ ...i, ...(lever ? { outlineInteraction: lever } : i.outlineInteraction === 'none' ? { outlineInteraction: 'overlay-neutral' } : {}) } as BrandInput));
     return loadedRows([
-      ['nb', lever ? { ...nbTheme(), outlineInteraction: lever } : nbTheme()],
+      ['ref-legacy', lever ? { ...refLegacyTheme(), outlineInteraction: lever } : refLegacyTheme()],
       ['aurora', on('aurora', exampleBrands()['aurora'])], ['harbor', on('harbor', exampleBrands()['harbor'])],
       ['prism3', on('prism3', exampleBrands()['prism3'])], ['ref-standard', on('ref-standard', refStandardInput)],
     ]);
@@ -8722,7 +8722,7 @@ arm: {
         low.push(`${id}: notes.contested does not record the default focus edge trade-off (Q3399.1 A)`);
     }
     const widths: string[] = [];
-    for (const brand of ['nb', 'aurora', 'harbor', 'prism3', 'ref-standard']) {
+    for (const brand of ['ref-legacy', 'aurora', 'harbor', 'prism3', 'ref-standard']) {
       const t = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
       const root = Object.keys(t).find((k) => !k.startsWith('$'))!;
       // The resolved px the emission states beside the alias (`$extensions.prism3.px`), so the literal 2 is read off
@@ -8753,7 +8753,7 @@ arm: {
     let far = 0; // the glyph's largest x or y on the 24-unit artboard: its reach toward the bottom-right corner
     for (let k = 0; k + 1 < nums.length; k += 2) far = Math.max(far, nums[k], nums[k + 1]);
     const clear: string[] = [];
-    for (const brand of ['nb', 'aurora', 'harbor', 'prism3', 'ref-standard']) {
+    for (const brand of ['ref-legacy', 'aurora', 'harbor', 'prism3', 'ref-standard']) {
       const t = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
       const root = t[Object.keys(t).find((k) => !k.startsWith('$'))!];
       const size = root?.icon?.size?.xs?.$extensions?.prism3?.px, inset = root?.['border-width']?.hairline?.$extensions?.prism3?.px;
@@ -9081,7 +9081,7 @@ arm: {
 // #2241: hue 0, chroma ~1e-8), real converter output rather than a hand-typed stand-in. The legacy noise form (~89.88°,
 // a brand file saved before #2241) is held by test-chrome.mjs; either way the rule reads chroma. The expectations are structural consequences, not the formula:
 // r = g = b (untinted), not 0/0/0 (the lift kept), and the noise hue appearing nowhere. And the guard is held
-// from the other side (docs/34 shape 14): nb-redesign's faint REAL pin, #151415 at chroma 0.0025, must stay tinted
+// from the other side (docs/34 shape 14): ref-legacy-redesign's faint REAL pin, #151415 at chroma 0.0025, must stay tinted
 // at its own hue.
 {
   const DARK = { dark: { shadow: { softness: 0.6 } } };
@@ -9575,7 +9575,7 @@ arm: {
   //     Only aurora dials the lever (radiusScale 2); the rest sit at the default.
   type Rungs1852 = { xl: number; '2xl': number; '3xl': number };
   const BRAND_1852: Record<string, Rungs1852> = {
-    nb: { xl: 8, '2xl': 12, '3xl': 16 }, aurora: { xl: 16, '2xl': 24, '3xl': 32 }, harbor: { xl: 8, '2xl': 12, '3xl': 16 },
+    'ref-legacy': { xl: 8, '2xl': 12, '3xl': 16 }, aurora: { xl: 16, '2xl': 24, '3xl': 32 }, harbor: { xl: 8, '2xl': 12, '3xl': 16 },
     'ref-standard': { xl: 8, '2xl': 12, '3xl': 16 }, minimal: { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-levers': { xl: 8, '2xl': 12, '3xl': 16 },
     'minimal-bp2': { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-weights': { xl: 8, '2xl': 12, '3xl': 16 },
     'minimal-compact': { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-weight-swap': { xl: 8, '2xl': 12, '3xl': 16 },
@@ -9722,7 +9722,7 @@ arm: {
 }
 
 // M-06: a non-primary actionPalette anchors the action role at the brand's PINNED accent step
-// (matching nbTheme's action=550=accent step), not the hardcoded 500 pivot that silently
+// (matching refLegacyTheme's action=550=accent step), not the hardcoded 500 pivot that silently
 // discarded the brand's chosen shade. pickBrand still nudges to clear AA, so a11y is preserved.
 {
   const step = autoPlaceStep(0.35);   // a dark accent pins well below 500
@@ -10417,17 +10417,17 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
         for (const dir of [snap, live]) {
           put(dir, 'keep.json', '{"keep":1}\n', 1_000_000);
           put(dir, 'changed.json', '{"v":1}\n', 1_000_100);
-          put(dir, 'figma/nb/gone.json', '{"gone":1}\n', 1_000_200);
-          put(dir, 'figma/nb/stays.json', '{"stays":1}\n', 1_000_300);
+          put(dir, 'figma/ref-legacy/gone.json', '{"gone":1}\n', 1_000_200);
+          put(dir, 'figma/ref-legacy/stays.json', '{"stays":1}\n', 1_000_300);
         }
         // What a regen leaves: a rewrite, a same-bytes rewrite with a fresh mtime, an added file in an added
         // directory, an added file beside the committed ones, and a deleted file.
         put(live, 'changed.json', '{"v":2}\n', 2_000_000);
-        put(live, 'figma/nb/stays.json', '{"stays":1}\n', 2_000_000);
+        put(live, 'figma/ref-legacy/stays.json', '{"stays":1}\n', 2_000_000);
         put(live, 'figma/new/added.json', '{}\n', 2_000_000);
         put(live, 'added.json', '{}\n', 2_000_000);
-        rmSync(join(live, 'figma/nb/gone.json'));
-        const liveIno = statSync(live).ino, keepIno = statSync(join(live, 'keep.json')).ino, nbIno = statSync(join(live, 'figma/nb')).ino;
+        rmSync(join(live, 'figma/ref-legacy/gone.json'));
+        const liveIno = statSync(live).ino, keepIno = statSync(join(live, 'keep.json')).ino, nbIno = statSync(join(live, 'figma/ref-legacy')).ino;
         const changedIno = statSync(join(live, 'changed.json')).ino;
         restoreTree(snap, live);
         const list = (d: string): string[] => readdirSync(d, { recursive: true }).map(String).sort();
@@ -10436,7 +10436,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
         ok(sameTree, `#2029: restoreTree leaves the live tree byte-identical to the snapshot — added files and directories gone, the deleted file back (live ${JSON.stringify(list(live))})`);
         const mtimeOff = list(snap).filter((f) => !statSync(join(snap, f)).isDirectory() && Math.floor(statSync(join(live, f)).mtimeMs) !== Math.floor(statSync(join(snap, f)).mtimeMs));
         ok(mtimeOff.length === 0, `#2029: restoreTree gives every file its snapshot timestamp back (#2067) (off: ${JSON.stringify(mtimeOff)})`);
-        ok(statSync(live).ino === liveIno && statSync(join(live, 'figma/nb')).ino === nbIno && statSync(join(live, 'keep.json')).ino === keepIno,
+        ok(statSync(live).ino === liveIno && statSync(join(live, 'figma/ref-legacy')).ino === nbIno && statSync(join(live, 'keep.json')).ino === keepIno,
           '#2029: restoreTree never deletes the live directory, a directory it keeps, or a file whose bytes did not change (same inodes)');
         // A file whose bytes differ is written to a hidden sibling and renamed over the original, so a reader sees the old
         // bytes or the new, never a half-written file. A rename gives the file a NEW inode; copying straight over it keeps
@@ -10742,7 +10742,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const XS_DESC = 'Smallest body text, 12px. Secondary text and metadata only, never running text.';
   const bad: string[] = [];
   let composites = 0;
-  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard']) {
+  for (const b of ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard']) {
     const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
     const root = Object.keys(tree).find((k) => !k.startsWith('$'))!;
     const r = tree[root];
@@ -10762,7 +10762,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       if (v.lineHeight !== `{${root}.core.font.line-height-role.normal}` || deref(deref(v.lineHeight).$value).$value !== 1.5)
         bad.push(`${where}: lineHeight ${v.lineHeight}, not the normal role at 1.5`);
       // #3077: the reference brand pins body to the `open` letter spacing (owner decision 2026-10-27).
-      const ls = b === 'nb' ? 'open' : 'normal';
+      const ls = b === 'ref-legacy' ? 'open' : 'normal';
       if (v.letterSpacing !== `{${root}.core.font.letter-spacing-role.${ls}}`) bad.push(`${where}: letterSpacing ${v.letterSpacing}, not ${ls}`);
       if (v.fontFamily !== `{${root}.core.font.family.body}`) bad.push(`${where}: fontFamily ${v.fontFamily}, not the body role`);
       // The weight, italic and underline match body.sm's same-named variant: only the size differs.
@@ -10777,7 +10777,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     }
   }
   // The Figma text styles of the five brands that ship them: body/xs is not for running text.
-  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard']) {
+  for (const b of ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard']) {
     const styles = JSON.parse(readFileSync(resolve(HERE, `out/figma/${b}/text-styles.json`), 'utf8')).styles as { name: string; description: string }[];
     const xs = styles.filter((st) => st.name.startsWith('body/xs/'));
     if (!xs.length) bad.push(`${b}: no body/xs Figma text style`);
@@ -10796,7 +10796,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
 {
   const bad: string[] = [];
   let carried = 0;
-  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard']) {
+  for (const b of ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard']) {
     const groups = new Set<string>();
     const aiType = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8')).typography ?? {};
     const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
@@ -11266,7 +11266,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(dupGrad, 'L-06: two gradients named the same throw (duplicate gradient name)');
   ok(grBrand('gr-ok-name', [{ name: 'brand-fade', stops: goodStops }]).gradient.gradients.length === 1, 'L-06: a valid slug gradient name still builds');
   // NB ships no gradients.
-  ok(nbTheme().gradient.gradients.length === 0, 'NB ships no gradients (it had none)');
+  ok(refLegacyTheme().gradient.gradients.length === 0, 'NB ships no gradients (it had none)');
 }
 
 // #1883 review: each note the independent review of #1893 found inaccurate, rendered on the branch and
@@ -11669,7 +11669,7 @@ arm: {
 {
   // Every committed sidecar, prism3 included (#3555 G3: it was left out of both gates while the schema gate's message
   // claimed every committed out/*.ai.json).
-  const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard'];
+  const BRANDS = ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard'];
   type C4 = { r: number; g: number; b: number; a: number };
   const parseColor = (v: string): C4 => {
     const m = v.match(/^rgba?\(([^)]+)\)$/);
@@ -12027,7 +12027,7 @@ arm: {
 // palette step. The expected fill and opacity are read off the emitted TREE's `$extensions.prism3.tint`, not
 // off the sidecar's own source.
 {
-  for (const [id, th] of loadedRows([['nb', nbTheme()], ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))]] as [string, any][])) {
+  for (const [id, th] of loadedRows([['ref-legacy', refLegacyTheme()], ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))]] as [string, any][])) {
     const tree = buildTree(th).tree as any;
     const root = Object.keys(tree)[0];
     const ai = buildAiMetadata(th, tree) as any;
@@ -12058,7 +12058,7 @@ arm: {
   const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8'));
   // Every committed sidecar, prism3 included (#3555 G3: it was left out of both gates while the schema gate's message
   // claimed every committed out/*.ai.json).
-  const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard'];
+  const BRANDS = ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard'];
   const docs = BRANDS.map((b) => ({ b, ai: JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8')) }));
   const bad = docs.flatMap(({ b, ai }) => validateJsonSchema(schema, ai).map((e) => `${b} ${e}`));
   let entries = 0;
@@ -12324,7 +12324,7 @@ arm: {
   // if the default is what the engine does unset, stating it explicitly changes nothing. The expected
   // side is never read off the manifest; the manifest only supplies the value under test.
   //
-  // Bases: `MINIMAL_BRAND` plus every example brief. aurora (`actionPalette: accent`) and nb-redesign
+  // Bases: `MINIMAL_BRAND` plus every example brief. aurora (`actionPalette: accent`) and ref-legacy-redesign
   // (`neutral`) are why this sees a default that FOLLOWS another lever: a static `linkPalette: primary`
   // is a no-op on a primary-action brand and wrong on theirs (#1812).
   //
@@ -13385,14 +13385,14 @@ arm: {
 // emitted `background.primary`; "lightest" is measured against every step of the brand's neutral ramp, never read
 // off the picker or the role's `against`. The other-brands table is a literal snapshot of origin/main's resolved
 // secondary inks (text, icon, inverse text), taken before the setting existed.
-// BY-NAME MUTATIONS: drop `secondaryTextGround: 'page'` from `nbThemeFrom` → arm 1 (light 5.49 > 4.8, and not the
+// BY-NAME MUTATIONS: drop `secondaryTextGround: 'page'` from `refLegacyThemeFrom` → arm 1 (light 5.49 > 4.8, and not the
 // lightest in light); let the page fit reach HC (drop `cfg.kind !== 'hc'` in `modes.ts`) → arm 1 (HC moved); make the page fit apply to every brand (ignore the setting in `modes.ts`)
 // → arm 2 names each brand × mode whose secondary moved.
 {
   const BAR: Record<string, number> = { light: 4.5, dark: 4.5 };
   // HC, unchanged from origin/main (Q3212.3 B): its floor fit, text and icon alike.
   const HC_MAIN: Record<string, string> = { 'hc-light': '#3f4449', 'hc-dark': '#a3a8ab' };
-  const th = nbTheme();
+  const th = refLegacyTheme();
   const steps = (th.palettes.find((p) => p.palette === th.roleToPalette.neutral)!.steps as Array<{ rgb: RGB }>).map((s) => hex(s.rgb).toLowerCase());
   const bad: string[] = [];
   const all = resolveAllModes(th);
@@ -13418,10 +13418,10 @@ arm: {
   ok(all.length === 4 && bad.length === 0,
     `Q-TXT1 A: the reference brand's text.secondary is the lightest neutral step clearing the body bar on background.primary in light and dark, 4.5–4.8:1 on white in light, and unchanged from main in HC (Q3212.3 B)${bad.length ? ` — ${bad.slice(0, 4).join('; ')}` : ''}`);
   // The emitted metadata says where it holds: measured on the page, below the bar on background.secondary.
-  const ai = JSON.parse(readFileSync(resolve(HERE, './out/nb.ai.json'), 'utf8')).color?.['text.secondary'] ?? {};
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/ref-legacy.ai.json'), 'utf8')).color?.['text.secondary'] ?? {};
   const cw = (ai.contrast_with ?? []) as Array<{ token: string }>;
   ok(cw.length === 1 && cw[0].token === 'background.primary' && /Below 4\.5:1 on [^.]*`background\.secondary`/.test(ai.when_to_use ?? ''),
-    `Q-TXT1 A: nb.ai.json text.secondary is contracted on background.primary and says it falls below 4.5:1 on background.secondary (contrast_with ${cw.map((c) => c.token).join(',') || 'none'}; when_to_use "${String(ai.when_to_use ?? '').slice(0, 160)}")`);
+    `Q-TXT1 A: ref-legacy.ai.json text.secondary is contracted on background.primary and says it falls below 4.5:1 on background.secondary (contrast_with ${cw.map((c) => c.token).join(',') || 'none'}; when_to_use "${String(ai.when_to_use ?? '').slice(0, 160)}")`);
 
   // Arm 2: no other brand moved. origin/main's values, before the setting existed: text.secondary, icon.secondary,
   // inverse.text.secondary per mode. One row is not main's: the redesign seed sets `secondaryTextGround: page` too
@@ -13434,12 +13434,12 @@ arm: {
     harbor: { light: '#5e5b58 #5e5b58 #83817e', dark: '#83817e #83817e #6b6865', 'hc-light': '#454341 #454341 #9c9a98', 'hc-dark': '#a8a6a5 #a8a6a5 #514f4c' },
     'ref-standard': { light: '#67696a #67696a #808283', dark: '#808283 #808283 #67696a', 'hc-light': '#424345 #424345 #999a9c', 'hc-dark': '#a6a7a8 #a6a7a8 #4e5051' },
     minimal: { light: '#66696d #66696d #7f8285', dark: '#7f8285 #7f8285 #66696d', 'hc-light': '#424347 #424347 #999a9d', 'hc-dark': '#a5a7aa #a5a7aa #4d5053' },
-    'nb-redesign': { light: '#767576 #767576 #828282' },
+    'ref-legacy-redesign': { light: '#767576 #767576 #828282' },
   };
   const others: Array<[string, Theme | undefined]> = [
-    ...corpus().filter(({ id }) => id.split(' ')[0] !== 'nb').map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
+    ...corpus().filter(({ id }) => id.split(' ')[0] !== 'ref-legacy').map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
     ['prism3', exampleTheme('prism3 (Q-TXT1)', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
-    ['nb-redesign', exampleTheme('nb-redesign (Q-TXT1)', () => brandTheme(readExampleBrand('./examples/nb-redesign.design.md')))],
+    ['ref-legacy-redesign', exampleTheme('ref-legacy-redesign (Q-TXT1)', () => brandTheme(readExampleBrand('./examples/ref-legacy-redesign.design.md')))],
   ];
   const moved: string[] = []; let compared = 0;
   for (const [id, t] of others) {
@@ -13574,7 +13574,7 @@ arm: {
 
   // (f) It does something: the field border in light, measured by the build PR, typed here.
   const fieldStep = (t: Theme, g?: 'page') => String((resolveAllModes({ ...t, interactiveGround: g } as Theme).find((m) => m.mode === 'light')!.roles as R)['field.border.rest'].path).split('.').slice(-1)[0];
-  const p3 = brandTheme(exampleBrands()['prism3'] as BrandInput), ref = nbTheme();
+  const p3 = brandTheme(exampleBrands()['prism3'] as BrandInput), ref = refLegacyTheme();
   const moved = `${fieldStep(p3)}→${fieldStep(p3, 'page')} ${fieldStep(ref)}→${fieldStep(ref, 'page')}`;
   ok(moved === '450→400 450→400', `#3339 (f) 'page' moves the light field border one step lighter in the default brand and the reference brand (read ${moved}, want 450→400 450→400)`);
 
@@ -13611,10 +13611,10 @@ arm: {
 // in `modes.ts`) → this arm names the reference brand's light and dark, and every brand's HC.
 {
   const brands: Array<[string, Theme | undefined]> = [
-    ['nb', nbTheme()],
-    ...corpus().filter(({ id }) => id.split(' ')[0] !== 'nb').map(({ id, theme }) => [id, theme] as [string, Theme]),
+    ['ref-legacy', refLegacyTheme()],
+    ...corpus().filter(({ id }) => id.split(' ')[0] !== 'ref-legacy').map(({ id, theme }) => [id, theme] as [string, Theme]),
     ['prism3', exampleTheme('prism3 (Q3212.5)', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
-    ['nb-redesign', exampleTheme('nb-redesign (Q3212.5)', () => brandTheme(readExampleBrand('./examples/nb-redesign.design.md')))],
+    ['ref-legacy-redesign', exampleTheme('ref-legacy-redesign (Q3212.5)', () => brandTheme(readExampleBrand('./examples/ref-legacy-redesign.design.md')))],
   ];
   const off: string[] = []; const grounds = new Set<string>(); let cells = 0;
   for (const [id, t] of brands) {
@@ -13662,7 +13662,7 @@ arm: {
   // a second one: `field.placeholder` is `text.secondary`'s own ink (#3220, owner Q3212.5 A; Q-TXT1 A kept placeholders
   // on it), and the field's transparent fill shows that same neutral.050.
   const DECLARED: Record<string, string[]> = { light: ['body on card', 'placeholder on field'] };
-  const rp = resolvePreview(nbTheme());
+  const rp = resolvePreview(refLegacyTheme());
   for (const mode of rp.modes) {
     const fails = rp.contracts.filter((c) => c.byMode[mode] && !c.byMode[mode]!.pass);
     const got = fails.map((c) => c.label).sort(), want = [...(DECLARED[mode] ?? [])].sort();
@@ -13671,7 +13671,7 @@ arm: {
   }
   // The specific pairing #63 was about, asserted directly rather than only via the preview specs, so
   // this keeps meaning something if the alert/badge previews are ever restructured.
-  const light = resolveAllModes(nbTheme()).find((m) => m.mode === 'light')!;
+  const light = resolveAllModes(refLegacyTheme()).find((m) => m.mode === 'light')!;
   for (const sem of ['brand', 'success', 'warning', 'danger', 'info']) {
     const ink = light.roles[`text.${sem}`], tint = light.roles[`foreground.${sem}-subtle`];
     if (!ink || !tint) continue;
@@ -14022,7 +14022,7 @@ arm: {
   ];
   const wrongDesc: string[] = [];
   let descCells = 0;
-  for (const brand of ['prism3', 'nb', 'aurora', 'harbor', 'ref-standard']) for (const [mode, file, want] of WANT_DECORATIVE_Q270) {
+  for (const brand of ['prism3', 'ref-legacy', 'aurora', 'harbor', 'ref-standard']) for (const [mode, file, want] of WANT_DECORATIVE_Q270) {
     const tree: any = JSON.parse(readFileSync(resolve(HERE, 'out', `${brand}.${file}.tokens.json`), 'utf8'));
     const root = Object.keys(tree).filter((k) => !k.startsWith('$'));
     const desc = root.length === 1 ? tree[root[0]]?.color?.border?.secondary?.$description : undefined;
@@ -14346,13 +14346,13 @@ arm: {
   }
 }
 
-// (11) EMIT-FIGMA COLOUR (docs/10) — buildFigmaColor(nbTheme) must reproduce the frozen
+// (11) EMIT-FIGMA COLOUR (docs/10) — buildFigmaColor(refLegacyTheme) must reproduce the frozen
 // #352 item 2 — the enumerated, deliberate divergences from the frozen real-NB export.
 //
 // The fixture is NOT re-baselined. It is the real Token Press export, and its whole value is being
 // an INDEPENDENT target: overwriting it with engine output would make it self-referential and
 // unable to ever catch a real-NB regression again. So the divergence is recorded here instead,
-// following the `KNOWN_OUTLIERS` precedent in nb-regression.ts — listed exactly, with the from→to
+// following the `KNOWN_OUTLIERS` precedent in ref-legacy-regression.ts — listed exactly, with the from→to
 // pair, so a NEW or CHANGED divergence still fails rather than being waved through.
 //
 // Why these move: bold fills now gate against the floor at each mode's NON-TEXT bar (SC 1.4.11)
@@ -14593,7 +14593,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   { name: 'color/icon/link/focused', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
 ];
 
-// Token Press export (fixtures/figma/nb): same variable names per collection/mode, same
+// Token Press export (fixtures/figma/ref-legacy): same variable names per collection/mode, same
 // scopes, and — the load-bearing property — every semantic aliases the SAME palette
 // variable by name in every mode (0 broken/mismatched). Values compared to float32
 // tolerance (Figma stores colour as float32; the importer's rounding differs by ~5e-7).
@@ -14605,8 +14605,8 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
 // and #1102 tiers them — so what this gates is the contract modulo a translation stated in full
 // below, never written into the fixture.
 {
-  const FIXDIR = resolve(HERE, './fixtures/figma/nb');
-  const { palette, color } = buildFigmaColor(nbTheme());
+  const FIXDIR = resolve(HERE, './fixtures/figma/ref-legacy');
+  const { palette, color } = buildFigmaColor(refLegacyTheme());
   const emitted: Record<string, any> = { palette };
   for (const c of color) emitted[`color.${c.$mode}`] = c;
 
@@ -14892,8 +14892,8 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
 // PERCENT; (3b) letterSpacing PERCENT baked; (4) primary family bound; (5)
 // fontStyle derived from weight-role via the named-instance table.
 {
-  const FIXDIR = resolve(HERE, './fixtures/figma/nb');
-  const theme = nbTheme();
+  const FIXDIR = resolve(HERE, './fixtures/figma/ref-legacy');
+  const theme = refLegacyTheme();
 
   // (a) font.json — byte-reproduce (39 vars: 7 family + 22 size + 5 weight + 5 weight-role).
   // Was 9 weight until #328: weight numerics are minted from the roles that reference them,
@@ -14901,7 +14901,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   // Was 3 family until #415: the display|text|mono ROLE tier is gone and each text CATEGORY binds a
   // typeface directly, so `font/family/*` is one variable per category. The fixture moved with it —
   // the same stance #328 took when the weight list shrank, and for the same reason: the typography
-  // half of `fixtures/figma/nb` is an ENGINE snapshot (the color/palette half is the frozen real
+  // half of `fixtures/figma/ref-legacy` is an ENGINE snapshot (the color/palette half is the frozen real
   // export). Here the real-world evidence points the same way — Prism2's own brand-theme binds
   // `pds/font/family/{display,title,body,detail}`, category names, no role tier. `display` and the two
   // faces NB binds keep their variable IDs; only the four genuinely-new variables get fresh ones.
@@ -15151,7 +15151,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
 // resolvedType consistent per family. Materialisation-to-verify runs separately
 // via the Figma MCP (docs/10 DoD).
 {
-  const theme = nbTheme();
+  const theme = refLegacyTheme();
   const { tree } = buildTree(theme);
   const root = Object.keys(tree)[0];
   const brand = tree[root];
@@ -15420,7 +15420,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   const VALUES: Record<string, number> = { 'line-height/105': 1.05, 'line-height/150': 1.5, 'letter-spacing/neg-40': -0.04, 'letter-spacing/neg-15': -0.015, 'letter-spacing/0': 0, 'letter-spacing/50': 0.05 };
   const ROLE_ALIASES: Record<string, string> = { 'line-height-role/tight': 'line-height/105', 'letter-spacing-role/tightest': 'letter-spacing/neg-40' };
   const tsBrands = readdirSync(resolve(HERE, './out/figma')).sort();
-  ok(['aurora', 'nb', 'prism3', 'ref-standard'].every((b) => tsBrands.includes(b)), `text-spacing: every canonical Figma brand is read (${tsBrands.join(', ')})`);
+  ok(['aurora', 'ref-legacy', 'prism3', 'ref-standard'].every((b) => tsBrands.includes(b)), `text-spacing: every canonical Figma brand is read (${tsBrands.join(', ')})`);
   for (const b of tsBrands) {
     const dir = resolve(HERE, './out/figma', b);
     const files = readdirSync(dir).filter((x) => /^text-spacing(\.|$)/.test(x));
@@ -15468,7 +15468,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
 // No fixtures for this axis either — gate structurally + verify the aurora
 // (opt-in) path emits non-empty gradient styles.
 arm: {
-  const nb = nbTheme();
+  const nb = refLegacyTheme();
   const { tree: nbTree } = buildTree(nb);
   const nbRoot = Object.keys(nbTree)[0];
   const nbShadowKeys = Object.keys(nbTree[nbRoot].shadow ?? {});
@@ -15810,7 +15810,7 @@ arm: {
 // + container values invariant across modes, no container/fluid (dropped from the
 // token layer, #2434).
 {
-  const theme = nbTheme();
+  const theme = refLegacyTheme();
   const { tree } = buildTree(theme);
   const root = Object.keys(tree)[0];
   const brand = tree[root];
@@ -16096,7 +16096,7 @@ arm: {
 //       representation arm fails BY NAME — `Grid / md` absent — for all five breakpoints. Verified.
 //       (#2467 renamed the template to the bare `g.bp`; the expected names below are the literal sizes.)
 {
-  const theme = nbTheme();
+  const theme = refLegacyTheme();
   const grid = buildFigmaGridStyles(theme);
   ok(grid.$collection === 'grid-styles', `#1480 grid: file is $collection = 'grid-styles' (got ${grid.$collection})`);
 
@@ -16295,8 +16295,8 @@ arm: {
 // MUTATION REGISTER (each applied to the SUBJECT from a `wip:` commit, the suite re-run, the named
 // assertion confirmed among the failures, then reverted):
 //   M1 (G1) `buildFigmaGridStyles` `offset: g.marginPx` → `offset: g.marginPx === 44 ? 24 : g.marginPx`
-//      (the style keeps the ladder value). G1 fails BY NAME for nb md and nb-redesign md.
-//   M2 (G2) `nbThemeFrom`'s `marginOverrides: { md: 44 }` dropped. G2 fails BY NAME (md 24 → space/300).
+//      (the style keeps the ladder value). G1 fails BY NAME for nb md and ref-legacy-redesign md.
+//   M2 (G2) `refLegacyThemeFrom`'s `marginOverrides: { md: 44 }` dropped. G2 fails BY NAME (md 24 → space/300).
 //   M3 (G3) `gridGapLink` checks the dimension grid BEFORE the spacing scale (a 24 margin links to
 //      `core/dimension/24`). G3 fails BY NAME for every brand; G4 fails too.
 //   M4 (G3, raw arm) tree.ts's off-scale leaf loses `offScale: true`. G3's flag arm fails BY NAME.
@@ -16317,8 +16317,8 @@ arm: {
     return theme ? [{ id, theme }] : [];
   };
   const brands: Brand[] = [
-    { id: 'nb', theme: nbTheme() },
-    ...(['prism3', 'aurora', 'harbor', 'nb-redesign'].map(fromMd).filter(Boolean) as Brand[]),
+    { id: 'ref-legacy', theme: refLegacyTheme() },
+    ...(['prism3', 'aurora', 'harbor', 'ref-legacy-redesign'].map(fromMd).filter(Boolean) as Brand[]),
     ...(refStandard ? [{ id: 'ref-standard', theme: refStandard }] : []),
     ...synth('synth-44', { marginOverrides: { md: 44 } }),
     ...synth('synth-45', { marginOverrides: { lg: 45 }, gutterOverrides: { sm: 51 } }),
@@ -16362,7 +16362,7 @@ arm: {
   // (16 → space/200). Hand-pinned from the owner's decision. It linked to core/dimension/44 because no spacing step
   // had 44; since `space.550` (#3408 Q-HT1 A) one does, so G3's rule links it to space/550 (OWNER DECISION on that PR).
   const g2: string[] = [];
-  for (const id of ['nb', 'nb-redesign']) {
+  for (const id of ['ref-legacy', 'ref-legacy-redesign']) {
     const b = brands.find((x) => x.id === id);
     if (!b) { g2.push(`${id}: not loaded`); continue; }
     const rows = rowsOf(b.theme);
@@ -16430,7 +16430,7 @@ arm: {
 // node than the one under test, never from `radioDotPx` or `controlSizes`:
 //   G1 the reference brand's sm/md/lg dot px are the literals 12/14/16, read from the DTCG tree (its `$value`,
 //      resolved through the alias if it is one) and from the Figma `control` collection, for the legacy fixture
-//      (`nbThemeFrom`) and the redesign seed (`examples/nb-redesign.design.md`) alike.
+//      (`refLegacyThemeFrom`) and the redesign seed (`examples/ref-legacy-redesign.design.md`) alike.
 //   G2 every brand at the default: its dot is half its box (both px read off the tree), its dot leaf carries the
 //      #910 prose and no `share`/`offScale`, and a build with `radioDot: 50` written out is byte-identical to the
 //      unset build, tree and Figma control collection both. Corpus = the token-contract corpus less nb, plus every
@@ -16446,8 +16446,8 @@ arm: {
 //
 // MUTATION REGISTER (each applied to the SUBJECT from a `wip:` commit, the suite re-run, the named assertion
 // confirmed among the failures, then reverted):
-//   M1 (G1) `nbThemeFrom`'s `buildDims(…, [720], 70)` → `[720]`. G1 fails BY NAME (nb md 10).
-//   M2 (G1) `radioDot: 70` dropped from `examples/nb-redesign.design.md`. G1 fails BY NAME (nb-redesign md 10).
+//   M1 (G1) `refLegacyThemeFrom`'s `buildDims(…, [720], 70)` → `[720]`. G1 fails BY NAME (nb md 10).
+//   M2 (G1) `radioDot: 70` dropped from `examples/ref-legacy-redesign.design.md`. G1 fails BY NAME (ref-legacy-redesign md 10).
 //   M3 (G2) `brandTheme` carries `radioDot` even at the default (`...({ radioDot })`). G2 fails BY NAME on the
 //      #910 prose for every default brand.
 //   M4 (G3) `controlSizes` applies the share at md only (`i === 1 ? radioDotPx(…) : height * 0.5`). G3 fails BY
@@ -16473,12 +16473,12 @@ arm: {
   };
   const figmaDots = (theme: Theme): number[] => RUNGS.map((r) =>
     buildFigmaDims(theme).control.variables.find((v: any) => v.name.endsWith(`control/size/${r}/dot`))?.value ?? NaN);
-  const seedInput = (): BrandInput => parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input as BrandInput;
+  const seedInput = (): BrandInput => parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input as BrandInput;
 
   // G1 — the reference brand: 12/14/16, the owner's 14 at medium.
   const refs: [string, Theme | undefined][] = [
-    ['nb (legacy fixture)', exampleTheme('nb', nbTheme)],
-    ['nb-redesign (seed)', exampleTheme('nb-redesign', () => brandTheme(seedInput()))],
+    ['ref-legacy (legacy fixture)', exampleTheme('ref-legacy', refLegacyTheme)],
+    ['ref-legacy-redesign (seed)', exampleTheme('ref-legacy-redesign', () => brandTheme(seedInput()))],
   ];
   for (const [id, theme] of refs) {
     if (!theme) continue;
@@ -16494,7 +16494,7 @@ arm: {
     ...Object.entries(examples).filter(([, b]) => b.radioDot === undefined),
   ];
   ok(defaults.length >= 5, `#3086 G2: the default population is the corpus, not a sample (${defaults.map(([id]) => id).join(', ')})`);
-  for (const { id, theme } of corpus().filter((c) => !c.id.startsWith('nb'))) {
+  for (const { id, theme } of corpus().filter((c) => !c.id.startsWith('ref-legacy'))) {
     for (const d of dots(theme)) {
       const gap = (d.height - d.dot) / 2;
       const p = d.leaf.$extensions?.prism3 ?? {};
@@ -16567,7 +16567,7 @@ arm: {
         `#3086 G5: ${id} dark ${r}: the mode's dot fits inside the ring (${modeDots[i]} ≤ ${modeBoxes[i]} − 2 × ${ring})`);
   }
 
-  // G6 — the Figma line names the share (review N1 on #3097). Before this, only the committed `figma/nb/control.json`
+  // G6 — the Figma line names the share (review N1 on #3097). Before this, only the committed `figma/ref-legacy/control.json`
   // held it, so `emit-figma-dims` dropping `dotShare` passed every live gate. Hand-written lines, read off the emitted
   // Figma control collection: the reference brand's three, and a default brand's half-the-box line.
   const figmaDotLines = (theme: Theme): string[] => RUNGS.map((r) =>
@@ -17035,7 +17035,7 @@ arm: {
 // binding). Every sibling axis (radius/size/border/focus) guards with `isAlias ? … : null`;
 // space now matches.
 {
-  const dims = buildFigmaDims(nbTheme());
+  const dims = buildFigmaDims(refLegacyTheme());
 
   // Engine brands alias every space step into dimension — so all aliases resolve to a
   // non-empty `dimension/*` name, and NONE carries the empty-string dangling name that
@@ -17062,7 +17062,7 @@ arm: {
 // THIS arm BY NAME (docs/34 gate independence). The root comes from the theme (never spelled), matching the
 // #1097 sourcing rule the rest of this suite uses.
 {
-  const dims = buildFigmaDims(nbTheme());
+  const dims = buildFigmaDims(refLegacyTheme());
   const EXPECTED_SPACE_ORDER = [
     '0', '025', '050', '075', '100', '150', '200', '250', '300', '400',
     '500', '550', '600', '700', '800', '900', '1000', '1100', '1200',
@@ -17085,7 +17085,7 @@ arm: {
 // order (sub-steps last) fails THIS arm BY NAME (docs/34 gate independence). The root comes from the theme
 // (never spelled), matching the #1097 sourcing rule the rest of this suite uses.
 {
-  const { palette } = buildFigmaColor(nbTheme());
+  const { palette } = buildFigmaColor(refLegacyTheme());
   const EXPECTED_RED_ORDER = [
     '025', '050', '100', '150', '200', '250', '300', '350', '400', '450', '500',
     '550', '600', '650', '700', '750', '800', '850', '900', '950',
@@ -17605,11 +17605,11 @@ arm: {
 //
 // (c) DESCRIPTIONS ARE THREADED. Every Figma variable's `description` reads
 //     from the underlying DTCG leaf's `$description` — the source of truth for
-//     token metadata (see nb.tokens.json + nb.ai.json). Zero empty descriptions
+//     token metadata (see ref-legacy.tokens.json + ref-legacy.ai.json). Zero empty descriptions
 //     across every emit-figma variable. Designers see the same prose in
 //     Figma's Variables panel that appears in DTCG consumers + the AI sidecar.
 {
-  const theme = nbTheme();
+  const theme = refLegacyTheme();
   const { palette, color } = buildFigmaColor(theme);
   const font = buildFigmaFont(theme)[0];
   const fluid = buildFigmaFontFluid(theme);
@@ -17755,7 +17755,7 @@ arm: {
   const CORE_SCOPES_2602: Record<string, string> = { 'font/family': '["FONT_FAMILY"]', 'font/weight-role': '["FONT_WEIGHT"]' };
   const CORE_CODES_2602: Record<string, string> = { 'font/family': 'm', 'font/weight-role': 'e' };
   const briefs = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort();
-  const brands: Array<[string, Theme | undefined]> = [['nb', nbTheme()], ...briefs.map((file): [string, Theme | undefined] => [file, exampleTheme(file, () => {
+  const brands: Array<[string, Theme | undefined]> = [['ref-legacy', refLegacyTheme()], ...briefs.map((file): [string, Theme | undefined] => [file, exampleTheme(file, () => {
     const text = readFileSync(resolve(HERE, `./examples/${file}`), 'utf8');
     const std = parseStandardDesignMd(text);
     return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input);
@@ -17871,7 +17871,7 @@ arm: {
 // numeric weight groups must each be REPRESENTED per brand, so an empty match passes over nothing by name.
 {
   const briefs = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort();
-  const brands: Array<[string, Theme | undefined]> = [['nb', nbTheme()], ...briefs.map((file): [string, Theme | undefined] => [file, exampleTheme(file, () => {
+  const brands: Array<[string, Theme | undefined]> = [['ref-legacy', refLegacyTheme()], ...briefs.map((file): [string, Theme | undefined] => [file, exampleTheme(file, () => {
     const text = readFileSync(resolve(HERE, `./examples/${file}`), 'utf8');
     const std = parseStandardDesignMd(text);
     return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input);
@@ -17914,7 +17914,7 @@ arm: {
 // brand-INVARIANT structure bound to a VERIFIED contract (docs/14 §2), not observed values:
 // build the def once, every brand materialises because the bindings resolve through roles.
 {
-  const nbT = nbTheme();
+  const nbT = refLegacyTheme();
   const nbTree = buildTree(nbT).tree;
   const auroraT = exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input));
   const auroraTree = auroraT && buildTree(auroraT).tree;
@@ -18298,7 +18298,7 @@ arm: {
   // name is the literal `inverse.` + role rule (docs/20 §9.9) authored HERE rather than imported from the
   // projector's `toInverse`, so the check and the thing it checks are not one expression (docs/34 shape 1).
   {
-    const roleKeys = new Set(Object.keys(resolveAllModes(nbTheme()).find((m) => m.mode === 'light')!.roles));
+    const roleKeys = new Set(Object.keys(resolveAllModes(refLegacyTheme()).find((m) => m.mode === 'light')!.roles));
     const roleOf = (ref: string): string | undefined =>
       ref.startsWith('color.') && !ref.startsWith('color.inverse.') ? ref.slice('color.'.length) : undefined;
     const rolesBound = (d: ComponentDef): string[] => Object.values(d.tokens).flatMap((ref) => { const r = roleOf(ref); return r ? [r] : []; });
@@ -19065,11 +19065,11 @@ arm: {
   {
     const brief = (f: string): BrandInput => parseDesignMd(readFileSync(resolve(HERE, './examples', f), 'utf8')).input;
     const BL_BRANDS: [string, Theme][] = loadedRows([
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(brief('aurora.design.md')))],
       ['harbor', exampleTheme('harbor', () => brandTheme(brief('harbor.design.md')))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
-      ['nb-redesign', exampleTheme('nb-redesign', () => brandTheme(brief('nb-redesign.design.md')))],
+      ['ref-legacy-redesign', exampleTheme('ref-legacy-redesign', () => brandTheme(brief('ref-legacy-redesign.design.md')))],
     ]);
     const FAMILY = [button, buttonDestructive, buttonNeutral];
     const floorOracle = (h: number, m: number): number => { let w = 0; while (w + 1e-9 < h * m) w += 8; return w; };
@@ -19274,7 +19274,7 @@ arm: {
       ['aurora', brief('aurora.design.md')],
       ['harbor', brief('harbor.design.md')],
       ['ref-standard', standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input],
-      ['nb-redesign', brief('nb-redesign.design.md')],
+      ['ref-legacy-redesign', brief('ref-legacy-redesign.design.md')],
     ].filter(([id, input]) => id === 'minimal' || exampleTheme(id as string, () => brandTheme(input as BrandInput)) !== undefined) as [string, BrandInput][];
     const FAMILY = [button, buttonDestructive, buttonNeutral];
     const SIZES = ['small', 'medium', 'large'];
@@ -20401,7 +20401,7 @@ arm: {
       // non-text bar, as it always has, and is not lighter than the selected bar. The variables are
       // read off the PLAN (the subject); the values come from the committed exports; the bound and the represented
       // cells are literals. Four brands × four modes, stated, so a missing export fails here.
-      const BAR_BRANDS = ['aurora', 'nb', 'prism3', 'ref-standard'];
+      const BAR_BRANDS = ['aurora', 'ref-legacy', 'prism3', 'ref-standard'];
       const BAR_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
       const hoverBar = findIn(memberOf('unselected', 'medium', 'hover')!.root, 'indicator')?.paints?.fills;
       const selectedBar = findIn(memberOf('selected', 'medium', 'rest')!.root, 'indicator')?.paints?.fills;
@@ -20553,7 +20553,7 @@ arm: {
       // The arm above pins which rung each size binds; this pins what the rung is worth, so a regenerated 5px x-heavy
       // fails here (review N3 on #2792). The literals are typed from Q550, never read off tree.ts.
       const trackPxOff: string[] = [];
-      for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard']) {
+      for (const b of ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard']) {
         const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
         const r = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!];
         const deref = (ref: string) => ref.replace(/^\{|\}$/g, '').split('.').slice(1).reduce((o: any, k) => o?.[k], r);
@@ -20674,7 +20674,7 @@ arm: {
       // inside it. The roles measured are read off the PLAN (the subject); the floors and the cell count are literals.
       const sliderThemes: [string, any][] = loadedRows([
         ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
-        ['nb', nbTheme()],
+        ['ref-legacy', refLegacyTheme()],
         ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
         ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
         ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
@@ -20764,7 +20764,7 @@ arm: {
       // from the committed DTCG trees, resolved per mode here, and every ground is composited by a straight sRGB
       // source-over written here. Five brands × four modes are STATED, so a missing tree fails. Mutation: the selected
       // label pointed at a ink that misses the pill (`color.text.tertiary`) → this arm, by name.
-      const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard'];
+      const BRANDS = ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard'];
       const MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
       const hex8 = (h: string): { c: RGB; a: number } => {
         const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(h);
@@ -21395,7 +21395,7 @@ arm: {
   // floor is doing work rather than measuring a constant (shape 4).
   {
     const brands: Array<[string, any]> = loadedRows([
-      ['nb (comfortable)', nbTheme()],
+      ['ref-legacy (comfortable)', refLegacyTheme()],
       ['minimal-compact (the compact fixture)', brandTheme(MINIMAL_COMPACT_BRAND)],
       ['aurora (comfortable since #1215)', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
     ]);
@@ -22049,7 +22049,7 @@ arm: {
     ok(wrongPaint.length === 0, `#4110 avatar OD-A5 A: every member's backdrop is color/background/tertiary (${wrongPaint.length} wrong)`);
     const avThemes: [string, any][] = loadedRows([
       ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
@@ -22609,7 +22609,7 @@ arm: {
       { id: 'icon-button-destructive', parts: ['icon'], want: ONE_TO_ONE },
       { id: 'icon-button-neutral', parts: ['icon'], want: ONE_TO_ONE },
     ];
-    const glyphBrands: [string, any][] = loadedRows([['nb', nbTheme()], ...EXAMPLE_IDS.map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any])]);
+    const glyphBrands: [string, any][] = loadedRows([['ref-legacy', refLegacyTheme()], ...EXAMPLE_IDS.map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any])]);
     const findAll = (n: any, names: string[], out: any[] = []): any[] => {
       if (names.includes(n.name)) out.push(n);
       for (const c of n.children ?? []) findAll(c, names, out);
@@ -22849,7 +22849,7 @@ arm: {
     // The NB master theme's brand input, COPIED as literal values (the owner's file, 2026-09-28; identical to
     // the switch block's `NB_MASTER`), so this check does not move when that file does. It opts out of the
     // overlay wash (`outlineInteraction: solid-tint`), so its hover members measure on the bare ground.
-    const NB_MASTER_1782: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+    const NB_MASTER_1782: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
     const SH_CORPUS: Array<[string, Theme]> = loadedRows([
       ...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
       ['prism3', exampleTheme('prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input))],
@@ -23107,7 +23107,7 @@ arm: {
     // fixtures), plus prism3 and the NB master theme — the brand the owner works in. The master's brand
     // input is COPIED here as literal values (the owner's file, 2026-09-28; byte-identical to the #1354
     // block's copy), so this check does not move when that file does.
-    const NB_MASTER_1710: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+    const NB_MASTER_1710: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
     const RO_CORPUS: Array<[string, Theme]> = loadedRows([
       ...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
       ['prism3', exampleTheme('prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input))],
@@ -23708,7 +23708,7 @@ arm: {
   //   `{state}` allowed in a geometry key → `#2580 link/state-type-only`;
   //   small bound to `type.body.xs`, x-small off it, or back to the label tier → `#2580 link/body-tier` (Q297.1, D-A5 A);
   //   an icon on an inline link, or a leading icon → `#2580 link/icons` (Q297.2);
-  //   the `-link` suffix dropped when `weightIntent` repoints, or emphasis bound to a role nb-redesign lacks → `#2580 link/weight-intent`.
+  //   the `-link` suffix dropped when `weightIntent` repoints, or emphasis bound to a role ref-legacy-redesign lacks → `#2580 link/weight-intent`.
   {
     const linkDef = componentDefs.find((d) => d.id === 'link');
     ok(!!linkDef, '#2580 link: the Link component is registered');
@@ -23782,7 +23782,7 @@ arm: {
         && JSON.stringify(emittedIconPx) === JSON.stringify(['16px', '20px']),
         `#2580 link/icons (Q297.2): trailing only, standalone only, 16px at x-small, small and medium and 20px at large (booleans ${JSON.stringify(figBools)}, icon xs/sm ${JSON.stringify(emittedIconPx)}${iconOff.length ? `; OFF: ${iconOff.slice(0, 4).join('; ')}` : ''})`);
 
-      // Q297.1 through `weightIntent` — a brand whose body weights are [default, emphasis] (nb-redesign's shape) binds
+      // Q297.1 through `weightIntent` — a brand whose body weights are [default, emphasis] (ref-legacy-redesign's shape) binds
       // its own emphasis role and keeps the underlined twin, rather than the `strong` it does not emit.
       const nbShape = figmaAnatomySet(applyWeightIntent(linkDef, { ...DEFAULT_WEIGHT_AVAILABILITY, body: ['default', 'emphasis'] }), { swapTarget: 'FPO-default-icon' });
       const nbAt = (state: string) => nbShape.map((p) => ({ c: p.coord as Record<string, string>, size: String(p.size), style: labelStyle(p.root as unknown as LN) }))
@@ -24291,9 +24291,9 @@ arm: {
 
     // (3) NB (the #1599 case): field-label resolves the body BOLD intent to `emphasis`, and NO plan carries
     //     a dangling `body/*/strong`. EXPECTED is the owner rule; ACTUAL is the projected text styles under
-    //     nb-redesign's real availability (`body: [default, emphasis]`), read from the emitted composites —
+    //     ref-legacy-redesign's real availability (`body: [default, emphasis]`), read from the emitted composites —
     //     two independent sides (docs/34).
-    const nbRedesign = exampleTheme('nb-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input));
+    const nbRedesign = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
     if (!nbRedesign) break arm;
     const nbAvail = weightAvailability(nbRedesign.typography);
     const nbEmitted = new Set(nbRedesign.typography.composites.map((c) => figmaTextStyleName(`type.${c.path}`)));
@@ -24326,13 +24326,13 @@ arm: {
     // (6) #1601 THE GATE — every def's every `type.*` ref, projected per brand WITH intent resolution,
     //     names a composite the brand EMITS. SUBJECT = the def's projected text-style refs; ORACLE = the
     //     brand's emitted composite set (read from `typography.composites`, the tree `type.*` is emitted
-    //     from). Independent sides across the corpus brands, including nb-redesign (the [default, emphasis]
+    //     from). Independent sides across the corpus brands, including ref-legacy-redesign (the [default, emphasis]
     //     case) whose availability differs from the vanilla default.
     const mdTheme = (f: string) => exampleTheme(f.replace('.design.md', ''), () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, `./examples/${f}`), 'utf8')).input));
     const stdTheme = (f: string) => exampleTheme(f.replace('.design.md', ''), () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, `./examples/${f}`), 'utf8'))).input));
     const corpus: { id: string; theme: Theme }[] = loadedRows([
-      { id: 'nb-measured', theme: nbTheme() },
-      { id: 'nb-redesign', theme: nbRedesign },
+      { id: 'ref-legacy-measured', theme: refLegacyTheme() },
+      { id: 'ref-legacy-redesign', theme: nbRedesign },
       { id: 'aurora', theme: mdTheme('aurora.design.md') },
       { id: 'ref-standard', theme: stdTheme('ref-standard.design.md') },
       { id: 'harbor', theme: exampleTheme('harbor', () => brandTheme(readExampleBrand('./examples/harbor.design.md'))) },
@@ -24374,7 +24374,7 @@ arm: {
   {
     const METHODS = ['overlay-neutral', 'solid-tint', 'opaque-fill', 'none'] as const;
     const bases: { id: string; theme: Theme }[] = loadedRows([
-      { id: 'nb-measured', theme: nbTheme() },
+      { id: 'ref-legacy-measured', theme: refLegacyTheme() },
       { id: 'harbor', theme: exampleTheme('harbor', () => brandTheme(readExampleBrand('./examples/harbor.design.md'))) },
     ] as { id: string; theme: Theme | undefined }[], 'theme') as { id: string; theme: Theme }[];
     const emittedColor = (t: Theme): Set<string> =>
@@ -24421,7 +24421,7 @@ arm: {
       `#1646 solid-tint: button outline hover/pressed bind the tinted-wash variable, with no paint opacity on the plan (${tintPaint(false)}; ${tintPaint(false, 'pressed')})`);
     // #1613 — the same member on the INVERSE band binds the band's wash, which the brand emits.
     ok(tintPaint(true) === 'color/inverse/interactive/primary/subtle-fill/hover'
-      && emittedColor({ ...nbTheme(), outlineInteraction: 'solid-tint' }).has('color/inverse/interactive/primary/subtle-fill/hover'),
+      && emittedColor({ ...refLegacyTheme(), outlineInteraction: 'solid-tint' }).has('color/inverse/interactive/primary/subtle-fill/hover'),
       `#1613 solid-tint: inverse-band button outline hover binds color/inverse/interactive/primary/subtle-fill/hover, and the brand emits it (${tintPaint(true)})`);
     ok(hoverFill('none') === undefined,
       `#1608 none: button outline hover binds NO container fill — the intended no-hover (${hoverFill('none')})`);
@@ -24519,7 +24519,7 @@ arm: {
     {
       const tb = componentDefs.find((x) => x.id === 'toggle-button')!;
       const tib = componentDefs.find((x) => x.id === 'toggle-icon-button')!;
-      const nb = nbTheme();
+      const nb = refLegacyTheme();
       const px = sizeRefPx(nb.dims.sizes);
       const names = (set: AnatomyPlan[]) => set.map(planComponentName);
       const sizeOf = (n: string) => /(?:^|, )size=([a-z]+)/.exec(n)?.[1] ?? '';
@@ -24576,7 +24576,7 @@ arm: {
     // BY-NAME MUTATION, in-suite: the RAW def (no wrap) under solid-tint misses the page wash — the 96-miss
     // shape the owner saw, outline's 48 and text's 48. Since #2324 the text appearance keys no wash by default, so the
     // raw button misses outline's 48. The wrap is what makes the gate above green.
-    const raw = missesOf({ ...nbTheme(), outlineInteraction: 'solid-tint' }, false).out.filter((m) => m.def === 'button');
+    const raw = missesOf({ ...refLegacyTheme(), outlineInteraction: 'solid-tint' }, false).out.filter((m) => m.def === 'button');
     ok(raw.length === 48 && raw.some((m) => m.v === 'color/interactive/primary/overlay/hover'),
       `#1608 MUTATION: unmaterialized, solid-tint NB button misses color/interactive/primary/overlay/{hover,pressed} — 48, outline's half of the owner's 96 (${raw.length})`);
   }
@@ -24809,9 +24809,9 @@ arm: {
     // A dropped namespace fails this arm rather than sneaking through, which is worth being sure of:
     // `tailOf('size/md/height')` on an un-namespaced emission returns `md/height`, so the plan's `size/md/height`
     // finds nothing and every binding reports MISSING.
-    for (const f of readdirSync(resolve(HERE, 'out/figma/nb'))) {
+    for (const f of readdirSync(resolve(HERE, 'out/figma/ref-legacy'))) {
       if (!f.endsWith('.json')) continue;
-      const j = JSON.parse(readFileSync(resolve(HERE, `out/figma/nb/${f}`), 'utf8'));
+      const j = JSON.parse(readFileSync(resolve(HERE, `out/figma/ref-legacy/${f}`), 'utf8'));
       for (const v of j.variables ?? []) emitted.add(tailOf(v.name));
       for (const s of j.styles ?? []) (f.startsWith('shadow') ? emittedEffects : emittedStyles).add(s.name);
     }
@@ -27587,7 +27587,7 @@ arm: {
     // it was built in. Expectations are worked out here from nb's own numbers (docs/34), so an executor that
     // drops the constraint, the lift or the reserve fails here by name.
     {
-      const nbSizes = nbTheme().dims.sizes;
+      const nbSizes = refLegacyTheme().dims.sizes;
       const md = nbSizes.find((z) => z.name === 'md')!;
       const iconPx = ICON_SIZES.find((q) => `icon.size.${q.name}` === button.tokens['size.medium.icon'])!.px;
       const edgesDef = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, sizeRefPx(nbSizes));
@@ -27603,7 +27603,7 @@ arm: {
       };
       // Button's medium spacing, from its spec as written (comfortable, nb's density): 12px on the icon side, 8px gap.
       const MD_VISUAL = 12, MD_GAP = 8;
-      if (!md.height || nbTheme().dims.density !== 'comfortable') throw new Error('#1667 paste leg: the literal spacing is comfortable');
+      if (!md.height || refLegacyTheme().dims.density !== 'comfortable') throw new Error('#1667 paste leg: the literal spacing is comfortable');
       const WANT = JSON.stringify([MD_VISUAL + iconPx + MD_GAP, 'ABSOLUTE', 'MAX', 'CENTER', MD_VISUAL]);
       const pastePage: StubPage = { children: [] };
       const pasted = await runPayload(planToPluginJs(edgesPlan), { ...eOpts, page: pastePage });
@@ -31716,7 +31716,7 @@ arm: {
     // one an MCP-driven session can use — had colour passes and nothing else, so `size/*`,
     // `radius/*` and `icon/size/*` were unreachable. These assertions close the loop: every
     // variable the anatomy plan binds must appear in the payload that would be pasted.
-    const dimsCreate = passJs('nb', 'dims-create');
+    const dimsCreate = passJs('ref-legacy', 'dims-create');
     const wanted = [...new Set(button.variants.size.flatMap((s) => planBoundVars(figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root)))];
     // TWO SPACES, ONE COMPARISON (#1097). `wanted` is root-relative — a plan binds `size/md/height` and
     // knows no brand — while the payload creates the name Figma will hold, `nbds/core/dimension/0` and
@@ -32435,10 +32435,10 @@ arm: {
 // writes, carry the same rows, and never write `scopes`: Figma refuses one on both types, and a refusal in a
 // pasted script aborts the script.
 {
-  const pluginMotion = buildMotionVarPlan(nbTheme());
-  ok(JSON.stringify(motionCollections('nb')) === JSON.stringify(pluginMotion.map((p) => p.name)) && !floatCollections('nb').includes('motion'),
-    `materialise: the paste path writes motion in its own pass, as the plugin does (${motionCollections('nb')}; float: ${floatCollections('nb').includes('motion') ? 'motion still there' : 'no motion'})`);
-  const mv = passJs('nb', 'motion-vars');
+  const pluginMotion = buildMotionVarPlan(refLegacyTheme());
+  ok(JSON.stringify(motionCollections('ref-legacy')) === JSON.stringify(pluginMotion.map((p) => p.name)) && !floatCollections('ref-legacy').includes('motion'),
+    `materialise: the paste path writes motion in its own pass, as the plugin does (${motionCollections('ref-legacy')}; float: ${floatCollections('ref-legacy').includes('motion') ? 'motion still there' : 'no motion'})`);
+  const mv = passJs('ref-legacy', 'motion-vars');
   const rows = JSON.parse(/const M=(.*);\n/.exec(mv)?.[1] ?? '[]') as [string, string[], [string, string, string, number, unknown[], (string | null)[]][]][];
   const planRows = pluginMotion.flatMap((p) => p.rows.map((r) => [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode]));
   ok(rows.length === 1 && JSON.stringify(rows[0][2]) === JSON.stringify(planRows),
@@ -32458,9 +32458,9 @@ arm: {
 {
   type MotionPasteResult = { collections: { total: number; created: number }[]; bound: number; misses: string[] };
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<MotionPasteResult>;
-  const run = (shim: FileShim) => new AsyncFunction('figma', passJs('nb', 'motion-vars'))(shim);
+  const run = (shim: FileShim) => new AsyncFunction('figma', passJs('ref-legacy', 'motion-vars'))(shim);
   const name = 'nbds/motion/duration-ms/200';
-  const planned = buildMotionVarPlan(nbTheme()).flatMap((p) => p.rows);
+  const planned = buildMotionVarPlan(refLegacyTheme()).flatMap((p) => p.rows);
   ok(planned.find((r) => r.name === name)?.resolvedType === 'TIMING', `materialise: ${name} is a planned TIMING row (the seed below targets a real row)`);
 
   const seeded = new FileShim();
@@ -32486,13 +32486,13 @@ arm: {
 // projections of ONE plan. They weren't: the plugin has written floats since #108 while the CLI
 // had no pass for them at all, and nothing asserted the two agreed. This is that assertion.
 {
-  const pluginAxes = buildFloatWritePlan(nbTheme()).map((p) => p.name).sort();
-  const pasteAxes = floatCollections('nb').sort();
+  const pluginAxes = buildFloatWritePlan(refLegacyTheme()).map((p) => p.name).sort();
+  const pasteAxes = floatCollections('ref-legacy').sort();
   ok(JSON.stringify(pluginAxes) === JSON.stringify(pasteAxes),
     `materialise: the paste path covers every float axis the plugin path writes${JSON.stringify(pluginAxes) === JSON.stringify(pasteAxes) ? ` (${pasteAxes.length})` : ` — plugin [${pluginAxes}] vs paste [${pasteAxes}]`}`);
 
-  const create = passJs('nb', 'dims-create');
-  const aliases = passJs('nb', 'dims-aliases');
+  const create = passJs('ref-legacy', 'dims-create');
+  const aliases = passJs('ref-legacy', 'dims-aliases');
 
   // FLOAT, not COLOR — a float variable created with the colour type silently accepts no numeric
   // value, and the failure surfaces only when something tries to bind it.
@@ -32544,19 +32544,19 @@ arm: {
   // it at all, because variables add CHUNKS. Calibrating it near the current value would make it
   // fire on ordinary growth, which is how #779 taught this repo that a gate set below its own
   // motivating defect is worse than none (`docs/34` shape 14).
-  const unit = colorIndivisibleUnit('nb');
+  const unit = colorIndivisibleUnit('ref-legacy');
   ok(unit.pct < 0.5,
     `materialise: the largest single colour variable fits one payload with room to spare (${unit.worstBytes}B = ${(unit.pct * 100).toFixed(1)}% of ${unit.capacity}B capacity; worst: ${unit.worstRow})`);
 
   // The packer itself, both directions: it must SPLIT when it must, and every chunk must carry rows.
   // Without this an empty tail chunk passes everything silently.
-  const chunks = colorCreateChunks('nb');
+  const chunks = colorCreateChunks('ref-legacy');
   ok(chunks.length >= 1 && chunks.every((c) => c.rows > 0),
     `materialise: color-create packs into ${chunks.length} non-empty chunk(s) (${chunks.map((c) => `${c.rows} rows/${c.bytes}B`).join(', ')})`);
   // Forced split — the real corpus may fit in one payload today, so packing is exercised at a budget
   // that guarantees several. Without this the split path could break and nothing would notice until
   // the day the corpus grew, which is the same "silent until crossed" failure #906 is about.
-  const forced = colorCreateChunks('nb', 6_000);
+  const forced = colorCreateChunks('ref-legacy', 6_000);
   ok(forced.length > 1 && forced.every((c) => c.bytes <= 6_000 || c.rows === 1),
     `materialise: the packer actually splits — ${forced.length} chunks at a 6,000B budget, none over unless a single row exceeds it`);
 
@@ -32573,7 +32573,7 @@ arm: {
     return (JSON.parse(m[1]) as [string, ...unknown[]][]).map((r) => r[0]);
   };
   const packedNames = chunks.flatMap((c) => rowNames(c.js));
-  const exportedVars = JSON.parse(readFileSync(resolve(HERE, './out/figma/nb/color.light.json'), 'utf8')).variables.length;
+  const exportedVars = JSON.parse(readFileSync(resolve(HERE, './out/figma/ref-legacy/color.light.json'), 'utf8')).variables.length;
   ok(packedNames.length === exportedVars,
     `materialise: every colour variable lands in exactly one chunk (${packedNames.length} packed vs ${exportedVars} in the committed color.light.json)`);
   // The NAMES, not only the count — swapping one row for another keeps the count identical. Read by
@@ -32588,10 +32588,10 @@ arm: {
   // at 45,144 bytes once both sides' new colour variables met. The same three properties as color-create's
   // packer, held the same way: every chunk carries rows and fits, the split path splits at a forced budget, and
   // no row is lost or doubled — EXPECTED from the committed Figma export, not from the packer's input.
-  const aliasChunks = colorAliasesChunks('nb');
+  const aliasChunks = colorAliasesChunks('ref-legacy');
   ok(aliasChunks.length >= 1 && aliasChunks.every((c) => c.rows > 0 && c.bytes < 45_000),
     `materialise: color-aliases packs into ${aliasChunks.length} non-empty chunk(s), each inside the figma_execute budget (${aliasChunks.map((c) => `${c.rows} rows/${c.bytes}B`).join(', ')})`);
-  const aliasForced = colorAliasesChunks('nb', 6_000);
+  const aliasForced = colorAliasesChunks('ref-legacy', 6_000);
   ok(aliasForced.length > 1 && aliasForced.every((c) => c.bytes <= 6_000 || c.rows === 1),
     `materialise: the color-aliases packer actually splits — ${aliasForced.length} chunks at a 6,000B budget, none over unless a single row exceeds it`);
   const aliasRowNames = (js: string): string[] => {
@@ -32612,7 +32612,7 @@ arm: {
   // `await` is supported, so the wrapper was pure loss. Asserted per pass — the whole value of these
   // payloads is that a paste can be checked, and one re-wrapped pass is one blind pass.
   for (const name of passOrder()) {
-    const js = passJs('nb', name);
+    const js = passJs('ref-legacy', name);
     ok(!/\(async\s*\(\)\s*=>\s*\{/.test(js) && !/\}\)\(\)\s*$/.test(js.trim()),
       `materialise: pass '${name}' emits top-level await, NOT an async IIFE (figma_execute drops the Promise → result: undefined)`);
     // `dims-create` returns a bare array (one entry per collection) rather than an object — both are
@@ -32631,7 +32631,7 @@ arm: {
   const picker = Object.keys(JSON.parse(readFileSync(resolve(HERE, './schema/example-brands.json'), 'utf8')));
   const filesOf = (b: string): string[] => existsSync(resolve(HERE, `./out/figma/${b}`))
     ? readdirSync(resolve(HERE, `./out/figma/${b}`)).filter((f) => f.endsWith('.json')).sort() : [];
-  const reference = filesOf('nb');
+  const reference = filesOf('ref-legacy');
   ok(picker.includes('harbor') && reference.length >= 25,
     `#1119 reachable: the picker offers harbor (${picker.join(', ')}) and the reference emission holds ${reference.length} files`);
   for (const b of picker) {
@@ -32724,7 +32724,7 @@ arm: {
 //
 // THE BRAND SET IS AUTHORED, BY NAME (docs/34: represented, not counted). The five committed
 // `out/figma/<brand>/` trees are read from disk, because those are the bytes the CLI prints (harbor's since
-// #1119). nb-redesign is an `examples/*.design.md` brief the plugin emits but no committed tree holds, so they are
+// #1119). ref-legacy-redesign is an `examples/*.design.md` brief the plugin emits but no committed tree holds, so they are
 // compiled here (the dialect route cli.ts takes) and registered in memory; every pass then runs on them
 // unchanged. Both directions are checked against the directories, so a new brief or a new committed
 // tree that nobody lists here fails by name rather than going unmeasured. That is how prism3 and ref-standard
@@ -32737,12 +32737,12 @@ arm: {
 {
   const FIGMA_EXECUTE_CEILING = 45_000;
   const PASTE_BRANDS: { id: string; tree: 'committed' | 'brief' }[] = [
-    { id: 'nb', tree: 'committed' },
+    { id: 'ref-legacy', tree: 'committed' },
     { id: 'prism3', tree: 'committed' },
     { id: 'aurora', tree: 'committed' },
     { id: 'ref-standard', tree: 'committed' },
     { id: 'harbor', tree: 'committed' },
-    { id: 'nb-redesign', tree: 'brief' },
+    { id: 'ref-legacy-redesign', tree: 'brief' },
   ];
   const figmaDirs = readdirSync(resolve(HERE, './out/figma')).sort();
   const briefIds = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).map((f) => f.slice(0, -'.design.md'.length)).sort();
@@ -32762,12 +32762,12 @@ arm: {
   // shadow nb for every later arm and crash the suite before this failure printed; nb's own files keep
   // every later nb arm reading what it reads today, so this arm is the one that fails.
   {
-    const nbDir = resolve(HERE, './out/figma/nb');
+    const nbDir = resolve(HERE, './out/figma/ref-legacy');
     const nbOwn = readdirSync(nbDir).map((f) => ({ path: f, content: readFileSync(resolve(nbDir, f), 'utf8') }));
     let refused = '';
-    try { registerFigmaTree('nb', nbOwn); } catch (e) { refused = (e as Error).message; }
-    ok(refused.includes("'nb'") && refused.includes('committed'),
-      `materialise budget: registerFigmaTree refuses 'nb', which has a committed out/figma tree (${refused ? `threw: ${refused}` : 'did NOT throw'})`);
+    try { registerFigmaTree('ref-legacy', nbOwn); } catch (e) { refused = (e as Error).message; }
+    ok(refused.includes("'ref-legacy'") && refused.includes('committed'),
+      `materialise budget: registerFigmaTree refuses 'ref-legacy', which has a committed out/figma tree (${refused ? `threw: ${refused}` : 'did NOT throw'})`);
   }
 
   const trees = new Map<string, Map<string, string>>();
@@ -32816,9 +32816,9 @@ arm: {
   // was made by the pass that makes it in Figma, not placed by hand. Every `color-aliases` chunk then
   // runs in paste order, and every write is logged with the phase it happened in.
   //
-  // nb-redesign is light-only, so its arms cannot see a mode-crossing defect (a pass binding one mode's
+  // ref-legacy-redesign is light-only, so its arms cannot see a mode-crossing defect (a pass binding one mode's
   // target in every mode): with one mode, every target is that mode's. The four-mode brands carry that
-  // coverage; nb-redesign is here for its own tree and its one-chunk case.
+  // coverage; ref-legacy-redesign is here for its own tree and its one-chunk case.
   type ShimCol = { id: string; name: string; modes: { name: string; modeId: string }[]; renameMode: (id: string, n: string) => void; addMode: (n: string) => string };
   type ShimVar = { id: string; name: string; variableCollectionId: string; resolvedType: string; values: Record<string, unknown>; setValueForMode: (m: string, v: unknown) => void };
   const AsyncFn = Object.getPrototypeOf(async () => {}).constructor;
@@ -32950,7 +32950,7 @@ arm: {
 // here; the plugin path's end-to-end shim coverage (`apps/plugin/test-write.ts`) is the nearest thing to
 // that this repo has, and it exercises the algorithm this pass mirrors, not this pass's own string.
 {
-  const verify = passJs('nb', 'verify');
+  const verify = passJs('ref-legacy', 'verify');
   ok(verify.includes('pruneReport') && verify.includes('orphanReason') && verify.includes('const orphans='),
     'materialise: verify pass embeds the #479 prune-report + reason classifier');
   ok(verify.includes('findCol("core")'),
@@ -32961,8 +32961,8 @@ arm: {
   // the public plan-building path (buildWritePlan over the emitted files), the same equality style
   // the typography block below uses for font/style/text-style plans.
   const plan = buildWritePlan({
-    palette: JSON.parse(readFileSync(resolve(HERE, 'out/figma/nb/core.palette.json'), 'utf8')),
-    color: ['light', 'dark', 'hc-light', 'hc-dark'].map((m) => JSON.parse(readFileSync(resolve(HERE, `out/figma/nb/color.${m}.json`), 'utf8'))),
+    palette: JSON.parse(readFileSync(resolve(HERE, 'out/figma/ref-legacy/core.palette.json'), 'utf8')),
+    color: ['light', 'dark', 'hc-light', 'hc-dark'].map((m) => JSON.parse(readFileSync(resolve(HERE, `out/figma/ref-legacy/color.${m}.json`), 'utf8'))),
   });
   const paletteMatch = verify.match(/const PLANNED_PALETTE=(\[.*?\]);/);
   const colorMatch = verify.match(/const PLANNED_COLOR=(\[.*?\]);/);
@@ -32992,17 +32992,17 @@ arm: {
 // theme-built plan". Both write paths project one plan by construction; these lock that in, so a
 // change to either reshape fails here rather than in a Figma file three surfaces away.
 {
-  const t = nbTheme();
+  const t = refLegacyTheme();
 
   // Axis parity, the drift check that would have caught the gap when it opened.
   const pluginFontAxes = buildFontVarPlan(t).map((p) => p.name).sort();
-  const pasteFontAxes = fontCollections('nb').sort();
+  const pasteFontAxes = fontCollections('ref-legacy').sort();
   ok(JSON.stringify(pluginFontAxes) === JSON.stringify(pasteFontAxes),
     `materialise: the paste path covers every font collection the plugin path writes${JSON.stringify(pluginFontAxes) === JSON.stringify(pasteFontAxes) ? ` (${pasteFontAxes.join(', ')})` : ` — plugin [${pluginFontAxes}] vs paste [${pasteFontAxes}]`}`);
 
-  // PLAN EQUALITY — the file-read reshapes against the theme-built ones, per axis. `nb` is the
+  // PLAN EQUALITY — the file-read reshapes against the theme-built ones, per axis. `ref-legacy` is the
   // fixture both paths can build, so this is a true equality rather than a shape comparison.
-  const rd = (f: string): unknown => JSON.parse(readFileSync(resolve(HERE, `out/figma/nb/${f}`), 'utf8'));
+  const rd = (f: string): unknown => JSON.parse(readFileSync(resolve(HERE, `out/figma/ref-legacy/${f}`), 'utf8'));
   const coreFont = rd('core.font.json') as Parameters<typeof fontVarPlanFrom>[0][number];
   const fluidFiles = ['desktop', 'mobile'].map((m) => rd(`type-sets.${m}.json`) as typeof coreFont);
   ok(JSON.stringify(fontVarPlanFrom([coreFont], fluidFiles)) === JSON.stringify(buildFontVarPlan(t)),
@@ -33012,9 +33012,9 @@ arm: {
   ok(JSON.stringify(textStylePlanFromFiles(rd('text-styles.json') as never, coreFont)) === JSON.stringify(buildTextStylePlan(t)),
     'materialise: the file-read text-style plan is IDENTICAL to the theme-built text-style plan');
 
-  const fontVars = passJs('nb', 'font-vars');
-  const textStyles = passJs('nb', 'text-styles');
-  const styles = passJs('nb', 'styles');
+  const fontVars = passJs('ref-legacy', 'font-vars');
+  const textStyles = passJs('ref-legacy', 'text-styles');
+  const styles = passJs('ref-legacy', 'styles');
 
   // The `core` collection mixes STRING (family) and FLOAT (size/weight/palette-adjacent) in ONE
   // collection — the reason this
@@ -33498,7 +33498,7 @@ arm: {
 // `out/shadcn/**` and `out/tailwind/**`: regen's, written from the handoff on disk and held by `regen --check`. Held to it
 // byte for byte:
 //   · in memory, the path Studio and the plugin call (`webThemeHandoff`, then `shadcnFiles` and `tailwindFiles`), for every
-//     committed brand the engine rebuilds from its input: the example brands, and nb from `nbTheme()`;
+//     committed brand the engine rebuilds from its input: the example brands, and nb from `refLegacyTheme()`;
 //   · the MCP's `export_theme` with `include: ["shadcn", "tailwind"]`, at the paths it writes;
 //   · the CLI with `--shadcn --tailwind`, on an engine-native brief and on the standard-dialect one.
 // The two browser hosts are `test:export-parity`'s. BY-NAME MUTATION: change the projector (`web-themes.ts`) without
@@ -33510,7 +33510,7 @@ arm: {
   let held = 0;
   const hold = (where: string, path: string, text: string | undefined) => { held++; const want = committed(path); if (want === undefined || text !== want) wrong.push(`${where}: ${path}${want === undefined ? ' (not committed)' : text === undefined ? ' (not written)' : ''}`); };
   const examples = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, BrandInput>;
-  const memoryBrands: Array<[string, ReturnType<typeof brandTheme>]> = [...Object.values(examples).map((b) => [String(b.id), brandTheme(b)] as [string, ReturnType<typeof brandTheme>]), ['nb', nbTheme()]];
+  const memoryBrands: Array<[string, ReturnType<typeof brandTheme>]> = [...Object.values(examples).map((b) => [String(b.id), brandTheme(b)] as [string, ReturnType<typeof brandTheme>]), ['ref-legacy', refLegacyTheme()]];
   for (const [id, theme] of memoryBrands) {
     const h = wt.webThemeHandoff(buildTree(theme).tree, id);
     for (const f of [...wt.shadcnFiles(h), ...wt.tailwindFiles(h)]) hold(`in memory, ${id}`, f.path, f.text);
@@ -34019,14 +34019,14 @@ arm: {
     ok(extra.length === 0 && file.variables.length === all.length,
       `motion (${brand}): exactly the ${all.length} expected variables, no transition among them${extra.length ? ` — extra: ${extra.join(', ')}` : ''}`);
   };
-  check('nb', nbTheme(), NB_MOTION);
+  check('ref-legacy', refLegacyTheme(), NB_MOTION);
   check('aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput)), AURORA_MOTION);
 
   // "Every DTCG motion token has a Figma form or a stated reason" (#2412 done-when): every family under
   // `<root>.motion` in the DTCG is a key of MOTION_FIGMA_COVERAGE, and the one with no form says why.
   // NB's families, plus the brand-only group (#2857), which only a brand that sets it emits.
   const brandOnlyFamilies = Object.keys(buildTree(brandTheme({ ...MINIMAL_BRAND, motionPersonality: { brandOnly: { coast: { kind: 'gesture', coastTauMs: 325 } } } } as unknown as BrandInput)).tree.prism.motion);
-  const nbDtcgMotion = [...new Set([...Object.keys(buildTree(nbTheme()).tree[NB_ROOT].motion), ...brandOnlyFamilies])];
+  const nbDtcgMotion = [...new Set([...Object.keys(buildTree(refLegacyTheme()).tree[NB_ROOT].motion), ...brandOnlyFamilies])];
   const uncovered = nbDtcgMotion.filter((f) => !(f in MOTION_FIGMA_COVERAGE));
   ok(uncovered.length === 0 && nbDtcgMotion.length === Object.keys(MOTION_FIGMA_COVERAGE).length,
     `motion: every DTCG motion family has a Figma form or a stated reason (${nbDtcgMotion.join(', ')}${uncovered.length ? ` — UNCOVERED: ${uncovered.join(', ')}` : ''})`);
@@ -34057,7 +34057,7 @@ arm: {
       }
       return worst;
     };
-    const shipped = buildTree(nbTheme()).tree[NB_ROOT].motion.spring as Record<string, { $value: Spring }>;
+    const shipped = buildTree(refLegacyTheme()).tree[NB_ROOT].motion.spring as Record<string, { $value: Spring }>;
     const shippedErr = Object.entries(shipped).map(([k, v]) => [k, errorOf(v.$value)] as const);
     // Four since #2857: the effects spring (G1 A, stiffness 1600), sampled finer than 5ms so it keeps the same bound.
     ok(shippedErr.map(([k]) => k).join() === 'snappy,gentle,bouncy,effects' && shippedErr.every(([, e]) => e <= SPRING_EASING_ERROR_BOUND),
@@ -34083,7 +34083,7 @@ arm: {
     ok(threw(() => springSettleMs({ damping: 1.2, stiffness: 700 })) && threw(() => springSettleMs({ damping: 0.5, stiffness: SPRING_MAX_STIFFNESS + 1 })),
       '#3510: a spring outside the argued domain (ζ in (0, 1], k up to the bound) is refused, not approximated');
     // The tree pairs them, by name, with the same settle time the description states.
-    const m = buildTree(nbTheme()).tree[NB_ROOT].motion;
+    const m = buildTree(refLegacyTheme()).tree[NB_ROOT].motion;
     const paired = Object.keys(shipped).every((k) => m['spring-duration'][k].$value === `${springSettleMs(shipped[k].$value)}ms`
       && m['spring-duration'][k].$type === 'duration'
       && m['spring-easing'][k].$value === springLinearEasing(shipped[k].$value) && m['spring-easing'][k].$type === 'linearEasing');
@@ -34099,8 +34099,8 @@ arm: {
     ok(spacing.every(({ claimed, gap }) => claimed === SPRING_SAMPLE_MS && gap <= claimed),
       `#3510: each spring-easing description says its stops are "sampled at most every ${SPRING_SAMPLE_MS}ms", and they are (${spacing.map(({ k, claimed, gap }) => `${k} claims ${claimed}, gap ${gap.toFixed(2)}ms`).join('; ')})`);
     // The CSS-only source carries exactly the linearEasing leaves; the projection carries none of them.
-    const cssOnly = buildCssOnly(buildTree(nbTheme()).tree) as any;
-    const projected = buildOverlaySet(buildTree(nbTheme()).tree).base as any;
+    const cssOnly = buildCssOnly(buildTree(refLegacyTheme()).tree) as any;
+    const projected = buildOverlaySet(buildTree(refLegacyTheme()).tree).base as any;
     ok(Object.keys(cssOnly[NB_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[NB_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects'
       && !('$extensions' in cssOnly[NB_ROOT].motion['spring-easing'].snappy)
       && !('spring-easing' in projected[NB_ROOT].motion) && Object.keys(projected[NB_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects',
@@ -34108,7 +34108,7 @@ arm: {
   }
 
   // Apply Theme writes it: the motion var plan carries the collection, same rows, typed per row.
-  const nbMotionPlan = buildMotionVarPlan(nbTheme()).find((c) => c.name === 'motion');
+  const nbMotionPlan = buildMotionVarPlan(refLegacyTheme()).find((c) => c.name === 'motion');
   ok(!!nbMotionPlan && nbMotionPlan.modes.join() === 'Default' && nbMotionPlan.rows.length === NB_MOTION.length + EASING.length,
     `motion: the motion var plan carries the collection, one Default mode, ${NB_MOTION.length + EASING.length} rows (${nbMotionPlan?.rows.length})`);
   ok(!!nbMotionPlan && nbMotionPlan.rows.find((r) => r.name === `${NB_ROOT}/motion/stagger`)?.aliasByMode[0] === `${NB_ROOT}/motion/duration-ms/40`,
@@ -34806,7 +34806,7 @@ arm: {
 // tree and the projector's own behavior — because a claim checked against its own subject is not a
 // check (docs/34).
 {
-  const nbT = nbTheme();
+  const nbT = refLegacyTheme();
   const nbTree = buildTree(nbT).tree;
   const paths = tokenPaths(nbTree, nbT.root);
 
@@ -35901,7 +35901,7 @@ arm: {
         const partCross = asPath(((findNode(plan.root, name)?.bound ?? {}) as Record<string, string>)[
           (def.anatomy!.parts[parent!].layout?.direction ?? 'row') === 'row' ? 'height' : 'width']);
         if (crossPad && parentCross && partCross) {
-          const [padPx, boxPx, partPx] = [crossPad, parentCross, partCross].map((p) => pxAt(nbTheme(), p!));
+          const [padPx, boxPx, partPx] = [crossPad, parentCross, partCross].map((p) => pxAt(refLegacyTheme(), p!));
           ok(padPx !== undefined && boxPx !== undefined && partPx !== undefined && boxPx - 2 * padPx === partPx,
             `#997 ${def.id}: '${parent}' less its padding on both cross-axis sides is exactly '${name}' (${boxPx} − 2×${padPx} = ${boxPx !== undefined && padPx !== undefined ? boxPx - 2 * padPx : '?'}, part is ${partPx}) — the inset is DERIVED from the part's own size, so a mismatch means one of the two was retuned without the other`);
         }
@@ -36069,7 +36069,7 @@ arm: {
 // at the moment of the rename rather than checked afterwards. Two gates, one property each.
 {
   const map = renameMap();
-  const figmaBrands = ['nb', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
+  const figmaBrands = ['ref-legacy', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
   ok(figmaBrands.length >= 3,
     `rename-map: the emission covers ${figmaBrands.length} brands (floor 3) — a dropped brand must not read as a clean pass`);
 
@@ -36085,7 +36085,7 @@ arm: {
     return idx;
   };
   const indexes = new Map(figmaBrands.map((b) => [b, indexFor(b)] as const));
-  const nbIdx = indexes.get('nb')!;
+  const nbIdx = indexes.get('ref-legacy')!;
   ok(nbIdx.size > 500, `rename-map: the corpus index is populated (${nbIdx.size} nb variables) — an empty index would satisfy every arm below`);
 
   // ---- (a) the derivation against the corpus ----
@@ -36560,7 +36560,7 @@ arm: {
   // The oracle is the plans themselves, built here and knowing nothing about the map. A typo'd
   // collection name is the inert-map failure again: the executor filters by collection, so an entry
   // filed under `colour` is never looked at and never reported.
-  const domainTheme = nbTheme();
+  const domainTheme = refLegacyTheme();
   // `color` is named by hand because `buildWritePlan` is keyed by plan GROUP (`palette`, `color`) rather
   // than by collection name, so the colour emission's collection is not readable off it. The palette
   // collection used to be named here too, as `core-palette`; #1097 consolidated the three `core-*`
@@ -37329,7 +37329,7 @@ arm: {
   // MEASURED (nb): a line-box is strictly TALLER than the control at every rung, so "centre within" is a
   // real inset — the control tracks the first line instead of sitting at cap height. Reads the emitted
   // token rather than restating the arithmetic; the pre-fix world had no `line-box` to read at all.
-  const nbTree = JSON.parse(readFileSync(resolve(HERE, 'out/nb.tokens.json'), 'utf8'));
+  const nbTree = JSON.parse(readFileSync(resolve(HERE, 'out/ref-legacy.tokens.json'), 'utf8'));
   const nbCtl = nbTree[Object.keys(nbTree).find((k) => !k.startsWith('$'))!].control.size;
   const pxOf = (leaf: any): number => leaf?.$extensions?.prism3?.px ?? parseFloat(String(leaf?.$value));
   for (const rung of ['sm', 'md', 'lg']) {
@@ -37835,7 +37835,7 @@ arm: {
 // The NB master theme's brand input, COPIED here as literal values (the owner's file, 2026-09-28) — a
 // fixture, not a path, so the test does not move when that file does. Module scope since #1387's block
 // below reads it too.
-const NB_MASTER: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
 
 // ---- #2778 (owner, 2026-11-18, Q362 A): THE BUILD RULES SHIP IN THEIR OWN LIST ------------------------------------
 // `docs.implementation` holds the rules a developer acts on and a designer placing the component does not; `docs.do`
@@ -37925,7 +37925,7 @@ const NB_MASTER: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["l
 //   (3) one override (`fill.hover`) left on `brand-neutral`, its brand color kept so the input still builds →
 //       `#3336 light: no role aliases brand-neutral — interactive.primary.fill.hover`, with (2)'s failure and the premise
 {
-  const REF_NEUTRAL_3336: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "neutral", "step": "400"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+  const REF_NEUTRAL_3336: BrandInput = {"id": "ref-legacy-redesign", "root": "nbds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "neutral", "step": "400"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
   // The decided mapping, role → `<neutral step> <hex>`, light (the brand's only mode). Input overrides and the
   // engine's own derived picks alike: a later engine change that moves either fails here by name.
   const WANT: Record<string, string> = {
@@ -38035,7 +38035,7 @@ const NB_MASTER: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["l
     ...[...got.keys()].filter((k) => !(k in want)).map((k) => `${k}: not in the table`),
   ];
   // (a) The redesign seed. It also carries the stored input's sizeFloor 8, so caption.xs 8 ships.
-  const seed = exampleTheme('nb-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input));
+  const seed = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
   if (seed) {
     const bad = diff(table(seed), { ...REF_TABLE, 'caption.xs': '8/8 1% cozy 1.4' });
     ok(bad.length === 0, `#3077/#3146 the reference brand's redesign seed builds the decided type table, size, tracking and leading (${bad.length ? bad.slice(0, 4).join(' | ') : 'every style'})`);
@@ -38046,7 +38046,7 @@ const NB_MASTER: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["l
     ok(ty.minViewport === 375 && ty.maxViewport === 1440,
       `#3146 the reference brand's redesign seed clamps its fluid sizes between the stored input's 375 and 1440 viewports (got ${ty.minViewport}–${ty.maxViewport})`);
     const labelRoles = [...new Set(ty.composites.filter((c) => c.group === 'label').map((c) => c.weightRole))].sort().join(',');
-    const declared = (parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input as any).typography?.weights?.label;
+    const declared = (parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input as any).typography?.weights?.label;
     ok(labelRoles === 'default,emphasis' && JSON.stringify(declared) === '["default","emphasis"]',
       `#3146 the reference brand's redesign seed declares and emits the stored input's label weights, default + emphasis (emitted ${labelRoles || 'none'}; declared ${JSON.stringify(declared)})`);
   }
@@ -38066,7 +38066,7 @@ const NB_MASTER: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["l
   // (c) The legacy fixture: engine-default sizes (no 20px title.2xs: its title.xs is 18), the decided caption md and
   // the decided letter spacing per text type.
   {
-    const nb = nbTheme();
+    const nb = refLegacyTheme();
     const em = new Map(nb.typography.letterSpacings.map((l) => [l.key, l.em]));
     const WANT: Record<string, string> = { display: 'open 1%', title: 'open 1%', body: 'open 1%', label: 'open 1%', caption: 'open 1%', eyebrow: 'wide 2%', code: 'normal 0%' };
     const bad = nb.typography.composites.filter((c) => `${c.tracking} ${Math.round((em.get(c.tracking) ?? NaN) * 1000) / 10}%` !== WANT[c.group]).map((c) => `${c.path}: ${c.tracking}`);
@@ -38178,7 +38178,7 @@ arm: {
   // read through `checkbox-control`'s own bindings. Re-measured after the tertiary gate (#1773): nb, harbor,
   // ref-standard and prism3 moved their dark rest fill one step lighter, and the label escalated to a pure extreme.
   // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565).
-  const DARK_ON: Record<string, number> = { nb: 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.8, minimal: 4.63, prism3: 4.58 };
+  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.8, minimal: 4.63, prism3: 4.58 };
   const cbRole = (key: string) => (checkboxControl.tokens[key] ?? '').replace(/^color\./, '');
   const darkWrong: string[] = [];
   let darkSeen = 0;
@@ -38237,7 +38237,7 @@ arm: {
   // `docs/00-progress.md` entry.
   {
     const STATUS_TIE: Array<[string, string, string, number]> = [
-      ['nb', 'info', '#317bb2', 4.56], ['aurora', 'brand', '#7269ca', 4.58], ['harbor', 'danger', '#cd4840', 4.57],
+      ['ref-legacy', 'info', '#317bb2', 4.56], ['aurora', 'brand', '#7269ca', 4.58], ['harbor', 'danger', '#cd4840', 4.57],
       ['ref-standard', 'info', '#317bb2', 4.56], ['minimal', 'danger', '#c94c44', 4.56], ['prism3', 'success', '#2e8554', 4.57],
     ];
     const byId = new Map<string, Theme>([...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]), ['prism3', prism3]]);
@@ -38287,7 +38287,7 @@ arm: {
   // prism3). LITERALS per brand × mode, [P, S, T], read through EACH def's own binding, so a rebind of one of
   // the three is measured on its own; removing the tertiary gate in `modes.ts` fails the T column by name.
   const TIER: Record<string, [number, number, number]> = {
-    'nb light': [5.62, 4.62, 4.08], 'nb dark': [4.24, 3.92, 3.49], 'nb hc-light': [10.03, 10.03, 10.03], 'nb hc-dark': [8.77, 8.77, 8.77],
+    'ref-legacy light': [5.62, 4.62, 4.08], 'ref-legacy dark': [4.24, 3.92, 3.49], 'ref-legacy hc-light': [10.03, 10.03, 10.03], 'ref-legacy hc-dark': [8.77, 8.77, 8.77],
     'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [4.26, 3.92, 3.52], 'aurora hc-light': [10.03, 10.03, 10.03], 'aurora hc-dark': [8.59, 8.59, 8.59],
     'harbor light': [5.59, 4.91, 4.32], 'harbor dark': [4.24, 3.91, 3.5], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [8.72, 8.72, 8.72],
     'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.05, 3.73, 3.32], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [9.19, 9.19, 9.19],
@@ -38299,7 +38299,7 @@ arm: {
   const tierWrong: string[] = [];
   let tierCells = 0;
   const tierBinds: Array<[string, ComponentDef, string]> = [['radio checked dot', radioControl, 'checked.indicator'], ['checkbox checked box', checkboxControl, 'checked.fill'], ['switch on track', switchControl, 'on.fill']];
-  for (const { id, theme } of [...corpus().filter((b) => ['nb', 'aurora', 'harbor', 'ref-standard', 'minimal'].includes(b.id.split(' ')[0])), { id: 'prism3', theme: prism3 }, { id: 'NB master', theme: master }]) {
+  for (const { id, theme } of [...corpus().filter((b) => ['ref-legacy', 'aurora', 'harbor', 'ref-standard', 'minimal'].includes(b.id.split(' ')[0])), { id: 'prism3', theme: prism3 }, { id: 'NB master', theme: master }]) {
     const short = id === 'NB master' ? id : id.split(' ')[0];
     for (const m of resolveAllModes(theme)) {
       const want = TIER[`${short} ${m.mode}`];
@@ -38619,10 +38619,10 @@ arm: {
     'minimal-weights solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
     'minimal-weights solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
     'minimal-weights solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
-    'nb solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.12,
-    'nb solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.12,
-    'nb solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.58,
-    'nb solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.58,
+    'ref-legacy solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.12,
+    'ref-legacy solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.12,
+    'ref-legacy solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.58,
+    'ref-legacy solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.58,
     'nb-master solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.48,
     'nb-master solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.48,
     'nb-master solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.51,
@@ -38650,8 +38650,8 @@ arm: {
     'minimal-weight-swap solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
     'minimal-weights solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
     'minimal-weights solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'nb solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
-    'nb solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
+    'ref-legacy solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
+    'ref-legacy solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
     'nb-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
     'nb-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
     'ref-standard solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
@@ -38809,10 +38809,10 @@ arm: {
   const GROUNDS_3071 = [['', 'background.primary', 'page'], ['inverse.', 'inverse.background.primary', 'band']] as const;
   const STATES_3071 = ['hover', 'pressed'] as const;
   const ratio3071 = (a: string, b: string) => contrast(hexToRgb(a), hexToRgb(b));
-  const seed3071 = exampleTheme('nb-redesign (#3071 seed)', () => brandTheme(readExampleBrand('./examples/nb-redesign.design.md')));
+  const seed3071 = exampleTheme('ref-legacy-redesign (#3071 seed)', () => brandTheme(readExampleBrand('./examples/ref-legacy-redesign.design.md')));
   const rows3071: { id: string; theme: Theme }[] = [
     ...corpus().map(({ id, theme }) => ({ id: id.split(' ')[0], theme: { ...theme, outlineInteraction: 'opaque-fill' as const } })),
-    ...(seed3071 ? [{ id: 'nb-redesign', theme: seed3071 }] : []),
+    ...(seed3071 ? [{ id: 'ref-legacy-redesign', theme: seed3071 }] : []),
   ];
   // (A)
   const low: string[] = [];
@@ -38850,7 +38850,7 @@ arm: {
   // (B) A pick the derived ink cannot clear: the first neutral step, walking darker on the light page, on which the
   // default resolution's primary hover label misses its floor. Found HERE from the default resolution.
   {
-    const base = nbTheme();
+    const base = refLegacyTheme();
     const def = resolveAllModes({ ...base, outlineInteraction: 'overlay-neutral' }).find((m) => m.mode === 'light')!.roles;
     const ink0 = def['interactive.primary.text.hover'];
     const neutral = base.palettes.find((p) => p.palette === base.roleToPalette.neutral)!.steps;
@@ -38874,7 +38874,7 @@ arm: {
   // 4:1 on the page) never trades the page pair for the fill: every ink still clears its own floor on its own ground,
   // and each miss on the fill is a warning naming the fill. BY-NAME MUTATION: drop `clears`' page half → (B2) fails.
   {
-    const base = nbTheme();
+    const base = refLegacyTheme();
     const neutral = base.palettes.find((p) => p.palette === base.roleToPalette.neutral)!.steps;
     const white = hexToRgb('#ffffff');
     const mid = neutral.reduce((a, b) => (Math.abs(contrast(b.rgb, white) - 4) < Math.abs(contrast(a.rgb, white) - 4) ? b : a));
@@ -38898,8 +38898,8 @@ arm: {
   // (C) the owner's decision, as literals.
   {
     const want: Record<string, string> = { hover: '050', pressed: '100' };
-    const dtcg = JSON.parse(readFileSync(resolve(HERE, './out/nb.tokens.json'), 'utf8'));
-    const fig = JSON.parse(readFileSync(resolve(HERE, './out/figma/nb/color.light.json'), 'utf8')).variables as { name: string; alias?: { name: string } }[];
+    const dtcg = JSON.parse(readFileSync(resolve(HERE, './out/ref-legacy.tokens.json'), 'utf8'));
+    const fig = JSON.parse(readFileSync(resolve(HERE, './out/figma/ref-legacy/color.light.json'), 'utf8')).variables as { name: string; alias?: { name: string } }[];
     const seedLight = seed3071 ? resolveAllModes(seed3071).find((m) => m.mode === 'light')?.roles : undefined;
     const wrong: string[] = [];
     for (const c of ['primary', 'neutral', 'destructive']) for (const st of STATES_3071) {
@@ -38916,7 +38916,7 @@ arm: {
   // (D)
   {
     const leaks: string[] = [];
-    const brands = readdirSync(resolve(HERE, './out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', '')).filter((b) => b !== 'nb');
+    const brands = readdirSync(resolve(HERE, './out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', '')).filter((b) => b !== 'ref-legacy');
     let files = 0;
     for (const b of brands) {
       const paths = [...readdirSync(resolve(HERE, './out')).filter((f) => f.startsWith(`${b}.`)).map((f) => `./out/${f}`),
@@ -39063,7 +39063,7 @@ arm: {
 //       guard on every corpus brand, so it could not show the start moving).
 //   (D) REFUSED, BY NAME — a set the brand does not have; pressed on or under hover; a step off the scale.
 {
-  const base3335 = nbTheme();
+  const base3335 = refLegacyTheme();
   const roles3335 = (t: Theme) => resolveAllModes(t).map((m) => [m.mode, m.roles] as const);
   const diff3335 = (a: ReturnType<typeof roles3335>, b: ReturnType<typeof roles3335>): string[] => {
     const out: string[] = [];
@@ -39092,7 +39092,7 @@ arm: {
   // (B)
   {
     const LITERAL: Record<string, { hover: number; pressed: number }> = { 'overlay-neutral': { hover: 10, pressed: 20 }, 'opaque-fill': { hover: 10, pressed: 20 }, 'solid-tint': { hover: 20, pressed: 30 } };
-    const brands = [...corpus().map(({ id, theme }) => ({ id: id.split(' ')[0], theme })), { id: 'nb', theme: base3335 }];
+    const brands = [...corpus().map(({ id, theme }) => ({ id: id.split(' ')[0], theme })), { id: 'ref-legacy', theme: base3335 }];
     const moved: string[] = [];
     let built = 0;
     for (const { id, theme } of brands) for (const method of Object.keys(LITERAL) as (keyof typeof LITERAL)[]) {
@@ -39125,7 +39125,7 @@ arm: {
   }
   // (D)
   {
-    const raw = readExampleBrand('./examples/nb-redesign.design.md');
+    const raw = readExampleBrand('./examples/ref-legacy-redesign.design.md');
     const refuses = (patch: object, re: RegExp): string => {
       try { resolveAllModes(brandTheme({ ...raw, ...patch } as typeof raw)); return 'accepted'; } catch (e) { return re.test(String((e as Error).message)) ? '' : String((e as Error).message).slice(0, 120); }
     };
@@ -39405,7 +39405,7 @@ arm: {
   //
   // Vacuous today (the artifact ships empty) and that is the point of the floor above: with zero rules
   // these two arms are true of nothing, so the population count is what says the block is wired up.
-  const nbKeys = emissionOf('nb');
+  const nbKeys = emissionOf('ref-legacy');
   ok(nbKeys.size > 500, `#1039 check 2: the emission index is populated (${nbKeys.size} nb keys) — an empty one satisfies both arms below`);
   const stillEmitted: string[] = [];
   const missingImages: string[] = [];
@@ -39654,7 +39654,7 @@ arm: {
   // and the #1150 block below refuses the same import for the same reason). What reached disk is the
   // independent statement, and a family added to the resolver without anyone thinking about this rule shows
   // up here rather than in `materialize`'s self-map guard at apply time.
-  const nbColorPfx = `${rootOf('nb')}/color/`;
+  const nbColorPfx = `${rootOf('ref-legacy')}/color/`;
   const nbFamilies = [...new Set([...nbKeys]
     .filter((k) => parseVarKey(k).collection === 'color' && parseVarKey(k).name.startsWith(nbColorPfx))
     .map((k) => parseVarKey(k).name.slice(nbColorPfx.length).split('/')[0]))].sort();
@@ -39892,7 +39892,7 @@ arm: {
     // agree with itself the way a check derived from the list alone would.
     {
       const liveColls = new Set<string>();
-      const gBrands = ['nb', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}`)));
+      const gBrands = ['ref-legacy', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}`)));
       ok(gBrands.length >= 3, `#1153 steady-state guard: reads ${gBrands.length} emitted brand(s) (floor 3) — an empty scan must not read as clean`);
       for (const brand of gBrands)
         for (const f of readdirSync(resolve(HERE, `./out/figma/${brand}`)).filter((n) => n.endsWith('.json'))) {
@@ -39909,7 +39909,7 @@ arm: {
     // here is manufactured by recollection alone, which is precisely what 729 phantom removals were.
     {
       const liveKeys = new Map<string, Set<VarKey>>();
-      for (const brand of ['nb', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}`)))) {
+      for (const brand of ['ref-legacy', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}`)))) {
         const ks = new Set<VarKey>();
         for (const f of readdirSync(resolve(HERE, `./out/figma/${brand}`)).filter((n) => n.endsWith('.json')))
           for (const k of keysFromEmittedFile(JSON.parse(readFileSync(resolve(HERE, `./out/figma/${brand}/${f}`), 'utf8')), f)) ks.add(k);
@@ -39951,7 +39951,7 @@ arm: {
   // ---- FIXTURE B: A HAND-WRITTEN BASE AGAINST THE REAL EMISSION — ONE KEY PER RULE-BEHAVIOUR ----
   //
   // Six keys, chosen so each one is a different way a rule has to behave, and every one of them is a name
-  // some real ref of `packages/engine/out/figma/nb/…` still holds:
+  // some real ref of `packages/engine/out/figma/ref-legacy/…` still holds:
   //
   //   · one name from each of the three merged primitive collections — root AND `core` tier, one image.
   //   · a name in a collection that did not move at all (`radius`) — root only, and it is the arm that
@@ -39999,14 +39999,14 @@ arm: {
   // happened, checked against an emission that never held either side of it. So the rule brings its OWN
   // brand instead — fixture B2, aurora, whose keys genuinely moved — and the declaration says where. The
   // arm still refuses a rule that owns nothing ANYWHERE, which is the property that was worth keeping.
-  const RULE_STRANDS: Record<string, { fixture: 'nb' | 'aurora'; strands: number }> = {
-    'namespace-and-core-tier-1097': { fixture: 'nb', strands: 5 },
-    'color-one-collection-1148': { fixture: 'nb', strands: 1 },
+  const RULE_STRANDS: Record<string, { fixture: 'ref-legacy' | 'aurora'; strands: number }> = {
+    'namespace-and-core-tier-1097': { fixture: 'ref-legacy', strands: 5 },
+    'color-one-collection-1148': { fixture: 'ref-legacy', strands: 1 },
     'brand-roots-1283': { fixture: 'aurora', strands: 5 },
   };
   /** How many keys of the named fixture's before-set are this rule's own — `0` for a rule whose keys are
    *  in the OTHER fixture, which is a declared inertness rather than an unexercised rule. */
-  const strandsHere = (id: string, fixture: 'nb' | 'aurora'): number =>
+  const strandsHere = (id: string, fixture: 'ref-legacy' | 'aurora'): number =>
     RULE_STRANDS[id]?.fixture === fixture ? RULE_STRANDS[id].strands : 0;
   ok(Object.keys(RULE_STRANDS).length === MATERIALIZATION_RENAMES.length
       && MATERIALIZATION_RENAMES.every((r) => r.id in RULE_STRANDS)
@@ -40014,7 +40014,7 @@ arm: {
     `#1148/#1283: every shipped rule declares a fixture and a NON-ZERO strand count in it (${MATERIALIZATION_RENAMES.map((r) => r.id).join(', ')} against ${Object.entries(RULE_STRANDS).map(([id, d]) => `${id}→${d.fixture}:${d.strands}`).join(', ')}) — a new rule must state which keys below are its own, rather than joining a loop that would pass by covering none of them`);
 
   {
-    const NB = rootOf('nb');
+    const NB = rootOf('ref-legacy');
     const before = new Set<VarKey>([
       varKey('color.appearance', `${NB}/color/appearance/background/primary`),
       varKey('core-palette', 'palette/white'),
@@ -40049,7 +40049,7 @@ arm: {
     for (const dropped of MATERIALIZATION_RENAMES) {
       const kept = MATERIALIZATION_RENAMES.filter((r) => r.id !== dropped.id);
       const partial = accountFor(recollected, nbKeys, kept, parseVarKey, NB);
-      const want = strandsHere(dropped.id, 'nb');
+      const want = strandsHere(dropped.id, 'ref-legacy');
       ok(partial.unaccountedRemovals.length === want && (want === 0 ? isTotal(partial) : !isTotal(partial)),
         `#1148: dropping \`${dropped.id}\` strands ${partial.unaccountedRemovals.length} of the 6 keys (expected ${want}), named individually — ${partial.unaccountedRemovals.join(' · ') || (want === 0 ? 'nothing, as declared — this rule\'s own keys are in fixture B2' : 'NOTHING, which is the silent pass this arm exists to refuse')}`);
     }
@@ -40141,7 +40141,7 @@ arm: {
   // fixture B exist to tell apart from a real one.
   {
     const AU = rootOf('aurora');
-    ok(AU !== 'prism' && AU !== rootOf('nb'),
+    ok(AU !== 'prism' && AU !== rootOf('ref-legacy'),
       `#1283: aurora's root is its own and is not the retired default (got '${AU}') — with it still \`prism\` the before-set below would be the after-set and every arm here would be vacuous`);
     const auKeys = emissionOf('aurora');
     const before = new Set<VarKey>([
@@ -40408,7 +40408,7 @@ arm: {
   // consumer receives and what `regen --check` holds — an in-memory rebuild would agree with a producer
   // change that never reached disk. `JSON.parse` preserves key order for non-numeric keys, which is what
   // makes this readable at all.
-  const dtcg = JSON.parse(readFileSync(resolve(HERE, './out/nb.tokens.json'), 'utf8'));
+  const dtcg = JSON.parse(readFileSync(resolve(HERE, './out/ref-legacy.tokens.json'), 'utf8'));
   const dtcgRoot = Object.keys(dtcg)[0];
   const dtcgFamilies = Object.keys(dtcg[dtcgRoot].color);
   ok(dtcgFamilies.join(' → ') === EXPECTED_FAMILY_ORDER.join(' → '),
@@ -40430,7 +40430,7 @@ arm: {
   // the right sequence — so the assertion is that collapsing the variable list to its family sequence and
   // removing adjacent duplicates yields the expected order with NO family appearing twice. That fails on
   // interleaving and on reordering, where an order-of-first-appearance check would pass the former.
-  const orderBrands = ['nb', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
+  const orderBrands = ['ref-legacy', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
   ok(orderBrands.length >= 3, `#1150 figma: the order is checked on ${orderBrands.length} brands (floor 3) — a dropped brand must not read as a clean pass`);
   for (const brand of orderBrands) {
     const vars: Array<{ name: string }> = JSON.parse(
@@ -40459,8 +40459,8 @@ arm: {
   // when the expectation is wrong.
   const figmaFamilies = (() => {
     const vars: Array<{ name: string }> = JSON.parse(
-      readFileSync(resolve(HERE, './out/figma/nb/color.light.json'), 'utf8')).variables;
-    const pfx = `${rootOfBrand('nb')}/color/`;
+      readFileSync(resolve(HERE, './out/figma/ref-legacy/color.light.json'), 'utf8')).variables;
+    const pfx = `${rootOfBrand('ref-legacy')}/color/`;
     const fs = vars.map((v) => v.name.slice(pfx.length).split('/')[0]);
     return fs.filter((f, i) => i === 0 || f !== fs[i - 1]);
   })();
@@ -40516,7 +40516,7 @@ arm: {
   };
   const strip = (paths: string[][]): string[] => paths.map((p) => p.join('.'));
 
-  const brands = ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/${b}.tokens.json`)));
+  const brands = ['ref-legacy', 'prism3', 'aurora', 'harbor', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/${b}.tokens.json`)));
   ok(brands.length >= 5, `#2860: the colour order is checked on ${brands.length} brands (floor 5) — a dropped brand must not read as a clean pass`);
   for (const brand of brands) {
     const tree = JSON.parse(readFileSync(resolve(HERE, `./out/${brand}.tokens.json`), 'utf8'));
@@ -40565,7 +40565,7 @@ arm: {
   }
 
   // The Figma creation order is the same sequence, in every mode file, and contiguous at every depth.
-  const figmaBrands = ['nb', 'prism3', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
+  const figmaBrands = ['ref-legacy', 'prism3', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
   ok(figmaBrands.length >= 4, `#2860 figma: the colour order is checked on ${figmaBrands.length} brands (floor 4)`);
   for (const brand of figmaBrands) {
     const pfx = `${rootOfBrand(brand)}/color/`;
@@ -42346,7 +42346,7 @@ arm: {
     }
   }
   // harbor joined the set when #1119 committed its emission: 5 brands × 4 modes.
-  ok(BRANDS.join(',') === 'aurora,harbor,nb,prism3,ref-standard' && measured === 20 * PAIRS.length && low.length === 0,
+  ok(BRANDS.join(',') === 'aurora,harbor,prism3,ref-legacy,ref-standard' && measured === 20 * PAIRS.length && low.length === 0,
     `#2428 code-input contrast: the character clears 4.5:1 on both page grounds and every cell border 3:1 against the page in all 20 brand × mode cells (${measured} pairs measured over ${BRANDS.join(', ')}, lowest ${lowest.toFixed(2)}:1${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''})`);
 }
 
@@ -42605,11 +42605,11 @@ arm: {
   // (`secondaryTextGround: 'page'`, Q-TXT1 A), so ONE cell is declared, light `background.secondary`, the same
   // shortfall #63 declares as "body on card". Any other cell under 4.5:1, or a declared cell that no longer is,
   // fails by name.
-  const DECLARED = new Set(['nb light background.secondary']);
+  const DECLARED = new Set(['ref-legacy light background.secondary']);
   const under: string[] = [], declaredSeen: string[] = [];
   const brands: Array<[string, Theme]> = [
     ...loadedRows(Object.entries(exampleBrands()).map(([id, input]) => [id, exampleTheme(id, () => brandTheme(input as BrandInput))] as [string, Theme])), // #1889
-    ['nb', nbTheme()],
+    ['ref-legacy', refLegacyTheme()],
   ];
   for (const [id, th] of brands) {
     for (const m of resolveAllModes(th)) {
@@ -42960,7 +42960,7 @@ arm: {
   const place = (align: string | undefined, h: number, inH: number) => (align === 'CENTER' ? (inH - h) / 2 : align === 'MAX' ? inH - h : 0);
   const off: string[] = [];
   let measured = 0;
-  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
+  for (const b of ['ref-legacy', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
     const root = emitted(b);
     for (const p of plans.filter((q) => coord(q).iconPosition === 'leading' && coord(q).state === 'rest' && coord(q).expansion === 'collapsed')) {
       const size = coord(p).size;
@@ -42993,7 +42993,7 @@ arm: {
   // top-aligned with no row → this arm, by name.
   const offC: string[] = [];
   let measuredC = 0;
-  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
+  for (const b of ['ref-legacy', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
     const root = emitted(b);
     for (const p of plans.filter((q) => coord(q).state === 'rest' && coord(q).expansion === 'collapsed')) {
       const size = coord(p).size, side = coord(p).iconPosition;
@@ -43220,7 +43220,7 @@ arm: {
     return n?.$extensions?.prism3?.px ?? n?.$extensions?.prism3?.sizePx;
   };
   const rows: [string, any][] = loadedRows([
-    ['nb', nbTheme()],
+    ['ref-legacy', refLegacyTheme()],
     ...(['prism3', 'aurora', 'harbor'] as const).map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any]),
   ]);
   const off: string[] = [];
@@ -43567,7 +43567,7 @@ arm: {
     // default wash it carried before; the `none` item hovers on the bare page, which the rest row already measures.
     const themes: [string, any][] = loadedRows([
       ['prism3', exampleTheme('prism3 (outlineInteraction overlay-neutral)', () => brandTheme({ ...exampleBrands()['prism3'], outlineInteraction: 'overlay-neutral' } as BrandInput))],
-      ['nb', nbTheme()],
+      ['ref-legacy', refLegacyTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
@@ -44420,12 +44420,12 @@ arm: {
   const strip = (i: BrandInput): BrandInput => { const { raisedSurface: _drop, ...rest } = i as BrandInput & { raisedSurface?: string }; return rest as BrandInput; };
   const withLever = (i: BrandInput, v: V): BrandInput => (v === undefined ? strip(i) : { ...strip(i), raisedSurface: v } as BrandInput);
   const refStandardIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
-  const seedIn = readExampleBrand('./examples/nb-redesign.design.md');
-  const INPUTS: [string, BrandInput][] = [...EXAMPLE_IDS.map((ex) => [ex, exampleBrands()[ex] as BrandInput] as [string, BrandInput]), ['ref-standard', refStandardIn], ['nb-redesign', seedIn]];
-  const themeFor = (name: string, v: V): Theme | undefined => name === 'nb'
-    ? (() => { const t = { ...nbTheme() } as Theme & { raisedSurface?: string }; if (v === undefined) delete t.raisedSurface; else t.raisedSurface = v; return t as Theme; })()
+  const seedIn = readExampleBrand('./examples/ref-legacy-redesign.design.md');
+  const INPUTS: [string, BrandInput][] = [...EXAMPLE_IDS.map((ex) => [ex, exampleBrands()[ex] as BrandInput] as [string, BrandInput]), ['ref-standard', refStandardIn], ['ref-legacy-redesign', seedIn]];
+  const themeFor = (name: string, v: V): Theme | undefined => name === 'ref-legacy'
+    ? (() => { const t = { ...refLegacyTheme() } as Theme & { raisedSurface?: string }; if (v === undefined) delete t.raisedSurface; else t.raisedSurface = v; return t as Theme; })()
     : exampleTheme(`${name} (raisedSurface ${v ?? 'unset'})`, () => brandTheme(withLever(INPUTS.find(([n]) => n === name)![1], v)));
-  const NAMES = ['nb', ...INPUTS.map(([n]) => n)];
+  const NAMES = ['ref-legacy', ...INPUTS.map(([n]) => n)];
   // The dialog's inks on its panel, with their floors (the proposal's §4 table): text 4.5:1, non-text 3:1. The divider
   // (`border.secondary`) is decorative and carries none.
   const INKS: [string, number][] = [
@@ -44498,16 +44498,16 @@ arm: {
 
   // THE REFERENCE BRAND IS SET TO WHITE in both inputs (Q3049.4), and the committed emission shows it: white in light,
   // the card in every other mode. Every other committed brand leaves the lever unset, so its emission is the card's.
-  ok((nbTheme() as Theme & { raisedSurface?: string }).raisedSurface === 'white' && (seedIn as BrandInput & { raisedSurface?: string }).raisedSurface === 'white',
+  ok((refLegacyTheme() as Theme & { raisedSurface?: string }).raisedSurface === 'white' && (seedIn as BrandInput & { raisedSurface?: string }).raisedSurface === 'white',
     `#3049 Q3049.4: the reference brand's legacy fixture and its redesign seed design.md both set raisedSurface: white`);
   const emitBad: string[] = [];
-  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
+  for (const b of ['ref-legacy', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
     const t = JSON.parse(readFileSync(resolve(HERE, `./out/${b}.tokens.json`), 'utf8'));
     const root = Object.keys(t)[0];
     const fg = t[root]?.color?.foreground;
     const modeVal = (n: any, m: string): string | undefined => m === 'light' ? n?.$value : n?.$extensions?.prism3?.modes?.[m]?.$value ?? n?.$value;
     for (const m of ['light', 'dark', 'hc-light', 'hc-dark']) {
-      const want = b === 'nb' && m === 'light' ? `{${root}.core.palette.white}` : modeVal(fg?.primary, m);
+      const want = b === 'ref-legacy' && m === 'light' ? `{${root}.core.palette.white}` : modeVal(fg?.primary, m);
       const got = modeVal(fg?.raised, m);
       if (!got || got !== want) emitBad.push(`${b}/${m}: ${got} ≠ ${want}`);
     }
@@ -44531,12 +44531,12 @@ arm: {
   const strip = (i: BrandInput): BrandInput => { const { scrimStrength: _drop, ...rest } = i as BrandInput & { scrimStrength?: string }; return rest as BrandInput; };
   const withLever = (i: BrandInput, v: V): BrandInput => (v === 'unset' ? strip(i) : { ...strip(i), scrimStrength: v } as BrandInput);
   const refStandardIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
-  const seedIn = readExampleBrand('./examples/nb-redesign.design.md');
-  const INPUTS: [string, BrandInput][] = [...EXAMPLE_IDS.map((ex) => [ex, exampleBrands()[ex] as BrandInput] as [string, BrandInput]), ['ref-standard', refStandardIn], ['nb-redesign', seedIn]];
-  const themeFor = (name: string, v: V): Theme | undefined => name === 'nb'
-    ? (() => { const t = { ...nbTheme() } as Theme & { scrimStrength?: string }; if (v === 'unset') delete t.scrimStrength; else t.scrimStrength = v; return t as Theme; })()
+  const seedIn = readExampleBrand('./examples/ref-legacy-redesign.design.md');
+  const INPUTS: [string, BrandInput][] = [...EXAMPLE_IDS.map((ex) => [ex, exampleBrands()[ex] as BrandInput] as [string, BrandInput]), ['ref-standard', refStandardIn], ['ref-legacy-redesign', seedIn]];
+  const themeFor = (name: string, v: V): Theme | undefined => name === 'ref-legacy'
+    ? (() => { const t = { ...refLegacyTheme() } as Theme & { scrimStrength?: string }; if (v === 'unset') delete t.scrimStrength; else t.scrimStrength = v; return t as Theme; })()
     : exampleTheme(`${name} (scrimStrength ${v})`, () => brandTheme(withLever(INPUTS.find(([n]) => n === name)![1], v)));
-  const NAMES = ['nb', ...INPUTS.map(([n]) => n)];
+  const NAMES = ['ref-legacy', ...INPUTS.map(([n]) => n)];
   // THE STEP PER MODE, every brand × option × mode: the alias names `black-alpha.<step>`, the role is black, and its
   // alpha is the step, so the swatch a UI renders and the token a consumer resolves say the same thing.
   const bad: Record<V, string[]> = { unset: [], standard: [], strong: [] };
@@ -44587,16 +44587,16 @@ arm: {
 
   // THE REFERENCE BRAND IS STRONG in both inputs, and the committed emission shows it; every other committed brand
   // leaves the lever unset, so its emission holds today's steps (byte-identical: `regen --check` holds the artifacts).
-  ok((nbTheme() as Theme & { scrimStrength?: string }).scrimStrength === 'strong' && (seedIn as BrandInput & { scrimStrength?: string }).scrimStrength === 'strong',
+  ok((refLegacyTheme() as Theme & { scrimStrength?: string }).scrimStrength === 'strong' && (seedIn as BrandInput & { scrimStrength?: string }).scrimStrength === 'strong',
     `#3050: the reference brand's legacy fixture and its redesign seed design.md both set scrimStrength: strong`);
   const emitBad: string[] = [];
-  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
+  for (const b of ['ref-legacy', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
     const t = JSON.parse(readFileSync(resolve(HERE, `./out/${b}.tokens.json`), 'utf8'));
     const root = Object.keys(t)[0];
     const sc = t[root]?.color?.scrim?.default;
     const modeVal = (n: any, m: string): string | undefined => m === 'light' ? n?.$value : n?.$extensions?.prism3?.modes?.[m]?.$value ?? n?.$value;
     for (const m of ['light', 'dark', 'hc-light', 'hc-dark']) {
-      const want = `{${root}.core.palette.black-alpha.${EXPECTED[b === 'nb' ? 'strong' : 'unset'][m]}}`;
+      const want = `{${root}.core.palette.black-alpha.${EXPECTED[b === 'ref-legacy' ? 'strong' : 'unset'][m]}}`;
       const got = modeVal(sc, m);
       if (got !== want) emitBad.push(`${b}/${m}: ${got} ≠ ${want}`);
     }
@@ -44660,7 +44660,7 @@ arm: {
 // resolved roles, never `validGlassRoles` or `glassAlphaFamily` (docs/34 shape 1).
 {
   const BRAND_GLASS: Record<string, Record<string, { source: string; alpha: number }>> = {
-    nb: { card: { source: 'foreground.primary', alpha: 0.7 } },
+    'ref-legacy': { card: { source: 'foreground.primary', alpha: 0.7 } },
   };
   const SURFACE: Record<string, { rgb: number[]; a: number }> = {
     light: { rgb: [255, 255, 255], a: 0.7 }, dark: { rgb: [0, 0, 0], a: 0.7 },
@@ -44738,7 +44738,7 @@ arm: {
       }
     }
   }
-  ok(figBrands.length >= 4 && figBrands.includes('nb') && figBad.length === 0,
+  ok(figBrands.length >= 4 && figBrands.includes('ref-legacy') && figBad.length === 0,
     `#3073 Figma: color/glass/<name> is in the color collection exactly for the brands that add it, in every color mode, aliasing a translucent alpha primitive of its source's color${figBad.length ? ` — WRONG: ${figBad.slice(0, 4).join('; ')}` : ''}`);
 
   // (d) brand-added roles are brand-dependent: the guaranteed contract holds `color.glass.surface` as its only glass
@@ -44752,10 +44752,10 @@ arm: {
 
   // THE INPUTS: the reference brand's legacy fixture and its redesign seed design.md both declare `card`, the card
   // ground at 70%.
-  const seed = readExampleBrand('./examples/nb-redesign.design.md') as BrandInput & { glassRoles?: unknown };
+  const seed = readExampleBrand('./examples/ref-legacy-redesign.design.md') as BrandInput & { glassRoles?: unknown };
   const CARD = JSON.stringify({ card: { role: 'foreground.primary', alpha: 70 } });
-  ok(JSON.stringify(nbTheme().glassRoles) === CARD && JSON.stringify(seed.glassRoles) === CARD,
-    `#3073 Q807 A: the reference brand's legacy fixture and its redesign seed both declare glassRoles.card = foreground.primary at 70% (fixture ${JSON.stringify(nbTheme().glassRoles)}, seed ${JSON.stringify(seed.glassRoles)})`);
+  ok(JSON.stringify(refLegacyTheme().glassRoles) === CARD && JSON.stringify(seed.glassRoles) === CARD,
+    `#3073 Q807 A: the reference brand's legacy fixture and its redesign seed both declare glassRoles.card = foreground.primary at 70% (fixture ${JSON.stringify(refLegacyTheme().glassRoles)}, seed ${JSON.stringify(seed.glassRoles)})`);
 
   // THE LEVER, in memory, on a brand that does not set it: a palette source mints its alpha step, `glass.surface`
   // does not move, an override of the source carries to the role, and every malformed input is refused by message.
@@ -45516,7 +45516,7 @@ arm: {
   const walk = (n: PN, f: (x: PN) => void): void => { f(n); n.children.forEach((k) => walk(k, f)); };
   type V = { r: number; g: number; b: number; a?: number };
   const solid = (c: V): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
-  const BRANDS = ['aurora', 'nb', 'prism3', 'ref-standard'];
+  const BRANDS = ['aurora', 'ref-legacy', 'prism3', 'ref-standard'];
   const MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
   const exportsOf = (): { cell: string; vars: Map<string, V> | null }[] => BRANDS.flatMap((brand) => MODES.map((mode) => {
     const f = resolve(HERE, `./out/figma/${brand}/color.${mode}.json`);
@@ -45760,7 +45760,7 @@ arm: {
     `#2942 underline off: no core.font.underline token, no text-style field, and every underlined plan row writes AUTO for both (${offUl.length} rows)`);
 
   // ON, the reference brand: 0.05 / 0.25 as numbers, PERCENT 5 / 25 on every -link style and plan row, nothing on the rest.
-  const ref = nbTheme();
+  const ref = refLegacyTheme();
   const refTree = buildTree(ref).tree as any;
   const rf = refTree[Object.keys(refTree)[0]].core.font.underline;
   ok(rf?.thickness?.$type === 'number' && rf.thickness.$value === 0.05 && rf?.offset?.$type === 'number' && rf.offset.$value === 0.25,
@@ -45782,7 +45782,7 @@ arm: {
   }
   ok(leaked.length === 0 && existsSync(resolve(HERE, './out/figma/aurora/text-styles.json')),
     `#2942 underline: every other brand's committed tokens and text styles are untouched — no underline token, no thickness or offset field (${others.join(', ')}; ${leaked.join(', ') || 'none leaked'})`);
-  const committedNb = JSON.parse(readFileSync(resolve(HERE, './out/figma/nb/text-styles.json'), 'utf8')) as { styles: { name: string; properties: Record<string, any> }[] };
+  const committedNb = JSON.parse(readFileSync(resolve(HERE, './out/figma/ref-legacy/text-styles.json'), 'utf8')) as { styles: { name: string; properties: Record<string, any> }[] };
   const nbFile = committedNb.styles.filter((x) => x.name.endsWith('-link'));
   ok(nbFile.length === 18 && nbFile.every((x) => JSON.stringify(x.properties.textDecorationThickness) === JSON.stringify({ bindable: false, value: { unit: 'PERCENT', value: 5 } })
     && JSON.stringify(x.properties.textDecorationOffset) === JSON.stringify({ bindable: false, value: { unit: 'PERCENT', value: 25 } })),
@@ -45796,7 +45796,7 @@ arm: {
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ skipped: unknown[] }>;
   const shim = new FileShim();
   shim.faces = refPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle }));
-  const pasted = await new AsyncFunction('figma', passJs('nb', 'text-styles'))(shim);
+  const pasted = await new AsyncFunction('figma', passJs('ref-legacy', 'text-styles'))(shim);
   const pLinks = (shim.styles.text as any[]).filter((x) => x.name.endsWith('-link'));
   const pOff = pLinks.filter((x) => JSON.stringify(x.textDecorationThickness) !== JSON.stringify({ unit: 'PERCENT', value: 5 }) || JSON.stringify(x.textDecorationOffset) !== JSON.stringify({ unit: 'PERCENT', value: 25 }));
   const pPlain = (shim.styles.text as any[]).filter((x) => !x.name.endsWith('-link') && ('textDecorationThickness' in x || 'textDecorationOffset' in x));
@@ -46841,13 +46841,13 @@ arm: {
 // ------------------------------------------------------------------- #4131: hc-dark takes the reduced dark shadow
 // Owner decision A: every dark-appearance mode follows the shadow model, full in light and reduced in dark. Read through
 // the overlay a consumer installs (base + hc-dark), not the theme, so a seed that never reaches the projection fails too.
-// The regression brand nb is built by nbThemeFrom, not brandTheme, so it is read here too.
+// The regression brand nb is built by refLegacyThemeFrom, not brandTheme, so it is read here too.
 // Mutation: drop the hc-dark seeding in theme-brand.ts → every example brand's row fails by name; drop it in
-// theme-nb.ts → `#4131 nb` fails by name.
+// theme-ref-legacy.ts → `#4131 nb` fails by name.
 {
   const themes: Array<[string, Theme | undefined]> = [
     ...Object.entries(exampleBrands()).map(([id, input]): [string, Theme | undefined] => [id, exampleTheme(`${id} (#4131)`, () => brandTheme(input as BrandInput))]),
-    ['nb', nbTheme()],
+    ['ref-legacy', refLegacyTheme()],
   ];
   for (const [id, t] of themes) {
     if (!t || !t.modes.includes('hc-dark')) { ok(false, `#4131 ${id}: the brand loads and generates hc-dark`); continue; }
@@ -46871,7 +46871,7 @@ arm: {
 // about this repo, and it was the one number nothing compared to anything (docs/34 shape 9's cheap
 // tell: the gate prints a count nothing asserts).
 //
-// Deliberately a LOOSE floor, unlike nb-regression.ts's exact populations. The assertion count here
+// Deliberately a LOOSE floor, unlike ref-legacy-regression.ts's exact populations. The assertion count here
 // grows most weeks, so an exact pin would fail on every honest PR and be re-pinned without thought —
 // a floor nobody reads is worse than none, because it looks like protection. What this catches is the
 // collapse: a broken harness, a dropped import, an `ok()` that stopped counting. Raise it when it
@@ -47339,7 +47339,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const base = { id: 'ok', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.15, h: 260 }, neutral: { hue: 260, chroma: 0.01 } } as unknown as BrandInput;
   const refusal = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
   const refused = ['CON', 'con', 'nul', 'Aux', 'PRN', 'COM1', 'com9', 'LPT1', 'COM0', 'LPT¹', 'CON ', 'NUL.backup', 'a?b', 'a|b', 'a*b', 'a<b', 'a>b', 'a:b', 'a"b', 'a\u0001b'];
-  const accepted = ['aurora', 'Has Space', 'console', 'CONx', 'com10', 'lpt', 'a.con', '...', 'nb-redesign'];
+  const accepted = ['aurora', 'Has Space', 'console', 'CONx', 'com10', 'lpt', 'a.con', '...', 'ref-legacy-redesign'];
   for (const id of [...refused, ...accepted]) {
     const name = `${id}.tokens.json`;
     const why = windowsInvalidName(name) ?? '';
@@ -48137,7 +48137,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // #2997: the shadcn contrast gate holds an accepted pair to the ratio the owner accepted. The regression fixture's pair
 // (owner decision 2026-11-19 A, on #4289) is muted at 3.77 and above, and fails by name below it, as a KNOWN pair does.
 {
-  const key = 'nb light: muted-foreground on muted';
+  const key = 'ref-legacy light: muted-foreground on muted';
   ok(KNOWN_PENDING[key]?.floor === 3.77 && /2026-11-19 A/.test(KNOWN_PENDING[key]?.why ?? ''),
     `#2997 the fixture's accepted pair records its floor 3.77 and the owner decision (got ${JSON.stringify(KNOWN_PENDING[key])})`);
   const held = judgeBelowFloor(key, 3.775);
@@ -48145,7 +48145,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const fell = judgeBelowFloor(key, 2.57);
   ok(fell.verdict === 'failing' && fell.note.includes('BELOW ACCEPTED 3.77'),
     `#2997 the fixture's pair below its accepted 3.77 fails by name (got ${fell.verdict}${fell.note})`);
-  ok(judgeBelowFloor('nb light: muted-foreground on card', 3.9).verdict === 'failing', '#2997 a pair with no entry fails');
+  ok(judgeBelowFloor('ref-legacy light: muted-foreground on card', 3.9).verdict === 'failing', '#2997 a pair with no entry fails');
   const k = judgeBelowFloor('prism3 dark: primary on background', 1.19);
   ok(k.verdict === 'failing' && k.note.includes('BELOW ACCEPTED 4.24'), `#2997 a KNOWN pair below its accepted floor fails by name (got ${k.verdict}${k.note})`);
 }
@@ -48224,13 +48224,13 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 
 // #1754 — the selection controls' shipped prose names the ROLE their selected ink takes, never "brand". The checked
 // ring binds `interactive.primary.indicator.*`, and a brand that points its action at the neutral palette (the
-// nb-redesign example) draws that ring gray. The arm first proves the claim is false in a shipped example, from the
+// ref-legacy-redesign example) draws that ring gray. The arm first proves the claim is false in a shipped example, from the
 // def's own binding resolved in that brand, so the prose rule rests on a measured fact and not on taste.
 {
-  const nb = exampleTheme('nb-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input));
+  const nb = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
   const ring = String((radioControl.tokens as Record<string, string>)['checked.border']).replace(/^color\./, '');
   const path = nb ? String((resolveAllModes(nb).find((m) => m.mode === 'light')!.roles as Record<string, { path?: string }>)[ring]?.path) : '';
-  ok(/\.palette\.neutral\./.test(path), `#1754 nb-redesign's checked radio ring (${ring}) resolves to a neutral step, so "brand-colored" is untrue there (got ${path || 'nothing'})`);
+  ok(/\.palette\.neutral\./.test(path), `#1754 ref-legacy-redesign's checked radio ring (${ring}) resolves to a neutral step, so "brand-colored" is untrue there (got ${path || 'nothing'})`);
   const shipped = (d: ComponentDef): string[] => [d.summary ?? '', d.description ?? '', ...(d.docs?.do ?? []), ...(d.docs?.dont ?? []), ...(d.docs?.implementation ?? []),
     ...(d.props ?? []).map((p) => p.description ?? '')];
   const claim = /\bbrand(?:-colou?red| colou?r| ring| edge)\b|\bring to brand\b/i;
@@ -48385,7 +48385,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   };
   const refStandardIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
   const examples = exampleBrands() as Record<string, BrandInput>;
-  const themeOf = (b: string): Theme | undefined => b === 'nb' ? nbTheme() : b === 'ref-standard' ? brandTheme(refStandardIn)
+  const themeOf = (b: string): Theme | undefined => b === 'ref-legacy' ? refLegacyTheme() : b === 'ref-standard' ? brandTheme(refStandardIn)
     : examples[b] ? brandTheme(examples[b]!) : undefined;
   const brands = readdirSync(resolve(HERE, './out')).filter((f) => /^[^.]+\.tokens\.json$/.test(f)).map((f) => f.slice(0, -'.tokens.json'.length)).sort();
   const unthemed = brands.filter((b) => !themeOf(b));

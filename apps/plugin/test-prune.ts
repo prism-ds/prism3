@@ -25,8 +25,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildFontVarPlan, buildTextStylePlan, buildGridStylePlan, buildStylesPlan, rootOf } from '@prism3/engine/figma';
-import { nbThemeFrom, brandTheme, type BrandInput, type Theme } from '@prism3/engine';
-import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
+import { refLegacyThemeFrom, brandTheme, type BrandInput, type Theme } from '@prism3/engine';
+import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { applyFloatPlan } from './src/write-figma';
 import { applyGridStylePlan } from './src/write-grid-styles';
@@ -553,7 +553,7 @@ ok(missRes.misses.some((m) => m.startsWith('mode:layout/')) && missRes.misses.so
 // =============================================================================================
 // REAL-PLAN ARM — the shipped NB plans, so `root` and the `<root>/…` names are the engine's own.
 // =============================================================================================
-const theme = nbThemeFrom(nbMeasured);
+const theme = refLegacyThemeFrom(refLegacyMeasured);
 const wp = buildWritePlan(buildFigmaColor(theme));
 const floatPlan = buildFloatWritePlan(theme);
 const fontPlan = buildFontVarPlan(theme);
@@ -608,7 +608,7 @@ const withBps = (breakpoints: number[]): BrandInput =>
 const signatureBrands: { label: string; theme: Theme }[] = [
   { label: 'aurora', theme: brandTheme(exampleBrands['aurora'] as unknown as BrandInput) },
   { label: 'harbor', theme: brandTheme(exampleBrands['harbor'] as unknown as BrandInput) },
-  { label: 'nb', theme },
+  { label: 'ref-legacy', theme },
 ];
 /** Every style the engine plans for a theme, per kind, as (name, description) — the four writers' rows. */
 const emittedStyles = (t: Theme): Record<StyleKind, { name: string; description: string }[]> => {
@@ -654,7 +654,7 @@ ok(crossMatched.length === 0,
 const committedKinds: Record<StyleKind, string> = { grid: 'grid-styles', effect: 'shadow-styles', text: 'text-styles', paint: 'gradient-styles' };
 let committedSwept = 0;
 const committedMissed: string[] = [];
-for (const brand of ['nb', 'aurora', 'harbor', 'ref-standard']) {
+for (const brand of ['ref-legacy', 'aurora', 'harbor', 'ref-standard']) {
   for (const kind of STYLE_KINDS) {
     const url = new URL(`../../packages/engine/out/figma/${brand}/${committedKinds[kind]}.json`, import.meta.url);
     if (!existsSync(url)) continue;                 // a brand with no gradients commits no gradient file

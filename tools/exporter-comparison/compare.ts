@@ -64,7 +64,7 @@ import {
 import { isEntry } from '../../packages/engine/entry-point';
 
 const OUT = 'packages/engine/out';
-const BRANDS_DEFAULT = ['nb', 'aurora'];
+const BRANDS_DEFAULT = ['ref-legacy', 'aurora'];
 
 // ---- flattening both sides to comparable path -> leaf maps --------------------------------------
 

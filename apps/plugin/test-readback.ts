@@ -11,14 +11,14 @@
  * contract check passes. Mirrors `test-write.ts`'s shim + dependency-free `ok(...)` style.
  */
 import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, verifyStylesReadback, buildFloatWritePlan, buildStylesPlan, buildFontVarPlan } from '@prism3/engine/figma';
-import { brandTheme, nbThemeFrom, type BrandInput } from '@prism3/engine';
+import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan } from './src/write-figma';
 import { applyStylesPlan } from './src/write-styles';
 import { readFigmaVariables } from './src/read-figma';
 import { persistInput } from './src/persist-figma';
 import { declaredModesOf, seedSummary, SKIP_NO_BRAND, SKIP_UNREADABLE } from './src/seed-modes';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
+import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 /** Code-unit order, which no host locale moves (#3701). Both sides of every comparison here sort the same way. */
 const codeUnitOrder = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 
@@ -63,14 +63,14 @@ class VariablesShim {
 }
 
 // ---- write → read → verify ----------------------------------------------------------------
-const plan = buildWritePlan(buildFigmaColor(nbThemeFrom(nbMeasured)));
+const plan = buildWritePlan(buildFigmaColor(refLegacyThemeFrom(refLegacyMeasured)));
 const shim = new VariablesShim();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: shim satisfies VariablesApi
 const api = shim as any;
 
 // The opacity axis first, as Apply Theme does: since 2026-09-29 an overlay-neutral brand carries one tinted wash
 // (`color/interactive/primary/subtle-fill/selected`), which aliases an `opacity/<n>` variable (#1646).
-await applyFloatPlan(buildFloatWritePlan(nbThemeFrom(nbMeasured)).filter((p) => p.name === 'opacity'), api);
+await applyFloatPlan(buildFloatWritePlan(refLegacyThemeFrom(refLegacyMeasured)).filter((p) => p.name === 'opacity'), api);
 await applyWritePlan(plan, api);
 const snap = await readFigmaVariables(api);
 const verdict = verifyReadback(snap, { modes: ['light', 'dark', 'hc-light', 'hc-dark'] });
@@ -108,10 +108,10 @@ ok(verdict.checks.slotScopes && verdict.checks.fieldFamilyPresent, 'slot scopes 
 ok(verdict.checks.primitivesHidden, 'core-tier palette primitives hidden from publishing');
 
 // FLOAT axes (#146) — write the geometric collections into the SAME shim, read them back, verify.
-const nbTheme = nbThemeFrom(nbMeasured);
-await applyFloatPlan(buildFloatWritePlan(nbTheme), api);
+const refLegacyTheme = refLegacyThemeFrom(refLegacyMeasured);
+await applyFloatPlan(buildFloatWritePlan(refLegacyTheme), api);
 const snap2 = await readFigmaVariables(api);
-const fverdict = verifyFloatReadback(snap2, nbTheme.modes.includes('wireframe'));
+const fverdict = verifyFloatReadback(snap2, refLegacyTheme.modes.includes('wireframe'));
 
 // Keyed by AXIS, which is a third thing again: the axis is `core/dimension`, the COLLECTION it lives in
 // is `core` (shared with `core/palette` and `core/font` since #1097), and the variables inside are
@@ -127,7 +127,7 @@ ok(fverdict.checks.collectionsPresent, 'all expected FLOAT collections present i
 // fails it. `text-spacing` is named here by hand, not read from the expected list.
 {
   const { 'text-spacing': dropped, ...rest } = snap2.float!;
-  ok(!!dropped && !verifyFloatReadback({ ...snap2, float: rest }, nbTheme.modes.includes('wireframe')).checks.collectionsPresent,
+  ok(!!dropped && !verifyFloatReadback({ ...snap2, float: rest }, refLegacyTheme.modes.includes('wireframe')).checks.collectionsPresent,
     'a FLOAT read-back missing text-spacing fails collectionsPresent');
 }
 

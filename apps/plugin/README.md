@@ -47,7 +47,7 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   (N modes, literal fallbacks) → `color` aliases (**per-mode** binding — the collapse-guard).
 - ✅ **Colour only** (`core-palette` + `color`), #108's scope when it landed. Today's write is listed in
   [What gets written](../../docs/public/guides/apply-a-theme.md#what-gets-written). The theme is the bundled NB
-  fixture (`nbThemeFrom(nbMeasured)`, JSON inlined) — `buildFigmaColor` bundles with **zero `node:`
+  fixture (`refLegacyThemeFrom(refLegacyMeasured)`, JSON inlined) — `buildFigmaColor` bundles with **zero `node:`
   builtins** thanks to the node-free `packages/engine/emit-figma-color.ts`. A UI button fires `apply-theme`.
 - ✅ **Tested** without a live Figma: `test-write.ts` drives the executor against an in-memory
   `figma.variables` shim (twice — idempotency), asserting the materialisation contract. `npm test`.

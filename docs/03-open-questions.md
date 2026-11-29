@@ -23,8 +23,8 @@ Three findings left to decide:
 
 > **Resolved:** `theme-schema.json` rewritten to faithfully describe the actual
 > `BrandInput` (the documented "brand input contract" is now true); the NB
-> measurement fixture renamed `theme-schema.example.json` → `nb-measured.json`
-> (it's a different shape, consumed only by `nbTheme`); a new
+> measurement fixture renamed `theme-schema.example.json` → `ref-legacy-measured.json`
+> (it's a different shape, consumed only by `refLegacyTheme`); a new
 > `theme-schema.example.json` is a worked BrandInput (aurora). A dependency-free
 > conformance validator now runs on every emit — both the aurora input and the
 > example file are validated against the contract, so the schema and the input
