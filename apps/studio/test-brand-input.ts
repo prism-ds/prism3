@@ -31,7 +31,9 @@ const withoutBrandB = (b: BrandInput): BrandInput => {
   const { customModes: _c, modePalettes: _p, modeLevers: _l, ...rest } = structuredClone(b);
   // Brand B's own surfaces (its snapshot of light's, #1946) go with it: no mode reads them once it is gone.
   const { 'brand-b': _s, ...surfaces } = (rest.surfaces ?? {}) as Record<string, unknown>;
-  return { ...rest, ...(rest.surfaces ? { surfaces: surfaces as BrandInput['surfaces'] } : {}), brandColors: (rest.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
+  // And its own subtle-tint overrides (#4604 Q1 A), which name its ramps.
+  const { 'brand-b': _o, ...overrides } = (rest.overrides ?? {}) as Record<string, unknown>;
+  return { ...rest, ...(rest.surfaces ? { surfaces: surfaces as BrandInput['surfaces'] } : {}), ...(rest.overrides ? { overrides: overrides as BrandInput['overrides'] } : {}), brandColors: (rest.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 };
 const reset = (): void => store.initSession(withoutBrandB(prism3), { kind: 'example', id: 'prism3' });
 const resetShipped = (): void => store.initSession(structuredClone(prism3), { kind: 'example', id: 'prism3' });

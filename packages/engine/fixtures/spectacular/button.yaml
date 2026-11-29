@@ -6,6 +6,10 @@
 # value that is not a `$token` (variants.yaml).
 # Read by packages/engine/lint-spec-supplement.ts. Hand-copied, never generated: refresh it only from a new
 # Spectacular run, never from the supplement it checks.
+# Trimmed 2026-11-28 (#4604 entry 2): the four `interactive.primary.overlay.{hover,pressed}` bindings on `root`, page
+# and inverse. The house brand's Hover fill is now None, so a template file applied with it carries no wash variable
+# and its Button binds none (`applyOutlineInteraction`, `none`). Nothing else was touched. A new Spectacular run on a
+# re-applied template file replaces this trim (owner question on the #4604 entries 1-2 PR).
 
 title: button
 anatomy:
@@ -114,8 +118,6 @@ tokensByElement:
     - color/pds3/color/interactive/primary/fill/hover
     - color/pds3/color/interactive/primary/fill/pressed
     - color/pds3/color/interactive/primary/fill/rest
-    - color/pds3/color/interactive/primary/overlay/hover
-    - color/pds3/color/interactive/primary/overlay/pressed
     - color/pds3/color/inverse/disabled/border
     - color/pds3/color/inverse/disabled/fill
     - color/pds3/color/inverse/interactive/primary/border/hover
@@ -124,8 +126,6 @@ tokensByElement:
     - color/pds3/color/inverse/interactive/primary/fill/hover
     - color/pds3/color/inverse/interactive/primary/fill/pressed
     - color/pds3/color/inverse/interactive/primary/fill/rest
-    - color/pds3/color/inverse/interactive/primary/overlay/hover
-    - color/pds3/color/inverse/interactive/primary/overlay/pressed
     - radius/pds3/radius/md
     - size/pds3/size/lg/height
     - size/pds3/size/md/height
