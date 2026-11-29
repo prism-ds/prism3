@@ -298,7 +298,7 @@ figure alone, sitting in the same column as a range. Derived independently in #1
 emission: 659 / 699 / 718 keys per brand, `color` 236 in every brand.)*
 
 The under-covering row is the forcing function firing: it names the unaccounted removals and additions
-individually (`border-width :: border-width/none` → `border-width :: nbds/border-width/none`), so a
+individually (`border-width :: border-width/none` → `border-width :: refds/border-width/none`), so a
 rule that forgets a collection cannot ship.
 
 The over-claiming row is why check 1 must walk the whole before-set. Evaluated only over names that
@@ -413,11 +413,11 @@ template gain the gate, per `lint-doc-gates.ts`.
 | input | `replace(/^prism\./,'')` | `replace(/^[^.]+\./,'')` |
 |---|---|---|
 | `prism.color.background.primary` | `color.background.primary` | `color.background.primary` |
-| `nbds.color.background.primary` | **unchanged** | `color.background.primary` |
+| `refds.color.background.primary` | **unchanged** | `color.background.primary` |
 | `zzclient.color.background.primary` | **unchanged** | `color.background.primary` |
 
 `theme.ts:1683` already refuses a root containing a dot, which is what makes the segment form
-sufficient. Two of the three brands that emit Figma use the root `prism` and one uses `nbds`, so a
+sufficient. Two of the three brands that emit Figma use the root `prism` and one uses `refds`, so a
 hardcoded `prism/` would be caught — **by one brand out of three.** That margin is too thin to rely
 on: the gate must drive the transform with a namespace **no brand uses** (`zzclient`), so the check is
 independent of the corpus rather than a bet on its diversity. This is the "simplification into

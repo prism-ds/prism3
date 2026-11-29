@@ -43,9 +43,9 @@ Workflow: one PR per feature branch off `main` → squash-merge → delete branc
 ## Working in `reference/`
 
 - Each brand holds the **same tokens twice**: `raw-figma/*.json` (Figma export: RGB float colors, `alias` + `VariableID:*`) and `tokens/*.json` (DTCG: brace aliases like `"{pds.color.neutral-cool.850}"`). **Change a value in both**, keeping the `$extensions.figma.variableId` linkage intact.
-- Modes differ per brand — Prism2 by appearance (`light`, `dark`, `wireframe`), New Balance by viewport (`desktop`, `mobile`), each plus `shared/`. Don't force one brand's structure onto the other.
-- Preserve the `nbds.pds.` prefix. DTCG slugs are kebab-case, dot-separated, numeric steps as keys (`blueberry.100`); the `050`-style padding exists only in raw-figma's slash paths.
-- Nothing to build: validate by JSON parse, every DTCG `{...}` alias resolving, and every raw-figma `alias` matching a `VariableID` in that brand. Quote `reference/New Balance/`.
+- Modes differ per brand — Prism2 by appearance (`light`, `dark`, `wireframe`), `ref-legacy` by viewport (`desktop`, `mobile`), each plus `shared/`. Don't force one brand's structure onto the other.
+- Preserve the `refds.pds.` prefix. DTCG slugs are kebab-case, dot-separated, numeric steps as keys (`blueberry.100`); the `050`-style padding exists only in raw-figma's slash paths.
+- Nothing to build: validate by JSON parse, every DTCG `{...}` alias resolving, and every raw-figma `alias` matching a `VariableID` in that brand.
 
 ## Prose rules
 

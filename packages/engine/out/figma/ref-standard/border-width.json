@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/border-width/none",
+      "name": "rsds/border-width/none",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -12,11 +12,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/0"
+        "name": "rsds/core/dimension/0"
       }
     },
     {
-      "name": "wds/border-width/hairline",
+      "name": "rsds/border-width/hairline",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -25,11 +25,11 @@
       "value": 1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/1"
+        "name": "rsds/core/dimension/1"
       }
     },
     {
-      "name": "wds/border-width/thick",
+      "name": "rsds/border-width/thick",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -38,11 +38,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/2"
+        "name": "rsds/core/dimension/2"
       }
     },
     {
-      "name": "wds/border-width/heavy",
+      "name": "rsds/border-width/heavy",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -51,11 +51,11 @@
       "value": 4,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/4"
+        "name": "rsds/core/dimension/4"
       }
     },
     {
-      "name": "wds/border-width/x-heavy",
+      "name": "rsds/border-width/x-heavy",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -64,7 +64,7 @@
       "value": 6,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/6"
+        "name": "rsds/core/dimension/6"
       }
     }
   ]

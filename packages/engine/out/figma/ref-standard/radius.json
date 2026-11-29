@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/radius/none",
+      "name": "rsds/radius/none",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -12,11 +12,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/0"
+        "name": "rsds/core/dimension/0"
       }
     },
     {
-      "name": "wds/radius/sm",
+      "name": "rsds/radius/sm",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -25,11 +25,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/2"
+        "name": "rsds/core/dimension/2"
       }
     },
     {
-      "name": "wds/radius/md",
+      "name": "rsds/radius/md",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -38,11 +38,11 @@
       "value": 4,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/4"
+        "name": "rsds/core/dimension/4"
       }
     },
     {
-      "name": "wds/radius/lg",
+      "name": "rsds/radius/lg",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -51,11 +51,11 @@
       "value": 6,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/6"
+        "name": "rsds/core/dimension/6"
       }
     },
     {
-      "name": "wds/radius/xl",
+      "name": "rsds/radius/xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -64,11 +64,11 @@
       "value": 8,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/8"
+        "name": "rsds/core/dimension/8"
       }
     },
     {
-      "name": "wds/radius/2xl",
+      "name": "rsds/radius/2xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -77,11 +77,11 @@
       "value": 12,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/12"
+        "name": "rsds/core/dimension/12"
       }
     },
     {
-      "name": "wds/radius/3xl",
+      "name": "rsds/radius/3xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -90,11 +90,11 @@
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/16"
+        "name": "rsds/core/dimension/16"
       }
     },
     {
-      "name": "wds/radius/round",
+      "name": "rsds/radius/round",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -103,11 +103,11 @@
       "value": 128,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/128"
+        "name": "rsds/core/dimension/128"
       }
     },
     {
-      "name": "wds/radius/capsule",
+      "name": "rsds/radius/capsule",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -117,7 +117,7 @@
       "alias": null
     },
     {
-      "name": "wds/radius/hairline",
+      "name": "rsds/radius/hairline",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -126,7 +126,7 @@
       "value": 1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/1"
+        "name": "rsds/core/dimension/1"
       }
     }
   ]

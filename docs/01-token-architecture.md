@@ -7,7 +7,7 @@
 
 ## 0. What changed from Prism2 (and why)
 
-Prism2 is a clean three-tier alias system, but it was built as a **starter kit** — one known brand, hand-authored ramps, brand identity (`nbds.pds.*`) baked into every token path, and theming done by repointing aliases by hand. Prism3 is a different shape: **one product, N unknown future brands**, where adding a brand should cost a fraction of the first and be performable by an agent or a non-expert from a short input.
+Prism2 is a clean three-tier alias system, but it was built as a **starter kit** — one known brand, hand-authored ramps, brand identity (`refds.pds.*`) baked into every token path, and theming done by repointing aliases by hand. Prism3 is a different shape: **one product, N unknown future brands**, where adding a brand should cost a fraction of the first and be performable by an agent or a non-expert from a short input.
 
 The economic north star, stated plainly: **the tenth brand should cost ~10% of the first.** Everything below is in service of that.
 
@@ -16,7 +16,7 @@ Three structural moves carry over the best of what exists and discard the rest:
 | Decision | Prism2 | New Balance | Prism3 |
 |---|---|---|---|
 | Primitive tier | implicit in `shared/` | **explicit `core-*`** ✓ | explicit `core.*` (adopt NB) |
-| Brand identity in token path | `nbds.pds.*` baked in | `nbds.*` baked in | **brand removed**; stable `prism.*` product root kept |
+| Brand identity in token path | `refds.pds.*` baked in | `refds.*` baked in | **brand removed**; stable `prism.*` product root kept |
 | Color ramps | hand-picked | Univers L*-aligned, not tuned | **generated, OKLCH, contrast-anchored, ~20 steps in 5 tonal bands, brand value pinned exactly, multi-anchor fit-or-split** |
 | Brand as an axis | a mode | n/a (single brand) | **a collection / output package** |
 | Focus / breakpoint / layout / reduced-motion | missing | **present** ✓ | present (adopt NB) |

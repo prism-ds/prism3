@@ -208,7 +208,7 @@ const colorScopes = (dotted: string): string[] => {
 export const CORE_COLLECTION = 'core';
 
 /**
- * Drop the brand's own root segment: `nbds.color.background.primary` → `color.background.primary`.
+ * Drop the brand's own root segment: `refds.color.background.primary` → `color.background.primary`.
  *
  * **This is no longer the variable-NAME transform** (#1097 — `figName` keeps the namespace). Its one
  * remaining job is `colorScopes`, which dispatches on `seg[1]` and therefore needs the path indexed
@@ -216,7 +216,7 @@ export const CORE_COLLECTION = 'core';
  * whole scope table misses via the `??` fallback. Same silent failure the comment there describes.
  */
 export const stripNs = (dotted: string): string => dotted.replace(/^[^.]+\./, '');
-/** `nbds.palette.red.550` → `nbds/palette/red/550`; `prism.color.background.primary` →
+/** `refds.palette.red.550` → `refds/palette/red/550`; `prism.color.background.primary` →
  *  `prism/color/background/primary`. A pure separator swap, and the brand namespace STAYS (#1097):
  *  a variable's Figma name IS its DTCG path. DTCG step keys are already zero-padded (`050`, `025`)
  *  and alpha steps are unpadded (`black-alpha.60`), so nothing else is transformed.

@@ -38,9 +38,9 @@
  * wrong for weeks (#729) — a gate keyed on a verdict printing would inherit every proxy in them.
  * Categories 3–5 stay reporting-only until #697's byte-for-byte question is answered.
  *
- * NOT A COMPARISON OF EQUALS ON PATHS. prism3's root is a brand namespace (`nbds`, `prism`);
+ * NOT A COMPARISON OF EQUALS ON PATHS. prism3's root is a brand namespace (`refds`, `prism`);
  * TokenPress's is whatever `options.namespace` says, and the default is none. So paths are compared
- * with each side's own root stripped — comparing `nbds.color.x` against `color.x` as different paths
+ * with each side's own root stripped — comparing `refds.color.x` against `color.x` as different paths
  * would produce a 100%-difference report that says nothing. The root difference is itself reported,
  * once, under STRUCTURE.
  */
@@ -112,7 +112,7 @@ const leaves = (tree: unknown, stripKey?: string): Map<string, Leaf> => {
  *  `$extensions.prism3.modes`, which a conforming reader ignores entirely. */
 const readPrism3 = (brand: string) => {
   const base = JSON.parse(readFileSync(join(OUT, `${brand}.base.tokens.json`), 'utf8'));
-  // The brand namespace is prism3's configurable root (`nbds`, `prism`) — the one key that must come
+  // The brand namespace is prism3's configurable root (`refds`, `prism`) — the one key that must come
   // off for the comparison to mean anything, and the only one that may.
   const rootKey =
     Object.keys(base as Record<string, unknown>).filter((k) => !k.startsWith('$'))[0] ?? '';
@@ -260,7 +260,7 @@ export type ValueDiff = {
 
 const isAlias = (v: unknown) => typeof v === 'string' && /^\{.+\}$/.test(v);
 
-/** Strips the brand namespace from an alias so `{nbds.palette.white}` and `{palette.white}` compare
+/** Strips the brand namespace from an alias so `{refds.palette.white}` and `{palette.white}` compare
  *  as the same target. The namespace absence is a STRUCTURE finding reported once, not 228 times. */
 const aliasTarget = (v: string, rootKey: string): string =>
   v.replace(/^\{/, '').replace(/\}$/, '').replace(new RegExp(`^${rootKey}\\.`), '');
@@ -876,7 +876,7 @@ const explainPaths = (
 
   /** The `$type` a composite's FIELD resolves to — for a rule whose `counterpart` is a field (#747).
    *
-   *  The field's value is a DTCG alias (`{nbds.font.size.48}`), so the type to compare against is the
+   *  The field's value is a DTCG alias (`{refds.font.size.48}`), so the type to compare against is the
    *  type of the token it points at, looked up in the same base projection. This is the independent
    *  oracle the decision needed: the expectation comes from the canonical/base tree — the emitter's
    *  INPUT, authored nowhere in this file — and not from the pairing rule's own claim. */

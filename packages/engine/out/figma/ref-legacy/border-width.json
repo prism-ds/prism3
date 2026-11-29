@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "nbds/border-width/none",
+      "name": "refds/border-width/none",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -12,11 +12,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/0"
+        "name": "refds/core/dimension/0"
       }
     },
     {
-      "name": "nbds/border-width/hairline",
+      "name": "refds/border-width/hairline",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -25,11 +25,11 @@
       "value": 1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/1"
+        "name": "refds/core/dimension/1"
       }
     },
     {
-      "name": "nbds/border-width/thick",
+      "name": "refds/border-width/thick",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -38,11 +38,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/2"
+        "name": "refds/core/dimension/2"
       }
     },
     {
-      "name": "nbds/border-width/heavy",
+      "name": "refds/border-width/heavy",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -51,11 +51,11 @@
       "value": 4,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/4"
+        "name": "refds/core/dimension/4"
       }
     },
     {
-      "name": "nbds/border-width/x-heavy",
+      "name": "refds/border-width/x-heavy",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -64,7 +64,7 @@
       "value": 6,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/6"
+        "name": "refds/core/dimension/6"
       }
     }
   ]

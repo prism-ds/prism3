@@ -300,7 +300,7 @@ const KNOWN_UNREACHABLE: Record<string, { path: string; why: string; owner: stri
  * (a guest-surface follow-up); it does not change this by-design representation gap.
  *
  * Read the emitted cut-variable names, strip the brand root (first segment), dot-join — the same
- * normalized shape the unpaired arms compare (`nbds/core/font/style/body/default` -> `core.font.style.body.default`).
+ * normalized shape the unpaired arms compare (`refds/core/font/style/body/default` -> `core.font.style.body.default`).
  */
 const prism3CutPaths = (brand: string): Set<string> => {
   // `core.font.json`, or the per-mode `core.font.<mode>.json` a brand with per-mode typography emits (prism3's Brand B,
@@ -566,7 +566,7 @@ const main = async (): Promise<void> => {
     // Independence: `prism3Root` is read off the DTCG projection's own top-level key, `rootKeys` off
     // the trees TokenPress built from the FIGMA emission. Two artifacts, two emitters, neither
     // authored from the other — the only way they agree is if the root really did travel through the
-    // Figma variable name. Note what is NOT asserted: the root's spelling. `prism`/`nbds`/`ref-standard` is
+    // Figma variable name. Note what is NOT asserted: the root's spelling. `prism`/`refds`/`ref-standard` is
     // a brand's own choice and naming it here would make this gate brand-specific (#1097's rule).
     // WHICH TYPES A FIGMA STYLE CAN CARRY — this gate's own expectation, authored here and not imported
     // from either exporter. prism3 emits three style channels TokenPress reads (text styles ->

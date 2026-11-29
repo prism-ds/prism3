@@ -12,8 +12,9 @@
  * SUBJECT (the bundles, the tree) is independent of it.
  *
  * ADDING A NAME (owner decision Q6 A on #4645). The repo is public, so a name written here is a name published.
- * `names` and `ids` hold only what was already public when the gate landed. Every further client name goes in
- * `hashes` as the SHA-256 of its normalized form, so this file never spells it out. Print the line to paste with
+ * `names` and `ids` hold only what was already public when the gate landed. Every further client name or id goes in
+ * `hashes` as the SHA-256 of its normalized form, so this file never spells it out (an id adds `id: true`, so it is
+ * ratcheted as an id and not failed outright in a fold input). Print the line to paste with
  *
  *   npx tsx packages/engine/lint-client-ids.ts --hash "<the name>"
  *
@@ -28,7 +29,9 @@
  */
 
 export type DenyPattern = { name: string; re: RegExp };
-export type DenyHash = { sha256: string; words: number; joined?: string };
+/** `id: true` marks a hashed fixture id or root rather than a name: it is ratcheted like `ids`, so a fold input (exempt
+ *  from the id ratchet) may still carry it, and its rule is `client-id:sha256-id:<prefix>` instead of a name's. */
+export type DenyHash = { sha256: string; words: number; joined?: string; id?: true };
 
 export const CLIENT_DENY_LIST: { names: DenyPattern[]; ids: DenyPattern[]; hashes: DenyHash[] } = {
   // The full display names, as `lint-voice.ts` has held them since #1824. Each pattern is anchored at a word start so
@@ -48,6 +51,9 @@ export const CLIENT_DENY_LIST: { names: DenyPattern[]; ids: DenyPattern[]; hashe
     { name: 'nbds', re: /\bnbds/gi },
     { name: 'nb', re: /(['"`])nb\1|\/nb\/|\bnb\.(?:[a-z][a-z-]*\.)*(?:json|css|md)\b|\bnb-(?:regression|fixture|measured|redesign)|\bnbTheme\b|\btheme-nb\b/g },
   ],
-  // SHA-256 of each further client name, normalized as the header says. None yet.
-  hashes: [],
+  // SHA-256 of each further client name or id, normalized as the header says.
+  hashes: [
+    // A retired brand root (#4645 phase 4, Q-R1 A): an id, so ratcheted, and fold inputs that already name it pass.
+    { sha256: '53b69177ddf97f9517c7f9e493030105d258d8242d3ec67420e231d89c4e60cb', words: 1, id: true },
+  ],
 };

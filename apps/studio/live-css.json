@@ -2,9 +2,9 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 405,
+  "web|light": 406,
   "web|dark": 137,
-  "figma|light": 355,
+  "figma|light": 356,
   "figma|dark": 152
  },
  "live": {
@@ -487,7 +487,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -502,7 +502,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -519,7 +519,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -561,7 +561,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -575,7 +575,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -592,7 +592,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -608,7 +608,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -623,7 +623,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -783,7 +783,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -796,7 +796,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -813,7 +813,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -840,7 +840,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -854,7 +854,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -1679,7 +1679,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -1700,7 +1700,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -1716,7 +1716,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -1729,7 +1729,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -1747,7 +1747,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -1760,7 +1760,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -1773,7 +1773,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "light",
+    "scheme": "dark",
     "url": "/index.html"
    }
   },
@@ -1925,6 +1925,71 @@
     "url": "/index.html"
    }
   },
+  ".mo-scene-page #1": {
+   "sel": ".mo-scene-page",
+   "conds": [],
+   "props": [
+    "bottom",
+    "column-gap",
+    "display",
+    "flex-direction",
+    "left",
+    "position",
+    "right",
+    "row-gap",
+    "top"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-scene-line #1": {
+   "sel": ".mo-scene-line",
+   "conds": [],
+   "props": [
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "height",
+    "width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-scene-line:nth-child(2) #1": {
+   "sel": ".mo-scene-line:nth-child(2)",
+   "conds": [],
+   "props": [
+    "width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-scene-line:nth-child(3) #1": {
+   "sel": ".mo-scene-line:nth-child(3)",
+   "conds": [],
+   "props": [
+    "width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".mo-scene-cap #1": {
    "sel": ".mo-scene-cap",
    "conds": [],
@@ -1956,6 +2021,64 @@
     "url": "/index.html"
    }
   },
+  ".mo-scrim #1": {
+   "sel": ".mo-scrim",
+   "conds": [],
+   "props": [
+    "bottom",
+    "left",
+    "right",
+    "top"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-panel #1": {
+   "sel": ".mo-panel",
+   "conds": [],
+   "props": [
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "box-sizing",
+    "height",
+    "left",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "top",
+    "width"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-content #1": {
+   "sel": ".mo-content",
+   "conds": [],
+   "props": [
+    "column-gap",
+    "display",
+    "flex-direction",
+    "position",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".mo-bar #1": {
    "sel": ".mo-bar",
    "conds": [],
@@ -1965,6 +2088,26 @@
     "border-top-left-radius",
     "border-top-right-radius",
     "height"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-toast #1": {
+   "sel": ".mo-toast",
+   "conds": [],
+   "props": [
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "bottom",
+    "height",
+    "right",
+    "width"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -2112,6 +2255,32 @@
     "url": "/index.html"
    }
   },
+  ".mo-tl-off .mo-tl-name #1": {
+   "sel": ".mo-tl-off .mo-tl-name",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tl-off .mo-tl-ms #1": {
+   "sel": ".mo-tl-off .mo-tl-ms",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".mo-compare #1": {
    "sel": ".mo-compare",
    "conds": [],
@@ -2193,6 +2362,224 @@
     "margin-left",
     "margin-right",
     "margin-top"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tl-edit #1": {
+   "sel": ".mo-tl-edit",
+   "conds": [],
+   "props": [
+    "background-attachment",
+    "background-clip",
+    "background-color",
+    "background-image",
+    "background-origin",
+    "background-position-x",
+    "background-position-y",
+    "background-repeat",
+    "background-size",
+    "border-bottom-color",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-top-color",
+    "border-top-style",
+    "border-top-width",
+    "cursor",
+    "font-family",
+    "font-feature-settings",
+    "font-kerning",
+    "font-language-override",
+    "font-optical-sizing",
+    "font-size",
+    "font-size-adjust",
+    "font-stretch",
+    "font-style",
+    "font-variant-alternates",
+    "font-variant-caps",
+    "font-variant-east-asian",
+    "font-variant-emoji",
+    "font-variant-ligatures",
+    "font-variant-numeric",
+    "font-variant-position",
+    "font-variation-settings",
+    "font-weight",
+    "line-height",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "text-align",
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-decoration-style",
+    "text-decoration-thickness"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tl-edit:focus-visible #1": {
+   "sel": ".mo-tl-edit:focus-visible",
+   "conds": [],
+   "props": [
+    "outline-color",
+    "outline-offset",
+    "outline-style",
+    "outline-width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tl-edit[aria-expanded=\"true\"] #1": {
+   "sel": ".mo-tl-edit[aria-expanded=\"true\"]",
+   "conds": [],
+   "props": [
+    "color",
+    "text-decoration-style"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tl-bar #2": {
+   "sel": ".mo-tl-bar",
+   "conds": [],
+   "props": [
+    "cursor"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-track #1": {
+   "sel": ".mo-track",
+   "conds": [],
+   "props": [
+    "align-items",
+    "border-bottom-color",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-top-color",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-top-style",
+    "border-top-width",
+    "column-gap",
+    "display",
+    "flex-wrap",
+    "margin-top",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-track-ask #1": {
+   "sel": ".mo-track-ask",
+   "conds": [],
+   "props": [
+    "flex-basis",
+    "margin-bottom",
+    "margin-left",
+    "margin-right",
+    "margin-top"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-track-ask #2": {
+   "sel": ".mo-track-ask",
+   "conds": [],
+   "props": [
+    "align-items",
+    "column-gap",
+    "display",
+    "flex-wrap",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-track .mo-track-num #1": {
+   "sel": ".mo-track .mo-track-num",
+   "conds": [],
+   "props": [
+    "cursor",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-track-ask:empty #1": {
+   "sel": ".mo-track-ask:empty",
+   "conds": [],
+   "props": [
+    "display"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -2470,7 +2857,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2487,7 +2874,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2504,7 +2891,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2535,7 +2922,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2564,7 +2951,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2579,7 +2966,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2624,7 +3011,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2643,7 +3030,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2662,7 +3049,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2675,7 +3062,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2689,7 +3076,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2706,7 +3093,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2725,7 +3112,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2744,7 +3131,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2763,7 +3150,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2782,7 +3169,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2795,7 +3182,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2808,7 +3195,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -6840,16 +7227,8 @@
   ".mo-replay:hover #1",
   ".dm-block .mo-replay #1",
   ".mo-usedby-none #1",
-  ".mo-scene-page #1",
-  ".mo-scene-line #1",
-  ".mo-scene-line:nth-child(2) #1",
-  ".mo-scene-line:nth-child(3) #1",
-  ".mo-scrim #1",
-  ".mo-panel #1",
   ".mo-panel-bottom #1",
   ".mo-panel-end #1",
-  ".mo-content #1",
-  ".mo-toast #1",
   ".mo-tooltip #1",
   ".mo-popover #1",
   ".mo-square #1",
@@ -6870,9 +7249,9 @@
   ".mo-cardwin #1",
   ".mo-cards #1",
   ".mo-card #1",
-  ".mo-tl-off .mo-tl-name #1",
-  ".mo-tl-off .mo-tl-ms #1",
   ".mo-tl-changed #1",
+  ".mo-track > .mo-side-cap #1",
+  ".mo-track > .dm-desc #1",
   ".dm-block .mo-coldesc #1",
   ".cset #1",
   "label.cset-head #1",

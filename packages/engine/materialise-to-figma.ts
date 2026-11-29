@@ -18,7 +18,7 @@
  *     name, or `core/<group>` for one slice of it. Three passes write `core`; that is fine for
  *     create-or-update-by-name, which only ever looks its own rows up. It is NOT fine for `verify`'s
  *     orphan diff, which subtracts a name set and would report the other two slices as orphans.
- *   - **Variable names carry the brand root (#1097).** `nbds/color/background/primary`, not
+ *   - **Variable names carry the brand root (#1097).** `refds/color/background/primary`, not
  *     `color/background/primary`. `verify` therefore indexes by TAIL, so the contract names
  *     it states stay literal and the one segment it cannot know stays unspelled.
  *   - **Two-pass colour write** — pass A creates every var + literal fallback values in all

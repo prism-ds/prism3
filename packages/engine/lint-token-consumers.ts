@@ -187,7 +187,7 @@ const walk = (v: unknown, path: readonly string[]): void => {
 };
 for (const d of componentDefs) walk(d, []);
 
-// Reader 2: every alias in every committed emission. An alias carries the brand's root (`nbds.pds.`, `pds3.`), so a
+// Reader 2: every alias in every committed emission. An alias carries the brand's root (`refds.pds.`, `pds3.`), so a
 // contract path is read when an alias ENDS in it at a segment boundary.
 const OUT = resolve(HERE, 'out');
 const emissions = readdirSync(OUT).filter((f) => f.endsWith('.tokens.json'));

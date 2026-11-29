@@ -3123,6 +3123,23 @@ for (const brand of BRANDS) {
     const chrome = probe.text.filter((r) => !r.specimen);
     const chromeUnder = chrome.filter((r) => r.ratio < barOf(r));
     ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
+    // #4571 PR 5 (§4.3): the same stage with a track's editor open, opened from its name on the timeline. Represented,
+    // not counted: the panel's heading and each of its labels is among the nodes the probe measured, each held to
+    // WCAG 1.4.3 with the rest, and its form controls ink their values at the text bar.
+    const tw = `${brand} / Motion / a track's editor open`;
+    await hooks.click(page.locator('[data-motion-side="brand"] [data-p3="motion-timeline-edit"]').filter({ hasText: 'panel · transform' }));
+    await hooks.need(page, '[data-p3="motion-track-panel"]');
+    await settle(page, tw);
+    const labels = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-panel"] :is(.mo-side-cap, .dm-desc, label)')]
+      .map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()).filter(Boolean));
+    const tp = await page.evaluate(LEGIBILITY_PROBE, x.sel);
+    assertParsed(tw, tp.unparsed);
+    const unseen = labels.filter((t) => !tp.text.some((r) => r.text === t.slice(0, 44)));
+    ok(labels.length >= 3 && unseen.length === 0, `${tw}: the probe measures the panel's heading and every label (${labels.join(' | ')}${unseen.length ? `; unmeasured: ${unseen.join(' | ')}` : ''})`);
+    const tu = tp.text.filter((r) => !r.specimen && r.ratio < barOf(r));
+    ok(tu.length === 0, `${tw}: every one of ${tp.text.filter((r) => !r.specimen).length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${tu.length ? ` — ${tu.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
+    const tf = fieldsUnderBar(tp, tw);
+    ok(tp.fields.length >= 3 && tf.length === 0, `${tw}: every one of ${tp.fields.length} form control(s) in the panel inks its value at its text bar${tf.length ? ` — ${tf.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
   }
   }
   await ctx.close();

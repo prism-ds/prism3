@@ -46,7 +46,7 @@ const pxFromValue = (tree: any, v: unknown): number => {
   }
   return 0;
 };
-/** DTCG alias `{nbds.core.dimension.8}` → Figma name `nbds/core/dimension/8`. Uses `figName`, so the
+/** DTCG alias `{refds.core.dimension.8}` → Figma name `refds/core/dimension/8`. Uses `figName`, so the
  *  brand namespace AND the primitive tier come along on their own (#1097, #1102) — the alias string
  *  already carries both, which is why every `alias:` site below needs no help while the `name:` sites,
  *  assembled from bare keys, each have to say which tier they are in. */
