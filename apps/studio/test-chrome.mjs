@@ -10597,11 +10597,11 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const panel = await page.evaluate(() => {
       const q = (r) => [...document.querySelectorAll(`[data-p3="${r}"] option`)].map((o) => ({ v: o.value, t: o.textContent, on: o.selected }));
       return { preset: q('motion-track-preset'), distance: q('motion-track-distance'), reduced: q('motion-track-reduced'), px: !!document.querySelector('[data-p3="motion-track-px"]'),
-        scale: !!document.querySelector('[data-p3="motion-track-scale"]'), expanded: document.querySelector('[data-p3="motion-timeline-edit"][aria-expanded="true"]')?.textContent ?? null };
+        inputs: document.querySelectorAll('[data-p3="motion-track-panel"] input').length, expanded: document.querySelector('[data-p3="motion-timeline-edit"][aria-expanded="true"]')?.textContent ?? null };
     });
     ok(panel.expanded === 'toast · transform' && panel.preset.length === 12 && panel.preset.every((o) => !o.v.endsWith('.exit')) && panel.preset.find((o) => o.on)?.t === 'fade (default)',
       `${where}: the toast's transform opens a panel, its presets the twelve entering halves, fade marked the default (${JSON.stringify(panel.preset.map((o) => o.t))})`);
-    ok(panel.distance[0]?.t === 'distance.nudge · 8px (default)' && panel.distance.some((o) => o.v === 'space.400') && panel.px && !panel.scale,
+    ok(panel.distance[0]?.t === 'distance.nudge · 8px (default)' && panel.distance.some((o) => o.v === 'space.400') && panel.px && panel.inputs === 1,
       `${where}: a slide offers its distance as a token or px, the engine's marked, and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);

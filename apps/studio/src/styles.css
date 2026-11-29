@@ -403,6 +403,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-tl-changed{font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 4px}
 /* #4571 PR 5 (§4.3): a track's name and bar open its editor, under the timeline. */
 .mo-tl-edit{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
+.mo-tl-edit:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 .mo-tl-edit[aria-expanded=true]{color:var(--ink);text-decoration-style:solid}
 .mo-tl-bar{cursor:pointer}
 .mo-track{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-sm)}

@@ -42,7 +42,7 @@ const load = (id: string): void => {
 const presets = (): unknown => (store.brandState as BrandInput).motionPersonality?.presets;
 const resolved = (name: string) => brandTheme(structuredClone(store.brandState) as BrandInput).motion.presets.find((p) => p.preset === name)!;
 /** A brand as canonical JSON, keys sorted at every depth: "the same brand" whatever order a parser builds keys in. */
-const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
+const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : x));
 const compiles = (): string => { try { brandTheme(structuredClone(store.brandState) as BrandInput); return ''; } catch (e) { return (e as Error).message; } };
 
 console.log('\n#4571 1. One slot at a time, at its path');
