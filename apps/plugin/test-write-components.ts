@@ -520,9 +520,16 @@ ok(members.every((m) => (m.width as number) > 0 && (m.height as number) > 0), `e
 ok(boxes.size === 1, `every member in the cohort measures the SAME box — border-box holds across appearance (${[...boxes].join(', ')})`);
 // And that the border-box override is what makes it so: the outlined members carry a stroke.
 const strokedCount = members.filter((m) => (partOf(m, String(m.name)) ?? m) && ((m.findAll as () => Node[])().concat([m])).some((n) => (n.strokes as unknown[])?.length > 0)).length;
-ok(strokedCount > 0, `some members carry a stroke, so \`strokesIncludedInLayout=false\` is load-bearing here (${strokedCount})`);
-ok(members.concat((members.flatMap((m) => (m.findAll as () => Node[])()))).filter((n) => (n.strokes as unknown[])?.length > 0).every((n) => n.strokesIncludedInLayout === false),
-  'every stroked node is set to BORDER-BOX, so an outline variant does not measure wider than its filled sibling');
+ok(strokedCount > 0, `some members carry a stroke, so the border in layout is load-bearing here (${strokedCount})`);
+// #4599 (owner decisions Q1 A and Q2 A): the border is IN layout at rest, INSIDE, and EVERY member's container draws a
+// stroke, the filled ones a transparent solid, so each member's weight takes the same space. The SAME box above is
+// then CSS's border-box, not the old out-of-layout stroke.
+// The container is the anatomy root, so the member COMPONENT itself.
+const containers = members;
+ok(containers.length === members.length && containers.every((n) => (n.strokes as unknown[])?.length === 1 && n.strokesIncludedInLayout === true && n.strokeAlign === 'INSIDE'),
+  'every member\'s container draws one stroke, INSIDE and in layout, so an outline variant does not measure wider than its filled sibling');
+ok(containers.some((n) => (n.strokes as { opacity?: number }[])[0]?.opacity === 0),
+  'the filled members\' stroke is the transparent one (opacity 0), so the border-box footprint holds where the def paints no border');
 
 // ---- layout: no two members at one position ------------------------------------------------
 const positions = new Set(members.map((m) => `${m.x},${m.y}`));
@@ -3395,7 +3402,9 @@ ok(btnClobbered.length === 0,
 // REACHABILITY, the half the three-control block needed too: `filled` and `text` paint no border at all,
 // so most of these members bind a thickness with nothing to draw — which is exactly the coordinate that
 // enters `claimDefaults`' unstroked branch and the only path into the gate the arm above depends on.
-const btnUnstroked = edgeMembers.filter((n) => ((n.strokes as unknown[]) ?? []).length === 0);
+// Since #4599 (owner decision Q1 A) such a member draws a TRANSPARENT stroke, one solid at opacity 0, so "paints no
+// border" reads as no visible paint; the path into `claimDefaults`' unstroked branch is the same.
+const btnUnstroked = edgeMembers.filter((n) => ((n.strokes as { opacity?: number }[]) ?? []).every((p) => p.opacity === 0));
 // `< edgeMembers.length`, NOT `< btnMembers.length`: `btnUnstroked` is filtered over the POOLED `edgeMembers`
 // (button + icon-button), so proving that BOTH kinds are present — some paint no border, some do — means "not
 // all of the pool are unstroked". Comparing the pooled unstroked count against button's total alone was a
@@ -4313,6 +4322,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   // What the shim binds the control's block padding to: textarea's own comfortable step, `space.100` (the spacing
   // model moved it off `size.md.padding-y`, pixel-identical in a brand; the shim's synthetic value is per name).
   const PAD_Y = varValue('space/100');
+  const BORDER_Y = varValue('border-width/hairline');
   type Metrics = NonNullable<ShimOpts['styleMetrics']>[string];
   const lineOf = (m: Metrics): number => (m.lineHeight.unit === 'PIXELS' ? m.lineHeight.value! : (m.lineHeight.value! / 100) * m.fontSize);
 
@@ -4354,17 +4364,18 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     ['the live case: 16px at 165%', { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 165 } }],
   ];
   for (const [label, m] of CASES) {
-    const want = ROWS * lineOf(m) + 2 * PAD_Y;
+    // …plus the 1px border top and bottom, in layout since #4599 (owner decisions Q1 A and Q2 A), as CSS's border-box.
+    const want = ROWS * lineOf(m) + 2 * PAD_Y + 2 * BORDER_Y;
     const b = await buildTextarea(m);
     ok(b.controls.length === 28 && b.controls.every(Boolean) && b.heights.length === 1 && Math.abs(b.heights[0] - want) <= 0.01 && b.foot.length === 0 && b.r.misses.length === 0,
-      `textarea rows (${label}): every one of the 28 controls measures ${ROWS} × ${lineOf(m)} + 2 × ${PAD_Y} = ${want} (got [${b.heights.join(', ')}] over ${b.controls.length} member(s); ${b.foot.length} footprint misses; ${b.r.misses.length} misses${b.r.misses.length ? ` — ${b.r.misses[0]}` : ''})`);
+      `textarea rows (${label}): every one of the 28 controls measures ${ROWS} × ${lineOf(m)} + 2 × ${PAD_Y} + 2 × ${BORDER_Y} = ${want} (got [${b.heights.join(', ')}] over ${b.controls.length} member(s); ${b.foot.length} footprint misses; ${b.r.misses.length} misses${b.r.misses.length ? ` — ${b.r.misses[0]}` : ''})`);
   }
 
   // (d) MUTATION, BY NAME: without `lines` the value text is one line and the control is one line tall.
   const unreserved: ComponentDef = { ...textarea, anatomy: { ...textarea.anatomy!, parts: { ...textarea.anatomy!.parts, placeholder: { ...textarea.anatomy!.parts.placeholder, lines: undefined }, value: { ...textarea.anatomy!.parts.value, lines: undefined } } } };
   const bare = await buildTextarea(NB, unreserved);
-  ok(bare.heights.length === 1 && Math.abs(bare.heights[0] - (lineOf(NB) + 2 * PAD_Y)) < 1e-6,
-    `textarea rows MUTATION: with both text layers' \`lines\` removed the control is ONE line tall, ${lineOf(NB)} + 2 × ${PAD_Y} (got [${bare.heights.join(', ')}]) — so the arms above measure the reserved rows, not a hug that happens to agree`);
+  ok(bare.heights.length === 1 && Math.abs(bare.heights[0] - (lineOf(NB) + 2 * PAD_Y + 2 * BORDER_Y)) < 1e-6,
+    `textarea rows MUTATION: with both text layers' \`lines\` removed the control is ONE line tall, ${lineOf(NB)} + 2 × ${PAD_Y} + 2 × ${BORDER_Y} (got [${bare.heights.join(', ')}]) — so the arms above measure the reserved rows, not a hug that happens to agree`);
 }
 
 // ---- THE TEXTAREA'S RESIZE GRIP AND CHARACTER COUNTER (owner decisions (c) and (d), 2026-09-25) ------
@@ -5320,16 +5331,18 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const pg: Page = { children: [] };
   await run(grid, { ...full(), page: pg });
   const first = pg.children[0];
-  ok(at(first) === '0,0' && box(first) === '780x120',
+  // 794 since #4599, measured on that branch: the shim now resolves `space/*` and `border-width/*` at their real px
+  // (the literal reserve has to agree with the bound paddings), and each button lays its border out, as CSS does.
+  ok(at(first) === '0,0' && box(first) === '794x120',
     `#1750 the first set on an empty page stays at 0,0; its box is pinned here as the input to the arms below (${at(first)}, ${box(first)})`);
 
   // (b) TWO DEFS ON ONE PAGE, in the taxonomy's order (`↳ Buttons`: button, then button-destructive): the
-  // second lands 160 right of the first (780 + 160 = 940), top-aligned: #2723's visible gap, frame to frame here
+  // second lands 160 right of the first (794 + 160 = 954), top-aligned: #2723's visible gap, frame to frame here
   // because the executor draws no labels (`main.ts` places the set again once they are drawn, `seatNewSet`).
   const rDestructive = await run(destructive, { ...fullFor(destructive), page: pg });
   const second = pg.children[1];
-  ok(rDestructive.set === 'button-destructive' && second.name === 'button-destructive' && at(second) === '940,0',
-    `#1750 the second set on a page lands beside the first, 160px clear and top-aligned, at 940,0 (got ${String(second?.name)} at ${second ? at(second) : '—'})`);
+  ok(rDestructive.set === 'button-destructive' && second.name === 'button-destructive' && at(second) === '954,0',
+    `#1750 the second set on a page lands beside the first, 160px clear and top-aligned, at 954,0 (got ${String(second?.name)} at ${second ? at(second) : '—'})`);
 
   // (c) WHAT SHARES THE ROW PUSHES IT RIGHT; WHAT SITS ABOVE DOES NOT. A header-wide frame above the sets
   // (bottom edge at -80, where `page-header.ts` puts it) and a designer's note in the row at 900..1300.
@@ -5355,7 +5368,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   // (c') A NODE THAT STARTS ABOVE THE ROW AND REACHES INTO IT still shares the row. A frame at x 1000..2900,
   // y -500..500: its top edge is above the sets' top (0), its bottom is inside the new set's row. Expected
   // x: 2900 + 160 = 3060. A check that counted only nodes whose TOP edge falls inside the row would miss it
-  // and land the set at 940,0, over the frame.
+  // and land the set at 954,0, over the frame.
   const pgTall: Page = { children: [] };
   await run(grid, { ...full(), page: pgTall });
   pgTall.children.push({ type: 'FRAME', name: 'tall', x: 1000, y: -500, width: 1900, height: 1000 } as Node);
@@ -5374,7 +5387,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   first.x = 5000;
   first.y = 7000;
   const rAgain = await run(grid, { ...full(), page: pg });
-  ok(rAgain.set === 'button' && rAgain.added === 0 && at(first) === '5000,7000' && at(second) === '940,0',
+  ok(rAgain.set === 'button' && rAgain.added === 0 && at(first) === '5000,7000' && at(second) === '954,0',
     `#1750 a rebuild leaves a set the designer moved where they put it, and its sibling where it was (button at ${at(first)}, button-destructive at ${at(second)})`);
 
   // (f) #2405 — A PAGE THAT HOLDS ONLY ITS SECTION HEADER. Live: the sets on a component page were deleted and
@@ -5388,14 +5401,14 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const underHeader = pgH.children.find((n) => n.name === 'button')!;
   ok(at(underHeader) === '100,0',
     `#2405 on a page holding only its section header, a rebuilt set lands under it on its left edge, 80 below, at 100,0, never beside it (got ${at(underHeader)})`);
-  // ...and its sibling then top-aligns with it, beside it, as on a fresh page: 100 + 780 + 160 = 1040.
+  // ...and its sibling then top-aligns with it, beside it, as on a fresh page: 100 + 794 + 160 = 1054.
   await run(destructive, { ...fullFor(destructive), page: pgH });
   const besideRebuilt = pgH.children.find((n) => n.name === 'button-destructive')!;
-  ok(at(besideRebuilt) === '1040,0',
-    `#2405 the rebuilt set's sibling lands beside it under the header at 1040,0 (got ${at(besideRebuilt)})`);
+  ok(at(besideRebuilt) === '1054,0',
+    `#2405 the rebuilt set's sibling lands beside it under the header at 1054,0 (got ${at(besideRebuilt)})`);
 
   // (g) #2405 — A HEADER AND AN EXISTING SET THE DESIGNER PLACED. The existing set stays where it is (300,500),
-  // and the new one top-aligns with it, beside it: 300 + 780 + 160 = 1240, y 500 — not under the header.
+  // and the new one top-aligns with it, beside it: 300 + 794 + 160 = 1254, y 500 — not under the header.
   const pgHS: Page = { children: [header()] };
   await run(grid, { ...full(), page: pgHS });
   const kept = pgHS.children.find((n) => n.name === 'button')!;
@@ -5404,8 +5417,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   await run(grid, { ...full(), page: pgHS });
   await run(destructive, { ...fullFor(destructive), page: pgHS });
   const nextToKept = pgHS.children.find((n) => n.name === 'button-destructive')!;
-  ok(at(kept) === '300,500' && at(nextToKept) === '1240,500',
-    `#2405 with a header and an existing set, the existing set stays at 300,500 and the new one lands beside it at 1240,500 (got ${at(kept)} and ${at(nextToKept)})`);
+  ok(at(kept) === '300,500' && at(nextToKept) === '1254,500',
+    `#2405 with a header and an existing set, the existing set stays at 300,500 and the new one lands beside it at 1254,500 (got ${at(kept)} and ${at(nextToKept)})`);
 
   // (h) #2405 — A DETACHED HEADER. A designer who detaches the header instance leaves a FRAME of the same name;
   // it is still the header, so the set goes under it at 100,0 as in (f), not beside it at 1260,-300 (1100 + 160).
@@ -6171,7 +6184,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       ? `#${[p.color.r, p.color.g, p.color.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}` : undefined;
   const offGround = members.flatMap((m) => {
     const provider = /provider=([a-z-]+)/.exec(String(m.name))?.[1] ?? '', style = /style=([a-z-]+)/.exec(String(m.name))?.[1] ?? '';
-    const fills = ((m.fills as unknown[]) ?? []) as Array<Parameters<typeof hexOf>[0]>, strokes = ((m.strokes as unknown[]) ?? []) as Array<Parameters<typeof hexOf>[0]>;
+    // A transparent stroke (#4599, Q1 A) is no edge: a bordered member whose style paints none still lays its weight out.
+    const fills = ((m.fills as unknown[]) ?? []) as Array<Parameters<typeof hexOf>[0]>, strokes = (((m.strokes as unknown[]) ?? []) as Array<Parameters<typeof hexOf>[0] & { opacity?: number }>).filter((p) => p?.opacity !== 0);
     const got = { fill: fills.map(hexOf).join('+') || undefined, edge: strokes.map(hexOf).join('+') || undefined };
     const want = style === 'any' ? {} : GROUND[`${provider}.${style}`] ?? { fill: 'untyped' };
     return got.fill === want.fill && got.edge === want.edge ? [] : [`${String(m.name)}: ${JSON.stringify(got)} vs ${JSON.stringify(want)}`];
@@ -6228,7 +6242,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     const kids = (m.children as Node[] | undefined) ?? [];
     const label = kids.find((c) => c.name === 'label'), mark = kids.find((c) => c.name === 'mark');
     const fills = (m.fills ?? []) as Array<{ type?: string; color?: { r: number; g: number; b: number }; opacity?: number; boundVariables?: object }>;
-    const strokes = (m.strokes ?? []) as typeof fills;
+    // A transparent stroke (#4599, Q1 A) is no edge: a bordered member whose provider paints none still lays its weight out.
+    const strokes = ((m.strokes ?? []) as typeof fills).filter((p) => p?.opacity !== 0);
     const washed = state === 'hover' || state === 'pressed';
     const font = label?.fontName as { family?: string; style?: string } | undefined;
     const why = !r ? `no rule for ${key}`

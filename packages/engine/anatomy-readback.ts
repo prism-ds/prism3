@@ -432,6 +432,25 @@ export const FIELDS: Record<string, FieldCheck> = {
       return off.length ? off.map((k) => `${k} ${str(n[k])}`).join(', ') : null;
     },
   },
+  // ── the border in layout and the transparent stroke (#4599) ───────────────────────────────────
+  // The flag alone is not proof of effect: the host accepts `true` under CENTER and OUTSIDE and lays out as if it were
+  // `false` (the Mac check of 2026-11-26). So the alignment is read with it; the content's offset is the round-trip
+  // gate's to measure (`test-roundtrip.ts`, the footprint check).
+  strokeInLayout: {
+    show: () => 'stroke INSIDE, in layout',
+    check: (_p, n) => (n.strokesIncludedInLayout === true && n.strokeAlign === 'INSIDE' ? null : `stroke ${str(n.strokeAlign)}, in layout ${str(n.strokesIncludedInLayout)}`),
+  },
+  // One SOLID at opacity 0, bound to nothing: CSS's `border-color: transparent`. A frame that came back with no stroke
+  // takes no layout space for its weight, which is the footprint drift this paint exists to prevent.
+  clearStroke: {
+    show: () => 'one transparent stroke',
+    check: (_p, n) => {
+      const arr = Array.isArray(n.strokes) ? (n.strokes as { type?: string; opacity?: number; boundVariables?: Record<string, unknown> }[]) : [];
+      const g = arr[0];
+      return arr.length === 1 && g?.type === 'SOLID' && g.opacity === 0 && !(g.boundVariables && Object.keys(g.boundVariables).length)
+        ? null : `${arr.length} stroke(s) ${JSON.stringify(arr.map((x) => ({ type: x?.type, opacity: x?.opacity })))}`;
+    },
+  },
   // ── wrapping label (#1424) ─────────────────────────────────────────────────────────────────────
   // Two child/text-side properties the executor sets so a long label FILLS its row and reflows instead of
   // overflowing. Both are plain properties the host echoes verbatim, so this compares directly. Carried onto
