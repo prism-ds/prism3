@@ -282,7 +282,7 @@ type Node = Record<string, unknown>;
 const isObj = (v: unknown): v is Node => !!v && typeof v === 'object' && !Array.isArray(v);
 const isLeaf = (v: unknown): v is Node => isObj(v) && '$value' in v;
 
-/** The tree's single non-`$` top-level key — the configurable root (`prism`, `nbds`, …). */
+/** The tree's single non-`$` top-level key — the configurable root (`prism`, `refds`, …). */
 export const rootKeyOf = (tree: unknown): string => {
   const keys = Object.keys(isObj(tree) ? tree : {}).filter((k) => !k.startsWith('$'));
   if (keys.length !== 1) {

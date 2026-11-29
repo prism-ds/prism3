@@ -6,9 +6,9 @@
  * Two readers, two artifacts (docs/34). The SOURCE side walks the DTCG JSON and resolves aliases
  * itself; the OUTPUT side parses the files Style Dictionary wrote, one parser per format. Nothing here
  * asks Style Dictionary what it did, and nothing reuses its name transforms: a token is matched to its
- * output by a normalized name (lowercase, letters and digits only), so `nbds.core.dimension.0`,
- * `--nbds-core-dimension-0`, `NbdsCoreDimension0` and `nbds_core_dimension_0` all meet at
- * `nbdscoredimension0` without this file knowing which casing a platform uses.
+ * output by a normalized name (lowercase, letters and digits only), so `refds.core.dimension.0`,
+ * `--refds-core-dimension-0`, `RefdsCoreDimension0` and `refds_core_dimension_0` all meet at
+ * `refdscoredimension0` without this file knowing which casing a platform uses.
  *
  * Each token lands in exactly one outcome per platform:
  *   emitted     — the value reached the file as written in the DTCG

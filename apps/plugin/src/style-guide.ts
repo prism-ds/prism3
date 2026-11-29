@@ -440,7 +440,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
     const vars = catalog.variables.filter((v) => v.variableCollectionId === col.id && v.resolvedType === 'COLOR');
     if (!vars.length) continue;
     const primitive = vars.every((v) => col.modes.every((m) => aliasId(v.valuesByMode[m.modeId]) === null));
-    // ROOTS. A collection can hold the same tree under more than one root (`nbds/color/…` and `pds3/color/…`):
+    // ROOTS. A collection can hold the same tree under more than one root (`refds/color/…` and `pds3/color/…`):
     // no prefix is shared, but one is shared BELOW the first segment. Each root is then grouped on its own,
     // and a title names its root. A collection with no such shared sub-prefix is one tree, as before.
     const whole = commonPrefix(vars.map((v) => v.name.split('/').slice(0, -1)));
@@ -479,7 +479,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
       };
       // RAMP ORDER for a scale (the owner's plugin sorted 10, 11, 112, 12); file order for roles.
       if (primitive) members.sort((a, b) => stepCompare(display(a), display(b)));
-      // A collection holding more than one root names the root in every title ("Text — nbds", "Core — nbds base"),
+      // A collection holding more than one root names the root in every title ("Text — refds", "Core — refds base"),
       // since both roots draw the same families onto the same page.
       // An inverse family is "Inverse text": its own title, apart from "Text" (the tables filter matches a title).
       const family = !primitive && g.includes('/') ? g.split('/').join(' ') : g.split('/').pop()!;
@@ -813,7 +813,7 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
       return own?.modes.find((x) => x.name === m.name)?.modeId ?? defaultMode(own) ?? m.modeId;
     };
     for (const [type, members] of buckets) {
-      // ROOTS, as for color: the same tree under two first segments (`nbds/space/…`, `pds3/space/…`) is one table each.
+      // ROOTS, as for color: the same tree under two first segments (`refds/space/…`, `pds3/space/…`) is one table each.
       const firsts = [...new Set(members.map((m) => m.v.name.split('/')[0]))];
       const whole = commonPrefix(members.map((m) => m.v.name.split('/').slice(0, -1)));
       const multiRoot = whole.length === 0 && firsts.length > 1 && commonPrefix(members.map((m) => m.v.name.split('/').slice(1, -1))).length > 0;
@@ -1331,7 +1331,7 @@ export const humanizeName = (segs: readonly string[], context?: string): string 
 };
 
 /**
- * THE TABLES FILTER (#1778): keep the tables named, each by its title as drawn ("Primary — nbds") or its key, in
+ * THE TABLES FILTER (#1778): keep the tables named, each by its title as drawn ("Primary — refds") or its key, in
  * any case. A name that matches nothing is reported by name, with the titles this run could draw, so a typo is
  * never a silent no-op. Applied after the plan is built, so a title means what it means in an unfiltered run.
  */
@@ -2403,7 +2403,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   };
 
   // A text cell HUGS its words, never clips them (live, 2026-09-28: the owner's cells are a fixed 120px, and
-  // "nbds/core/palette/primary/02" was cut off inside it). Every text node sizes to its words with truncation
+  // "refds/core/palette/primary/02" was cut off inside it). Every text node sizes to its words with truncation
   // off; every auto-layout frame from the inside out hugs; a root outside auto layout is widened to its content.
   // Nothing wraps, ever (owner decision, 2026-09-29): the cell then FILLs a HUG track, which takes this width.
   const fit = (inst: SgNode): void => {
@@ -3323,7 +3323,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (!types.has(type.toLowerCase()) || (wantIds && !wantIds.has(colId))) continue;
     if (partial) continue;
     // A key that is an ANCESTOR of a planned one is a table this run now draws as narrower tables — an earlier
-    // build drew one table per root where a collection holds two (`…|nbds` → `…|nbds/color/text`).
+    // build drew one table per root where a collection holds two (`…|refds` → `…|refds/color/text`).
     if ([...planned].some((q) => q.startsWith(`${k}/`))) replaced.push(String(f.name));
     else stale.push(String(f.name));
     const v = await verdictOf(f, p, colId);

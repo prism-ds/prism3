@@ -15,7 +15,7 @@
  * well-formed promise. What IS well-formed is the INTERSECTION across a corpus chosen to span the
  * ways an input can vary:
  *
- *   nb            — the hand-built legacy system, `nbds.*` dialect, rgb() colour format
+ *   nb            — the hand-built legacy system, `refds.*` dialect, rgb() colour format
  *   aurora        — engine-native brief, extra brand colour, 3:1 icon contrast
  *   harbor        — engine-native brief, a different lever combination
  *   ref-standard        — STANDARD dialect (flat `colors:` map classified into anchors), a different typeface
@@ -26,7 +26,7 @@
  *   minimal-compact— the sparsest input AT compact density: the corpus's only compact member (#1215)
  *   minimal-weight-swap— the sparsest input WITH eyebrow's and code's single weight swapped (#1639)
  *
- * Paths are compared BELOW the configurable root, because the root is itself a lever (`nbds` vs
+ * Paths are compared BELOW the configurable root, because the root is itself a lever (`refds` vs
  * `prism`) — comparing with it included yields an empty intersection, which is how this was nearly
  * defined into meaninglessness on the first pass.
  *
@@ -226,7 +226,7 @@ export const MINIMAL_WEIGHT_SWAP_BRAND: BrandInput = {
 export const corpus = (): Array<{ id: string; theme: Theme }> => {
   const std = parseStandardDesignMd(readFileSync(resolve(here, 'examples', 'ref-standard.design.md'), 'utf8'));
   return [
-    { id: 'ref-legacy (legacy fixture, nbds.* dialect)', theme: refLegacyTheme() },
+    { id: 'ref-legacy (legacy fixture, refds.* dialect)', theme: refLegacyTheme() },
     { id: 'aurora (engine-native brief)', theme: brandTheme(readBrief('./examples/aurora.design.md')) },
     { id: 'harbor (engine-native brief)', theme: brandTheme(readBrief('./examples/harbor.design.md')) },
     { id: 'ref-standard (standard dialect)', theme: brandTheme(standardToBrandInput(std).input) },

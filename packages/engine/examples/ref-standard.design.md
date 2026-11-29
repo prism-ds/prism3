@@ -3,7 +3,7 @@ version: alpha
 name: Ref Standard
 
 # ROOT NAMESPACE (#1283) — every token this brand emits sits under `wds.*`.
-# `wds` follows the same <brand>ds convention as `nbds` (New Balance), `ads` (Aurora)
+# `wds` follows the same <brand>ds convention as `refds` (New Balance), `ads` (Aurora)
 # and `hds` (Harbor). Declared rather than defaulted: ref-standard reached `prism` through
 # the engine fallback, and `prism`/`pds3` are RESERVED for a future canonical default
 # theme, so no brand the engine SHIPS may root there.

@@ -3,9 +3,9 @@
 > **⚠️ SUPERSEDING BANNER — the namespace + the one `core` collection (#1097/#1102/#1089, 2026-08-26).**
 > Read this before the #66 banner below it, which it corrects on the one point that matters most.
 >
-> **Every Figma VARIABLE name now carries the brand root as its first segment** — `nbds/core/palette/red/550`,
+> **Every Figma VARIABLE name now carries the brand root as its first segment** — `refds/core/palette/red/550`,
 > `prism/color/text/primary`, `prism/font-fluid/display/sm`. The root is `theme.root` (`prism` by default,
-> `nbds` for NB), so it is brand-specific: **no read path spells it.** `packages/engine/figma-names.ts` reads
+> `refds` for NB), so it is brand-specific: **no read path spells it.** `packages/engine/figma-names.ts` reads
 > names POSITIONALLY (`rootOf`/`tailOf`/`coreGroupOf`/`inAxis`) and the plan layer stays root-RELATIVE, the
 > root entering at exactly three plan-meets-file boundaries, all keyed by TAIL. The #66 banner's claim that
 > "the Figma **variable names** … are unchanged" was true of #66 and is **no longer true of the emission** —
@@ -135,10 +135,10 @@ ALL_SCOPES and nothing can hide a variable locally. Its evidence was a successfu
 `setBoundVariableForPaint` on an unscoped variable, which is an API bind and says nothing about
 pickers. (`opacity` is not hidden, #79: it has no semantic layer to prefer.)
 
-**Naming transform** (DTCG → Figma): strip the brand namespace (`nbds.`/`prism.`); dots →
+**Naming transform** (DTCG → Figma): strip the brand namespace (`refds.`/`prism.`); dots →
 slashes; the first segment is the collection (`palette` / `color`); **zero-pad sub-100 scale
 steps** (`red.50`→`red/050`, `neutral.25`→`neutral/025`; `red.450` stays `red/450`). Alias
-brace refs `{nbds.palette.red.550}` → `palette/red/550`.
+brace refs `{refds.palette.red.550}` → `palette/red/550`.
 
 **Scopes by role-family** (observed — the engine must carry these per leaf).
 `interactive.<colour>.<slot>` (docs/20) and `disabled.<slot>` are **slot-scoped, not

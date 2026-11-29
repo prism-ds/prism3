@@ -31,7 +31,7 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
  *
  * `prism` is the engine's fallback root and, by that fact, the namespace the default theme will occupy;
  * `pds3` is reserved alongside it as the name that theme is expected to ship under. A brand the engine
- * SHIPS takes a root of its own under the `<brand>ds` convention New Balance has always used: `nbds`,
+ * SHIPS takes a root of its own under the `<brand>ds` convention New Balance has always used: `refds`,
  * and as of #1283 `ads` (Aurora), `hds` (Harbor) and `wds` (ref-standard).
  *
  * ── THE SCOPE IS THE SHIPPED BRAND CATALOG, AND `brandTheme` IS DELIBERATELY NOT WHERE IT LIVES ────
@@ -409,7 +409,7 @@ export const outlineWashSteps = (method: OutlineInteraction, wash: OutlineWash |
 
 export type Theme = {
   id: string;
-  root: string;                      // 'nbds' | 'prism' (brand root namespace)
+  root: string;                      // 'refds' | 'prism' (brand root namespace)
   namespace: string;                 // '<root>.core.palette' — the colour PRIMITIVE root (ramps live here; the semantic role layer is emitted under '<root>.color')
   colorFormat: 'rgb' | 'hex';
   /** The brand icon map, passed through from the input when it sets one (#3076): `.ai.json` records it for agents. */

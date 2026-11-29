@@ -51,7 +51,7 @@ export const refLegacyThemeFrom = (s: RefLegacyMeasured): Theme => {
   // The reference brand's radio dot is 70% of the box (#3086, owner Q816 A): 14px at medium, its master's hand edit.
   const dims = buildDims(baseUnit, 8, 'comfortable', 1, baseMd, [720], 70);
   return {
-    id: 'ref-legacy', root: 'nbds', namespace: `nbds.${CORE_TIER}.palette`, colorFormat: 'rgb', modes: ALL_MODES, palettes,
+    id: 'ref-legacy', root: 'refds', namespace: `refds.${CORE_TIER}.palette`, colorFormat: 'rgb', modes: ALL_MODES, palettes,
     roleToPalette: { brand: 'red', neutral: 'neutral', success: 'green', warning: 'amber', danger: 'red', info: 'info', action: 'red' },
     roleAnchorStep: { brand: 550, neutral: 500, success: 500, warning: 500, danger: 550, info: 500, action: 550 },
     linkPalette: 'red', linkAnchorStep: 550,   // NB links follow its action palette (brand red) — unset lever, byte-identical (#1496)

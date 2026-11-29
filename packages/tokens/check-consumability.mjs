@@ -55,7 +55,7 @@
  * files (CLAUDE.md principle 4).
  *
  * EVERY expectation is derived PER BRAND. Leaf counts, mode lists and the token root all differ
- * (`ref-legacy` roots at `nbds`, the rest at `prism`), so a shared literal would be one measurement standing
+ * (`ref-legacy` roots at `refds`, the rest at `prism`), so a shared literal would be one measurement standing
  * in for four — the gate-independence trap in its purest form.
  *
  * The independence rule (docs/34) is easy to get wrong here: leaf counts come from walking the SOURCE
@@ -90,7 +90,7 @@ const discoverBrands = () =>
  * action palette would have left the corpus unnoticed.
  */
 const PROMISED = {
-  'ref-legacy': 'the legacy nbds.* dialect and hand-authored regression target',
+  'ref-legacy': 'the legacy refds.* dialect and hand-authored regression target',
   prism3: 'the canonical default theme (#1296): an italic-default heading category, one weight on two family spellings, gradients on a primary-action brand',
   aurora: 'gradients (Paint Styles) + a decoupled action palette',
   harbor: 'a third input profile',
@@ -143,7 +143,7 @@ const readSource = (brand, file = SOURCE(brand)) => {
     for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) walk(v, path ? `${path}.${k}` : k);
   };
   walk(tree);
-  // The token root is a lever (`nbds` for the legacy dialect, `prism` otherwise), so the CSS variable
+  // The token root is a lever (`refds` for the legacy dialect, `prism` otherwise), so the CSS variable
   // prefix has to be read off the tree rather than assumed.
   const root = Object.keys(tree).find((k) => !k.startsWith('$'));
   const nonConforming = Object.entries(byType)
@@ -382,8 +382,8 @@ for (const brand of brands) {
   // shouldn't", and a token quietly disappearing would then read as a pass. So the absentees are
   // asserted BY NAME against the non-conforming paths read from the source tree, and the values are
   // compared across everything else.
-  // Style Dictionary's `name/kebab` keeps the token root as the variable prefix (`nbds.motion.spring
-  // .snappy` → `--nbds-motion-spring-snappy`), so the full path converts — dropping the root here was
+  // Style Dictionary's `name/kebab` keeps the token root as the variable prefix (`refds.motion.spring
+  // .snappy` → `--refds-motion-spring-snappy`), so the full path converts — dropping the root here was
   // an early mistake that made the check report 3/3 correct names as UNEXPECTED.
   const varOf = (path) => `--${path.replace(/\./g, '-')}`;
   const expectedAbsent = new Set(src.nonConforming.map((p) => varOf(p.replace(/ \(`.*`\)$/, ''))));

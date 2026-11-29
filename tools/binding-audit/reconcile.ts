@@ -160,7 +160,7 @@ const memberRelative = (fullPath: string): string => {
  *  The live file is POST-materialization: `materialization-renames.ts:228` (#1097) prepends `${root}/`
  *  to every variable name (`test.ts:120` asserts it), so a CLEAN file's bound names are exactly
  *  `${root}/${ledgerName}`. Comparing the two sides raw reports 100% false WRONG-TOKEN differing only by
- *  that leading segment. The root is a configurable LEVER (ads/hds/wds/nbds/prism/…), so we DERIVE it —
+ *  that leading segment. The root is a configurable LEVER (ads/hds/wds/refds/prism/…), so we DERIVE it —
  *  never hardcode `ads` — the same way #1097 defines it: the leading segment the materialization ADDED,
  *  i.e. present on the file's bound names but ABSENT from the ledger's own top-level groups (`color`).
  *  Keying off the ledger's groups is what tells a real brand root (`ads`) apart from a ledger group a

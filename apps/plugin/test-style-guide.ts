@@ -24,7 +24,7 @@
  *      descriptions state only what was checked; the rerun report keys rows by variable ID and compares raw
  *      values; the stale report stays inside the run's types and collections; an uncontracted mode is named;
  *      a mixed-font cell loads every segment's font or names the miss;
- *   9. a TWO-ROOT file (`nbds/…` and `pds3/…` in the same collections, as the owner's test file holds them)
+ *   9. a TWO-ROOT file (`refds/…` and `pds3/…` in the same collections, as the owner's test file holds them)
  *      groups within each root and names it in the title, grounds stay in their root, a rerun over the live
  *      run's tables rewrites old titles and reports the per-root tables as replaced and kept; an unbound swatch is a ⚠
  *      with its count; named values lead a ramp;
@@ -212,7 +212,7 @@
  *     "11: … a cell renamed in the layers panel …" fail. (`wrapTo` and those three arms were retired 2026-09-29 by the
  *     owner's grid model: nothing wraps.)
  *   - (#1778 and the 2026-09-29 owner decisions; docs/00-progress.md 2026-09-29) the filter ignored → "13: tables:
- *     ["Primary — nbds"] draws that one table" fails; the skipped tables treated as candidates → "13: the tables a
+ *     ["Primary — refds"] draws that one table" fails; the skipped tables treated as candidates → "13: the tables a
  *     filtered run skips are not stale…" fails; the per-row yield removed → "14: the 54-row Interactive table yields while
  *     its rows are placed…" fails; the per-table yield removed → "14: the host gets control back after every table"
  *     fails; the header left at its component width → "2: the table and its header are as wide as its grid…" and "12:
@@ -864,7 +864,7 @@ const ownerSet = (name: string, variants: string[], withSpecimen: boolean): N =>
 
 /**
  * THE OWNER'S SPACING CELLS, copied from their test file as measured live (2026-09-29, the live run of `4faeb98a`,
- * where every one of 41 "Dimension — nbds" rows drew the same 8px bracket and the run read "unbound: 0"). Each member
+ * where every one of 41 "Dimension — refds" rows drew the same 8px bracket and the run read "unbound: 0"). Each member
  * is a 72 × 83 HORIZONTAL auto-layout that hugs; its one child is a frame without auto layout, constrained MIN/MIN:
  * `spacing-filled-example` (8 × 20, clipped, one fill), and `spacing-line-example` (8 × 16) holding three rectangles,
  * `left-bar` (1 × 16 at 0,0), `horizontal-line` (8 × 1 at 0,8) and `right-bar` (1 × 16 at 7,0), every one MIN/MIN.
@@ -1077,7 +1077,7 @@ const XS_THREE = ['Background 0', `Foreground ${2489 + 160}`, `Text ${2489 + 160
 /** A 120-character description widens the Text table's description column from 662 (its longest, 90 characters:
  *  630 + 16 + 16) to 872 (840 + 16 + 16): 210px. */
 const WIDEN_TEXT = 210;
-/** A 150-character description widens Primary — nbds's description column from 550 (its longest, 74 characters:
+/** A 150-character description widens Primary — refds's description column from 550 (its longest, 74 characters:
  *  518 + 16 + 16) to 1,082 (1,050 + 16 + 16): 532px. */
 const WIDEN_PRIMARY = 532;
 /** A 100-character description widens Density's description column from its "Description" header (11 characters:
@@ -1095,8 +1095,8 @@ const PRIM = '↳ Primitive tokens';
 const SEM = '↳ Semantic tokens';
 const FC = '↳ File Components';
 
-/** The owner's test file: TWO roots in the same collections — `nbds/…` written first, then `pds3/…` — as a
- *  copy of the prism3 variables under `nbds/`, with new ids and every alias pointed at the nbds copy. */
+/** The owner's test file: TWO roots in the same collections — `refds/…` written first, then `pds3/…` — as a
+ *  copy of the prism3 variables under `refds/`, with new ids and every alias pointed at the refds copy. */
 const twoRootVariables = (): { cols: ShimCol[]; vars: ShimVar[] } => {
   const { cols, vars } = prism3Variables();
   const pds = vars.filter((v) => v.name.startsWith('pds3/'));
@@ -1104,7 +1104,7 @@ const twoRootVariables = (): { cols: ShimCol[]; vars: ShimVar[] } => {
   const nb = pds.map((v) => ({
     ...v,
     id: nbId.get(v.id)!,
-    name: v.name.replace(/^pds3\//, 'nbds/'),
+    name: v.name.replace(/^pds3\//, 'refds/'),
     valuesByMode: Object.fromEntries(Object.entries(v.valuesByMode).map(([m, x]) => {
       const a = x as { type?: string; id?: string };
       return [m, a.type === 'VARIABLE_ALIAS' ? { type: 'VARIABLE_ALIAS', id: nbId.get(a.id!) } : x];
@@ -1760,40 +1760,40 @@ const main = async (): Promise<void> => {
     const two = twoRootVariables();
     const p2 = planStyleGuide({ collections: two.cols, variables: two.vars }, contract);
     const fams = ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Interactive', 'Disabled', 'Scrim', 'Glass', 'Veil', 'Field', ...SEM_INVERSE];
-    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'semantic').map((t) => t.title)) === JSON.stringify([...fams.map((x) => `${x} — nbds`), ...fams.map((x) => `${x} — pds3`)]), '9: a two-root color collection groups by family within each root, the root named in the title');
+    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'semantic').map((t) => t.title)) === JSON.stringify([...fams.map((x) => `${x} — refds`), ...fams.map((x) => `${x} — pds3`)]), '9: a two-root color collection groups by family within each root, the root named in the title');
     const pal = ['Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha'];
-    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'primitive').map((t) => t.title)) === JSON.stringify(['Core — nbds base', ...pal.map((x) => `${x} — nbds`), 'Core — pds3 base', ...pal.map((x) => `${x} — pds3`), 'Legacy']), '9: the two Primary palettes are told apart by their root; a one-root collection names none');
+    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'primitive').map((t) => t.title)) === JSON.stringify(['Core — refds base', ...pal.map((x) => `${x} — refds`), 'Core — pds3 base', ...pal.map((x) => `${x} — pds3`), 'Legacy']), '9: the two Primary palettes are told apart by their root; a one-root collection names none');
     const t9 = (title: string): SgTable => p2.tables.find((t) => t.title === title)!;
-    ok(t9('Text — nbds').key === 'color|VariableCollectionId:color|nbds/color/text' && t9('Primary — nbds').key === 'color|VariableCollectionId:core|nbds/core/palette/primary', '9: keys stay collection ID + full path');
-    ok(t9('Text — nbds').rows[0].token === 'primary' && t9('Primary — nbds').rows[0].token === '025', '9: rows are named inside their group — "primary", "025"');
-    const nbBrand = t9('Foreground — nbds').rows.find((r) => r.token === 'brand')!;
-    ok(contrastText(nbBrand.cells[0].contrast) === '6.44:1 — clears the 3:1 floor\non nbds/core/palette/neutral/050', "9: an nbds role measures against nbds's own palette step");
+    ok(t9('Text — refds').key === 'color|VariableCollectionId:color|refds/color/text' && t9('Primary — refds').key === 'color|VariableCollectionId:core|refds/core/palette/primary', '9: keys stay collection ID + full path');
+    ok(t9('Text — refds').rows[0].token === 'primary' && t9('Primary — refds').rows[0].token === '025', '9: rows are named inside their group — "primary", "025"');
+    const nbBrand = t9('Foreground — refds').rows.find((r) => r.token === 'brand')!;
+    ok(contrastText(nbBrand.cells[0].contrast) === '6.44:1 — clears the 3:1 floor\non refds/core/palette/neutral/050', "9: an refds role measures against refds's own palette step");
 
     const f9 = await fullFile(two);
     const id9 = (name: string): string => f9.vars.find((v) => v.name === name)!.id;
     const r9 = await draw(f9.api, contract);
     ok(tablesOn(f9.sem).length === 38 && tablesOn(f9.prim).length === 21, '9: 38 semantic and 21 primitive tables');
     const ground = (root: string): string | undefined => { const g = gridOf(tableFrame(f9.sem, `Text — ${root}`)!); return boundId(cellAt(g, rowOf(g, 'primary'), 1)?.fills); };
-    ok(ground('nbds') === id9('nbds/color/background/primary') && ground('pds3') === id9('pds3/color/background/primary'), "9: each root's text is drawn on its own root's background");
+    ok(ground('refds') === id9('refds/color/background/primary') && ground('pds3') === id9('pds3/color/background/primary'), "9: each root's text is drawn on its own root's background");
     ok(styleGuideSummary(r9).headline === '✓ style guide: 59 tables', `9: headline "✓ style guide: 59 tables" (got "${styleGuideSummary(r9).headline}")`);
 
     // A RERUN over the live run's tables: one per root for a semantic collection, keyed at the root, and primitive
     // tables titled without their root. Planted as that build left them.
-    const old = new N('FRAME'); old.name = 'Style guide — Nbds'; old.pluginData['prism3-style-guide'] = 'color|VariableCollectionId:color|nbds'; f9.sem.appendChild(old);
-    const prim = tableFrame(f9.prim, 'Primary — nbds')!;
+    const old = new N('FRAME'); old.name = 'Style guide — Refds'; old.pluginData['prism3-style-guide'] = 'color|VariableCollectionId:color|refds'; f9.sem.appendChild(old);
+    const prim = tableFrame(f9.prim, 'Primary — refds')!;
     const pTitle = prim.children[0].findOne((k) => k.name === 'Title')!;
     prim.name = 'Style guide — Primary'; pTitle.characters = 'Primary';
     delete prim.pluginData['prism3-style-guide-title']; delete prim.pluginData['prism3-style-guide-description'];
-    const neu = tableFrame(f9.prim, 'Neutral — nbds')!;
+    const neu = tableFrame(f9.prim, 'Neutral — refds')!;
     const nTitle = neu.children[0].findOne((k) => k.name === 'Title')!;
     nTitle.characters = 'Grays';
     const again = await draw(f9.api, contract);
     ok(tablesOn(f9.sem).length === 39 && tablesOn(f9.prim).length === 21 && again.tables.every((t) => t.status === 'updated'), '9: rerun: every table updated in place, no duplicates');
-    ok(JSON.stringify(again.replaced) === JSON.stringify(['Style guide — Nbds']) && again.stale.length === 0, '9: the per-root table is reported as replaced, not stale');
-    ok(old.parent === f9.sem && JSON.stringify(again.kept) === JSON.stringify([{ name: 'Style guide — Nbds', reason: 'unrecorded' }]), '9: the per-root table has no fingerprint, so it is left in place');
-    ok(styleGuideSummary(again).summary.includes('1 table Prism3 no longer draws was left in place — drawn before edits were tracked, so Prism3 never deletes it; delete it by hand if no longer needed: Style guide — Nbds'), '9: the summary names the kept table and why it is kept');
-    ok(prim.name === 'Style guide — Primary — nbds' && pTitle.characters === 'Primary — nbds', `9: an earlier run's title is rewritten to name its root (${prim.name} / ${pTitle.characters})`);
-    ok(nTitle.characters === 'Grays' && neu.name === 'Style guide — Neutral — nbds', '9: a title the designer typed is kept');
+    ok(JSON.stringify(again.replaced) === JSON.stringify(['Style guide — Refds']) && again.stale.length === 0, '9: the per-root table is reported as replaced, not stale');
+    ok(old.parent === f9.sem && JSON.stringify(again.kept) === JSON.stringify([{ name: 'Style guide — Refds', reason: 'unrecorded' }]), '9: the per-root table has no fingerprint, so it is left in place');
+    ok(styleGuideSummary(again).summary.includes('1 table Prism3 no longer draws was left in place — drawn before edits were tracked, so Prism3 never deletes it; delete it by hand if no longer needed: Style guide — Refds'), '9: the summary names the kept table and why it is kept');
+    ok(prim.name === 'Style guide — Primary — refds' && pTitle.characters === 'Primary — refds', `9: an earlier run's title is rewritten to name its root (${prim.name} / ${pTitle.characters})`);
+    ok(nTitle.characters === 'Grays' && neu.name === 'Style guide — Neutral — refds', '9: a title the designer typed is kept');
 
     // A swatch member with layers and no paint anywhere. A FILL swatch still binds: since #2336 the instance paints the
     // color itself, edge to edge, so the 94 prism3 roles that draw the plain swatch (#3049 added foreground.raised, #3346 the 18 selection marks), in four modes, are 376 bound
@@ -2137,7 +2137,7 @@ const main = async (): Promise<void> => {
   {
     const f13 = await fullFile(twoRootVariables());
     await draw(f13.api, contract);
-    const PRIMARY = 'Primary — nbds';
+    const PRIMARY = 'Primary — refds';
     const target = tableFrame(f13.prim, PRIMARY)!;
     const PRINT = 'prism3-style-guide-print';
     const AT = 'prism3-style-guide-at';
@@ -2145,28 +2145,28 @@ const main = async (): Promise<void> => {
     const targetGrid = gridOf(target).id;
     // THE DESIGNER'S HAND, before the filtered runs (#2801: guides sit in groups). On the primitive page, the page the
     // filter draws on: the fourth table, Accent, dragged out of its group onto the page, 600px below it; and Warning,
-    // reordered by hand to the end of its group. On the semantic page, which the filter does not draw on, Text — nbds
+    // reordered by hand to the end of its group. On the semantic page, which the filter does not draw on, Text — refds
     // dragged out the same way. A filtered run must move none of them, and write no record for any.
     const palettes = groupFrame(f13.prim, 'Palettes')!;
-    const accent = tableFrame(f13.prim, 'Accent — nbds')!;
+    const accent = tableFrame(f13.prim, 'Accent — refds')!;
     f13.prim.appendChild(accent);
     accent.x = Number(palettes.x); accent.y = Number(palettes.y) + palettes.height + 600;
-    const warning = tableFrame(f13.prim, 'Warning — nbds')!;
+    const warning = tableFrame(f13.prim, 'Warning — refds')!;
     const pg = warning.parent!;
     pg.gridColumnCount = pg.gridColumnCount + 1; pg.gridColumnSizes = pg.gridColumnSizes.map(() => ({ type: 'HUG' }));
     warning.setGridChildPosition(0, pg.gridColumnCount - 1);
     const warningCell = cellOf(warning);
-    const textNb = tableFrame(f13.sem, 'Text — nbds')!;
+    const textNb = tableFrame(f13.sem, 'Text — refds')!;
     f13.sem.appendChild(textNb);
     textNb.x = -5000; textNb.y = 0;
     const snap = new Map(others.map((n) => [n, { page: n.parent, grid: gridOf(n).id, print: n.pluginData[PRINT], x: n.x, y: n.y, at: n.pluginData[AT], cell: cellOf(n) }]));
     const groupsAt = new Map([...pageFrames(f13.prim), ...pageFrames(f13.sem)].map((n) => [n, { x: n.x, y: n.y, w: n.width }]));
-    const p500 = f13.vars.find((v) => v.name === 'nbds/core/palette/primary/500')!;
+    const p500 = f13.vars.find((v) => v.name === 'refds/core/palette/primary/500')!;
     p500.valuesByMode['core:0'] = { r: 0.1, g: 0.2, b: 0.3, a: 1 };
     const r1 = await draw(f13.api, contract, { tables: [PRIMARY] });
     ok(others.length === 58 && r1.tables.length === 1 && r1.tables[0].title === PRIMARY && r1.tables[0].status === 'updated', `13: tables: ["${PRIMARY}"] draws that one table (${r1.tables.map((t) => `${t.title} ${t.status}`).join(', ')})`);
     const d1 = (r1.tables[0] as Extract<TableOutcome, { status: 'updated' }>).diff;
-    ok(tableFrame(f13.prim, PRIMARY) === target && gridOf(target).id !== targetGrid && JSON.stringify(d1.changed) === JSON.stringify(['nbds/core/palette/primary/500']),
+    ok(tableFrame(f13.prim, PRIMARY) === target && gridOf(target).id !== targetGrid && JSON.stringify(d1.changed) === JSON.stringify(['refds/core/palette/primary/500']),
       '13: a filtered rerun updates its table in place: the same frame, a new grid, primary/500 reported changed');
     ok(r1.stale.length === 0 && r1.replaced.length === 0 && r1.deleted.length === 0 && r1.kept.length === 0,
       `13: the tables a filtered run skips are not stale, not replaced, not deleted and not reported (stale ${r1.stale.length}, deleted ${r1.deleted.length}, kept ${r1.kept.length})`);
@@ -2179,7 +2179,7 @@ const main = async (): Promise<void> => {
     const pageMoved = (): N[] => [...groupsAt].filter(([n, x]) => n.x !== x.x || n.y !== x.y).map(([n]) => n);
     ok(movedAt(snap).length === 0 && recorded(snap).length === 0 && pageMoved().length === 0 && cellOf(warning) === warningCell,
       `13: a filtered run whose table keeps its height moves no table and writes no position record — Accent stays where it was dragged, Warning keeps its cell (${movedAt(snap).length} moved: ${movedAt(snap).slice(0, 3).map((n) => n.name).join(', ')}; ${recorded(snap).length} recorded; ${pageMoved().map((n) => n.name).join(', ')})`);
-    ok(textNb.x === -5000 && textNb.y === 0 && !textNb.pluginData[AT], `13: the semantic page, which the filtered run did not draw on, is not touched (Text — nbds at ${textNb.x},${textNb.y})`);
+    ok(textNb.x === -5000 && textNb.y === 0 && !textNb.pluginData[AT], `13: the semantic page, which the filtered run did not draw on, is not touched (Text — refds at ${textNb.x},${textNb.y})`);
     ok(styleGuideSummary(r1).ok && styleGuideSummary(r1).headline === '✓ style guide: 1 table', `13: the verdict counts the one table (${styleGuideSummary(r1).headline})`);
 
     // WIDENING, then NARROWING: two new steps, one with a 150-character description, widen the table's description column,
@@ -2188,7 +2188,7 @@ const main = async (): Promise<void> => {
     const w0 = target.width;
     const gw0 = palettes.width;
     const targetCell = cellOf(target);
-    const steps = ['960', '970'].map((step, i) => ({ id: `VariableID:nb-grow:${step}`, name: `nbds/core/palette/primary/${step}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: i ? '' : 'W'.repeat(150), valuesByMode: { 'core:0': { r: 0, g: 0, b: 0, a: 1 } } }));
+    const steps = ['960', '970'].map((step, i) => ({ id: `VariableID:nb-grow:${step}`, name: `refds/core/palette/primary/${step}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: i ? '' : 'W'.repeat(150), valuesByMode: { 'core:0': { r: 0, g: 0, b: 0, a: 1 } } }));
     f13.vars.push(...steps);
     await draw(f13.api, contract, { tables: [PRIMARY] });
     ok(target.width - w0 === WIDEN_PRIMARY, `13: a 150-character description widens ${PRIMARY} by ${WIDEN_PRIMARY}px (got ${target.width - w0})`);
@@ -2204,24 +2204,24 @@ const main = async (): Promise<void> => {
       `13: narrowing back narrows the group by exactly that, and moves nothing (Palettes ${palettes.width}, was ${gw0})`);
     // A FIRST-TIME TABLE FROM A FILTERED RUN joins the END of its group (#2801): one column past the last guide.
     const lastCol = Math.max(...guidesOf(palettes)!.children.map((k) => k.gridCol!));
-    f13.vars.push({ id: 'VariableID:nb-new:0', name: 'nbds/core/palette/zest/100', variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: '', valuesByMode: { 'core:0': { r: 0.9, g: 0.8, b: 0.1, a: 1 } } });
-    const rz = await draw(f13.api, contract, { tables: ['Zest — nbds'] });
-    const zest = tableFrame(f13.prim, 'Zest — nbds');
+    f13.vars.push({ id: 'VariableID:nb-new:0', name: 'refds/core/palette/zest/100', variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: '', valuesByMode: { 'core:0': { r: 0.9, g: 0.8, b: 0.1, a: 1 } } });
+    const rz = await draw(f13.api, contract, { tables: ['Zest — refds'] });
+    const zest = tableFrame(f13.prim, 'Zest — refds');
     ok(rz.tables[0]?.status === 'created' && zest?.parent === guidesOf(palettes) && cellOf(zest) === `0,${lastCol + 1}` && pageMoved().length === 0,
       `13: a table a filtered run draws for the first time joins the end of its group, and nothing on the page moves (${cellOf(zest)} for 0,${lastCol + 1})`);
     f13.vars.pop();
     zest?.remove();
 
     // NAMED IN ANY CASE, OR BY KEY.
-    const r3 = await draw(f13.api, contract, { tables: ['primary — NBDS', 'color|variablecollectionid:color|pds3/color/text'] });
+    const r3 = await draw(f13.api, contract, { tables: ['primary — REFDS', 'color|variablecollectionid:color|pds3/color/text'] });
     ok(JSON.stringify(r3.tables.map((t) => t.title)) === JSON.stringify([PRIMARY, 'Text — pds3']) && r3.unmatched.length === 0, `13: a table is named by its title in any case, or by its key (${r3.tables.map((t) => t.title).join(', ')})`);
 
     // A NAME THAT MATCHES NOTHING is reported by name, with the first 8 of the 59 titles this run can draw and a count
     // of the rest, and is not a pass.
-    const r4 = await draw(f13.api, contract, { tables: [PRIMARY, 'Primry — nbds'] });
+    const r4 = await draw(f13.api, contract, { tables: [PRIMARY, 'Primry — refds'] });
     const s4 = styleGuideSummary(r4);
-    const first8 = 'Core — nbds base, Primary — nbds, Neutral — nbds, Accent — nbds, Success — nbds, Warning — nbds, Info — nbds, Danger — nbds';
-    ok(JSON.stringify(r4.unmatched) === JSON.stringify(['Primry — nbds']) && s4.summary.includes(`No table is titled or keyed "Primry — nbds"; the tables this run can draw are ${first8} and 51 more`),
+    const first8 = 'Core — refds base, Primary — refds, Neutral — refds, Accent — refds, Success — refds, Warning — refds, Info — refds, Danger — refds';
+    ok(JSON.stringify(r4.unmatched) === JSON.stringify(['Primry — refds']) && s4.summary.includes(`No table is titled or keyed "Primry — refds"; the tables this run can draw are ${first8} and 51 more`),
       `13: an unknown name is reported by name, with the first 8 titles this run can draw and "and 51 more" (${s4.summary.slice(0, 160)})`);
     ok(!s4.ok && s4.headline === '⚠ 1 drawn, 1 not found', `13: an unknown name is not a pass: "⚠ 1 drawn, 1 not found" (got "${s4.headline}")`);
     const r5 = await draw(f13.api, contract, { tables: ['Nope'] });
@@ -2233,10 +2233,10 @@ const main = async (): Promise<void> => {
 
     // A RENAMED GROUP, drawn under its new title by a filtered run: the new table is created, and the old one, which
     // Prism3 no longer draws, stays until an unfiltered run judges it — and the report says so.
-    for (const v of f13.vars) if (v.name.startsWith('nbds/core/palette/info/')) v.name = v.name.replace('/info/', '/notice/');
-    const r6 = await draw(f13.api, contract, { tables: ['Notice — nbds'] });
-    ok(r6.tables.length === 1 && r6.tables[0].status === 'created' && !!tableFrame(f13.prim, 'Info — nbds')
-      && styleGuideSummary(r6).summary.includes('Style guide — Info — nbds stays in place: Prism3 no longer draws it, and a run filtered to named tables deletes nothing. The next run without a Tables filter decides whether to delete it'),
+    for (const v of f13.vars) if (v.name.startsWith('refds/core/palette/info/')) v.name = v.name.replace('/info/', '/notice/');
+    const r6 = await draw(f13.api, contract, { tables: ['Notice — refds'] });
+    ok(r6.tables.length === 1 && r6.tables[0].status === 'created' && !!tableFrame(f13.prim, 'Info — refds')
+      && styleGuideSummary(r6).summary.includes('Style guide — Info — refds stays in place: Prism3 no longer draws it, and a run filtered to named tables deletes nothing. The next run without a Tables filter decides whether to delete it'),
       `13: a filtered run that draws a renamed group's new table says the old one stays until a run without a Tables filter (${styleGuideSummary(r6).summary.slice(0, 200)})`);
   }
 
@@ -2623,10 +2623,10 @@ const main = async (): Promise<void> => {
       ['pds/shadow/md/bottom/blur', [], 'FLOAT', 'effect'],
       ['pds/color/gradient/brand/primary/stops/0/position', [], 'FLOAT', 'gradient'],
       ['pds/color/gradient/brand/primary/angle', [], 'FLOAT', 'gradient'],
-      ['nbds/font/paragraph-spacing/16', ['PARAGRAPH_SPACING'], 'FLOAT', 'paragraphSpacing'],
+      ['refds/font/paragraph-spacing/16', ['PARAGRAPH_SPACING'], 'FLOAT', 'paragraphSpacing'],
       ['brand/text/paragraphSpacing/body', [], 'FLOAT', 'paragraphSpacing'],
       ['pds/font/lineHeight/body/default', [], 'FLOAT', 'lineHeight'],
-      ['nbds/font/lineheight/1p1', [], 'FLOAT', 'lineHeight'],
+      ['refds/font/lineheight/1p1', [], 'FLOAT', 'lineHeight'],
       ['pds/font/letterSpacing/tight', [], 'FLOAT', 'letterSpacing'],
       ['brand/fade/disabled', ['OPACITY'], 'FLOAT', 'opacity'],
       ['pds/dimension/4', [], 'FLOAT', 'scale'],
@@ -2744,9 +2744,9 @@ const main = async (): Promise<void> => {
       const cols = [one('core'), one('space'), one('radius')];
       const vars: ShimVar[] = [];
       const add = (col: string, name: string, value: number, scopes: string[]): void => { vars.push({ id: `VariableID:${name}`, name, variableCollectionId: `VariableCollectionId:${col}`, resolvedType: 'FLOAT', description: '', valuesByMode: { [`${col}:0`]: value }, scopes }); };
-      for (const n of [0, 4, 8, 64, 128]) add('core', `nbds/dimension/${n}`, n, []);
-      for (const n of [4, 64]) add('space', `nbds/space/${n}`, n, ['GAP']);
-      add('radius', 'nbds/radius/md', 8, ['CORNER_RADIUS']);
+      for (const n of [0, 4, 8, 64, 128]) add('core', `refds/dimension/${n}`, n, []);
+      for (const n of [4, 64]) add('space', `refds/space/${n}`, n, ['GAP']);
+      add('radius', 'refds/radius/md', 8, ['CORNER_RADIUS']);
       const s = makeShim([page('Cover'), prim, sem, fc, sgc], cols, vars);
       await ensureStyleGuideCells(s.api, fc);
       return { ...s, prim };
@@ -2756,7 +2756,7 @@ const main = async (): Promise<void> => {
     const bracket = (w: N, token: string): string => {
       const f = layer(w, token, 'spacing-line-example');
       const part = (n: string): N | null => f?.findOne((k) => k.name === n) ?? null;
-      return JSON.stringify({ w: f?.width, bound: f?.boundVariables.paddingLeft?.id === `VariableID:nbds/dimension/${token}`, line: part('horizontal-line')?.width,
+      return JSON.stringify({ w: f?.width, bound: f?.boundVariables.paddingLeft?.id === `VariableID:refds/dimension/${token}`, line: part('horizontal-line')?.width,
         left: part('left-bar')?.x, right: part('right-bar')?.x });
     };
     // THE OWNER'S CELLS, as measured live (fixed-width frames, bars in flow at MIN): a plugin cannot size them inside an
@@ -2769,7 +2769,7 @@ const main = async (): Promise<void> => {
       `22: the owner's fixed-width cells: all 7 spacing specimens counted, and one line says what the component needs (${spacingLines.join(' / ')})`);
     const rx = tableFrame(o.prim, 'Radius') ? gridOf(tableFrame(o.prim, 'Radius')!) : null;
     const ex = rx ? cellAt(rx, rowOf(rx, 'md'), 1)?.findOne((k) => k.name === 'radius-example') : null;
-    ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => ex?.boundVariables[k]?.id === 'VariableID:nbds/radius/md'),
+    ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => ex?.boundVariables[k]?.id === 'VariableID:refds/radius/md'),
       `22: the owner's radius swatch binds all four corners of radius-example, the layer its clip shows (${Object.keys(ex?.boundVariables ?? {}).join(', ') || 'none bound'})`);
 
     // THE OWNER'S CELLS AS RESTRUCTURED (their layer names, the padding recipe's tree): sized like the built ones.
@@ -2780,7 +2780,7 @@ const main = async (): Promise<void> => {
     const rroL = await draw(orrL.api, contract, { dimensionDisplay: 'line' });
     const dimO = tableFrame(orrL.prim, 'Dimension')!;
     const spaceO = tableFrame(orr.prim, 'Space')!;
-    const filledO = (t: string): string => { const f = layer(spaceO, t, 'spacing-filled-example'); return `${f?.width}:${f?.boundVariables.paddingLeft?.id === `VariableID:nbds/space/${t}`}`; };
+    const filledO = (t: string): string => { const f = layer(spaceO, t, 'spacing-filled-example'); return `${f?.width}:${f?.boundVariables.paddingLeft?.id === `VariableID:refds/space/${t}`}`; };
     ok(bracket(dimO, '4') === JSON.stringify({ w: 4, bound: true, line: 4, left: 0, right: 3 }) && bracket(dimO, '64') === JSON.stringify({ w: 64, bound: true, line: 64, left: 0, right: 63 })
       && filledO('4') === '4:true' && filledO('64') === '64:true' && rro.unbound === 0 && rroL.unbound === 0 && ![...rro.misses, ...rroL.misses].some((m) => /spacing/.test(m)),
       `22: the owner's cells restructured to the padding recipe are sized: the bracket 4 and 64, right-bar at 3 and 63, the bar 4 and 64, nothing unbound (${bracket(dimO, '4')} ${bracket(dimO, '64')} ${filledO('4')} ${filledO('64')}; ${rro.unbound})`);
@@ -2800,7 +2800,7 @@ const main = async (): Promise<void> => {
     const g0 = gridOf(dimO), z0 = cellAt(g0, rowOf(g0, '0'), 1);
     const zText = cellAt(g0, rowOf(g0, '0'), 2)?.findOne((k) => k.type === 'TEXT')?.characters;
     const zName = cellAt(g0, rowOf(g0, '0'), 0)?.findOne((k) => k.type === 'TEXT')?.characters;
-    ok(z0?.type === 'INSTANCE' && z0.visible === false && !z0.findOne((k) => k.name === 'spacing-line-example')?.boundVariables.paddingLeft && rroL.unbound === 0 && zName === 'nbds/dimension/0' && zText === '0px',
+    ok(z0?.type === 'INSTANCE' && z0.visible === false && !z0.findOne((k) => k.name === 'spacing-line-example')?.boundVariables.paddingLeft && rroL.unbound === 0 && zName === 'refds/dimension/0' && zText === '0px',
       `22: dimension/0 draws nothing: its specimen hidden, not bound and not counted, its row still "0 | 0px" (${z0?.type} visible ${z0?.visible}; ${rroL.unbound} unbound; ${zName} | ${zText})`);
 
     // THE CELLS SET UP FILE BUILDS, by the real builder: sized by their left padding at the value, the bracket's
@@ -2812,7 +2812,7 @@ const main = async (): Promise<void> => {
     const rbL = await draw(obL.api, contract, { dimensionDisplay: 'line' });
     const dimB = tableFrame(obL.prim, 'Dimension')!;
     const spaceB = tableFrame(ob.prim, 'Space')!;
-    const filledB = (t: string): string => { const f = layer(spaceB, t, 'spacing-filled-example'); return `${f?.width}:${f?.boundVariables.paddingLeft?.id === `VariableID:nbds/space/${t}`}`; };
+    const filledB = (t: string): string => { const f = layer(spaceB, t, 'spacing-filled-example'); return `${f?.width}:${f?.boundVariables.paddingLeft?.id === `VariableID:refds/space/${t}`}`; };
     const exB = cellAt(gridOf(tableFrame(ob.prim, 'Radius')!), 1, 1)?.findOne((k) => k.name === 'radius-example');
     ok(bracket(dimB, '4') === JSON.stringify({ w: 4, bound: true, line: 4, left: 0, right: 3 })
       && bracket(dimB, '64') === JSON.stringify({ w: 64, bound: true, line: 64, left: 0, right: 63 }) && rbL.unbound === 0,
@@ -2829,7 +2829,7 @@ const main = async (): Promise<void> => {
     const rb24 = gf ? (sizeByPadding(gf as never, (n) => { (n as unknown as N).setBoundVariable('paddingLeft', v24); return true; }), `${gf.width} right ${gf.findOne((k) => k.name === 'right-bar')?.x}`) : 'none';
     const rb2 = gf ? (sizeByPadding(gf as never, (n) => { (n as unknown as N).setBoundVariable('paddingLeft', v2); return true; }), `${gf.width} right ${gf.findOne((k) => k.name === 'right-bar')?.x}`) : 'none';
     ok(rb24 === '24 right 23' && rb2 === '2 right 1', `22: a bracket grown to 24 and rebound to 2 shrinks to 2, right-bar at 23 then 1 (${rb24}; ${rb2})`);
-    ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => exB?.boundVariables[k]?.id === 'VariableID:nbds/radius/md') && rb.unbound === 0
+    ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => exB?.boundVariables[k]?.id === 'VariableID:refds/radius/md') && rb.unbound === 0
       && styleGuideSummary(rb).headline === '✓ style guide: 3 tables',
       `22: the built radius swatch's four corners bound, and nothing unbound: "${styleGuideSummary(rb).headline}" (${rb.misses.join(' / ')})`);
 
@@ -2906,7 +2906,7 @@ const main = async (): Promise<void> => {
       fc.appendChild(headerSet());
       if (spacing) sgc.appendChild(spacing);
       const one = (id: string): ShimCol => ({ id: `VariableCollectionId:${id}`, name: id, modes: [{ modeId: `${id}:0`, name: 'Default' }], defaultModeId: `${id}:0` });
-      const vars: ShimVar[] = [0, 4, 8, 64, 128].map((n) => ({ id: `VariableID:nbds/dimension/${n}`, name: `nbds/dimension/${n}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'FLOAT', description: '', valuesByMode: { 'core:0': n }, scopes: [] }));
+      const vars: ShimVar[] = [0, 4, 8, 64, 128].map((n) => ({ id: `VariableID:refds/dimension/${n}`, name: `refds/dimension/${n}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'FLOAT', description: '', valuesByMode: { 'core:0': n }, scopes: [] }));
       const s = makeShim([page('Cover'), prim, sem, fc, sgc], [one('core')], vars);
       await ensureStyleGuideCells(s.api, fc);
       return { ...s, prim, fc };
@@ -3512,15 +3512,15 @@ const main = async (): Promise<void> => {
 
     // TEXT STYLES THAT SHARE A ROOT (#2475): the fixture's styles start at `body/…` and `display/…`, which share no
     // prefix, so short and full printed the same text and a planner that always printed the full name passed. Here
-    // the same styles sit under one root, `nbds/type/`, as a brand's text styles do: short drops the root, full keeps
+    // the same styles sit under one root, `refds/type/`, as a brand's text styles do: short drops the root, full keeps
     // it. The root is TWO segments deep so "strip the common prefix" and "strip one segment" print different text.
     const p34r = await phase2File();
-    const rooted = { collections: p34r.cols, variables: p34r.vars, textStyles: p34r.styles.map((st) => ({ ...st, name: `nbds/type/${st.name}` })) };
+    const rooted = { collections: p34r.cols, variables: p34r.vars, textStyles: p34r.styles.map((st) => ({ ...st, name: `refds/type/${st.name}` })) };
     const tsOf = (file: SgCatalog, name: string, o: StyleGuideOptions): string | undefined => planStyleGuide(file, contract, o).tables.find((t) => t.title === 'Text styles')?.rows.find((r) => r.name === name)?.tokenCell;
-    const ts = (o: StyleGuideOptions): string | undefined => tsOf(rooted, 'nbds/type/body/lg/default', o);
+    const ts = (o: StyleGuideOptions): string | undefined => tsOf(rooted, 'refds/type/body/lg/default', o);
     ok(ts({ tokenNames: 'short' }) === 'body/lg/default',
-      `34: short: text styles under one root print the name below it, body/lg/default for nbds/type/body/lg/default (${ts({ tokenNames: 'short' })})`);
-    ok(ts({}) === 'nbds/type/body/lg/default', `34: default: the same style prints its whole name, nbds/type/body/lg/default (${ts({})})`);
+      `34: short: text styles under one root print the name below it, body/lg/default for refds/type/body/lg/default (${ts({ tokenNames: 'short' })})`);
+    ok(ts({}) === 'refds/type/body/lg/default', `34: default: the same style prints its whole name, refds/type/body/lg/default (${ts({})})`);
     // And the mirror: the plain fixture's styles share no root, so short mode has nothing to drop.
     const plain = { collections: p34r.cols, variables: p34r.vars, textStyles: p34r.styles };
     const plainTok = tsOf(plain, 'body/lg/default', { tokenNames: 'short' });

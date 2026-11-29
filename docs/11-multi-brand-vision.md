@@ -111,7 +111,7 @@ per-brand-per-mode.
 (A) **merge model**: each brand emits a self-contained token set (shared values duplicated
 across brands, one source of truth in the inputs); (B) **reference model**: a shared
 `system.*` layer emitted once + per-brand tokens that alias into it (DTCG-native, exactly
-the legacy `nbds.pds.*` `shared/` + `brand-theme.json` shape). Recommendation: A first
+the legacy `refds.pds.*` `shared/` + `brand-theme.json` shape). Recommendation: A first
 (delivers the value, is the prerequisite for B), B as a later emit-mode when output
 duplication actually bites.
 
@@ -163,12 +163,12 @@ into `light/`+`dark/`. (The reason is SD's file-globber: two files with the same
 different `$value` per mode → last-write-wins / stack overflow. Per-mode dirs keep each mode's
 source set collision-free.)
 
-**Leaf + file shape** (confirmed against `reference/New Balance/tokens/tokens/shared/radius.json`):
+**Leaf + file shape** (confirmed against `reference/ref-legacy/tokens/tokens/shared/radius.json`):
 - Leaf: `{ $type, $value, $extensions.figma: { variableId, collection, scopes, codeSyntax } }`.
   `$value` is a raw value **or** a `{namespace.path}` alias.
 - File-level `$extensions`: `generator { name, version }` + `figma { collection {id,name,defaultModeId}, mode }`.
-- **Namespace is a single segment** (`nbds` in this export) — *aligns with #34*. The plugin's
-  `namespace` option supports dotted (`nbds.pds` for Prism2), but the engine emits single-segment.
+- **Namespace is a single segment** (`refds` in this export) — *aligns with #34*. The plugin's
+  `namespace` option supports dotted (`refds.pds` for Prism2), but the engine emits single-segment.
 
 **Presets** (Token Press §3.1) the engine's export should mirror so a dev's package and a
 designer's export agree byte-for-byte:

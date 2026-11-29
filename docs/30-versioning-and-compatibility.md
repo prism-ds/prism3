@@ -173,7 +173,7 @@ vary:
 
 | corpus member | what it varies |
 |---|---|
-| `ref-legacy` | the hand-built legacy system — `nbds.*` dialect, `rgb()` color format |
+| `ref-legacy` | the hand-built legacy system — `refds.*` dialect, `rgb()` color format |
 | `aurora` | engine-native brief, an extra brand color, 3:1 icon contrast (compact density until #1215) |
 | `harbor` | engine-native brief, a different lever combination |
 | `ref-standard` | **standard dialect** — a flat `colors:` map classified into anchors; a different typeface |
@@ -190,20 +190,20 @@ of it in prose goes stale (see #1180 below).
 
 Two details are load-bearing:
 
-**Paths are compared *below* the configurable root.** The root is itself a lever (`nbds`, `ads`,
+**Paths are compared *below* the configurable root.** The root is itself a lever (`refds`, `ads`,
 `hds`), so comparing with it included yields an intersection of exactly zero — which is how this was
 nearly defined into meaninglessness on the first pass. A gate that computes an empty set passes
 everything.
 
 ### The root namespace: `prism` and `pds3` are RESERVED, and moving one is contract-invisible (#1283)
 
-Every brand roots its tokens at a single segment. New Balance has always used `nbds`, and the
+Every brand roots its tokens at a single segment. New Balance has always used `refds`, and the
 `<brand>ds` convention now holds across the whole shipped catalog: **aurora is `ads`, harbor is `hds`,
 ref-standard is `wds`**. All three had been sitting on `prism` — none of them by choosing it. Aurora and
 harbor inherited the engine default; ref-standard is a *standard-spec* brief, and that dialect had no way to
 declare a root at all until this change added one to its `x-prism3` extension block. Three of the four
 brands sharing one namespace is what made a read path that hardcoded `prism/` correct in three cases
-out of four: the #1097 defect class, one layer up, with `nbds` the only thing keeping any of it honest.
+out of four: the #1097 defect class, one layer up, with `refds` the only thing keeping any of it honest.
 
 `prism` and `pds3` are now held for a future **canonical default theme**. The default theme is
 deliberately **not** authored here — this is the reservation, so the namespace is not taken before it

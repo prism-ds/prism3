@@ -106,7 +106,7 @@ export const varKey = (collection: string, name: string): VarKey => `${collectio
  * ── `root` IS A PARAMETER AND NOT A CONSTANT, AND THAT IS THE #1097 DEFECT CLASS (`docs/44` §7) ────
  *
  * Since #1097 every emitted variable name begins with the brand's own `theme.root` — `prism` by default,
- * `nbds` for New Balance, whatever a client picks. **A rule may therefore not spell the first segment**,
+ * `refds` for New Balance, whatever a client picks. **A rule may therefore not spell the first segment**,
  * for the same reason no read path may: Prism2 hardcoded `pds/` and the bug was invisible in testing,
  * because you test with the brand whose prefix you hardcoded. Two of this corpus's three Figma-emitting
  * brands root at `prism`, so a hardcoded `prism/` would be caught by one brand in three.
@@ -237,7 +237,7 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
     why:
       'The shipped brands took per-brand root namespaces: aurora `prism/*` -> `ads/*`, harbor '
       + '`prism/*` -> `hds/*` and the third example brand `prism/*` -> `wds/*`, following the `<brand>ds` '
-      + 'convention the reference brand has always used (`nbds`). '
+      + 'convention the reference brand has always used (`refds`). '
       + '`prism` and `pds3` are now RESERVED for a future canonical default theme, so no named brand may '
       + 'declare either — all three had been sitting on `prism` by inheriting the engine default rather '
       + 'than by choosing it, the third because the standard dialect had no way to declare one at all. Only the FIRST SEGMENT moves: every token name below the root is '

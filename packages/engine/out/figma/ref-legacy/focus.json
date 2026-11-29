@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "nbds/focus/ring/width",
+      "name": "refds/focus/ring/width",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -12,11 +12,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/2"
+        "name": "refds/core/dimension/2"
       }
     },
     {
-      "name": "nbds/focus/ring/offset",
+      "name": "refds/focus/ring/offset",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -25,11 +25,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/2"
+        "name": "refds/core/dimension/2"
       }
     },
     {
-      "name": "nbds/focus/ring/offset-field",
+      "name": "refds/focus/ring/offset-field",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -38,7 +38,7 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/0"
+        "name": "refds/core/dimension/0"
       }
     }
   ]

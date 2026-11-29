@@ -459,7 +459,7 @@ export const parseCanonColor = (s: string): { r: number; g: number; b: number; a
  *
  * DERIVED from the names in hand, never assumed to be any particular string. `materialization-renames.ts`
  * (`namespace-and-core-tier-1097`) maps `name` → `${root}/${name}`, and the root is itself a brand
- * lever: aurora emits `ads/`, nb `nbds/`, ref-standard `wds/`. A harness that hardcoded one would be wrong
+ * lever: aurora emits `ads/`, nb `refds/`, ref-standard `wds/`. A harness that hardcoded one would be wrong
  * for two brands out of three, and a harness that skipped the root entirely is #1511's bug.
  *
  * Throws on more than one leading segment rather than picking. If a file's variables do not agree on a

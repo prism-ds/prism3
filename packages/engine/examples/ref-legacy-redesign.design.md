@@ -17,9 +17,9 @@ id: ref-legacy-redesign
 name: Ref Legacy Redesign
 
 # ROOT NAMESPACE (#1283) — this is a redesign OF Ref Legacy, so it emits under NB's own
-# `nbds.*` namespace, the same <brand>ds convention the hand-built `ref-legacy` theme already uses.
+# `refds.*` namespace, the same <brand>ds convention the hand-built `ref-legacy` theme already uses.
 # Declared rather than defaulted (`prism`/`pds3` are reserved for a future canonical default).
-root: nbds
+root: refds
 
 # Light only — the redesign ships a single light appearance for now (owner scope).
 modes: [light]
