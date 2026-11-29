@@ -24,14 +24,16 @@
  *     clicked), every track has its element and its CSS property in that element's transition list, and every track
  *     has a timeline bar naming its preset. A count floor per brand and mode, so a stage that drew nothing fails.
  *   · USED BY: each preset's chips are exactly the patterns whose tracks name it or its exit half.
+ *   · LABELS (#4676 item 2): every chip's text is exactly its pattern's owner-approved label, from `CHIP_LABELS`, typed
+ *     here and never read from the stage's `patternLabel`; a pattern with no row fails. Each pattern's caption under the
+ *     stage starts with that label. One label changed fails `Used by <preset>'s chip '<pattern>' reads …`; the caption
+ *     back on the engine name fails `pattern '<p>': the caption starts with its chip label`.
  *   · ONE TIME AXIS (§3.2): every timeline lane starts at the same x and is as wide, and two tracks whose emitted
  *     duration and delay are equal draw bars of equal start and length, within 1px. A row sized to its own text fails
  *     `the timeline's lanes share one time axis` and `tracks … draw equal bars`.
  *   · BARS TELL THE TIME (#4676 item 1): each bar starts at its emitted delay and is as long as its emitted duration, as a
  *     share of the pattern's longest delay + duration, within 1px of its lane. Every bar drawn at `left: 0; width: 100%`
  *     fails `bar '<track>' starts at its delay and is as long as its duration`.
- *   · THE APPROVED LABELS (#4676 item 2): each Used by chip reads the label the owner approved on #4665 (2026-11-28),
- *     from `APPROVED_LABELS`, typed here, never `patternLabel`. Every chip labeled 'Pattern' fails by pattern.
  *
  * REDUCED MOTION (#4571 PR 4, §3.3): with the stage's Reduced motion switch on, each track plays as its reduced kind says,
  * the kind read from the agent file's `motion_patterns` (`reduced`), never from `reducedKindOf`:
@@ -115,20 +117,25 @@ const ok = (cond: boolean, label: string): void => {
 /** The CSS properties each track property group moves. Typed here, the gate's own reading of Q-MS7 A, never read from
  *  the stage. */
 const CSS_OF: Record<string, string[]> = { opacity: ['opacity'], transform: ['transform'], size: ['height'], color: ['background-color', 'color'] };
-/** The Used by chips' labels, as the owner approved them on #4665 (2026-11-28): typed here, never `patternLabel`. */
-const APPROVED_LABELS: Record<string, string> = {
-  'dialog/enter': 'Dialog enter', 'dialog/exit': 'Dialog exit', 'dialog/bottom/enter': 'Bottom sheet enter', 'dialog/bottom/exit': 'Bottom sheet exit',
-  'dialog/end/enter': 'End panel enter', 'dialog/end/exit': 'End panel exit', 'toast/enter': 'Toast enter', 'toast/exit': 'Toast exit',
-  'tooltip/show': 'Tooltip show', 'tooltip/hide': 'Tooltip hide', 'popover/open': 'Popover open', 'popover/close': 'Popover close',
-  'accordion/expand': 'Accordion expand', 'accordion/collapse': 'Accordion collapse', 'fade/in': 'Fade in', 'fade/out': 'Fade out',
-  hover: 'Hover', pressed: 'Pressed', 'pressed/release': 'Pressed release', 'tabs/select': 'Tabs select', 'switch/toggle': 'Switch toggle',
-  'segmented/select': 'Segmented select',
-};
 /** A reduced track's words on the timeline (#4571 PR 4; DRAFT, in the PR's strings), and Compare's two sides. */
 const KIND_WORD = { fade: 'fade', off: 'off' } as const;
 const SIDE_CAPS = ['This brand', 'Default'];
 /** The floor on patterns per brand: the starter set is 22 (Q-PT16 A). */
 const MIN_PATTERNS = 22;
+/** The 22 chip labels, as the owner approved them (#4665, 2026-11-28; three changed on #4676, 2026-11-28). Typed by
+ *  hand, the expected side (docs/34): never derived from `patternLabel` or any rule that composes it. */
+const CHIP_LABELS: Record<string, string> = {
+  'dialog/enter': 'Dialog enter', 'dialog/exit': 'Dialog exit',
+  'dialog/bottom/enter': 'Bottom sheet enter', 'dialog/bottom/exit': 'Bottom sheet exit',
+  'dialog/end/enter': 'End panel enter', 'dialog/end/exit': 'End panel exit',
+  'toast/enter': 'Toast enter', 'toast/exit': 'Toast exit',
+  'tooltip/show': 'Tooltip show', 'tooltip/hide': 'Tooltip hide',
+  'popover/open': 'Popover open', 'popover/close': 'Popover close',
+  'accordion/expand': 'Accordion expand', 'accordion/collapse': 'Accordion collapse',
+  'fade/in': 'Fade in', 'fade/out': 'Fade out',
+  hover: 'Hover', pressed: 'Press', 'pressed/release': 'Release',
+  'tabs/select': 'Tabs select', 'switch/toggle': 'Switch toggle', 'segmented/select': 'Segmented control select',
+};
 
 // ── the emitted data, resolved here ─────────────────────────────────────────────────────────────
 type Node = { $value?: unknown; $extensions?: { prism3?: { modes?: Record<string, { $value: unknown }> } }; [k: string]: unknown };
@@ -321,7 +328,6 @@ const showPattern = async (page: Page, e: Emitted, pattern: string): Promise<voi
   await page.waitForFunction((p) => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === p, pattern, { timeout: 5000 });
 };
 const usedByChips = (page: Page) => page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.pattern ?? ''));
-const chipTexts = (page: Page) => page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((e) => [(e as HTMLElement).dataset.pattern ?? '', (e.textContent ?? '').trim()] as const));
 
 const choosePreset = async (page: Page, preset: string): Promise<void> => {
   await page.locator('[data-p3="motion-stage-preset"]').selectOption(preset, { timeout: 15000 });
@@ -465,12 +471,10 @@ try {
         const chips = await usedByChips(page);
         const want = usersOf(preset);
         const shown = await page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((x) => (x.textContent ?? '').trim()));
-        ok(shown.every((t) => t && !t.includes('/') && !chips.includes(t)), `${b.label}: Used by ${preset}'s chips show labels, not engine names (owner, #4665; ${shown.join(', ') || 'none'})`);
+        for (const [i, p] of chips.entries()) ok(CHIP_LABELS[p] !== undefined && shown[i] === CHIP_LABELS[p], `${b.label}: Used by ${preset}'s chip '${p}' reads ${JSON.stringify(CHIP_LABELS[p] ?? '(no approved label)')} (owner, #4665, #4676; reads ${JSON.stringify(shown[i])})`);
         ok(JSON.stringify([...chips].sort()) === JSON.stringify([...want].sort()), `${b.label}: Used by ${preset} is ${want.length ? want.join(', ') : 'nothing (a specimen)'}${JSON.stringify([...chips].sort()) === JSON.stringify([...want].sort()) ? '' : `, got ${chips.join(', ') || 'nothing'}`}`);
-        for (const [pattern, text] of await chipTexts(page))
-          ok(text === APPROVED_LABELS[pattern], `${b.label}: Used by ${preset}: the '${pattern}' chip reads the approved "${APPROVED_LABELS[pattern] ?? '(no approved label)'}"${text === APPROVED_LABELS[pattern] ? '' : `, got "${text}"`} (#4676)`);
       }
-      const unlabeled = patternNames.filter((p) => !(p in APPROVED_LABELS));
+      const unlabeled = patternNames.filter((p) => !(p in CHIP_LABELS));
       ok(unlabeled.length === 0, `${b.label}: every pattern the agent file lists has an approved chip label${unlabeled.length ? ` (none for ${unlabeled.join(', ')})` : ''}`);
 
       const modes = await page.evaluate(() => {
@@ -492,6 +496,9 @@ try {
           await choosePreset(page, preset);
           await hooks.click(page.locator(`[data-p3="motion-used-by-chip"][data-pattern="${pattern}"]`));
           await page.waitForFunction((p) => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === p, pattern, { timeout: 5000 });
+          const cap = await page.evaluate(() => document.querySelector('[data-p3="motion-stage-block"] .mo-scene-cap')?.textContent ?? '');
+          const capLabel = CHIP_LABELS[pattern];
+          ok(!!capLabel && (cap === capLabel || cap.startsWith(`${capLabel} · `)), `${b.label} ${mode}: pattern '${pattern}': the caption starts with its chip label ${JSON.stringify(capLabel ?? '(no approved label)')} (owner, #4676; says ${JSON.stringify(cap)})`);
           const bars = await timelineOf(page);
           ok(bars.length === tracks.length, `${b.label} ${mode}: pattern '${pattern}': the timeline has one bar per track (${bars.length} of ${tracks.length})`);
           patternsSeen++;

@@ -43,9 +43,11 @@ const copyOf = (title: string): { title: string; desc: string } => ({ title, des
 /** A Used by chip's label (owner, #4665, 2026-11-28: human labels, as in wireframe A). No display name for a pattern
  *  exists in the engine, so the label is composed: the component, or the dialog placement's name, then the rest of the
  *  pattern's path as written ("dialog/bottom/enter" → "Bottom sheet enter", "tooltip/show" → "Tooltip show"). The
- *  engine name stays on the chip as `data-pattern`. */
+ *  engine name stays on the chip as `data-pattern`. Three are the owner's own words instead (#4676, 2026-11-28). */
 const PLACEMENT_NAMES: Record<string, string> = { 'dialog/bottom': 'bottom sheet', 'dialog/end': 'end panel' };
+const OWNER_LABELS: Record<string, string> = { pressed: 'Press', 'pressed/release': 'Release', 'segmented/select': 'Segmented control select' };
 export const patternLabel = (name: string): string => {
+  if (OWNER_LABELS[name]) return OWNER_LABELS[name];
   const segs = name.split('/');
   const placed = PLACEMENT_NAMES[segs.slice(0, 2).join('/')];
   const words = placed ? [placed, ...segs.slice(2)] : segs;
