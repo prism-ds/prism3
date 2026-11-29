@@ -8,7 +8,7 @@
  * emitted prose and found two classes no gate could see, because no gate read description text:
  *
  *   1. A claim stamped without a check. `tree.ts` wrote "mid-tone AA pivot (≥4.5:1 on white & black)"
- *      on every step 500 by step number alone; nb `green.500` measures 4.29:1 on black and wendys
+ *      on every step 500 by step number alone; nb `green.500` measures 4.29:1 on black and ref-standard
  *      `secondary.500` 4.17:1.
  *   2. A claim true in one mode, shipped in all of them. The engine worded each role per mode and kept
  *      only light's, so the dark and high-contrast overlays read "Scrim — 40% black backdrop" beside
@@ -269,7 +269,7 @@ const checkView = (label: string, mode: string, view: View): void => {
   }
 };
 
-const brands = readdirSync(OUT).filter((f) => /^[a-z]+\.tokens\.json$/.test(f)).map((f) => f.split('.')[0]);
+const brands = readdirSync(OUT).filter((f) => /^[a-z0-9]+(?:-[a-z0-9]+)*\.tokens\.json$/.test(f)).map((f) => f.split('.')[0]);
 const represented: string[] = [];
 for (const brand of brands) {
   const canon = leavesOf(read(`${brand}.tokens.json`));

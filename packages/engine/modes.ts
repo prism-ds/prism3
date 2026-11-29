@@ -1494,7 +1494,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // interactive fill is gated at `fillFloorMin` against the floor (`background.secondary`), and since #1626
   // `fill.focused` / `fill.selected` ARE the rest step, so the radio's checked dot, the checkbox's checked box
   // and the switch's on track read the rest fill. On a `background.tertiary` card in `dark` that measured
-  // 2.71–2.86:1 (nb, harbor, wendys, prism3) — under SC 1.4.11. So every page `fill.rest` pick must ALSO
+  // 2.71–2.86:1 (nb, harbor, ref-standard, prism3) — under SC 1.4.11. So every page `fill.rest` pick must ALSO
   // clear the same bar against `background.tertiary`: `pickBrand`'s `alsoClear`, the nearest step to the
   // anchor that clears both. The recorded `against` stays the floor; `test.ts` measures the tertiary arm.
   // An authored pin stays `exact` (#331) and is applied verbatim. Its floor miss is the role's own
@@ -1965,7 +1965,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // inverse surface so the contract covers it; before it existed the page border was the only
     // edge emitted and was verified against `background.primary` alone — a mid-tone clears 3:1 on
     // BOTH grounds just inside a window (page-contrast 3.00 … ~6.48 for the emitted inverse
-    // surface) and nothing checked the far edge. Wendy's brand red, never nudged, landed 3.30 on
+    // surface) and nothing checked the far edge. ref-standard's brand red, never nudged, landed 3.30 on
     // the inverse band — 0.30 from failing with every gate green, and a darker action color fails
     // outright. Following the ink retires that whole margin problem: the ink is gated at
     // `secondaryMin` against `invRgb`, a STRICTER bar than the border's `nonTextMin`, so the edge
@@ -2254,7 +2254,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // suddenly the harder ground: measured 4.01-4.27 against it, an AA text failure in the exact
     // pattern the tint exists for. It was never the floor's job to bound this — the two grounds are
     // independent, and gating on one while shipping on the other is what made the miss silent.
-    // Measured across the corpus: 4 of 5 brands failed in light mode (nb, aurora, wendys, minimal —
+    // Measured across the corpus: 4 of 5 brands failed in light mode (nb, aurora, ref-standard, minimal —
     // every white-page member, plus the web start screen's own default brand), harbor passed only
     // because its warm off-white canvas held the floor high. Costs exactly one rung (550 -> 600),
     // light mode only; dark modes already cleared both. The ink also gets MORE legible on the page,
@@ -2278,7 +2278,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // is the one that matches how the role is actually used (large text and non-text accents), and
     // the studio LABELS it as such rather than leaving the promise implicit.
     //
-    // That range said "~1.73" until #578 re-measured it. The floor is **wendys/brand at 1.45**, not
+    // That range said "~1.73" until #578 re-measured it. The floor is **ref-standard/brand at 1.45**, not
     // 1.73, so the headroom over the 4.5 option's 1.48 ceiling is a hair rather than the comfortable
     // gap the old number implied — the ordering that decided the bar survives, the margin does not.
     // Two traps for whoever re-checks this, both of which caught a previous pass:
@@ -2503,7 +2503,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const fieldWashRgb = fieldWash ? asGround('interactive.neutral.overlay.hover', rgbByRole.get('interactive.neutral.overlay.hover')!) : undefined;
   // The alpha a renderer actually applies, not the nominal one, and it is the BRAND'S DIALECT that decides
   // it (`emittedAlpha`, the rule `tree.ts` writes through). The hex dialect emits 8-digit hex
-  // (`#0000001a`), so 10% renders as 26/255 = 0.102; at the nominal 0.1, aurora and wendys light cleared
+  // (`#0000001a`), so 10% renders as 26/255 = 0.102; at the nominal 0.1, aurora and ref-standard light cleared
   // 3:1 here and measured 2.99–3.00 in the emitted tokens. The rgb dialect (NB) emits `rgba(0, 0, 0, 0.1)`
   // and Figma `a: 0.1`, so compositing NB at 0.102 held it to a wash darker than the one it ships (nb dark
   // warning moved 500 → 450 on that difference alone). A contract has to hold on what ships, per dialect.

@@ -116,14 +116,14 @@ So the order was:
 ## 5. `brand-skills` — already integrated, and worth stating as architecture
 
 `adamforrester/brand-skills` emits a `design.md` following the `google-labs-code/design.md` spec —
-exactly what `standard-design-md.ts` names in its own header. Wendy's is a fixture in both repos. **The
+exactly what `standard-design-md.ts` names in its own header. The ref-standard brief is a fixture in both repos. **The
 two systems already interoperate**; it has simply never been written down as an architectural fact,
 and it is the best existing answer to "where does a brand brief come from before Prism3 sees it."
 
 That handshake had a live defect, found while writing this file and fixed separately: `x-prism3`
 rejected the named stops the native dialect accepts, and dropped `personality` silently. Recorded
 here because it is the class that matters — **an integration nobody has named is an integration
-nobody tests.** The fixture we ship (`wendys.design.md`) carries no `x-prism3` block at all, so the
+nobody tests.** The fixture we ship (`ref-standard.design.md`) carries no `x-prism3` block at all, so the
 extension point the two systems meet at was entirely unexercised.
 
 Open and worth closing: whether the `.brand/` schema's tiers (minimum / standard / comprehensive, per

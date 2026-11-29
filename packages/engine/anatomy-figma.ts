@@ -1579,7 +1579,7 @@ export const figmaAnatomyPlan = (
    * contract from ink on the page: the token tier emits BOTH (`disabled.text`, gated against the page
    * floor, and `disabled.on-fill`, gated against `disabled.fill` — Carbon's `text-on-color-disabled`),
    * and this branch only ever asked for one. So a disabled FILLED button painted page ink on a fill:
-   * 2.14:1 on wendys, 2.55:1 on harbor, against a 3.04-3.08:1 contract that already existed, was
+   * 2.14:1 on ref-standard, 2.55:1 on harbor, against a 3.04-3.08:1 contract that already existed, was
    * already gated per mode, and was bound by the def and reached at no coordinate in the grid.
    *
    * So the ink asks for the ON-FILL form where a disabled fill actually lands, and the plain form

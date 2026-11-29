@@ -176,7 +176,7 @@ vary:
 | `nb` | the hand-built legacy system — `nbds.*` dialect, `rgb()` color format |
 | `aurora` | engine-native brief, an extra brand color, 3:1 icon contrast (compact density until #1215) |
 | `harbor` | engine-native brief, a different lever combination |
-| `wendys` | **standard dialect** — a flat `colors:` map classified into anchors; a different typeface |
+| `ref-standard` | **standard dialect** — a flat `colors:` map classified into anchors; a different typeface |
 | `minimal` | the three required fields and **nothing else** — the sparsest input the engine accepts |
 | `minimal-levers` | the sparsest input with `outlineInteraction: 'none'` and `displayCeiling: 'sm'` — the two levers that remove paths (#957, below) |
 | `minimal-bp2` | the sparsest input with a **two-breakpoint layout**, demoting the upper breakpoint and grid tiers (#1479) |
@@ -199,8 +199,8 @@ everything.
 
 Every brand roots its tokens at a single segment. New Balance has always used `nbds`, and the
 `<brand>ds` convention now holds across the whole shipped catalog: **aurora is `ads`, harbor is `hds`,
-wendys is `wds`**. All three had been sitting on `prism` — none of them by choosing it. Aurora and
-harbor inherited the engine default; wendys is a *standard-spec* brief, and that dialect had no way to
+ref-standard is `wds`**. All three had been sitting on `prism` — none of them by choosing it. Aurora and
+harbor inherited the engine default; ref-standard is a *standard-spec* brief, and that dialect had no way to
 declare a root at all until this change added one to its `x-prism3` extension block. Three of the four
 brands sharing one namespace is what made a read path that hardcoded `prism/` correct in three cases
 out of four: the #1097 defect class, one layer up, with `nbds` the only thing keeping any of it honest.
@@ -230,7 +230,7 @@ naming policy over the brands this repo publishes, not an input validation, so i
   none is reserved and each is *declared* rather than inherited. A fifth brand joins the check by
   existing.
 - **It reads the EMITTED root, not the declared one.** That is what makes it cover the case that needed
-  covering: wendys declared nothing and arrived at `prism` through the fallback, which no reading of
+  covering: ref-standard declared nothing and arrived at `prism` through the fallback, which no reading of
   `input.root` can see.
 
 **Moving a brand's root does not move the contract, and that is a property rather than a coincidence.**
@@ -249,7 +249,7 @@ for renames the contract cannot see. See `docs/44` and that module's header.
 **`minimal` is what stops the number over-claiming.** Without it the intersection would be "whatever
 four richly-specified brands happen to share", which is a much weaker promise wearing the same
 label. It is worth recording that adding `minimal` removed **zero** paths: every one of the 485
-survived the sparsest possible input. `wendys` earns its place by removing exactly one —
+survived the sparsest possible input. `ref-standard` earns its place by removing exactly one —
 `font.typeface.inter`, a slug derived from a *value* — which is precisely the class of path that
 should never have been promised.
 

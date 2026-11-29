@@ -4,7 +4,7 @@
 // match what the engine emits (#281).
 //
 // Why this exists: regeneration used to be four separate commands, and only `emit-dtcg.ts`
-// (nb/aurora/harbor) was in the habitual path — so `tokens.html` and the wendys artifacts rotted
+// (nb/aurora/harbor) was in the habitual path — so `tokens.html` and the ref-standard artifacts rotted
 // silently across many merged PRs. Nothing caught it because every other gate (`test.ts`,
 // `nb-regression.ts`, alias resolution, contrast contracts) runs the engine LIVE and compares it
 // against itself; none of them ever reads the committed file.
@@ -29,7 +29,7 @@ const outDir = resolve(here, 'out');
 const schemaDir = resolve(here, 'schema');
 const repoRoot = resolve(here, '..', '..');
 
-// The emitters, in dependency order. wendys goes through `cli.ts` rather than `emit-dtcg.ts` because it
+// The emitters, in dependency order. ref-standard goes through `cli.ts` rather than `emit-dtcg.ts` because it
 // is a STANDARD-dialect brief, not an engine-native one — that split is precisely why it kept getting missed.
 // `visualize.ts` (`out/tokens.html`) is NOT a step: the page is built on demand and never committed (Q319.6,
 // #2583). See `ON_DEMAND_OUT` below.
@@ -37,9 +37,9 @@ export type Step = { label: string; args: string[] };
 const STEPS: Step[] = [
   { label: 'emit-dtcg      (nb · prism3 · aurora · harbor)', args: ['packages/engine/emit-dtcg.ts'] },
   { label: 'nb-regression  (regression report)', args: ['packages/engine/nb-regression.ts'] },
-  { label: 'cli            (wendys + fidelity)', args: ['packages/engine/cli.ts', 'packages/engine/examples/wendys.design.md', '--out', 'packages/engine/out', '--fidelity', '--committed'] },
+  { label: 'cli            (ref-standard + fidelity)', args: ['packages/engine/cli.ts', 'packages/engine/examples/ref-standard.design.md', '--out', 'packages/engine/out', '--fidelity', '--committed'] },
   // #2997 PR 4 (Q2997.5 B) — the shadcn/ui theme and the Tailwind v4 theme, projected from the handoff files the two
-  // steps above write (emit-dtcg for four brands, cli for wendys), so they come after both.
+  // steps above write (emit-dtcg for four brands, cli for ref-standard), so they come after both.
   { label: 'emit-shadcn    (out/shadcn/**)', args: ['packages/engine/emit-shadcn.ts'] },
   { label: 'emit-tailwind  (out/tailwind/**)', args: ['packages/engine/emit-tailwind.ts'] },
   { label: 'emit-figma     (out/figma/**)', args: ['packages/engine/emit-figma.ts'] },
