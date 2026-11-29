@@ -48413,10 +48413,15 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // both at least 0.06 chroma), and how many committed brands are over it (two: a red primary on a red destructive). Which
 // brands those are is measured here on the emitted action and destructive fills, never named; every other brand must
 // keep its action-palette ring. The hue math is written here, on the emitted hexes, never through `focusRingTooClose`.
-// Mutations: `focusRingPalette` returning the action palette always → (1) fails by name; returning info always → (2);
+// Mutations: `focusRingPalette` returning the action palette always → (1) fails by name; the moved ring's bar `actionMin`
+// → `nonTextMin` → (1), on the typed bar; returning info always → (2);
 // the moved ring back on info 500 (no avoid, no kept grounds) → (3).
 {
   const GAP = 30, FLOOR = 0.06, OVER_COMMITTED = 2;
+  // The bar a moved ring must clear on its own ground, typed by mode kind rather than read off the role's `min` (review
+  // S3: `min` is the subject's own number, the non-text floor, so a moved HC ring falling from 7:1 to ~5:1 passed it).
+  // The decision's focus floor at the ring's anchor bar: 4.5:1 in a standard mode, 7:1 in high contrast.
+  const MOVED_BAR = (mode: string) => (/^hc-/.test(mode) ? 7 : 4.5);
   const hueOf = (h: string) => { const o = rgbToOklch(hexToRgb(h)); return { c: o.c, h: o.h }; };
   const gap = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
   const close = (a: string, b: string) => { const x = hueOf(a), y = hueOf(b); return x.c >= FLOOR && y.c >= FLOOR && gap(x.h, y.h) <= GAP; };
@@ -48455,6 +48460,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
         const ratio = contrast(hexToRgb(ring.hex), hexToRgb(ground.hex));
         if (ratio < ring.min - 1e-9) off.push(`${id}/${m.mode} ${key} ${ratio.toFixed(2)} < ${ring.min}`);
         if (over && reads) off.push(`${id}/${m.mode} ${key} ${ring.hex} is ${gap(r.h, d.h).toFixed(1)} deg from destructive ${destr.hex}`);
+        if (over && ratio < MOVED_BAR(m.mode) - 1e-9) off.push(`${id}/${m.mode} ${key} ${ring.path} ${ratio.toFixed(2)} < the typed bar ${MOVED_BAR(m.mode)}`);
         // A brand under the threshold keeps its ring on the action palette, as before #4604.
         const actPal = act.path.split('.').slice(-2, -1)[0];
         if (!over && m.mode !== 'wireframe' && !ring.path.split('.').includes(actPal)) kept.push(`${id}/${m.mode} ${key} ${ring.path} (action ${act.path})`);
@@ -48465,7 +48471,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // 100 = two rings × (the corpus's 10 brands at 4 modes, the two briefs it does not carry at 5 and 1, the synthetic at 4).
   const expected = 100;
   ok(committed === 12 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
-    `#4604 decision A (1): over the threshold (${overIds.length} committed brands, ${OVER_COMMITTED} expected, plus a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive, and every ring clears its floor (${cells} of ${expected} rings over ${committed} committed brands${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
+    `#4604 decision A (1): over the threshold (${overIds.length} committed brands, ${OVER_COMMITTED} expected, plus a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive and clears the typed bar (4.5:1, 7:1 in HC), and every ring clears its floor (${cells} of ${expected} rings over ${committed} committed brands${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
   ok(kept.length === 0, `#4604 decision A (2): every brand under the threshold keeps its ring on the action palette${kept.length ? ` — moved: ${kept.slice(0, 4).join('; ')}` : ''}`);
 
   // (3) #4604 review S1 and S2: a MOVED ring is still a ring of its own. It never equals a resting border in the same mode
