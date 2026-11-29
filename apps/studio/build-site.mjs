@@ -20,6 +20,7 @@ import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
 import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
 import { DOCS_DIR, REQUIRED_DOCS, docsFiles, guidePages } from './docs-route.mjs';
+import { HOSTED, REGISTRY_SRC_DIR, REGISTRY_SUFFIX, registryPath, registrySource } from './registry-hosted.mjs';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, relative, resolve } from 'node:path';
@@ -87,16 +88,11 @@ for (const g of GUIDES) await writeFile(resolve(pub, 'docs', g.path), g.html);
 // `packages/engine/**` change (`vercel-ignore.sh`), so a regenerated item redeploys. `test-shadcn-registry.ts` holds
 // the built copies to `out/`, byte for byte.
 //
-// HOSTED is an allow-list, never "every item in out/shadcn/" (owner decision on #4373, 2026-11-20): the house brand and
-// the engine's made-up example brands only. The reference brand and any other real-brand fixture keep their registry
-// items in the repo as test fixtures and get no public install address. A brand added to the engine is therefore not
-// hosted until it is named here, and `test-shadcn-registry.ts` fails if any brand outside its own copy of this list
-// reaches `public/r/`.
-const HOSTED = ['aurora', 'harbor', 'prism3'];
-const REGISTRY_SRC = resolve(root, '../../packages/engine/out/shadcn');
-const REGISTRY_SUFFIX = '.registry-item.json';
-const REGISTRY = HOSTED.map((b) => ({ from: resolve(REGISTRY_SRC, `${b}${REGISTRY_SUFFIX}`), path: `r/${b}.json` }));
-const unemitted = HOSTED.filter((b) => !existsSync(resolve(REGISTRY_SRC, `${b}${REGISTRY_SUFFIX}`)));
+// HOSTED (`registry-hosted.mjs`) is an allow-list, never "every item in out/shadcn/" (owner decision on #4373): that
+// module holds the list and its reasoning, shared with the daily production monitor that reads each item back (#4660).
+const REGISTRY_SRC = resolve(root, '../..', REGISTRY_SRC_DIR);
+const REGISTRY = HOSTED.map((b) => ({ from: resolve(root, '../..', registrySource(b)), path: registryPath(b) }));
+const unemitted = HOSTED.filter((b, i) => !existsSync(REGISTRY[i].from));
 if (unemitted.length) {
   console.error(`site build FAILED — ${relative(root, REGISTRY_SRC)} has no *${REGISTRY_SUFFIX} for ${unemitted.join(', ')}, which /r/ promises.`);
   process.exit(1);
