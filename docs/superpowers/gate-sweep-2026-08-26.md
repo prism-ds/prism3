@@ -221,7 +221,7 @@ Observed: lint-schema-classification lists token-contract.json as "authored, pro
 the contract baseline's prose is unscanned while the census asserts it covered. Restored: clean.
 
 ### M15 — token-contract --check corpus membership: VERIFIED-PARTIAL (downgraded from the map's prediction)
-Mutations: corpus entries for harbor (M15) and ref-standard (M15b) each commented out in turn.
+Mutations: corpus entries for harbor (M15) and wendys (M15b) each commented out in turn.
 Observed: --check exits 1 BOTH times — but the verdict names one ADDED path each ("motion.duration-ms.40" /
 "font.typeface.inter": the path only that brand excluded from the intersection), not the corpus change; the
 "corpus: 4 brands" line is printed and asserted by nothing (baseline stores 5; informationalOnly omits

@@ -25026,7 +25026,7 @@
       "method": "OKLCH color + grid-derived dimension generation"
     },
     "prism3": {
-      "theme": "ref-standard",
+      "theme": "wendys",
       "root": "wds",
       "colorFormat": "hex",
       "decisions": [

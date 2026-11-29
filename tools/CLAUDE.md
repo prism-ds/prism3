@@ -164,7 +164,7 @@ definitions' own interiors.
 brand (`expected.ts aurora`) reads `out/figma/<brand>/`; a supplied brief (`--design <path>`, which is
 what the studio's "Export design.md" writes and what Apply actually posted) is projected through
 `figmaArtifacts(theme)` instead — the function `regen` writes through, so it is the same emission reached
-two ways, measured byte-identical for all 27 aurora artifacts and all 26 ref-standard ones. Without the flag,
+two ways, measured byte-identical for all 27 aurora artifacts and all 26 wendys ones. Without the flag,
 every lever an operator moved before applying reads as drift: one real scan went from 62 `high` findings
 outside category (a) to 1 with nothing about the file changed. Do **not** make this easier by inferring
 the config from the `actual.json` — `docs/34` shape 1: the expectation would then agree with the file by

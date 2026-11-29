@@ -32,7 +32,7 @@ and cleanly disproven. The serious problems cluster in four cross-cutting themes
    value (CR-12), and the emit-figma mode test iterates the same hardcoded mode
    list the emitter uses (CR-09). Green gates, wrong behaviour.
 2. **NB-only structural gates.** Every emit-figma structural gate runs `nbTheme()`
-   only — aurora/harbor/ref-standard (different breakpoints, modes, spaceBase, gradient
+   only — aurora/harbor/wendys (different breakpoints, modes, spaceBase, gradient
    presence) never pass through the Figma emit path, which is exactly where the
    brand-shape bugs live (CR-08, CR-09, CR-22, CR-23).
 3. **Silent degradation over loud failure.** The adapters' house pattern under

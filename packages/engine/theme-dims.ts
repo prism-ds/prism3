@@ -34,7 +34,7 @@ export const buildDims =(baseUnit: number, spaceBase: number, density: Density, 
   //
   // AND THE CONSEQUENCE IS NOT THE ONE THE TWO COMMENTS AROUND THIS ONE NAME. Both say the alias "would
   // dangle"; measured by deleting `c.dot` from this line, it does not — `controlLeaf` falls back to a
-  // LITERAL px, so nb/harbor/ref-standard emit `md: 10px` and aurora `lg: 10px` beside siblings that still
+  // LITERAL px, so nb/harbor/wendys emit `md: 10px` and aurora `lg: 10px` beside siblings that still
   // alias. Nothing about that is a broken reference, which is why the assertion that catches it is #296's
   // (`primitives are mode-invariant: no NEW literal-valued leaf carries a per-mode variant`) and not an
   // alias-resolution one: the dot varies by mode, so the literal is what makes it visible. Worth writing

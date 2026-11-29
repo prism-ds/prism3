@@ -154,7 +154,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * corpus id with a file", so a file that moves or a corpus id that is renamed fails by name below instead
  * of quietly falling back to the in-memory emission (docs/34 shape 9).
  */
-const COMMITTED_TREES = ['nb', 'aurora', 'harbor', 'ref-standard'];
+const COMMITTED_TREES = ['nb', 'aurora', 'harbor', 'wendys'];
 /** An emitted colour `$value` as `#rrggbb`. The corpus emits two formats: hex, and `rgb(r, g, b)` (nb's
  *  `colorFormat`). Anything else is `undefined`, and the caller fails the step by name. */
 const emittedHex = (v: unknown): string | undefined => {

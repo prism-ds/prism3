@@ -8,7 +8,11 @@
  *   - `createCustomAnimationStyle` mints a style with a stable `id` and `key`, `name`, `description` and its entries;
  *   - `addAnimationEntryAsync(styleId, props)` appends an entry, built from one of `figma.motion.figmaAnimationStyles()`,
  *     and an entry's props CANNOT be edited after it is added (the shim freezes them);
- *   - `removeAnimationEntry(id)` removes one, and throws for an id the style does not hold.
+ *   - `removeAnimationEntry(id)` removes one, and throws for an id the style does not hold;
+ *   - each of `figma.motion.figmaAnimationStyles()` has a `styleId` (`Position`, `Opacity`, …: the ids both app checks
+ *     passed to `addAnimationEntryAsync`) and a `name` that is NOT its id (#4690: on a real host, matching the seven by
+ *     `name` found none, and 59 styles were written empty). The real labels were never recorded, so the shim's are
+ *     stand-ins (`LABEL_OF`) chosen only to differ from the id; an unknown id throws the host's own words.
  * Its variables are the motion collection the plugin writes (`buildMotionVarPlan`), each with the published or hidden
  * flag the plan gives it, so "no primitive is bound" is read off the same flags Figma gets.
  *
@@ -17,7 +21,7 @@
  */
 import { buildAnimationStylesPlan, buildMotionVarPlan } from '@prism3/engine/figma';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import { applyAnimationStylesPlan } from './src/write-animation-styles';
+import { applyAnimationStylesPlan, animationStylesNote } from './src/write-animation-styles';
 import { planStyleGuide } from './src/style-guide';
 
 let failed = 0;
@@ -30,6 +34,8 @@ const ok = (cond: boolean, label: string): void => {
 
 // ---- the shim ----------------------------------------------------------------------------------------------------
 type Entry = { id: string; name: string; styleId: string; props: Readonly<Record<string, unknown>> };
+/** A stand-in label per id, different from it, as a real host's is (#4690). Never the id, never derived by the executor. */
+const LABEL_OF = (styleId: string): string => `Figma ${styleId.toLowerCase()} animation`;
 let nextId = 0;
 class ShimAnimationStyle {
   readonly id = `S:${++nextId}`;
@@ -42,7 +48,7 @@ class ShimAnimationStyle {
   get animationEntries(): readonly Entry[] { return [...this.#entries]; }
   async addAnimationEntryAsync(styleId: string, props: Record<string, unknown> = {}): Promise<Entry> {
     const name = this.kinds.get(styleId);
-    if (!name) throw new Error(`no Figma animation with styleId ${styleId}`);
+    if (!name) throw new Error(`No available animation found with presetId ${styleId}`);
     const e: Entry = Object.freeze({ id: `E:${++nextId}`, name, styleId, props: Object.freeze({ ...props }) });
     this.#entries.push(e);
     return e;
@@ -56,14 +62,14 @@ class ShimAnimationStyle {
   setSharedPluginData(ns: string, k: string, v: string): void { this.#plugin.set(`${ns}:${k}`, v); }
 }
 type ShimVar = { id: string; name: string; hidden: boolean; variableCollectionId: string };
-const shimOf = (vars: ShimVar[], kindNames: readonly string[], propsOf: Record<string, string[]> = {}) => {
-  const kinds = new Map(kindNames.map((n, i) => [`A:${i}`, n] as const));
+const shimOf = (vars: ShimVar[], kindIds: readonly string[], propsOf: Record<string, string[]> = {}) => {
+  const kinds = new Map(kindIds.map((id) => [id, LABEL_OF(id)] as const));
   const styles: ShimAnimationStyle[] = [];
   return {
     styles,
     getLocalCustomAnimationStylesAsync: async () => [...styles],
     createCustomAnimationStyle: () => { const s = new ShimAnimationStyle(kinds); styles.push(s); return s; },
-    motion: { figmaAnimationStyles: () => [...kinds].map(([styleId, name]) => ({ styleId, name, ...(propsOf[name] ? { props: Object.fromEntries(propsOf[name].map((k) => [k, 'number'])) } : {}) })) },
+    motion: { figmaAnimationStyles: () => [...kinds].map(([styleId, name]) => ({ styleId, name, ...(propsOf[styleId] ? { props: Object.fromEntries(propsOf[styleId].map((k) => [k, 'number'])) } : {}) })) },
     variables: {
       getLocalVariablesAsync: async () => vars,
       getLocalVariableCollectionsAsync: async () => [{ id: 'C:motion', name: 'motion' }],
@@ -91,7 +97,7 @@ const EXPECTED_STYLES = [
   'Tabs / select / underline / default', ...pair('Tabs / select / panel'),
   'Switch / toggle / thumb / default', 'Segmented / select / pill / default',
 ];
-/** The seven animations Figma offers an entry (the 2026-11-26 check on #2857), typed: the shim's host. */
+/** The seven animations Figma offers an entry, by `styleId` (the 2026-11-26 check on #2857; #4690), typed: the shim's host. */
 const HOST_KINDS = ['Position', 'Scale', 'Rotation', 'Size', 'Opacity', 'Path', 'TextStagger'];
 /** The 22 starter patterns (Q-PT16 A). */
 const PATTERNS = ['dialog/enter', 'dialog/exit', 'dialog/bottom/enter', 'dialog/bottom/exit', 'dialog/end/enter', 'dialog/end/exit', 'toast/enter', 'toast/exit',
@@ -145,11 +151,11 @@ const fullOff = host.styles.filter((s) => s.name.endsWith(' / default')).flatMap
 ok(reducedOff.length === 0 && fullOff.length === 0,
   `a reduced style plays on each preset's duration-reduced, and a full one on its duration (wrong: ${[...new Set([...reducedOff, ...fullOff])].join(', ') || 'none'})`);
 const panel = host.styles.find((s) => s.name === 'Dialog / enter / panel / default');
-ok(JSON.stringify(panel?.animationEntries.map((e) => [e.name, byId.get((e.props.duration as { id: string }).id)?.name, e.props.scale ?? null])) === JSON.stringify([
+ok(JSON.stringify(panel?.animationEntries.map((e) => [e.styleId, byId.get((e.props.duration as { id: string }).id)?.name, e.props.scale ?? null])) === JSON.stringify([
   ['Opacity', `${ROOT}/motion/preset/surface/duration`, null], ['Scale', `${ROOT}/motion/preset/surface/duration`, 0.96]]),
-`Dialog / enter / panel / default fades (Opacity) and scales up from 0.96, both on the surface preset (got ${JSON.stringify(panel?.animationEntries.map((e) => e.name))})`);
+`Dialog / enter / panel / default fades (Opacity) and scales up from 0.96, both on the surface preset (got ${JSON.stringify(panel?.animationEntries.map((e) => e.styleId))})`);
 const toast = host.styles.find((s) => s.name === 'Toast / enter / default');
-ok(toast?.animationEntries.find((e) => e.name === 'Position')?.props.distance === 8,
+ok(toast?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance === 8,
   `Toast / enter / default slides (Position) by distance.nudge's 8px (got ${JSON.stringify(toast?.animationEntries.map((e) => e.props.distance ?? null))})`);
 const exitPanel = host.styles.find((s) => s.name === 'Dialog / exit / panel / default');
 ok(byId.get((exitPanel?.animationEntries[0]?.props.easing as { id: string })?.id)?.name === `${ROOT}/motion/preset/surface/exit/easing`,
@@ -188,6 +194,18 @@ ok(noVars.bound === 0 && noVars.misses.some((m) => m.endsWith(`${ROOT}/motion/pr
 const noScaleProp = await applyAnimationStylesPlan(plan, shimOf(vars, HOST_KINDS, { Scale: ['duration', 'easing'] }));
 ok(noScaleProp.misses.some((m) => m === "Dialog / enter / panel / default: the 'Scale' animation has no 'scale' property"),
   `a property an animation does not list is a miss, named, not written blind (${JSON.stringify(noScaleProp.misses[0])})`);
+// #4690: a host with the API that lists none of the animations the entries are added from says so once, and creates
+// nothing: no empty style per row, no miss per entry.
+const unlistedHost = shimOf(vars, []);
+const unlisted = await applyAnimationStylesPlan(plan, unlistedHost);
+ok(!unlisted.written && unlisted.created === 0 && unlistedHost.styles.length === 0 && unlisted.misses.length === 0
+  && unlisted.listed === 0 && /lists none of the animations/.test(unlisted.skipped ?? '') && animationStylesNote(unlisted).includes(unlisted.skipped ?? '\u0000'),
+`#4690: a Figma that lists none of the animations creates no empty style and says so once (${unlistedHost.styles.length} styles, ${unlisted.misses.length} misses, note ${JSON.stringify(animationStylesNote(unlisted))})`);
+// #4690: an entry is found by the animation's styleId, never its label, and every one of the 65 is written on a host whose
+// labels are not its ids.
+ok(first.written && first.entries === plan.styles.reduce((n, r) => n + r.entries.length, 0) && host.styles.every((s) => s.animationEntries.length > 0)
+  && !first.misses.some((m) => /has no '.*' animation/.test(m)),
+`#4690: every entry is added by the animation's styleId, not its label, so no style is empty (${first.entries} entries; empty: ${host.styles.filter((s) => !s.animationEntries.length).length})`);
 const skipped = await applyAnimationStylesPlan(plan, { variables: host.variables });
 ok(!skipped.written && /no animation styles/.test(skipped.skipped ?? ''),
   `a Figma with no animation styles skips them and says so (${JSON.stringify(skipped.skipped)})`);
@@ -252,7 +270,7 @@ const wantRows = [...folders, 'State / hover', 'State / pressed', 'State / press
 ok(sg.tables.length === 1 && rowNames.length === wantRows.length && wantRows.every((n) => rowNames.includes(n)),
   `one animation table, a row per pattern folder, its default style the specimen, and one per style-guide-only pattern (${rowNames.length} rows, ${wantRows.length} expected; missing: ${wantRows.filter((n) => !rowNames.includes(n)).join(', ') || 'none'})`);
 const toastRow = rowOf('Toast / enter');
-ok(toastRow?.extra?.[0]?.value === 'Opacity · Position (not carried yet: the edge it slides from)' && toastRow?.extra?.[1]?.value === 'The toast fades in quickly, with no slide.' && toastRow?.specimen?.kind === 'animation',
+ok(toastRow?.extra?.[0]?.value === `${LABEL_OF('Opacity')} · ${LABEL_OF('Position')} (not carried yet: the edge it slides from)` && toastRow?.extra?.[1]?.value === 'The toast fades in quickly, with no slide.' && toastRow?.specimen?.kind === 'animation',
   `a row names what its style plays and carries its reduced sibling's words in the same row (Toast / enter: ${JSON.stringify(toastRow?.extra?.map((x) => x.value))})`);
 const hoverRow = rowOf('State / hover');
 ok(hoverRow?.variableId === '' && hoverRow?.extra?.[0]?.value === 'Style guide only' && hoverRow?.description === 'The control changes color.',
@@ -267,7 +285,7 @@ const REDUCED_WORDS: Record<string, string> = {
 const reducedWordsOff = Object.entries(REDUCED_WORDS).filter(([f, w]) => rowOf(f)?.extra?.[1]?.value !== w).map(([f]) => `${f}: ${JSON.stringify(rowOf(f)?.extra?.[1]?.value)}`);
 ok(reducedWordsOff.length === 0, `a folder with no reduced style says in its row what reduced motion does to its element (off: ${reducedWordsOff.join('; ') || 'none'})`);
 const sheetRow = rowOf('Dialog / bottom / enter / panel');
-ok(sheetRow?.extra?.[0]?.value === 'Position (not carried yet: the edge it slides from and its own-size distance)',
+ok(sheetRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: the edge it slides from and its own-size distance)`,
   `a row says what its style doesn't carry yet (Dialog / bottom / enter / panel: ${JSON.stringify(sheetRow?.extra?.[0]?.value)})`);
 
 console.log(`\nplugin ANIMATION STYLES write-adapter: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);

@@ -4229,7 +4229,7 @@ const paintKeyErrors = (def: ComponentDef): string[] => {
    * for, so it can only ever find `disabled.<one of PAINT_SLOTS>` and a `disabled.*` key ending in
    * anything else is exactly as unreachable as a template-keyed one. Measured: Button's
    * `disabled.on-fill` and text-field's `disabled.text` are bound and reached at no coordinate, so a
-   * disabled FILLED button paints `disabled.text` on `disabled.fill` — 2.14:1 on ref-standard, 2.55:1 on
+   * disabled FILLED button paints `disabled.text` on `disabled.fill` — 2.14:1 on wendys, 2.55:1 on
    * harbor — while `disabled.on-fill`, the token that exists for that exact pairing and is gated at
    * 3.04-3.08:1, is never asked for. So the exemption is only for the `disabled` LEAD segment, which is
    * a literal the branch supplies itself and no axis declares.

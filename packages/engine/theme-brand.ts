@@ -73,7 +73,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // enforced it right here, on `input.root`. Wrong scope, three ways: it refused the ~235 harness
   // fixtures that spell `root: 'prism'` for clarity, it made a policy about four example brands into a
   // validation every host and client caller passes through, and it could not have covered the brand
-  // that actually needed covering — ref-standard declared no root at all and reached `prism` through the
+  // that actually needed covering — wendys declared no root at all and reached `prism` through the
   // fallback one line above, which no check on `input.root` can see.
   //
   // The check lives in `test.ts`'s #1283 block instead and keys off the SHIPPED BRAND CATALOG: every

@@ -33,7 +33,7 @@ npx tsx tools/figma-mcp/plan.ts --brand aurora --apply --build all --cleanup --o
 ```
 
 - `--brand` takes a `.design.md` path (either dialect) or an example id: `aurora`, `harbor`,
-  `nb-redesign`, `ref-standard`.
+  `nb-redesign`, `wendys`.
 - `--apply` writes the theme scripts: pre-flight, writes, read-back.
 - `--build all` (or `--build button,text-field`) writes the component scripts in dependency order —
   a def's nested and swapped-to defs come first — then one read-back per component page. A set's

@@ -17,7 +17,7 @@
  *
  * Q-FL2 K2 B was conditional: one highlight for hover and keyboard focus, and no item focus ring, only if the
  * highlight clears 3:1 against the panel (WCAG 1.4.11). Measured on this build over every committed brand and mode
- * (aurora, harbor, nb, prism3, ref-standard × light, dark, hc-light, hc-dark): `interactive.neutral.overlay.hover` composited
+ * (aurora, harbor, nb, prism3, wendys × light, dark, hc-light, hc-dark): `interactive.neutral.overlay.hover` composited
  * over `foreground.raised` reaches 1.20:1 to 1.33:1 against the panel, and `.pressed` 1.58:1 to 1.88:1. It does not
  * clear 3:1 anywhere, so K2 falls to A: a keyboard-focused item shows the highlight AND the shared FocusRing.
  * `test.ts` recomputes the ratio from the emitted values, so a brand that ever clears 3:1 is seen by name.

@@ -50,7 +50,7 @@
  * each entry in either must still be discovered, so a brand added to the emission fails until it is placed, and a
  * stale entry fails too. Today:
  *   · the start screen's example chips — the brands `schema/example-brands.json` offers;
- *   · `ref-standard`, pasted on the start screen as `examples/ref-standard.design.md`: the standard-dialect front door;
+ *   · `wendys`, pasted on the start screen as `examples/wendys.design.md`: the standard-dialect front door;
  *   · `nb` is EXCLUDED: it is the regression fixture, built from `nbTheme()` and the measured reference rather than
  *     from a BrandInput, so there is no brief either UI can load. `nb-regression.ts` holds it.
  * The example chips the start screen offers are read from the page, and each must have a committed emission.
@@ -102,7 +102,7 @@ const SOURCES = {
   prism3: { chip: 'prism3' },
   aurora: { chip: 'aurora' },
   harbor: { chip: 'harbor' },
-  'ref-standard': { paste: 'ref-standard.design.md' },
+  wendys: { paste: 'wendys.design.md' },
 };
 /** Committed brands no UI can load, with why. */
 const EXCLUDED = {

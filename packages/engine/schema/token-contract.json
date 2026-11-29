@@ -5,7 +5,7 @@
     "nb (legacy fixture, nbds.* dialect)",
     "aurora (engine-native brief)",
     "harbor (engine-native brief)",
-    "ref-standard (standard dialect)",
+    "wendys (standard dialect)",
     "minimal (required fields only)",
     "minimal-levers (outlineInteraction none, displayCeiling sm)",
     "minimal-bp2 (two-breakpoint layout, upper tiers demoted)",

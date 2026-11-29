@@ -126,7 +126,7 @@
  * gated against. Since 2026-09-29 (owner) `fill.selected` takes the rest step, so the on track is the brand's
  * rest fill and the pair clears in every mode. The cost, measured: in `dark` the on track sits closer to the
  * dark off track: 3.22–14.01:1 across modes (minimal dark 3.22:1), after #1773 gated every page fill against
- * `background.tertiary` too — it read 2.71:1 in prism3 dark and ref-standard dark before that. Thumb position still
+ * `background.tertiary` too — it read 2.71:1 in prism3 dark and wendys dark before that. Thumb position still
  * carries the state.
  */
 import { ComponentDef } from '../component-schema';

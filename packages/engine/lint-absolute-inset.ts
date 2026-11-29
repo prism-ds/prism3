@@ -315,7 +315,7 @@ const brands = (): string[] =>
  * BY TAIL, NOT BY FULL NAME, and this is a plan-meets-file boundary rather than a convenience. Since
  * #1097 the export names every variable `<root>/focus/ring/offset`, while a plan's `absoluteInset` is
  * root-RELATIVE (`focus/ring/offset`) because a plan is brand-agnostic — the same plan is pasted into
- * `prism`, `nbds` and `ref-standard` files. Keying by full name made every lookup below miss and the gate
+ * `prism`, `nbds` and `wendys` files. Keying by full name made every lookup below miss and the gate
  * reported 45 "not a FLOAT" failures against variables that are all present.
  *
  * The tail must be unique or the lookup is ambiguous, so that is ASSERTED rather than assumed: all of a

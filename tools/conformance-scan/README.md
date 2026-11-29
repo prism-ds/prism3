@@ -83,7 +83,7 @@ way they come from a committed one.
 variable and style tiers are read off `packages/engine/out/figma/<brand>/`. A supplied config has no
 committed bytes, so they come from `figmaArtifacts(theme)` — the function `regen` itself writes through.
 That is the same emission reached two ways rather than a second derivation of it, and it is measured: for
-aurora's own brief all 27 artifacts are byte-identical to the committed tree, for ref-standard all 26 are.
+aurora's own brief all 27 artifacts are byte-identical to the committed tree, for wendys all 26 are.
 `expected.ts --selftest`'s second arm is that measurement, kept.
 
 **The independence rule this obeys** (`docs/34-gate-independence.md`, shape 1): the config records what

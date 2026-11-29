@@ -763,7 +763,7 @@
       "capabilitiesByRevision": {
         "tasks": "Offered only to a session that negotiated 2025-11-25. An older session gets no tasks capability, no execution field on figma_run, and no tasks/* methods, and a figma_run sent with task runs as a plain call."
       },
-      "elicitation": "Before an update-components confirm that overwrites hand edits, or a prune confirm, the bridge asks the person with a form elicitation naming what it discards, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated 2025-06-18 or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.",
+      "elicitation": "Before an update-components confirm that overwrites hand edits, the bridge asks the person with a form elicitation naming each set whose hand edits it replaces, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated 2025-06-18 or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.",
       "skills": [
         {
           "uri": "skill://prism3-rebind/SKILL.md",
@@ -1638,17 +1638,13 @@
       "summary": "figma-bridge — the agent link's TRANSPORT B: a local MCP server that drives the RUNNING Prism3 plugin in the owner's Figma desktop app over a localhost WebSocket.",
       "usage": [
         {
-          "text": "npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG)",
+          "text": "npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG)",
           "source": "tools/figma-bridge/server.ts#header"
         }
       ],
       "flags": [
         {
           "flag": "--config",
-          "source": "tools/figma-bridge/server.ts#argv"
-        },
-        {
-          "flag": "--elicit-timeout-ms",
           "source": "tools/figma-bridge/server.ts#argv"
         },
         {

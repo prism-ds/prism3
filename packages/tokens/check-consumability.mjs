@@ -94,7 +94,7 @@ const PROMISED = {
   prism3: 'the canonical default theme (#1296): an italic-default heading category, one weight on two family spellings, gradients on a primary-action brand',
   aurora: 'gradients (Paint Styles) + a decoupled action palette',
   harbor: 'a third input profile',
-  'ref-standard': 'the standard-dialect front door (parseStandard + classifier)',
+  wendys: 'the standard-dialect front door (parseStandard + classifier)',
 };
 
 /**
@@ -270,7 +270,7 @@ for (const [name, why] of Object.entries(PROMISED)) {
  * Values a stock Style Dictionary cannot serialize — SPLIT IN TWO by #642, and the split is the point.
  *
  * Until #642 this was one number per brand, all of it labelled `[CORRUPT]`: `{nb: 3, aurora: 5,
- * harbor: 3, ref-standard: 3}` = 14. That conflated two things wanting OPPOSITE treatment — "we emitted
+ * harbor: 3, wendys: 3}` = 14. That conflated two things wanting OPPOSITE treatment — "we emitted
  * something unreadable" and "a conforming consumer cannot read something correct." One is our defect
  * and should be impossible; the other is not ours and should be remembered.
  *
@@ -304,7 +304,7 @@ for (const [name, why] of Object.entries(PROMISED)) {
  * the measurement.
  */
 // prism3 and aurora each ship two gradients (#1296 gave prism3 `brand` + `glow`), one gap each.
-const CONSUMER_GAP = { nb: 0, prism3: 2, aurora: 2, harbor: 0, 'ref-standard': 0 };
+const CONSUMER_GAP = { nb: 0, prism3: 2, aurora: 2, harbor: 0, wendys: 0 };
 
 for (const brand of brands) {
   const src = readSource(brand);

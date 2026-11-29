@@ -123,10 +123,10 @@ const THEMES: Record<string, () => Theme> = {
   prism3: () => brandTheme(readExampleBrand('./examples/prism3.design.md')),
   aurora: () => brandTheme(readExampleBrand('./examples/aurora.design.md')),
   harbor: () => brandTheme(readExampleBrand('./examples/harbor.design.md')),
-  'ref-standard': () =>
+  wendys: () =>
     brandTheme(
       standardToBrandInput(
-        parseStandardDesignMd(readFileSync(join(HERE, 'examples', 'ref-standard.design.md'), 'utf8')),
+        parseStandardDesignMd(readFileSync(join(HERE, 'examples', 'wendys.design.md'), 'utf8')),
       ).input,
     ),
 };

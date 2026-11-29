@@ -140,7 +140,7 @@ fixed.
 `$type` only over paths that appear verbatim on **both** sides. Retyping TokenPress's grid branch left
 the gate green, because `grid.<breakpoint>.<prop>` vs `grid.<prop>` is an axis collapse and never enters
 that shared set; the same mutation on `FONT_SIZE`, which does pair verbatim, produced 66 failures. The
-blind set spanned all four pairing rules — **71 paths on nb, 73 on aurora, 71 on ref-standard**, ~14% of each
+blind set spanned all four pairing rules — **71 paths on nb, 73 on aurora, 71 on wendys**, ~14% of each
 brand's paired surface. Filed as **#747**, with that non-failing mutation as its acceptance test.
 
 Closed. Each rule now declares a **`counterpart`** — a whole token, or a named *field* of a composite —

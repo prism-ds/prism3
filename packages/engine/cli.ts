@@ -50,7 +50,7 @@ import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
 import type { ModeResult } from './modes';
 
 // #3698 R1: the build identity a live run stamps beside the engine version (`build-identity.ts`). `--committed` drops it:
-// regen passes that flag for the one committed artifact it writes through this CLI (ref-standard), whose stamp is the fold's.
+// regen passes that flag for the one committed artifact it writes through this CLI (wendys), whose stamp is the fold's.
 let build: string | undefined = BUILD_IDENTITY;
 
 /** `--component-specs` (#3425): the brand's component contracts and their Specs projection, beside its tokens. The export

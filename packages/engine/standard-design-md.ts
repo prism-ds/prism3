@@ -114,7 +114,7 @@ export const isStandardDesignMd = (std: StandardDesignMd): boolean =>
 // colours into anchors, derive the type families, and apply the optional x-prism3
 // levers. Pure; the caller owns validation + emit.
 
-/** Slug a brand `name` into an emit id (`Joe's Diner` → `joes-diner`, `Acme Corp` →
+/** Slug a brand `name` into an emit id (`Wendy's` → `wendys`, `Acme Corp` →
  *  `acme-corp`). The standard format carries no `id`; the engine needs one. */
 export const idFromName = (name: string): string =>
   name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
@@ -182,7 +182,7 @@ export const applyXPrism3 = (input: BrandInput, x: Record<string, unknown>): str
   }
   // ROOT NAMESPACE (#1283). The base spec has no `root` field — it describes a brand, not where the
   // brand's tokens are namespaced — so this dialect's only honest home for it is the Prism3 extension
-  // block, alongside `density` and `actionPalette`. Its ABSENCE is what let ref-standard reach `prism`
+  // block, alongside `density` and `actionPalette`. Its ABSENCE is what let wendys reach `prism`
   // through the engine fallback while every engine-native brand could name its own root: a standard
   // -dialect brief had no way to say one at all. `prism`/`pds3` are reserved for a future canonical
   // default theme, so a shipped brand has to be able to say.

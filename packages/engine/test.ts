@@ -440,7 +440,7 @@ const refusable = <T,>(name: string, build: () => T): T | undefined => {
   try { return build(); } catch (e) { ok(false, `${name} builds — the engine threw: ${(e as Error).message}`); return undefined; }
 };
 /**
- * The contract corpus, which `token-contract.ts` builds itself: aurora, harbor and ref-standard among the
+ * The contract corpus, which `token-contract.ts` builds itself: aurora, harbor and wendys among the
  * minimal fixtures. It cannot drop one brand, so a refusal of any of them records one named failure and
  * yields no brands at all; the corpus arms then loop over nothing, and the run is already red by name.
  */
@@ -473,7 +473,7 @@ const BRAND_ROOTS: Record<string, string> = {
   prism3: exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))?.root ?? unloadedRoot('prism3'),
   aurora: exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))?.root ?? unloadedRoot('aurora'),
   harbor: exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))?.root ?? unloadedRoot('harbor'),
-  'ref-standard': exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))?.root ?? unloadedRoot('ref-standard'),
+  wendys: exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))?.root ?? unloadedRoot('wendys'),
 };
 const rootOfBrand = (brand: string): string => {
   const r = BRAND_ROOTS[brand];
@@ -525,7 +525,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
   /** The root a tree ACTUALLY EMITTED — its single non-`$` top-level key.
    *
    *  READ FROM THE ARTIFACT, not from `input.root`, and that is what makes this cover the case that
-   *  needed covering: ref-standard declared no root at all and arrived at `prism` through the fallback, which
+   *  needed covering: wendys declared no root at all and arrived at `prism` through the fallback, which
    *  no reading of a declaration can see. The published namespace is the thing being reserved. */
   const emittedRoot = (id: string): string => {
     const tree = JSON.parse(readFileSync(resolve(HERE, `./out/${id}.tokens.json`), 'utf8')) as Record<string, unknown>;
@@ -543,7 +543,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
   // `ZERO_OK` / `LEAF_OK` shape: an admission is a reasoned decision, not a name on a list. Three rules
   // keep it from becoming the hole in the gate. (a) Only `pds3` may ever be admitted: `prism` is the
   // engine's FALLBACK for an undeclared root, so a shipped brand there is indistinguishable from one
-  // that forgot to declare — the exact ref-standard case #1283 was written for. (b) The admission must match
+  // that forgot to declare — the exact wendys case #1283 was written for. (b) The admission must match
   // what the brand actually EMITS, root and all, or it is stale. (c) At most one: the reservation holds
   // the namespace for ONE canonical default theme, and a second admission is a second decision.
   const RESERVED_ROOT_OK: Record<string, { root: string; reason: string }> = {
@@ -572,7 +572,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
     `#1283 the reserved predicate actually discriminates (${RESERVED_ROOTS.join(', ')} caught, 'zzds' not) — the arm above is clean because the catalog is, not because the rule is empty`);
 
   // 3. AND EACH ONE DECLARES ITS ROOT rather than inheriting the fallback, which is the state aurora,
-  //    harbor and ref-standard were all in. Checked against the RAW frontmatter rather than the parsed input:
+  //    harbor and wendys were all in. Checked against the RAW frontmatter rather than the parsed input:
   //    a parse that defaulted the field would report a declaration that is not written anywhere.
   //    `nb` has no `design.md` — it is not built from a `BrandInput` at all (`nbThemeFrom` spells
   //    `root: 'nbds'` directly), so it never touches the fallback. NAMED, not counted: a second
@@ -584,7 +584,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
     const raw = readFileSync(resolve(HERE, `./examples/${id}.design.md`), 'utf8');
     // EITHER DIALECT'S DECLARATION SITE, both spelled out. The engine-native brief carries `root:` at
     // the top level; a standard-spec brief has no such field and carries it indented under
-    // `x-prism3:` (see `applyXPrism3`). Matching only the first would have read ref-standard as undeclared
+    // `x-prism3:` (see `applyXPrism3`). Matching only the first would have read wendys as undeclared
     // and matching only indentation would have read aurora as undeclared — one regex per dialect,
     // because there are two dialects, not because either spelling is a fallback for the other.
     const declared = (/^root:[ \t]*([a-z][a-z0-9-]*)[ \t]*$/m.exec(raw)
@@ -595,7 +595,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
 }
 
 // ── EVERY committed example brief COMPILES (nb-redesign seed, #1362-adjacent) ─────────
-// The corpus briefs aurora/harbor (engine-native) and ref-standard (standard) already have
+// The corpus briefs aurora/harbor (engine-native) and wendys (standard) already have
 // byte-exact coverage through regen: emit-dtcg + cli WRITE their artifacts and
 // `regen.ts --check` reads them back. A HELD seed brief like nb-redesign emits NO
 // committed artifact on purpose (the owner finishes NB by hand, then updates the file),
@@ -1141,7 +1141,7 @@ for (const hx of ['#000000', '#333333', '#7f7f7f', '#808080', '#ffffff']) {
   const faint = rgbToOklch(hexToRgb('#151415'));
   ok(faint.h !== null && Math.abs(faint.h - 325.67) < 0.05 && faint.c > 1e-3,
     `#2241 a faint but real color keeps its hue (#151415: expected about 325.67, got hue ${faint.h}, chroma ${faint.c})`);
-  // A consumer: the hex import (design.md, the ref-standard path) stores a pure-gray swatch with hue 0, never the noise.
+  // A consumer: the hex import (design.md, the wendys path) stores a pure-gray swatch with hue 0, never the noise.
   const cls = classifyColors({ Primary: '#3366cc', Secondary: '#808080', Neutral: '#888888' });
   const noisy = cls.provided.filter((p) => p.oklch.c < 1e-4 && p.oklch.h !== 0).map((p) => `${p.token} h ${p.oklch.h}`);
   const grays = cls.provided.filter((p) => p.oklch.c < 1e-4).length;
@@ -1528,7 +1528,7 @@ for (const b of brands) {
   LINK_THEMES.push(...loadedRows([
     ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
     ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
-    ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+    ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
   ]) as Array<[string, Theme]>);
 
   let checkedBase = 0, checkedAll = 0;
@@ -2571,12 +2571,12 @@ for (const b of brands) {
       ['nb', nbTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
       ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
-      // REF-STANDARD EARNS ITS PLACE rather than padding the list: it is the brand that does NOT land on the
+      // WENDYS EARNS ITS PLACE rather than padding the list: it is the brand that does NOT land on the
       // same indices as the others (600 / 300 against 650 / 350 since #1626 re-picked against every state
       // fill; 500 / 350 against 550 / 400 before), so it is the one that would expose a rule quietly relying
       // on "every brand lands at the same step" — the most-vivid arm is exercised on a brand where the
       // answer differs, not just confirmed three more times on brands that agree.
-      ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+      ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
     ]);
     for (const [id, th] of themes) {
       const built = buildTree(th).tree as any;
@@ -2686,7 +2686,7 @@ for (const b of brands) {
       ['nb', nbTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input))],
       ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input))],
-      ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+      ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
     ]);
     const MODES = ['base', 'dark', 'hc-light', 'hc-dark'];
     // light-family modes place the inverse surface at the DARK (high-neutral) end → the ground is "up";
@@ -3525,7 +3525,7 @@ for (const b of brands) {
           ['nb', nbTheme(), STANDARD],
           ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input)), STANDARD],
           ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input)), STANDARD],
-          ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input)), STANDARD],
+          ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input)), STANDARD],
           ['nb-redesign', exampleTheme('nb-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/nb-redesign.design.md'), 'utf8')).input)), NB_REDESIGN],
         ]);
         const moved: string[] = [];
@@ -4007,7 +4007,7 @@ for (const b of brands) {
     // ladder nor the space extras nor the icon ladder, at the DEFAULT baseUnit, in every corpus brand.
     //
     // Measured, not reasoned: deleting `c.dot` from the extras feed emits `md: 10px` as a LITERAL in
-    // nb/harbor/ref-standard/minimal and `lg: 10px` in the compact brand (aurora, when this was measured). Note the mechanism is NOT the one #900's two
+    // nb/harbor/wendys/minimal and `lg: 10px` in the compact brand (aurora, when this was measured). Note the mechanism is NOT the one #900's two
     // neighbouring comments predict — the alias does not DANGLE, `controlLeaf` falls back to a literal —
     // so the arm above catches it as an off-grid px and the alias arm in the density loop catches it as
     // `(literal)`, while an alias-resolution check alone would stay green.
@@ -4055,13 +4055,13 @@ for (const b of brands) {
     // `compact` names the test-only fixture throughout this block — the one brand here whose density moves.
     const compact = brandTheme(MINIMAL_COMPACT_BRAND);
     const harbor = exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input));
-    const refStandard = exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input));
-    if (!harbor || !refStandard) break arm;
-    const ladders = { nb: ladder(nbTheme()), compact: ladder(compact), harbor: ladder(harbor), 'ref-standard': ladder(refStandard) };
+    const wendys = exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input));
+    if (!harbor || !wendys) break arm;
+    const ladders = { nb: ladder(nbTheme()), compact: ladder(compact), harbor: ladder(harbor), wendys: ladder(wendys) };
     ok(new Set(Object.values(ladders)).size > 1,
       `#900 control.size.* is NOT brand-invariant — a family equal in every brand is the glyph ladder renamed (${Object.entries(ladders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
-    ok(ladders.compact === '12/16/20' && ladders.nb === '16/20/24' && ladders.harbor === ladders.nb && ladders['ref-standard'] === ladders.nb,
-      `#900 the compact fixture sits a FULL RUNG below nb/harbor/ref-standard (comfortable) — its \`md\` is their \`sm\` (${Object.entries(ladders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
+    ok(ladders.compact === '12/16/20' && ladders.nb === '16/20/24' && ladders.harbor === ladders.nb && ladders.wendys === ladders.nb,
+      `#900 the compact fixture sits a FULL RUNG below nb/harbor/wendys (comfortable) — its \`md\` is their \`sm\` (${Object.entries(ladders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
     // Stated as the inverse of #324's invariance assertion, so the pair reads as one decision.
     const iconLadder = (t: any) => ICON_SIZES.map((s) => (buildTree(t).tree as any)[Object.keys(buildTree(t).tree)[0]].icon.size[s.name].$extensions.prism3.px).join('/');
     ok(iconLadder(nbTheme()) === iconLadder(compact),
@@ -4076,11 +4076,11 @@ for (const b of brands) {
     const dotLadder = (t: any) => CONTROL_RUNG_NAMES
       .map((n) => (buildTree(t).tree as any)[Object.keys(buildTree(t).tree)[0]].control?.size?.[n]?.dot?.$extensions?.prism3?.px ?? 'x')
       .join('/');
-    const dotLadders = { nb: dotLadder(nbTheme()), compact: dotLadder(compact), harbor: dotLadder(harbor), 'ref-standard': dotLadder(refStandard) };
+    const dotLadders = { nb: dotLadder(nbTheme()), compact: dotLadder(compact), harbor: dotLadder(harbor), wendys: dotLadder(wendys) };
     // nb is off this comparison since #3086: the reference brand sets a 70% radio dot (12/14/16), so its dot is no
-    // longer the density ladder's half. harbor and ref-standard, at the default, still are; #3086's own gates hold nb's.
-    ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders["ref-standard"] === dotLadders.harbor && dotLadders.nb === '12/14/16',
-      `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/ref-standard 8/10/12, and nb's 70% radio dot is 12/14/16 (#3086) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
+    // longer the density ladder's half. harbor and wendys, at the default, still are; #3086's own gates hold nb's.
+    ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders.wendys === dotLadders.harbor && dotLadders.nb === '12/14/16',
+      `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/wendys 8/10/12, and nb's 70% radio dot is 12/14/16 (#3086) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
 
     // ---- AND THE CONSUMER HALF (#910): a def must READ the varying family, not the invariant one ----
     // Everything above is about the token TIER — that `control.size.*` moves with brand density and that
@@ -4845,7 +4845,7 @@ for (const b of brands) {
 
   // (B) THE STEP, from the emitted files.
   const FIELD_HOVER_DELTA_MIN = 1.89;
-  const CORPUS_2926 = ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard'];
+  const CORPUS_2926 = ['aurora', 'harbor', 'nb', 'prism3', 'wendys'];
   const MODES_2926 = ['light', 'dark', 'hc-light', 'hc-dark'];
   const rgbOf = (v: string): RGB => {
     const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/.exec(v);
@@ -6123,7 +6123,7 @@ arm: {
     // onto `color`, so the stem is `color.<mode>.json` — one file per appearance mode, the shape the
     // value tier always had, under the short name. The floor arm on the next line is the only thing
     // between a fifth such move and a green suite — it is not decoration.
-    const figmaBrands = ['nb', 'aurora', 'harbor', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
+    const figmaBrands = ['nb', 'aurora', 'harbor', 'wendys'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
     ok(figmaBrands.length >= 4, `color: the emission covers ${figmaBrands.length} brands (floor 4) — a dropped brand must not read as a clean pass`);
     for (const brand of figmaBrands) {
       const dir = resolve(HERE, `./out/figma/${brand}`);
@@ -6238,7 +6238,7 @@ arm: {
   //      is the whole point: it makes a failing edge a gate failure rather than a silent ship.
   //      Now per STATE (#576) — and every state is checked, not just rest. A hovered outline on a
   //      dark hero is as real as a resting one, and #467's finding was precisely that an unmeasured
-  //      edge on this ground passes every other gate: ref-standard landed 3.30:1 with the whole suite
+  //      edge on this ground passes every other gate: Wendy's landed 3.30:1 with the whole suite
   //      green. Three states means three chances to repeat that, so all three are measured.
   const invBdFails: string[] = [];
   for (const m of modes)
@@ -7515,7 +7515,7 @@ arm: {
     const rows: [string, any][] = loadedRows([
       ['nb', nbTheme()],
       ...(['prism3', 'aurora', 'harbor'] as const).map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any]),
-      ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+      ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
       ...(['prism3', 'aurora', 'harbor'] as const).flatMap((b) => (['compact', 'comfortable', 'spacious'] as const).map((density) =>
         [`${b} (density ${density})`, exampleTheme(`${b} (density ${density})`, () => brandTheme({ ...(exampleBrands()[b] as BrandInput), density }))] as [string, any])),
     ]);
@@ -7530,7 +7530,7 @@ arm: {
     ['nb', nbTheme()],
     ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
     ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
-    ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+    ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
   ]);
   // 5 brands x 4 modes, plus prism3's Brand B (#1729), a literal: a brand or a mode silently dropping out of the
   // measurement fails the count.
@@ -7709,7 +7709,7 @@ arm: {
   // caption.md at small 15px, 14px on the reference brand, whose caption.md is the 10px step rather than 11px (measured
   // at #3475; caption's cozy leading makes the small line the taller of the two). A cell bound to another rung, or a
   // rung whose size or line height moved, fails here.
-  const LINE_BOX_PX: Record<string, string> = { nb: '14/14', prism3: '14/15', aurora: '14/15', harbor: '14/15', 'ref-standard': '14/15' };
+  const LINE_BOX_PX: Record<string, string> = { nb: '14/14', prism3: '14/15', aurora: '14/15', harbor: '14/15', wendys: '14/15' };
   const pxOfLeaf = (leaf: any) => String(leaf?.$extensions?.prism3?.px ?? leaf?.$value).replace(/px$/, '');
   const lineBoxPx = themes.map(([b, th]) => {
     const built = buildTree(th).tree as any;
@@ -7923,7 +7923,7 @@ arm: {
       ['nb', nbTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
-      ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+      ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
     ]);
     const CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
     const measure = (a: string, b: string, floor: number): { measured: number; low: string[]; min: number } => {
@@ -7990,7 +7990,7 @@ arm: {
     ['nb', nbTheme()],
     ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
     ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
-    ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+    ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
   ]);
   // The non-text bar per mode, as a literal: 3:1, and 4.5:1 in the two high-contrast modes.
   const NON_TEXT: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, 'brand-b': 3 };   // brand-b: prism3's light-based Brand B (#1729)
@@ -8596,13 +8596,13 @@ arm: {
   // A translucent ground (the selected tint, the hover and pressed washes) is composited over the page first,
   // which is what a person sees. The tint is also measured on the solid-tint lever, where it is the role the
   // owner named, with the brands rebuilt on that lever.
-  const refStandardInput = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
+  const wendysInput = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input;
   const tagThemes = (lever?: string): [string, any][] => {
     const on = (id: string, i: any) => exampleTheme(lever ? `${id} (outlineInteraction ${lever})` : id, () => brandTheme({ ...i, ...(lever ? { outlineInteraction: lever } : {}) } as BrandInput));
     return loadedRows([
       ['nb', lever ? { ...nbTheme(), outlineInteraction: lever } : nbTheme()],
       ['aurora', on('aurora', exampleBrands()['aurora'])], ['harbor', on('harbor', exampleBrands()['harbor'])],
-      ['prism3', on('prism3', exampleBrands()['prism3'])], ['ref-standard', on('ref-standard', refStandardInput)],
+      ['prism3', on('prism3', exampleBrands()['prism3'])], ['wendys', on('wendys', wendysInput)],
     ]);
   };
   const TAG_CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
@@ -8716,7 +8716,7 @@ arm: {
         low.push(`${id}: notes.contested does not record the default focus edge trade-off (Q3399.1 A)`);
     }
     const widths: string[] = [];
-    for (const brand of ['nb', 'aurora', 'harbor', 'prism3', 'ref-standard']) {
+    for (const brand of ['nb', 'aurora', 'harbor', 'prism3', 'wendys']) {
       const t = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
       const root = Object.keys(t).find((k) => !k.startsWith('$'))!;
       // The resolved px the emission states beside the alias (`$extensions.prism3.px`), so the literal 2 is read off
@@ -8747,7 +8747,7 @@ arm: {
     let far = 0; // the glyph's largest x or y on the 24-unit artboard: its reach toward the bottom-right corner
     for (let k = 0; k + 1 < nums.length; k += 2) far = Math.max(far, nums[k], nums[k + 1]);
     const clear: string[] = [];
-    for (const brand of ['nb', 'aurora', 'harbor', 'prism3', 'ref-standard']) {
+    for (const brand of ['nb', 'aurora', 'harbor', 'prism3', 'wendys']) {
       const t = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
       const root = t[Object.keys(t).find((k) => !k.startsWith('$'))!];
       const size = root?.icon?.size?.xs?.$extensions?.prism3?.px, inset = root?.['border-width']?.hairline?.$extensions?.prism3?.px;
@@ -9570,7 +9570,7 @@ arm: {
   type Rungs1852 = { xl: number; '2xl': number; '3xl': number };
   const BRAND_1852: Record<string, Rungs1852> = {
     nb: { xl: 8, '2xl': 12, '3xl': 16 }, aurora: { xl: 16, '2xl': 24, '3xl': 32 }, harbor: { xl: 8, '2xl': 12, '3xl': 16 },
-    'ref-standard': { xl: 8, '2xl': 12, '3xl': 16 }, minimal: { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-levers': { xl: 8, '2xl': 12, '3xl': 16 },
+    wendys: { xl: 8, '2xl': 12, '3xl': 16 }, minimal: { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-levers': { xl: 8, '2xl': 12, '3xl': 16 },
     'minimal-bp2': { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-weights': { xl: 8, '2xl': 12, '3xl': 16 },
     'minimal-compact': { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-weight-swap': { xl: 8, '2xl': 12, '3xl': 16 },
     prism3: { xl: 8, '2xl': 12, '3xl': 16 },
@@ -10736,7 +10736,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const XS_DESC = 'Smallest body text, 12px. Secondary text and metadata only, never running text.';
   const bad: string[] = [];
   let composites = 0;
-  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard']) {
+  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'wendys']) {
     const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
     const root = Object.keys(tree).find((k) => !k.startsWith('$'))!;
     const r = tree[root];
@@ -10771,7 +10771,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     }
   }
   // The Figma text styles of the five brands that ship them: body/xs is not for running text.
-  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard']) {
+  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'wendys']) {
     const styles = JSON.parse(readFileSync(resolve(HERE, `out/figma/${b}/text-styles.json`), 'utf8')).styles as { name: string; description: string }[];
     const xs = styles.filter((st) => st.name.startsWith('body/xs/'));
     if (!xs.length) bad.push(`${b}: no body/xs Figma text style`);
@@ -10790,7 +10790,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
 {
   const bad: string[] = [];
   let carried = 0;
-  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard']) {
+  for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'wendys']) {
     const groups = new Set<string>();
     const aiType = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8')).typography ?? {};
     const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
@@ -11663,7 +11663,7 @@ arm: {
 {
   // Every committed sidecar, prism3 included (#3555 G3: it was left out of both gates while the schema gate's message
   // claimed every committed out/*.ai.json).
-  const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard'];
+  const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'wendys'];
   type C4 = { r: number; g: number; b: number; a: number };
   const parseColor = (v: string): C4 => {
     const m = v.match(/^rgba?\(([^)]+)\)$/);
@@ -12052,7 +12052,7 @@ arm: {
   const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8'));
   // Every committed sidecar, prism3 included (#3555 G3: it was left out of both gates while the schema gate's message
   // claimed every committed out/*.ai.json).
-  const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard'];
+  const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'wendys'];
   const docs = BRANDS.map((b) => ({ b, ai: JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8')) }));
   const bad = docs.flatMap(({ b, ai }) => validateJsonSchema(schema, ai).map((e) => `${b} ${e}`));
   let entries = 0;
@@ -12094,10 +12094,10 @@ arm: {
   ok(threw, 'sidecar schema: the validator throws on a keyword it does not implement, rather than ignoring it');
 }
 // (5) STANDARD dialect — the brand-skills / google-labs design.md path (docs/07 §11):
-// the reader + colour-role classifier + x-prism3 levers, on the real ref-standard file.
+// the reader + colour-role classifier + x-prism3 levers, on the real Wendy's file.
 arm: {
-  const std = parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'));
-  ok(Object.keys(std.colors).length === 24 && Object.keys(std.typography).length === 25, 'ref-standard standard: reader sees 24 colours + 25 type tokens');
+  const std = parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'));
+  ok(Object.keys(std.colors).length === 24 && Object.keys(std.typography).length === 25, 'wendys standard: reader sees 24 colours + 25 type tokens');
   // L-15: an UNQUOTED `#hex` colour value is read as a YAML comment and stripped to null. Give
   // an actionable error at the reader ("quote it") rather than a baffling `invalid hex 'null'`
   // two layers down. A quoted hex reads back fine.
@@ -12118,24 +12118,20 @@ arm: {
   try { classifyColors({ PRIMARY: '#123456' }); } catch { m12threw = true; }
   ok(!m12threw, 'M-12: an all-caps PRIMARY no longer throws "no primary"');
   const { input, xApplied } = standardToBrandInput(std);
-  ok(input.id === 'ref-standard', 'standardToBrandInput: id derived from name (Ref Standard → ref-standard)');
-  // The slug drops an apostrophe rather than splitting on it, straight or curly.
-  ok(standardToBrandInput(parseStandardDesignMd("---\nname: Joe's Diner\ncolors:\n  primary: \"#3366cc\"\n---\n")).input.id === 'joes-diner'
-    && standardToBrandInput(parseStandardDesignMd('---\nname: Joe\u2019s Diner\ncolors:\n  primary: "#3366cc"\n---\n')).input.id === 'joes-diner',
-    "standardToBrandInput: the id slug drops an apostrophe (Joe's Diner → joes-diner)");
+  ok(input.id === 'wendys', "standardToBrandInput: id derived from name (Wendy's → wendys)");
   // #2892: the brief's name is also the display name the library cover shows, not only the slug's source; a brief
   // with none leaves `name` unset rather than the parser's 'brand' default.
-  ok(input.name === 'Ref Standard', `standardToBrandInput: the brief's name is the display name (#2892) — ${JSON.stringify(input.name)}`);
+  ok(input.name === "Wendy's", `standardToBrandInput: the brief's name is the display name (#2892) — ${JSON.stringify(input.name)}`);
   ok(standardToBrandInput(parseStandardDesignMd('---\ncolors:\n  primary: "#3366cc"\n---\n')).input.name === undefined,
     'standardToBrandInput: a brief with no name sets no display name (#2892)');
-  // #1283 gave ref-standard ONE x-prism3 lever — its root namespace — because a standard-spec brief has no
+  // #1283 gave wendys ONE x-prism3 lever — its root namespace — because a standard-spec brief has no
   // other way to name one, and a shipped brand may not sit on the reserved `prism`. So the arm names
   // exactly what the block applies rather than counting zero: "engine defaults everywhere but the
-  // namespace" is the property ref-standard carries now, and a second lever appearing here is a decision.
-  ok(xApplied.join(' | ') === 'root=wds', `ref-standard: the ONLY x-prism3 lever is the root namespace — everything else is engine defaults (got: ${xApplied.join(' | ') || 'NONE'})`);
-  ok(input.root === 'wds', `ref-standard: the declared root reaches the BrandInput rather than falling back to the reserved default (got '${input.root ?? 'undefined → prism'}')`);
+  // namespace" is the property wendys carries now, and a second lever appearing here is a decision.
+  ok(xApplied.join(' | ') === 'root=wds', `wendys: the ONLY x-prism3 lever is the root namespace — everything else is engine defaults (got: ${xApplied.join(' | ') || 'NONE'})`);
+  ok(input.root === 'wds', `wendys: the declared root reaches the BrandInput rather than falling back to the reserved default (got '${input.root ?? 'undefined → prism'}')`);
   // THE PLAIN-SPEC GUARANTEE KEEPS A WITNESS OF ITS OWN, and it is synthetic on purpose. It used to be
-  // the arm above — "ref-standard has no x-prism3 block" — which made a guarantee about the DIALECT depend on
+  // the arm above — "wendys has no x-prism3 block" — which made a guarantee about the DIALECT depend on
   // one brand never needing a lever. It needed one. A base-spec document with no extension block still
   // compiles on engine defaults, and this is now stated where no brand's future can rot it.
   ok(standardToBrandInput(parseStandardDesignMd('---\nname: Plain\ncolors:\n  primary: "#3366cc"\n  neutral: "#888888"\n---\n')).xApplied.length === 0,
@@ -12166,18 +12162,18 @@ arm: {
       rmSync(dir2678, { recursive: true, force: true });
     }
   }
-  ok(validateBrandInput(input).length === 0, 'ref-standard standard: classified BrandInput schema-conforms');
-  const theme = exampleTheme('ref-standard', () => brandTheme(input));
+  ok(validateBrandInput(input).length === 0, 'wendys standard: classified BrandInput schema-conforms');
+  const theme = exampleTheme('wendys', () => brandTheme(input));
   if (!theme) break arm;
-  ok(theme.roleToPalette.danger === 'danger', 'ref-standard: error→danger carved as a distinct palette');
+  ok(theme.roleToPalette.danger === 'danger', 'wendys: error→danger carved as a distinct palette');
   const built = buildTree(theme);
-  ok(built.stats.broken.length === 0 && built.stats.aliases > 0, `ref-standard: all ${built.stats.aliases} aliases resolve`);
+  ok(built.stats.broken.length === 0 && built.stats.aliases > 0, `wendys: all ${built.stats.aliases} aliases resolve`);
   const broken = resolveAllModes(theme).flatMap((m) => Object.entries(m.roles).filter(([, r]) => r.min > 0 && r.ratio < r.min).map(([k]) => `${m.mode}.${k}`));
-  ok(broken.length === 0, 'ref-standard: all mode contrast contracts hold' + (broken.length ? ` — FAILED: ${broken.join(', ')}` : ''));
+  ok(broken.length === 0, 'wendys: all mode contrast contracts hold' + (broken.length ? ` — FAILED: ${broken.join(', ')}` : ''));
   // exact-anchor preservation: the generated primary ramp contains the observed hex at ΔE00 ~0.
   const pPal = theme.palettes.find((p) => p.palette === 'primary')!;
   const bestDe = Math.min(...pPal.steps.map((s) => deltaE2000(s.rgb, hexToRgb(std.colors.primary))));
-  ok(bestDe < 0.5, `ref-standard: primary anchor reproduced at ΔE00 ${bestDe.toFixed(2)} (< 0.5, exact-anchor preservation)`);
+  ok(bestDe < 0.5, `wendys: primary anchor reproduced at ΔE00 ${bestDe.toFixed(2)} (< 0.5, exact-anchor preservation)`);
 }
 // (6) x-prism3 lever mapping + dialect detection.
 {
@@ -12378,7 +12374,7 @@ arm: {
       for (const node of [t, ...Object.values(t)] as any[]) if (node?.$extensions?.prism3) delete node.$extensions.prism3.decisions;
       return JSON.stringify(t);
     };
-    // Both brief dialects: a standard-spec file (ref-standard) goes through `standardToBrandInput`, as the contract corpus reads it.
+    // Both brief dialects: a standard-spec file (wendys) goes through `standardToBrandInput`, as the contract corpus reads it.
     const brief1812 = (f: string): BrandInput => {
       const text = readFileSync(resolve(HERE, './examples', f), 'utf8');
       const std = parseStandardDesignMd(text);
@@ -13426,7 +13422,7 @@ arm: {
     prism3: { light: '#67696b #67696b #808284', dark: '#808284 #808284 #67696b', 'hc-light': '#424346 #424346 #999a9c', 'hc-dark': '#a6a7a9 #a6a7a9 #4e5052', 'brand-b': '#67696b #67696b #808284' },
     aurora: { light: '#68686d #818286 #818286', dark: '#818286 #68686d #68686d', 'hc-light': '#434347 #68686d #9a9a9e', 'hc-dark': '#a7a7aa #818286 #4f4f54' },
     harbor: { light: '#5e5b58 #5e5b58 #83817e', dark: '#83817e #83817e #6b6865', 'hc-light': '#454341 #454341 #9c9a98', 'hc-dark': '#a8a6a5 #a8a6a5 #514f4c' },
-    'ref-standard': { light: '#67696a #67696a #808283', dark: '#808283 #808283 #67696a', 'hc-light': '#424345 #424345 #999a9c', 'hc-dark': '#a6a7a8 #a6a7a8 #4e5051' },
+    wendys: { light: '#67696a #67696a #808283', dark: '#808283 #808283 #67696a', 'hc-light': '#424345 #424345 #999a9c', 'hc-dark': '#a6a7a8 #a6a7a8 #4e5051' },
     minimal: { light: '#66696d #66696d #7f8285', dark: '#7f8285 #7f8285 #66696d', 'hc-light': '#424347 #424347 #999a9d', 'hc-dark': '#a5a7aa #a5a7aa #4d5053' },
     'nb-redesign': { light: '#767576 #767576 #828282' },
   };
@@ -13633,7 +13629,7 @@ arm: {
 // holds the floor high (neutral.100), the ink stayed dark enough for the tint by luck, and the fault
 // looked like it belonged to the fixture. The moment aurora took a WHITE page the floor dropped to
 // neutral.050, the ink relaxed a rung, and the same shortfall appeared in 4 of the 5 corpus brands
-// (nb, aurora, ref-standard, minimal — every white-page member, incl. the web start screen's default).
+// (nb, aurora, wendys, minimal — every white-page member, incl. the web start screen's default).
 //
 // THE LESSON, which is not about tints: a fixture-shaped waiver is only as good as the corpus that
 // convinced you the generator was fine. Every generated brand shared one property (a tinted page) that
@@ -13751,7 +13747,7 @@ arm: {
 // A fixed step cannot answer a raised bar, and nothing was asserting that it should.
 //
 // Stated as hc >= standard rather than hc > standard: a brand whose standard value already clears
-// 4.5 correctly stays put (ref-standard' brand muted does exactly that at 4.80), so strict inequality
+// 4.5 correctly stays put (wendys' brand muted does exactly that at 4.80), so strict inequality
 // would fail an honest brand. The regression this catches is hc coming back LOWER or unchanged-and-
 // failing, which the `min` comparison below pins down.
 {
@@ -13817,7 +13813,7 @@ arm: {
 // trusts each role's own `against` string, so a role can satisfy it by declaring an easier ground.
 // Mutating `inverse.border.focus` to gate against `background.primary` while keeping its name — a
 // one-word edit, self-consistent, and still distinct from `border.focus` so (10g) stays quiet — slips
-// through both. The resulting ring measures **1.00:1 on the surface it is painted on** (ref-standard,
+// through both. The resulting ring measures **1.00:1 on the surface it is painted on** (wendys,
 // minimal, every mode): perfectly invisible, and reported as a comfortable 5.94 pass.
 //
 // So the gate that reads the contract cannot be the only gate on the contract. `against` is an
@@ -14013,7 +14009,7 @@ arm: {
   ];
   const wrongDesc: string[] = [];
   let descCells = 0;
-  for (const brand of ['prism3', 'nb', 'aurora', 'harbor', 'ref-standard']) for (const [mode, file, want] of WANT_DECORATIVE_Q270) {
+  for (const brand of ['prism3', 'nb', 'aurora', 'harbor', 'wendys']) for (const [mode, file, want] of WANT_DECORATIVE_Q270) {
     const tree: any = JSON.parse(readFileSync(resolve(HERE, 'out', `${brand}.${file}.tokens.json`), 'utf8'));
     const root = Object.keys(tree).filter((k) => !k.startsWith('$'));
     const desc = root.length === 1 ? tree[root[0]]?.color?.border?.secondary?.$description : undefined;
@@ -15402,7 +15398,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   const VALUES: Record<string, number> = { 'line-height/105': 1.05, 'line-height/150': 1.5, 'letter-spacing/neg-40': -0.04, 'letter-spacing/neg-15': -0.015, 'letter-spacing/0': 0, 'letter-spacing/50': 0.05 };
   const ROLE_ALIASES: Record<string, string> = { 'line-height-role/tight': 'line-height/105', 'letter-spacing-role/tightest': 'letter-spacing/neg-40' };
   const tsBrands = readdirSync(resolve(HERE, './out/figma')).sort();
-  ok(['aurora', 'nb', 'prism3', 'ref-standard'].every((b) => tsBrands.includes(b)), `text-spacing: every canonical Figma brand is read (${tsBrands.join(', ')})`);
+  ok(['aurora', 'nb', 'prism3', 'wendys'].every((b) => tsBrands.includes(b)), `text-spacing: every canonical Figma brand is read (${tsBrands.join(', ')})`);
   for (const b of tsBrands) {
     const dir = resolve(HERE, './out/figma', b);
     const files = readdirSync(dir).filter((x) => /^text-spacing(\.|$)/.test(x));
@@ -16291,7 +16287,7 @@ arm: {
     const theme = exampleTheme(id, () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, `./examples/${id}.design.md`), 'utf8')).input));
     return theme ? { id, theme } : undefined;
   };
-  const refStandard = exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input));
+  const wendys = exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input));
   const BASE: BrandInput = { id: 'gaplink', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
   // Synthetic brands for the arms no shipped brand reaches: a 44 margin (dimension), a 45 margin (raw).
   const synth = (id: string, layout: BrandInput['layout']): Brand[] => {
@@ -16301,7 +16297,7 @@ arm: {
   const brands: Brand[] = [
     { id: 'nb', theme: nbTheme() },
     ...(['prism3', 'aurora', 'harbor', 'nb-redesign'].map(fromMd).filter(Boolean) as Brand[]),
-    ...(refStandard ? [{ id: 'ref-standard', theme: refStandard }] : []),
+    ...(wendys ? [{ id: 'wendys', theme: wendys }] : []),
     ...synth('synth-44', { marginOverrides: { md: 44 } }),
     ...synth('synth-45', { marginOverrides: { lg: 45 }, gutterOverrides: { sm: 51 } }),
   ];
@@ -16390,7 +16386,7 @@ arm: {
   const PIN: Record<string, string> = {
     prism3: 'sm 200/200 · md 200/300 · lg 300/300 · xl 300/400 · 2xl 400/600',
     harbor: 'sm 200/200 · md 200/300 · lg 300/300 · xl 300/400 · 2xl 400/600',
-    'ref-standard': 'sm 200/200 · md 200/300 · lg 300/300 · xl 300/400 · 2xl 400/600',
+    wendys: 'sm 200/200 · md 200/300 · lg 300/300 · xl 300/400 · 2xl 400/600',
     aurora: 'xs 200/200 · sm 200/300 · md 300/300 · lg 300/400 · xl 400/600 · 2xl 400/600',
   };
   const g4: string[] = [];
@@ -16643,7 +16639,7 @@ arm: {
 
 // (21) EMIT-FIGMA GENERALISE (docs/10 §7 item 6) — the queue's closing check:
 // the emit-figma adapter is brand-agnostic. Run it against aurora (engine-native
-// design.md, opts INTO gradients, action = accent) and ref-standard (STANDARD-dialect
+// design.md, opts INTO gradients, action = accent) and wendys (STANDARD-dialect
 // through parseStandard + classifier + brandTheme) and gate every axis. This
 // isn't asserting fixture byte-identity (no fixtures for these brands — §2 only
 // freezes NB colour + typography); the gate is that (a) every axis produces
@@ -16658,15 +16654,15 @@ arm: {
 // gradient PR now materialises through the generalise pass).
 arm: {
   const auroraTheme = exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input));
-  const refStandardStd = parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'));
-  const refStandardTheme = exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(refStandardStd).input));
-  if (!auroraTheme || !refStandardTheme) break arm;
+  const wendysStd = parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'));
+  const wendysTheme = exampleTheme('wendys', () => brandTheme(standardToBrandInput(wendysStd).input));
+  if (!auroraTheme || !wendysTheme) break arm;
   const harborTheme = exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input));
   const prism3Theme = exampleTheme('prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input));
   if (!harborTheme || !prism3Theme) break arm;
   // Every corpus brand's root, for (e)'s second-root check (#3575). Five brands, so five distinct roots: a
   // theme that lost its root, or two that collapsed onto one, would shrink the set and fail here first.
-  const corpusRoots = [...new Set([NB_ROOT, auroraTheme.root, harborTheme.root, prism3Theme.root, refStandardTheme.root])];
+  const corpusRoots = [...new Set([NB_ROOT, auroraTheme.root, harborTheme.root, prism3Theme.root, wendysTheme.root])];
   ok(corpusRoots.length === 5 && corpusRoots.every((r) => typeof r === 'string' && r.length > 0),
     `figma generalise: the five corpus brands carry five distinct roots for the doubled-root check [${corpusRoots.join(', ')}] (#3575)`);
   // The engine's DEFAULT root (what an undeclared `root` resolves to), read off `brandTheme` of an input with its
@@ -16684,8 +16680,8 @@ arm: {
   // - every alias in EACH brand's emitted collections resolves WITHIN that brand
   // - namespace lever holds — figName carries the brand's own root exactly once
   // - every axis produces non-empty output where it should (gradient is opt-in;
-  //   aurora HAS gradients, ref-standard does not)
-  for (const [id, theme] of [['aurora', auroraTheme], ['ref-standard', refStandardTheme]] as const) {
+  //   aurora HAS gradients, wendys does not)
+  for (const [id, theme] of [['aurora', auroraTheme], ['wendys', wendysTheme]] as const) {
     const { palette, color } = buildFigmaColor(theme);
     const dims = buildFigmaDims(theme);
     const layout = buildFigmaLayout(theme);
@@ -16704,7 +16700,7 @@ arm: {
     ok(textStyles.styles.length > 0, `figma generalise (${id}): text-styles emitted (${textStyles.styles.length})`);
     ok(shadow.styles.length > 0, `figma generalise (${id}): shadow effect styles emitted (${shadow.styles.length})`);
     const gridKeys = (() => { const t = buildTree(theme).tree; return Object.keys(t[Object.keys(t)[0]].grid); })();
-    ok(layout.length === gridKeys.length && layout.map((l) => l.$mode).join(',') === gridKeys.join(','), `figma generalise (${id}): one layout mode file per breakpoint [${gridKeys.join(',')}] — got [${layout.map((l) => l.$mode).join(',')}]`); // CR-08: follows the brand's breakpoints (aurora 6 / ref-standard 5)
+    ok(layout.length === gridKeys.length && layout.map((l) => l.$mode).join(',') === gridKeys.join(','), `figma generalise (${id}): one layout mode file per breakpoint [${gridKeys.join(',')}] — got [${layout.map((l) => l.$mode).join(',')}]`); // CR-08: follows the brand's breakpoints (aurora 6 / wendys 5)
 
     // (b) COLOUR aliases — every per-mode alias name resolves within palette (name-based).
     const paletteNames = new Set(palette.variables.map((v) => v.name));
@@ -16806,11 +16802,11 @@ arm: {
   }
   ok(stopAliasBad.length === 0, `figma generalise (aurora): every gradient stop alias resolves to a colour leaf in aurora's DTCG` + (stopAliasBad.length ? ` — ${stopAliasBad.slice(0, 3).join('; ')}` : ''));
 
-  // (g) REF-STANDARD carries no gradients (didn't opt in) — the axis emits an empty
+  // (g) WENDYS carries no gradients (didn't opt in) — the axis emits an empty
   // consistent shape, exactly like NB. Documents that opt-in works negatively
   // on the standard-dialect front door too.
-  const refStandardGradient = buildFigmaGradient(refStandardTheme);
-  ok(refStandardGradient.styles.length === 0 && refStandardGradient.$collection === 'gradient-styles', `figma generalise (refStandard): no gradients opted in → empty consistent-shape file (collection='gradient-styles')`);
+  const wendysGradient = buildFigmaGradient(wendysTheme);
+  ok(wendysGradient.styles.length === 0 && wendysGradient.$collection === 'gradient-styles', `figma generalise (wendys): no gradients opted in → empty consistent-shape file (collection='gradient-styles')`);
 }
 
 // (22) EMIT-FIGMA WIREFRAME (docs/10 §7 item 1; docs/11 Pillar 1b — #48 in the engine,
@@ -19046,7 +19042,7 @@ arm: {
       ['nb', nbTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(brief('aurora.design.md')))],
       ['harbor', exampleTheme('harbor', () => brandTheme(brief('harbor.design.md')))],
-      ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+      ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
       ['nb-redesign', exampleTheme('nb-redesign', () => brandTheme(brief('nb-redesign.design.md')))],
     ]);
     const FAMILY = [button, buttonDestructive, buttonNeutral];
@@ -19251,7 +19247,7 @@ arm: {
       ['prism3', brief('prism3.design.md')],
       ['aurora', brief('aurora.design.md')],
       ['harbor', brief('harbor.design.md')],
-      ['ref-standard', standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input],
+      ['wendys', standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input],
       ['nb-redesign', brief('nb-redesign.design.md')],
     ].filter(([id, input]) => id === 'minimal' || exampleTheme(id as string, () => brandTheme(input as BrandInput)) !== undefined) as [string, BrandInput][];
     const FAMILY = [button, buttonDestructive, buttonNeutral];
@@ -20370,7 +20366,7 @@ arm: {
       // non-text bar, as it always has, and is not lighter than the selected bar. The variables are
       // read off the PLAN (the subject); the values come from the committed exports; the bound and the represented
       // cells are literals. Four brands × four modes, stated, so a missing export fails here.
-      const BAR_BRANDS = ['aurora', 'nb', 'prism3', 'ref-standard'];
+      const BAR_BRANDS = ['aurora', 'nb', 'prism3', 'wendys'];
       const BAR_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
       const hoverBar = findIn(memberOf('unselected', 'medium', 'hover')!.root, 'indicator')?.paints?.fills;
       const selectedBar = findIn(memberOf('selected', 'medium', 'rest')!.root, 'indicator')?.paints?.fills;
@@ -20522,7 +20518,7 @@ arm: {
       // The arm above pins which rung each size binds; this pins what the rung is worth, so a regenerated 5px x-heavy
       // fails here (review N3 on #2792). The literals are typed from Q550, never read off tree.ts.
       const trackPxOff: string[] = [];
-      for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard']) {
+      for (const b of ['aurora', 'harbor', 'nb', 'prism3', 'wendys']) {
         const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
         const r = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!];
         const deref = (ref: string) => ref.replace(/^\{|\}$/g, '').split('.').slice(1).reduce((o: any, k) => o?.[k], r);
@@ -20646,7 +20642,7 @@ arm: {
         ['nb', nbTheme()],
         ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
         ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
-        ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+        ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
       ]);
       const SLIDER_CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
       const role = (v: unknown): string => String(v ?? '(unbound)').replace(/^color\//, '').replace(/\//g, '.');
@@ -20733,7 +20729,7 @@ arm: {
       // from the committed DTCG trees, resolved per mode here, and every ground is composited by a straight sRGB
       // source-over written here. Five brands × four modes are STATED, so a missing tree fails. Mutation: the selected
       // label pointed at a ink that misses the pill (`color.text.tertiary`) → this arm, by name.
-      const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'ref-standard'];
+      const BRANDS = ['aurora', 'harbor', 'nb', 'prism3', 'wendys'];
       const MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
       const hex8 = (h: string): { c: RGB; a: number } => {
         const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(h);
@@ -22019,7 +22015,7 @@ arm: {
       ['nb', nbTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
-      ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+      ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
     ]);
     // The pair is read off the plans, what the def binds, not typed here: a rebound ink or backdrop is the pair measured
     // (#4110 review). Each distinct (ink, backdrop) pair at the initials members is measured in every brand and mode.
@@ -23065,7 +23061,7 @@ arm: {
   // inside it. With a transparent fill they are one comparison; with an opaque read-only fill they diverge,
   // and whether the outer edge alone may fall below 3:1 is part of #1710's open decision — not assumed here.
   {
-    // The corpus the contract is built over (`corpus()` — nb, aurora, harbor, ref-standard and the minimal-lever
+    // The corpus the contract is built over (`corpus()` — nb, aurora, harbor, wendys and the minimal-lever
     // fixtures), plus prism3 and the NB master theme — the brand the owner works in. The master's brand
     // input is COPIED here as literal values (the owner's file, 2026-09-28; byte-identical to the #1354
     // block's copy), so this check does not move when that file does.
@@ -24296,7 +24292,7 @@ arm: {
       { id: 'nb-measured', theme: nbTheme() },
       { id: 'nb-redesign', theme: nbRedesign },
       { id: 'aurora', theme: mdTheme('aurora.design.md') },
-      { id: 'ref-standard', theme: stdTheme('ref-standard.design.md') },
+      { id: 'wendys', theme: stdTheme('wendys.design.md') },
       { id: 'harbor', theme: exampleTheme('harbor', () => brandTheme(readExampleBrand('./examples/harbor.design.md'))) },
     ] as { id: string; theme: Theme | undefined }[], 'theme') as { id: string; theme: Theme }[];
     let checked = 0;
@@ -32415,7 +32411,7 @@ arm: {
     ok(create.includes(`"${v}"`), `materialise: dims-create carries ${v}`);
 
   // Payload budget: EVERY BRAND since #1786, in the `materialise budget:` arms after this block. This
-  // arm read nb alone. Before #1767 chunked `color-aliases`, prism3's and ref-standard' single payloads were
+  // arm read nb alone. Before #1767 chunked `color-aliases`, prism3's and wendys' single payloads were
   // over the ceiling on main (46,436 and 45,101 B, measured at 7f00078f in #1786) and no arm read them.
 
   // THE CEILING CHUNKING CANNOT MOVE — asserted, so the health number is checked rather than merely
@@ -32614,7 +32610,7 @@ arm: {
 // #1119). nb-redesign is an `examples/*.design.md` brief the plugin emits but no committed tree holds, so they are
 // compiled here (the dialect route cli.ts takes) and registered in memory; every pass then runs on them
 // unchanged. Both directions are checked against the directories, so a new brief or a new committed
-// tree that nobody lists here fails by name rather than going unmeasured. That is how prism3 and ref-standard
+// tree that nobody lists here fails by name rather than going unmeasured. That is how prism3 and wendys
 // sat over the ceiling on main while this arm read nb alone: their single `color-aliases` payloads were
 // 46,436 and 45,101 B at 7f00078f, before #1767 chunked the pass (#1786). Unchunked on this PR's base
 // trees they would be 46,740 and 45,396 B, and nb's and aurora's 45,144 and 45,196 B.
@@ -32627,7 +32623,7 @@ arm: {
     { id: 'nb', tree: 'committed' },
     { id: 'prism3', tree: 'committed' },
     { id: 'aurora', tree: 'committed' },
-    { id: 'ref-standard', tree: 'committed' },
+    { id: 'wendys', tree: 'committed' },
     { id: 'harbor', tree: 'committed' },
     { id: 'nb-redesign', tree: 'brief' },
   ];
@@ -33412,7 +33408,7 @@ arm: {
   // the CLI, as a user runs it
   const wtOut = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-cli-webthemes-'));
   try {
-    for (const [brief, id] of [['harbor.design.md', 'harbor'], ['ref-standard.design.md', 'ref-standard']] as const) {
+    for (const [brief, id] of [['harbor.design.md', 'harbor'], ['wendys.design.md', 'wendys']] as const) {
       const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), resolve(HERE, 'examples', brief), '--out', wtOut, '--shadcn', '--tailwind'], { cwd: HERE, encoding: 'utf8' });
       ok(r.status === 0, `web themes: cli.ts ${brief} --shadcn --tailwind exits 0 (${r.status}: ${(r.stderr || '').trim().slice(0, 160)})`);
       for (const p of [`shadcn/${id}.css`, `shadcn/${id}.registry-item.json`, `tailwind/${id}.theme.css`]) {
@@ -33735,7 +33731,7 @@ arm: {
 }
 
 // ---- figmaArtifacts: the per-mode FILENAME conventions regen cannot see ------------------------
-// `regen --check` proves this extraction is byte-identical, but only over nb/aurora/ref-standard — and all
+// `regen --check` proves this extraction is byte-identical, but only over nb/aurora/wendys — and all
 // three take the SINGLE-FILE branch of both conditionals. So the byte proof covers half of each `if`,
 // and the per-mode halves (`core.font.<mode>.json`, `radius.<mode>.json`) had no coverage at all.
 //
@@ -35956,7 +35952,7 @@ arm: {
 // at the moment of the rename rather than checked afterwards. Two gates, one property each.
 {
   const map = renameMap();
-  const figmaBrands = ['nb', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
+  const figmaBrands = ['nb', 'aurora', 'wendys'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
   ok(figmaBrands.length >= 3,
     `rename-map: the emission covers ${figmaBrands.length} brands (floor 3) — a dropped brand must not read as a clean pass`);
 
@@ -37963,7 +37959,7 @@ const NB_MASTER: BrandInput = {"id": "nb-redesign", "root": "nbds", "modes": ["l
     ['prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input)],
     ['aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input)],
     ['harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input)],
-    ['ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input)],
+    ['wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input)],
   ] as const) {
     const t = exampleTheme(id, build);
     if (!t) continue;
@@ -38059,9 +38055,9 @@ arm: {
   // everywhere but aurora. One row per corpus palette (the six minimal fixtures share one) plus prism3; the
   // NB master theme ships light only. Switch: on thumb vs on track. Checkbox: checked mark vs checked box,
   // read through `checkbox-control`'s own bindings. Re-measured after the tertiary gate (#1773): nb, harbor,
-  // ref-standard and prism3 moved their dark rest fill one step lighter, and the label escalated to a pure extreme.
+  // wendys and prism3 moved their dark rest fill one step lighter, and the label escalated to a pure extreme.
   // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565).
-  const DARK_ON: Record<string, number> = { nb: 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.8, minimal: 4.63, prism3: 4.58 };
+  const DARK_ON: Record<string, number> = { nb: 4.58, aurora: 4.56, harbor: 4.58, wendys: 4.8, minimal: 4.63, prism3: 4.58 };
   const cbRole = (key: string) => (checkboxControl.tokens[key] ?? '').replace(/^color\./, '');
   const darkWrong: string[] = [];
   let darkSeen = 0;
@@ -38077,7 +38073,7 @@ arm: {
     if (cb !== DARK_ON[short]) darkWrong.push(`${short} checkbox checked mark ${cb}:1 (want ${DARK_ON[short]})`);
   }
   ok(darkSeen === 6 && darkWrong.length === 0,
-    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (nb 4.58, aurora 4.56, harbor 4.58, ref-standard 4.80, minimal 4.63, prism3 4.58:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
+    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (nb 4.58, aurora 4.56, harbor 4.58, wendys 4.80, minimal 4.63, prism3 4.58:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
 
   // THE DARK-FAMILY TIE RULE (#1773, owner, 2026-09-29): when pure white and pure black both clear 4.5:1 on a
   // fill and sit within 0.05:1 of each other, a dark-family mode takes WHITE; otherwise the higher ratio wins,
@@ -38121,7 +38117,7 @@ arm: {
   {
     const STATUS_TIE: Array<[string, string, string, number]> = [
       ['nb', 'info', '#317bb2', 4.56], ['aurora', 'brand', '#7269ca', 4.58], ['harbor', 'danger', '#cd4840', 4.57],
-      ['ref-standard', 'info', '#317bb2', 4.56], ['minimal', 'danger', '#c94c44', 4.56], ['prism3', 'success', '#2e8554', 4.57],
+      ['wendys', 'info', '#317bb2', 4.56], ['minimal', 'danger', '#c94c44', 4.56], ['prism3', 'success', '#2e8554', 4.57],
     ];
     const byId = new Map<string, Theme>([...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]), ['prism3', prism3]]);
     const statusWrong: string[] = [];
@@ -38139,7 +38135,7 @@ arm: {
       }
     }
     ok(statusSeen === 12 && statusWrong.length === 0,
-      `#1773 tie rule on the status on-colors: dark text.on-/icon.on- take white at the pinned literals (nb info 4.56, aurora brand 4.58, harbor danger 4.57, ref-standard info 4.56, minimal danger 4.56, prism3 success 4.57:1) — seen ${statusSeen}; wrong: ${statusWrong.join('; ') || 'none'}`);
+      `#1773 tie rule on the status on-colors: dark text.on-/icon.on- take white at the pinned literals (nb info 4.56, aurora brand 4.58, harbor danger 4.57, wendys info 4.56, minimal danger 4.56, prism3 success 4.57:1) — seen ${statusSeen}; wrong: ${statusWrong.join('; ') || 'none'}`);
   }
 
   // AN AUTHORED ANCHOR PIN THAT MISSES THE TERTIARY TIER IS REPORTED (review of #1773). A pin is `exact`
@@ -38166,14 +38162,14 @@ arm: {
   // THE SELECTED FILL ON EVERY PAGE TIER (#1773, owner, 2026-09-29). The radio's checked dot, the checkbox's
   // checked box and the switch's on track each read `interactive.primary.fill.selected` (the rest step), and
   // each must clear SC 1.4.11's 3:1 on `background.primary`, `.secondary` AND `.tertiary` in every mode — the
-  // tertiary arm is the owner's option 2 (before it, dark tertiary read 2.71–2.86:1 in nb, harbor, ref-standard and
+  // tertiary arm is the owner's option 2 (before it, dark tertiary read 2.71–2.86:1 in nb, harbor, wendys and
   // prism3). LITERALS per brand × mode, [P, S, T], read through EACH def's own binding, so a rebind of one of
   // the three is measured on its own; removing the tertiary gate in `modes.ts` fails the T column by name.
   const TIER: Record<string, [number, number, number]> = {
     'nb light': [5.62, 4.62, 4.08], 'nb dark': [4.24, 3.92, 3.49], 'nb hc-light': [10.03, 10.03, 10.03], 'nb hc-dark': [8.77, 8.77, 8.77],
     'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [4.26, 3.92, 3.52], 'aurora hc-light': [10.03, 10.03, 10.03], 'aurora hc-dark': [8.59, 8.59, 8.59],
     'harbor light': [5.59, 4.91, 4.32], 'harbor dark': [4.24, 3.91, 3.5], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [8.72, 8.72, 8.72],
-    'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.05, 3.73, 3.32], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [9.19, 9.19, 9.19],
+    'wendys light': [5.88, 4.85, 4.25], 'wendys dark': [4.05, 3.73, 3.32], 'wendys hc-light': [9.77, 9.77, 9.77], 'wendys hc-dark': [9.19, 9.19, 9.19],
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [3.91, 3.61, 3.22], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [8.44, 8.44, 8.44],
     'prism3 light': [7.82, 6.44, 5.65], 'prism3 dark': [4.24, 3.91, 3.51], 'prism3 hc-light': [9.38, 9.38, 9.38], 'prism3 hc-dark': [8.88, 8.88, 8.88],
     'prism3 brand-b': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
@@ -38182,7 +38178,7 @@ arm: {
   const tierWrong: string[] = [];
   let tierCells = 0;
   const tierBinds: Array<[string, ComponentDef, string]> = [['radio checked dot', radioControl, 'checked.indicator'], ['checkbox checked box', checkboxControl, 'checked.fill'], ['switch on track', switchControl, 'on.fill']];
-  for (const { id, theme } of [...corpus().filter((b) => ['nb', 'aurora', 'harbor', 'ref-standard', 'minimal'].includes(b.id.split(' ')[0])), { id: 'prism3', theme: prism3 }, { id: 'NB master', theme: master }]) {
+  for (const { id, theme } of [...corpus().filter((b) => ['nb', 'aurora', 'harbor', 'wendys', 'minimal'].includes(b.id.split(' ')[0])), { id: 'prism3', theme: prism3 }, { id: 'NB master', theme: master }]) {
     const short = id === 'NB master' ? id : id.split(' ')[0];
     for (const m of resolveAllModes(theme)) {
       const want = TIER[`${short} ${m.mode}`];
@@ -38510,10 +38506,10 @@ arm: {
     'nb-master solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.48,
     'nb-master solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.51,
     'nb-master solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.51,
-    'ref-standard solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.09,
-    'ref-standard solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.09,
-    'ref-standard solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.82,
-    'ref-standard solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.82,
+    'wendys solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.09,
+    'wendys solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.09,
+    'wendys solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.82,
+    'wendys solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.82,
     // #2324 — Neutral's ink walks now, so its pressed ink on the inverse band's tinted pressed wash joins the held
     // cells, the same shape as primary's and destructive's above: solid-tint, light, inverse, pressed, at 4.09-4.11:1.
     // Held under the general rule (owner Q121, see the header): interactive states need not pass contrast.
@@ -38537,8 +38533,8 @@ arm: {
     'nb solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
     'nb-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
     'nb-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
-    'ref-standard solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
-    'ref-standard solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
+    'wendys solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
+    'wendys solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
   };
   // Own WCAG math — relative luminance and alpha compositing over sRGB hex, independent of `color.ts`.
   const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -39773,7 +39769,7 @@ arm: {
     // agree with itself the way a check derived from the list alone would.
     {
       const liveColls = new Set<string>();
-      const gBrands = ['nb', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}`)));
+      const gBrands = ['nb', 'aurora', 'wendys'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}`)));
       ok(gBrands.length >= 3, `#1153 steady-state guard: reads ${gBrands.length} emitted brand(s) (floor 3) — an empty scan must not read as clean`);
       for (const brand of gBrands)
         for (const f of readdirSync(resolve(HERE, `./out/figma/${brand}`)).filter((n) => n.endsWith('.json'))) {
@@ -39790,7 +39786,7 @@ arm: {
     // here is manufactured by recollection alone, which is precisely what 729 phantom removals were.
     {
       const liveKeys = new Map<string, Set<VarKey>>();
-      for (const brand of ['nb', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}`)))) {
+      for (const brand of ['nb', 'aurora', 'wendys'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}`)))) {
         const ks = new Set<VarKey>();
         for (const f of readdirSync(resolve(HERE, `./out/figma/${brand}`)).filter((n) => n.endsWith('.json')))
           for (const k of keysFromEmittedFile(JSON.parse(readFileSync(resolve(HERE, `./out/figma/${brand}/${f}`), 'utf8')), f)) ks.add(k);
@@ -40227,7 +40223,7 @@ arm: {
   }
   // The doc quotes 846–964 and 463. Asserted as a RANGE over the brands rather than per-brand constants,
   // because the doc's own presentation is inconsistent and the range is the honest form: 846–964 spans
-  // the three brands, while 463 is aurora's single figure where nb is 423 and ref-standard 482.
+  // the three brands, while 463 is aurora's single figure where nb is 423 and wendys 482.
   const unaccountedAll = brands.map((b) => {
     const before = emissionOf(b);
     const r = accountFor(before, renamed(before, () => true), [ruleColorOnly], parseVarKey, rootOf(b));
@@ -40311,7 +40307,7 @@ arm: {
   // the right sequence — so the assertion is that collapsing the variable list to its family sequence and
   // removing adjacent duplicates yields the expected order with NO family appearing twice. That fails on
   // interleaving and on reordering, where an order-of-first-appearance check would pass the former.
-  const orderBrands = ['nb', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
+  const orderBrands = ['nb', 'aurora', 'wendys'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
   ok(orderBrands.length >= 3, `#1150 figma: the order is checked on ${orderBrands.length} brands (floor 3) — a dropped brand must not read as a clean pass`);
   for (const brand of orderBrands) {
     const vars: Array<{ name: string }> = JSON.parse(
@@ -40397,7 +40393,7 @@ arm: {
   };
   const strip = (paths: string[][]): string[] => paths.map((p) => p.join('.'));
 
-  const brands = ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/${b}.tokens.json`)));
+  const brands = ['nb', 'prism3', 'aurora', 'harbor', 'wendys'].filter((b) => existsSync(resolve(HERE, `./out/${b}.tokens.json`)));
   ok(brands.length >= 5, `#2860: the colour order is checked on ${brands.length} brands (floor 5) — a dropped brand must not read as a clean pass`);
   for (const brand of brands) {
     const tree = JSON.parse(readFileSync(resolve(HERE, `./out/${brand}.tokens.json`), 'utf8'));
@@ -40445,7 +40441,7 @@ arm: {
   }
 
   // The Figma creation order is the same sequence, in every mode file, and contiguous at every depth.
-  const figmaBrands = ['nb', 'prism3', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
+  const figmaBrands = ['nb', 'prism3', 'aurora', 'wendys'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
   ok(figmaBrands.length >= 4, `#2860 figma: the colour order is checked on ${figmaBrands.length} brands (floor 4)`);
   for (const brand of figmaBrands) {
     const pfx = `${rootOfBrand(brand)}/color/`;
@@ -42226,7 +42222,7 @@ arm: {
     }
   }
   // harbor joined the set when #1119 committed its emission: 5 brands × 4 modes.
-  ok(BRANDS.join(',') === 'aurora,harbor,nb,prism3,ref-standard' && measured === 20 * PAIRS.length && low.length === 0,
+  ok(BRANDS.join(',') === 'aurora,harbor,nb,prism3,wendys' && measured === 20 * PAIRS.length && low.length === 0,
     `#2428 code-input contrast: the character clears 4.5:1 on both page grounds and every cell border 3:1 against the page in all 20 brand × mode cells (${measured} pairs measured over ${BRANDS.join(', ')}, lowest ${lowest.toFixed(2)}:1${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''})`);
 }
 
@@ -42840,7 +42836,7 @@ arm: {
   const place = (align: string | undefined, h: number, inH: number) => (align === 'CENTER' ? (inH - h) / 2 : align === 'MAX' ? inH - h : 0);
   const off: string[] = [];
   let measured = 0;
-  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
+  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'wendys']) {
     const root = emitted(b);
     for (const p of plans.filter((q) => coord(q).iconPosition === 'leading' && coord(q).state === 'rest' && coord(q).expansion === 'collapsed')) {
       const size = coord(p).size;
@@ -42873,7 +42869,7 @@ arm: {
   // top-aligned with no row → this arm, by name.
   const offC: string[] = [];
   let measuredC = 0;
-  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
+  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'wendys']) {
     const root = emitted(b);
     for (const p of plans.filter((q) => coord(q).state === 'rest' && coord(q).expansion === 'collapsed')) {
       const size = coord(p).size, side = coord(p).iconPosition;
@@ -43448,7 +43444,7 @@ arm: {
       ['nb', nbTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
-      ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+      ['wendys', exampleTheme('wendys', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input))],
     ]);
     const CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
     const role = (v: string | undefined) => (v ?? '(unbound)').replace(/^color\//, '').replace(/\//g, '.');
@@ -44297,9 +44293,9 @@ arm: {
   type V = typeof VALUES[number];
   const strip = (i: BrandInput): BrandInput => { const { raisedSurface: _drop, ...rest } = i as BrandInput & { raisedSurface?: string }; return rest as BrandInput; };
   const withLever = (i: BrandInput, v: V): BrandInput => (v === undefined ? strip(i) : { ...strip(i), raisedSurface: v } as BrandInput);
-  const refStandardIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
+  const wendysIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input;
   const seedIn = readExampleBrand('./examples/nb-redesign.design.md');
-  const INPUTS: [string, BrandInput][] = [...EXAMPLE_IDS.map((ex) => [ex, exampleBrands()[ex] as BrandInput] as [string, BrandInput]), ['ref-standard', refStandardIn], ['nb-redesign', seedIn]];
+  const INPUTS: [string, BrandInput][] = [...EXAMPLE_IDS.map((ex) => [ex, exampleBrands()[ex] as BrandInput] as [string, BrandInput]), ['wendys', wendysIn], ['nb-redesign', seedIn]];
   const themeFor = (name: string, v: V): Theme | undefined => name === 'nb'
     ? (() => { const t = { ...nbTheme() } as Theme & { raisedSurface?: string }; if (v === undefined) delete t.raisedSurface; else t.raisedSurface = v; return t as Theme; })()
     : exampleTheme(`${name} (raisedSurface ${v ?? 'unset'})`, () => brandTheme(withLever(INPUTS.find(([n]) => n === name)![1], v)));
@@ -44379,7 +44375,7 @@ arm: {
   ok((nbTheme() as Theme & { raisedSurface?: string }).raisedSurface === 'white' && (seedIn as BrandInput & { raisedSurface?: string }).raisedSurface === 'white',
     `#3049 Q3049.4: the reference brand's legacy fixture and its redesign seed design.md both set raisedSurface: white`);
   const emitBad: string[] = [];
-  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
+  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'wendys']) {
     const t = JSON.parse(readFileSync(resolve(HERE, `./out/${b}.tokens.json`), 'utf8'));
     const root = Object.keys(t)[0];
     const fg = t[root]?.color?.foreground;
@@ -44408,9 +44404,9 @@ arm: {
   type V = keyof typeof EXPECTED;
   const strip = (i: BrandInput): BrandInput => { const { scrimStrength: _drop, ...rest } = i as BrandInput & { scrimStrength?: string }; return rest as BrandInput; };
   const withLever = (i: BrandInput, v: V): BrandInput => (v === 'unset' ? strip(i) : { ...strip(i), scrimStrength: v } as BrandInput);
-  const refStandardIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
+  const wendysIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input;
   const seedIn = readExampleBrand('./examples/nb-redesign.design.md');
-  const INPUTS: [string, BrandInput][] = [...EXAMPLE_IDS.map((ex) => [ex, exampleBrands()[ex] as BrandInput] as [string, BrandInput]), ['ref-standard', refStandardIn], ['nb-redesign', seedIn]];
+  const INPUTS: [string, BrandInput][] = [...EXAMPLE_IDS.map((ex) => [ex, exampleBrands()[ex] as BrandInput] as [string, BrandInput]), ['wendys', wendysIn], ['nb-redesign', seedIn]];
   const themeFor = (name: string, v: V): Theme | undefined => name === 'nb'
     ? (() => { const t = { ...nbTheme() } as Theme & { scrimStrength?: string }; if (v === 'unset') delete t.scrimStrength; else t.scrimStrength = v; return t as Theme; })()
     : exampleTheme(`${name} (scrimStrength ${v})`, () => brandTheme(withLever(INPUTS.find(([n]) => n === name)![1], v)));
@@ -44468,7 +44464,7 @@ arm: {
   ok((nbTheme() as Theme & { scrimStrength?: string }).scrimStrength === 'strong' && (seedIn as BrandInput & { scrimStrength?: string }).scrimStrength === 'strong',
     `#3050: the reference brand's legacy fixture and its redesign seed design.md both set scrimStrength: strong`);
   const emitBad: string[] = [];
-  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'ref-standard']) {
+  for (const b of ['nb', 'prism3', 'aurora', 'harbor', 'wendys']) {
     const t = JSON.parse(readFileSync(resolve(HERE, `./out/${b}.tokens.json`), 'utf8'));
     const root = Object.keys(t)[0];
     const sc = t[root]?.color?.scrim?.default;
@@ -45394,7 +45390,7 @@ arm: {
   const walk = (n: PN, f: (x: PN) => void): void => { f(n); n.children.forEach((k) => walk(k, f)); };
   type V = { r: number; g: number; b: number; a?: number };
   const solid = (c: V): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
-  const BRANDS = ['aurora', 'nb', 'prism3', 'ref-standard'];
+  const BRANDS = ['aurora', 'nb', 'prism3', 'wendys'];
   const MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
   const exportsOf = (): { cell: string; vars: Map<string, V> | null }[] => BRANDS.flatMap((brand) => MODES.map((mode) => {
     const f = resolve(HERE, `./out/figma/${brand}/color.${mode}.json`);
@@ -45650,7 +45646,7 @@ arm: {
     `#2942 underline on: the reference brand's 18 -link plan rows write PERCENT 5 / 25, and no plain row carries either (${refLinks.length} rows; ${refOff.length} off)`);
 
   // OTHER BRANDS UNCHANGED: their committed emission carries no underline token and no underline field. Read from disk.
-  const others = ['aurora', 'harbor', 'prism3', 'ref-standard'];
+  const others = ['aurora', 'harbor', 'prism3', 'wendys'];
   const leaked: string[] = [];
   for (const b of others) {
     const tok = readFileSync(resolve(HERE, `./out/${b}.tokens.json`), 'utf8');
@@ -48261,9 +48257,9 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     }
     return { halves, bad };
   };
-  const refStandardIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
+  const wendysIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input;
   const examples = exampleBrands() as Record<string, BrandInput>;
-  const themeOf = (b: string): Theme | undefined => b === 'nb' ? nbTheme() : b === 'ref-standard' ? brandTheme(refStandardIn)
+  const themeOf = (b: string): Theme | undefined => b === 'nb' ? nbTheme() : b === 'wendys' ? brandTheme(wendysIn)
     : examples[b] ? brandTheme(examples[b]!) : undefined;
   const brands = readdirSync(resolve(HERE, './out')).filter((f) => /^[^.]+\.tokens\.json$/.test(f)).map((f) => f.slice(0, -'.tokens.json'.length)).sort();
   const unthemed = brands.filter((b) => !themeOf(b));
