@@ -18,14 +18,20 @@
  *   git/…      the expected bytes are the served commit's, not the tip's; a brand newer than the served commit is a
  *              notice, not a failure.
  *   hosted/…   the default list is the build's, and each item it names is committed.
+ *   main/…     the script itself, spawned with bare node as the workflow runs it (SITE_URL = the local server, cwd = a
+ *              throwaway repository), judged by its exit code and its `::error::` line: all served exits 0; a dropped
+ *              item, `/build.json` answering 404 or not answering, SITE_URL unset, a marker naming no full SHA, and a
+ *              served commit outside the history each exit 1, naming the item or the condition. The exit code is what
+ *              turns the Actions step red: an `::error::` annotation alone does not.
  * Mutations, each failing here by name (measured): `res.status !== 200` made `>= 500` → `judge/404 is missing`,
  * `served/a dropped item fails by name`; the byte comparison disabled → `judge/stale bytes`, `judge/re-serialized bytes
  * are stale …`, `served/a stale item fails by name`; the JSON.parse line removed → `judge/invalid JSON`, `served/invalid
  * JSON fails by name`; the content-type check disabled → `judge/HTML with a 200 is not an item`; `${served}:` made
  * `HEAD:` in `expectedItems` → `git/expected bytes are the served commit's, not the tip's` and two more `git/…`; the
- * empty-list failure disabled → `served/an empty list fails`.
+ * empty-list failure disabled → `served/an empty list fails`; `if (failures.length) process.exit(1);` removed from
+ * `main()` → `main/a dropped item exits 1, naming it`.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -113,6 +119,73 @@ try {
     ok(r.failures.length === 0 && r.notices.length === 1 && r.notices[0].startsWith('/r/harbor.json is not checked'), 'git/a brand newer than the served commit is a notice, not a failure', `${r.failures.join(' | ')} / ${r.notices.join(' | ')}`);
   } finally {
     rmSync(repo, { recursive: true, force: true });
+  }
+
+  console.log('\nmain');
+  // The build's list, read as text (not through the checker's import): the spawned run checks every hosted brand.
+  const hostedText = /export const HOSTED = (\[[^\]]*\])/.exec(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../apps/studio/registry-hosted.mjs'), 'utf8'))?.[1] ?? '[]';
+  const hostedBrands: string[] = JSON.parse(hostedText.replace(/'/g, '"'));
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'registry-served.mjs');
+  const mainRepo = mkdtempSync(join(tmpdir(), 'p3-registry-served-main-'));
+  const gm = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: mainRepo, encoding: 'utf8' }).trim();
+  // Async, not spawnSync: the stand-in production is served from this process's event loop.
+  const run = (siteUrl: string | undefined) => new Promise<{ code: number | null; out: string }>((done) => {
+    const env = { ...process.env };
+    if (siteUrl === undefined) delete env.SITE_URL; else env.SITE_URL = siteUrl;
+    const child = spawn(process.execPath, [script], { cwd: mainRepo, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    child.on('close', (code) => done({ code, out }));
+  });
+  try {
+    gm('init', '-q', '-b', 'main');
+    for (const b of hostedBrands) {
+      const p = join(mainRepo, `packages/engine/out/shadcn/${b}.registry-item.json`);
+      mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, `{"name":"${b}"}\n`);
+    }
+    gm('add', '-A'); gm('commit', '-q', '-m', 'served');
+    const commit = gm('rev-parse', 'HEAD');
+    const serveRepo = (): typeof routes => ({
+      '/build.json': { status: 200, type: JSON_T, body: JSON.stringify({ commit }) },
+      ...Object.fromEntries(hostedBrands.map((b) => [`/r/${b}.json`, { status: 200, type: JSON_T, body: `{"name":"${b}"}\n` }])),
+    });
+    const errorLine = (out: string, re: RegExp) => out.split('\n').some((l) => l.startsWith('::error::') && re.test(l));
+    const dropped = hostedBrands[1] ?? hostedBrands[0];
+
+    ok(hostedBrands.length > 0, 'main/the spawned run has hosted brands to check', hostedText);
+
+    routes = serveRepo();
+    let m = await run(site);
+    ok(m.code === 0 && !m.out.includes('::error::'), 'main/all served exits 0', `exit ${m.code}: ${m.out}`);
+
+    routes = serveRepo(); delete routes[`/r/${dropped}.json`];
+    m = await run(site);
+    ok(m.code === 1 && errorLine(m.out, new RegExp(`^::error::/r/${dropped}\\.json is missing: production answered 404`)), 'main/a dropped item exits 1, naming it', `exit ${m.code}: ${m.out}`);
+
+    routes = serveRepo(); delete routes['/build.json'];
+    m = await run(site);
+    ok(m.code === 1 && errorLine(m.out, /\/build\.json answered 404/), 'main/build.json answering 404 exits 1', `exit ${m.code}: ${m.out}`);
+
+    const dead = createServer();
+    await new Promise<void>((done) => dead.listen(0, '127.0.0.1', done));
+    const deadSite = `http://127.0.0.1:${(dead.address() as AddressInfo).port}/`;
+    await new Promise<void>((done) => dead.close(() => done()));
+    m = await run(deadSite);
+    ok(m.code === 1 && errorLine(m.out, /\/build\.json did not answer/), 'main/build.json not answering exits 1', `exit ${m.code}: ${m.out}`);
+
+    m = await run(undefined);
+    ok(m.code === 1 && errorLine(m.out, /SITE_URL is not set/), 'main/SITE_URL unset exits 1', `exit ${m.code}: ${m.out}`);
+
+    routes = serveRepo(); routes['/build.json'].body = JSON.stringify({ commit: commit.slice(0, 9) });
+    m = await run(site);
+    ok(m.code === 1 && errorLine(m.out, /names no full commit SHA/), 'main/a marker naming no full SHA exits 1', `exit ${m.code}: ${m.out}`);
+
+    routes = serveRepo(); routes['/build.json'].body = JSON.stringify({ commit: SERVED });
+    m = await run(site);
+    ok(m.code === 1 && errorLine(m.out, new RegExp(`Production serves ${SERVED.slice(0, 9)}, which this repository's history does not hold`)), 'main/a served commit outside the history exits 1', `exit ${m.code}: ${m.out}`);
+  } finally {
+    rmSync(mainRepo, { recursive: true, force: true });
   }
 
   console.log('\nhosted');

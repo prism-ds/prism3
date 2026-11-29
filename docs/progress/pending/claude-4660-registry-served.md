@@ -17,6 +17,10 @@ owner filed it as a low-priority follow-up to the production-freshness monitor (
   checks.
 - **`.github/scripts/test-registry-served.ts`** runs in CI (engine job, `verify.ts`, and the three gate lists). A local
   server on 127.0.0.1 stands in for production and a throwaway repository for the history.
+  Its `main/…` cases spawn the script with bare node, as the workflow does, and assert the exit code: 0 when every
+  item is served, 1 for a dropped item, a `/build.json` that answers 404 or doesn't answer, SITE_URL unset, a marker
+  with no full SHA, or a served commit outside the history. An `::error::` line alone doesn't turn an Actions step red,
+  so without these the step that fails the run could be deleted with every test passing (review should-fix).
 
 ### Why these choices
 
