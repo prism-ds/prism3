@@ -988,6 +988,13 @@ jobs:
       - name: No client name or fixture id spreads further (#4645)
         run: npx tsx packages/engine/lint-client-ids.ts
 
+      # #4703 — the hand-built reference trees, read from the files and never through the engine: every JSON parses,
+      # every DTCG alias resolves in each mode, every raw-figma alias id and name names a real variable, and each DTCG
+      # variableId is unique, exists in raw-figma, names the same variable as the token's path, and aliases what the
+      # raw variable aliases in that mode. Brands are discovered; `git ls-files reference/` proves each was walked.
+      - name: The reference trees parse, resolve and link (#4703)
+        run: npx tsx packages/engine/lint-reference-trees.ts
+
       # #2997 gate 3 — shadcn/ui's theme variable names are an external contract. The role map's keys are held to the
       # pinned set in schema/shadcn-vars.json both ways (UNMAPPED / UNPINNED by name), and the pin to SHADCN_MAP_VERSION;
       # only `--accept` rewrites the pin, after a version raise.

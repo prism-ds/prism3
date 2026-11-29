@@ -1,0 +1,45 @@
+## (2026-11-29) — A gate holds the reference trees together: parse, aliases, and the variableId linkage (#4703)
+
+`CLAUDE.md` lists the validations for the hand-built trees under `reference/`, and until now nothing ran them. Each
+rename phase of #4645 proved them with a scratch script that was never committed, and reviewing #4702 a committed
+mutation (one DTCG `variableId`, one raw-figma `alias.name`) passed every gate.
+
+### What landed
+
+- **`packages/engine/lint-reference-trees.ts`** reads the JSON under `reference/` with `fs` and nothing from the
+  engine (docs/34 shape 2). Brands are discovered, one per directory under `reference/`, so #4702's re-root needs no
+  edit here; the gate passes on `main` and on #4702's head. It fails by name on: `PARSE`, `NOT JSON`, `SHAPE`,
+  `RAW ID` (one id, two names), `RAW ALIAS ID`, `RAW ALIAS NAME`, `DTCG ALIAS`, `VARIABLEID`, `VARIABLEID DUP`,
+  `VARIABLEID NAME`, `ALIAS AGREE` and `UNREPRESENTED`.
+- **Wired** into `verify.ts`, `ci.yml`, `CONTRIBUTING.md` §3, the PR template and the `CLAUDE.md` engine gate list.
+
+### Two checks beyond the issue's list, and why
+
+- **`VARIABLEID NAME`.** A `variableId` moved onto another real variable still exists in raw-figma, so the issue's
+  "exists and is unique" passes it whenever the target id is otherwise unused (docs/34 shape 5). The gate compares the
+  token's path with the raw variable's name, segment by segment, case-folded, numeric segments by value, with or
+  without the wrapper key. Measured: every one of the 2,321 linked tokens across both brands matches.
+- **`ALIAS AGREE`.** "Change a value in both" had no check: a DTCG alias retargeted to another real token resolves.
+  For each variable in each mode (raw `$mode` against the DTCG file's `$extensions.figma.mode`), the DTCG alias and
+  the raw-figma alias must name the same target. Measured: all 2,321 pairs agree today.
+
+### Alias scope, measured before choosing it
+
+A mode file resolves against its mode plus `shared/`. A `shared/` file resolves against `shared/` plus each mode in
+turn: both brands' shared typography aliases font sizes or families that only the mode files define, so "shared
+resolves in shared" would have failed 325 aliases that are correct, and "resolve anywhere in the brand" would pass an
+alias only one mode can satisfy.
+
+### What it doesn't check
+
+Values (`ref-legacy-regression.ts` holds the ones the engine reproduces). Reverse coverage: 15 raw-figma motion
+transition parts have no DTCG token by construction, since DTCG holds each transition as one composite, so that count
+is printed, not asserted. Tokens with no `variableId` (styles) are counted, and their aliases still resolved.
+
+### Mutations, each failing by name
+
+Break a DTCG alias (`DTCG ALIAS`, `ALIAS AGREE`); change a raw-figma alias id (`RAW ALIAS ID`); change a raw-figma
+alias name (`RAW ALIAS NAME`); change a `variableId` to one that doesn't exist (`VARIABLEID`) and to a real one used
+elsewhere (`VARIABLEID DUP`, `VARIABLEID NAME`); retarget a DTCG alias to another real token (`ALIAS AGREE` alone);
+drop a brand from the walk (`UNREPRESENTED`, against `git ls-files reference/`); rename a brand's `raw-figma/` folder
+(`UNREPRESENTED`).

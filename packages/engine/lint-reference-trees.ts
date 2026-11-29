@@ -1,0 +1,359 @@
+/**
+ * REFERENCE-TREE GATE (#4703) — the hand-built reference trees under `reference/` hold together: every file parses,
+ * every alias lands, and each brand's two copies of its tokens (the Figma export and the DTCG tree) name the same
+ * variables.
+ *
+ *   npx tsx packages/engine/lint-reference-trees.ts
+ *
+ * ── THE DEFECT ──────────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * `CLAUDE.md` ("Working in `reference/`") lists three validations for these trees, plus the `variableId` linkage,
+ * and until this gate nothing ran any of them: each rename phase of #4645 proved them with a scratch script that was
+ * never committed. Reviewing #4702, one committed mutation changed a DTCG `variableId` and a raw-figma `alias.name`,
+ * and every gate passed (`drift`, `lint-client-ids`, `ref-legacy-regression`, `lint-layout-claims`): the regression
+ * gate reads color and radius values only.
+ *
+ * ── WHAT IT READS, AND WHY NOTHING ELSE ─────────────────────────────────────────────────────────────────────────
+ *
+ * The JSON files under `reference/`, with `fs` and `JSON.parse`, and nothing from the engine: not its reference
+ * loaders, not `ref-legacy-regression.ts`, not `figma-names.ts`. Those are this gate's SUBJECT's consumers, and a
+ * gate routed through them inherits whatever they tolerate (docs/34 shape 2). The duplication with the engine's own
+ * readers is the gate; keep it.
+ *
+ * Brands are DISCOVERED, never named: every directory directly under `reference/` is a brand, so a renamed or
+ * re-rooted brand is read under its new name with no edit here (docs/34 shape 9). Inside a brand:
+ *
+ *   `tokens/raw-figma/*.json`         the Figma export: `{ $collection, $mode, variables: [{ id, name, alias? }] }`
+ *   `tokens/tokens/<mode>/*.json`     the DTCG tree: one wrapper key, tokens carry `$value` and
+ *                                     `$extensions.figma.variableId`; `shared/` holds what every mode shares
+ *   any other `*.json`                parsed only (component specs, say), and counted, so the reader sees how many
+ *
+ * ── WHAT FAILS, BY NAME ─────────────────────────────────────────────────────────────────────────────────────────
+ *
+ *   PARSE           a file is not valid JSON.
+ *   NOT JSON        a tracked file under `reference/` is not a `.json` file, so nothing here validates it.
+ *   SHAPE           a raw-figma file has no `variables` array, a variable has no `id` or `name`, or a DTCG file
+ *                   does not have exactly one wrapper key, the same one as the rest of its brand.
+ *   RAW ID          one `VariableID` carries two different names across a brand's raw-figma files.
+ *   RAW ALIAS ID    a raw-figma `alias.id` is not a `VariableID` in that brand.
+ *   RAW ALIAS NAME  a raw-figma `alias.name` is not the name of the variable its `alias.id` points to.
+ *   DTCG ALIAS      a DTCG `{...}` alias does not land on a token (a node with `$value`). It resolves from the root
+ *                   or from inside the brand's wrapper key, the two spellings the trees use. A mode file resolves
+ *                   against its mode plus `shared/`; a `shared/` file against `shared/` plus EACH mode in turn, so
+ *                   an alias that only one mode can satisfy fails in the other.
+ *   VARIABLEID      a DTCG `variableId` is not a `VariableID` in that brand's raw-figma files.
+ *   VARIABLEID DUP  one `variableId` sits on two different DTCG paths.
+ *   VARIABLEID NAME a DTCG token's path is not the name of the raw-figma variable its `variableId` points to. The
+ *                   comparison is by segment, case-folded, numeric segments by value (`050` = `50`), and with or
+ *                   without the wrapper key. This is the linkage check proper: an id moved to another real
+ *                   variable still resolves, so existence alone would pass it (docs/34 shape 5).
+ *   ALIAS AGREE     for one variable in one mode, the DTCG token and the raw-figma variable alias different targets,
+ *                   or one aliases and the other does not: a value changed in one tree only. The mode is the raw
+ *                   file's `$mode` against the DTCG file's `$extensions.figma.mode`; a DTCG token with no raw
+ *                   variable in its mode fails here too (MODE PAIR).
+ *   UNREPRESENTED   a brand the walk did not reach, a tracked file it did not parse, or a brand that yielded no
+ *                   raw-figma variable, no DTCG token, no linked `variableId` or no checked alias in either tree.
+ *                   The expectation is `git ls-files reference/`, enumerated apart from the walk, so a walk that
+ *                   skips a brand fails here instead of passing on fewer files (docs/34 "did it look?").
+ *
+ * ── WHAT IT DOES NOT CHECK ──────────────────────────────────────────────────────────────────────────────────────
+ *
+ * Values. A color or a dimension changed consistently in both trees passes; `ref-legacy-regression.ts` holds the
+ * values the engine reproduces, and a value nothing reproduces has no oracle outside the files.
+ *
+ * Reverse coverage. Not every raw-figma variable has a DTCG token: a brand's motion transition parts are single
+ * composite tokens in DTCG, so "every raw id appears in DTCG" is false by construction. The count of raw variables
+ * with no DTCG token is printed per brand, not asserted.
+ *
+ * Tokens with no `variableId` (text and effect styles carry a `styleId` instead) are counted and printed: their
+ * aliases are still resolved, but they have no linkage to check.
+ */
+
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { localeFreeCompare } from './locale-free-order';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const REF = 'reference';
+
+const failures: string[] = [];
+const fail = (arm: string, msg: string) => failures.push(`${arm}: ${msg}`);
+
+type Json = unknown;
+const isObj = (v: Json): v is Record<string, Json> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Every file under `dir`, relative to the repo root, sorted. */
+function walk(dir: string): string[] {
+  const abs = path.join(ROOT, dir);
+  if (!fs.existsSync(abs)) return [];
+  return fs
+    .readdirSync(abs, { withFileTypes: true })
+    .sort((a, b) => localeFreeCompare(a.name, b.name))
+    .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+}
+
+const parsed = new Set<string>();
+function readJson(rel: string): Json | undefined {
+  try {
+    const v = JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+    parsed.add(rel);
+    return v;
+  } catch (e) {
+    fail('PARSE', `${rel}: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
+/** Segment-wise, case-folded, numeric segments by value — the one tolerance between a raw name and a DTCG path. */
+const norm = (segments: string[]) =>
+  segments.map((s) => (/^\d+$/.test(s) ? String(Number(s)) : s.toLowerCase())).join('.');
+
+interface Token {
+  file: string;
+  mode: string; // the directory under tokens/tokens
+  figmaMode: string | undefined; // the file's $extensions.figma.mode
+  path: string[];
+  node: Record<string, Json>;
+}
+
+interface BrandReport {
+  brand: string;
+  rawFiles: number;
+  rawVars: number;
+  rawAliases: number;
+  dtcgFiles: number;
+  modes: string[];
+  tokens: number;
+  dtcgAliases: number;
+  linked: number;
+  agreed: number;
+  noVariableId: number;
+  rawWithoutToken: number;
+  otherFiles: number;
+}
+
+function checkBrand(brand: string): BrandReport {
+  const base = path.join(REF, brand);
+  const rawDir = path.join(base, 'tokens', 'raw-figma');
+  const dtcgDir = path.join(base, 'tokens', 'tokens');
+  const all = walk(base).filter((f) => f.endsWith('.json'));
+  const rawFiles = all.filter((f) => f.startsWith(rawDir + path.sep));
+  const dtcgFiles = all.filter((f) => f.startsWith(dtcgDir + path.sep));
+  const other = all.filter((f) => !rawFiles.includes(f) && !dtcgFiles.includes(f));
+  for (const f of other) readJson(f);
+
+  // ── raw-figma ──
+  const rawName = new Map<string, string>(); // VariableID → name
+  const rawAlias = new Map<string, string | null>(); // `${id}|${$mode}` → alias target name, or null
+  const rawEntries: { file: string; id: string; name: string; alias: Record<string, Json> | undefined }[] = [];
+  for (const f of rawFiles) {
+    const j = readJson(f);
+    if (j === undefined) continue;
+    if (!isObj(j) || !Array.isArray(j.variables)) {
+      fail('SHAPE', `${f}: no \`variables\` array`);
+      continue;
+    }
+    const mode = String(j.$mode);
+    for (const v of j.variables) {
+      if (!isObj(v) || typeof v.id !== 'string' || typeof v.name !== 'string') {
+        fail('SHAPE', `${f}: a variable has no string \`id\` or \`name\``);
+        continue;
+      }
+      const prior = rawName.get(v.id);
+      if (prior !== undefined && prior !== v.name) fail('RAW ID', `${f}: ${v.id} is "${v.name}" here, "${prior}" elsewhere`);
+      rawName.set(v.id, v.name);
+      const alias = isObj(v.alias) ? v.alias : undefined;
+      rawAlias.set(`${v.id}|${mode}`, alias && typeof alias.name === 'string' ? alias.name : null);
+      rawEntries.push({ file: f, id: v.id, name: v.name, alias });
+    }
+  }
+  let rawAliases = 0;
+  for (const e of rawEntries) {
+    if (!e.alias) continue;
+    rawAliases++;
+    const target = rawName.get(String(e.alias.id));
+    if (target === undefined) fail('RAW ALIAS ID', `${e.file}: "${e.name}" aliases ${String(e.alias.id)}, not a VariableID in ${brand}`);
+    else if (target !== e.alias.name)
+      fail('RAW ALIAS NAME', `${e.file}: "${e.name}" aliases ${String(e.alias.id)} as "${String(e.alias.name)}", but that variable is "${target}"`);
+  }
+
+  // ── DTCG ──
+  const tokens: Token[] = [];
+  const pathsByMode = new Map<string, Set<string>>();
+  let wrapper: string | undefined;
+  for (const f of dtcgFiles) {
+    const mode = path.relative(dtcgDir, f).split(path.sep)[0];
+    if (!pathsByMode.has(mode)) pathsByMode.set(mode, new Set());
+    const j = readJson(f);
+    if (j === undefined) continue;
+    const keys = isObj(j) ? Object.keys(j).filter((k) => !k.startsWith('$')) : [];
+    if (!isObj(j) || keys.length !== 1) {
+      fail('SHAPE', `${f}: expected exactly one wrapper key, found ${keys.length}`);
+      continue;
+    }
+    if (wrapper === undefined) wrapper = keys[0];
+    else if (wrapper !== keys[0]) fail('SHAPE', `${f}: wrapper key "${keys[0]}", the rest of ${brand} uses "${wrapper}"`);
+    const ext = isObj(j.$extensions) && isObj(j.$extensions.figma) ? j.$extensions.figma : {};
+    const figmaMode = typeof ext.mode === 'string' ? ext.mode : undefined;
+    const visit = (n: Json, p: string[]) => {
+      if (!isObj(n)) return;
+      if ('$value' in n) {
+        tokens.push({ file: f, mode, figmaMode, path: p, node: n });
+        pathsByMode.get(mode)!.add(p.join('.'));
+        return;
+      }
+      for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) visit(v, [...p, k]);
+    };
+    visit(j, []);
+  }
+
+  const modes = [...pathsByMode.keys()].sort();
+  const shared = pathsByMode.get('shared') ?? new Set<string>();
+  const overlays = modes.filter((m) => m !== 'shared');
+  const scopeOf = (mode: string): { label: string; paths: Set<string> }[] =>
+    mode === 'shared'
+      ? overlays.length
+        ? overlays.map((o) => ({ label: `shared+${o}`, paths: new Set([...shared, ...pathsByMode.get(o)!]) }))
+        : [{ label: 'shared', paths: shared }]
+      : [{ label: `${mode}+shared`, paths: new Set([...pathsByMode.get(mode)!, ...shared]) }];
+
+  const strings = (v: Json, out: string[] = []): string[] => {
+    if (typeof v === 'string') out.push(v);
+    else if (Array.isArray(v)) v.forEach((x) => strings(x, out));
+    else if (isObj(v)) Object.values(v).forEach((x) => strings(x, out));
+    return out;
+  };
+
+  let dtcgAliases = 0;
+  let linked = 0;
+  let agreed = 0;
+  let noVariableId = 0;
+  const pathOfId = new Map<string, string>();
+  const usedIds = new Set<string>();
+  const scopes = new Map(modes.map((m) => [m, scopeOf(m)]));
+  for (const t of tokens) {
+    const where = `${t.file}: ${t.path.join('.')}`;
+    // aliases
+    for (const s of strings(t.node.$value)) {
+      for (const m of s.matchAll(/\{([^{}]+)\}/g)) {
+        dtcgAliases++;
+        const ref = m[1];
+        for (const sc of scopes.get(t.mode)!) {
+          if (!sc.paths.has(ref) && !sc.paths.has(`${wrapper}.${ref}`)) fail('DTCG ALIAS', `${where} → {${ref}} does not resolve in ${sc.label}`);
+        }
+      }
+    }
+    // linkage
+    const ext = isObj(t.node.$extensions) && isObj(t.node.$extensions.figma) ? t.node.$extensions.figma : undefined;
+    const id = ext && typeof ext.variableId === 'string' ? ext.variableId : undefined;
+    if (!id) {
+      noVariableId++;
+      continue;
+    }
+    usedIds.add(id);
+    const pj = t.path.join('.');
+    const prior = pathOfId.get(id);
+    if (prior !== undefined && prior !== pj) fail('VARIABLEID DUP', `${where}: ${id} is also on ${prior}`);
+    pathOfId.set(id, pj);
+    const name = rawName.get(id);
+    if (name === undefined) {
+      fail('VARIABLEID', `${where}: ${id} is not a VariableID in ${brand}'s raw-figma files`);
+      continue;
+    }
+    const tp = norm(t.path);
+    const rn = norm(name.split('/'));
+    if (tp !== rn && tp !== norm([wrapper ?? '', ...name.split('/')])) {
+      fail('VARIABLEID NAME', `${where}: ${id} is "${name}" in raw-figma`);
+      continue;
+    }
+    linked++;
+    // the two trees alias the same thing, in the same mode
+    const key = `${id}|${t.figmaMode}`;
+    if (!rawAlias.has(key)) {
+      fail('ALIAS AGREE', `${where}: MODE PAIR — no raw-figma variable ${id} in mode "${t.figmaMode}"`);
+      continue;
+    }
+    const rawTarget = rawAlias.get(key)!;
+    const v = t.node.$value;
+    const dtcgTarget = typeof v === 'string' && /^\{[^{}]+\}$/.test(v) ? v.slice(1, -1) : null;
+    const same =
+      rawTarget === null || dtcgTarget === null
+        ? rawTarget === dtcgTarget
+        : norm(dtcgTarget.split('.')) === norm(rawTarget.split('/')) ||
+          norm([wrapper ?? '', ...dtcgTarget.split('.')]) === norm(rawTarget.split('/')) ||
+          norm(dtcgTarget.split('.')) === norm([wrapper ?? '', ...rawTarget.split('/')]);
+    if (!same)
+      fail('ALIAS AGREE', `${where}: DTCG ${dtcgTarget === null ? 'holds a value' : `aliases {${dtcgTarget}}`}, raw-figma ${rawTarget === null ? 'holds a value' : `aliases "${rawTarget}"`} (mode "${t.figmaMode}")`);
+    else agreed++;
+  }
+
+  const report: BrandReport = {
+    brand,
+    rawFiles: rawFiles.length,
+    rawVars: rawName.size,
+    rawAliases,
+    dtcgFiles: dtcgFiles.length,
+    modes,
+    tokens: tokens.length,
+    dtcgAliases,
+    linked,
+    agreed,
+    noVariableId,
+    rawWithoutToken: [...rawName.keys()].filter((id) => !usedIds.has(id)).length,
+    otherFiles: other.length,
+  };
+  const empty = (
+    [
+      ['raw-figma variable', report.rawVars],
+      ['raw-figma alias', report.rawAliases],
+      ['DTCG token', report.tokens],
+      ['DTCG alias', report.dtcgAliases],
+      ['linked variableId', report.linked],
+    ] as const
+  ).filter(([, n]) => n === 0);
+  for (const [what] of empty) fail('UNREPRESENTED', `${brand}: no ${what} checked (looked in ${rawDir} and ${dtcgDir})`);
+  return report;
+}
+
+// ── the walk ──
+const brands = fs
+  .readdirSync(path.join(ROOT, REF), { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+  .sort();
+const reports = brands.map(checkBrand);
+
+// ── the expectation, enumerated apart from the walk ──
+const tracked = execFileSync('git', ['ls-files', '-z', '--', REF], { cwd: ROOT, encoding: 'utf8' })
+  .split('\0')
+  .filter(Boolean)
+  .map((f) => f.split('/').join(path.sep));
+const trackedBrands = [...new Set(tracked.filter((f) => f.split(path.sep).length > 2).map((f) => f.split(path.sep)[1]))].sort();
+const walked = new Set(reports.map((r) => r.brand));
+for (const b of trackedBrands) if (!walked.has(b)) fail('UNREPRESENTED', `${REF}/${b}: tracked, and the walk never reached it`);
+if (trackedBrands.length === 0) fail('UNREPRESENTED', `git ls-files names no file under ${REF}/`);
+for (const f of tracked) {
+  if (!f.endsWith('.json')) fail('NOT JSON', `${f}: nothing here validates it`);
+  else if (!parsed.has(f) && !failures.some((x) => x.startsWith(`PARSE: ${f}:`))) fail('UNREPRESENTED', `${f}: tracked, and never parsed`);
+}
+
+// ── report ──
+for (const r of reports) {
+  console.log(
+    `${r.brand}: ${r.rawFiles} raw-figma files, ${r.rawVars} variables, ${r.rawAliases} aliases checked; ` +
+      `${r.dtcgFiles} DTCG files over ${r.modes.length} modes (${r.modes.join(', ')}), ${r.tokens} tokens, ${r.dtcgAliases} aliases resolved; ` +
+      `${r.linked} variableIds linked by name, ${r.agreed} alias pairs agreeing; ` +
+      `${r.noVariableId} tokens with no variableId, ${r.rawWithoutToken} raw variables with no DTCG token (not asserted); ` +
+      `${r.otherFiles} other files parsed`,
+  );
+}
+console.log(`${brands.length} brands walked, ${trackedBrands.length} tracked; ${parsed.size} files parsed, ${tracked.length} tracked.`);
+
+if (failures.length) {
+  console.error(`\nlint-reference-trees: FAIL — ${failures.length} failure(s)`);
+  for (const f of failures) console.error(`  ${f}`);
+  process.exit(1);
+}
+console.log('lint-reference-trees: PASS — every reference tree parses, resolves and links.');
