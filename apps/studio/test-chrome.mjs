@@ -10689,6 +10689,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // Mutations this fails by name: "everywhere" written as a track override → `#4571 web: fade everywhere writes fade's
 // slots …`; the Dark panel left editable → `#4571 … previewing Dark, every track control is disabled …`; the reach
 // counted by exact name → `… a preset change asks this element or everywhere, with fade's reach, its exits included`;
+// the count taken where the preset plays, not what the edit re-times → `#4705 <host>: fade everywhere as move counts …`;
 // the distance read from the Light-only setter → `#4571 web: previewing Dark, the distance shows the brand's …`.
 const TRACK_4571 = { pattern: 'toast/enter', track: 'toast.transform' };
 const openTrack = async (page) => {
@@ -10720,10 +10721,17 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const ask = await page.evaluate(() => ({ q: document.querySelector('.mo-track-ask .dm-desc')?.textContent, only: document.querySelector('[data-p3="motion-track-only"]')?.textContent,
       all: document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent }));
-    // The reach is every pattern the lever change re-times: fade's four entrances and the four exits whose unset
-    // duration follows them (M1, review of #4701), as the Used by row counts it.
+    // The count is the patterns this edit actually re-times (#4705, owner decision A): pop moves fade's duration step,
+    // so fade's four entrances and the four exits whose unset duration follows them.
     ok(ask.q === 'Change toast · transform only, or fade everywhere it plays?' && ask.only === 'toast · transform only' && ask.all === 'fade everywhere · 8 patterns',
       `${where}: a preset change asks this element or everywhere, with fade's reach, its exits included (${JSON.stringify(ask)})`);
+    // Move changes only fade's easing, which no exit follows: the four entrances alone.
+    await page.selectOption('[data-p3="motion-track-preset"]', 'move');
+    await hooks.need(page, '[data-p3="motion-track-everywhere"]');
+    const allMove = await page.evaluate(() => document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent);
+    ok(allMove === 'fade everywhere · 4 patterns', `#4705 ${host}: fade everywhere as move counts the four entrances it re-times, not the exits (${JSON.stringify(allMove)})`);
+    await page.selectOption('[data-p3="motion-track-preset"]', 'pop');
+    await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     if (host === 'web') {
       await hooks.click(page.locator('[data-p3="motion-track-only"]'));
       await waitPersisted(page, (b) => !!b.motionPersonality?.patterns);
