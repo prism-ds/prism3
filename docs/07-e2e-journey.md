@@ -336,7 +336,7 @@ The three Figma plugins are confirmed **separate** codebases → the consolidati
 **[`google-labs-code/design.md`](https://github.com/google-labs-code/design.md)** (an open
 standard). `brand-skills` already emits it; the engine will **consume** it. We stay
 spec-conformant so the pipeline is portable, not bespoke. Verified against a real extraction
-(a Wendy's `design.md`): the base spec carries `colors` / `typography` / `rounded` / `spacing`
+(the ref-standard `design.md`): the base spec carries `colors` / `typography` / `rounded` / `spacing`
 / `elevation` as resolved values + `##` prose.
 
 ### 11.3 One generator (and why `brand-skills` still stands alone)
@@ -380,7 +380,7 @@ Two shared vocabularies make the bridge deterministic (no guessing in the classi
   `caption` / `button`; it moves to the engine's set (`mega`→top of `display`; `button`→`label`).
   **(Decision: align, not map.)**
 
-### 11.6 The Wendy's spike (validation before rework) — ✅ DONE (2026-07-01)
+### 11.6 The ref-standard spike (validation before rework) — ✅ DONE (2026-07-01)
 
 Built **here** (prism3-tokens), additive to the shipped step-A pipeline:
 - `packages/engine/standard-design-md.ts` — reader for the STANDARD (brand-skills / google-labs) `design.md`
@@ -398,12 +398,12 @@ Built **here** (prism3-tokens), additive to the shipped step-A pipeline:
   engine-native) and runs either through the same core — `standardToBrandInput` (classify + families +
   `x-prism3` levers) → `brandTheme` → `emitTheme`; `--fidelity` writes `out/<id>-fidelity-report.md`. The
   `x-prism3` map (radiusScale/typeScale/density/motionTempo/actionPalette/iconContrast/surfaces/gradients
-  → `BrandInput`) closes the round-trip: brand-skills emits the block, the engine CLI consumes it (Wendy's
-  carries none → engine defaults, the §11.4 plain-spec guarantee). The bespoke `spike-wendys.ts` runner
+  → `BrandInput`) closes the round-trip: brand-skills emits the block, the engine CLI consumes it (ref-standard's
+  carries none → engine defaults, the §11.4 plain-spec guarantee). The bespoke `spike-ref-standard.ts` runner
   was retired; its self-verify folded into `test.ts` (189 → 202).
-  Run: `npx tsx packages/engine/cli.ts packages/engine/examples/wendys.design.md --fidelity`.
+  Run: `npx tsx packages/engine/cli.ts packages/engine/examples/ref-standard.design.md --fidelity`.
 
-Input: a **real** `brand-skills` Wendy's `design.md` (`examples/wendys.design.md`). **Result:** anchor
+Input: a **real** `brand-skills` `design.md` (`examples/ref-standard.design.md`). **Result:** anchor
 reproduced at **ΔE00 0.00**, 627/627 aliases, 248/248 contrasts, `error`→`danger` carved distinct; aggregate
 colour ΔE00 **2.02** across 24 swatches (divergence on regenerated ramp/status/neutral is the point — Decision A).
 The report is a full-parity pass across **every** axis (colour ΔE00, typography role-map, spacing, radius,
@@ -422,6 +422,6 @@ Spec: `brand-skills/docs/superpowers/specs/2026-07-01-prism3-engine-alignment-de
 no version bump. The engine side already consumes it (§11.6) and the CLI now speaks both dialects. Both
 tools speak one contract. The evidence that drove the spec — the classification log, the `error`→`danger`
 rename, the observed `info`/`error` dups, and the `x-prism3` lever candidates — is regenerated in the
-fidelity report (`packages/engine/out/wendys-fidelity-report.md`, §6). **Token Press** provisioning was deferred at the time (it was a private, different-org repo and sits
+fidelity report (`packages/engine/out/ref-standard-fidelity-report.md`, §6). **Token Press** provisioning was deferred at the time (it was a private, different-org repo and sits
 at the *export* stage, downstream of this work); its I/O is captured in §11.1 so the contract
 accounted for it without needing its code. It has since been ported into this repo as `apps/tokenpress/`.

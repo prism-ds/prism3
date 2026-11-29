@@ -8,7 +8,7 @@
  * emitted prose and found two classes no gate could see, because no gate read description text:
  *
  *   1. A claim stamped without a check. `tree.ts` wrote "mid-tone AA pivot (≥4.5:1 on white & black)"
- *      on every step 500 by step number alone; nb `green.500` measures 4.29:1 on black and wendys
+ *      on every step 500 by step number alone; nb `green.500` measures 4.29:1 on black and ref-standard
  *      `secondary.500` 4.17:1.
  *   2. A claim true in one mode, shipped in all of them. The engine worded each role per mode and kept
  *      only light's, so the dark and high-contrast overlays read "Scrim — 40% black backdrop" beside
