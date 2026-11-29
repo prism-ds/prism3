@@ -271,10 +271,11 @@ section('file name — the link state names the open file, read on each publish'
   ok(link().fileName === 'agent-link renamed file', `#4646 file name: a rename shows at the next publish, after a command (${JSON.stringify(link().fileName)})`);
   // A host that throws reading the name, or gives something other than a string, publishes null; the link keeps working.
   Object.defineProperty(root, 'name', { configurable: true, get() { throw new Error('host refused the name'); } });
-  await send('status', {}, 'fname-2');
-  await main.agentLink.poll();
-  ok(link().fileName === null && panel()?.fileName === null && link().on === true,
-    `#4646 file name: a host that throws reading the name publishes null, and the link stays on (${JSON.stringify(link().fileName)}, ${JSON.stringify(panel()?.fileName)})`);
+  // The throw is caught here so a link that lets it escape fails this arm by name rather than ending the suite.
+  let escaped = '';
+  try { await send('status', {}, 'fname-2'); await main.agentLink.poll(); } catch (e) { escaped = (e as Error).message; }
+  ok(!escaped && link().fileName === null && panel()?.fileName === null && link().on === true,
+    `#4646 file name: a host that throws reading the name publishes null, and the link stays on (${escaped ? `escaped: ${escaped}` : `${JSON.stringify(link().fileName)}, ${JSON.stringify(panel()?.fileName)}`})`);
   Object.defineProperty(root, 'name', { configurable: true, get: () => 42 });
   await send('status', {}, 'fname-3');
   await main.agentLink.poll();
