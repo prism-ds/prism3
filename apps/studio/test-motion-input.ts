@@ -17,7 +17,9 @@
  *
  * Mutations this fails by name (each run after a commit): the exit half written at the preset's own path →
  * `#4571 an exit slot writes under .exit`; the spring clear dropped → `#4571 a spring easing over a step clears the
- * duration, and the engine takes it`.
+ * duration, and the engine takes it`; the "everywhere" count taken where the preset plays (`patternsReachedBy`) →
+ * `#4705 fade everywhere as move changes only the easing …`; the exit default read from the engine's step, not the
+ * entrance as resolved → `#4705 an exit half's duration default is the step under its entrance as resolved …`.
  */
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
@@ -187,6 +189,46 @@ console.log('\n#4571 6. The preset everywhere it plays, a lever change (PR 5, §
   T.presetEverywhere(store.theme.motion, 'state', 'press');
   ok(JSON.stringify((presets() as Record<string, unknown>).state) === '{"easing":"spring.snappy"}' && compiles() === '' && JSON.stringify(resolved('state').duration) === '{"spring":"snappy"}',
     `#4571 a spring-eased preset everywhere writes the spring alone, and the engine plays its settle time (${JSON.stringify((presets() as Record<string, unknown>).state)})`);
+}
+
+console.log('\n#4705 7. The "everywhere" count: the patterns this edit actually re-times (owner decision A)');
+{
+  // Expected lists are typed here, in pattern order. "Re-times" is the engine's resolved brand before and after.
+  load('prism3');
+  const loaded = JSON.stringify(store.brandState);
+  const reach = (from: string, to: string): string => JSON.stringify(T.everywhereReach(store.theme.motion, from, to));
+  const enters = '["dialog/enter","dialog/bottom/enter","toast/enter","fade/in"]';
+  const both = '["dialog/enter","dialog/exit","dialog/bottom/enter","dialog/bottom/exit","toast/enter","toast/exit","fade/in","fade/out"]';
+  const exits = '["dialog/exit","dialog/bottom/exit","toast/exit","fade/out"]';
+  ok(reach('fade', 'move') === enters,
+    `#4705 fade everywhere as move changes only the easing, so it re-times fade's four entrances and none of its exits (${reach('fade', 'move')})`);
+  ok(JSON.stringify(store.brandState) === loaded, '#4705 counting leaves the brand byte for byte as it was');
+  ok(reach('fade', 'pop') === both,
+    `#4705 fade everywhere as pop moves the duration step, so its four exits, which follow it, count too (${reach('fade', 'pop')})`);
+  ok(reach('fade.exit', 'pop.exit') === exits, `#4705 an exit half's edit counts its own four exits alone (${reach('fade.exit', 'pop.exit')})`);
+  // An exit whose duration the brand set does not follow the entrance, so the same edit re-times only the entrances.
+  M.setPresetSlot('fade', 'exit', 'duration', 'duration.moderate');
+  store.rebuild();
+  const pinned = JSON.stringify(store.brandState);
+  ok(reach('fade', 'pop') === enters, `#4705 an exit with its own duration is not re-timed by its entrance's (${reach('fade', 'pop')})`);
+  ok(JSON.stringify(store.brandState) === pinned, '#4705 counting puts back a brand that set motion levers, byte for byte');
+  M.resetPreset('fade');
+  store.rebuild();
+  ok(JSON.stringify(store.brandState) === loaded, '#4705 the brand resets to the one loaded');
+
+  // The exit half's duration default (review nit, #4701): the step under the entrance AS RESOLVED. Fade's entrance at
+  // moderate puts its exit default at normal, which is surface's exit too (one under surface's moderate), so pointing
+  // fade's exit at surface's resets the brand's slow exit rather than writing normal.
+  M.setPresetSlot('fade', 'own', 'duration', 'duration.moderate');
+  M.setPresetSlot('fade', 'exit', 'duration', 'duration.slow');
+  store.rebuild();
+  T.presetEverywhere(store.theme.motion, 'fade.exit', 'surface.exit');
+  ok(JSON.stringify(presets()) === '{"fade":{"duration":"duration.moderate"}}',
+    `#4705 an exit half's duration default is the step under its entrance as resolved, so a target at it is a reset (${JSON.stringify(presets())})`);
+  store.rebuild();
+  ok(JSON.stringify(resolved('fade').exit?.duration) === '{"step":"normal"}', "#4705 the engine plays fade's exit at normal, one step under its moderate entrance");
+  M.resetPreset('fade');
+  store.rebuild();
 }
 
 console.log(`\n${executed - failed}/${executed} motion preset-write assertions passed.`);

@@ -39,7 +39,7 @@
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver (the default's
  *  only while Compare can be offered), the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
-import { MOTION_PATTERNS, patternsReachedBy, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
+import { MOTION_PATTERNS, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
 import { switchEl } from '../../shell/dom';
 import { el, hook, subHead, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
@@ -127,6 +127,8 @@ export type TrackEdits = {
   set: (pattern: string, track: string) => Partial<Record<TrackField, string | number>> | undefined;
   field: (pattern: string, track: string, field: TrackField, v: string | number | undefined) => void;
   everywhere: (from: string, to: string) => void;
+  /** How many patterns that lever change actually re-times (#4705, owner decision A), for the button's count. */
+  reach: (from: string, to: string) => number;
   reset: (pattern: string, track: string) => void;
 };
 
@@ -385,10 +387,9 @@ const trackPanel = (side: StageSide, pat: MotionPattern, t: MotionTrack, edits: 
   const presetSel = field(C.preset, select('motion-track-preset', paths.map((p) => [p, p === base.preset ? C.dflt(p) : p] as const), t.preset, (v) => {
     ask.replaceChildren();
     if (v === t.preset) return;
-    // The reach the lever change re-times. An entering half's reaches its exit half too, whose unset duration follows
-    // the entrance as resolved (`patternsReachedBy`, as the Used by row counts it); an exit half's edit stops at itself.
-    const pats = mo.patterns ?? [];
-    const reach = t.preset.endsWith('.exit') ? pats.filter((p) => p.tracks.some((x) => x.preset === t.preset)).length : patternsReachedBy(pats, t.preset).length;
+    // The patterns this edit actually re-times (#4705, owner decision A), the caller's: an entering half's exits count
+    // only when the edit moves the duration they follow. The Used by row still counts where the preset plays.
+    const reach = edits?.reach(t.preset, v) ?? 0;
     // Named as the timeline names them: the track by its row's label, an exit half as the preset rows title it.
     const label = `${t.element} · ${t.property}`, named = t.preset.replace(/\.exit$/, ' exit');
     ask.append(el('p', 'dm-desc', C.ask(label, named)),

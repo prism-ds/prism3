@@ -48337,7 +48337,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(['reveal', 'draw', 'step', 'settle'].every((p) => used[p]!.length === 0) && used['reveal.exit']!.length === 0,
     '#4571 the four presets no pattern names have empty used-by lists (they play on a plain specimen, proposal §3.1)');
   ok(patternsReachedBy(base.motion.patterns!, 'fade').join() === 'dialog/enter,dialog/exit,dialog/bottom/enter,dialog/bottom/exit,toast/enter,toast/exit,fade/in,fade/out',
-    `#4571 one edit to fade reaches both halves of every pattern that names it (${patternsReachedBy(base.motion.patterns!, 'fade').join()})`);
+    `#4571 fade plays in both halves of every pattern that names it (${patternsReachedBy(base.motion.patterns!, 'fade').join()})`);
   // A track override moves a track in the map: used-by reads the resolved patterns, not the engine's defaults.
   const moved = brandTheme({ ...MINIMAL_BRAND, motionPersonality: { patterns: { 'tooltip/show': { 'tooltip.opacity': { preset: 'preset.fade' } } } } } as BrandInput).motion;
   const mu = presetUsedBy(moved.patterns!);
