@@ -5,7 +5,7 @@
  *                                   --out <dir> [--ledger <ledger.json>] [--cleanup]
  *
  *   --brand     a `.design.md` path (either dialect), or an example id: `aurora`, `harbor`, `nb-redesign`,
- *               `wendys` (packages/engine/examples/), or an `example-brands.json` id.
+ *               `ref-standard` (packages/engine/examples/), or an `example-brands.json` id.
  *   --apply     the paste-in Apply Theme: pre-flight, the writes, the read-back.
  *   --build     components, in dependency order (`all`, or a comma list of def ids — each def's nested and
  *               swapped-to defs are scheduled first), then one read-back per component page.
