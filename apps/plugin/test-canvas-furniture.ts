@@ -683,9 +683,12 @@ for (const [id, wantCols, wantRows] of [
     const ms = members.filter((m) => valuesOf(String(m.name))[colKey] === ['rest', 'hover', 'pressed', 'focus-visible', 'disabled', 'filled', 'focus-visible-filled', 'read-only'].find((v) => sentenceCase(v) === textOf(c)));
     const left = Math.min(...ms.map((m) => boxOf(set, m).x));
     const right = Math.max(...ms.map((m) => boxOf(set, m).x + boxOf(set, m).w));
-    return ms.length > 0 && c.x === left && c.width === right - left && Number(c.y) + Number(c.height) === Number(set.y) - 16 && i >= 0;
+    // A label wider than its column is centered on it (#4599 made Tag's columns 84 wide at the shim's real space px, under
+    // the 91px "Focus visible"); every other label spans its column exactly.
+    const spansCol = (c.x === left && c.width === right - left) || (Number(c.width) > right - left && Number(c.x) + Number(c.width) / 2 === (left + right) / 2);
+    return ms.length > 0 && spansCol && Number(c.y) + Number(c.height) === Number(set.y) - 16 && i >= 0;
   });
-  ok(placed, `pilot/${id} column boxes: every column label spans its column's members and ends 16 above the set`);
+  ok(placed, `pilot/${id} column boxes: every column label spans its column's members (or, wider than the column, is centered on it) and ends 16 above the set`);
   // Each innermost row label spans its row's members exactly.
   const inner = rows.filter((n) => Number(n.x) + Number(n.width) === Number(set.x) - 16);
   // The shim sizes members from their bindings, not their values, so most rows here are thinner than the label's 16px
