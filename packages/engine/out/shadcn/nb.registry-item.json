@@ -34,7 +34,7 @@
       "destructive-foreground": "oklch(1 0 0)",
       "border": "oklch(0.8932 0.0026 228.79)",
       "input": "oklch(0.6062 0.0094 236.66)",
-      "ring": "oklch(0.542 0.2148 23.01)",
+      "ring": "oklch(0.5167 0.107 245.04)",
       "chart-1": "oklch(0.542 0.2148 23.01)",
       "chart-2": "oklch(0.5625 0.112 244.37)",
       "chart-3": "oklch(0.533 0.1355 152.15)",
@@ -47,7 +47,7 @@
       "sidebar-accent": "oklch(0.7687 0.0066 255.49)",
       "sidebar-accent-foreground": "oklch(0.1588 0.0045 264.44)",
       "sidebar-border": "oklch(0.8932 0.0026 228.79)",
-      "sidebar-ring": "oklch(0.542 0.2148 23.01)",
+      "sidebar-ring": "oklch(0.5167 0.107 245.04)",
       "radius": "6px"
     },
     "dark": {
@@ -69,7 +69,7 @@
       "destructive-foreground": "oklch(1 0 0)",
       "border": "oklch(0.3384 0.0089 248.09)",
       "input": "oklch(0.52 0.0117 238.69)",
-      "ring": "oklch(0.6259 0.1662 22.76)",
+      "ring": "oklch(0.6028 0.1186 245.25)",
       "chart-1": "oklch(0.542 0.2148 23.01)",
       "chart-2": "oklch(0.5625 0.112 244.37)",
       "chart-3": "oklch(0.533 0.1355 152.15)",
@@ -82,7 +82,7 @@
       "sidebar-accent": "oklch(0.3384 0.0089 248.09)",
       "sidebar-accent-foreground": "oklch(0.9754 0.0011 197.14)",
       "sidebar-border": "oklch(0.3384 0.0089 248.09)",
-      "sidebar-ring": "oklch(0.6259 0.1662 22.76)"
+      "sidebar-ring": "oklch(0.6028 0.1186 245.25)"
     }
   },
   "css": {

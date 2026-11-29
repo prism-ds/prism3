@@ -3097,6 +3097,33 @@ for (const brand of BRANDS) {
     const fieldsUnder = fieldsUnderBar(probe, where);
     ok((x.fields ? probe.fields.length >= 1 : true) && fieldsUnder.length === 0, `${where}: every one of ${probe.fields.length} form control(s) in the preview inks its value at its text bar${fieldsUnder.length ? ` — ${fieldsUnder.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
   }
+  // #4571 PR 4 (review S1): the stage with Reduced motion and Compare on, on a pattern with an off track (surface's
+  // 'dialog/enter'), in the last mode. These states exist only behind the two switches, so the sweep above never reaches
+  // the off row. Represented, not counted: every off row's label is among the nodes the probe measured, each held to
+  // WCAG 1.4.3 with the rest. Mutation this fails by name: the off row back at `opacity: .6` → `<brand> / Motion /
+  // Reduced motion, Compare: every one of … chrome text nodes meets WCAG 1.4.3 … span.mo-tl-ms.mono "surface · off" at 2.47:1`
+  // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
+  if (x.tab === 'motion') {
+    const where = `${brand} / Motion / Reduced motion, Compare`;
+    await page.locator('[data-p3="motion-stage-preset"]').selectOption('surface', { timeout: 15000 });
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
+    for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
+      await hooks.click(page.locator(`[data-p3="${role}"]`));
+      await page.waitForFunction((r) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === 'true', role, { timeout: 5000 });
+    }
+    await hooks.need(page, '[data-p3="motion-compare"]');
+    await settle(page, where);
+    const off = await page.evaluate(() => [...document.querySelectorAll('.mo-tl-off .mo-tl-ms')]
+      .map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44)));
+    const probe = await page.evaluate(LEGIBILITY_PROBE, x.sel);
+    assertParsed(where, probe.unparsed);
+    const missed = off.filter((t) => !probe.text.some((r) => r.cls === 'span.mo-tl-ms.mono' && r.text === t));
+    ok(off.length > 0 && missed.length === 0, `${where}: the stage draws an off row and the probe measures its label (${off.length} off row(s)${missed.length ? `, unmeasured: ${missed.join(' | ')}` : ''})`);
+    const chrome = probe.text.filter((r) => !r.specimen);
+    const chromeUnder = chrome.filter((r) => r.ratio < barOf(r));
+    ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
+  }
   }
   await ctx.close();
 }

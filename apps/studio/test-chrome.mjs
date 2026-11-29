@@ -10563,6 +10563,53 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4571 PR 4 (§3.3, §3.4): the stage's Reduced motion and Compare switches are view state, so turning them on and off
+// writes nothing to the brand. Web: the persisted brand is byte-identical and `prism3:brandInput` was never written while
+// the switches moved, then a tempo edit writes it (the instrument can see a write). Plugin: nothing is posted toward the
+// main thread. Independence (docs/34): read from localStorage and the posted messages, never from the stage's state.
+// Mutation this fails by name: the Reduced motion switch writing `motionPersonality.reducedPreview` →
+// `#4571 web: the Reduced motion and Compare switches write nothing to the brand`.
+const STAGE_SWITCHES_4571 = [['motion-stage-reduced-view', 'Reduced motion'], ['motion-stage-compare', 'Compare']];
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#4571 ${host}`;
+  try {
+    await openMotion(page);
+    await hooks.need(page, '[data-p3="motion-stage-block"]', { state: 'attached' });
+    const b0 = await persisted(page);
+    if (host === 'figma') await recordPosts(page);
+    // Count every write of the persisted brand from here on, whoever makes it.
+    await page.evaluate(() => {
+      window.__brandWrites = 0;
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (k === 'prism3:brandInput') window.__brandWrites++; return set.call(this, k, v); };
+    });
+    const sw = await page.evaluate((pairs) => pairs.map(([role]) => { const b = document.querySelector(`[data-p3="${role}"]`);
+      return b ? { role, kind: b.getAttribute('role'), label: b.getAttribute('aria-label'), on: b.getAttribute('aria-checked'), view: b.hasAttribute('data-view-only') } : { role }; }), STAGE_SWITCHES_4571);
+    ok(sw.every((x, i) => x.kind === 'switch' && x.label === STAGE_SWITCHES_4571[i][1] && x.on === 'false' && x.view),
+      `${where}: the stage has a Reduced motion and a Compare switch, both off and view-only (${JSON.stringify(sw)})`);
+    // Each on, then both, then each off; every flip repaints the stage.
+    for (const [role, on] of [[STAGE_SWITCHES_4571[0][0], true], [STAGE_SWITCHES_4571[1][0], true], [STAGE_SWITCHES_4571[0][0], false], [STAGE_SWITCHES_4571[1][0], false]]) {
+      await hooks.click(page.locator(`[data-p3="${role}"]`));
+      await page.waitForFunction(([r, v]) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === v, [role, String(on)], { timeout: 5000 });
+      if (role === STAGE_SWITCHES_4571[1][0] && on) await hooks.need(page, '[data-p3="motion-compare"]');
+    }
+    const n = await page.evaluate(() => window.__brandWrites);
+    const b1 = await persisted(page);
+    const px = host === 'figma' ? await settlePosts(page) : [];
+    ok(n === 0 && JSON.stringify(b1) === JSON.stringify(b0) && px.length === 0,
+      `${where}: the Reduced motion and Compare switches write nothing to the brand (${n} writes of prism3:brandInput, brand ${JSON.stringify(b1) === JSON.stringify(b0) ? 'unchanged' : 'changed'}, posted ${JSON.stringify(px)})`);
+    if (host === 'web') {
+      await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
+      await waitPersisted(page, (b) => b.motionPersonality?.tempo === 'relaxed');
+      const m = await page.evaluate(() => window.__brandWrites);
+      ok(m > 0, `${where}: a tempo edit writes the brand, so the count above could see a write (${m})`);
+    }
+    ok(errors.length === 0, `${where} switches: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where} switches: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // The chrome probe on Motion with a preset picker open: both hosts, both themes, every width.
 if (runs('4571')) for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {

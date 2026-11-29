@@ -14494,7 +14494,7 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   // NB, which is the check that the move is scoped. So is nb DARK WARNING: amber.500 measures 3.02:1 at the
   // shipped 0.1 (2.999 only at the hex dialect's 0.102), so it stays NB's authored step.
   { mode: 'light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/550' },     // WCAG: 500 at 2.96:1
-  { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/400' },           // WCAG: 500 at 2.96:1; FOCUS: 450 is border.focus in nb dark
+  { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },           // WCAG: 500 at 2.96:1 (450 was border.focus in dark until #4604 moved the ring to info)
   { mode: 'dark', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/450' },      // WCAG: 500 at 2.78:1
   { mode: 'hc-light', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/600' },       // HC: 500 at 3.66:1 (clears 3:1)
   { mode: 'hc-light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/600' },  // HC: 500 at 3.59:1 (clears 3:1)
@@ -14502,6 +14502,15 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   { mode: 'hc-dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },        // HC: 500 at 3.82:1 (clears 3:1)
   { mode: 'hc-dark', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/450' },   // HC: 500 at 3.89:1 (clears 3:1)
   { mode: 'hc-dark', name: 'color/border/success', nb: 'palette/green/450', engine: 'palette/green/400' },   // HC: 450 at 4.26:1 (clears 3:1)
+  // THE FOCUS RING OFF THE RED (#4604 decision A, owner 2026-11-26). The reference brand's action color IS its
+  // destructive red (0 degrees apart), so its hand-built ring, the brand red, read as a second warning on a safe action
+  // beside a red Delete. The engine now draws the ring from the info palette at the same anchor and bar (`focusRingPalette`
+  // in modes.ts), in all four modes. HC moves too: NB's HC ring was the red `actionRest`, the very color the rule exists
+  // to avoid. Each still clears its bar on the page: 5.53 light, 5.03 dark, 8.14 hc-light, 7.51 hc-dark.
+  { mode: 'light', name: 'color/border/focus', nb: 'palette/red/550', engine: 'palette/info/550' },
+  { mode: 'dark', name: 'color/border/focus', nb: 'palette/red/450', engine: 'palette/info/450' },
+  { mode: 'hc-light', name: 'color/border/focus', nb: 'palette/red/700', engine: 'palette/info/650' },
+  { mode: 'hc-dark', name: 'color/border/focus', nb: 'palette/red/300', engine: 'palette/info/350' },
   // EIGHTH group (#2569, owner Q259 C): `border/secondary` in the STANDARD modes. NB authored the second neutral
   // rung at ~3:1 (400 light, 500 dark); the owner made it a DECORATIVE ~2:1 rung with no floor, so two
   // decorative shades come before the accessible one, `border/tertiary` (an engine addition NB predates, not a
@@ -48457,6 +48466,102 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     ok(th.outlineInteraction === 'none' && washes.length === 0 && modes.length === 5,
       `#4604 entry 2: prism3's Hover fill is None (outlineInteraction ${th.outlineInteraction}), and none of its ${modes.length} modes emits a wash${washes.length ? ` — got ${washes.slice(0, 3).join(', ')}` : ''}`);
   }
+}
+
+// ---- #4604 DECISION A: THE FOCUS RING NEVER READS AS DESTRUCTIVE ----------------------------------------------------
+// Owner, 2026-11-26: where a brand's primary is too close to its destructive color, the ring takes another hue and still
+// meets its focus floor in every mode. SUBJECT: the resolved `border.focus` / `inverse.border.focus` in every mode of every
+// committed brand (the contract corpus, which carries the reference brand and the standard-dialect example, plus every
+// brief under `examples/`) and a synthetic red-primary brand. ORACLE, typed here: the threshold (30 degrees of OKLCH hue,
+// both at least 0.06 chroma), and how many committed brands are over it (two: a red primary on a red destructive). Which
+// brands those are is measured here on the emitted action and destructive fills, never named; every other brand must
+// keep its action-palette ring. The hue math is written here, on the emitted hexes, never through `focusRingTooClose`.
+// Mutations: `focusRingPalette` returning the action palette always → (1) fails by name; the moved ring's bar `actionMin`
+// → `nonTextMin` → (1), on the typed bar; returning info always → (2);
+// the moved ring back on info 500 (no avoid, no kept grounds) → (3).
+{
+  const GAP = 30, FLOOR = 0.06, OVER_COMMITTED = 2;
+  // The bar a moved ring must clear on its own ground, typed by mode kind rather than read off the role's `min` (review
+  // S3: `min` is the subject's own number, the non-text floor, so a moved HC ring falling from 7:1 to ~5:1 passed it).
+  // The decision's focus floor at the ring's anchor bar: 4.5:1 in a standard mode, 7:1 in high contrast.
+  const MOVED_BAR = (mode: string) => (/^hc-/.test(mode) ? 7 : 4.5);
+  const hueOf = (h: string) => { const o = rgbToOklch(hexToRgb(h)); return { c: o.c, h: o.h }; };
+  const gap = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+  const close = (a: string, b: string) => { const x = hueOf(a), y = hueOf(b); return x.c >= FLOOR && y.c >= FLOOR && gap(x.h, y.h) <= GAP; };
+  // The brand list, read rather than spelled: the corpus, then each example brief in its own dialect. A theme id already
+  // in the list is not built twice.
+  const themes = new Map<string, Theme>();
+  for (const { theme } of corpus()) themes.set(theme.id, theme);
+  for (const f of readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort()) {
+    const th = exampleTheme(`examples/${f} (#4604)`, () => {
+      const text = readFileSync(resolve(HERE, './examples', f), 'utf8'), std = parseStandardDesignMd(text);
+      return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : readExampleBrand(`./examples/${f}`));
+    });
+    if (th && !themes.has(th.id)) themes.set(th.id, th);
+  }
+  const committed = themes.size;
+  // A synthetic red-primary brand, so the rule is held outside the committed brands it happens to move.
+  const synth = exampleTheme('red-minimal (#4604)', () => brandTheme({ ...MINIMAL_BRAND, id: 'red-minimal', primary: { l: 0.55, c: 0.2, h: 27 } } as BrandInput));
+  if (synth) themes.set(synth.id, synth);
+  const off: string[] = [], kept: string[] = [], overIds: string[] = [];
+  let cells = 0;
+  for (const [id, th] of themes) {
+    const modes = resolveAllModes(th);
+    // Over the threshold: the brand's action fill reads as its destructive fill in some mode, by the hue math above.
+    const over = modes.some((m) => m.roles['interactive.primary.fill.rest'] && m.roles['interactive.destructive.fill.rest']
+      && close(m.roles['interactive.primary.fill.rest'].hex, m.roles['interactive.destructive.fill.rest'].hex));
+    if (over && id !== synth?.id) overIds.push(id);
+    for (const m of modes) {
+      const destr = m.roles['interactive.destructive.fill.rest'], act = m.roles['interactive.primary.fill.rest'];
+      for (const key of ['border.focus', 'inverse.border.focus']) {
+        const ring = m.roles[key];
+        if (!ring || !destr || !act) { off.push(`${id}/${m.mode} ${key}: missing`); continue; }
+        cells++;
+        const r = hueOf(ring.hex), d = hueOf(destr.hex);
+        const reads = r.c >= FLOOR && d.c >= FLOOR && gap(r.h, d.h) <= GAP;
+        const ground = m.roles[key === 'border.focus' ? 'background.primary' : 'inverse.background.primary'];
+        const ratio = contrast(hexToRgb(ring.hex), hexToRgb(ground.hex));
+        if (ratio < ring.min - 1e-9) off.push(`${id}/${m.mode} ${key} ${ratio.toFixed(2)} < ${ring.min}`);
+        if (over && reads) off.push(`${id}/${m.mode} ${key} ${ring.hex} is ${gap(r.h, d.h).toFixed(1)} deg from destructive ${destr.hex}`);
+        if (over && ratio < MOVED_BAR(m.mode) - 1e-9) off.push(`${id}/${m.mode} ${key} ${ring.path} ${ratio.toFixed(2)} < the typed bar ${MOVED_BAR(m.mode)}`);
+        // A brand under the threshold keeps its ring on the action palette, as before #4604.
+        const actPal = act.path.split('.').slice(-2, -1)[0];
+        if (!over && m.mode !== 'wireframe' && !ring.path.split('.').includes(actPal)) kept.push(`${id}/${m.mode} ${key} ${ring.path} (action ${act.path})`);
+      }
+    }
+  }
+  // Two rings in every mode of every brand, so a brief that fails to load, or a mode that drops out, fails the count:
+  // 100 = two rings × (the corpus's 10 brands at 4 modes, the two briefs it does not carry at 5 and 1, the synthetic at 4).
+  const expected = 100;
+  ok(committed === 12 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
+    `#4604 decision A (1): over the threshold (${overIds.length} committed brands, ${OVER_COMMITTED} expected, plus a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive and clears the typed bar (4.5:1, 7:1 in HC), and every ring clears its floor (${cells} of ${expected} rings over ${committed} committed brands${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
+  ok(kept.length === 0, `#4604 decision A (2): every brand under the threshold keeps its ring on the action palette${kept.length ? ` — moved: ${kept.slice(0, 4).join('; ')}` : ''}`);
+
+  // (3) #4604 review S1 and S2: a MOVED ring is still a ring of its own. It never equals a resting border in the same mode
+  // (on the info palette it once landed on `border.info` itself), and `border.focus` keeps 3:1 on every ground of the page
+  // and card ladders, the six grounds the action-palette ring cleared in every moved mode before #4604 (measured on the
+  // emission at c012869c4: 3.55 to 10.03). Read on the emitted hexes of the brands (1) found over the threshold.
+  const LADDER = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
+  const moved: string[] = [];
+  let movedCells = 0;
+  for (const id of overIds) {
+    for (const m of resolveAllModes(themes.get(id)!)) {
+      for (const key of ['border.focus', 'inverse.border.focus']) {
+        const ring = m.roles[key];
+        if (!ring) continue;
+        movedCells++;
+        const same = Object.entries(m.roles).filter(([k, v]) => /(^|\.)border(\.|$)/.test(k) && !/focus|hover|pressed/.test(k) && v.hex.toLowerCase() === ring.hex.toLowerCase()).map(([k]) => k);
+        if (same.length) moved.push(`${id}/${m.mode} ${key} ${ring.path} ${ring.hex} equals ${same.join(', ')}`);
+        if (key !== 'border.focus') continue;
+        for (const g of LADDER) {
+          const ratio = contrast(hexToRgb(ring.hex), hexToRgb(m.roles[g].hex));
+          if (ratio < 3) moved.push(`${id}/${m.mode} ${key} ${ring.path} on ${g} ${ratio.toFixed(2)} < 3`);
+        }
+      }
+    }
+  }
+  ok(movedCells === 16 && moved.length === 0,
+    `#4604 decision A (3): a moved ring equals no resting border in its mode, and border.focus keeps 3:1 on all ${LADDER.length} page and card grounds (${movedCells} moved rings${moved.length ? ` — ${moved.slice(0, 4).join('; ')}` : ''})`);
 }
 
 // ------------------------------------------------------------------- report

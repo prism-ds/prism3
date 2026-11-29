@@ -291,7 +291,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | border.warning | amber.550 | 5.44 | 3 | ✅ |
 | border.danger | red.500 | 4.58 | 3 | ✅ |
 | border.info | info.500 | 4.55 | 3 | ✅ |
-| border.focus | red.550 | 5.61 | 3 | ✅ |
+| border.focus | info.550 | 5.53 | 3 | ✅ |
 | inverse.border.primary | neutral.800 | — | — | · |
 | inverse.border.secondary | neutral.600 | — | — | · |
 | inverse.border.tertiary | neutral.350 | — | — | · |
@@ -300,7 +300,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.border.warning | amber.500 | 4.31 | 3 | ✅ |
 | inverse.border.danger | red.500 | 4.24 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.26 | 3 | ✅ |
-| inverse.border.focus | red.450 | 5.04 | 3 | ✅ |
+| inverse.border.focus | info.450 | 5.03 | 3 | ✅ |
 | glass.card | neutral-050-alpha.70 | — | — | · |
 | interactive.primary.hover-fill.hover | neutral.050 | — | — | · |
 | interactive.primary.hover-fill.pressed | neutral.100 | — | — | · |
@@ -595,9 +595,9 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | border.brand | red.500 | 4.24 | 3 | ✅ |
 | border.success | green.450 | 4.73 | 3 | ✅ |
 | border.warning | amber.500 | 4.31 | 3 | ✅ |
-| border.danger | red.400 | 5.97 | 3 | ✅ |
+| border.danger | red.450 | 5.04 | 3 | ✅ |
 | border.info | info.500 | 4.26 | 3 | ✅ |
-| border.focus | red.450 | 5.04 | 3 | ✅ |
+| border.focus | info.450 | 5.03 | 3 | ✅ |
 | inverse.border.primary | neutral.200 | — | — | · |
 | inverse.border.secondary | neutral.500 | — | — | · |
 | inverse.border.tertiary | neutral.700 | — | — | · |
@@ -606,7 +606,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.border.warning | amber.500 | 4.19 | 3 | ✅ |
 | inverse.border.danger | red.500 | 4.27 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.24 | 3 | ✅ |
-| inverse.border.focus | red.550 | 5.23 | 3 | ✅ |
+| inverse.border.focus | info.550 | 5.15 | 3 | ✅ |
 | glass.card | neutral-900-alpha.70 | — | — | · |
 | interactive.primary.hover-fill.hover | neutral.850 | — | — | · |
 | interactive.primary.hover-fill.pressed | neutral.800 | — | — | · |
@@ -903,7 +903,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | border.warning | amber.600 | 6.63 | 4.5 | ✅ |
 | border.danger | red.600 | 6.85 | 4.5 | ✅ |
 | border.info | info.500 | 4.55 | 4.5 | ✅ |
-| border.focus | red.700 | 10.02 | 4.5 | ✅ |
+| border.focus | info.650 | 8.14 | 4.5 | ✅ |
 | inverse.border.primary | neutral.500 | — | — | · |
 | inverse.border.secondary | neutral.250 | — | — | · |
 | inverse.border.tertiary | neutral.025 | — | — | · |
@@ -912,7 +912,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.border.warning | amber.500 | 4.66 | 4.5 | ✅ |
 | inverse.border.danger | red.500 | 4.58 | 4.5 | ✅ |
 | inverse.border.info | info.500 | 4.60 | 4.5 | ✅ |
-| inverse.border.focus | red.350 | 7.52 | 4.5 | ✅ |
+| inverse.border.focus | info.350 | 7.51 | 4.5 | ✅ |
 | glass.card | white-alpha.70 | — | — | · |
 | interactive.primary.hover-fill.hover | neutral.050 | — | — | · |
 | interactive.primary.hover-fill.pressed | neutral.100 | — | — | · |
@@ -1209,7 +1209,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | border.warning | amber.450 | 5.54 | 4.5 | ✅ |
 | border.danger | red.450 | 5.44 | 4.5 | ✅ |
 | border.info | info.500 | 4.60 | 4.5 | ✅ |
-| border.focus | red.300 | 8.76 | 4.5 | ✅ |
+| border.focus | info.350 | 7.51 | 4.5 | ✅ |
 | inverse.border.primary | neutral.500 | — | — | · |
 | inverse.border.secondary | neutral.700 | — | — | · |
 | inverse.border.tertiary | neutral.950 | — | — | · |
@@ -1218,7 +1218,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.border.warning | amber.500 | 4.50 | 4.5 | ✅ |
 | inverse.border.danger | red.500 | 4.58 | 4.5 | ✅ |
 | inverse.border.info | info.500 | 4.55 | 4.5 | ✅ |
-| inverse.border.focus | red.650 | 8.28 | 4.5 | ✅ |
+| inverse.border.focus | info.650 | 8.14 | 4.5 | ✅ |
 | glass.card | black-alpha.70 | — | — | · |
 | interactive.primary.hover-fill.hover | neutral.900 | — | — | · |
 | interactive.primary.hover-fill.pressed | neutral.850 | — | — | · |
