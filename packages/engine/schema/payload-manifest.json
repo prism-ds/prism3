@@ -14,7 +14,7 @@
     "harbor",
     "nb",
     "prism3",
-    "wendys"
+    "ref-standard"
   ],
   "brandsWhy": [
     "Asserted BY NAME, in both directions: a brand in `out/` and not here fails, and a brand here",

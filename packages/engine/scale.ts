@@ -421,7 +421,7 @@ export const iconSizes = (): IconSizeStep[] => ICON_SIZES.map((s) => ({ ...s }))
 // confused: the window here is the SAME `DENSITY_START` `componentSizes` uses, so a compact brand's
 // ladder sits one rung below a comfortable brand's. That is the observable difference and the thing
 // to check when reading this tier: a compact brand (the test-only `minimal-compact` corpus member since
-// aurora moved to comfortable, #1215) emits 12/16/20 where nb, harbor and wendys emit 16/20/24. A control family that came out EQUAL in all four brands would be the glyph ladder under
+// aurora moved to comfortable, #1215) emits 12/16/20 where nb, harbor and ref-standard emit 16/20/24. A control family that came out EQUAL in all four brands would be the glyph ladder under
 // a new name, whatever its description claimed.
 //
 // THE NUMBERS, and what they are and are not grounded in. The corpus holds exactly one brief-supplied
