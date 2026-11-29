@@ -14,8 +14,11 @@
  * NOT EVERY FIGMA HAS IT. `supportsAnimationStyles` reads the host for the API; a host without it (an older Figma, the
  * paste harness) skips the stage and says so, and every other stage of the apply is unaffected.
  *
- * THE HOST'S NAMES. Figma offers exactly seven animations an entry can be added from: `Position`, `Scale`, `Rotation`,
- * `Size`, `Opacity`, `Path` and `TextStagger` (the 2026-11-26 check on #2857). None animates a fill, so a color track has
+ * THE HOST'S IDS. Figma offers exactly seven animations an entry can be added from: `Position`, `Scale`, `Rotation`,
+ * `Size`, `Opacity`, `Path` and `TextStagger` (the 2026-11-26 check on #2857). Those are each animation's `styleId`, the
+ * argument `addAnimationEntryAsync` takes: both app checks passed them there (`addAnimationEntryAsync('Position', …)`),
+ * and a refused one answered "No available animation found with presetId". An animation's `name` is its label, which the
+ * checks never recorded, so it is never matched: matching it wrote 59 empty styles on a real host (#4690). None animates a fill, so a color track has
  * no entry (`FIGMA_ENTRY_KINDS.color` is null, and the engine's plan writes none). Each value is written under the
  * property `FIGMA_ENTRY_PROPS` names; the 2026-11-24 check bound an entry's distance, duration and easing. The executor
  * reads each animation's own property list from `figma.motion.figmaAnimationStyles()` and names a property the
@@ -28,8 +31,8 @@ import type { AnimationEntryKind, AnimationStylesPlan } from '@prism3/engine/fig
 import { bindingTargets } from './binding-targets';
 import { markOwned, type Markable } from './provenance';
 
-/** The Figma animation each entry kind is added from, by its name in `figma.motion.figmaAnimationStyles()` (the seven the
- *  2026-11-26 check found). `null`: no animation does it, so the kind has no entry. */
+/** The Figma animation each entry kind is added from, by its `styleId` in `figma.motion.figmaAnimationStyles()` (the seven
+ *  the 2026-11-26 check found; #4690: an id, not a name). `null`: no animation does it, so the kind has no entry. */
 export const FIGMA_ENTRY_KINDS: Record<AnimationEntryKind, string | null> = {
   opacity: 'Opacity', scale: 'Scale', slide: 'Position', travel: 'Position', turn: 'Rotation', size: 'Size', color: null,
 };
@@ -79,6 +82,9 @@ export type AnimationStylesResult = {
   /** False when the host has no animation styles: nothing was written, and `skipped` says why. */
   written: boolean;
   skipped?: string;
+  /** Set when the host has the API but lists none of the animations the plan's entries are added from (#4690): nothing was
+   *  created, and the summary says so once. How many animations the host did list, for the report. */
+  listed?: number;
   total: number;
   created: number;
   /** Entries added, across every style, after the style's old entries were removed. */
@@ -94,9 +100,17 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     return { written: false, skipped: 'this Figma has no animation styles, so none were written', total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
   }
   const api = host;
+  // Each animation, by its id, and the properties it takes where the host lists them (a host that lists none is not
+  // second-guessed). Keyed by `styleId`, never `name` (#4690).
+  const listed = api.motion.figmaAnimationStyles();
+  const kinds = new Map(listed.map((s) => [s.styleId, { styleId: s.styleId, props: s.props ? new Set(Object.keys(s.props)) : null }] as const));
+  // A HOST THAT LISTS NONE OF THEM (#4690). Say it once, up front, and create nothing, rather than an empty style per row
+  // and a miss per entry. One kind it does list is enough to go on: each one it lacks is then a named miss, as before.
+  const wanted = new Set(plan.styles.flatMap((r) => r.entries.map((e) => FIGMA_ENTRY_KINDS[e.kind]).filter((k): k is string => !!k)));
+  if (wanted.size && ![...wanted].some((k) => kinds.has(k))) {
+    return { written: false, skipped: `this Figma lists none of the animations the styles are built from (${[...wanted].join(', ')}), so none were written`, listed: listed.length, total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
+  }
   const varByName = await bindingTargets(api.variables, bindIn);
-  // Each animation's id, and the properties it takes where the host lists them (a host that lists none is not second-guessed).
-  const kinds = new Map(api.motion.figmaAnimationStyles().map((s) => [s.name, { styleId: s.styleId, props: s.props ? new Set(Object.keys(s.props)) : null }] as const));
   const byName = new Map((await api.getLocalCustomAnimationStylesAsync()).map((s) => [s.name, s] as const));
   const misses: string[] = [];
   let created = 0, entries = 0, bound = 0;
@@ -155,8 +169,11 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
 };
 
 /** Apply Theme's summary line for this stage (DRAFT copy, #2857): how many styles, and how many values they don't carry
- *  yet, the first three named. Empty when this Figma has no animation styles, as for a host that skips them. */
+ *  yet, the first three named. Empty when this Figma has no animation styles API at all; one line when it has the API but
+ *  lists none of the animations (#4690). */
 export const animationStylesNote = (r: AnimationStylesResult): string => {
+  // #4690: the API is there but lists none of the animations, so the stage says so, once (DRAFT copy, the owner's).
+  if (!r.written && r.listed !== undefined) return `Animation styles: none written, ${r.skipped}`;
   if (!r.written) return '';
   const head = `Animation styles: ${r.total} (+${r.created})`;
   if (!r.misses.length) return head;
