@@ -536,8 +536,9 @@ export const FOCUS_HUE_GAP = 30;
 export const FOCUS_CHROMA_FLOOR = 0.06;
 const hueGap = (a: number, b: number): number => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 /** Whether two OKLCH colors read as the same hue family (the threshold above). */
-export const focusRingTooClose = (a: { c: number; h: number }, b: { c: number; h: number }): boolean =>
-  a.c >= FOCUS_CHROMA_FLOOR && b.c >= FOCUS_CHROMA_FLOOR && hueGap(a.h, b.h) <= FOCUS_HUE_GAP;
+export const focusRingTooClose = (a: { c: number; h: number | null }, b: { c: number; h: number | null }): boolean =>
+  // A color with no hue (pure gray) reads as gray, so it is never too close.
+  a.h !== null && b.h !== null && a.c >= FOCUS_CHROMA_FLOOR && b.c >= FOCUS_CHROMA_FLOOR && hueGap(a.h, b.h) <= FOCUS_HUE_GAP;
 /**
  * The palette the focus ring is drawn from (#4604 decision A). The action palette, unless its anchor reads as the
  * destructive one; then the first that does not, in this order: the info palette (a status hue every brand carries,
@@ -546,7 +547,7 @@ export const focusRingTooClose = (a: { c: number; h: number }, b: { c: number; h
  */
 export const focusRingPalette = (
   pal: { action: string; danger: string; info: string; neutral: string },
-  lch: (palette: string) => { c: number; h: number },
+  lch: (palette: string) => { c: number; h: number | null },
 ): string => {
   const danger = lch(pal.danger);
   for (const p of [pal.action, pal.info]) if (!focusRingTooClose(lch(p), danger)) return p;
