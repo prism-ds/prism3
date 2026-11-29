@@ -269,7 +269,17 @@ section('file name — the link state names the open file, read on each publish'
   await send('status', {}, 'fname-1');
   await main.agentLink.poll();
   ok(link().fileName === 'agent-link renamed file', `#4646 file name: a rename shows at the next publish, after a command (${JSON.stringify(link().fileName)})`);
-  root.name = 'agent-link test file';
+  // A host that throws reading the name, or gives something other than a string, publishes null; the link keeps working.
+  Object.defineProperty(root, 'name', { configurable: true, get() { throw new Error('host refused the name'); } });
+  await send('status', {}, 'fname-2');
+  await main.agentLink.poll();
+  ok(link().fileName === null && panel()?.fileName === null && link().on === true,
+    `#4646 file name: a host that throws reading the name publishes null, and the link stays on (${JSON.stringify(link().fileName)}, ${JSON.stringify(panel()?.fileName)})`);
+  Object.defineProperty(root, 'name', { configurable: true, get: () => 42 });
+  await send('status', {}, 'fname-3');
+  await main.agentLink.poll();
+  ok(link().fileName === null, `#4646 file name: a host that gives a non-string name publishes null (${JSON.stringify(link().fileName)})`);
+  Object.defineProperty(root, 'name', { configurable: true, writable: true, enumerable: true, value: 'agent-link test file' });
 }
 
 /* ── status ─────────────────────────────────────────────────────────────────────────────────────────── */

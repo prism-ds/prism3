@@ -564,7 +564,7 @@ type PathExplanation = {
 /** THE TYPE ARM'S SECOND HALF (#747) — a type disagreement found through a PAIRING rule.
  *
  *  The shared-path walk in `analyze` can only compare paths that appear verbatim on both sides. Every
- *  path a pairing rule explains is invisible to it — 71 on nb, 73 on aurora, 71 on wendys, ~14% of
+ *  path a pairing rule explains is invisible to it — 71 on nb, 73 on aurora, 71 on ref-standard, ~14% of
  *  each brand's paired surface — because a renamed or axis-collapsed path never enters the shared set.
  *  That was measured by a mutation that did NOT fail: retyping TokenPress's grid branch `dimension` →
  *  `number` left the gate green (#747).
@@ -823,7 +823,7 @@ const explainViaModeOverlay = (
 //  THE PREFIXES ARE DTCG PATHS ON PRISM3'S SIDE, so #1102's `core` tier moved three of them: the font
 //  primitives are now `core.font.*`, not `font.*`. A prefix that no longer matches anything does not
 //  go quiet here — the paths it used to explain reappear as unexplained failures, which is how these
-//  were found (29 on aurora, 28 on nb, 29 on wendys). `motion.` did not move with #1102; #2412 narrowed it
+//  were found (29 on aurora, 28 on nb, 29 on ref-standard). `motion.` did not move with #1102; #2412 narrowed it
 //  to `motion.transition.` when the rest of motion became Figma variables.
 const NOT_IN_EMISSION: Array<{ prefix: string; match?: RegExp; why: string }> = [
   // Narrowed from `motion.` by #2412: durations, curves, roles and springs are Figma variables now. #2857 retired the

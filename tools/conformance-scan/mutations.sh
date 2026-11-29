@@ -454,9 +454,9 @@ mutate "$E" "the report NAMES the config it was built at" \
 # which do not come from the disk, and names it.
 mutate "$E" "a design-file brand whose emission disappears fails by name" \
   "return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();" \
-  "return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).filter((n) => n !== 'wendys').sort();" \
+  "return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).filter((n) => n !== 'ref-standard').sort();" \
   "$SELFTEST_EXPECTED" have \
-  "FAIL  arm 2 wendys: an emission is on disk to compare against"
+  "FAIL  arm 2 ref-standard: an emission is on disk to compare against"
 
 echo
 echo "MUTATING THE FIX PLAN — the two safe ops, and the guards that keep everything else out of it"

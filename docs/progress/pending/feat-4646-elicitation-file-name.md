@@ -11,7 +11,7 @@ name. The plugin now publishes it in its link state, and the question names it.
   command's args change shape. This adds a field and changes neither. A bump would make every plugin already installed
   answer the new bridge `bad-version`. A plugin from before the field omits it, and the bridge reads that as unknown.
 - **The bridge.** `fileLabel` turns the name into `the Figma file "<name>"`, else `this Figma file`. Whitespace and
-  control characters collapse to one space and a name past 80 characters is cut, so a name can't add lines to the
-  question or push the counts off screen. The name is shown, not trusted: the `previewHash` still binds the write.
-- **prune.** The prune question (#4646 Q1 A, its own PR) takes the same label once both have landed; whichever lands
-  second wires it.
+  control characters collapse to one space, each `"` becomes `'` (the owner's Q4 A on #4684), and a name past 80
+  characters is cut, so a name can't add lines or sentences to the question or push the counts off screen. The name is shown, not trusted: the `previewHash` still binds the write.
+- **prune.** The prune question (#4646 Q1 A, #4683) names the file the same way: this PR, landing second, threads the
+  name through `writeQuestion` to both questions (`prune/file-name`).

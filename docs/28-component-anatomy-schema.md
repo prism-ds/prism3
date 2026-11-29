@@ -519,7 +519,7 @@ emitted plans — the rule and the probe now agree at zero):
 
 - **A live accessibility defect.** `disabled.on-fill` was bound on `button` and `text-field`, gated per
   mode, and reached at no coordinate — so a disabled **filled** button painted page ink on a fill:
-  **2.55:1** (harbor light), **2.14:1** (harbor dark), **2.14:1** (wendys light), **2.13:1** (wendys dark),
+  **2.55:1** (harbor light), **2.14:1** (harbor dark), **2.14:1** (ref-standard light), **2.13:1** (ref-standard dark),
   against contracts of 3.06–3.08:1. Ink-on-fill and ink-on-page are *different contrast contracts*; the
   token tier emitted both and the projector only ever asked for one. `paintOf`'s disabled branch now makes
   ink conditional on structure the same way the fill already was, and the qualified form is

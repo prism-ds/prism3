@@ -121,7 +121,7 @@
  * was invisible. Changing TokenPress's grid branch from `dimension` to `number` (`exporter.ts:714`)
  * left this gate GREEN, because prism3's `grid.<breakpoint>.<prop>` and TokenPress's `grid.<prop>` are
  * an axis collapse and never enter the shared set. Measured blind set: 71 paths on nb, 73 on aurora,
- * 71 on wendys — roughly 14% of each brand's paired surface, across four rules.
+ * 71 on ref-standard — roughly 14% of each brand's paired surface, across four rules.
  *
  * The mechanism is worth keeping, because it is a shape and not a bug: `analyze` built
  * `shared = prism3 ∩ tokenpress` and type-compared over `shared`. The PATH was invisible, not the type
@@ -213,10 +213,10 @@ const FIGMA_OUT = 'packages/engine/out/figma';
  *
  *  #707 recommended gating "once the harness runs on more than the two brands here", so 3 is that
  *  recommendation as an assertion. It is a floor and not an equality on purpose: a fourth brand
- *  gaining a Figma emission should extend this gate's coverage, not fail it. `wendys` is the third
+ *  gaining a Figma emission should extend this gate's coverage, not fail it. `ref-standard` is the third
  *  and was already emitting when this gate was written — the floor was met, not waived.
  *
- *  #1119 raised it to 5: nb, prism3, aurora, harbor and wendys all emit, and harbor's emission exists so that this
+ *  #1119 raised it to 5: nb, prism3, aurora, harbor and ref-standard all emit, and harbor's emission exists so that this
  *  gate covers it (owner decision, 2026-11-18). A floor still at 3 would pass with harbor's directory gone. */
 const MIN_BRANDS = 5;
 
@@ -566,7 +566,7 @@ const main = async (): Promise<void> => {
     // Independence: `prism3Root` is read off the DTCG projection's own top-level key, `rootKeys` off
     // the trees TokenPress built from the FIGMA emission. Two artifacts, two emitters, neither
     // authored from the other — the only way they agree is if the root really did travel through the
-    // Figma variable name. Note what is NOT asserted: the root's spelling. `prism`/`nbds`/`wendys` is
+    // Figma variable name. Note what is NOT asserted: the root's spelling. `prism`/`nbds`/`ref-standard` is
     // a brand's own choice and naming it here would make this gate brand-specific (#1097's rule).
     // WHICH TYPES A FIGMA STYLE CAN CARRY — this gate's own expectation, authored here and not imported
     // from either exporter. prism3 emits three style channels TokenPress reads (text styles ->

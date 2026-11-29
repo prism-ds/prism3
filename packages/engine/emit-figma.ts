@@ -275,7 +275,7 @@ if (isMain) {
   // one brand whose headings are italic by default and whose 600 lands on two family
   // spellings; AURORA proves the alias-driven Paint Style path (it opts into gradients and
   // sets `action = accent`, so its colour axis exercises a decoupled action
-  // palette); WENDYS proves the standard-dialect front door (parseStandard +
+  // palette); REF-STANDARD proves the standard-dialect front door (parseStandard +
   // classifier + brandTheme → the same emit-figma shell); HARBOR is the fifth (#1119). All write to
   // out/figma/<id>/. No new adapter code — the axes are already brand-agnostic;
   // this is where that claim gets exercised.
@@ -286,7 +286,7 @@ if (isMain) {
     // HARBOR (#1119, owner decision 2026-11-18 A): the plugin's brand picker offers it, so its Figma emission is
     // committed too, and every Figma-side gate that reads out/figma/<brand>/ covers what a designer can build.
     { id: 'harbor', theme: compileNative('harbor.design.md') },
-    { id: 'wendys', theme: compileStandard('wendys.design.md') },
+    { id: 'ref-standard', theme: compileStandard('ref-standard.design.md') },
   ];
   for (const { id, theme } of brands) {
     const dir = resolve(here, 'out/figma', id);
