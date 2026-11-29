@@ -40,10 +40,11 @@
  * elicit/plugin · elicit/check · handshake/<asked>-elicitation · elicit/ask · elicit/counts · elicit/decline · elicit/cancel · elicit/accept ·
  * elicit/per-set · elicit/no-check · elicit/keep · elicit/nothing-lost · elicit/bad-answer · elicit/task · elicit/no-capability · elicit/url-only ·
  * arm/0-elicit · skills/request-id · prune/check · prune/ask · prune/decline · prune/accept · prune/no-check · prune/nothing-lost ·
- * prune/task · prune/no-capability · elicit/cancel-call · elicit/timeout (#4646, the owner's Q1 A on #4677: a prune confirm is asked
+ * prune/task · prune/furniture-only · prune/old-revision · prune/no-capability · elicit/cancel-call · elicit/timeout (#4646, the owner's Q1 A on #4677: a prune confirm is asked
  * about too, with its preview's counts; #4678: a cancelled figma_run drops its question, and a real short timeout writes nothing.
  * MUTATIONS, each failing by name: prune not asked → `prune/ask`, `prune/decline`, `prune/task`; prune's counts mis-summed →
- * `prune/ask`; prune's nothing-lost skip dropped → `prune/nothing-lost`; the request's signal not passed → `elicit/cancel-call`;
+ * `prune/ask`; prune's nothing-lost skip dropped → `prune/nothing-lost`; the skip counting plan items only →
+ * `prune/furniture-only`; prune asked regardless of revision → `prune/old-revision` (#4683 review N3, N1); the request's signal not passed → `elicit/cancel-call`;
  * a timeout taken as an accept → `elicit/timeout`; the injected timeout ignored → `elicit/timeout`) (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
  * 2025-06-18 or later with a form-elicitation client. MUTATIONS, each failing by name: the revision check dropped →
  * `handshake/2024-11-05-elicitation`, `…/2025-03-26-elicitation`; the client check dropped → `elicit/no-capability`, `elicit/url-only`;
@@ -1414,13 +1415,16 @@ section('elicitation — the person is asked before update-components overwrites
   } };
   const EMPTY_HASH = 'h-prune-empty';
   const PRUNE_EMPTY = { previewHash: EMPTY_HASH, staleFurniture: [], prunePlan: { variables: [], collections: [], modes: [], styles: [] } };
+  // A preview whose args carry `furnitureOnly` finds one canvas label or backdrop stale and no plan items (#4683 review N3).
+  const FURNITURE_HASH = 'h-prune-furniture';
+  const PRUNE_FURNITURE = { previewHash: FURNITURE_HASH, staleFurniture: [{ id: '9:2', set: '9:0' }], prunePlan: { variables: [], collections: [], modes: [], styles: [] } };
   const answered = new Set<string>();
   const responder = setInterval(() => {
     for (const m of p.texts()) {
       if (m.type !== 'command' || answered.has(m.command.id)) continue;
       answered.add(m.command.id);
       const data = m.command.cmd === 'prune'
-        ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : PRUNE_CHECK)
+        ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } } : CHECK;
       p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
     }
@@ -1518,9 +1522,24 @@ section('elicitation — the person is asked before update-components overwrites
   await confirm({ input: { empty: true }, confirm: false }, null, false, 'prune');
   const pNothing = await confirm({ input: { empty: true }, confirm: true, previewHash: EMPTY_HASH }, { action: 'decline' }, false, 'prune');
   ok(pNothing.question.length === 0 && pNothing.reached, `prune/nothing-lost: a prune whose preview found nothing stale is sent unasked (${pNothing.question.length} asked)`);
+  // Furniture is a deletion the question names: a preview whose only stale items are canvas labels or backdrops is asked about.
+  await confirm({ input: { furnitureOnly: true }, confirm: false }, null, false, 'prune');
+  const pFurniture = await confirm({ input: { furnitureOnly: true }, confirm: true, previewHash: FURNITURE_HASH }, { action: 'decline' }, false, 'prune');
+  ok(pFurniture.question.length === 1 && !pFurniture.reached
+    && pFurniture.question[0]?.params?.message === 'Delete stale items from this Figma file?\nprune will delete what its check found stale: 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `prune/furniture-only: a prune whose preview found only a canvas label or backdrop stale is still asked about, naming it (${pFurniture.question.length} asked; ${pFurniture.reached ? 'sent' : 'not sent'}; ${JSON.stringify(pFurniture.question[0]?.params?.message)})`);
   const pTask = await confirm(PRUNE, { action: 'decline' }, true, 'prune');
   ok(pTask.question.length === 1 && pTask.r.result?.task === undefined && pTask.isError && !pTask.reached,
     `prune/task: a task-augmented prune is asked about first, and a decline makes no task (${JSON.stringify(pTask.r.result).slice(0, 160)})`);
+  // prune/old-revision: prune follows the same per-revision rule as an overwrite. Below 2025-06-18 a client that declares
+  // elicitation is not asked, and the confirm is sent as before. Literals, not the bridge's lists.
+  for (const asked of ['2024-11-05', '2025-03-26']) {
+    await session(asked, { elicitation: {} });
+    const old = await confirm(PRUNE, { action: 'decline' }, false, 'prune');
+    ok(old.question.length === 0 && old.reached && !old.isError,
+      `prune/old-revision: at ${asked}, a client that declares elicitation is sent the prune confirm unasked, as before (${old.question.length} asked; ${old.reached ? 'sent' : 'not sent'})`);
+  }
+  await session('2025-11-25', { elicitation: { form: {} } });
 
   // #4678: a cancelled figma_run drops its open question. The client cancels while the question is up, then answers it with
   // an accept anyway, as a person might: the bridge has withdrawn the question, so the accept writes nothing.
