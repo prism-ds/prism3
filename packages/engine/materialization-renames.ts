@@ -240,7 +240,7 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
     why:
       'The shipped brands took per-brand root namespaces: aurora `prism/*` -> `ads/*`, harbor '
       + '`prism/*` -> `hds/*` and the third example brand `prism/*` -> `wds/*`, following the `<brand>ds` '
-      + 'convention the reference brand has always used (`refds`). '
+      + 'convention the reference brand uses (`refds`). '
       + '`prism` and `pds3` are now RESERVED for a future canonical default theme, so no named brand may '
       + 'declare either — all three had been sitting on `prism` by inheriting the engine default rather '
       + 'than by choosing it, the third because the standard dialect had no way to declare one at all. Only the FIRST SEGMENT moves: every token name below the root is '
