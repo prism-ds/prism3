@@ -13,7 +13,7 @@ So these are not three flakes, and not animations that never settle. They are #4
 - test-chrome's `stopped()` keeps the reading whole, as the last part of a case's failure.
 
 ### Proof
-Section 20 gets a self-check that builds each state on a page of its own: a covered control, a control under an infinite animation (for both click and scroll), and a page that goes busy while the click waits, plus `need` on that page. Each reading is asserted by literal words.
+Section 20 gets a self-check that builds each state on a page of its own: a covered control, a control under an infinite animation (for both click and scroll), and a page that goes busy while the click waits, plus `need` on that page. Each reading is asserted by literal words. Review follow-up: `stopped()` is held to keep the line whole and last, on a built error with a reading past 200 characters and on the covered click's own error, and a script (Web Animations API) animation is named `script`, since its `id` defaults to `''`.
 
 ### Not fixed: the stall itself
 **Ruled out, from the CI logs:**

@@ -8537,15 +8537,43 @@ for (const host of ['web', 'figma']) {
   try {
     const target = (p) => p.locator('#p3-target');
     const covered = await page4679('<button id="p3-target">target</button><div class="p3-cover-4679" style="position:fixed;inset:0;background:#0001"></div>');
-    const said1 = why(await guard(() => hooks.click(target(covered), { timeout: 3000 })));
+    const raw1 = await guard(() => hooks.click(target(covered), { timeout: 3000 }));
+    const said1 = why(raw1);
     ok(said1.startsWith(`${WHY} the page still renders frames; it is covered at its center by <div class="p3-cover-4679">`),
       `#4679: a click on a covered control says what covers it (${said1.slice(0, 200)})`);
+    // `stopped()` is where a case's failure reports a timed-out action (#3117's "the case stopped at a step that threw"),
+    // so it must keep the WHY line whole and last. Built here in Playwright's shape, with the words typed, and a reading
+    // past the 200 characters every other part is capped at. Then the real error from the covered click above.
+    const reading = `the page renders no frame; the main thread runs no script, so it is busy; no frame in 30s more; ${'the debugger could not pause it, '.repeat(6)}so it is not running JavaScript`;
+    const built = new Error([
+      'locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.',
+      'Call log:',
+      "  - waiting for locator('#p3-target')",
+      '  -   locator resolved to <button id="p3-target">target</button>',
+      '  - attempting scroll into view action',
+      '  -   waiting for element to be stable',
+      `why it never became actionable: ${reading}`,
+    ].join('\n'));
+    const kept = stopped(built);
+    ok(reading.length > 200 && kept.startsWith('locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded. · ')
+      && kept.endsWith(` · why it never became actionable: ${reading}`),
+      `#4514: stopped() keeps a timed-out action's "why it never became actionable:" line whole and last (${kept.slice(-160)})`);
+    const kept1 = stopped(raw1);
+    ok(kept1.endsWith(` · why it never became actionable: the page still renders frames; it is covered at its center by <div class="p3-cover-4679">`),
+      `#4514: stopped() on the covered click's own error ends on its "why it never became actionable:" line (${kept1.slice(-160)})`);
     const moving = await page4679('<style>@keyframes p3-slide-4679{from{transform:none}to{transform:translateX(200px)}}</style><button id="p3-target" style="animation:p3-slide-4679 1s linear infinite">target</button>');
     for (const [act, run] of [['click', () => hooks.click(target(moving), { timeout: 3000 })], ['scrollIntoView', () => hooks.scrollIntoView(target(moving), { timeout: 3000 })]]) {
       const said = why(await guard(run));
       ok(said.startsWith(`${WHY} the page still renders frames; it is moving (box `) && said.includes('1 animation(s) run on it or an ancestor: p3-slide-4679 on <button> (never ends)'),
         `#4514: a ${act} on a control that never stops moving says it moves, and which animation never ends (${said.slice(0, 220)})`);
     }
+    // A Web Animations API animation has no animationName or transitionProperty, and its id defaults to '', so it is
+    // named "script", not left blank.
+    const scripted = await page4679('<button id="p3-target">target</button>');
+    await scripted.evaluate(() => { document.querySelector('#p3-target').animate([{ transform: 'none' }, { transform: 'translateX(200px)' }], { duration: 1000, iterations: Infinity }); });
+    const said2 = why(await guard(() => hooks.click(target(scripted), { timeout: 3000 })));
+    ok(said2.includes('1 animation(s) run on it or an ancestor: script on <button> (never ends)'),
+      `#4514: a click on a control under a script animation that never ends names it "script" (${said2.slice(0, 220)})`);
     // Frameless: the control is covered, so the click is still waiting when the page's main thread goes busy 0.5s in.
     const busy = await page4679('<button id="p3-target">target</button><div style="position:fixed;inset:0"></div>');
     await busy.evaluate(() => { setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* busy */ } }, 500); });

@@ -214,7 +214,7 @@ export const actionReading = async (locator) => {
       if (anims.length) {
         out.push(`${anims.length} animation(s) run on it or an ancestor: ${anims.slice(0, 3).map((a) => {
           const t = a.effect.getTiming();
-          const what = a.animationName ?? a.transitionProperty ?? a.id ?? 'script';
+          const what = a.animationName ?? a.transitionProperty ?? (a.id || 'script');
           return `${what} on ${name(a.effect.target)} (${t.iterations === Infinity ? 'never ends' : `${t.duration}ms × ${t.iterations}`})`;
         }).join(', ')}`);
       }
