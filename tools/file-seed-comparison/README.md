@@ -10,15 +10,16 @@ one hand-written answer key. A tool, not a gate: it answers and exits 0. The fin
 | `answer-key.json` | The expected seed per row, written by hand, each value citing its source. |
 | `agent/<row>.design.md` | The agent path's recorded output for each repo row (procedure below). |
 | `snapshots.ts` | Builds the repo rows' snapshots from Figma variable exports already in the repo. |
-| `scan-script.ts` | The external rows' capture: the `use_figma` steps that run part 1's scan in the open file, resumably and in byte-bounded slices, and the join. |
-| `scan-runtime.ts` | The host side of the capture, the one module `scan-script.ts` bundles: the `defs` and `batch` steps. |
+| `scan-script.ts` | The external rows' capture: `bridge-join`, which joins the slices of the plugin's `scan-facts` run over the desktop bridge (the path that works), and the `use_figma` steps that run part 1's scan in the open file, resumably and in byte-bounded slices, with their join. |
+| `scan-runtime.ts` | The host side of the `use_figma` capture, the one module `scan-script.ts` bundles: the plugin's `defs` and `batch` steps (`apps/plugin/src/file-facts-run.ts`) as text. |
 
 ```bash
 npx tsx tools/file-seed-comparison/compare.ts                    # the scored table
 npx tsx tools/file-seed-comparison/compare.ts --json
 npx tsx tools/file-seed-comparison/compare.ts --reports <dir>    # also write each row's report (the agent's input)
 npx tsx tools/file-seed-comparison/compare.ts --external <dir>   # add the external rows (below)
-npx tsx tools/file-seed-comparison/scan-script.ts selftest       # the capture, end to end under each cache, against a shim
+npx tsx tools/file-seed-comparison/scan-script.ts bridge-join <dir> --out <report.json>   # the bridge capture's slices, joined
+npx tsx tools/file-seed-comparison/scan-script.ts selftest       # the use_figma capture, end to end under each cache, against a shim
 ```
 
 ## The test set
@@ -61,7 +62,64 @@ per row is one sample: an agent's output varies between runs, and the findings s
 These need real Figma files that Prism3 did not build. The procedure below is **read-only**. The reports name
 pages, styles and components, so **they stay off the repo**, and only the verdicts go into the findings.
 
-### Capture, on the Mac mini (for the orchestrator to hand over)
+### Capture, on the Mac mini, through the desktop bridge (for the orchestrator to hand over)
+
+**Why the bridge (#2853, measured on the real host).** The `use_figma` capture below can't run there: **nothing
+persists between `use_figma` calls.** No global survives from one call to the next, `figma.clientStorage` is not a
+supported API in `use_figma` ("getAsync"/"setAsync" is not a supported API), and `new Function` compiles but has
+nowhere to keep its result. So every `use_figma` call would carry the about 20,800-character scan, and repeated pastes
+of that size got the agent's turn stopped. Through the bridge the scan is already in the plugin: the dev build answers
+the agent-link command `scan-facts` (`apps/plugin/src/scan-facts.ts`), and keeps the run in the plugin's memory between
+calls, so the agent pastes nothing.
+
+**The limits it keeps.** Each `batch` walks until its budget is spent (`budgetMs`, default 3,000), so no call waits
+long and the panel doesn't freeze. Each `slice` is at most `sliceBytes` (default 24,000, at most 40,000) counted at its
+widest JSON form. The bridge itself carries up to 64 MiB a message (`MAX_MESSAGE`, `tools/figma-bridge/server.ts`), so
+the limit that binds is the MCP client's: the bridge returns the result envelope as pretty JSON text, and Claude Code
+warns above 10,000 tokens and saves a result over 25,000 tokens (`MAX_MCP_OUTPUT_TOKENS`) or over 50,000 characters to
+a file instead of showing it (https://code.claude.com/docs/en/mcp, "MCP output limits and warnings"). At the default
+slice an envelope stays under 25,000 characters; at 40,000 under 50,000 (`apps/plugin/test-scan-facts.ts` measures
+both).
+
+For each file (three with local variables, three with none; none of them a Prism3 file):
+
+1. **Open the file in Figma as a viewer, or on a duplicate.** The scan writes nothing to the file, to plugin data or to
+   `clientStorage` (`apps/plugin/test-scan-facts.ts` runs every op under a host that logs any write).
+2. **Run the dev build of the Prism3 plugin in that file, with Agent link on and the bridge connected**
+   (`tools/figma-bridge/README.md`, "Use": a development import of `apps/plugin/manifest.json`, freshly built with
+   `npm run -w @prism3/plugin build`). `figma_status` reads `connected: true`, and `figma_run {cmd: "status"}` lists
+   `scan-facts` among its commands. A release build answers `scan-facts` with `unknown-command`.
+3. In a new, empty, private directory `<out>/<row>`, run the loop, each step one `figma_run` call with
+   `cmd: "scan-facts"`:
+   - `args: {op: "start", scope: <scope>}`. `scope` is `"file"` (every page), `"selection"` (the selected layers on
+     the current page, or the current page when nothing is selected), or an array of Figma ids (`["12:345"]`): page
+     ids, or frame and section ids, not both. It returns `result.data.run` (keep it) and `next`. Optional:
+     `budgetMs` (100 to 20,000; lower it if a batch is slow), `sliceBytes` (1,000 to 40,000). An id the file doesn't
+     hold fails the call by name.
+   - While `next` is `batch`: `args: {op: "batch", run}`. Each result names the page (`page` of `pages`, by number),
+     the layers walked (`from`, `to` of `total`) and its `ms`.
+   - When `next` is `slice`: `args: {op: "slice", run, k: 0}`, then `k: 1, 2, …` up to `result.data.slices - 1`.
+     Save each slice result, unedited, as `<out>/<row>/slice-000.json`, `slice-001.json`, ….
+   - Last: `args: {op: "clear", run}`.
+   **Don't edit the file, and don't close or reload the plugin, between the calls of one run.** A page whose
+   top-level layers changed between two of its batches is refused, and a plugin closed or reloaded loses the run
+   (the next call says there is no run with that id): start again in a new directory.
+4. `npx tsx tools/file-seed-comparison/scan-script.ts bridge-join <out>/<row> --out <out>/<row>.report.json`. It checks
+   that the slices are one run's, none missing or repeated, and that the joined text matches its stated length and
+   hash, and refuses (exit 1) otherwise. The joined text is the one-pass `scanOpenFile` report of the same file, byte
+   for byte.
+5. Note, per row, whether the file has local variables, and the report's `scope` and `coverage` lines. The report
+   carries `inventory` (one row per top-level frame, section or component set in scope), so no separate inventory
+   call is needed. Return the `<row>.report.json` files over a private channel, never a commit, a PR, an issue or a
+   comment.
+
+### The `use_figma` capture (not viable on the real host; kept for reference and the self-test)
+
+The steps below run the same scan as printed `use_figma` scripts, built for a host that keeps state between calls.
+The real host keeps none (above), so every step would carry the bundle; `scan-script.ts selftest` still runs them
+against a shim, and their `defs` and `batch` steps are the plugin's own (`apps/plugin/src/file-facts-run.ts`), the
+same code `scan-facts` runs.
+
 
 **The host's limits, as measured on the real host (#2853):** each `use_figma` call has an **execution deadline** (a
 whole-file scan of a large file died on its first call: "the plugin ran past its execution deadline"; its length was
@@ -90,10 +148,10 @@ For each file (three with local variables, three with none; none of them a Prism
      what the step is and the file to save its result as (`<out>/<row>/000.json`, `001.json`, …).
    - Run `script.js` as one `use_figma` call against the file. Save the returned value, unedited, under that name.
    - Repeat until `next` says `done`. Each later script is under about 2,000 characters (a layer scope naming many
-     layers makes its `batch` scripts longer), except the bundle's one paste (the `install` step, about 20,600
+     layers makes its `batch` scripts longer), except the bundle's one paste (the `install` step, about 20,800
      characters), or, under `--cache none`, every `defs` and `batch` step.
    - **If the probes find nothing persists** (Figma's own guidance predicts this), there is no `install`: every `defs`
-     and `batch` call carries the about-20,600-character bundle, and every later slice reruns its step. That is
+     and `batch` call carries the about-20,800-character bundle, and every later slice reruns its step. That is
      expected, not a failure: keep looping, and note it in the capture record. Stop and report only if a paste of
      that size is refused or stops the turn.
 
