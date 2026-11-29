@@ -72,10 +72,10 @@ inference rather than just observe it:
 
 ```
 personality 'generous' → density spacious, layout.containerNarrow 840
-  [aurora: "Corners are generous"; wendys: "Confident hierarchy, generous whitespace"]
+  [aurora: "Corners are generous"; ref-standard: "Confident hierarchy, generous whitespace"]
 ```
 
-A tenth candidate — `confident`, attested in both aurora and wendys — was dropped as redundant
+A tenth candidate — `confident`, attested in both aurora and ref-standard — was dropped as redundant
 against `bold` rather than shipped for the sake of a rounder number.
 
 ## Precedence, which is what makes the layer safe to add

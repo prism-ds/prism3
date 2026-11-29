@@ -51,12 +51,10 @@
     },
     "apps/plugin/test-prune.ts": {
       "client-id:nb": 2,
-      "client-id:nbds": 30,
-      "client-id:wendys": 3
+      "client-id:nbds": 30
     },
     "apps/plugin/test-readback-parity.ts": {
-      "client-id:nb": 3,
-      "client-id:wendys": 2
+      "client-id:nb": 3
     },
     "apps/plugin/test-readback.ts": {
       "client-id:nb": 4
@@ -105,14 +103,10 @@
       "client-id:nb": 1
     },
     "apps/studio/test-export-parity.mjs": {
-      "client-id:nb": 5,
-      "client-id:wendys": 4
+      "client-id:nb": 5
     },
     "apps/studio/test-glass-input.ts": {
       "client-id:nb": 1
-    },
-    "apps/studio/test-start-input.ts": {
-      "client-id:wendys": 1
     },
     "apps/studio/vercel-ignore.sh": {
       "client-id:nb": 2
@@ -189,14 +183,11 @@
       "client-name:new balance": 1
     },
     "docs/07-e2e-journey.md": {
-      "client-id:nb": 1,
-      "client-id:wendys": 4,
-      "client-name:wendy": 4
+      "client-id:nb": 1
     },
     "docs/10-figma-materialization.md": {
       "client-id:nb": 10,
-      "client-id:nbds": 4,
-      "client-id:wendys": 5
+      "client-id:nbds": 4
     },
     "docs/11-multi-brand-vision.md": {
       "client-id:nbds": 3,
@@ -213,8 +204,7 @@
       "client-id:nb": 2
     },
     "docs/16-code-review-findings.md": {
-      "client-id:nb": 7,
-      "client-id:wendys": 1
+      "client-id:nb": 7
     },
     "docs/19-code-library-and-dx.md": {
       "client-id:nb": 1
@@ -229,21 +219,10 @@
     "docs/27-future-ideas.md": {
       "client-id:nb": 1
     },
-    "docs/28-component-anatomy-schema.md": {
-      "client-id:wendys": 2
-    },
     "docs/30-versioning-and-compatibility.md": {
       "client-id:nb": 4,
       "client-id:nbds": 4,
-      "client-id:wendys": 5,
       "client-name:new balance": 1
-    },
-    "docs/31-descriptive-vocabulary.md": {
-      "client-id:wendys": 2
-    },
-    "docs/33-skills-adoption-plan.md": {
-      "client-id:wendys": 1,
-      "client-name:wendy": 1
     },
     "docs/34-gate-independence.md": {
       "client-id:nb": 7
@@ -252,8 +231,7 @@
       "client-id:nb": 2
     },
     "docs/44-materialization-renames.md": {
-      "client-id:nbds": 3,
-      "client-id:wendys": 2
+      "client-id:nbds": 3
     },
     "docs/45-style-guide-generator.md": {
       "client-id:nbds": 15,
@@ -269,8 +247,7 @@
       "client-id:nb": 17
     },
     "docs/superpowers/gate-sweep-2026-08-26.md": {
-      "client-id:nb": 3,
-      "client-id:wendys": 1
+      "client-id:nb": 3
     },
     "docs/superpowers/plans/2026-08-04-figma-font-picker.md": {
       "client-id:nb": 1
@@ -282,24 +259,14 @@
       "client-name:new balance": 1
     },
     "docs/superpowers/ui-redesign/concept-v6.html": {
-      "client-id:nb": 1,
-      "client-id:wendys": 3
+      "client-id:nb": 1
     },
     "packages/engine/README.md": {
       "client-id:nb": 9,
-      "client-id:nbds": 2,
-      "client-id:wendys": 8,
-      "client-name:wendy": 1
+      "client-id:nbds": 2
     },
     "packages/engine/anatomy-figma.ts": {
-      "client-id:wendys": 1,
       "client-name:new balance": 2
-    },
-    "packages/engine/cli.ts": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/component-schema.ts": {
-      "client-id:wendys": 1
     },
     "packages/engine/components/dialog.ts": {
       "client-id:nb": 1
@@ -309,12 +276,6 @@
     },
     "packages/engine/components/focus-ring.ts": {
       "client-name:new balance": 1
-    },
-    "packages/engine/components/menu.ts": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/components/switch-control.ts": {
-      "client-id:wendys": 1
     },
     "packages/engine/emit-agent-reference.ts": {
       "client-id:nbds": 1
@@ -331,8 +292,7 @@
     },
     "packages/engine/emit-figma.ts": {
       "client-id:nb": 6,
-      "client-id:nbds": 1,
-      "client-id:wendys": 3
+      "client-id:nbds": 1
     },
     "packages/engine/emit-levers.ts": {
       "client-id:nb": 1
@@ -353,19 +313,18 @@
     "packages/engine/examples/prism3.design.md": {
       "client-id:nbds": 1
     },
-    "packages/engine/examples/wendys.design.md": {
+    "packages/engine/examples/ref-standard.design.md": {
       "client-id:nbds": 1,
-      "client-id:wendys": 52,
+      "client-id:wendys": 49,
       "client-name:new balance": 1,
-      "client-name:wendy": 34
+      "client-name:wendy": 1
     },
     "packages/engine/figma-names.ts": {
       "client-id:nbds": 3,
       "client-name:new balance": 1
     },
     "packages/engine/fixtures/a11y/readonly-field-border-1710.json": {
-      "client-id:nb": 4,
-      "client-id:wendys": 7
+      "client-id:nb": 4
     },
     "packages/engine/fixtures/figma/nb/color.dark.json": {
       "client-id:nb": 1
@@ -401,15 +360,10 @@
       "client-id:nb": 1
     },
     "packages/engine/lint-absolute-inset.ts": {
-      "client-id:nbds": 1,
-      "client-id:wendys": 1
+      "client-id:nbds": 1
     },
     "packages/engine/lint-cut-binding.ts": {
-      "client-id:nb": 1,
-      "client-id:wendys": 1
-    },
-    "packages/engine/lint-description-claims.ts": {
-      "client-id:wendys": 1
+      "client-id:nb": 1
     },
     "packages/engine/lint-figma-destination.ts": {
       "client-id:nbds": 1
@@ -421,8 +375,7 @@
       "client-id:nb": 12
     },
     "packages/engine/lint-lineheight-bake.ts": {
-      "client-id:nb": 1,
-      "client-id:wendys": 1
+      "client-id:nb": 1
     },
     "packages/engine/lint-materialization-renames.ts": {
       "client-id:nbds": 1
@@ -440,25 +393,19 @@
       "client-id:nb": 4
     },
     "packages/engine/lint-ratio-truth.ts": {
-      "client-id:nb": 1,
-      "client-id:wendys": 1
+      "client-id:nb": 1
     },
     "packages/engine/lint-schema-classification.ts": {
       "client-id:nb": 1
-    },
-    "packages/engine/lint-shadcn-contrast.ts": {
-      "client-id:wendys": 6
     },
     "packages/engine/lint-shape-index.ts": {
       "client-id:nb": 1
     },
     "packages/engine/lint-size-override-coherence.ts": {
-      "client-id:nb": 1,
-      "client-id:wendys": 1
+      "client-id:nb": 1
     },
     "packages/engine/lint-stranded-collections.ts": {
-      "client-id:nb": 3,
-      "client-id:wendys": 2
+      "client-id:nb": 3
     },
     "packages/engine/lint-theme-split.ts": {
       "client-id:nb": 1
@@ -481,9 +428,7 @@
       "client-id:nbds": 1
     },
     "packages/engine/modes.ts": {
-      "client-id:nb": 3,
-      "client-id:wendys": 4,
-      "client-name:wendy": 1
+      "client-id:nb": 3
     },
     "packages/engine/nb-fixture.ts": {
       "client-id:nb": 7
@@ -610,92 +555,11 @@
       "client-id:nb": 1,
       "client-id:nbds": 11
     },
-    "packages/engine/out/figma/wendys/blur.json": {
-      "client-id:wendys": 1
+    "packages/engine/out/figma/ref-standard/core.font.json": {
+      "client-id:wendys": 8
     },
-    "packages/engine/out/figma/wendys/border-width.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/color.dark.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/color.hc-dark.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/color.hc-light.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/color.light.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/control.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/core.dimension.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/core.font.json": {
-      "client-id:wendys": 9
-    },
-    "packages/engine/out/figma/wendys/core.palette.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/focus.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/gradient-styles.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/grid-styles.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/icon.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/layout.2xl.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/layout.lg.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/layout.md.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/layout.sm.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/layout.xl.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/motion.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/opacity.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/radius.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/shadow-styles.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/size.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/space.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/text-spacing.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/text-styles.json": {
-      "client-id:wendys": 28
-    },
-    "packages/engine/out/figma/wendys/type-sets.desktop.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/figma/wendys/type-sets.mobile.json": {
-      "client-id:wendys": 1
+    "packages/engine/out/figma/ref-standard/text-styles.json": {
+      "client-id:wendys": 27
     },
     "packages/engine/out/nb.ai.json": {
       "client-id:nb": 3,
@@ -729,51 +593,29 @@
       "client-id:nb": 1,
       "client-id:nbds": 766
     },
+    "packages/engine/out/ref-standard-fidelity-report.md": {
+      "client-id:wendys": 35
+    },
+    "packages/engine/out/ref-standard.ai.json": {
+      "client-id:wendys": 38
+    },
+    "packages/engine/out/ref-standard.base.tokens.json": {
+      "client-id:wendys": 38
+    },
+    "packages/engine/out/ref-standard.tokens.json": {
+      "client-id:wendys": 50
+    },
+    "packages/engine/out/ref-standard.web.base.tokens.json": {
+      "client-id:wendys": 38
+    },
     "packages/engine/out/shadcn/nb.css": {
       "client-id:nb": 1
     },
     "packages/engine/out/shadcn/nb.registry-item.json": {
       "client-id:nb": 3
     },
-    "packages/engine/out/shadcn/wendys.css": {
-      "client-id:wendys": 2
-    },
-    "packages/engine/out/shadcn/wendys.registry-item.json": {
-      "client-id:wendys": 3
-    },
     "packages/engine/out/tailwind/nb.theme.css": {
       "client-id:nb": 1
-    },
-    "packages/engine/out/tailwind/wendys.theme.css": {
-      "client-id:wendys": 2
-    },
-    "packages/engine/out/wendys-fidelity-report.md": {
-      "client-id:wendys": 36,
-      "client-name:wendy": 1
-    },
-    "packages/engine/out/wendys.ai.json": {
-      "client-id:wendys": 41
-    },
-    "packages/engine/out/wendys.base.tokens.json": {
-      "client-id:wendys": 39
-    },
-    "packages/engine/out/wendys.css-only.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/wendys.dark.overlay.tokens.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/wendys.hc-dark.overlay.tokens.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/wendys.hc-light.overlay.tokens.json": {
-      "client-id:wendys": 1
-    },
-    "packages/engine/out/wendys.tokens.json": {
-      "client-id:wendys": 52
-    },
-    "packages/engine/out/wendys.web.base.tokens.json": {
-      "client-id:wendys": 39
     },
     "packages/engine/package.json": {
       "client-id:nb": 4
@@ -785,14 +627,12 @@
       "client-id:nbds": 3
     },
     "packages/engine/regen.ts": {
-      "client-id:nb": 5,
-      "client-id:wendys": 5
+      "client-id:nb": 5
     },
     "packages/engine/resolve-preview.ts": {
       "client-id:nbds": 1
     },
     "packages/engine/scale.ts": {
-      "client-id:wendys": 1,
       "client-name:new balance": 1
     },
     "packages/engine/schema/nb-measured.json": {
@@ -801,8 +641,7 @@
       "client-name:new balance": 3
     },
     "packages/engine/schema/payload-manifest.json": {
-      "client-id:nb": 2,
-      "client-id:wendys": 1
+      "client-id:nb": 2
     },
     "packages/engine/schema/theme-schema.json": {
       "client-id:nb": 1,
@@ -810,25 +649,15 @@
     },
     "packages/engine/schema/token-contract.json": {
       "client-id:nbds": 1,
-      "client-id:wendys": 2
-    },
-    "packages/engine/standard-design-md.ts": {
-      "client-id:wendys": 2,
-      "client-name:wendy": 1
+      "client-id:wendys": 1
     },
     "packages/engine/test.ts": {
       "client-id:nb": 353,
       "client-id:nbds": 39,
-      "client-id:wendys": 184,
-      "client-name:new balance": 2,
-      "client-name:wendy": 4
+      "client-name:new balance": 2
     },
     "packages/engine/theme-brand.ts": {
-      "client-id:nb": 1,
-      "client-id:wendys": 1
-    },
-    "packages/engine/theme-dims.ts": {
-      "client-id:wendys": 1
+      "client-id:nb": 1
     },
     "packages/engine/theme-nb.ts": {
       "client-id:nb": 2,
@@ -838,8 +667,7 @@
     "packages/engine/theme-types.ts": {
       "client-id:nb": 2,
       "client-id:nbds": 2,
-      "client-name:new balance": 1,
-      "client-name:wendy": 1
+      "client-name:new balance": 1
     },
     "packages/engine/theme.ts": {
       "client-id:nb": 3,
@@ -848,8 +676,7 @@
     },
     "packages/engine/token-contract.ts": {
       "client-id:nb": 7,
-      "client-id:nbds": 3,
-      "client-id:wendys": 4
+      "client-id:nbds": 3
     },
     "packages/engine/version.ts": {
       "client-id:nb": 2,
@@ -860,17 +687,15 @@
     },
     "packages/tokens/README.md": {
       "client-id:nb": 5,
-      "client-id:nbds": 2,
-      "client-id:wendys": 1
+      "client-id:nbds": 2
     },
     "packages/tokens/check-consumability.mjs": {
       "client-id:nb": 4,
-      "client-id:nbds": 5,
-      "client-id:wendys": 3
+      "client-id:nbds": 5
     },
     "packages/tokens/check-platforms.mjs": {
       "client-id:nbds": 1,
-      "client-id:wendys": 4
+      "client-id:wendys": 3
     },
     "packages/tokens/platform-outcomes.mjs": {
       "client-id:nbds": 5
@@ -1023,52 +848,35 @@
     "skills/prism3-theme/SKILL.md": {
       "client-id:nbds": 1
     },
-    "tools/CLAUDE.md": {
-      "client-id:wendys": 1
-    },
     "tools/binding-audit/reconcile.ts": {
       "client-id:nbds": 1
     },
     "tools/conformance-scan/README.md": {
-      "client-id:nbds": 1,
-      "client-id:wendys": 1
+      "client-id:nbds": 1
     },
     "tools/conformance-scan/expected.ts": {
       "client-id:nb": 6,
-      "client-id:wendys": 3,
       "client-name:new balance": 1
     },
-    "tools/conformance-scan/mutations.sh": {
-      "client-id:wendys": 2
-    },
     "tools/conformance-scan/state.ts": {
-      "client-id:nbds": 1,
-      "client-id:wendys": 1
-    },
-    "tools/exporter-comparison/README.md": {
-      "client-id:wendys": 1
+      "client-id:nbds": 1
     },
     "tools/exporter-comparison/compare.ts": {
       "client-id:nb": 1,
-      "client-id:nbds": 5,
-      "client-id:wendys": 2
+      "client-id:nbds": 5
     },
     "tools/exporter-comparison/gate.ts": {
-      "client-id:nbds": 2,
-      "client-id:wendys": 4
+      "client-id:nbds": 2
     },
     "tools/figma-mcp/README.md": {
       "client-id:nb": 1,
-      "client-id:nbds": 2,
-      "client-id:wendys": 1
+      "client-id:nbds": 2
     },
     "tools/figma-mcp/agent-link.ts": {
-      "client-id:nb": 1,
-      "client-id:wendys": 1
+      "client-id:nb": 1
     },
     "tools/figma-mcp/plan.ts": {
-      "client-id:nb": 1,
-      "client-id:wendys": 1
+      "client-id:nb": 1
     },
     "tools/file-seed-comparison/answer-key.json": {
       "client-id:nb": 2

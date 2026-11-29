@@ -18,7 +18,7 @@
  *   nb            — the hand-built legacy system, `nbds.*` dialect, rgb() colour format
  *   aurora        — engine-native brief, extra brand colour, 3:1 icon contrast
  *   harbor        — engine-native brief, a different lever combination
- *   wendys        — STANDARD dialect (flat `colors:` map classified into anchors), a different typeface
+ *   ref-standard        — STANDARD dialect (flat `colors:` map classified into anchors), a different typeface
  *   minimal       — the three required fields and nothing else: the sparsest input the engine accepts
  *   minimal-levers— the sparsest input WITH two suppressing levers pulled (#957, see below)
  *   minimal-bp2   — the sparsest input WITH a two-breakpoint layout, demoting the upper tiers (#1479)
@@ -32,7 +32,7 @@
  *
  * `minimal` is the load-bearing corpus member: without it the intersection would be "what four
  * richly-specified brands happen to share", which over-claims. It is worth recording that adding it
- * removed ZERO paths — every one of the 485 survives the sparsest possible input. `wendys` earns
+ * removed ZERO paths — every one of the 485 survives the sparsest possible input. `ref-standard` earns
  * its place by removing exactly one (`font.typeface.inter`, a slug derived from a VALUE), which is
  * precisely the class of path that should not be promised.
  *
@@ -224,12 +224,12 @@ export const MINIMAL_WEIGHT_SWAP_BRAND: BrandInput = {
 
 /** The corpus, in a fixed order so the emitted `corpus` list is deterministic. */
 export const corpus = (): Array<{ id: string; theme: Theme }> => {
-  const std = parseStandardDesignMd(readFileSync(resolve(here, 'examples', 'wendys.design.md'), 'utf8'));
+  const std = parseStandardDesignMd(readFileSync(resolve(here, 'examples', 'ref-standard.design.md'), 'utf8'));
   return [
     { id: 'nb (legacy fixture, nbds.* dialect)', theme: nbTheme() },
     { id: 'aurora (engine-native brief)', theme: brandTheme(readBrief('./examples/aurora.design.md')) },
     { id: 'harbor (engine-native brief)', theme: brandTheme(readBrief('./examples/harbor.design.md')) },
-    { id: 'wendys (standard dialect)', theme: brandTheme(standardToBrandInput(std).input) },
+    { id: 'ref-standard (standard dialect)', theme: brandTheme(standardToBrandInput(std).input) },
     { id: 'minimal (required fields only)', theme: brandTheme(MINIMAL_BRAND) },
     { id: 'minimal-levers (outlineInteraction none, displayCeiling sm)', theme: brandTheme(MINIMAL_LEVERS_BRAND) },
     { id: 'minimal-bp2 (two-breakpoint layout, upper tiers demoted)', theme: brandTheme(MINIMAL_BP2_BRAND) },
