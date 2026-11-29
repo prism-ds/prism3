@@ -30,7 +30,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { buildFontVarPlan, buildTextStylePlan } from '@prism3/engine/figma';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import { exampleBrands, nbTheme } from '@prism3/engine/harness';
+import { exampleBrands, refLegacyTheme } from '@prism3/engine/harness';
 import { applyVarCollectionPlan } from './src/write-figma';
 import { applyTextStylePlan, resolveFontStyle, normStyle } from './src/write-text-styles';
 import type { FontName } from './src/write-text-styles';
@@ -169,7 +169,7 @@ class TextStylesShim {
 }
 
 // ---- drive it: NB (all fonts available) ----------------------------------------------------
-const nb = nbTheme();
+const nb = refLegacyTheme();
 const varPlan = buildFontVarPlan(nb);
 const textPlan = buildTextStylePlan(nb);
 

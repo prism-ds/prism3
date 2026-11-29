@@ -1,7 +1,7 @@
 # Prism3 — New Balance Regression Pass (first sketch)
 
 > **Status:** v0.1 working analysis · **Date:** 2026-06-19
-> Before the engine is trusted to *invent* brands, it must be able to *reproduce* one we already hand-built. New Balance is the natural target: it carries a real, shipped token set, including the `brand.primary` role slots and the literal status palettes (see architecture spec §0.1). This document reverse-engineers NB's existing tokens into a Prism3 schema, measures what the current ramps actually are in OKLCH, and defines what "the engine reproduced NB" has to mean. The companion input is `../packages/engine/schema/nb-measured.json`.
+> Before the engine is trusted to *invent* brands, it must be able to *reproduce* one we already hand-built. New Balance is the natural target: it carries a real, shipped token set, including the `brand.primary` role slots and the literal status palettes (see architecture spec §0.1). This document reverse-engineers NB's existing tokens into a Prism3 schema, measures what the current ramps actually are in OKLCH, and defines what "the engine reproduced NB" has to mean. The companion input is `../packages/engine/schema/ref-legacy-measured.json`.
 
 ---
 
@@ -51,7 +51,7 @@ Sizes 12·14·16·18·20·24·28·32·40·48·60·76·96·120. The step ratio is
 
 ## 3. The reverse-engineered schema
 
-Captured in `../packages/engine/schema/nb-measured.json` with `$source` notes on every measured field. Headline inputs:
+Captured in `../packages/engine/schema/ref-legacy-measured.json` with `$source` notes on every measured field. Headline inputs:
 
 - **primary** NB Red — OKLCH(0.542, 0.215, 23)
 - **neutral** cool — hue 243, chroma ~0.013
@@ -99,7 +99,7 @@ Meeting 1–5 means the engine can reproduce a real brand before it is trusted t
 
 ## 6. Actual run (prototype engine)
 
-The paper prediction above has now been run for real. A dependency-free TypeScript prototype (`../packages/engine/`, run with `npx tsx packages/engine/nb-regression.ts`) generates the brand/red, success/green, warning/amber and neutral ramps from the schema and diffs them against the real NB tokens with CIEDE2000. Full output is committed at `../packages/engine/nb-regression-report.md`.
+The paper prediction above has now been run for real. A dependency-free TypeScript prototype (`../packages/engine/`, run with `npx tsx packages/engine/ref-legacy-regression.ts`) generates the brand/red, success/green, warning/amber and neutral ramps from the schema and diffs them against the real NB tokens with CIEDE2000. Full output is committed at `../packages/engine/ref-legacy-regression-report.md`.
 
 **Result (with contrast-role-targeted placement):**
 
@@ -122,7 +122,7 @@ Aggregate mean **ΔE00 1.95**, and **11/11 tonal-band contrast contracts pass** 
 
 Net: the spine of the architecture — exact-anchor preservation, ~20-step bands, gamut-aware OKLCH ramps, **contrast-role placement**, and the band contracts — reproduces a real shipped brand from a ~7-input schema, fully passing the colour acceptance criteria.
 
-**Output.** The engine emits a DTCG token tree (`../packages/engine/emit-dtcg.ts` → `../packages/engine/out/nb.tokens.json`) in NB's own dialect, so it is drop-in comparable with the hand-built tokens. Each primitive leaf additionally carries its OKLCH source, tonal band, anchor flag, and contrast under `$extensions.prism3`, and a `nbds.color.*` semantic-role layer maps the contract roles to `nbds.palette.*` primitive steps via brace aliases — one mode-agnostic token per role, with the light value canonical in `$value` and dark/hc modes as overrides in `$extensions.prism3.modes` (all validated to resolve). This is the consumable artifact — the bridge to Style Dictionary and Figma import.
+**Output.** The engine emits a DTCG token tree (`../packages/engine/emit-dtcg.ts` → `../packages/engine/out/ref-legacy.tokens.json`) in NB's own dialect, so it is drop-in comparable with the hand-built tokens. Each primitive leaf additionally carries its OKLCH source, tonal band, anchor flag, and contrast under `$extensions.prism3`, and a `nbds.color.*` semantic-role layer maps the contract roles to `nbds.palette.*` primitive steps via brace aliases — one mode-agnostic token per role, with the light value canonical in `$value` and dark/hc modes as overrides in `$extensions.prism3.modes` (all validated to resolve). This is the consumable artifact — the bridge to Style Dictionary and Figma import.
 
 **Modes.** The same primitives feed four generated appearance modes — `light`, `dark`, `hc-light`, `hc-dark` (`../packages/engine/modes.ts`, report at `../packages/engine/modes-report.md`). Modes don't regenerate primitives; they re-resolve each semantic role to a primitive step *by contrast target* against the mode's surface. The brand anchor is preserved where it can be (light `action.primary` = `red.550`) and auto-adjusted where it can't (dark `action.primary` lightens to `red.450` to clear AA on a near-black surface). All 28 cross-mode contrast contracts pass — evidence that one OKLCH primitive set plus contrast-derived role mapping covers the full appearance axis without per-mode hand-tuning.
 
@@ -132,4 +132,4 @@ Net: the spine of the architecture — exact-anchor preservation, ~20-step bands
 
 ---
 
-*Companion files: `../packages/engine/schema/nb-measured.json` (the measured NB input), `01-token-architecture.md` (the architecture this tests). Source data: `reference/New Balance/tokens/tokens/shared/core-color.json` and siblings.*
+*Companion files: `../packages/engine/schema/ref-legacy-measured.json` (the measured NB input), `01-token-architecture.md` (the architecture this tests). Source data: `reference/New Balance/tokens/tokens/shared/core-color.json` and siblings.*

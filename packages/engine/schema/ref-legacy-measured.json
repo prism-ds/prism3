@@ -1,5 +1,5 @@
 {
-  "$comment": "Worked example: New Balance re-expressed as a Prism3 brand schema. Generating this and diffing against the existing hand-built NB token set is the engine regression test (see docs/02-nb-regression-pass.md). Every OKLCH value below is MEASURED from the current NB core-color.json, not guessed — see the regression doc for the conversion. Where a field is the engine's own default (NB never declared it) it is marked $default.",
+  "$comment": "Worked example: New Balance re-expressed as a Prism3 brand schema. Generating this and diffing against the existing hand-built NB token set is the engine regression test (see docs/02-ref-legacy-regression-pass.md). Every OKLCH value below is MEASURED from the current NB core-color.json, not guessed — see the regression doc for the conversion. Where a field is the engine's own default (NB never declared it) it is marked $default.",
 
   "schemaVersion": "0.1",
 

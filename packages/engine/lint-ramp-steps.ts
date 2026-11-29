@@ -110,7 +110,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Theme } from './theme.ts';
 import { brandTheme } from './theme.ts';
-import { nbTheme } from './nb-fixture.ts';
+import { refLegacyTheme } from './ref-legacy-fixture.ts';
 import { readExampleBrand } from './emit-dtcg.ts';
 
 const HERE = import.meta.dirname;
@@ -339,7 +339,7 @@ const discoverByConsumption = (src: string): { name: string; prefix: string }[] 
 const src = STUDIO_FILES.map((f) => readFileSync(join(HERE, f), 'utf8')).join('\n');
 
 const corpus: Brand[] = [
-  { id: 'nb', theme: nbTheme(), tree: readTree('nb') },
+  { id: 'ref-legacy', theme: refLegacyTheme(), tree: readTree('ref-legacy') },
   { id: 'aurora', theme: brandTheme(readExampleBrand('./examples/aurora.design.md')), tree: readTree('aurora') },
   { id: 'harbor', theme: brandTheme(readExampleBrand('./examples/harbor.design.md')), tree: readTree('harbor') },
   // Lever extremes — see the corpus note in the header. Built off aurora's input so only the one

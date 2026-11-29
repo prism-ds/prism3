@@ -33,7 +33,7 @@ no dependencies of its own (CI runs it on Node 22):
 
 ```bash
 npx tsx packages/engine/test.ts            # unit tests — color math + extreme-brand contracts + design.md/CLI
-npx tsx packages/engine/nb-regression.ts   # regression: generated tokens vs the real New Balance set
+npx tsx packages/engine/ref-legacy-regression.ts   # regression: generated tokens vs the real New Balance set
 npx tsx packages/engine/emit-dtcg.ts       # emit the DTCG token tree; validate every alias + mode contrast contract
 npx tsx packages/engine/emit-figma.ts      # emit the Figma import artifact (out/figma/<brand>/)
 ```

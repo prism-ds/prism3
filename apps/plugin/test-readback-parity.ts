@@ -99,8 +99,8 @@
  * ── which brands ──────────────────────────────────────────────────────────────────────────────────
  *
  * Every brand with a Figma emission, discovered by listing `out/figma/`, each placed in SOURCES (its design.md) or
- * EXCLUDED (with why), and each entry checked against the listing in both directions. `nb` is excluded: its
- * emission is built from `nbTheme()` and the measured reference rather than a BrandInput, so there is no brief to
+ * EXCLUDED (with why), and each entry checked against the listing in both directions. `ref-legacy` is excluded: its
+ * emission is built from `refLegacyTheme()` and the measured reference rather than a BrandInput, so there is no brief to
  * apply. A floor on the gated count stops an empty listing from passing.
  *
  * ── follow-ups, not built here (#2351) ─────────────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ const ok = (cond: boolean, label: string): void => {
 /** The brief each brand's emission was compiled from (`emit-figma.ts`), applied here the way a person would. */
 const SOURCES: Record<string, string> = { prism3: 'prism3.design.md', aurora: 'aurora.design.md', harbor: 'harbor.design.md', 'ref-standard': 'ref-standard.design.md' };
 const EXCLUDED: Record<string, string> = {
-  nb: 'the regression fixture: its emission is built from nbTheme() and the measured reference, not from a BrandInput, so there is no brief to apply',
+  'ref-legacy': 'the regression fixture: its emission is built from refLegacyTheme() and the measured reference, not from a BrandInput, so there is no brief to apply',
 };
 const MIN_BRANDS = 3;
 /** Each gated brand plans its tinted washes in every color mode: today one wash in 4 modes. A floor, so an emission that

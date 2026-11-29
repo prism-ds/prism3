@@ -34,7 +34,7 @@
  * Axes shipped:
  *   • COLOUR — `core` primitives (Default mode) + `color` semantics (4 modes),
  *     every semantic a VARIABLE_ALIAS into a `<root>/core/palette/…` variable. Byte-reproduces
- *     `fixtures/figma/nb/{palette,color.<mode>}.json` (variable names/scopes/aliases/values) —
+ *     `fixtures/figma/ref-legacy/{palette,color.<mode>}.json` (variable names/scopes/aliases/values) —
  *     modulo the root and the two tier prefixes, which `test.ts` states as a LITERAL translation on
  *     the engine's side and asserts are present BEFORE stripping them, since stripping an absent
  *     prefix is a no-op an emitter that dropped the namespace would satisfy.
@@ -88,7 +88,7 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { Theme, brandTheme } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
 import { buildTree } from './tree';
@@ -159,7 +159,7 @@ const json = (v: unknown): string => JSON.stringify(v, null, 2) + '\n';
  * script body can serve neither. Deriving both from one function is what stops them disagreeing about
  * what a brand's artifact set even is.
  *
- * Paths are relative to the brand's own directory (`core.palette.json`, not `out/figma/nb/…`), so the
+ * Paths are relative to the brand's own directory (`core.palette.json`, not `out/figma/ref-legacy/…`), so the
  * caller owns the root, and every filename is built from its file's own `$collection` label — never a
  * literal repeated here, which is how the #1097 collection renames carried through to the filenames for
  * free. The per-mode rules are the interesting part and are preserved exactly: a brand with no per-mode
@@ -280,7 +280,7 @@ if (isMain) {
   // out/figma/<id>/. No new adapter code — the axes are already brand-agnostic;
   // this is where that claim gets exercised.
   const brands: Array<{ id: string; theme: Theme }> = [
-    { id: 'nb', theme: nbTheme() },
+    { id: 'ref-legacy', theme: refLegacyTheme() },
     { id: 'prism3', theme: compileNative('prism3.design.md') },
     { id: 'aurora', theme: compileNative('aurora.design.md') },
     // HARBOR (#1119, owner decision 2026-11-18 A): the plugin's brand picker offers it, so its Figma emission is

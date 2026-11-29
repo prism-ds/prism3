@@ -1,30 +1,22 @@
 {
   "files": {
     ".claude/commands/review-pr.md": {
-      "client-id:nb": 1,
       "client-id:nbds": 1
     },
     ".claude/hooks/session-start-claude-md-freshness.sh": {
       "client-name:new balance": 1
     },
-    ".github/pull_request_template.md": {
-      "client-id:nb": 2
-    },
     ".github/workflows/ci.yml": {
-      "client-id:nb": 4,
       "client-name:new balance": 1
     },
     "CLAUDE.md": {
-      "client-id:nb": 1,
       "client-id:nbds": 1,
       "client-name:new balance": 4
     },
     "CONTRIBUTING.md": {
-      "client-id:nb": 2,
       "client-name:new balance": 1
     },
     "README.md": {
-      "client-id:nb": 1,
       "client-id:nbds": 1,
       "client-name:new balance": 3
     },
@@ -43,52 +35,21 @@
     "apps/plugin/test-agent-link.ts": {
       "client-id:nbds": 5
     },
-    "apps/plugin/test-cover-frame.ts": {
-      "client-id:nb": 2
-    },
-    "apps/plugin/test-mcp-paste.ts": {
-      "client-id:nb": 5
-    },
     "apps/plugin/test-prune.ts": {
-      "client-id:nb": 2,
       "client-id:nbds": 30
     },
-    "apps/plugin/test-readback-parity.ts": {
-      "client-id:nb": 3
-    },
-    "apps/plugin/test-readback.ts": {
-      "client-id:nb": 4
-    },
     "apps/plugin/test-rename-parity.ts": {
-      "client-id:nb": 2,
       "client-id:nbds": 16
     },
-    "apps/plugin/test-roundtrip.ts": {
-      "client-id:nb": 6
-    },
     "apps/plugin/test-style-guide.ts": {
-      "client-id:nb": 1,
       "client-id:nbds": 80,
       "client-name:new balance": 1
     },
-    "apps/plugin/test-update-components.ts": {
-      "client-id:nb": 1
-    },
-    "apps/plugin/test-write-components.ts": {
-      "client-id:nb": 27
-    },
-    "apps/plugin/test-write-preflight.ts": {
-      "client-id:nb": 1
-    },
     "apps/plugin/test-write-typography.ts": {
-      "client-id:nb": 2,
       "client-id:nbds": 8
     },
     "apps/plugin/test-write.ts": {
       "client-id:nbds": 2
-    },
-    "apps/studio/README.md": {
-      "client-id:nb": 1
     },
     "apps/studio/src/build-identity.ts": {
       "client-name:new balance": 1
@@ -98,18 +59,6 @@
     },
     "apps/studio/test-build-identity.ts": {
       "client-name:new balance": 3
-    },
-    "apps/studio/test-chrome.mjs": {
-      "client-id:nb": 1
-    },
-    "apps/studio/test-export-parity.mjs": {
-      "client-id:nb": 5
-    },
-    "apps/studio/test-glass-input.ts": {
-      "client-id:nb": 1
-    },
-    "apps/studio/vercel-ignore.sh": {
-      "client-id:nb": 2
     },
     "apps/tokenpress/README.md": {
       "client-id:nbds": 1
@@ -160,75 +109,38 @@
       "client-id:nbds": 20
     },
     "apps/tokenpress/tests/unit/opacity-percent-to-fraction.test.ts": {
-      "client-id:nb": 3,
       "client-id:nbds": 1
     },
     "apps/tokenpress/tests/unit/token-name-utils.test.ts": {
       "client-id:nbds": 22
     },
     "docs/01-token-architecture.md": {
-      "client-id:nb": 2,
       "client-id:nbds": 3,
       "client-name:new balance": 3
     },
-    "docs/02-nb-regression-pass.md": {
-      "client-id:nb": 7,
+    "docs/02-ref-legacy-regression-pass.md": {
       "client-id:nbds": 2,
       "client-name:new balance": 4
-    },
-    "docs/03-open-questions.md": {
-      "client-id:nb": 2
     },
     "docs/05-token-coverage-roadmap.md": {
       "client-name:new balance": 1
     },
-    "docs/07-e2e-journey.md": {
-      "client-id:nb": 1
-    },
     "docs/10-figma-materialization.md": {
-      "client-id:nb": 10,
       "client-id:nbds": 4
     },
     "docs/11-multi-brand-vision.md": {
       "client-id:nbds": 3,
       "client-name:new balance": 1
     },
-    "docs/12-token-press-monorepo-eval.md": {
-      "client-id:nb": 1
-    },
     "docs/13-inspirations.md": {
-      "client-id:nb": 1,
       "client-name:new balance": 1
-    },
-    "docs/14-component-layer.md": {
-      "client-id:nb": 2
-    },
-    "docs/16-code-review-findings.md": {
-      "client-id:nb": 7
-    },
-    "docs/19-code-library-and-dx.md": {
-      "client-id:nb": 1
     },
     "docs/20-interactive-color-system.md": {
-      "client-id:nb": 1,
       "client-name:new balance": 1
-    },
-    "docs/21-semantic-role-rebasing.md": {
-      "client-id:nb": 1
-    },
-    "docs/27-future-ideas.md": {
-      "client-id:nb": 1
     },
     "docs/30-versioning-and-compatibility.md": {
-      "client-id:nb": 4,
       "client-id:nbds": 4,
       "client-name:new balance": 1
-    },
-    "docs/34-gate-independence.md": {
-      "client-id:nb": 7
-    },
-    "docs/35-naming-and-packaging.md": {
-      "client-id:nb": 2
     },
     "docs/44-materialization-renames.md": {
       "client-id:nbds": 3
@@ -237,42 +149,14 @@
       "client-id:nbds": 15,
       "client-name:new balance": 3
     },
-    "docs/47-brands-as-modes.md": {
-      "client-id:nb": 1
-    },
-    "docs/inventory/surfaces.json": {
-      "client-id:nb": 17
-    },
-    "docs/inventory/surfaces.md": {
-      "client-id:nb": 17
-    },
-    "docs/superpowers/gate-sweep-2026-08-26.md": {
-      "client-id:nb": 3
-    },
-    "docs/superpowers/plans/2026-08-04-figma-font-picker.md": {
-      "client-id:nb": 1
-    },
-    "docs/superpowers/qa-2026-09-18-autolayout-audit.md": {
-      "client-id:nb": 3
-    },
     "docs/superpowers/specs/2026-09-26-ui-exploration-brief.md": {
       "client-name:new balance": 1
     },
-    "docs/superpowers/ui-redesign/concept-v6.html": {
-      "client-id:nb": 1
-    },
     "packages/engine/README.md": {
-      "client-id:nb": 9,
       "client-id:nbds": 2
     },
     "packages/engine/anatomy-figma.ts": {
       "client-name:new balance": 2
-    },
-    "packages/engine/components/dialog.ts": {
-      "client-id:nb": 1
-    },
-    "packages/engine/components/field-message.ts": {
-      "client-id:nb": 1
     },
     "packages/engine/components/focus-ring.ts": {
       "client-name:new balance": 1
@@ -281,7 +165,6 @@
       "client-id:nbds": 1
     },
     "packages/engine/emit-dtcg.ts": {
-      "client-id:nb": 3,
       "client-id:nbds": 1
     },
     "packages/engine/emit-figma-color.ts": {
@@ -291,11 +174,7 @@
       "client-id:nbds": 2
     },
     "packages/engine/emit-figma.ts": {
-      "client-id:nb": 6,
       "client-id:nbds": 1
-    },
-    "packages/engine/emit-levers.ts": {
-      "client-id:nb": 1
     },
     "packages/engine/examples/aurora.design.md": {
       "client-id:nbds": 1,
@@ -305,13 +184,11 @@
       "client-id:nbds": 1,
       "client-name:new balance": 1
     },
-    "packages/engine/examples/nb-redesign.design.md": {
-      "client-id:nb": 3,
-      "client-id:nbds": 2,
-      "client-name:new balance": 7
-    },
     "packages/engine/examples/prism3.design.md": {
       "client-id:nbds": 1
+    },
+    "packages/engine/examples/ref-legacy-redesign.design.md": {
+      "client-id:nbds": 2
     },
     "packages/engine/examples/ref-standard.design.md": {
       "client-id:nbds": 1,
@@ -323,101 +200,22 @@
       "client-id:nbds": 3,
       "client-name:new balance": 1
     },
-    "packages/engine/fixtures/a11y/readonly-field-border-1710.json": {
-      "client-id:nb": 4
-    },
-    "packages/engine/fixtures/figma/nb/color.dark.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/fixtures/figma/nb/color.hc-dark.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/fixtures/figma/nb/color.hc-light.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/fixtures/figma/nb/color.light.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/fixtures/figma/nb/font-fluid.desktop.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/fixtures/figma/nb/font-fluid.mobile.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/fixtures/figma/nb/font.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/fixtures/figma/nb/palette.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/fixtures/figma/nb/text-styles.json": {
-      "client-id:nb": 5
-    },
-    "packages/engine/index-harness.ts": {
-      "client-id:nb": 3
-    },
-    "packages/engine/levers.ts": {
-      "client-id:nb": 1
-    },
     "packages/engine/lint-absolute-inset.ts": {
       "client-id:nbds": 1
-    },
-    "packages/engine/lint-cut-binding.ts": {
-      "client-id:nb": 1
     },
     "packages/engine/lint-figma-destination.ts": {
       "client-id:nbds": 1
     },
-    "packages/engine/lint-layout-claims.ts": {
-      "client-id:nb": 1
-    },
-    "packages/engine/lint-lever-sweep.ts": {
-      "client-id:nb": 12
-    },
-    "packages/engine/lint-lineheight-bake.ts": {
-      "client-id:nb": 1
-    },
     "packages/engine/lint-materialization-renames.ts": {
       "client-id:nbds": 1
-    },
-    "packages/engine/lint-overlay-completeness.ts": {
-      "client-id:nb": 2
     },
     "packages/engine/lint-overlay-provenance.ts": {
       "client-id:nbds": 2
     },
-    "packages/engine/lint-ramp-steps.ts": {
-      "client-id:nb": 5
-    },
-    "packages/engine/lint-ramp-values.ts": {
-      "client-id:nb": 4
-    },
-    "packages/engine/lint-ratio-truth.ts": {
-      "client-id:nb": 1
-    },
-    "packages/engine/lint-schema-classification.ts": {
-      "client-id:nb": 1
-    },
-    "packages/engine/lint-shape-index.ts": {
-      "client-id:nb": 1
-    },
-    "packages/engine/lint-size-override-coherence.ts": {
-      "client-id:nb": 1
-    },
-    "packages/engine/lint-stranded-collections.ts": {
-      "client-id:nb": 3
-    },
-    "packages/engine/lint-theme-split.ts": {
-      "client-id:nb": 1
-    },
     "packages/engine/lint-token-consumers.ts": {
       "client-id:nbds": 1
     },
-    "packages/engine/lint-us-english.ts": {
-      "client-id:nb": 4
-    },
     "packages/engine/materialise-to-figma.ts": {
-      "client-id:nb": 2,
       "client-id:nbds": 1
     },
     "packages/engine/materialization-renames.ts": {
@@ -427,132 +225,85 @@
     "packages/engine/modes-report.md": {
       "client-id:nbds": 1
     },
-    "packages/engine/modes.ts": {
-      "client-id:nb": 3
-    },
-    "packages/engine/nb-fixture.ts": {
-      "client-id:nb": 7
-    },
-    "packages/engine/nb-regression-report.md": {
-      "client-id:nb": 2
-    },
-    "packages/engine/nb-regression.ts": {
-      "client-id:nb": 8,
-      "client-id:nbds": 3,
-      "client-name:new balance": 3
-    },
-    "packages/engine/out/figma/nb/blur.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/blur.json": {
       "client-id:nbds": 1
     },
-    "packages/engine/out/figma/nb/border-width.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/border-width.json": {
       "client-id:nbds": 10
     },
-    "packages/engine/out/figma/nb/color.dark.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/color.dark.json": {
       "client-id:nbds": 603
     },
-    "packages/engine/out/figma/nb/color.hc-dark.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/color.hc-dark.json": {
       "client-id:nbds": 603
     },
-    "packages/engine/out/figma/nb/color.hc-light.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/color.hc-light.json": {
       "client-id:nbds": 603
     },
-    "packages/engine/out/figma/nb/color.light.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/color.light.json": {
       "client-id:nbds": 603
     },
-    "packages/engine/out/figma/nb/control.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/control.json": {
       "client-id:nbds": 56
     },
-    "packages/engine/out/figma/nb/core.dimension.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/core.dimension.json": {
       "client-id:nbds": 42
     },
-    "packages/engine/out/figma/nb/core.font.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/core.font.json": {
       "client-id:nbds": 54
     },
-    "packages/engine/out/figma/nb/core.palette.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/core.palette.json": {
       "client-id:nbds": 126
     },
-    "packages/engine/out/figma/nb/focus.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/focus.json": {
       "client-id:nbds": 6
     },
-    "packages/engine/out/figma/nb/gradient-styles.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/out/figma/nb/grid-styles.json": {
-      "client-id:nb": 1
-    },
-    "packages/engine/out/figma/nb/icon.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/icon.json": {
       "client-id:nbds": 12
     },
-    "packages/engine/out/figma/nb/layout.2xl.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/layout.2xl.json": {
       "client-id:nbds": 13
     },
-    "packages/engine/out/figma/nb/layout.lg.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/layout.lg.json": {
       "client-id:nbds": 13
     },
-    "packages/engine/out/figma/nb/layout.md.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/layout.md.json": {
       "client-id:nbds": 13
     },
-    "packages/engine/out/figma/nb/layout.sm.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/layout.sm.json": {
       "client-id:nbds": 13
     },
-    "packages/engine/out/figma/nb/layout.xl.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/layout.xl.json": {
       "client-id:nbds": 13
     },
-    "packages/engine/out/figma/nb/motion.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/motion.json": {
       "client-id:nbds": 226
     },
-    "packages/engine/out/figma/nb/opacity.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/opacity.json": {
       "client-id:nbds": 12
     },
-    "packages/engine/out/figma/nb/radius.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/radius.json": {
       "client-id:nbds": 19
     },
-    "packages/engine/out/figma/nb/shadow-styles.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/shadow-styles.json": {
       "client-id:nbds": 1
     },
-    "packages/engine/out/figma/nb/size.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/size.json": {
       "client-id:nbds": 12
     },
-    "packages/engine/out/figma/nb/space.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/space.json": {
       "client-id:nbds": 38
     },
-    "packages/engine/out/figma/nb/text-spacing.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/text-spacing.json": {
       "client-id:nbds": 48
     },
-    "packages/engine/out/figma/nb/text-styles.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/text-styles.json": {
       "client-id:nbds": 156
     },
-    "packages/engine/out/figma/nb/type-sets.desktop.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/type-sets.desktop.json": {
       "client-id:nbds": 11
     },
-    "packages/engine/out/figma/nb/type-sets.mobile.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/figma/ref-legacy/type-sets.mobile.json": {
       "client-id:nbds": 11
     },
     "packages/engine/out/figma/ref-standard/core.font.json": {
@@ -561,36 +312,28 @@
     "packages/engine/out/figma/ref-standard/text-styles.json": {
       "client-id:wendys": 27
     },
-    "packages/engine/out/nb.ai.json": {
-      "client-id:nb": 3,
+    "packages/engine/out/ref-legacy.ai.json": {
       "client-id:nbds": 1725
     },
-    "packages/engine/out/nb.base.tokens.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/ref-legacy.base.tokens.json": {
       "client-id:nbds": 766
     },
-    "packages/engine/out/nb.css-only.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/ref-legacy.css-only.json": {
       "client-id:nbds": 1
     },
-    "packages/engine/out/nb.dark.overlay.tokens.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/ref-legacy.dark.overlay.tokens.json": {
       "client-id:nbds": 269
     },
-    "packages/engine/out/nb.hc-dark.overlay.tokens.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/ref-legacy.hc-dark.overlay.tokens.json": {
       "client-id:nbds": 291
     },
-    "packages/engine/out/nb.hc-light.overlay.tokens.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/ref-legacy.hc-light.overlay.tokens.json": {
       "client-id:nbds": 208
     },
-    "packages/engine/out/nb.tokens.json": {
-      "client-id:nb": 2,
+    "packages/engine/out/ref-legacy.tokens.json": {
       "client-id:nbds": 3155
     },
-    "packages/engine/out/nb.web.base.tokens.json": {
-      "client-id:nb": 1,
+    "packages/engine/out/ref-legacy.web.base.tokens.json": {
       "client-id:nbds": 766
     },
     "packages/engine/out/ref-standard-fidelity-report.md": {
@@ -608,26 +351,12 @@
     "packages/engine/out/ref-standard.web.base.tokens.json": {
       "client-id:wendys": 38
     },
-    "packages/engine/out/shadcn/nb.css": {
-      "client-id:nb": 1
-    },
-    "packages/engine/out/shadcn/nb.registry-item.json": {
-      "client-id:nb": 3
-    },
-    "packages/engine/out/tailwind/nb.theme.css": {
-      "client-id:nb": 1
-    },
-    "packages/engine/package.json": {
-      "client-id:nb": 4
-    },
-    "packages/engine/prose-rules.ts": {
-      "client-id:nb": 1
-    },
     "packages/engine/read-back.ts": {
       "client-id:nbds": 3
     },
-    "packages/engine/regen.ts": {
-      "client-id:nb": 5
+    "packages/engine/ref-legacy-regression.ts": {
+      "client-id:nbds": 3,
+      "client-name:new balance": 3
     },
     "packages/engine/resolve-preview.ts": {
       "client-id:nbds": 1
@@ -635,16 +364,11 @@
     "packages/engine/scale.ts": {
       "client-name:new balance": 1
     },
-    "packages/engine/schema/nb-measured.json": {
-      "client-id:nb": 2,
+    "packages/engine/schema/ref-legacy-measured.json": {
       "client-id:nbds": 2,
       "client-name:new balance": 3
     },
-    "packages/engine/schema/payload-manifest.json": {
-      "client-id:nb": 2
-    },
     "packages/engine/schema/theme-schema.json": {
-      "client-id:nb": 1,
       "client-name:new balance": 1
     },
     "packages/engine/schema/token-contract.json": {
@@ -652,45 +376,32 @@
       "client-id:wendys": 1
     },
     "packages/engine/test.ts": {
-      "client-id:nb": 353,
       "client-id:nbds": 39,
       "client-name:new balance": 2
     },
-    "packages/engine/theme-brand.ts": {
-      "client-id:nb": 1
-    },
-    "packages/engine/theme-nb.ts": {
-      "client-id:nb": 2,
+    "packages/engine/theme-ref-legacy.ts": {
       "client-id:nbds": 2,
       "client-name:new balance": 1
     },
     "packages/engine/theme-types.ts": {
-      "client-id:nb": 2,
       "client-id:nbds": 2,
       "client-name:new balance": 1
     },
     "packages/engine/theme.ts": {
-      "client-id:nb": 3,
       "client-id:nbds": 1,
       "client-name:new balance": 1
     },
     "packages/engine/token-contract.ts": {
-      "client-id:nb": 7,
       "client-id:nbds": 3
     },
     "packages/engine/version.ts": {
       "client-id:nb": 2,
       "client-id:nbds": 1
     },
-    "packages/engine/visualize.ts": {
-      "client-id:nb": 4
-    },
     "packages/tokens/README.md": {
-      "client-id:nb": 5,
       "client-id:nbds": 2
     },
     "packages/tokens/check-consumability.mjs": {
-      "client-id:nb": 4,
       "client-id:nbds": 5
     },
     "packages/tokens/check-platforms.mjs": {
@@ -855,31 +566,19 @@
       "client-id:nbds": 1
     },
     "tools/conformance-scan/expected.ts": {
-      "client-id:nb": 6,
       "client-name:new balance": 1
     },
     "tools/conformance-scan/state.ts": {
       "client-id:nbds": 1
     },
     "tools/exporter-comparison/compare.ts": {
-      "client-id:nb": 1,
       "client-id:nbds": 5
     },
     "tools/exporter-comparison/gate.ts": {
       "client-id:nbds": 2
     },
     "tools/figma-mcp/README.md": {
-      "client-id:nb": 1,
       "client-id:nbds": 2
-    },
-    "tools/figma-mcp/agent-link.ts": {
-      "client-id:nb": 1
-    },
-    "tools/figma-mcp/plan.ts": {
-      "client-id:nb": 1
-    },
-    "tools/file-seed-comparison/answer-key.json": {
-      "client-id:nb": 2
     },
     "tools/file-seed-comparison/compare.ts": {
       "client-name:new balance": 1
@@ -889,9 +588,6 @@
     },
     "tools/forward-claim-check/issue-states.json": {
       "client-id:wendys": 1
-    },
-    "verify.ts": {
-      "client-id:nb": 2
     }
   }
 }

@@ -12,7 +12,7 @@
   "brands": [
     "aurora",
     "harbor",
-    "nb",
+    "ref-legacy",
     "prism3",
     "ref-standard"
   ],
@@ -132,7 +132,7 @@
     },
     {
       "kind": "regression-report",
-      "pattern": "nb-regression-report.md",
+      "pattern": "ref-legacy-regression-report.md",
       "why": "The NB perceptual regression record. Ours."
     },
     {

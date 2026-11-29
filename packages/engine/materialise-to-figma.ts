@@ -143,7 +143,7 @@ const encodeFontScopes = (scopes: string[]): string =>
  * A brand's Figma tree held in memory instead of on disk (#1786).
  *
  * Only four brands have a committed `out/figma/<brand>/` tree, but the plugin emits every
- * `examples/*.design.md` brief, and harbor and nb-redesign have no tree. Their paste payloads were
+ * `examples/*.design.md` brief, and harbor and ref-legacy-redesign have no tree. Their paste payloads were
  * measured by nothing. Registering `figmaArtifacts(theme)` under an id lets every pass below run on
  * that brand unchanged — the same file names, the same parse, only the read differs. An id that
  * already has a committed tree is refused: a registration must never shadow the artifact the CLI
@@ -1164,7 +1164,7 @@ export const passOrder = (): string[] => [...ORDER];
 // CLI — wrapped so importing `aliasRows` into the test suite is side-effect-free.
 const runCli = (): void => {
   const argv = process.argv.slice(2);
-  const brand = argv.find((a) => !a.startsWith('--')) ?? 'nb';
+  const brand = argv.find((a) => !a.startsWith('--')) ?? 'ref-legacy';
   const passIdx = argv.indexOf('--pass');
   const pass = passIdx >= 0 ? argv[passIdx + 1] : undefined;
 

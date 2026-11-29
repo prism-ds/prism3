@@ -148,7 +148,7 @@ tokens per component"** (vs ~25k for agentic extraction).
 1. **The read-back-verifier seat.** Extraction-diff as the component-tier
    regression gate: materialize components from our data → extract specs from the
    resulting file → diff against the source. Deterministic, zero-LLM round-trip —
-   the `nb-regression` pattern at the component tier. Full contract in `14` §4.
+   the `ref-legacy-regression` pattern at the component tier. Full contract in `14` §4.
 2. **`@directededges/specs-schema` as the reference schema** (JSON Schema + TS
    types — `Component`, `Element`, `AnyProp`): the shape to stay
    conformant-or-mappable to, same follow-don't-fork posture as `design.md`.

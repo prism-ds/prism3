@@ -259,7 +259,7 @@ No build, no `npm install` for the engine — it's self-contained TypeScript run
 ```bash
 npx tsx packages/engine/test.ts                     # unit tests — report the N/N
 npx tsx packages/engine/mcp-test.ts                 # the MCP surface over real stdio — report the N/N
-npx tsx packages/engine/nb-regression.ts            # must exit 0 (the New Balance reproduction)
+npx tsx packages/engine/ref-legacy-regression.ts     # must exit 0 (the New Balance reproduction)
 npx tsx packages/engine/emit-dtcg.ts                # every alias resolves + every mode contrast contract passes
 npx tsx packages/engine/emit-figma.ts               # the Figma import artifact
 npx tsx packages/engine/regen.ts --check            # no committed artifact has drifted (#281) — the only gate reading the committed tree
@@ -1187,7 +1187,7 @@ npx tsx packages/engine/lint-hit-target.ts          # every interactive control 
 npx tsx packages/engine/lint-lever-sweep.ts         # no lever setting silently deletes a guaranteed
                                                     # path or a component binding (#957). Sweeps every
                                                     # toggle + enum option, ONE AT A TIME, over minimal +
-                                                    # harbor + nb-redesign. (a) a guaranteed path from the
+                                                    # harbor + ref-legacy-redesign. (a) a guaranteed path from the
                                                     # COMMITTED token-contract.json that the base emits
                                                     # and the setting does not must match REMOVALS
                                                     # EXACTLY, both directions (a stale entry fails);

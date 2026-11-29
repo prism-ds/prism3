@@ -1,9 +1,9 @@
-/** Prism3 engine — The regression theme: `nbThemeFrom` builds a theme from the measured fixture, in its own dialect.
+/** Prism3 engine — The regression theme: `refLegacyThemeFrom` builds a theme from the measured fixture, in its own dialect.
  *
  *  Split out of `theme.ts` (#3698 R5), which re-exports its public names unchanged.
  */
 import { generateRamp, type Step } from './ramp';
-import { type OKLCH, type Role, type NbMeasured, type Theme, type PaletteBuild, CORE_TIER, ALL_MODES } from './theme-types';
+import { type OKLCH, type Role, type RefLegacyMeasured, type Theme, type PaletteBuild, CORE_TIER, ALL_MODES } from './theme-types';
 import { statusRamp, STATUS_DEFAULTS } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion } from './theme-motion';
@@ -23,7 +23,7 @@ export type RampSpec = {
 };
 
 /** NB regression specs from parsed measured data (kept stable so the regression stays comparable). */
-export const nbSpecsFrom = (s: NbMeasured): RampSpec[] => {
+export const refLegacySpecsFrom = (s: RefLegacyMeasured): RampSpec[] => {
   return [
     { name: 'brand (red)', palette: 'red', role: 'brand', hue: s.primaryColor.oklch.h, chroma: s.primaryColor.oklch.c, anchor: { oklch: oklchOf(s.primaryColor.oklch), stepNum: 550 } },
     { name: 'success (green)', palette: 'green', role: 'success', hue: s.statusColors.success.oklch.h, chroma: s.statusColors.success.oklch.c, anchor: { oklch: oklchOf(s.statusColors.success.oklch), stepNum: 500 } },
@@ -35,8 +35,8 @@ export const nbSpecsFrom = (s: NbMeasured): RampSpec[] => {
 export const buildRamp = (spec: RampSpec): Step[] =>
   generateRamp({ hue: spec.hue, chroma: spec.chroma, anchor: spec.anchor });
 
-export const nbThemeFrom = (s: NbMeasured): Theme => {
-  const specs = nbSpecsFrom(s);
+export const refLegacyThemeFrom = (s: RefLegacyMeasured): Theme => {
+  const specs = refLegacySpecsFrom(s);
   const palettes: PaletteBuild[] = specs.map((spec) => ({
     palette: spec.palette, role: spec.role, description: spec.name, steps: buildRamp(spec),
     ...(spec.role === 'success' || spec.role === 'warning' ? { hueSource: 'brand' as const } : {}),
@@ -51,7 +51,7 @@ export const nbThemeFrom = (s: NbMeasured): Theme => {
   // The reference brand's radio dot is 70% of the box (#3086, owner Q816 A): 14px at medium, its master's hand edit.
   const dims = buildDims(baseUnit, 8, 'comfortable', 1, baseMd, [720], 70);
   return {
-    id: 'nb', root: 'nbds', namespace: `nbds.${CORE_TIER}.palette`, colorFormat: 'rgb', modes: ALL_MODES, palettes,
+    id: 'ref-legacy', root: 'nbds', namespace: `nbds.${CORE_TIER}.palette`, colorFormat: 'rgb', modes: ALL_MODES, palettes,
     roleToPalette: { brand: 'red', neutral: 'neutral', success: 'green', warning: 'amber', danger: 'red', info: 'info', action: 'red' },
     roleAnchorStep: { brand: 550, neutral: 500, success: 500, warning: 500, danger: 550, info: 500, action: 550 },
     linkPalette: 'red', linkAnchorStep: 550,   // NB links follow its action palette (brand red) — unset lever, byte-identical (#1496)

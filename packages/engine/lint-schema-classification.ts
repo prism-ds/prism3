@@ -89,7 +89,7 @@
  *   · `paint-census.json` is in BOTH (lint-us-english.ts and lint-voice.ts), entering both in the
  *     same commit, 3dd7f39. #807 reports it as present in one and absent from the other and calls
  *     that split "the proof it is memory rather than judgment" — that split does not exist.
- *   · genuinely unclassified: `nb-measured.json`, `payload-manifest.json`,
+ *   · genuinely unclassified: `ref-legacy-measured.json`, `payload-manifest.json`,
  *     `theme-schema.example.json` — in neither gate, with no exemption and no record of a decision.
  *
  * So the finding is smaller than filed and still real: THREE files nobody decided about, not five

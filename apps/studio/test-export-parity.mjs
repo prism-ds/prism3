@@ -51,8 +51,8 @@
  * stale entry fails too. Today:
  *   · the start screen's example chips — the brands `schema/example-brands.json` offers;
  *   · `ref-standard`, pasted on the start screen as `examples/ref-standard.design.md`: the standard-dialect front door;
- *   · `nb` is EXCLUDED: it is the regression fixture, built from `nbTheme()` and the measured reference rather than
- *     from a BrandInput, so there is no brief either UI can load. `nb-regression.ts` holds it.
+ *   · `ref-legacy` is EXCLUDED: it is the regression fixture, built from `refLegacyTheme()` and the measured reference rather than
+ *     from a BrandInput, so there is no brief either UI can load. `ref-legacy-regression.ts` holds it.
  * The example chips the start screen offers are read from the page, and each must have a committed emission.
  *
  * ── what this does NOT cover ───────────────────────────────────────────────────────────────────────
@@ -106,7 +106,7 @@ const SOURCES = {
 };
 /** Committed brands no UI can load, with why. */
 const EXCLUDED = {
-  nb: 'the regression fixture: built from nbTheme() and the measured reference, not from a BrandInput, so neither UI has a brief to load; nb-regression.ts holds it',
+  'ref-legacy': 'the regression fixture: built from refLegacyTheme() and the measured reference, not from a BrandInput, so neither UI has a brief to load; ref-legacy-regression.ts holds it',
 };
 /** A floor on the gated set, so a discovery that returns nothing cannot pass. */
 const MIN_BRANDS = 4;

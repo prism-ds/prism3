@@ -4714,7 +4714,7 @@ const main = async (): Promise<void> => {
     };
     type LayoutFile = Awaited<ReturnType<typeof layoutFile>>;
     // The directory the reference brand's emission is committed under, and the breakpoints each brand's layout files hold.
-    const REF = ['nb', ['sm', 'md', 'lg', 'xl', '2xl']] as const;
+    const REF = ['ref-legacy', ['sm', 'md', 'lg', 'xl', '2xl']] as const;
     const CORPUS = ['aurora', ['xs', 'sm', 'md', 'lg', 'xl', '2xl']] as const;
     const COLUMNS = ['Token', 'Specimen', 'Min width', 'Columns', 'Gutter', 'Margin', 'Column', 'Max width', 'Description'];
     /** The chip a gutter or margin must carry in a mode, read off the catalog: the space step it aliases, else what it

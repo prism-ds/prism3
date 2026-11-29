@@ -34,7 +34,7 @@ npm run typecheck    # tsc --noEmit
 
 The engine core stays **buildless** (run via `tsx`); only this adapter bundles it.
 Imports reach the engine by name (`@prism3/engine/…`) and pull in
-**pure modules only** — never the I/O shells (`nb-fixture`, `emit-*`, `cli`), which
+**pure modules only** — never the I/O shells (`ref-legacy-fixture`, `emit-*`, `cli`), which
 touch `node:` and would not bundle for the browser.
 
 ## Driving it headlessly — read this before writing a probe

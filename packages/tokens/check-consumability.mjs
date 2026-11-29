@@ -48,14 +48,14 @@
  * stable announcement advertises theming "without file duplication" while the mechanism lives in this
  * separate draft: anyone acting on "DTCG has theming now" is acting on an announcement, not a spec.
  *
- * SCOPE — every brand the engine emits, not one (#635). The first version hard-coded `nb`, which
- * answered "can a stranger consume `nb`?" and was silent on the other three. Brands are DISCOVERED
+ * SCOPE — every brand the engine emits, not one (#635). The first version hard-coded `ref-legacy`, which
+ * answered "can a stranger consume `ref-legacy`?" and was silent on the other three. Brands are DISCOVERED
  * from `out/`, so a fifth is covered the day it lands; the four known profiles are then asserted BY
  * NAME, because a gate with a scope must prove each promised surface is represented rather than count
  * files (CLAUDE.md principle 4).
  *
  * EVERY expectation is derived PER BRAND. Leaf counts, mode lists and the token root all differ
- * (`nb` roots at `nbds`, the rest at `prism`), so a shared literal would be one measurement standing
+ * (`ref-legacy` roots at `nbds`, the rest at `prism`), so a shared literal would be one measurement standing
  * in for four — the gate-independence trap in its purest form.
  *
  * The independence rule (docs/34) is easy to get wrong here: leaf counts come from walking the SOURCE
@@ -90,7 +90,7 @@ const discoverBrands = () =>
  * action palette would have left the corpus unnoticed.
  */
 const PROMISED = {
-  nb: 'the legacy nbds.* dialect and hand-authored regression target',
+  'ref-legacy': 'the legacy nbds.* dialect and hand-authored regression target',
   prism3: 'the canonical default theme (#1296): an italic-default heading category, one weight on two family spellings, gradients on a primary-action brand',
   aurora: 'gradients (Paint Styles) + a decoupled action palette',
   harbor: 'a third input profile',
@@ -304,7 +304,7 @@ for (const [name, why] of Object.entries(PROMISED)) {
  * the measurement.
  */
 // prism3 and aurora each ship two gradients (#1296 gave prism3 `brand` + `glow`), one gap each.
-const CONSUMER_GAP = { nb: 0, prism3: 2, aurora: 2, harbor: 0, 'ref-standard': 0 };
+const CONSUMER_GAP = { 'ref-legacy': 0, prism3: 2, aurora: 2, harbor: 0, 'ref-standard': 0 };
 
 for (const brand of brands) {
   const src = readSource(brand);
@@ -410,7 +410,7 @@ for (const brand of brands) {
     ok(m.selectors.join('|') === `[data-theme="${mode}"]`, `${brand}/${mode}: [#609] emitted under its own selector (${m.selectors.join('|')})`);
   }
 
-  // A known page color, addressed through the brand's OWN root so this is not an `nb` assertion wearing
+  // A known page color, addressed through the brand's OWN root so this is not an `ref-legacy` assertion wearing
   // a loop. The canonical build must show the DEFAULT value, not a mode's — checked by comparing it
   // against the dark projection of the same variable rather than against a hard-coded color.
   //

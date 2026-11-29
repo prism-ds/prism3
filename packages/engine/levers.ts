@@ -15,7 +15,7 @@
  *
  * PURE — no `node:*`, no I/O (the plugin / playground / MCP bundle this into a
  * browser/Figma sandbox, so it must stay Node-free — the same pure-core / I/O-shell
- * split as `theme.ts` vs `nb-fixture.ts`, docs/07 §3). The emit step lives in the
+ * split as `theme.ts` vs `ref-legacy-fixture.ts`, docs/07 §3). The emit step lives in the
  * shell `emit-levers.ts` (`npx tsx packages/engine/emit-levers.ts` → `schema/lever-manifest.json`).
  *
  * `id`, `root` and `name` are intentionally NOT levers (see `identityFields`): they are brand

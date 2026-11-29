@@ -2943,7 +2943,7 @@ const TINT_VISIBLE_DE = 2.3;
  * pair (fill, step), which is what `tint` records and what both the tree and the Figma plan carry.
  *
  * WHAT IT REPLACED, and why twice. Until #1614 the tint was an opaque PALETTE STEP from a nominal table
- * (100/150 light, 900/850 dark), "an actual fill color that only looks like a tint": on nb-redesign's
+ * (100/150 light, 900/850 dark), "an actual fill color that only looks like a tint": on ref-legacy-redesign's
  * light-mode `neutral.950` band the hover was `neutral.900`, ΔE00 2.00. PR #1622 then baked the fill
  * composite into generated core primitives (`core.palette.tint.*`); the owner superseded that in favor of
  * this — no new primitives, the existing fill at an existing opacity token.
@@ -2956,7 +2956,7 @@ const TINT_VISIBLE_DE = 2.3;
  *
  * THE TWO GUARDS, both along the scale, never to an in-between value:
  *   · TEXT (hover only): if the hover label fails its bar on the COMPOSITED result in any mode, step DOWN
- *     (20 → 10 → 5). nb-redesign's page primary and nb-redesign/Aurora's band primary land on `opacity.10`.
+ *     (20 → 10 → 5). ref-legacy-redesign's page primary and ref-legacy-redesign/Aurora's band primary land on `opacity.10`.
  *     At `opacity.5` it stops; a brand that still fails there is left failing, and the contrast sweep below
  *     warns — the rule is not to invent a value.
  *   · VISIBILITY (#1621, "stronger for neutral"): if the composite is not perceptibly different from its

@@ -116,7 +116,7 @@ export const importsBarrel = (spec: string): boolean => {
     "import { h } from './theme';",                     // 6: value, the barrel
     'import { i } from "./theme";',                     // 7: value, the barrel, double-quoted (#3787)
     'import type { J } from "./theme-motion";',         // 8: type-only, double-quoted
-    'const k = await import("./theme-nb");',            // 9: value, dynamic, double-quoted
+    'const k = await import("./theme-ref-legacy");',            // 9: value, dynamic, double-quoted
   ].join('\n'));
   const got = imps.map((i) => `${i.line}${i.value ? 'v' : 't'}`).sort((a, b) => parseInt(a) - parseInt(b)).join(',');
   if (got !== '1v,2t,3t,5v,6v,7v,8t,9v') fail('SELF-CHECK', `importsOf read the planted imports as [${got}], not [1v,2t,3t,5v,6v,7v,8t,9v]`);

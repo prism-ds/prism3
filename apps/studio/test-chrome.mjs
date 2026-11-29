@@ -22673,14 +22673,14 @@ console.log(`\n#3199 — Badge's inline style, laid out by the browser: the dot 
   const badge = componentDefs.find((d) => d.id === 'badge');
   const inline = figmaAnatomySet(badge, {}).filter((p) => /style=inline/.test(planComponentName(p)));
   // The issues' literals (#3199 geometry, #3475 sizes), per brand.
-  const LINE_BY_BRAND = { prism3: { medium: 14, small: 15 }, nb: { medium: 14, small: 14 } };
+  const LINE_BY_BRAND = { prism3: { medium: 14, small: 15 }, 'ref-legacy': { medium: 14, small: 14 } };
   const WRAP_WIDTH = 150;
   // The docs' own example, lengthened: at #3199's 16px, in the runner's fallback face "Out of stock at this location" is 192px, which
   // fits the 194px beside the dot, so it would not wrap here though it does in the brands' faces. The premise arm
   // below proves the wrap, whatever the face.
   const WRAP_TEXT = 'Out of stock at this location until Friday';
   ok(inline.length === 10, `3199: the badge set projects 10 inline members (${inline.length})`);
-  for (const brand of ['prism3', 'nb']) {
+  for (const brand of ['prism3', 'ref-legacy']) {
     const LINE = LINE_BY_BRAND[brand];
     const tree = JSON.parse(readFileSync(join(REPO, 'packages/engine/out', `${brand}.tokens.json`), 'utf8'));
     const ns = Object.keys(tree).find((k) => !k.startsWith('$'));

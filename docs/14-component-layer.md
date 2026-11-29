@@ -30,7 +30,7 @@ The component layer gets the identical posture:
   outputs** generated from it — Figma is one target among many, never the source.
 - The **write leg into Figma is deterministic** (a plugin executing an emitted
   artifact — exactly how variables are materialized), and the **verify leg is an
-  extraction diff** (the component-tier `nb-regression`).
+  extraction diff** (the component-tier `ref-legacy-regression`).
 - Agents (MCP route, Figma MCP) remain available as the *agentic* alternative over
   the same artifacts — the `08` §5 two-route pattern, unchanged.
 
@@ -183,11 +183,11 @@ Its real seat in our pipeline is the **read-back verifier**:
 ```
 materialize (route A/B) → Specs CLI extracts specs from the resulting file
                         → diff extracted structure vs our source definition
-                        = the component-tier nb-regression
+                        = the component-tier ref-legacy-regression
 ```
 
 A deterministic, zero-LLM round-trip gate, matching the engine's existing
-discipline (the token layer's byte-reproduction of `fixtures/figma/nb`). Two
+discipline (the token layer's byte-reproduction of `fixtures/figma/ref-legacy`). Two
 sharpenings:
 
 - **The diff compares the structural projection only.** Our source is richer than
