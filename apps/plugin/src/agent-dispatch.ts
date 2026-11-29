@@ -276,8 +276,10 @@ const teeConsole = async <T>(sink: (line: string) => void, run: () => Promise<T>
  */
 export const createDispatcher = (deps: Deps) => {
   const now = deps.now ?? (() => new Date());
-  // #2853: the scan's run lives here, for as long as the plugin stays loaded; a dev build's only.
-  const scanFacts = PRISM3_DEV ? createScanFacts() : null;
+  // #2853: the scan's run lives here, for as long as the plugin stays loaded; a dev build's only. Made at its first
+  // command, inside the `PRISM3_DEV &&` branch below, never here: a suite that loads `main.ts` without the build's
+  // define would throw on the bare name, and a release build folds the branch, and this module, away.
+  let scanFacts: ReturnType<typeof createScanFacts> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
   const dispatch = (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
     const next = queue.then(() => runOne(raw, transport));
@@ -352,7 +354,7 @@ export const createDispatcher = (deps: Deps) => {
       await teeConsole(onLine, () => (PRISM3_DEV && c.cmd === RUN_CODE
         ? runCode((c as Extract<ValidCommand, { cmd: 'run-code' }>).args, sink.data)
         : PRISM3_DEV && c.cmd === SCAN_FACTS
-          ? scanFacts!(factsHost(deps), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
+          ? (scanFacts ??= createScanFacts())(factsHost(deps), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
           : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
     } catch (e) {
       // #3147: a read whose args this file cannot serve is the agent's to fix, not a plugin defect.
