@@ -1290,7 +1290,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 # Theme: prism3 (pds3.* / hex)
 
 - custom modes: brand-b (started from light) — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.
-- overrides: color overrides in light — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.
+- overrides: color overrides in light, brand-b — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.
 - modeLevers: global levers overridden in brand-b (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.
 - namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.
 - primary: the brand color is pinned at step 600 (hue 266.75) — the ramp is built around it.
@@ -2444,11 +2444,11 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | foreground.success | success.500 | 3.76 | 3 | ✅ |
 | foreground.warning | warning.500 | 3.74 | 3 | ✅ |
 | foreground.info | info.500 | 3.74 | 3 | ✅ |
-| foreground.brand-subtle | brand-b-primary.100 | — | — | · |
-| foreground.success-subtle | success.100 | — | — | · |
-| foreground.warning-subtle | warning.100 | — | — | · |
-| foreground.danger-subtle | danger.100 | — | — | · |
-| foreground.info-subtle | info.100 | — | — | · |
+| foreground.brand-subtle | brand-b-primary.050 | — | — | · |
+| foreground.success-subtle | success.050 | — | — | · |
+| foreground.warning-subtle | warning.050 | — | — | · |
+| foreground.danger-subtle | danger.050 | — | — | · |
+| foreground.info-subtle | info.050 | — | — | · |
 | inverse.foreground.brand | brand-b-primary.500 | 3.91 | 3 | ✅ |
 | inverse.foreground.success | success.500 | 3.92 | 3 | ✅ |
 | inverse.foreground.warning | warning.500 | 3.94 | 3 | ✅ |

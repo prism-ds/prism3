@@ -90,10 +90,19 @@ outlineInteraction: none
 
 # Entry 1, the five subtle tint surfaces one step lighter, on step 050 of their ramps in light (the
 # engine's default is 100). Each status ink is still measured on its tint, and a lighter tint only
-# raises its contrast.
+# raises its contrast. Brand B takes the same five (owner, 2026-11-29, Q1 A): it is built on light and
+# shares the status colors, so it shares the tint decision too. A custom mode reads only its own
+# overrides, never its base's (#1946), so they are restated under `brand-b`, and its brand tint names
+# its own primary, `brand-b-primary`. Dark keeps step 900; the HC modes are generate-only.
 overrides:
   light:
     foreground.brand-subtle: { palette: primary, step: "050" }
+    foreground.success-subtle: { palette: success, step: "050" }
+    foreground.warning-subtle: { palette: warning, step: "050" }
+    foreground.danger-subtle: { palette: danger, step: "050" }
+    foreground.info-subtle: { palette: info, step: "050" }
+  brand-b:
+    foreground.brand-subtle: { palette: brand-b-primary, step: "050" }
     foreground.success-subtle: { palette: success, step: "050" }
     foreground.warning-subtle: { palette: warning, step: "050" }
     foreground.danger-subtle: { palette: danger, step: "050" }

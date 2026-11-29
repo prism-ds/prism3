@@ -565,7 +565,7 @@
         "dark": "{pds3.core.palette.primary.900}",
         "hc-light": "{pds3.core.palette.primary.100}",
         "hc-dark": "{pds3.core.palette.primary.900}",
-        "brand-b": "{pds3.core.palette.brand-b-primary.100}"
+        "brand-b": "{pds3.core.palette.brand-b-primary.050}"
       },
       "carries": [
         "text.brand",
@@ -582,7 +582,7 @@
         "dark": "{pds3.core.palette.success.900}",
         "hc-light": "{pds3.core.palette.success.100}",
         "hc-dark": "{pds3.core.palette.success.900}",
-        "brand-b": "{pds3.core.palette.success.100}"
+        "brand-b": "{pds3.core.palette.success.050}"
       },
       "carries": [
         "text.success",
@@ -599,7 +599,7 @@
         "dark": "{pds3.core.palette.warning.900}",
         "hc-light": "{pds3.core.palette.warning.100}",
         "hc-dark": "{pds3.core.palette.warning.900}",
-        "brand-b": "{pds3.core.palette.warning.100}"
+        "brand-b": "{pds3.core.palette.warning.050}"
       },
       "carries": [
         "text.warning",
@@ -616,7 +616,7 @@
         "dark": "{pds3.core.palette.danger.900}",
         "hc-light": "{pds3.core.palette.danger.100}",
         "hc-dark": "{pds3.core.palette.danger.900}",
-        "brand-b": "{pds3.core.palette.danger.100}"
+        "brand-b": "{pds3.core.palette.danger.050}"
       },
       "carries": [
         "text.danger",
@@ -633,7 +633,7 @@
         "dark": "{pds3.core.palette.info.900}",
         "hc-light": "{pds3.core.palette.info.100}",
         "hc-dark": "{pds3.core.palette.info.900}",
-        "brand-b": "{pds3.core.palette.info.100}"
+        "brand-b": "{pds3.core.palette.info.050}"
       },
       "carries": [
         "text.info",
@@ -11574,10 +11574,7 @@
       "meaning": "brand-b-primary ramp — raw step 100",
       "intent": "Subtle borders, dividers, and disabled / secondary fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.foreground.brand-subtle"
-      ]
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.brand-b-primary.150": {
       "$description": "Brand brand-b-primary 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -11801,7 +11798,10 @@
       "meaning": "brand-b-primary ramp — raw step 050",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.brand-subtle"
+      ]
     },
     "core.palette.brand-b-accent.100": {
       "$description": "Brand brand-b-accent 100 — Quarter-Tone band (light tints, steps 100–350)",

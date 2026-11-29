@@ -48421,23 +48421,32 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // ---- #4604 ENTRIES 1 AND 2: the owner's tweaks, kept in the house brand's input ------------------------------------
 // SUBJECT: `examples/prism3.design.md`, resolved by the engine. ORACLE: the owner's entries on #4604, typed here as literals
 // (the five roles and the ramp each moves to, step 050; Hover fill → None), never read off the input. Mutations: drop one
-// override line from the design.md → (1) fails by name for that role; delete `outlineInteraction: none` → (2) fails by name.
+// override line from the design.md → (1) fails by name for that role and mode; delete `outlineInteraction: none` → (2)
+// fails by name.
 {
   const input = readExampleBrand('./examples/prism3.design.md');
   const th = exampleTheme('prism3', () => brandTheme(input));
   if (th) {
     const modes = resolveAllModes(th);
-    const light = modes.find((m) => m.mode === 'light')!;
-    // (1) Entry 1 (2026-11-25): the five subtle tint surfaces on step 050 of their ramps, in light.
-    const ENTRY1: [string, string][] = [['brand', 'primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']];
-    for (const [r, pal] of ENTRY1) {
-      const role = light.roles[`foreground.${r}-subtle`];
-      ok(!!role && role.path.endsWith(`.${pal}.050`),
-        `#4604 entry 1: prism3 light foreground.${r}-subtle is ${pal} 050 (got ${role?.path ?? 'missing'})`);
-      // Its status ink is still measured on the lighter tint, and clears its floor there.
-      const ink = light.roles[`text.${r}`];
-      const onTint = ink && role ? contrast(hexToRgb(ink.hex), hexToRgb(role.hex)) : 0;
-      ok(!!ink && onTint >= ink.min - 1e-9, `#4604 entry 1: prism3 light text.${r} clears ${ink?.min}:1 on its 050 tint (${onTint.toFixed(2)}:1)`);
+    // (1) Entry 1 (2026-11-25): the five subtle tint surfaces on step 050 of their ramps, in light; and in Brand B
+    // (owner, 2026-11-29, Q1 A), whose brand tint is on its own primary, `brand-b-primary`.
+    const ENTRY1: Record<string, [string, string][]> = {
+      light: [['brand', 'primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
+      'brand-b': [['brand', 'brand-b-primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
+    };
+    for (const [mode, rows] of Object.entries(ENTRY1)) {
+      const m = modes.find((x) => x.mode === mode);
+      ok(!!m, `#4604 entry 1: prism3 emits the ${mode} mode`);
+      if (!m) continue;
+      for (const [r, pal] of rows) {
+        const role = m.roles[`foreground.${r}-subtle`];
+        ok(!!role && role.path.endsWith(`.${pal}.050`),
+          `#4604 entry 1: prism3 ${mode} foreground.${r}-subtle is ${pal} 050 (got ${role?.path ?? 'missing'})`);
+        // Its status ink is still measured on the lighter tint, and clears its floor there.
+        const ink = m.roles[`text.${r}`];
+        const onTint = ink && role ? contrast(hexToRgb(ink.hex), hexToRgb(role.hex)) : 0;
+        ok(!!ink && onTint >= ink.min - 1e-9, `#4604 entry 1: prism3 ${mode} text.${r} clears ${ink?.min}:1 on its 050 tint (${onTint.toFixed(2)}:1)`);
+      }
     }
     // (2) Entry 2 (2026-11-25): Hover fill → None, which writes `outlineInteraction: none`, so no mode emits a wash.
     const washes = modes.flatMap((m) => Object.keys(m.roles).filter((k) => /^(?:inverse\.)?interactive\.[^.]+\.(?:overlay|subtle-fill)\./.test(k)).map((k) => `${m.mode} ${k}`));

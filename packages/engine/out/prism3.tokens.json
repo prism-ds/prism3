@@ -6332,8 +6332,8 @@
                   "against": "self"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.brand-b-primary.100}",
-                  "aliasOf": "pds3.core.palette.brand-b-primary.100",
+                  "$value": "{pds3.core.palette.brand-b-primary.050}",
+                  "aliasOf": "pds3.core.palette.brand-b-primary.050",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -6381,8 +6381,8 @@
                   "against": "self"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.success.100}",
-                  "aliasOf": "pds3.core.palette.success.100",
+                  "$value": "{pds3.core.palette.success.050}",
+                  "aliasOf": "pds3.core.palette.success.050",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -6430,8 +6430,8 @@
                   "against": "self"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.warning.100}",
-                  "aliasOf": "pds3.core.palette.warning.100",
+                  "$value": "{pds3.core.palette.warning.050}",
+                  "aliasOf": "pds3.core.palette.warning.050",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -6479,8 +6479,8 @@
                   "against": "self"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.danger.100}",
-                  "aliasOf": "pds3.core.palette.danger.100",
+                  "$value": "{pds3.core.palette.danger.050}",
+                  "aliasOf": "pds3.core.palette.danger.050",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -6528,8 +6528,8 @@
                   "against": "self"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.info.100}",
-                  "aliasOf": "pds3.core.palette.info.100",
+                  "$value": "{pds3.core.palette.info.050}",
+                  "aliasOf": "pds3.core.palette.info.050",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -28035,7 +28035,7 @@
       "colorFormat": "hex",
       "decisions": [
         "custom modes: brand-b (started from light) — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.",
-        "overrides: color overrides in light — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.",
+        "overrides: color overrides in light, brand-b — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.",
         "modeLevers: global levers overridden in brand-b (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.",
         "namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 600 (hue 266.75) — the ramp is built around it.",

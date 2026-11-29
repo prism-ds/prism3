@@ -239,14 +239,14 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.8549019694328308,
-        "g": 0.8549019694328308,
-        "b": 0.929411768913269,
+        "r": 0.9098039269447327,
+        "g": 0.9098039269447327,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/brand-b-primary/100"
+        "name": "pds3/core/palette/brand-b-primary/050"
       }
     },
     {
@@ -258,14 +258,14 @@
       ],
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
-        "r": 0.6039215922355652,
-        "g": 0.9490196108818054,
-        "b": 0.7254902124404907,
+        "r": 0.8117647171020508,
+        "g": 0.95686274766922,
+        "b": 0.8549019694328308,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/100"
+        "name": "pds3/core/palette/success/050"
       }
     },
     {
@@ -278,13 +278,13 @@
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
         "r": 0.9647058844566345,
-        "g": 0.8392156958580017,
-        "b": 0.6980392336845398,
+        "g": 0.9058823585510254,
+        "b": 0.8352941274642944,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/100"
+        "name": "pds3/core/palette/warning/050"
       }
     },
     {
@@ -296,14 +296,14 @@
       ],
       "description": "Subtle danger tint — banners, badges, selected rows",
       "value": {
-        "r": 0.95686274766922,
-        "g": 0.8352941274642944,
-        "b": 0.8196078538894653,
+        "r": 0.9686274528503418,
+        "g": 0.8980392217636108,
+        "b": 0.8901960849761963,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/100"
+        "name": "pds3/core/palette/danger/050"
       }
     },
     {
@@ -315,14 +315,14 @@
       ],
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7529411911964417,
-        "g": 0.8823529481887817,
-        "b": 0.9490196108818054,
+        "r": 0.8588235378265381,
+        "g": 0.9254902005195618,
+        "b": 0.9607843160629272,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/100"
+        "name": "pds3/core/palette/info/050"
       }
     },
     {
