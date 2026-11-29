@@ -2,8 +2,8 @@
 version: alpha
 name: Ref Standard
 
-# ROOT NAMESPACE (#1283) — every token this brand emits sits under `wds.*`.
-# `wds` follows the same <brand>ds convention as `refds` (New Balance), `ads` (Aurora)
+# ROOT NAMESPACE (#1283) — every token this brand emits sits under `rsds.*`.
+# `rsds` follows the same <brand>ds convention as `refds` (New Balance), `ads` (Aurora)
 # and `hds` (Harbor). Declared rather than defaulted: ref-standard reached `prism` through
 # the engine fallback, and `prism`/`pds3` are RESERVED for a future canonical default
 # theme, so no brand the engine SHIPS may root there.
@@ -13,7 +13,7 @@ name: Ref Standard
 # the one Prism3 lever this brand declares — everything else is still engine defaults, which
 # is what ref-standard is in the corpus to prove.
 x-prism3:
-  root: wds
+  root: rsds
 colors:
   primary: "#C8102E"
   primary-dark: "#9E0D24"

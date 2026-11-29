@@ -1,4 +1,4 @@
-## (2026-11-29) — The legacy fixture's token root is `refds`, and its reference tree is `reference/ref-legacy/` (#4645 phase 4)
+## (2026-11-29) — The legacy fixture's token root is `refds`, the standard fixture's is `rsds`, and the reference tree is `reference/ref-legacy/` (#4645 phase 4)
 
 Phase 4 of the brand-id rename (`docs/superpowers/brand-id-rename-proposal.md` §5), under the owner's 2026-11-28
 decisions (Q1 A: the new root is `refds`; Q2 A: all the way) and the phase-3 answers (2026-11-29, all A). The
@@ -9,6 +9,16 @@ wrapper key was the same root, re-root with them, so CLAUDE.md's prefix rule now
 "Working in `reference/`" section takes the new directory name and root, and drops its instruction to quote the old
 directory, whose name held a space. The two hosted example briefs (`aurora`, `harbor`) no longer compare their root to
 the legacy one.
+
+**The second root moves too (Q-R1 A, 2026-11-29).** Q-P2.1 A on #4686 put the `ref-standard` fixture's root in this
+phase. Its brief now declares `root: rsds`, and `regen.ts` rewrote the fixture's 36 files, each byte-identical to its
+old content with the root substituted. The old root joins `RETIRED_ROOT_PREFIXES` beside the first, so the fixture's 841
+Figma variables are accounted for and a file materialized under it renames in place. docs/30's `<brand>ds` paragraph
+names `rsds`. `lint-client-ids` denies the old root as a hashed id: `client-ids.ts` gains `id: true` entries, ratcheted
+like `ids` (so the merged fold inputs that name it still pass) under a rule of their own, `client-id:sha256-id:<prefix>`,
+with a planted id word proving the path. The baseline took its 6 remaining hits through `--accept`: the register's
+two (the prefix and the #1283 record), and four false hits where base64 font data in two design mockups splits at a
+case boundary into the same three letters. `token-contract.ts --check` output is byte-identical before and after.
 
 **What shows it is a rename.** Every `variableId` is kept: per tree, the token, alias and variable counts are
 unchanged, every DTCG alias resolves, every raw-figma alias matches a `VariableID` and its name, and a fingerprint of

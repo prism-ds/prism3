@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/icon/size/xs",
+      "name": "rsds/icon/size/xs",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -12,11 +12,11 @@
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/16"
+        "name": "rsds/core/dimension/16"
       }
     },
     {
-      "name": "wds/icon/size/sm",
+      "name": "rsds/icon/size/sm",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -25,11 +25,11 @@
       "value": 20,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/20"
+        "name": "rsds/core/dimension/20"
       }
     },
     {
-      "name": "wds/icon/size/md",
+      "name": "rsds/icon/size/md",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -38,11 +38,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/24"
+        "name": "rsds/core/dimension/24"
       }
     },
     {
-      "name": "wds/icon/size/lg",
+      "name": "rsds/icon/size/lg",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -51,11 +51,11 @@
       "value": 32,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/32"
+        "name": "rsds/core/dimension/32"
       }
     },
     {
-      "name": "wds/icon/size/xl",
+      "name": "rsds/icon/size/xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -64,11 +64,11 @@
       "value": 40,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/40"
+        "name": "rsds/core/dimension/40"
       }
     },
     {
-      "name": "wds/icon/size/2xl",
+      "name": "rsds/icon/size/2xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -77,7 +77,7 @@
       "value": 64,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/64"
+        "name": "rsds/core/dimension/64"
       }
     }
   ]

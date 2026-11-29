@@ -3,7 +3,7 @@
   "$mode": "lg",
   "variables": [
     {
-      "name": "wds/breakpoint/sm",
+      "name": "rsds/breakpoint/sm",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -13,7 +13,7 @@
       "alias": null
     },
     {
-      "name": "wds/breakpoint/md",
+      "name": "rsds/breakpoint/md",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -23,7 +23,7 @@
       "alias": null
     },
     {
-      "name": "wds/breakpoint/lg",
+      "name": "rsds/breakpoint/lg",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -33,7 +33,7 @@
       "alias": null
     },
     {
-      "name": "wds/breakpoint/xl",
+      "name": "rsds/breakpoint/xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -43,7 +43,7 @@
       "alias": null
     },
     {
-      "name": "wds/breakpoint/2xl",
+      "name": "rsds/breakpoint/2xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -53,7 +53,7 @@
       "alias": null
     },
     {
-      "name": "wds/grid/columns",
+      "name": "rsds/grid/columns",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "Grid columns by breakpoint: sm 4 · md 8 · lg–2xl 12",
@@ -61,7 +61,7 @@
       "alias": null
     },
     {
-      "name": "wds/grid/gutter",
+      "name": "rsds/grid/gutter",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -70,11 +70,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/space/300"
+        "name": "rsds/space/300"
       }
     },
     {
-      "name": "wds/grid/margin",
+      "name": "rsds/grid/margin",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -83,11 +83,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/space/300"
+        "name": "rsds/space/300"
       }
     },
     {
-      "name": "wds/container/max",
+      "name": "rsds/container/max",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -97,7 +97,7 @@
       "alias": null
     },
     {
-      "name": "wds/container/narrow",
+      "name": "rsds/container/narrow",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -107,7 +107,7 @@
       "alias": null
     },
     {
-      "name": "wds/container/min",
+      "name": "rsds/container/min",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"

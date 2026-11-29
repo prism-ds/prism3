@@ -32,7 +32,7 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
  * `prism` is the engine's fallback root and, by that fact, the namespace the default theme will occupy;
  * `pds3` is reserved alongside it as the name that theme is expected to ship under. A brand the engine
  * SHIPS takes a root of its own under the `<brand>ds` convention New Balance uses: `refds`,
- * and as of #1283 `ads` (Aurora), `hds` (Harbor) and `wds` (ref-standard).
+ * `ads` (Aurora), `hds` (Harbor) and `rsds` (ref-standard).
  *
  * ── THE SCOPE IS THE SHIPPED BRAND CATALOG, AND `brandTheme` IS DELIBERATELY NOT WHERE IT LIVES ────
  *

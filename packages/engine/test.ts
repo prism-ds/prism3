@@ -12138,8 +12138,8 @@ arm: {
   // other way to name one, and a shipped brand may not sit on the reserved `prism`. So the arm names
   // exactly what the block applies rather than counting zero: "engine defaults everywhere but the
   // namespace" is the property ref-standard carries now, and a second lever appearing here is a decision.
-  ok(xApplied.join(' | ') === 'root=wds', `ref-standard: the ONLY x-prism3 lever is the root namespace — everything else is engine defaults (got: ${xApplied.join(' | ') || 'NONE'})`);
-  ok(input.root === 'wds', `ref-standard: the declared root reaches the BrandInput rather than falling back to the reserved default (got '${input.root ?? 'undefined → prism'}')`);
+  ok(xApplied.join(' | ') === 'root=rsds', `ref-standard: the ONLY x-prism3 lever is the root namespace — everything else is engine defaults (got: ${xApplied.join(' | ') || 'NONE'})`);
+  ok(input.root === 'rsds', `ref-standard: the declared root reaches the BrandInput rather than falling back to the reserved default (got '${input.root ?? 'undefined → prism'}')`);
   // THE PLAIN-SPEC GUARANTEE KEEPS A WITNESS OF ITS OWN, and it is synthetic on purpose. It used to be
   // the arm above — "ref-standard has no x-prism3 block" — which made a guarantee about the DIALECT depend on
   // one brand never needing a lever. It needed one. A base-spec document with no extension block still
@@ -16789,7 +16789,7 @@ arm: {
       ...fluid.flatMap((f) => f.variables.map((v) => v.name)),
     ];
     // #3575: the root set is READ from every corpus brand's theme, never spelled. The literal it replaces,
-    // `['prism', 'refds', 'acme']`, held neither root this loop walks (`ads`, `wds`), so a doubled
+    // `['prism', 'refds', 'acme']`, held neither root this loop walks (`ads`, `rsds`), so a doubled
     // `ads/ads/…` never matched and the assertion below could not fail. This brand's own root is always in
     // the set (that is the doubled case); the others catch one corpus brand's root, or the engine's default root, leaking into another.
     // Roots come from the themes (the input), the names from the emitter (the subject): docs/34 shape 2.

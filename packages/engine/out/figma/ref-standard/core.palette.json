@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/core/palette/white",
+      "name": "rsds/core/palette/white",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Pure white — the light extreme",
@@ -17,7 +17,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black",
+      "name": "rsds/core/palette/black",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Pure black — the dark extreme",
@@ -31,7 +31,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/transparent",
+      "name": "rsds/core/palette/transparent",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Transparent — alpha 0, no paint (the default form field fill)",
@@ -45,7 +45,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/025",
+      "name": "rsds/core/palette/primary/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 025 — Highlight band (near-white tints, steps 025–050)",
@@ -59,7 +59,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/050",
+      "name": "rsds/core/palette/primary/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 050 — Highlight band (near-white tints, steps 025–050)",
@@ -73,7 +73,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/100",
+      "name": "rsds/core/palette/primary/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 100 — Quarter-Tone band (light tints, steps 100–350)",
@@ -87,7 +87,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/150",
+      "name": "rsds/core/palette/primary/150",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -101,7 +101,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/200",
+      "name": "rsds/core/palette/primary/200",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 200 — Quarter-Tone band (light tints, steps 100–350)",
@@ -115,7 +115,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/250",
+      "name": "rsds/core/palette/primary/250",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 250 — Quarter-Tone band (light tints, steps 100–350)",
@@ -129,7 +129,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/300",
+      "name": "rsds/core/palette/primary/300",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -143,7 +143,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/350",
+      "name": "rsds/core/palette/primary/350",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 350 — Quarter-Tone band (light tints, steps 100–350)",
@@ -157,7 +157,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/400",
+      "name": "rsds/core/palette/primary/400",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 400 — Mid-Tone band (mid tones, steps 400–600)",
@@ -171,7 +171,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/450",
+      "name": "rsds/core/palette/primary/450",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -185,7 +185,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/500",
+      "name": "rsds/core/palette/primary/500",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 500 — the brand color, exact",
@@ -199,7 +199,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/550",
+      "name": "rsds/core/palette/primary/550",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 550 — Mid-Tone band (mid tones, steps 400–600)",
@@ -213,7 +213,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/600",
+      "name": "rsds/core/palette/primary/600",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -227,7 +227,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/650",
+      "name": "rsds/core/palette/primary/650",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -241,7 +241,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/700",
+      "name": "rsds/core/palette/primary/700",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -255,7 +255,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/750",
+      "name": "rsds/core/palette/primary/750",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -269,7 +269,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/800",
+      "name": "rsds/core/palette/primary/800",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -283,7 +283,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/850",
+      "name": "rsds/core/palette/primary/850",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -297,7 +297,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/900",
+      "name": "rsds/core/palette/primary/900",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -311,7 +311,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/primary/950",
+      "name": "rsds/core/palette/primary/950",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (primary) 950 — Shadow band (near-black shade, step 950)",
@@ -325,7 +325,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/025",
+      "name": "rsds/core/palette/neutral/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 025 — Highlight band (near-white tints, steps 025–050)",
@@ -339,7 +339,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/050",
+      "name": "rsds/core/palette/neutral/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 050 — Highlight band (near-white tints, steps 025–050)",
@@ -353,7 +353,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/100",
+      "name": "rsds/core/palette/neutral/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 100 — Quarter-Tone band (light tints, steps 100–350)",
@@ -367,7 +367,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/150",
+      "name": "rsds/core/palette/neutral/150",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -381,7 +381,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/200",
+      "name": "rsds/core/palette/neutral/200",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 200 — Quarter-Tone band (light tints, steps 100–350)",
@@ -395,7 +395,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/250",
+      "name": "rsds/core/palette/neutral/250",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 250 — Quarter-Tone band (light tints, steps 100–350)",
@@ -409,7 +409,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/300",
+      "name": "rsds/core/palette/neutral/300",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -423,7 +423,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/350",
+      "name": "rsds/core/palette/neutral/350",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 350 — Quarter-Tone band (light tints, steps 100–350)",
@@ -437,7 +437,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/400",
+      "name": "rsds/core/palette/neutral/400",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 400 — Mid-Tone band (mid tones, steps 400–600)",
@@ -451,7 +451,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/450",
+      "name": "rsds/core/palette/neutral/450",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -465,7 +465,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/500",
+      "name": "rsds/core/palette/neutral/500",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 500 — Mid-Tone band (mid tones, steps 400–600)",
@@ -479,7 +479,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/550",
+      "name": "rsds/core/palette/neutral/550",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 550 — Mid-Tone band (mid tones, steps 400–600)",
@@ -493,7 +493,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/600",
+      "name": "rsds/core/palette/neutral/600",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -507,7 +507,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/650",
+      "name": "rsds/core/palette/neutral/650",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -521,7 +521,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/700",
+      "name": "rsds/core/palette/neutral/700",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -535,7 +535,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/750",
+      "name": "rsds/core/palette/neutral/750",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -549,7 +549,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/800",
+      "name": "rsds/core/palette/neutral/800",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -563,7 +563,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/850",
+      "name": "rsds/core/palette/neutral/850",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -577,7 +577,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/900",
+      "name": "rsds/core/palette/neutral/900",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -591,7 +591,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/neutral/950",
+      "name": "rsds/core/palette/neutral/950",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Neutral 950 — Shadow band (near-black shade, step 950)",
@@ -605,7 +605,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/025",
+      "name": "rsds/core/palette/secondary/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 025 — Highlight band (near-white tints, steps 025–050)",
@@ -619,7 +619,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/050",
+      "name": "rsds/core/palette/secondary/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 050 — Highlight band (near-white tints, steps 025–050)",
@@ -633,7 +633,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/100",
+      "name": "rsds/core/palette/secondary/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 100 — Quarter-Tone band (light tints, steps 100–350)",
@@ -647,7 +647,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/150",
+      "name": "rsds/core/palette/secondary/150",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -661,7 +661,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/200",
+      "name": "rsds/core/palette/secondary/200",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 200 — Quarter-Tone band (light tints, steps 100–350)",
@@ -675,7 +675,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/250",
+      "name": "rsds/core/palette/secondary/250",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 250 — Quarter-Tone band (light tints, steps 100–350)",
@@ -689,7 +689,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/300",
+      "name": "rsds/core/palette/secondary/300",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -703,7 +703,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/350",
+      "name": "rsds/core/palette/secondary/350",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 350 — Quarter-Tone band (light tints, steps 100–350)",
@@ -717,7 +717,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/400",
+      "name": "rsds/core/palette/secondary/400",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 400 — Mid-Tone band (mid tones, steps 400–600)",
@@ -731,7 +731,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/450",
+      "name": "rsds/core/palette/secondary/450",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -745,7 +745,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/500",
+      "name": "rsds/core/palette/secondary/500",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 500 — Mid-Tone band (mid tones, steps 400–600)",
@@ -759,7 +759,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/550",
+      "name": "rsds/core/palette/secondary/550",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 550 — Mid-Tone band (mid tones, steps 400–600)",
@@ -773,7 +773,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/600",
+      "name": "rsds/core/palette/secondary/600",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -787,7 +787,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/650",
+      "name": "rsds/core/palette/secondary/650",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -801,7 +801,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/700",
+      "name": "rsds/core/palette/secondary/700",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -815,7 +815,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/750",
+      "name": "rsds/core/palette/secondary/750",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -829,7 +829,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/800",
+      "name": "rsds/core/palette/secondary/800",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -843,7 +843,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/850",
+      "name": "rsds/core/palette/secondary/850",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -857,7 +857,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/900",
+      "name": "rsds/core/palette/secondary/900",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -871,7 +871,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/secondary/950",
+      "name": "rsds/core/palette/secondary/950",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (secondary) 950 — Shadow band (near-black shade, step 950)",
@@ -885,7 +885,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/025",
+      "name": "rsds/core/palette/tertiary/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 025 — Highlight band (near-white tints, steps 025–050)",
@@ -899,7 +899,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/050",
+      "name": "rsds/core/palette/tertiary/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 050 — Highlight band (near-white tints, steps 025–050)",
@@ -913,7 +913,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/100",
+      "name": "rsds/core/palette/tertiary/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 100 — Quarter-Tone band (light tints, steps 100–350)",
@@ -927,7 +927,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/150",
+      "name": "rsds/core/palette/tertiary/150",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -941,7 +941,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/200",
+      "name": "rsds/core/palette/tertiary/200",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 200 — Quarter-Tone band (light tints, steps 100–350)",
@@ -955,7 +955,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/250",
+      "name": "rsds/core/palette/tertiary/250",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 250 — Quarter-Tone band (light tints, steps 100–350)",
@@ -969,7 +969,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/300",
+      "name": "rsds/core/palette/tertiary/300",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -983,7 +983,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/350",
+      "name": "rsds/core/palette/tertiary/350",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 350 — Quarter-Tone band (light tints, steps 100–350)",
@@ -997,7 +997,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/400",
+      "name": "rsds/core/palette/tertiary/400",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 400 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1011,7 +1011,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/450",
+      "name": "rsds/core/palette/tertiary/450",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1025,7 +1025,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/500",
+      "name": "rsds/core/palette/tertiary/500",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 500 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1039,7 +1039,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/550",
+      "name": "rsds/core/palette/tertiary/550",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 550 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1053,7 +1053,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/600",
+      "name": "rsds/core/palette/tertiary/600",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1067,7 +1067,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/650",
+      "name": "rsds/core/palette/tertiary/650",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1081,7 +1081,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/700",
+      "name": "rsds/core/palette/tertiary/700",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1095,7 +1095,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/750",
+      "name": "rsds/core/palette/tertiary/750",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1109,7 +1109,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/800",
+      "name": "rsds/core/palette/tertiary/800",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1123,7 +1123,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/850",
+      "name": "rsds/core/palette/tertiary/850",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1137,7 +1137,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/900",
+      "name": "rsds/core/palette/tertiary/900",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1151,7 +1151,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/tertiary/950",
+      "name": "rsds/core/palette/tertiary/950",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Brand (tertiary) 950 — Shadow band (near-black shade, step 950)",
@@ -1165,7 +1165,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/025",
+      "name": "rsds/core/palette/success/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 025 — Highlight band (near-white tints, steps 025–050)",
@@ -1179,7 +1179,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/050",
+      "name": "rsds/core/palette/success/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 050 — Highlight band (near-white tints, steps 025–050)",
@@ -1193,7 +1193,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/100",
+      "name": "rsds/core/palette/success/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 100 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1207,7 +1207,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/150",
+      "name": "rsds/core/palette/success/150",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1221,7 +1221,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/200",
+      "name": "rsds/core/palette/success/200",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 200 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1235,7 +1235,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/250",
+      "name": "rsds/core/palette/success/250",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 250 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1249,7 +1249,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/300",
+      "name": "rsds/core/palette/success/300",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1263,7 +1263,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/350",
+      "name": "rsds/core/palette/success/350",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 350 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1277,7 +1277,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/400",
+      "name": "rsds/core/palette/success/400",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 400 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1291,7 +1291,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/450",
+      "name": "rsds/core/palette/success/450",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1305,7 +1305,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/500",
+      "name": "rsds/core/palette/success/500",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 500 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1319,7 +1319,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/550",
+      "name": "rsds/core/palette/success/550",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 550 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1333,7 +1333,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/600",
+      "name": "rsds/core/palette/success/600",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1347,7 +1347,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/650",
+      "name": "rsds/core/palette/success/650",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1361,7 +1361,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/700",
+      "name": "rsds/core/palette/success/700",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1375,7 +1375,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/750",
+      "name": "rsds/core/palette/success/750",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1389,7 +1389,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/800",
+      "name": "rsds/core/palette/success/800",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1403,7 +1403,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/850",
+      "name": "rsds/core/palette/success/850",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1417,7 +1417,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/900",
+      "name": "rsds/core/palette/success/900",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1431,7 +1431,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/success/950",
+      "name": "rsds/core/palette/success/950",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Success 950 — Shadow band (near-black shade, step 950)",
@@ -1445,7 +1445,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/025",
+      "name": "rsds/core/palette/warning/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 025 — Highlight band (near-white tints, steps 025–050)",
@@ -1459,7 +1459,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/050",
+      "name": "rsds/core/palette/warning/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 050 — Highlight band (near-white tints, steps 025–050)",
@@ -1473,7 +1473,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/100",
+      "name": "rsds/core/palette/warning/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 100 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1487,7 +1487,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/150",
+      "name": "rsds/core/palette/warning/150",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1501,7 +1501,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/200",
+      "name": "rsds/core/palette/warning/200",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 200 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1515,7 +1515,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/250",
+      "name": "rsds/core/palette/warning/250",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 250 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1529,7 +1529,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/300",
+      "name": "rsds/core/palette/warning/300",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1543,7 +1543,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/350",
+      "name": "rsds/core/palette/warning/350",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 350 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1557,7 +1557,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/400",
+      "name": "rsds/core/palette/warning/400",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 400 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1571,7 +1571,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/450",
+      "name": "rsds/core/palette/warning/450",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1585,7 +1585,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/500",
+      "name": "rsds/core/palette/warning/500",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 500 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1599,7 +1599,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/550",
+      "name": "rsds/core/palette/warning/550",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 550 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1613,7 +1613,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/600",
+      "name": "rsds/core/palette/warning/600",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1627,7 +1627,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/650",
+      "name": "rsds/core/palette/warning/650",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1641,7 +1641,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/700",
+      "name": "rsds/core/palette/warning/700",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1655,7 +1655,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/750",
+      "name": "rsds/core/palette/warning/750",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1669,7 +1669,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/800",
+      "name": "rsds/core/palette/warning/800",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1683,7 +1683,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/850",
+      "name": "rsds/core/palette/warning/850",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1697,7 +1697,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/900",
+      "name": "rsds/core/palette/warning/900",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1711,7 +1711,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/warning/950",
+      "name": "rsds/core/palette/warning/950",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Warning 950 — Shadow band (near-black shade, step 950)",
@@ -1725,7 +1725,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/025",
+      "name": "rsds/core/palette/info/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 025 — Highlight band (near-white tints, steps 025–050)",
@@ -1739,7 +1739,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/050",
+      "name": "rsds/core/palette/info/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 050 — Highlight band (near-white tints, steps 025–050)",
@@ -1753,7 +1753,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/100",
+      "name": "rsds/core/palette/info/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 100 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1767,7 +1767,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/150",
+      "name": "rsds/core/palette/info/150",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1781,7 +1781,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/200",
+      "name": "rsds/core/palette/info/200",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 200 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1795,7 +1795,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/250",
+      "name": "rsds/core/palette/info/250",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 250 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1809,7 +1809,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/300",
+      "name": "rsds/core/palette/info/300",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1823,7 +1823,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/350",
+      "name": "rsds/core/palette/info/350",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 350 — Quarter-Tone band (light tints, steps 100–350)",
@@ -1837,7 +1837,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/400",
+      "name": "rsds/core/palette/info/400",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 400 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1851,7 +1851,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/450",
+      "name": "rsds/core/palette/info/450",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1865,7 +1865,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/500",
+      "name": "rsds/core/palette/info/500",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 500 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1879,7 +1879,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/550",
+      "name": "rsds/core/palette/info/550",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 550 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1893,7 +1893,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/600",
+      "name": "rsds/core/palette/info/600",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -1907,7 +1907,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/650",
+      "name": "rsds/core/palette/info/650",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1921,7 +1921,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/700",
+      "name": "rsds/core/palette/info/700",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1935,7 +1935,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/750",
+      "name": "rsds/core/palette/info/750",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1949,7 +1949,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/800",
+      "name": "rsds/core/palette/info/800",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1963,7 +1963,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/850",
+      "name": "rsds/core/palette/info/850",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1977,7 +1977,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/900",
+      "name": "rsds/core/palette/info/900",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -1991,7 +1991,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/info/950",
+      "name": "rsds/core/palette/info/950",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Info 950 — Shadow band (near-black shade, step 950)",
@@ -2005,7 +2005,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/025",
+      "name": "rsds/core/palette/danger/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 025 — Highlight band (near-white tints, steps 025–050)",
@@ -2019,7 +2019,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/050",
+      "name": "rsds/core/palette/danger/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 050 — Highlight band (near-white tints, steps 025–050)",
@@ -2033,7 +2033,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/100",
+      "name": "rsds/core/palette/danger/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 100 — Quarter-Tone band (light tints, steps 100–350)",
@@ -2047,7 +2047,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/150",
+      "name": "rsds/core/palette/danger/150",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 150 — Quarter-Tone band (light tints, steps 100–350)",
@@ -2061,7 +2061,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/200",
+      "name": "rsds/core/palette/danger/200",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 200 — Quarter-Tone band (light tints, steps 100–350)",
@@ -2075,7 +2075,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/250",
+      "name": "rsds/core/palette/danger/250",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 250 — Quarter-Tone band (light tints, steps 100–350)",
@@ -2089,7 +2089,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/300",
+      "name": "rsds/core/palette/danger/300",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -2103,7 +2103,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/350",
+      "name": "rsds/core/palette/danger/350",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 350 — Quarter-Tone band (light tints, steps 100–350)",
@@ -2117,7 +2117,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/400",
+      "name": "rsds/core/palette/danger/400",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 400 — Mid-Tone band (mid tones, steps 400–600)",
@@ -2131,7 +2131,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/450",
+      "name": "rsds/core/palette/danger/450",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -2145,7 +2145,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/500",
+      "name": "rsds/core/palette/danger/500",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 500 — Mid-Tone band (mid tones, steps 400–600)",
@@ -2159,7 +2159,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/550",
+      "name": "rsds/core/palette/danger/550",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 550 — Mid-Tone band (mid tones, steps 400–600)",
@@ -2173,7 +2173,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/600",
+      "name": "rsds/core/palette/danger/600",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -2187,7 +2187,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/650",
+      "name": "rsds/core/palette/danger/650",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -2201,7 +2201,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/700",
+      "name": "rsds/core/palette/danger/700",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -2215,7 +2215,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/750",
+      "name": "rsds/core/palette/danger/750",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -2229,7 +2229,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/800",
+      "name": "rsds/core/palette/danger/800",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -2243,7 +2243,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/850",
+      "name": "rsds/core/palette/danger/850",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -2257,7 +2257,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/900",
+      "name": "rsds/core/palette/danger/900",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -2271,7 +2271,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/danger/950",
+      "name": "rsds/core/palette/danger/950",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Danger 950 — Shadow band (near-black shade, step 950)",
@@ -2285,7 +2285,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/5",
+      "name": "rsds/core/palette/black-alpha/5",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 5% — composites over any surface",
@@ -2299,7 +2299,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/10",
+      "name": "rsds/core/palette/black-alpha/10",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 10% — composites over any surface",
@@ -2313,7 +2313,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/20",
+      "name": "rsds/core/palette/black-alpha/20",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 20% — composites over any surface",
@@ -2327,7 +2327,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/30",
+      "name": "rsds/core/palette/black-alpha/30",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 30% — composites over any surface",
@@ -2341,7 +2341,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/40",
+      "name": "rsds/core/palette/black-alpha/40",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 40% — composites over any surface",
@@ -2355,7 +2355,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/50",
+      "name": "rsds/core/palette/black-alpha/50",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 50% — composites over any surface",
@@ -2369,7 +2369,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/60",
+      "name": "rsds/core/palette/black-alpha/60",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 60% — composites over any surface",
@@ -2383,7 +2383,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/70",
+      "name": "rsds/core/palette/black-alpha/70",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 70% — composites over any surface",
@@ -2397,7 +2397,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/80",
+      "name": "rsds/core/palette/black-alpha/80",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 80% — composites over any surface",
@@ -2411,7 +2411,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/black-alpha/90",
+      "name": "rsds/core/palette/black-alpha/90",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Black at 90% — composites over any surface",
@@ -2425,7 +2425,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/0",
+      "name": "rsds/core/palette/white-alpha/0",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 0% — composites over any surface",
@@ -2439,7 +2439,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/5",
+      "name": "rsds/core/palette/white-alpha/5",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 5% — composites over any surface",
@@ -2453,7 +2453,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/10",
+      "name": "rsds/core/palette/white-alpha/10",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 10% — composites over any surface",
@@ -2467,7 +2467,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/20",
+      "name": "rsds/core/palette/white-alpha/20",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 20% — composites over any surface",
@@ -2481,7 +2481,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/30",
+      "name": "rsds/core/palette/white-alpha/30",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 30% — composites over any surface",
@@ -2495,7 +2495,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/40",
+      "name": "rsds/core/palette/white-alpha/40",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 40% — composites over any surface",
@@ -2509,7 +2509,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/50",
+      "name": "rsds/core/palette/white-alpha/50",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 50% — composites over any surface",
@@ -2523,7 +2523,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/60",
+      "name": "rsds/core/palette/white-alpha/60",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 60% — composites over any surface",
@@ -2537,7 +2537,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/70",
+      "name": "rsds/core/palette/white-alpha/70",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 70% — composites over any surface",
@@ -2551,7 +2551,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/80",
+      "name": "rsds/core/palette/white-alpha/80",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 80% — composites over any surface",
@@ -2565,7 +2565,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/core/palette/white-alpha/90",
+      "name": "rsds/core/palette/white-alpha/90",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "White at 90% — composites over any surface",

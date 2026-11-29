@@ -73,7 +73,7 @@ const BRANDS = {
   prism3: { root: 'pds3', color: ['primary.500', '#3d68fc', 'UIColor(red: 0.239, green: 0.408, blue: 0.988, alpha: 1)'], ms: 200, face: ['playfair-display', 'Playfair Display', "'Playfair Display'"] },
   aurora: { root: 'ads', color: ['primary.500', '#7269ca', 'UIColor(red: 0.447, green: 0.412, blue: 0.792, alpha: 1)'], ms: 160, face: ['clash-display', 'Clash Display', "'Clash Display'"] },
   harbor: { root: 'hds', color: ['primary.500', '#437f7f', 'UIColor(red: 0.263, green: 0.498, blue: 0.498, alpha: 1)'], ms: 260, face: ['inter', 'Inter', 'Inter'] },
-  'ref-standard': { root: 'wds', color: ['primary.500', '#c8102e', 'UIColor(red: 0.784, green: 0.063, blue: 0.180, alpha: 1)'], ms: 200, face: ['wendysfresh', 'wendysFresh', 'wendysFresh'] },
+  'ref-standard': { root: 'rsds', color: ['primary.500', '#c8102e', 'UIColor(red: 0.784, green: 0.063, blue: 0.180, alpha: 1)'], ms: 200, face: ['wendysfresh', 'wendysFresh', 'wendysFresh'] },
 };
 
 /** Issues tracking what stock Style Dictionary gets wrong on native platforms (#2426's arc). */

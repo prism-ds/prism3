@@ -102,6 +102,12 @@
     "docs/superpowers/specs/2026-09-26-ui-exploration-brief.md": {
       "client-name:new balance": 1
     },
+    "docs/superpowers/ui-redesign/concept-v6.html": {
+      "client-id:sha256-id:53b69177ddf9": 2
+    },
+    "docs/superpowers/ui-redesign/style-tiles/style-tiles.html": {
+      "client-id:sha256-id:53b69177ddf9": 2
+    },
     "packages/engine/anatomy-figma.ts": {
       "client-name:new balance": 2
     },
@@ -118,6 +124,7 @@
     },
     "packages/engine/materialization-renames.ts": {
       "client-id:nbds": 1,
+      "client-id:sha256-id:53b69177ddf9": 2,
       "client-name:new balance": 1
     },
     "packages/engine/out/figma/ref-standard/core.font.json": {
