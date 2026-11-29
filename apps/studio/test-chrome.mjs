@@ -508,7 +508,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard } from './test-hooks.mjs';
+import { hookGuard, WHY } from './test-hooks.mjs';
 import { BOUND_MS, boundEvaluates, DISARM, INPUT_METHODS, INPUT_MS, makeBounded, rendersFrame, stallMessage, stallWhere, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
@@ -3326,10 +3326,13 @@ const stopped = (e) => {
   const at = lines.findIndex((l) => /^Call log:?$/.test(l));
   const log = at < 0 ? [] : lines.slice(at + 1).map((l) => l.replace(/^[-\s]+/, ''));
   const waiting = lines.slice(1).find((l) => /waiting for/.test(l))?.replace(/^[-\s]+/, '');
-  const reason = [...log].reverse().find((l) => ACTIONABILITY.test(l))
-    ?? [...log].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
-  const cap = (s) => (s.length > 200 ? `${s.slice(0, 199)}…` : s);
-  return [lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map(cap).join(' · ');
+  // #4679: the hook guard's reading of the page and the element on a timed-out action, kept whole and last.
+  const why = lines.find((l) => l.startsWith(WHY));
+  const steps = log.filter((l) => !l.startsWith(WHY));
+  const reason = [...steps].reverse().find((l) => ACTIONABILITY.test(l))
+    ?? [...steps].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
+  const cap = (s, n = 200) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600)].filter(Boolean).join(' · ');
 };
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 /** #3712 (Q-UD3 A, 2026-11-14): Update file's Components opens by itself only while it holds a blocked or due set, so a
@@ -7979,7 +7982,7 @@ for (const w of [1280, 800]) {
         }
         if (SHOTS) {
           await page.screenshot({ path: join(SHOTS, `s53-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}.png`) });
-          await page.locator('[data-p3="lever-link-state-rungs"]').scrollIntoViewIfNeeded();
+          await hooks.scrollIntoView(page.locator('[data-p3="lever-link-state-rungs"]'));
           await page.screenshot({ path: join(SHOTS, `s53-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-links.png`) });
         }
         ok(errors.length === 0, `S5.3 ${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -8156,7 +8159,7 @@ if (runs('3115')) {
         const seen = [];
         for (const [name, hk, want] of PICKS_3115) {
           const opt = `${PANE_3115} ${hk}`;
-          await page.locator(opt).scrollIntoViewIfNeeded();
+          await hooks.scrollIntoView(page.locator(opt));
           await hooks.click(page.locator(opt));
           await page.waitForFunction((s) => document.querySelector(s)?.getAttribute('aria-checked') === 'true', opt, { timeout: 5000 }).catch(() => {});
           await settle(page);
@@ -8514,6 +8517,46 @@ for (const host of ['web', 'figma']) {
     ok(said.startsWith('the within self-check did not settle within 6s; the page renders no frame') && Date.now() - t0 < 20000,
       `#4342: a within around a bounded evaluate takes the bound over, so its own label and limit speak, not the call's (${said.slice(0, 160)})`);
   } finally { await bctx.close(); }
+}
+// #4679, #4514: A TIMED-OUT ACTION SAYS WHY. A click or `scrollIntoViewIfNeeded` waits for its element to be visible,
+// enabled, stable and uncovered, and Playwright's timeout names only the states it waited for, so a page that renders no
+// frame (#4342's stall, where "stable" can never finish) read the same as a control that moves or is covered. Through the
+// hook guard (`hooks.click`, `hooks.scrollIntoView`, `hooks.need`) the error carries one more line, read off the page at
+// the timeout (`actionReading`, test-bounded.mjs). Each state is built on a page of its own, outside the app, and each
+// action is asked on a 3s timeout inside a 45s guard. The expected words are typed here, so a reading that stops naming
+// its state fails by name: `act` dropped from `click` or `scrollIntoView` (no WHY line), the cover or the animation left
+// out of `actionReading`, the frame check dropped from it or from `need` (which then blames the hook).
+{
+  const actx = await browser.newContext();
+  const guard = (work) => Promise.race([
+    work().then(() => 'returned', (e) => String(e?.message ?? e)),
+    new Promise((r) => setTimeout(() => r('still waiting at the 45s guard'), 45000)),
+  ]);
+  const page4679 = async (html) => { const p = await actx.newPage(); await p.setContent(html); p[BOUND_MS] = 3000; await watchStalls(p); return p; };
+  const why = (said) => said.split('\n').find((l) => l.startsWith(WHY)) ?? `(no "${WHY}" line) ${said.split('\n')[0]}`;
+  try {
+    const target = (p) => p.locator('#p3-target');
+    const covered = await page4679('<button id="p3-target">target</button><div class="p3-cover-4679" style="position:fixed;inset:0;background:#0001"></div>');
+    const said1 = why(await guard(() => hooks.click(target(covered), { timeout: 3000 })));
+    ok(said1.startsWith(`${WHY} the page still renders frames; it is covered at its center by <div class="p3-cover-4679">`),
+      `#4679: a click on a covered control says what covers it (${said1.slice(0, 200)})`);
+    const moving = await page4679('<style>@keyframes p3-slide-4679{from{transform:none}to{transform:translateX(200px)}}</style><button id="p3-target" style="animation:p3-slide-4679 1s linear infinite">target</button>');
+    for (const [act, run] of [['click', () => hooks.click(target(moving), { timeout: 3000 })], ['scrollIntoView', () => hooks.scrollIntoView(target(moving), { timeout: 3000 })]]) {
+      const said = why(await guard(run));
+      ok(said.startsWith(`${WHY} the page still renders frames; it is moving (box `) && said.includes('1 animation(s) run on it or an ancestor: p3-slide-4679 on <button> (never ends)'),
+        `#4514: a ${act} on a control that never stops moving says it moves, and which animation never ends (${said.slice(0, 220)})`);
+    }
+    // Frameless: the control is covered, so the click is still waiting when the page's main thread goes busy 0.5s in.
+    const busy = await page4679('<button id="p3-target">target</button><div style="position:fixed;inset:0"></div>');
+    await busy.evaluate(() => { setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* busy */ } }, 500); });
+    const said3 = why(await guard(() => hooks.click(target(busy), { timeout: 3000 })));
+    ok(said3.startsWith(`${WHY} the page renders no frame; the main thread runs no script, so it is busy`),
+      `#4679: a click that times out on a page that renders no frame says so, and that the main thread is busy (${said3.slice(0, 200)})`);
+    // `need` on that page: the hook is there, the page just shows nothing, so the hook is not blamed.
+    const said4 = await guard(() => hooks.need(busy, target(busy), { timeout: 3000 }));
+    ok(said4.includes(' hook locator(\'#p3-target\') was not seen, but not because it is missing: the page renders no frame'),
+      `#4679: a hook wait that gives up on a page that renders no frame says so instead of blaming the hook (${said4.slice(0, 200)})`);
+  } finally { await actx.close(); }
 }
 // (2) LINT-CHROME-BOUNDS. What the bound cannot reach, read off this file's code (comments dropped): a CDP Runtime
 // evaluate, a Worker's evaluate (Playwright's Worker class is not on `boundEvaluates`' list), Playwright's internal
@@ -13825,7 +13868,7 @@ for (const host of ['web', 'figma']) {
       const seen = [];
       const one = async (label, sel, natural) => {
         await hooks.need(page, sel);
-        await page.locator(sel).scrollIntoViewIfNeeded();
+        await hooks.scrollIntoView(page.locator(sel));
         const was = natural ? null : await page.evaluate(SET_OFF, [sel, 'native', true]);
         const off = await hoverLook(page, sel);
         const r = off.rest;
@@ -13922,7 +13965,7 @@ for (const host of ['web', 'figma']) {
           if (done.has(kind) || !(await page.evaluate(MARK_KIND, sel))) continue;
           done.add(kind);
           const m = '[data-chover]';
-          await page.locator(m).scrollIntoViewIfNeeded();
+          await hooks.scrollIntoView(page.locator(m));
           const on = await hoverLook(page, m);
           await page.evaluate(SET_OFF, [m, form, true]);
           const off = await hoverLook(page, m);
@@ -14103,7 +14146,7 @@ console.log(`\n#2175 — Pinned, the third neutral source\n${'='.repeat(78)}`);
           const selected = (x) => x.radios.filter((r) => r.on).map((r) => r.l);
           const shot = async (state) => {
             if (!SHOTS) return;
-            await page.locator('[data-p3="lever-neutral-hue"]').scrollIntoViewIfNeeded();
+            await hooks.scrollIntoView(page.locator('[data-p3="lever-neutral-hue"]'));
             await page.screenshot({ path: join(SHOTS, `2175-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-${state}.png`), fullPage: false });
           };
           // Unpinned, as prism3 boots.
@@ -15746,7 +15789,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
     let held = null;
     for (const v of OPTIONS_3117) {
       const opt = `${GROUP_3117} ${OPTION_HOOKS_3117[v]}`;
-      await page.locator(opt).scrollIntoViewIfNeeded();
+      await hooks.scrollIntoView(page.locator(opt));
       await hooks.click(page.locator(opt));
       // A press redraws the levers pane, so the chip reading pressed is the redraw having landed.
       await page.waitForFunction((s) => document.querySelector(s)?.getAttribute('aria-pressed') === 'true', opt, { timeout: 5000 }).catch(() => {});
@@ -15978,7 +16021,7 @@ for (const { w, h, hold } of [{ w: 1280, h: 900, hold: true }, { w: 380, h: 420,
     const reads = [];
     for (const word of words) {
       const chip = `${ROW_3263} ${CHIP_3263}[data-word="${word}"]`;
-      await page.locator(chip).scrollIntoViewIfNeeded();
+      await hooks.scrollIntoView(page.locator(chip));
       await hooks.click(page.locator(chip));
       // A press redraws the row's state, so the chip reading pressed is the redraw having landed.
       await page.waitForFunction((s) => document.querySelector(s)?.getAttribute('aria-pressed') === 'true', chip, { timeout: 5000 }).catch(() => {});
@@ -16664,7 +16707,7 @@ for (const host of ['web', 'figma']) {
               // The exceptions work: an ⓘ opens its help, a Jump to link scrolls the pane (RX1 A).
               step = `${mode}: help and jump`;
               const info = page.locator('[data-p3="levers-pane"] [data-p3="lever-info"]').first();
-              await info.scrollIntoViewIfNeeded();
+              await hooks.scrollIntoView(info);
               await hooks.click(info);
               const tip = await page.evaluate(() => {
                 const b = document.querySelector('[data-p3="levers-pane"] [data-p3="lever-info"]');
@@ -17067,7 +17110,7 @@ for (const host of ['web', 'figma']) {
             await page.locator('[data-p3="preview-body"]').evaluate((n) => { n.scrollTop = 0; });
             await page.evaluate(() => document.activeElement?.blur?.());
             await shot('palettes-top-from-dark');
-            await page.locator('[data-p3="opacity-scale"]').scrollIntoViewIfNeeded();
+            await hooks.scrollIntoView(page.locator('[data-p3="opacity-scale"]'));
             await shot('palettes-opacity-from-dark');
             await page.locator('[data-p3="preview-body"]').evaluate((n) => { n.scrollTop = 0; });
           }
@@ -17846,7 +17889,7 @@ for (const host of ['web', 'figma']) {
       /** A selected control's label as drawn: its text box shows the Highlight fill and the HighlightText ink. */
       const hlRgb = (() => { const h = fcRgba(H), cv = fcRgba(CV); return h && cv ? [0, 1, 2].map((i) => Math.round(h[i] * h[3] + cv[i] * (1 - h[3]))) : null; })();
       const drawn = async (sel, what) => {
-        await page.locator(sel).first().scrollIntoViewIfNeeded();
+        await hooks.scrollIntoView(page.locator(sel).first());
         const box = await page.evaluate(FC_TEXT_BOX, sel);
         let px = null;
         if (box && box.width > 0 && box.height > 0) {
@@ -17998,7 +18041,7 @@ for (const host of ['web', 'figma']) {
         // lighter check dropped it under the floor while the label itself was never the subject.
         await drawn(`${on} .p3-vpick-key`, what);
         await controlsOptIn(`${place}, ${what} open`);
-        await page.locator(on).scrollIntoViewIfNeeded();
+        await hooks.scrollIntoView(page.locator(on));
         await shot(name);
         await hooks.click(page.locator('[data-p3="value-picker-close"]'));
       };
@@ -18029,7 +18072,7 @@ for (const host of ['web', 'figma']) {
         step = 'Type, the font type-ahead';
         await page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), FC_FONTS);
         await page.waitForFunction(() => document.querySelector('[data-p3="face-add-input"]')?.getAttribute('role') === 'combobox', null, { timeout: 5000 }).catch(() => {});
-        await page.locator('[data-p3="face-add-input"]').scrollIntoViewIfNeeded();
+        await hooks.scrollIntoView(page.locator('[data-p3="face-add-input"]'));
         await page.locator('[data-p3="face-add-input"]').focus();
         await page.keyboard.press('ArrowDown');
         await page.waitForFunction(() => !!document.querySelector('[data-p3="face-font-option"][aria-selected="true"]'), null, { timeout: 5000 }).catch(() => {});
@@ -19035,7 +19078,7 @@ console.log(`\nDrag and rebuild speed (#2487 PR 2)\n${'='.repeat(78)}`);
   /** A mouse drag from the slider's thumb, rightward in small moves, as a user drags. Returns the value before and after. */
   const drag = async (page, sel) => {
     const el = page.locator(sel);
-    await el.scrollIntoViewIfNeeded();
+    await hooks.scrollIntoView(el);
     const g = await el.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width, v: Number(n.value), min: Number(n.min), max: Number(n.max), step: Number(n.step) || 1 }; });
     // Start on the thumb (a press there moves nothing), and end three quarters of the way across the remaining track.
     const at = g.x + ((g.v - g.min) / (g.max - g.min)) * g.w;
@@ -19186,7 +19229,7 @@ console.log(`\nDrag and rebuild speed (#2487 PR 2)\n${'='.repeat(78)}`);
     const sel = '[data-p3="radius-scale-slider"]';
     await hooks.need(page, sel, BOUND);
     const el = page.locator(sel);
-    await el.scrollIntoViewIfNeeded();
+    await hooks.scrollIntoView(el);
     const g = await el.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width, v: Number(n.value), min: Number(n.min), max: Number(n.max), step: Number(n.step) || 1 }; });
     const at = g.x + ((g.v - g.min) / (g.max - g.min)) * g.w;
     const to = at + (g.x + g.w - at) * 0.75;
@@ -19501,7 +19544,7 @@ for (const host of ['web', 'figma']) {
       const low = [];
       const hoverOne = async (kind, sel, place) => {
         if (done.has(kind) || !(await page.evaluate(MARK_KIND, sel))) return;
-        await page.locator('[data-chover]').scrollIntoViewIfNeeded();
+        await hooks.scrollIntoView(page.locator('[data-chover]'));
         await page.mouse.move(1, 1);
         await page.locator('[data-chover]').hover({ force: true, timeout: 3000 });
         const r = await page.evaluate(PR5_HOVER_TEXT);
