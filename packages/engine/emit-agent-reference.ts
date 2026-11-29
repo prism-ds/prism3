@@ -46,7 +46,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toolDefs, PROTOCOL_VERSIONS, SERVER_INFO } from './mcp';
-import { TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO } from '../../tools/figma-bridge/server';
+import { TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO, BRIDGE_PROTOCOL_VERSIONS, CAPABILITIES as BRIDGE_CAPABILITIES, TASKS_SINCE as BRIDGE_TASKS_SINCE, ELICITATION_SINCE as BRIDGE_ELICITATION_SINCE, BRIDGE_SKILLS, SKILL_BASE } from '../../tools/figma-bridge/server';
 import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, MAILBOX } from '../../apps/plugin/src/agent-protocol';
 import { RUN_CODE } from '../../apps/plugin/src/dev-commands';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
@@ -80,17 +80,27 @@ const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  *  object too and keeps only a description's first sentence. */
 const BRAND_SCHEMA_REF = { $ref: 'packages/engine/schema/theme-schema.json', description: 'A BrandInput, the shape in packages/engine/schema/theme-schema.json, which tools/list sends compacted: one-line summaries for each top-level field and beneath the required ones, the rest of the prose left to list_levers describe, every other keyword unchanged.' };
 
-type Tool = { name: string; title?: string; description: string; inputSchema: unknown; outputSchema?: unknown };
+type Tool = { name: string; title?: string; description: string; execution?: unknown; inputSchema: unknown; outputSchema?: unknown };
 const mcpTool = (file: string, t: Tool) => ({
   name: t.name,
   ...(t.title ? { title: t.title } : {}),
   description: t.description,
+  // #4646 step 1: a tool that may run as an MCP task says so (`execution.taskSupport`).
+  ...(t.execution ? { execution: t.execution } : {}),
   inputSchema: t.inputSchema,
   output: t.outputSchema
     ? { structuredContent: t.outputSchema, text: 'the same object as JSON in content[0].text' }
     : { structuredContent: null, text: 'a JSON object in content[0].text; this tool declares no outputSchema' },
   source: at(file, new RegExp(`name: '${esc(t.name)}'`), `name: '${t.name}'`),
 });
+
+/** The bridge's one install requirement (#4646): the MCP SDK and its exact pin in the root `package.json`. */
+const BRIDGE_SDK = '@modelcontextprotocol/server';
+const bridgeSdk = (): string => {
+  const pin = (JSON.parse(read('package.json')) as { devDependencies?: Record<string, string> }).devDependencies?.[BRIDGE_SDK];
+  if (!pin) throw new Error(`emit-agent-reference: the root package.json pins no ${BRIDGE_SDK}, which tools/figma-bridge/server.ts imports`);
+  return `${BRIDGE_SDK}@${pin}, installed by npm ci at the repository root`;
+};
 
 const mcp = () => [
   {
@@ -104,8 +114,20 @@ const mcp = () => [
   {
     server: BRIDGE_INFO.name,
     run: 'npx tsx tools/figma-bridge/server.ts [--port 17331]',
+    // #4646: the bridge runs on the official MCP SDK, so it needs the repo's `npm ci` first. Read from the root pin.
+    requires: bridgeSdk(),
     transport: `stdio, newline-delimited JSON-RPC 2.0; drives the running plugin over a WebSocket on 127.0.0.1:${BRIDGE_PORT}`,
-    protocolVersions: [...PROTOCOL_VERSIONS],
+    // #4646 step 1: the bridge's own handshake list, which adds 2025-11-25 for Tasks, and what it declares at arm 2.
+    protocolVersions: [...BRIDGE_PROTOCOL_VERSIONS],
+    capabilities: BRIDGE_CAPABILITIES,
+    // #4656 item 4: `tasks` above, and figma_run's `execution` below, are a 2025-11-25 session's only.
+    capabilitiesByRevision: {
+      tasks: `Offered only to a session that negotiated ${BRIDGE_TASKS_SINCE}. An older session gets no tasks capability, no execution field on figma_run, and no tasks/* methods, and a figma_run sent with task runs as a plain call.`,
+    },
+    // #4646 step 3: elicitation is the client's capability, so it is not in `capabilities`; when the bridge uses it.
+    elicitation: `Before an update-components confirm that overwrites hand edits, the bridge asks the person with a form elicitation naming each set whose hand edits it replaces, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated ${BRIDGE_ELICITATION_SINCE} or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.`,
+    // #4646 step 2: the skills served over MCP, each with the checkout file it is read from.
+    skills: BRIDGE_SKILLS.map((name) => ({ uri: `${SKILL_BASE}${name}/SKILL.md`, source: `skills/${name}/SKILL.md` })),
     source: at('tools/figma-bridge/server.ts', /^const isMain/, 'isMain'),
     tools: (BRIDGE_TOOLS as Tool[]).map((t) => mcpTool('tools/figma-bridge/server.ts', t)),
   },

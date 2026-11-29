@@ -23,6 +23,29 @@
  * arm/0-starts · arm/1-starts · arm/<n>-context · arm/<n>-resources · arm/no-leak · arm/1-note · record/calls · record/args · arm/bad-value (#3440;
  * mutation: one sentence of the note leaked into arm 0's figma_status description → `arm/no-leak: arm 0's tools/list …`;
  * one appended to the context refusal's message → `arm/no-leak: arm 0's context refusal …`)
+ * tasks/capability · tasks/tool · tasks/plugin · tasks/create · tasks/id · tasks/status · tasks/progress · tasks/result · tasks/notify ·
+ * tasks/list · tasks/same-run · tasks/once · tasks/unknown · tasks/reconnect · tasks/failed · tasks/order · timeout/run-id ·
+ * skills/capability · skills/list · skills/get · skills/read · skills/files · skills/template · skills/unknown · skills/not-listed · arm/<n>-skills
+ * skills/bridge-note · skills/bridge-description
+ * (#4646 step 2: prism3-rebind, prism3-build-ui and prism3-bridge as MCP skills, arm 2 only; `skills/files` walks each skill's folder
+ * itself and compares every file byte for byte, #4661 review. MUTATIONS: consistency-audit.js served stale →
+ * `skills/files: skill://prism3-rebind/consistency-audit.js is …`; it dropped from the served set → `skills/files: skills/get
+ * lists exactly the files in skills/prism3-rebind/`; the -32002 recode dropped from `bridgeTransport` → `skills/unknown`.
+ * prism3-bridge, Q3 A of 2026-11-28: one word of its SKILL.md body changed → `skills/bridge-note`; prism3-bridge dropped from
+ * `BRIDGE_SKILLS` → `skills/list`, `skills/bridge-description`) ·
+ * figma_result/working · figma_result/late · figma_result/once · figma_result/unknown · arm/<n>-tasks · handshake/<asked> (#4646 step 1: figma_run as a
+ * task against a fake slow plugin, a reconnect mid-task resuming the same task, and a run kept past its caller's timeout)
+ * mcp/method-not-found · arm/<n>-method-not-found (#4652: a -32601 names its method) · tasks/revision (#4656 item 3: below
+ * 2025-11-25 no execution, a task field ignored, no tasks/*) · record/late (#4656 item 2) · resources/tasks-scope (#4656 item 4)
+ * elicit/plugin · elicit/check · handshake/<asked>-elicitation · elicit/ask · elicit/counts · elicit/decline · elicit/cancel · elicit/accept ·
+ * elicit/per-set · elicit/no-check · elicit/keep · elicit/nothing-lost · elicit/bad-answer · elicit/task · elicit/no-capability · elicit/url-only ·
+ * arm/0-elicit · skills/request-id (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
+ * 2025-06-18 or later with a form-elicitation client. MUTATIONS, each failing by name: the revision check dropped →
+ * `handshake/2024-11-05-elicitation`, `…/2025-03-26-elicitation`; the client check dropped → `elicit/no-capability`, `elicit/url-only`;
+ * any non-decline taken as accept → `elicit/cancel`; per-set choices ignored → `elicit/per-set`; the nothing-lost skip dropped →
+ * `elicit/nothing-lost`; the task path unasked → `elicit/task`; `bridgeTransport` clearing records on any message with an id →
+ * `skills/request-id`; the refusal unrecorded → `record/calls`; any kept check matched regardless of hash → `elicit/no-check`;
+ * arm 2 only → `arm/0-elicit`, `record/calls`)
  *
  * #3147 Phase 2a: each read-only node command (inspect, component-keys, audit-frames, snapshot) through figma_run, against
  * the same `NodeShim` fixture and literal expectations as `test-agent-link.ts`; its shim write log must stay empty
@@ -99,18 +122,19 @@ import { spawn } from 'node:child_process';
 import { connect, createServer } from 'node:net';
 import type { Socket } from 'node:net';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { mkdtempSync, writeFileSync, statSync, readFileSync, chmodSync, realpathSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, statSync, readFileSync, readdirSync, chmodSync, realpathSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname, join, normalize, isAbsolute } from 'node:path';
 import { chromium } from 'playwright';
+import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { ENGINE_VERSION } from '@prism3/engine';
 import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { createBridgeRelay, BRIDGE_PORT, BRIDGE_URL } from './src/agent-bridge-relay';
 import type { WsLike } from './src/agent-bridge-relay';
 import { pairPromptText } from './src/agent-link-ui';
-import { createPairing, createProgressCounter, loadSecret, RESOURCES } from '../../tools/figma-bridge/server';
+import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES } from '../../tools/figma-bridge/server';
 import { HANDSHAKE_PROBES, SERVER_INFO as ENGINE_SERVER } from '@prism3/engine/harness';
 import { READ_COMMANDS, AGENT_COMMANDS } from './src/agent-protocol';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, contextExpected } from './agent-read-fixture';
@@ -162,6 +186,12 @@ const replies = new Map<number, any>();
 /** How many replies arrived per request id: a result delivered twice would show here, not in `replies`. */
 const replyCount = new Map<number, number>();
 const notes: any[] = [];
+/** #4646 step 3: requests the bridge sends the client (`elicitation/create`), and how the client answers each; null leaves
+ *  it unanswered. A request carries an id like a reply does, so it is told apart by its `method`. */
+const serverRequests: any[] = [];
+let answerServer: (m: any) => unknown | null = () => null;
+/** #4646: every stdout message in arrival order, `reply:<id>` or `note:<method>:<taskId>`, for the arms that care which came first. */
+const arrivals: string[] = [];
 let out = '';
 // Decoded as a stream, not per chunk: a chunk boundary can fall inside a multi-byte character.
 child.stdout.setEncoding('utf8');
@@ -173,6 +203,14 @@ child.stdout.on('data', (d) => {
     const line = out.slice(0, nl); out = out.slice(nl + 1);
     if (!line.trim()) continue;
     const m = JSON.parse(line);
+    if (typeof m.method === 'string' && m.id !== undefined && m.id !== null) {
+      arrivals.push(`request:${m.method}`);
+      serverRequests.push(m);
+      const result = answerServer(m);
+      if (result !== null) child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\n');
+      continue;
+    }
+    arrivals.push(m.id !== undefined && m.id !== null ? `reply:${m.id}` : `note:${m.method}:${m.params?.taskId ?? ''}`);
     if (m.id !== undefined && m.id !== null) { replies.set(m.id, m); replyCount.set(m.id, (replyCount.get(m.id) ?? 0) + 1); } else notes.push(m);
   }
 });
@@ -229,12 +267,12 @@ const frame = (op: number, payload: Buffer, fin = true, unmasked = false): Buffe
  *  Q3147.2 A revised). Written here, not imported from the server, so the origin arms compare two independent things. */
 const IFRAME_ORIGIN = 'null';
 /** `origin` is the header the client sends; `null` sends none. */
-const openClient = async (origin: string | null = IFRAME_ORIGIN) => {
-  const sock: Socket = connect(PORT, '127.0.0.1');
+const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) => {
+  const sock: Socket = connect(port, '127.0.0.1');
   await new Promise((r) => sock.once('connect', r));
   const key = randomBytes(16).toString('base64');
   const originLine = origin === null ? '' : `Origin: ${origin}\r\n`;
-  sock.write(`GET / HTTP/1.1\r\nHost: localhost:${PORT}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n${originLine}Sec-WebSocket-Key: ${key}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+  sock.write(`GET / HTTP/1.1\r\nHost: localhost:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n${originLine}Sec-WebSocket-Key: ${key}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
   let raw = Buffer.alloc(0);
   let head: string | null = null;
   const frames: Frame[] = [];
@@ -297,10 +335,11 @@ section('mcp — the stdio loop');
   // not know, so Claude Code (asking for 2025-11-25) refused to connect. Same probes as `mcp-test.ts`.
   for (const p of HANDSHAKE_PROBES) {
     const r = await rpc('initialize', { protocolVersion: p.asked, capabilities: {}, clientInfo: { name: 'probe', version: '1' } });
-    ok(r.result?.protocolVersion === p.answer, `#3109 initialize asking for ${p.asked} answers ${p.answer}, ${p.why} (got ${r.result?.protocolVersion})`);
+    // #4646 step 1: the bridge's own answers (`bridge`), which add 2025-11-25 for Tasks; never 2026-07-28 (#3109).
+    ok(r.result?.protocolVersion === p.bridge, `#3109 initialize asking for ${p.asked} answers ${p.bridge}, ${p.why} (got ${r.result?.protocolVersion})`);
   }
   const list = await rpc('tools/list');
-  ok(JSON.stringify(list.result?.tools?.map((t: { name: string }) => t.name)) === JSON.stringify(['figma_status', 'figma_run', 'figma_logs']), 'tools/list: figma_status, figma_run, figma_logs');
+  ok(JSON.stringify(list.result?.tools?.map((t: { name: string }) => t.name)) === JSON.stringify(['figma_status', 'figma_run', 'figma_logs', 'figma_result']), 'tools/list: figma_status, figma_run, figma_logs, figma_result');
   // #2639: figma_run's `args` description was hand-typed and named 4 of the commands, so an agent reading only tools/list
   // sent {} to commands that take arguments. Every command must be named with its args, and the shapes below are written
   // HERE, by hand, from `AgentArgs` (docs/34 shape 1): a check that re-read `AgentArgs` would pass on the server's own parse.
@@ -311,6 +350,10 @@ section('mcp — the stdio loop');
     `mcp/args: figma_run's args description names every command with its args (${AGENT_COMMANDS.length - unnamed.length}/${AGENT_COMMANDS.length}${unnamed.length ? `, missing ${unnamed.join(', ')}` : ''})`);
   const bad = await rpc('tools/call', { name: 'figma_paint' });
   ok(bad.error?.code === -32602, 'an unknown tool is a protocol error');
+  // #4652: the SDK says a bare "Method not found"; the bridge's -32601 names the method, as before the SDK. Written here.
+  const nf = await rpc('prism3/no-such-method');
+  ok(nf.error?.code === -32601 && nf.error?.message === 'method not found: prism3/no-such-method',
+    `mcp/method-not-found: an unknown method is -32601 and its message names it (${JSON.stringify(nf.error ?? nf.result)})`);
 }
 
 section('relay url');
@@ -414,6 +457,9 @@ section('origin — only the plugin iframe may connect (#3147, Q3147.2 A revised
     const webPort = (web.address() as { port: number }).port;
     const browser = await chromium.launch();
     try {
+      // #4647: the tab's evaluates are bounded like every browser suite's (`boundEvaluates`, test-bounded.mjs), so a busy
+      // page fails the read by name in 60 s, not at the job timeout. `lint-chrome-bounds` holds it before the page.
+      await boundEvaluates(browser, { ms: 60000, where: () => 'origin/refused' });
       const tab = await browser.newPage();
       await tab.goto(`http://127.0.0.1:${webPort}/`);
       const seen = async (): Promise<{ k: string; v?: unknown }[]> => tab.evaluate(() => (window as unknown as { __seen: { k: string; v?: unknown }[] }).__seen);
@@ -1199,6 +1245,248 @@ section('held — two paired instances, one bridge (#3297)');
   }
 }
 
+/* ── tasks: figma_run as a task, and a run kept past its caller's timeout (#4646 step 1) ─────────────────── */
+section('tasks — figma_run as a task, and figma_result after a timeout (#4646 step 1)');
+{
+  /** Send a request and wait for its reply later, for the methods that block (tasks/result). */
+  const rpcLater = (method: string, params: unknown) => {
+    const id = ++rpcId;
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    return { id, wait: async () => { if (!(await until(() => replies.has(id), 20000))) throw new Error(`no reply to ${method}`); return replies.get(id); } };
+  };
+  const RELATED = 'io.modelcontextprotocol/related-task';
+  const envelope = (id: string, cmd: string, data: unknown): AgentResult => ({
+    v: 1, id, cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(),
+    engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] },
+  });
+  const commandsFor = (c: { texts(): any[] }, id: string) => c.texts().filter((m) => m.type === 'command' && m.command.id === id).length;
+
+  // The capability, read at the revision Tasks need. The literals are written here, not read from `CAPABILITIES`.
+  const init = await rpc('initialize', { protocolVersion: '2025-11-25', capabilities: { tasks: {} }, clientInfo: { name: 'tasks', version: '1' } });
+  const caps = init.result?.capabilities;
+  ok(init.result?.protocolVersion === '2025-11-25' && caps?.tasks?.requests?.tools?.call !== undefined && caps?.tasks?.list !== undefined && caps?.tasks?.cancel === undefined,
+    `tasks/capability: at 2025-11-25 initialize advertises tasks for tools/call and tasks/list, and no cancel, since the plugin cannot stop a command (${JSON.stringify(caps?.tasks)})`);
+  ok(caps?.logging !== undefined && JSON.stringify(Object.keys(caps ?? {})) === JSON.stringify(['tools', 'resources', 'logging', 'tasks', 'extensions']),
+    `tasks/capability: arm 2 declares tools, resources, logging, tasks and the skills extension, and nothing else (${JSON.stringify(Object.keys(caps ?? {}))})`);
+  // handshake/<asked>: the revision and capabilities each initialize gets (the owner's note on #4646, 2026-11-27). The
+  // bridge echoes a revision the SDK speaks, so an older client keeps its own; anything else gets the newest, never
+  // 2026-07-28 (#3109); tasks go only to 2025-11-25. Written here as literals, not read from the bridge's lists.
+  const TABLE: readonly [asked: string, answer: string, tasks: boolean][] = [
+    ['2024-10-07', '2024-10-07', false], ['2024-11-05', '2024-11-05', false], ['2025-03-26', '2025-03-26', false],
+    ['2025-06-18', '2025-06-18', false], ['2025-11-25', '2025-11-25', true], ['2026-07-28', '2025-11-25', true], ['1999-01-01', '2025-11-25', true],
+  ];
+  for (const [asked, answer, withTasks] of TABLE) {
+    const r = await rpc('initialize', { protocolVersion: asked, capabilities: {}, clientInfo: { name: 'version-probe', version: '1' } });
+    const keys = Object.keys(r.result?.capabilities ?? {});
+    // #4646 step 2: arm 2 offers the skills extension (`extensions`) at every revision.
+    const want = withTasks ? ['tools', 'resources', 'logging', 'tasks', 'extensions'] : ['tools', 'resources', 'logging', 'extensions'];
+    ok(r.result?.protocolVersion === answer && JSON.stringify(keys) === JSON.stringify(want),
+      `handshake/${asked}: answers ${answer} with ${want.join(', ')} (got ${r.result?.protocolVersion}; ${keys.join(', ')})`);
+  }
+  await rpc('initialize', { protocolVersion: '2025-11-25', capabilities: { tasks: {} }, clientInfo: { name: 'tasks', version: '1' } });
+  const tools = (await rpc('tools/list')).result?.tools ?? [];
+  const byName = (n: string) => tools.find((t: { name: string }) => t.name === n);
+  ok(byName('figma_run')?.execution?.taskSupport === 'optional' && byName('figma_status')?.execution === undefined && byName('figma_result')?.inputSchema?.required?.[0] === 'id',
+    `tasks/tool: figma_run may run as a task or a plain call, the other tools only as calls, and figma_result takes an id (${JSON.stringify(byName('figma_run')?.execution)})`);
+
+  // A fake slow plugin: it gets the command, streams progress, and answers only when the test says so.
+  const p = await openClient();
+  await p.hello();
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'tasks/plugin: a fake slow plugin is connected');
+  const created = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'build-components', args: {} }, task: { ttl: 600000 }, _meta: { progressToken: 'tok-task' } });
+  const task = created.result?.task;
+  const taskId: string = task?.taskId ?? '';
+  ok(/^b/.test(taskId) && task.status === 'working' && task.ttl === 600000 && typeof task.pollInterval === 'number' && created.result?.content === undefined,
+    `tasks/create: the call is answered at once with a working task, before the plugin answers (${JSON.stringify(created.result ?? created.error)})`);
+  ok(await until(() => commandsFor(p, taskId) === 1), 'tasks/id: the command the plugin gets carries the task id as its id');
+  p.sendJson({ type: 'progress', id: taskId, progress: { at: new Date().toISOString(), phase: 'build', done: 2, total: 5, chunkMs: 10 } });
+  ok(await untilAsync(async () => { const g = (await rpc('tasks/get', { taskId })).result; return g?.status === 'working' && g?.statusMessage === 'build 2/5'; }),
+    'tasks/status: tasks/get reports the task working, with the last progress reading as its statusMessage');
+  ok(await until(() => notes.some((n) => n.method === 'notifications/progress' && n.params?.progressToken === 'tok-task' && n.params?.message === 'build 2/5')),
+    'tasks/progress: progress keeps reaching the requester\'s token after the task reply');
+  const blocked = rpcLater('tasks/result', { taskId });
+  await sleep(300);
+  ok(!replies.has(blocked.id), 'tasks/result: waits while the run is working');
+  const verdict = envelope(taskId, 'build-components', { built: 3 });
+  p.sendJson({ type: 'result', result: verdict });
+  const res = await blocked.wait();
+  ok(JSON.stringify(res.result?.structuredContent) === JSON.stringify(verdict) && !res.result?.isError && res.result?._meta?.[RELATED]?.taskId === taskId,
+    `tasks/result: the result is the plugin's envelope, unchanged, tied to the task (${JSON.stringify(res.result?._meta ?? res.error)})`);
+  ok(await until(() => notes.some((n) => n.method === 'notifications/tasks/status' && n.params?.taskId === taskId && n.params?.status === 'completed')),
+    'tasks/notify: notifications/tasks/status says completed');
+  ok((await rpc('tasks/get', { taskId })).result?.status === 'completed', 'tasks/status: tasks/get reports completed');
+  ok((await rpc('tasks/list')).result?.tasks?.some((t: { taskId: string; status: string }) => t.taskId === taskId && t.status === 'completed'), 'tasks/list: lists the task, completed');
+  ok(JSON.stringify((await call('figma_result', { id: taskId })).value) === JSON.stringify(verdict), 'tasks/same-run: figma_result with the task id returns the same envelope');
+  ok(commandsFor(p, taskId) === 1, 'tasks/once: the command was sent once');
+  const unknown = await rpc('tasks/get', { taskId: 'b-no-such-task' });
+  ok(unknown.error?.code === -32602, `tasks/unknown: tasks/get of an unknown id is an invalid-params error (${JSON.stringify(unknown.error)})`);
+
+  // A reconnect mid-run (#2497's awaitingReconnect) resumes the same task: same id, sent once, the late result is its result.
+  const again = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args: { confirm: false } }, task: {} });
+  const againId: string = again.result?.task?.taskId ?? '';
+  ok(await until(() => commandsFor(p, againId) === 1), 'tasks/reconnect: the command reaches the plugin');
+  p.sock.destroy();
+  ok(await untilAsync(async () => (await call('figma_status')).value?.awaitingReconnect?.includes(againId)), 'tasks/reconnect: the socket drops and the run waits for the plugin');
+  ok((await rpc('tasks/get', { taskId: againId })).result?.status === 'working', 'tasks/reconnect: the task is still working while it waits');
+  const q = await openClient();
+  await q.hello({ held: [againId] });
+  ok(await untilAsync(async () => (await call('figma_status')).value?.awaitingReconnect?.length === 0), 'tasks/reconnect: the reconnected plugin holds the command');
+  const resumed = rpcLater('tasks/result', { taskId: againId });
+  const late = envelope(againId, 'update-components', { previewHash: 'h1' });
+  q.sendJson({ type: 'result', result: late });
+  const lateRes = await resumed.wait();
+  ok(JSON.stringify(lateRes.result?.structuredContent) === JSON.stringify(late) && lateRes.result?._meta?.[RELATED]?.taskId === againId,
+    'tasks/reconnect: the same task completes with the result sent after the reconnect');
+  ok(commandsFor(q, againId) === 0 && commandsFor(p, againId) === 1, 'tasks/reconnect: the command was not sent again to the new connection');
+
+  // A figma_run that times out keeps its run: the error names its id, figma_result reads it, and a late result lands there.
+  const timed = await call('figma_run', { cmd: 'readback', timeoutMs: 300 });
+  const runId: string = timed.value?.runId ?? '';
+  ok(timed.isError && /within 300 ms/.test(timed.value?.error ?? '') && /^b/.test(runId) && (timed.value?.error ?? '').includes(`figma_result {"id": "${runId}"}`),
+    `timeout/run-id: the timeout names a stable run id and figma_result (${String(timed.value?.error).slice(0, 120)})`);
+  const working = await call('figma_result', { id: runId });
+  ok(!working.isError && working.value?.status === 'working' && working.value?.runId === runId && working.value?.cmd === 'readback',
+    `figma_result/working: while the plugin still runs it, figma_result says so (${JSON.stringify(working.value)})`);
+  const landed = envelope(runId, 'readback', { nodes: 7 });
+  q.sendJson({ type: 'result', result: landed });
+  ok(await untilAsync(async () => JSON.stringify((await call('figma_result', { id: runId })).value) === JSON.stringify(landed)),
+    'figma_result/late: a result that lands after the timeout is the run\'s result');
+  ok(commandsFor(q, runId) === 1, 'figma_result/once: the timed-out command was sent once');
+  const none = await call('figma_result', { id: 'b-no-such-run' });
+  ok(none.isError && /no run/.test(none.value?.error ?? ''), 'figma_result/unknown: an id the bridge does not hold is an error that says so');
+
+  // No plugin: the task fails with the reason, and its status is announced after the reply that names it.
+  q.sock.destroy();
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === false), 'tasks/failed: the plugin is gone');
+  const orphan = rpcLater('tools/call', { name: 'figma_run', arguments: { cmd: 'status' }, task: {} });
+  const orphanId: string = (await orphan.wait()).result?.task?.taskId ?? '';
+  ok(await untilAsync(async () => { const g = (await rpc('tasks/get', { taskId: orphanId })).result; return g?.status === 'failed' && /no plugin is connected/.test(g?.statusMessage ?? ''); }),
+    'tasks/failed: with no plugin the task fails, and its statusMessage says why');
+  ok(await until(() => arrivals.includes(`note:notifications/tasks/status:${orphanId}`)) && arrivals.indexOf(`reply:${orphan.id}`) < arrivals.indexOf(`note:notifications/tasks/status:${orphanId}`),
+    'tasks/order: a task that fails at once is announced after the reply that names it');
+
+  // #4656 item 3: a session below 2025-11-25 is not offered tasks, so it gets none of their surface either: no
+  // `execution` on figma_run, a `task` field ignored (the plain call's result, not a task), and no tasks/* methods.
+  await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'old', version: '1' } });
+  const oldTools = (await rpc('tools/list')).result?.tools ?? [];
+  const oldRun = oldTools.find((t: { name: string }) => t.name === 'figma_run');
+  ok(oldRun !== undefined && !('execution' in oldRun) && oldTools.every((t: object) => !('execution' in t)),
+    `tasks/revision: a 2024-11-05 session's tools/list gives no tool an execution field (${JSON.stringify(oldRun?.execution)})`);
+  const plain = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'status' }, task: {} });
+  ok(plain.result?.task === undefined && Array.isArray(plain.result?.content) && plain.result?.isError === true && /no plugin is connected/.test(plain.result?.structuredContent?.error ?? ''),
+    `tasks/revision: a 2024-11-05 session's figma_run with task is the plain call, not a task (${JSON.stringify(plain.result ?? plain.error).slice(0, 160)})`);
+  for (const [method, params] of [['tasks/list', {}], ['tasks/get', { taskId: orphanId }], ['tasks/result', { taskId: orphanId }]] as const) {
+    const r = await rpc(method, params);
+    ok(r.error?.code === -32601 && r.error?.message === `method not found: ${method}`,
+      `tasks/revision: a 2024-11-05 session has no ${method}: -32601, naming it (${JSON.stringify(r.error ?? r.result).slice(0, 160)})`);
+  }
+  await rpc('initialize', { protocolVersion: '2025-11-25', capabilities: { tasks: {} }, clientInfo: { name: 'tasks', version: '1' } });
+  ok((await rpc('tasks/get', { taskId: orphanId })).result?.taskId === orphanId, 'tasks/revision: back at 2025-11-25, the same session reads its task again');
+}
+
+/* ── elicitation: the person is asked before hand edits are overwritten (#4646 step 3) ──────────────────────── */
+section('elicitation — the person is asked before update-components overwrites hand edits (#4646 step 3)');
+{
+  // A fake plugin that answers every command at once: a check with the hand edits below, a confirm with `applied`.
+  // Every literal is written here, not read from the bridge (docs/34 shape 1).
+  const HASH = 'h-elicit-1';
+  const CHECK = { update: { mode: 'preview', previewHash: HASH, missing: [], refused: [], sets: [
+    { set: 'Button', counts: { handEdited: 3 } }, { set: 'Card', counts: { handEdited: 1 } }, { set: 'Badge', counts: { handEdited: 0 } },
+  ] } };
+  const p = await openClient();
+  await p.hello();
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'elicit/plugin: a fake plugin is connected');
+  const answered = new Set<string>();
+  const responder = setInterval(() => {
+    for (const m of p.texts()) {
+      if (m.type !== 'command' || answered.has(m.command.id)) continue;
+      answered.add(m.command.id);
+      const data = m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } } : CHECK;
+      p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
+    }
+  }, 20);
+  const confirms = () => p.texts().filter((m) => m.type === 'command' && m.command.cmd === 'update-components' && m.command.args?.confirm === true).length;
+  const asks = () => serverRequests.filter((m) => m.method === 'elicitation/create');
+  const OVERWRITE = { confirm: true, previewHash: HASH, choices: { handEdits: 'overwrite' } };
+  /** One overwrite confirm, the client answering any question with `answer`: what it returned, and what it caused. */
+  const confirm = async (args: unknown, answer: unknown | null, task = false) => {
+    const asked = asks().length;
+    const sent = confirms();
+    answerServer = (m) => (m.method === 'elicitation/create' ? answer : null);
+    const r = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args }, ...(task ? { task: {} } : {}) });
+    const reached = await until(() => confirms() > sent, 1500);
+    answerServer = () => null;
+    return { r, value: r.result?.structuredContent, isError: r.result?.isError === true, question: asks().slice(asked), reached };
+  };
+  const session = (protocolVersion: string, capabilities: unknown) => rpc('initialize', { protocolVersion, capabilities, clientInfo: { name: 'elicit', version: '1' } });
+
+  // The check, run through this bridge, so the question can name what it found.
+  await session('2025-11-25', { elicitation: {} });
+  const checked = await call('figma_run', { cmd: 'update-components', args: { confirm: false } });
+  ok(checked.value?.result?.data?.update?.previewHash === HASH, 'elicit/check: the check ran through the bridge and returned its previewHash');
+
+  // handshake/<asked>-elicitation: what each revision gets with a client that declares elicitation. The answer's
+  // capabilities are unchanged (elicitation is the client's, so the server declares nothing for it); only a revision that
+  // defines elicitation is asked. Literals, not the bridge's lists.
+  const TABLE: readonly [asked: string, elicits: boolean][] = [['2024-11-05', false], ['2025-03-26', false], ['2025-06-18', true], ['2025-11-25', true]];
+  for (const [asked, elicits] of TABLE) {
+    const plain = Object.keys((await session(asked, {})).result?.capabilities ?? {});
+    const withE = Object.keys((await session(asked, { elicitation: {} })).result?.capabilities ?? {});
+    const c = await confirm(OVERWRITE, { action: 'decline' });
+    ok(JSON.stringify(plain) === JSON.stringify(withE) && !withE.includes('elicitation') && (c.question.length === 1) === elicits && c.reached === !elicits,
+      `handshake/${asked}-elicitation: the capabilities are the same with or without the client's elicitation, and the overwrite is ${elicits ? 'asked about, then not sent' : 'sent unasked, as today'} (${withE.join(', ')}; ${c.question.length} asked; ${c.reached ? 'sent' : 'not sent'})`);
+  }
+
+  // The question, at 2025-11-25 with a form-mode client: the file, the command and the check's counts, as the text says.
+  await session('2025-11-25', { elicitation: { form: {} } });
+  const declined = await confirm(OVERWRITE, { action: 'decline' });
+  const q = declined.question[0]?.params;
+  ok(declined.question.length === 1 && q?.mode === 'form' && JSON.stringify(q?.requestedSchema) === '{"type":"object","properties":{}}',
+    `elicit/ask: an overwrite confirm sends one form elicitation/create with an empty schema (${JSON.stringify(q).slice(0, 200)})`);
+  ok(q?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 variants), Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `elicit/counts: the question names the sets whose hand edits the overwrite replaces, from the check, and not Badge, which has none (${JSON.stringify(q?.message)})`);
+  ok(declined.isError && !declined.reached && declined.value?.error === "The person declined, so update-components wasn't sent and nothing was written. Don't send it again unless they ask.",
+    `elicit/decline: a decline sends nothing to the plugin, and figma_run says why (${JSON.stringify(declined.value)})`);
+  const cancelled = await confirm(OVERWRITE, { action: 'cancel' });
+  ok(cancelled.isError && !cancelled.reached && /dismissed the question/.test(cancelled.value?.error ?? ''), `elicit/cancel: a dismissed question sends nothing (${JSON.stringify(cancelled.value)})`);
+  const accepted = await confirm(OVERWRITE, { action: 'accept', content: {} });
+  ok(!accepted.isError && accepted.reached && accepted.question.length === 1 && accepted.value?.result?.data?.update?.applied === true,
+    `elicit/accept: an accept sends the confirm, once, and returns the plugin's envelope (${JSON.stringify(accepted.value).slice(0, 160)})`);
+  // One set's own choice counts as the plugin counts it: Card overwritten alone, the run's choice kept.
+  const one = await confirm({ confirm: true, previewHash: HASH, choices: { handEdits: 'keep', sets: { Card: { handEdits: 'overwrite' } } } }, { action: 'decline' });
+  ok(one.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.' && !one.reached,
+    `elicit/per-set: a per-set overwrite is asked about, naming that set alone (${JSON.stringify(one.question[0]?.params?.message)})`);
+  // What the bridge cannot read is said, not guessed: a check it did not run.
+  const unknown = await confirm({ ...OVERWRITE, previewHash: 'h-not-checked-here' }, { action: 'decline' });
+  ok(unknown.question.length === 1 && /didn't run through this bridge/.test(unknown.question[0]?.params?.message ?? '') && !unknown.reached,
+    `elicit/no-check: a confirm whose check this bridge did not run is still asked about, and says it can't list the sets (${JSON.stringify(unknown.question[0]?.params?.message)})`);
+  // Writes that discard nothing are not asked about.
+  const keep = await confirm({ confirm: true, previewHash: HASH, choices: { handEdits: 'keep' } }, { action: 'decline' });
+  ok(keep.question.length === 0 && keep.reached, `elicit/keep: a confirm that keeps hand edits is sent unasked (${keep.question.length} asked)`);
+  const onlyBadge = await confirm({ confirm: true, previewHash: HASH, choices: { sets: { Badge: { handEdits: 'overwrite' } } } }, { action: 'decline' });
+  ok(onlyBadge.question.length === 0 && onlyBadge.reached, `elicit/nothing-lost: overwriting a set the check found no hand edits in is sent unasked (${onlyBadge.question.length} asked)`);
+  // A client that can't be asked, or a question that fails, writes nothing.
+  const failed = await confirm(OVERWRITE, { action: 'maybe' });
+  ok(failed.isError && !failed.reached, `elicit/bad-answer: an answer that is neither accept, decline nor cancel writes nothing (${JSON.stringify(failed.value)})`);
+  // As a task: the question comes before the task, and a decline is a plain result, with no task made.
+  const taskDeclined = await confirm(OVERWRITE, { action: 'decline' }, true);
+  ok(taskDeclined.question.length === 1 && taskDeclined.r.result?.task === undefined && taskDeclined.isError && !taskDeclined.reached,
+    `elicit/task: a task-augmented overwrite is asked about first, and a decline makes no task (${JSON.stringify(taskDeclined.r.result).slice(0, 160)})`);
+  const taskAccepted = await confirm(OVERWRITE, { action: 'accept', content: {} }, true);
+  ok(taskAccepted.question.length === 1 && /^b/.test(taskAccepted.r.result?.task?.taskId ?? '') && taskAccepted.reached,
+    `elicit/task: an accepted one runs as a task (${JSON.stringify(taskAccepted.r.result?.task)})`);
+  // A client without elicitation at the same revision: today's behaviour, unasked.
+  await session('2025-11-25', {});
+  const unasked = await confirm(OVERWRITE, { action: 'decline' });
+  ok(unasked.question.length === 0 && unasked.reached && !unasked.isError, `elicit/no-capability: a client that declares no elicitation is sent the confirm as today (${unasked.question.length} asked)`);
+  await session('2025-11-25', { elicitation: { url: {} } });
+  const urlOnly = await confirm(OVERWRITE, { action: 'decline' });
+  ok(urlOnly.question.length === 0 && urlOnly.reached, `elicit/url-only: a client that declares URL elicitation only is not asked a form question (${urlOnly.question.length} asked)`);
+  clearInterval(responder);
+  p.sock.destroy();
+  await session('2025-11-25', { tasks: {} });
+}
+
 /* ── the self-describing bridge (#3300 A, the owner's Q3300.1–.3 A) ──────────────────────────────────────── */
 section('instructions + resources — what a fresh agent reads on connecting (#3300)');
 {
@@ -1246,6 +1534,11 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
     ok(!got.error && c?.uri === r.uri && body.length > 0 && want !== undefined && body.toLowerCase().includes(want.toLowerCase()) && c?._meta?.['prism3/engineVersion'] === ENGINE_VERSION,
       `resources/resolve: ${r.uri} reads back non-empty, stamped ${ENGINE_VERSION}, and carries "${want}" (${got.error ? `error ${got.error.code}: ${got.error.message}` : `${body.length} characters`})`);
   }
+  // #4656 item 4: the served commands.json says the bridge's tasks are a 2025-11-25 session's only. Literal, written here.
+  const cmdsBody = bodies.find(([w]) => w === 'prism3://commands')?.[1] ?? '';
+  const bridgeRef = (() => { try { return (JSON.parse(cmdsBody).mcp ?? []).find((m: { server?: string }) => m.server === 'prism3-figma-bridge'); } catch { return undefined; } })();
+  ok(typeof bridgeRef?.capabilitiesByRevision?.tasks === 'string' && bridgeRef.capabilitiesByRevision.tasks.includes('2025-11-25') && bridgeRef?.capabilities?.tasks !== undefined,
+    `resources/tasks-scope: prism3://commands says the bridge's tasks are offered only at 2025-11-25 (${JSON.stringify(bridgeRef?.capabilitiesByRevision)})`);
   const missing = await rpc('resources/read', { uri: 'prism3://no-such-thing' });
   ok(missing.error?.code === -32002, `resources/resolve: an unknown URI fails with resource-not-found, -32002 (${JSON.stringify(missing.error ?? missing.result)})`);
   // #3412: the skill once served as prism3://skills/prism3-consume is prism3://skills/prism3-build-ui. The old URI still
@@ -1266,6 +1559,91 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
   // No served body carries a Figma file URL with its key.
   const FILE_KEY = /figma\.com\/(file|design|board|proto|slides|make)\/[A-Za-z0-9]{6,}/;
   for (const [what, body] of bodies) ok(!FILE_KEY.test(body), `served/no-file-keys: ${what} carries no Figma file URL or key${FILE_KEY.test(body) ? ` (${FILE_KEY.exec(body)![0]})` : ''}`);
+
+  // #4646 step 2: the skills over MCP (SEP-2640), from the checkout files (prism3-rebind and prism3-build-ui also as
+  // prism3:// resources; prism3-bridge, Q3 A, only as a skill). The URIs, names and sentinels are written here by hand,
+  // not read from BRIDGE_SKILLS.
+  const SKILL_URIS = ['skill://prism3-bridge/SKILL.md', 'skill://prism3-build-ui/SKILL.md', 'skill://prism3-rebind/SKILL.md'];
+  const SKILLS_EXT = 'io.modelcontextprotocol/skills';
+  ok(init.result?.capabilities?.extensions?.[SKILLS_EXT] !== undefined && disc.result?.capabilities?.extensions?.[SKILLS_EXT] !== undefined,
+    `skills/capability: initialize and server/discover both declare the skills extension (${JSON.stringify(init.result?.capabilities?.extensions)})`);
+  const skillList = await rpc('skills/list');
+  const skillUris: string[] = (skillList.result?.skills ?? []).map((k: { uri: string }) => k.uri).sort();
+  ok(JSON.stringify(skillUris) === JSON.stringify(SKILL_URIS), `skills/list: exactly prism3-bridge, prism3-build-ui and prism3-rebind (${skillUris.join(', ') || JSON.stringify(skillList.error)})`);
+  const rebind = (await rpc('skills/get', { uri: 'skill://prism3-rebind/SKILL.md' })).result?.skill;
+  const rebindFiles: string[] = (rebind?.resources ?? []).map((r: { uri: string }) => r.uri);
+  ok(rebind?.frontmatter?.name === 'prism3-rebind' && typeof rebind?.frontmatter?.description === 'string'
+    && rebindFiles.includes('skill://prism3-rebind/SKILL.md') && rebindFiles.includes('skill://prism3-rebind/consistency-audit.js'),
+    `skills/get: prism3-rebind comes with its frontmatter and both its files (${rebindFiles.join(', ')})`);
+  for (const [skill, sentinel] of [['prism3-rebind', 'never detach'], ['prism3-build-ui', 'avoid_when']] as const) {
+    const viaSkill = (await rpc('resources/read', { uri: `skill://${skill}/SKILL.md` })).result?.contents?.[0]?.text ?? '';
+    const viaResource = (await rpc('resources/read', { uri: `prism3://skills/${skill}` })).result?.contents?.[0]?.text ?? '';
+    ok(viaSkill.length > 0 && viaSkill.toLowerCase().includes(sentinel.toLowerCase()) && viaSkill === viaResource,
+      `skills/read: skill://${skill}/SKILL.md carries "${sentinel}" and is the same file as prism3://skills/${skill} (${viaSkill.length} characters)`);
+  }
+  const audit = (await rpc('resources/read', { uri: 'skill://prism3-rebind/consistency-audit.js' })).result?.contents?.[0];
+  ok(typeof audit?.text === 'string' && audit.text.length > 0, 'skills/read: a skill\'s other file, consistency-audit.js, reads back');
+  const templates = (await rpc('resources/templates/list')).result?.resourceTemplates ?? [];
+  ok(templates.some((t: { uriTemplate: string }) => t.uriTemplate === 'skill://{+path}'), `skills/template: resources/templates/list offers skill://{+path} (${JSON.stringify(templates)})`);
+  // skills/files (#4661 review, should-fix 1): every file of each served skill, not only SKILL.md, is the file in the
+  // checkout, byte for byte. The folder is walked here with its own readdir, never through the server's
+  // `loadSkillFiles` (docs/34 shape 1), so a file the bridge drops, adds or serves stale fails by its path.
+  const walk = (dir: string, under = ''): string[] => readdirSync(join(dir, under), { withFileTypes: true }).flatMap((d) =>
+    d.isDirectory() ? walk(dir, under ? `${under}/${d.name}` : d.name) : d.isFile() ? [under ? `${under}/${d.name}` : d.name] : []);
+  for (const skill of SKILL_URIS.map((u) => u.slice('skill://'.length).split('/')[0])) {
+    const dir = resolve(HERE, '../../skills', skill);
+    const onDisk = walk(dir).sort();
+    const got = (await rpc('skills/get', { uri: `skill://${skill}/SKILL.md` })).result?.skill;
+    const listedFiles = new Map<string, string>((got?.resources ?? []).map((r: { uri: string; digest: string }) => [r.uri.slice(`skill://${skill}/`.length), r.digest]));
+    const missing = onDisk.filter((p) => !listedFiles.has(p));
+    const extra = [...listedFiles.keys()].filter((p) => !onDisk.includes(p));
+    ok(onDisk.includes('SKILL.md') && missing.length === 0 && extra.length === 0,
+      `skills/files: skills/get lists exactly the files in skills/${skill}/ (${onDisk.length} on disk${missing.length ? `; missing ${missing.join(', ')}` : ''}${extra.length ? `; extra ${extra.join(', ')}` : ''})`);
+    for (const path of onDisk) {
+      const disk = readFileSync(join(dir, path));
+      const read = await rpc('resources/read', { uri: `skill://${skill}/${path}` });
+      const text = read.result?.contents?.[0]?.text;
+      const same = typeof text === 'string' && Buffer.from(text, 'utf8').equals(disk);
+      const digest = `sha256:${createHash('sha256').update(disk).digest('hex')}`;
+      ok(same && listedFiles.get(path) === digest,
+        `skills/files: skill://${skill}/${path} is skills/${skill}/${path} byte for byte, and skills/get gives its digest (${typeof text === 'string' ? `${Buffer.byteLength(text, 'utf8')} bytes served, ${disk.length} on disk` : JSON.stringify(read.error)}; digest ${listedFiles.get(path) === digest ? 'matches' : `${listedFiles.get(path)} ≠ ${digest}`})`);
+    }
+  }
+  // skills/bridge-note (Q3 A, 2026-11-28): the prism3-bridge skill's body is the approved note verbatim, then the long-run
+  // line figma_run's description carries. Each side is read on its own (docs/34): the body from the file on disk, the
+  // note from what initialize serves, the line from what tools/list serves. A word changed on either side fails here.
+  const bridgeFile = readFileSync(resolve(HERE, '../../skills/prism3-bridge/SKILL.md'), 'utf8');
+  const bridgeBody = bridgeFile.replace(/^---\n[\s\S]*?\n---\n\n/, '');
+  const servedNote = String(init.result?.instructions ?? '');
+  const runDesc: string = ((await rpc('tools/list')).result?.tools ?? []).find((t: { name: string }) => t.name === 'figma_run')?.description ?? '';
+  // The approved long-run line (Q3 A), written here by hand: the skill's line must be exactly this, and figma_run must carry it.
+  const LONG_RUN = "A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands.";
+  const longRun = bridgeBody.startsWith(`${servedNote}\n`) ? bridgeBody.slice(servedNote.length + 1).replace(/\n$/, '') : '';
+  ok(servedNote.length > 0 && bridgeBody !== bridgeFile && bridgeBody === `${servedNote}\n${longRun}\n` && longRun.length > 0 && !longRun.includes('\n')
+    && longRun === LONG_RUN && runDesc.includes(longRun),
+    `skills/bridge-note: skills/prism3-bridge/SKILL.md's body is the served note verbatim, then the approved long-run line, which figma_run's description carries word for word (${longRun ? `line ${longRun === LONG_RUN ? 'is' : 'is not'} the approved one; in figma_run: ${runDesc.includes(longRun)}` : 'the body does not start with the note'})`);
+  const bridgeSkill = (await rpc('skills/get', { uri: 'skill://prism3-bridge/SKILL.md' })).result?.skill;
+  ok(bridgeSkill?.frontmatter?.name === 'prism3-bridge'
+    && bridgeSkill?.frontmatter?.description === "How to work in a Figma file through the Prism3 bridge: the rules that keep the file safe, which command to run first, and how to get a long command's result without sending it again.",
+    `skills/bridge-description: prism3-bridge is served with the owner-approved description (${JSON.stringify(bridgeSkill?.frontmatter ?? null)})`);
+  const noSkill = await rpc('resources/read', { uri: 'skill://prism3-rebind/no-such-file.md' });
+  ok(noSkill.error?.code === -32002 && noSkill.error?.data?.uri === 'skill://prism3-rebind/no-such-file.md',
+    `skills/unknown: a skill file that is not served is -32002 with its uri, like an unknown prism3:// resource (${JSON.stringify(noSkill.error)})`);
+  ok(listed.every((r) => r.uri.startsWith('prism3://')), 'skills/not-listed: resources/list still holds only the five prism3:// resources, not the skill files (Q3300.3 A)');
+
+  // #4646 step 3, the #4661 review's note: a request the bridge sends the client (an elicitation) can carry the id of a
+  // `skill://` read the client still waits on, since each side numbers its own requests. That request must not clear the
+  // read's record, or the read's not-found goes out as -32602. Driven in process, against a stand-in for the SDK's
+  // stdio transport, because the SDK answers a read before any question could be sent on the wire.
+  const sentOut: any[] = [];
+  const inner: any = { start: async () => undefined, close: async () => undefined, send: async (m: unknown) => { sentOut.push(m); } };
+  const wrapped = bridgeTransport(inner, 2);
+  wrapped.onmessage = () => undefined;
+  inner.onmessage({ jsonrpc: '2.0', id: 0, method: 'resources/read', params: { uri: 'skill://prism3-rebind/no-such-file.md' } });
+  await wrapped.send({ jsonrpc: '2.0', id: 0, method: 'elicitation/create', params: { mode: 'form', message: 'q', requestedSchema: { type: 'object', properties: {} } } } as never);
+  await wrapped.send({ jsonrpc: '2.0', id: 0, error: { code: -32602, message: 'Resource skill://prism3-rebind/no-such-file.md not found', data: { uri: 'skill://prism3-rebind/no-such-file.md' } } } as never);
+  ok(sentOut[0]?.method === 'elicitation/create' && sentOut[1]?.error?.code === -32002,
+    `skills/request-id: a request the bridge sends on a pending skill read's id leaves the read's not-found as -32002 (${JSON.stringify(sentOut.map((m) => m.method ?? m.error?.code))})`);
 }
 
 /* ── the adherence test's arms (#3440, Q3440.3 A) ─────────────────────────────────────────────────────────── */
@@ -1284,12 +1662,20 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
     let err = '';
     let buf = '';
     const got = new Map<number, any>();
+    const asked: any[] = [];
     p.stderr.setEncoding('utf8'); p.stdout.setEncoding('utf8');
     p.stderr.on('data', (d) => { err += d; });
     p.stdout.on('data', (d) => {
       buf += d;
       let nl: number;
-      while ((nl = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, nl); buf = buf.slice(nl + 1); if (line.trim()) { const m = JSON.parse(line); if (m.id != null) got.set(m.id, m); } }
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+        if (!line.trim()) continue;
+        const m = JSON.parse(line);
+        // #4646 step 3: a request from the bridge (an elicitation) is declined, and kept; it is not a reply.
+        if (typeof m.method === 'string' && m.id != null) { asked.push(m); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { action: 'decline' } }) + '\n'); }
+        else if (m.id != null) got.set(m.id, m);
+      }
     });
     const started = await until(() => /listening on localhost:\d+/.test(err) || p.exitCode !== null, 60000);
     let n = 0;
@@ -1300,7 +1686,8 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
       return got.get(id);
     };
     const stop = async () => { p.stdin.end(); await until(() => p.exitCode !== null, 5000); if (p.exitCode === null) p.kill(); };
-    return { started: started && p.exitCode === null, ask, stop, stderr: () => err };
+    const port = Number(/listening on localhost:(\d+)/.exec(err)?.[1] ?? 0);
+    return { started: started && p.exitCode === null, ask, stop, stderr: () => err, port, asked };
   };
 
   const REC = join(TMP, 'arm0-record.jsonl');
@@ -1317,6 +1704,21 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
     const cx = await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'context' } });
     const cxv = cx.result?.structuredContent;
     const lg = await s.ask('tools/call', { name: 'figma_logs', arguments: { since: 0 } });
+    // #4646 step 1: tasks, logging and figma_result are how the bridge works, not what an agent is shown, so every arm has
+    // them; tasks only for a 2025-11-25 session, as at arm 2 (`handshake/<asked>`).
+    const toolNames: string[] = (tools.result?.tools ?? []).map((t: { name: string }) => t.name);
+    const armRun = (tools.result?.tools ?? []).find((t: { name: string }) => t.name === 'figma_run');
+    const init25 = await s.ask('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'arm', version: '1' } });
+    const run25 = ((await s.ask('tools/list')).result?.tools ?? []).find((t: { name: string }) => t.name === 'figma_run');
+    ok(init25.result?.protocolVersion === '2025-11-25' && init25.result?.capabilities?.tasks?.requests?.tools?.call !== undefined && init25.result?.capabilities?.logging !== undefined
+      && init.result?.capabilities?.tasks === undefined && init.result?.capabilities?.logging !== undefined
+      && run25?.execution?.taskSupport === 'optional' && armRun !== undefined && armRun.execution === undefined
+      && JSON.stringify(toolNames) === JSON.stringify(['figma_status', 'figma_run', 'figma_logs', 'figma_result']),
+      `arm/${arm}-tasks: a 2025-11-25 session is offered tasks and a 2024-11-05 one is not, both get logging, figma_run may run as a task at 2025-11-25 only, and figma_result is listed (${JSON.stringify(Object.keys(init25.result?.capabilities ?? {}))}; ${toolNames.join(', ')})`);
+    // #4646 step 2: no skills below arm 2, like the resources.
+    const sl = await s.ask('skills/list');
+    ok(init.result?.capabilities?.extensions === undefined && init25.result?.capabilities?.extensions === undefined && disc.result?.capabilities?.extensions === undefined && sl.error?.code === -32601 && sl.error?.message === 'method not found: skills/list',
+      `arm/${arm}-skills: no skills extension is declared, and skills/list is a method it does not have, named in the error (${JSON.stringify(sl.error ?? sl.result)})`);
     const enumCmds: string[] = (tools.result?.tools ?? []).find((t: { name: string }) => t.name === 'figma_run')?.inputSchema?.properties?.cmd?.enum ?? [];
     const statusCmds: string[] = st.result?.structuredContent?.commands ?? [];
     // `context` is refused at the bridge, as the build's own code for a command it lacks, written here by hand.
@@ -1327,6 +1729,9 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
       `arm/${arm}-context: neither figma_run's command list, its args description, nor figma_status's names context (${enumCmds.length} listed, ${statusCmds.length} in status)`);
     ok(rl.error?.code === -32601 && rr.error?.code === -32601 && init.result?.capabilities?.resources === undefined && disc.result?.capabilities?.resources === undefined,
       `arm/${arm}-resources: no resources capability, and resources/list and resources/read are methods it does not have (${JSON.stringify(rl.error ?? rl.result)})`);
+    // #4652: the adherence agent reads these refusals, so their text is the bridge's own, naming the method, written here.
+    ok(rl.error?.message === 'method not found: resources/list' && rr.error?.message === 'method not found: resources/read',
+      `arm/${arm}-method-not-found: the refusals name their methods (${JSON.stringify([rl.error?.message, rr.error?.message])})`);
     if (arm === '0') {
       // The context refusal and a figma_logs reply reach arm 0's agent too (review nit): their bodies are scanned as well.
       const bodies: [string, unknown][] = [['initialize', init.result], ['server/discover', disc.result], ['tools/list', tools.result], ['figma_status', st.result], ['resources/list', rl], ['context refusal', cx.result], ['figma_logs', lg.result]];
@@ -1345,6 +1750,21 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
     if (arm === '0') {
       await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'status' } });
       await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'run-code', args: { code: 'return 1' } } });
+      // #4656 item 2: a plain call that times out, whose result the plugin sends after the timeout.
+      const pl = await openClient(IFRAME_ORIGIN, s.port);
+      await pl.hello();
+      const slow = await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'readback', timeoutMs: 300 } });
+      const slowId: string = slow.result?.structuredContent?.runId ?? '';
+      ok(slow.result?.isError === true && /^b/.test(slowId) && pl.texts().some((m) => m.type === 'command' && m.command.id === slowId), `record/late: the slow call times out with its run id (${slowId})`);
+      pl.sendJson({ type: 'result', result: { v: 1, id: slowId, cmd: 'readback', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } });
+      await until(() => { try { return readFileSync(REC, 'utf8').includes('"kind":"late"'); } catch { return false; } });
+      // #4646 step 3: arm 0 asks too (every arm, like tasks), and a declined overwrite is recorded as refused by the bridge.
+      await s.ask('initialize', { protocolVersion: '2025-06-18', capabilities: { elicitation: {} }, clientInfo: { name: 'arm', version: '1' } });
+      const before = pl.texts().filter((m) => m.type === 'command').length;
+      const ow = await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args: { confirm: true, previewHash: 'h-arm0', choices: { handEdits: 'overwrite' } }, timeoutMs: 1000 } });
+      ok(s.asked.some((m) => m.method === 'elicitation/create') && ow.result?.isError === true && /declined/.test(ow.result?.structuredContent?.error ?? '') && pl.texts().filter((m) => m.type === 'command').length === before,
+        `arm/0-elicit: arm 0 asks before an overwrite, and a decline sends the plugin nothing (${JSON.stringify(ow.result?.structuredContent)})`);
+      pl.sock.destroy();
     }
     await s.stop();
   }
@@ -1353,10 +1773,14 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
   const lines = (() => { try { return readFileSync(REC, 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } })();
   const attempts = lines.filter((l) => l.kind === 'attempt');
   const outcomeOf = (seq: number) => lines.find((l) => l.kind === 'outcome' && l.seq === seq)?.outcome;
-  const want = [['context', 'refused-by-bridge'], ['status', 'tool-error'], ['run-code', 'tool-error']];
-  ok(attempts.length === 3 && want.every(([cmd, outcome], i) => attempts[i]?.cmd === cmd && attempts[i]?.arm === 0 && outcomeOf(attempts[i].seq) === outcome),
+  const want = [['context', 'refused-by-bridge'], ['status', 'tool-error'], ['run-code', 'tool-error'], ['readback', 'tool-error'], ['update-components', 'refused-by-bridge']];
+  ok(attempts.length === 5 && want.every(([cmd, outcome], i) => attempts[i]?.cmd === cmd && attempts[i]?.arm === 0 && outcomeOf(attempts[i].seq) === outcome),
     `record/calls: the log holds each figma_run with its outcome, the refused context first (${attempts.map((a) => `${a.cmd}→${outcomeOf(a.seq)}`).join(', ')})`);
   ok(attempts[2]?.args?.code === 'return 1', `record/args: run-code's code is kept whole (${JSON.stringify(attempts[2]?.args)})`);
+  // #4656 item 2: the timed-out call keeps its `tool-error` outcome, and how its run ended follows as one `late` line.
+  const lates = lines.filter((l) => l.kind === 'late');
+  ok(lates.length === 1 && lates[0].seq === attempts[3]?.seq && lates[0].outcome === 'ok' && lines.filter((l) => l.kind === 'outcome' && l.seq === attempts[3]?.seq).length === 1,
+    `record/late: a result that lands after the timeout is recorded as one late line, ok, under the call's seq (${JSON.stringify(lates)})`);
 
   const bad = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', '0', '--config', CONFIG], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, PRISM3_BRIDGE_ARM: '3' } });
   await until(() => bad.exitCode !== null, 60000);

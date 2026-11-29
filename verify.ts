@@ -918,6 +918,16 @@ export const GATES: Gate[] = [
     precondition: chromiumPrecondition,
   },
   {
+    // #4571 PR 3: each element the Motion stage moves plays the transition its track's preset resolves to in the
+    // emitted token tree, in every mode. It drives the built dist/main.js, so it runs after the web build.
+    id: 'plays-the-data',
+    ciStep: 'The motion stage plays the emitted presets (#4571)',
+    cmd: ws('@prism3/studio', 'test:plays-the-data'),
+    after: ['build-web'],
+    why: 'it drives the built dist/main.js in a browser',
+    precondition: chromiumPrecondition,
+  },
+  {
     // #2201: a live styles.css rule is not removed without an explicit accept. STATIC at check time — it
     // parses the current styles.css with Chromium's CSS parser (hence the precondition) and compares it to
     // apps/studio/live-css.json, the rules the browser suites' pages were seen to draw. It reads neither
@@ -1376,6 +1386,13 @@ export const GATES: Gate[] = [
     cmd: engine('lint-format-history.ts'),
   },
   {
+    // #4645 — reads every tracked file's path and contents, the deny-list in `client-ids.ts` and the authored
+    // baseline; needs no build and no `after`.
+    id: 'lint-client-ids',
+    ciStep: 'No client name or fixture id spreads further (#4645)',
+    cmd: engine('lint-client-ids.ts'),
+  },
+  {
     // #2997 gate 3 — reads the role map and the pinned shadcn variable set; needs no build and no `after`.
     id: 'shadcn-vars',
     ciStep: 'The shadcn map covers the pinned shadcn variable set (#2997)',
@@ -1429,6 +1446,13 @@ export const GATES: Gate[] = [
     id: 'all-gates-aggregator',
     ciStep: 'The gates aggregator fails on any result but success (#3736)',
     cmd: ['bash', '.github/scripts/test-all-gates.sh'],
+  },
+  {
+    // #4634 — the test for the daily production-freshness monitor (`deploy-freshness.mjs`), which is not a merge gate:
+    // its decision by literal cases and its git half in a throwaway repo in $TMPDIR. No network, no `after`.
+    id: 'deploy-freshness',
+    ciStep: 'The production-freshness check decides by the commits Vercel would build (#4634)',
+    cmd: ['npx', 'tsx', '.github/scripts/test-deploy-freshness.ts'],
   },
   {
     id: 'smoke',

@@ -1404,6 +1404,13 @@ npx tsx packages/engine/lint-format-history.ts      # one version of a published
                                                     # conflict on the record; kept both, DUPLICATE; kept
                                                     # one, SHAPE. A raise: bump the constant and the $id,
                                                     # then --accept --note "<what it adds>" (appends).
+npx tsx packages/engine/lint-client-ids.ts          # no client name or fixture id spreads further (#4645):
+                                                    # every tracked path and file is matched against the
+                                                    # deny-list in client-ids.ts and held, per file and
+                                                    # rule, to schema/client-id-baseline.json. A rise or a
+                                                    # new file fails by path:line; a fall fails until
+                                                    # --accept lowers the baseline. A further client name
+                                                    # goes in only as a hash: --hash "<name>".
 npx tsx packages/engine/shadcn-vars.ts --check      # the shadcn map covers the pinned shadcn variable set
                                                     # (#2997): every pinned name mapped, every extra
                                                     # declared, the map version equal to the pin's; only
@@ -1519,6 +1526,13 @@ npm run test:export-parity -w @prism3/studio # #2351 gap 1: the web and plugin t
                                             #   it AFTER the web and plugin builds. The expected file is
                                             #   the engine's Node CLI emission, so a defect both bundles
                                             #   share still fails. Same one-off browser as test:smoke
+npm run test:plays-the-data -w @prism3/studio # #4571 PR 3: the motion stage plays the engine's data.
+                                            #   Each element Motion's stage moves has, as Chromium
+                                            #   computes it, the duration, curve and delay its track's
+                                            #   preset resolves to in the emitted token tree, in every
+                                            #   mode: the example brands against the committed out/, and
+                                            #   a fixture brand the gate compiles with the engine's CLI.
+                                            #   Run it AFTER the web build. Same one-off browser
 npm run lint:contrast -w @prism3/studio     # studio chrome clears its own contrast floors — STATIC, the
                                             #   token VALUES. Its complement is test:smoke above, which
                                             #   measures what RENDERS; neither subsumes the other (a
@@ -1855,6 +1869,10 @@ bash .github/scripts/test-docs-only.sh   # the docs-only exemption (#3698 R4): t
 bash .github/scripts/test-all-gates.sh  # the base cases of all-gates.sh, the `gates` step the merge
                                           # rule reads (#3736): failure, cancelled, skipped, empty and
                                           # unset NEEDS each fail by job name. No git, no network
+npx tsx .github/scripts/test-deploy-freshness.ts # the test for deploy-freshness.mjs, the daily
+                                          # production-freshness monitor (#4634), which is not a merge
+                                          # gate: its decision by literal cases, its git half in a
+                                          # throwaway repo in $TMPDIR with the real vercel-ignore.sh
 bash .github/scripts/test-install-chromium.sh # the test for install-chromium.sh, which all four
                                           # browser jobs run (#2981). A stand-in install and dpkg
                                           # lock in $TMPDIR: no browser, no network. Its stall/…

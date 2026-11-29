@@ -9,11 +9,17 @@ The plugin does the writing. This server only carries commands in and results ou
 
 ## Set up (once, on the owner's machine)
 
-Register the server with Claude Code as a stdio MCP server:
+Install the repository's dependencies once, then register the server with Claude Code as a stdio MCP
+server:
 
 ```bash
+cd /path/to/prism3 && npm ci
 claude mcp add prism3-figma -- npx tsx /path/to/prism3/tools/figma-bridge/server.ts
 ```
+
+Since #4646 the bridge runs on the official MCP SDK, `@modelcontextprotocol/server`, pinned exactly in
+the root `package.json`. In a checkout without `npm ci` the server stops at start with a "Cannot find
+package" error, before it opens the socket. Run `npm ci` again after a pull that moves the pin.
 
 It listens on `ws://localhost:17331`, bound to loopback only. That is the origin the plugin manifest
 lists in `networkAccess.allowedDomains` (since #3147 the relay ships in the network build, "Prism3
@@ -112,6 +118,48 @@ come back: no plugin connected, a timeout (default 600 s), or the plugin not com
 mid-run disconnect. A result whose `ok` is false is the action's own verdict and arrives as a normal
 result.
 
+## Long runs: tasks and `figma_result` (#4646)
+
+Apply Theme, or a full `build-components` or `update-components` on a large file, can take longer than
+any call should wait. Two things keep the result:
+
+- **`figma_run` as a task.** The bridge declares the MCP `tasks` capability (`2025-11-25`), and
+  `figma_run` has `execution.taskSupport: "optional"`. A client that sends `task` with the call gets
+  a task back at once. The task id is the run's id, the same id the plugin's command and result
+  carry. `tasks/get` reports `working`, with the last progress reading (`build 24/48`) as
+  `statusMessage`. The call's `progressToken` keeps getting `notifications/progress` while the task
+  runs, and `notifications/tasks/status` goes out when it ends. `tasks/result` waits for the run and
+  returns what the plain call would have: the plugin's result envelope, tied to the task. A task
+  `failed` only when the bridge gave up on the run (no plugin, or a drop it did not come back from),
+  and `statusMessage` says why. `tasks/list` lists them. There is no `tasks/cancel`: the plugin
+  cannot stop a command once it has it.
+- **A timeout keeps the run.** A plain call still waits `timeoutMs`. When that runs out, the error
+  names the run's id (`runId`), and the command goes on in the plugin. Don't send it again:
+  `figma_result {id}` returns the result envelope once it lands, or the run's status and last
+  progress while it is still running. A result that lands late is kept as the run's result. The
+  bridge keeps the last 200 runs that ended, and every run still working.
+- **A hung run has no bound** (#4656). A run ends only when the plugin answers or the bridge gives up on
+  it, and the bridge gives up only when the plugin drops and does not come back within `--grace-ms`. So
+  a plugin that stays connected but never answers leaves its run `working`: `figma_status` lists it
+  under `running`, `figma_result` and `tasks/get` say `working`, and the run is never dropped from the
+  200 kept. It clears when the plugin's socket drops past the grace, or when the bridge restarts. It
+  does not block later commands: the queue moves on after the call's `timeoutMs`.
+
+A reconnect mid-run (#2497, `awaitingReconnect`) keeps the same run, so a task goes on being the same
+task, and `figma_result` reads the result the plugin re-sends.
+
+To offer tasks, a client has to be told the server speaks `2025-11-25`. So since #4646 step 1 the
+bridge answers with the revision the client asked for whenever the MCP SDK speaks it (`2025-11-25`,
+`2025-06-18`, `2025-03-26`, `2024-11-05`, `2024-10-07`), so an older client keeps its own, and answers
+anything else with `2025-11-25`. It never answers `2026-07-28`, which Claude Code refuses (#3109).
+Only a `2025-11-25` session is offered `tasks`; every session gets `tools` and `logging`, and arm 2
+`resources`. The rest of the surface follows the session's revision too (#4656): below `2025-11-25`,
+`tools/list` gives `figma_run` no `execution` field, a `figma_run` sent with `task` is served as a plain
+call with the `task` ignored, and `tasks/get`, `tasks/list` and `tasks/result` answer -32601. The
+session's revision is the one the connection's last `initialize` answered. The engine's MCP server still answers `2024-11-05`; `packages/engine/mcp-handshake-probes.ts`
+holds both servers' answers as literals, and the suite's `handshake/<version>` arms hold what each
+revision is offered.
+
 **A reconnect mid-run does not lose the result** (#2497). A long command (a large `update-components`
 apply runs for minutes) can outlive the plugin's socket. The server keeps the call waiting for up to
 `--grace-ms` (default 120000, or `PRISM3_BRIDGE_GRACE_MS`) for the plugin to reconnect; `figma_status`
@@ -123,6 +171,36 @@ that reason. Progress and log lines streamed while the socket was down are not r
 result the plugin still keeps logs "a result for a command this bridge is not waiting on"; that is
 harmless.
 
+## Asking before an overwrite: elicitation (#4646 step 3)
+
+An `update-components` confirm with `handEdits: "overwrite"`, for the whole run or for one set under
+`choices.sets`, replaces hand edits with the plan. Before the bridge sends one, it asks the person
+through the client with a form `elicitation/create` that has no fields, just accept, decline or cancel:
+
+- **What it says.** The command, and each set whose hand edits the overwrite replaces, with how many
+  variants are hand-edited. The counts come from the check: the newest `update-components` check this
+  bridge ran whose `previewHash` the confirm echoes, each set's choice resolved as the plugin resolves it
+  (its own `choices.sets[name]`, else the run's). A check that ran on another bridge, or before this one
+  started, can't be read, and the question says so. It also says the plugin saves a named version first,
+  which it does before every update.
+- **What happens.** Accept, and the confirm is sent as usual. Decline or cancel, and nothing is sent:
+  `figma_run` returns an error that says the person declined, and `--record` logs `refused-by-bridge`.
+  An answer the client can't give (an error, no answer within 10 minutes, a malformed one) writes nothing
+  too. A confirm that overwrites no hand edits, by its check's counts, isn't asked about.
+- **As a task.** The question comes before the task. A decline is a plain result, and no task is made.
+- **Tied to the file.** The question doesn't change what the confirm is: it still has to echo the
+  check's `previewHash`, and the plugin still refuses it if the file no longer hashes the same. So
+  switching files between the question and the answer can't redirect the write.
+
+**Who is asked.** Elicitation is the client's capability, not the server's, so the bridge declares
+nothing for it and `initialize` answers the same either way. It asks only a session that negotiated
+`2025-06-18` or later, the first revision with elicitation, and whose client declared form elicitation
+(`elicitation: {}` or `elicitation: { form: {} }`). Any other session gets the confirm as before, unasked:
+the preview, then a confirm that echoes its `previewHash`. Every arm asks, like tasks. The suite's
+`handshake/<version>-elicitation` and `elicit/…` arms hold this per revision.
+
+`prune`, `panels-clean` and any other write that removes nodes aren't asked about yet.
+
 ## What an agent reads on connecting (#3300)
 
 A fresh agent with no checkout arrives knowing the rules that matter in a Figma file, and where to read
@@ -130,8 +208,8 @@ more:
 
 - **A short note**, the owner's text (Q3300.1 A), from one constant, `BRIDGE_INSTRUCTIONS` in
   `server.ts`. It is sent as `instructions` in the `initialize` and `server/discover` results, and again
-  as `readFirst` in every `figma_status` result. The bridge answers Claude Code at `2024-11-05` (#3109),
-  older than the `instructions` field, so a host may not show the field. `figma_status` says "Call
+  as `readFirst` in every `figma_status` result. Until #4646 the bridge answered Claude Code at
+  `2024-11-05` (#3109), and a host may still not show the field. `figma_status` says "Call
   first", so the note arrives either way. It stays under 1,200 characters, because hosts truncate long
   instructions.
 - **Five static resources** (`resources/list`, `resources/read`; Q3300.3 A). Each is a file from the
@@ -150,28 +228,61 @@ more:
   Each file is under `skills/` or `docs/public/`, so it is text that is already public. Nothing is read
   live from the Figma file as a resource.
 
+- **Three skills over MCP** (#4646 step 2): `prism3-rebind` and `prism3-build-ui`, served through the MCP
+  Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) from the same checkout files as their
+  `prism3://skills/…` resources, and `prism3-bridge` (Q3 A, 2026-11-28), whose body is the note above
+  verbatim plus `figma_run`'s line on long runs, and which is not a `prism3://` resource. A client that speaks the extension finds them with `skills/list`, gets
+  one with `skills/get` (its frontmatter and the list of its files, each with a digest), and reads each
+  file at `skill://<name>/<path>`, for example `skill://prism3-rebind/consistency-audit.js`. They load
+  when the agent needs them. The bridge reads them from the checkout once, when it starts, so an edit
+  to a skill shows after a restart. A skill file it does not serve fails with -32002, as an unknown
+  `prism3://` URI does. The skill files are not listed in
+  `resources/list`, which stays the five resources above, and an older client keeps reading the
+  `prism3://` URIs. `prism3-build-screens` joins once its skill is on `main` (#4632).
+
 The bridge points at the engine MCP server (`prism3-engine`) rather than proxying its tools (Q3300.4 A).
 
 ## The adherence test's arms (#3440)
 
 `PRISM3_BRIDGE_ARM` picks what a fresh agent is shown, for the agent-adherence test (`tools/agent-adherence/figma.md`):
 
-- `0`: the three tools only. There are no `instructions`, no `readFirst` and no resources, and `figma_run context` is
+- `0`: the four tools only. There are no `instructions`, no `readFirst` and no resources, and `figma_run context` is
   refused at the bridge with `unknown-command`. `context` is also left out of the command lists.
 - `1`: arm 0 plus the note.
 - `2`, the default: the bridge as described above.
 
-A value other than these three stops the server from starting. `--record <file>` appends one `attempt` line per
-`figma_run` call before it runs, and one `outcome` line after it ends, refused calls included.
+Every arm declares `tasks` and `logging` and lists `figma_result` (#4646 step 1): they are how the bridge works, not
+what an agent is shown. So does the question before an overwrite (#4646 step 3), since it gates a write. The skills (#4646 step 2) are what an agent is shown, so only arm 2 serves them, like the
+resources. A value other than these three stops the server from starting. `--record <file>` appends one `attempt` line per
+`figma_run` call before it runs, and one `outcome` line after it ends, refused calls included. A plain
+call that times out ends `tool-error`, but its run goes on, so when that run ends a `late` line with the same
+`seq` records how (`ok`, `not-ok` or `tool-error`; #4656). It is its own kind, so the `outcome` line stays the
+one the agent saw.
 `apps/plugin/test-agent-bridge.ts` (`arm/…`, `record/…`) checks both. Its sentinels are written in the test, not read
 from `BRIDGE_INSTRUCTIONS`.
 
 ## How it is built
 
-- `server.ts` — the stdio JSON-RPC loop (hand-rolled like `packages/engine/mcp.ts`, reusing its
-  protocol constants and its `initialize` rule, `negotiateHandshakeVersion`: a handshake client gets
-  `2024-11-05` back, never `2026-07-28`, which Claude Code refuses, #3109) and an RFC 6455 WebSocket server on `node:http` + `node:crypto`, with no `ws`
-  package. It binds loopback only (127.0.0.1, and ::1 where available).
+- `server.ts` — the MCP server on the official SDK (#4646; `createMcpServer`), and an RFC 6455
+  WebSocket server on `node:http` + `node:crypto`, with no `ws` package. The socket binds loopback only
+  (127.0.0.1, and ::1 where available). The engine's MCP server (`packages/engine/mcp.ts`) stays
+  hand-written; the bridge is the one exception to `docs/08` §7's "no MCP SDK", because Tasks,
+  Elicitation and Skills need server-to-client requests and per-run state. The SDK is loaded only when
+  the server runs, so the engine gates that import the bridge's `TOOLS` need no install.
+  Its `initialize` rule is its own since #4646 step 1, `negotiateBridgeHandshake`: the client's revision
+  when the SDK speaks it, else `2025-11-25`; never `2026-07-28`, which Claude Code refuses (#3109).
+  `compatAnswer` keeps three answers the SDK would give differently, so nothing a client read moved
+  with the SDK: `server/discover` is answered beside `initialize` on one connection, an `initialize`
+  without `capabilities` or `clientInfo` is served rather than refused, and an unknown resource fails
+  with -32002, not the SDK's -32602. `bridgeTransport` also puts the method's name back in a -32601
+  error, `method not found: <method>`, where the SDK says only `Method not found` (#4652). What did
+  move with the SDK, on every connection:
+  - `initialize` declares `logging`, since the bridge sends console lines as `notifications/message`.
+  - A stdin line that is not JSON is skipped rather than answered -32700.
+  - Results no longer carry `resultType: 'complete'` or the `_meta` server stamp, and `tools/list` no
+    longer carries `ttlMs` or `cacheScope`. Those are `2026-07-28` fields, and no client gets that
+    revision from `initialize`, so this holds for every client. `server/discover`, which `compatAnswer`
+    answers itself, keeps both stamps.
 - `apps/plugin/src/agent-bridge-relay.ts` — the plugin side. It runs in the UI iframe, since the main
   thread has no network, and relays commands to the main thread's dispatcher.
 - `apps/plugin/test-agent-bridge.ts` — the gate, an arm of the plugin's `test` step. It spawns this

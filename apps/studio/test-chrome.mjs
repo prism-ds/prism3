@@ -509,7 +509,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { hookGuard } from './test-hooks.mjs';
-import { INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls } from './test-bounded.mjs';
+import { BOUND_MS, boundEvaluates, DISARM, INPUT_METHODS, INPUT_MS, makeBounded, rendersFrame, stallMessage, stallWhere, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { SHARDS } from './chrome-shards.mjs';
@@ -818,7 +818,7 @@ const FIT_SEEN = () => {
 /** The places a slice has moved into the two panes (S2: Color › Palettes; S3: Brand; S4a: Color › Surfaces & fills;
  *  S5.2: Color › Interactive; S6.2: Type; S7: Shape; S9.2: Depth & motion; S10: Layout; S8.2: Components, the last tab).
  *  Every place, since the legacy frame went in H12 (#2289): a place not here fails by name. */
-const NEW_PAGES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'layout', 'components'];
+const NEW_PAGES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];
 
 /** How each place is reached in the tab row: its tab's hook, then its sub-page's when it has one. */
 const PLACE_CLICKS = {
@@ -829,6 +829,8 @@ const PLACE_CLICKS = {
   type: ['[data-p3="tab-type"]'],
   shape: ['[data-p3="tab-shape"]'],
   depth: ['[data-p3="tab-depth"]'],
+  // #4571 (owner decision Q-ME3 A): Motion split from Depth & motion.
+  motion: ['[data-p3="tab-motion"]'],
   layout: ['[data-p3="tab-layout"]'],
   // #2909: Components is a rail area on both hosts (`goPlace` clicks its tile); this entry is never clicked.
   components: ['[data-p3="rail-components"]'],
@@ -837,7 +839,7 @@ const PLACE_CLICKS = {
 /** Each column's controls, by hook, on the opening page (Color › Palettes). Wide is 1280 and 640; narrow is
  *  380. Away from Color the sub-pages are not drawn (`expectFor`). (D8's Depth & motion switch went with S9.2.) */
 // #2909: Components left the tab row for the rail, on both hosts since Q2909.9 A.
-const TABS = ['[data-p3="tab-brand"]', '[data-p3="tab-color"]', '[data-p3="tab-type"]', '[data-p3="tab-shape"]', '[data-p3="tab-depth"]', '[data-p3="tab-layout"]'];
+const TABS = ['[data-p3="tab-brand"]', '[data-p3="tab-color"]', '[data-p3="tab-type"]', '[data-p3="tab-shape"]', '[data-p3="tab-depth"]', '[data-p3="tab-motion"]', '[data-p3="tab-layout"]'];
 const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills"]', '[data-p3="color-sub-interactive"]'];
 /** The plugin's own top-bar controls (S1.4): the Agent chip (IA-3), the Figma menu, and Apply Theme. (The Pages menu
  *  went with the old Style guide page in H12, #2289, owner PG1 A; section 26 holds its absence on both hosts.) */
@@ -901,8 +903,10 @@ const SHAPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="density-choi
   '[data-p3="radius-scale-slider"]', '[data-p3="shape-control-shape-link"]', '[data-p3="shape-advanced"]', '[data-p3="shape-continue"]'];
 /** Depth & motion in the two panes (S9.2), previewing Light: the softness slider, Elevation's Show advanced, the tempo
  *  chips, an easing picker button per role, the way on to Layout. The rest is section 23's. */
-const DEPTH_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="shadow-softness"]', '[data-p3="depth-tint-advanced"]',
-  '[data-p3="tempo-snappy"]', '[data-p3="easing-pick"]', '[data-p3="depth-continue"]'];
+const DEPTH_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="shadow-softness"]', '[data-p3="depth-tint-advanced"]', '[data-p3="depth-continue"]'];
+/** #4571: Motion's controls, split from Depth & motion: tempo, the easing pickers, and the presets' pickers and Exit. */
+const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snappy"]', '[data-p3="easing-pick"]', '[data-p3="preset-pick"]',
+  '[data-p3="preset-exit-toggle"]', '[data-p3="motion-continue"]'];
 /** Components in the two panes (#2700): the levers pane is the list, so it renders a row's name (which focuses its family)
  *  and a family's fold on both hosts. The Button options moved to the preview pane with the Buttons family; the plugin's
  *  boxes and Build are section 26's and the focus sweep's. */
@@ -911,7 +915,7 @@ const COMPONENTS_LEVERS_CONTROLS = ['[data-p3="cp-name"]', '[data-p3="cp-fold"]'
   '[data-p3="control-shape-choice-rounded"]', '[data-p3="shared-density-link"]'];
 /** Each moved place's levers, by place. */
 const LEVERS_CONTROLS = { 'color-palettes': PALETTES_LEVERS_CONTROLS, brand: BRAND_LEVERS_CONTROLS, 'color-fills': FILLS_LEVERS_CONTROLS,
-  'color-interactive': INTERACTIVE_LEVERS_CONTROLS, type: TYPE_LEVERS_CONTROLS, shape: SHAPE_LEVERS_CONTROLS, depth: DEPTH_LEVERS_CONTROLS,
+  'color-interactive': INTERACTIVE_LEVERS_CONTROLS, type: TYPE_LEVERS_CONTROLS, shape: SHAPE_LEVERS_CONTROLS, depth: DEPTH_LEVERS_CONTROLS, motion: MOTION_LEVERS_CONTROLS,
   components: COMPONENTS_LEVERS_CONTROLS };
 /** The preview header: the mode choice and Inspect. The mode choice is the radios, or, where they do not all fit
  *  (640, or a brand with more modes, S3 review), the select of the same modes: either one represents it (an
@@ -994,8 +998,9 @@ const INSPECT_LEGACY = ['[data-p3="inspect-contrast-table"]', '[data-p3="inspect
   // S7: Shape's preview, the same way (section 24).
   '[data-p3="shape-style-guide"]',
 
-  // S9.2: Depth & motion's preview, the same way (section 23).
+  // S9.2: Depth & motion's preview, the same way (section 23); #4571 split it into Depth's and Motion's.
   '[data-p3="depth-style-guide"]',
+  '[data-p3="motion-style-guide"]',
   // S8.2: Components' preview, the same way (section 26). Its set list's radios and Build button are the preview's own
   // controls, on the brand's page, held there.
   '[data-p3="components-style-guide"]'];
@@ -1072,6 +1077,19 @@ const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it;
 // §3138 serves its own fixture by `page.route`.
 const browser = MODE === 'run' ? await launchWithoutWebFonts(chromium) : null;
+/** #4342: every evaluate, `waitForFunction` and frame wait on every page this run opens is bounded (`boundEvaluates`,
+ *  test-bounded.mjs), and since #4649 every `keyboard`, `mouse` and `touchscreen` call too (`INPUT_METHODS`), so a busy
+ *  or frameless page fails the call by name, with its call site, the section and the last
+ *  check reached, in `EVAL_MS` and the page reading after it, not at the 600 s watchdog. Installed before any page
+ *  exists. 60 s is twice `STEP_MS`, so a `within` around an async step (whose calls start before its own timer) always
+ *  speaks first, and 10x the slowest call that settled across the three shards (6.0 s, a frame wait in `settleModes`,
+ *  of 47,405 calls; measured 2026-11-27, printed at the end of every run).
+ *  Section 20's self-checks hold it (#4342). */
+const EVAL_MS = 60000;
+const evalBounds = browser ? await boundEvaluates(browser, {
+  ms: EVAL_MS,
+  where: () => (current ? `section ${current}${lastCheck ? `, after "${lastCheck.slice(0, 80)}"` : ', before its first check'}` : ''),
+}) : null;
 /** #3150, MOTION SETTLED AT ONCE. The chrome's surfaces move on three mapped durations (`--p3-motion-panel`,
  *  `--p3-motion-fast`, `--p3-motion-reduced`; `chrome.css`, chrome motion). Every page this suite opens sets those three
  *  to 0s before the app boots, so each surface lands on its end state in the frame it changes and every measurement
@@ -1137,16 +1155,16 @@ const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', pr
  *  the arm itself, so a number here would keep the registry line green with the self-check arm deleted (review). */
 const STEP_MS = 30000;
 const within = async (page, label, work, ms = STEP_MS) => {
+  // #4342: a bounded evaluate passed straight in hands its bound over, so this label and `ms` are the ones that speak.
+  work?.[DISARM]?.();
   let timer;
   const out = await Promise.race([work.then((v) => ({ v }), (e) => ({ e })), new Promise((r) => { timer = setTimeout(() => r(null), ms); })]);
   clearTimeout(timer);
   if (out && 'e' in out) throw out.e;
   if (out) return out.v;
-  const live = await rendersFrame(page);
   // On a page `watchStalls` watches, a page that renders no frame is paused and the message says where it stopped
   // (its JavaScript stack, or none): #4342's stall never reproduced off CI, so the CI log is where it gets located.
-  const at = live ? '' : await stallWhere(page, Math.min(ms, STEP_MS));
-  throw new Error(`${label} did not settle within ${ms / 1000}s; the page ${live ? 'still renders frames, so the wait was on something else' : 'renders no frame'}${at ? `; ${at}` : ''}`);
+  throw new Error(await stallMessage(page, label, ms, STEP_MS));
 };
 
 /** Reach a place through the tab row (the select, when narrow), and wait for the frame to show it. */
@@ -1170,25 +1188,34 @@ const goPlace = async (page, place) => {
  *  every resize of the header (`preview.ts` `fit`), so straight after a page opens it can still be on radios that are about
  *  to give way to the select. Choosing from that first frame clicked a radio that was hidden a moment later, which timed
  *  out on CI (section 24, #3083's merge with #3094). Settled: its choice and row are the same across two frames and one of
- *  the two is drawn. Bounded; on a timeout the caller's own wait names the hook. */
-async function settleModes(page) {
-  // #3668: the header's resize is delivered in the frame after a page opens, and the fit it asks for runs in the frame
-  // after that, so two frames here could both read the old answer and call it settled. Wait until a frame has drawn
-  // since the call (any resize it carried is delivered by then), then for that fit to run (`data-fit-pending` clears).
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-  await page.waitForFunction(() => !document.querySelector('[data-p3="mode-control"]')?.parentElement?.hasAttribute('data-fit-pending'),
-    null, { polling: 'raf', timeout: 5000 }).catch(() => {});
-  for (let i = 0; i < 25; i++) {
-    const still = await page.evaluate(() => new Promise((done) => {
-      const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
-      if (!w) { requestAnimationFrame(() => done(false)); return; }
-      const at = () => `${w.dataset.fit}|${w.dataset.row ?? ''}`;
-      const was = at();
-      requestAnimationFrame(() => requestAnimationFrame(() => done(at() === was
-        && [...w.querySelectorAll('[data-p3="mode-select"], [data-p3="mode-option"]')].some((n) => n.getClientRects().length > 0))));
-    }));
-    if (still) return;
-  }
+ *  the two is drawn. Bounded; on a timeout the caller's own wait names the hook.
+ *
+ *  Every read here waits on `requestAnimationFrame` inside a `page.evaluate`, which has no timeout of its own, so the whole
+ *  settle runs in one `within` (#4612). Section 20 stalled 600s on CI right after "setting body back to Inter", in
+ *  `chooseMode(page, 'dark')`: past the last check, before `modeLook`'s, so in here, on a page that drew no frame (the
+ *  #4342 family). Bounded, a page that draws no frame fails in `STEP_MS` naming this step and saying whether the page
+ *  renders, where it stopped on a watched page, rather than at the watchdog naming the check before. `ms` is for the
+ *  self-check alone. */
+async function settleModes(page, ms = STEP_MS) {
+  await within(page, "the mode control (settleModes)", (async () => {
+    // #3668: the header's resize is delivered in the frame after a page opens, and the fit it asks for runs in the frame
+    // after that, so two frames here could both read the old answer and call it settled. Wait until a frame has drawn
+    // since the call (any resize it carried is delivered by then), then for that fit to run (`data-fit-pending` clears).
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="mode-control"]')?.parentElement?.hasAttribute('data-fit-pending'),
+      null, { polling: 'raf', timeout: 5000 }).catch(() => {});
+    for (let i = 0; i < 25; i++) {
+      const still = await page.evaluate(() => new Promise((done) => {
+        const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
+        if (!w) { requestAnimationFrame(() => done(false)); return; }
+        const at = () => `${w.dataset.fit}|${w.dataset.row ?? ''}`;
+        const was = at();
+        requestAnimationFrame(() => requestAnimationFrame(() => done(at() === was
+          && [...w.querySelectorAll('[data-p3="mode-select"], [data-p3="mode-option"]')].some((n) => n.getClientRects().length > 0))));
+      }));
+      if (still) return;
+    }
+  })(), ms);
 }
 /** #3700: the guard for a step that acts on the mode control. Such a step picks a radio or the select by what is on
  *  screen, so it must look only after the header's fit has run: `settleModes` first, then this, then the look. With
@@ -1196,9 +1223,11 @@ async function settleModes(page) {
  *  from Brand, on the select, to Shape, where the radios fit, and `selectOption` then waited 30 s on a hidden select).
  *  So it fails here by name, with the mode and the page. Read off the page, independent of the settle it guards.
  *  Its mutation, and the case that holds the fit back so the mutation fails every run, are section 24's (#3700). */
-async function modeLook(page, mode) {
-  const s = await page.evaluate(() => ({ pending: !!document.querySelector('[data-p3="mode-control"]')?.parentElement?.hasAttribute('data-fit-pending'),
-    place: document.querySelector('[data-p3="frame"]')?.dataset.place ?? null }));
+async function modeLook(page, mode, ms = STEP_MS) {
+  // #4612: a plain `page.evaluate` waits forever on a busy page (the main thread runs no script), so the read is bounded
+  // too, and a busy page fails here by name. `ms` is for the self-check alone.
+  const s = await within(page, `modeLook: the mode control's fit (choosing ${mode})`, page.evaluate(() => ({ pending: !!document.querySelector('[data-p3="mode-control"]')?.parentElement?.hasAttribute('data-fit-pending'),
+    place: document.querySelector('[data-p3="frame"]')?.dataset.place ?? null })), ms);
   ok(!s.pending, `#3700: choosing ${mode} on ${s.place}, the mode control is read only once the preview header's fit has run${s.pending ? ' — data-fit-pending was still set' : ''}`);
 }
 /** Choose a mode in the preview header by whichever control represents it: its radio, or, where the modes do not all
@@ -2557,7 +2586,8 @@ const SEARCH_SAMPLE = [
   { key: 'buttonIcons', label: 'Button icons', place: 'components' },
   { key: 'density', label: 'Density', place: 'shape' },
   { key: 'primary', label: 'Primary brand color', place: 'color-palettes' },
-  { key: 'motionPersonality.tempo', label: 'Motion tempo', place: 'depth' },
+  { key: 'motionPersonality.tempo', label: 'Motion tempo', place: 'motion' },
+  { key: 'motionPersonality.presets', label: 'Motion presets', place: 'motion' },   // #4571
 ];
 /** The hook rule, written here (read by section 12 too) (the `leverHook` contract: dots to dashes, camel case to kebab case). */
 const kebabHook = (k) => `lever-${k.replace(/\./g, '-').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
@@ -2578,7 +2608,7 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
   'typography.titleFloor': 'lever-type-title', 'typography.captionFloor': 'lever-type-caption', 'typography.sizeFloor': 'lever-type-caption',
   'typography.weights': 'lever-type-display', 'typography.italics': 'lever-type-display', 'typography.italicDefault': 'lever-type-display' };
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
-const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'layout', 'components'];
+const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];
 if (runs('6b')) {
 const levers = manifest.levers.filter((l) => !l.deprecated);
 ok(levers.length >= 50 && SEARCH_SAMPLE.every((s) => levers.some((l) => l.key === s.key)), `#3093: the manifest lists the levers to sweep (${levers.length}) and every sampled key`);
@@ -2728,7 +2758,7 @@ if (runs('7')) console.log(`\nHomes (V1, V12) — one home per page, never moved
 const EXPECT_HOME = {
   brand: ['guide', 'Brand overview'], 'color-palettes': ['palettes', 'Palettes'], 'color-fills': ['surfaces', 'Surfaces & fills'],
   'color-interactive': ['interactive', 'Interactive'], type: ['type', 'Type'], shape: ['shape', 'Shape'],   // #3553 Q-UI9 A: the tab's own word
-  depth: ['depth', 'Depth & motion'], layout: ['layout', 'Layout'], components: ['comps', 'Components'],
+  depth: ['depth', 'Depth'], motion: ['motion', 'Motion'], layout: ['layout', 'Layout'], components: ['comps', 'Components'],   // #4571 Q-ME3 A
 };
 const previewView = (page) => page.evaluate(() => ({
   view: document.querySelector('[data-p3="preview-body"]')?.dataset.view ?? null,
@@ -2763,7 +2793,10 @@ if (runs('7')) for (const host of ['web', 'figma']) {
       ok(now === before, `V1 scroll: ${host} ${place} scrolled to ${at * 100}% and the preview stayed ${before} (now ${now})`);
     }
     const n = await page.evaluate((sc) => document.querySelectorAll(`${sc} :is(button, input, select, textarea, [tabindex="0"])`).length, scope);
-    if (moved) ok(n >= 10, `V1 focus: ${host} ${place} offers ${n} controls to focus in its levers (floor 10)`);
+    // #4571: Depth, split from Depth & motion (Q-ME3 A), holds the shadow alone: its softness slider, Elevation's Show
+    // advanced, an info button and Continue. Its floor is that count; every other page keeps 10.
+    const focusFloor = place === 'depth' ? 4 : 10;
+    if (moved) ok(n >= focusFloor, `V1 focus: ${host} ${place} offers ${n} controls to focus in its levers (floor ${focusFloor})`);
     const step = Math.max(1, Math.floor(n / 12));
     for (let i = 0; i < n; i += step) {
       await page.evaluate(([k, sc]) => document.querySelectorAll(`${sc} :is(button, input, select, textarea, [tabindex="0"])`)[k]?.focus(), [i, scope]);
@@ -6488,6 +6521,38 @@ if (runs('18-s4f')) {
    *  by their path data. Literal. Tabler draws the body and the keyhole first, so the shackle is the glyph's last path. */
   const SHUT = 'M8 11v-4a4 4 0 1 1 8 0v4';
   const OPEN = 'M8 11v-5a4 4 0 0 1 8 0';
+  /** The Gradients lever as drawn: where its switch sits, what the levers paint, the room around each divider. A plain
+   *  `page.evaluate`, bounded by `boundEvaluates` like every other (#4342: CI stalled here 600s once, on a busy page). */
+  const gradientsRead = (page) => page.evaluate(() => {
+    const blk = document.querySelector('[data-p3="levers-pane"] [data-p3="lever-gradients"]');
+    // HP5 (#2218): the switch moved from the lever's head to its section's title row, at the far end.
+    const head = blk?.closest('.p3-lsec')?.querySelector('.p3-lsec-titlerow');
+    const sw = head?.querySelector('[data-p3="gradients-switch"]');
+    const hb = head?.getBoundingClientRect(), sb = sw?.getBoundingClientRect();
+    // A gradient DRAWN is a linear or radial CSS gradient (the engine's two kinds) between two colors or more. The
+    // scrim's swatch sits on the chrome's transparency checkerboard (A6), a conic pattern, and is not one.
+    const colors = (bg) => new Set((bg.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi) ?? []).map((x) => x.replace(/\s+/g, '')));
+    const painted = [...document.querySelectorAll('[data-p3="levers-pane"] *')].filter((n) => { const bg = getComputedStyle(n).backgroundImage; return /(linear|radial)-gradient\(/.test(bg) && colors(bg).size >= 2; })
+      .map((n) => n.getAttribute('data-p3') ?? n.className?.baseVal ?? n.className);
+    const eds = [...(blk?.querySelectorAll('[data-p3="gradient-editor"]') ?? [])];
+    const box = (n) => n.getBoundingClientRect();
+    // Room on each side of a divider: from the last control of one gradient to the next's divider, and from that
+    // divider to the next gradient's first control. Then from Add gradient's divider down to the button.
+    const ctl = (e) => [...e.querySelectorAll('input, select, button')].filter((x) => box(x).height > 0);
+    const sides = eds.slice(1).map((e, i) => {
+      const prevCtl = ctl(eds[i]), line = box(e).top, first = ctl(e)[0];
+      return { above: Math.round(line - Math.max(...prevCtl.map((x) => box(x).bottom))), below: Math.round(box(first).top - line) };
+    });
+    const addRow = blk?.querySelector('[data-p3="gradient-add-row"]'), add = blk?.querySelector('[data-p3="gradient-add"]');
+    const last = eds[eds.length - 1];
+    return {
+      inHead: !!sw && sw.closest('.p3-lsec-titlerow') === head, right: hb && sb ? Math.round(hb.right - sb.right) : null, top: hb && sb ? Math.round(sb.top - hb.top) : null,
+      painted, n: eds.length, sides,
+      addLine: addRow ? getComputedStyle(addRow).borderTopStyle : null,
+      addAbove: addRow && add ? Math.round(box(add).top - box(addRow).top) : null,
+      addBelowLast: addRow && last ? Math.round(box(addRow).top - Math.max(...ctl(last).map((x) => box(x).bottom))) : null,
+    };
+  });
   for (const host of ['web', 'figma']) {
     const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
     await goPlace(page, 'color-fills');
@@ -6507,36 +6572,7 @@ if (runs('18-s4f')) {
     ok(p1.hook === 'icons-pair' && p1.shackle === OPEN && p1.hidden === 'true' && p1.name === 'Pair icons with text' && p1.label === null && p1.drawn > 0,
       `${host} QA-B12: unpaired, the pairing button draws the open padlock, decorative, beside its words — read ${JSON.stringify(p1)}`);
     // Gradients (QA-B13, QA-B14, QA-B15, QA-B16).
-    const gr = await page.evaluate(() => {
-      const blk = document.querySelector('[data-p3="levers-pane"] [data-p3="lever-gradients"]');
-      // HP5 (#2218): the switch moved from the lever's head to its section's title row, at the far end.
-      const head = blk?.closest('.p3-lsec')?.querySelector('.p3-lsec-titlerow');
-      const sw = head?.querySelector('[data-p3="gradients-switch"]');
-      const hb = head?.getBoundingClientRect(), sb = sw?.getBoundingClientRect();
-      // A gradient DRAWN is a linear or radial CSS gradient (the engine's two kinds) between two colors or more. The
-      // scrim's swatch sits on the chrome's transparency checkerboard (A6), a conic pattern, and is not one.
-      const colors = (bg) => new Set((bg.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi) ?? []).map((x) => x.replace(/\s+/g, '')));
-      const painted = [...document.querySelectorAll('[data-p3="levers-pane"] *')].filter((n) => { const bg = getComputedStyle(n).backgroundImage; return /(linear|radial)-gradient\(/.test(bg) && colors(bg).size >= 2; })
-        .map((n) => n.getAttribute('data-p3') ?? n.className?.baseVal ?? n.className);
-      const eds = [...(blk?.querySelectorAll('[data-p3="gradient-editor"]') ?? [])];
-      const box = (n) => n.getBoundingClientRect();
-      // Room on each side of a divider: from the last control of one gradient to the next's divider, and from that
-      // divider to the next gradient's first control. Then from Add gradient's divider down to the button.
-      const ctl = (e) => [...e.querySelectorAll('input, select, button')].filter((x) => box(x).height > 0);
-      const sides = eds.slice(1).map((e, i) => {
-        const prevCtl = ctl(eds[i]), line = box(e).top, first = ctl(e)[0];
-        return { above: Math.round(line - Math.max(...prevCtl.map((x) => box(x).bottom))), below: Math.round(box(first).top - line) };
-      });
-      const addRow = blk?.querySelector('[data-p3="gradient-add-row"]'), add = blk?.querySelector('[data-p3="gradient-add"]');
-      const last = eds[eds.length - 1];
-      return {
-        inHead: !!sw && sw.closest('.p3-lsec-titlerow') === head, right: hb && sb ? Math.round(hb.right - sb.right) : null, top: hb && sb ? Math.round(sb.top - hb.top) : null,
-        painted, n: eds.length, sides,
-        addLine: addRow ? getComputedStyle(addRow).borderTopStyle : null,
-        addAbove: addRow && add ? Math.round(box(add).top - box(addRow).top) : null,
-        addBelowLast: addRow && last ? Math.round(box(addRow).top - Math.max(...ctl(last).map((x) => box(x).bottom))) : null,
-      };
-    });
+    const gr = await gradientsRead(page);
     ok(gr.inHead && gr.right !== null && gr.right <= 1 && gr.top !== null && gr.top <= 12, `${host} QA-B13, HP5: the gradients switch sits at the right of its section's title row — read ${JSON.stringify({ inHead: gr.inHead, right: gr.right, top: gr.top })}`);
     ok(gr.painted.length === 0, `${host} QA-B14: the levers draw no gradient (the preview shows them)${gr.painted.length ? ` — drawn by ${gr.painted.join(', ')}` : ''}`);
     // S4a gave 8px above a divider and 12px under it; QA-B16 asks for more on both sides: 24px (the scale's 300) each.
@@ -6546,6 +6582,30 @@ if (runs('18-s4f')) {
       `${host} QA-B15: Add gradient has its own divider, with more room above the button (${gr.addAbove}px) than the gradients have (24px), and room below the last gradient (${gr.addBelowLast}px) — divider ${gr.addLine}`);
     ok(errors.length === 0, `${host} S4f lock and gradients: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     await ctx.close();
+  }
+  // #4342: the Gradients read above, forced busy. CI once stalled 600s at this read, after "figma QA-B12: unpaired …",
+  // on a page whose main thread ran no script; the read was a plain `page.evaluate`, which Playwright sends with no
+  // timeout. The same read, unchanged, on a page made busy (a timer that loops) and given a 3s bound of its own, fails by
+  // name: the read's function and line, this section and its last check, and the page reading. Inside this arm's own
+  // 20s guard, so with the bound gone the guard's words are read instead. The expected words are typed here.
+  {
+    const bctx = await browser.newContext();
+    try {
+      const bp = await bctx.newPage();
+      await bp.setContent('<p>busy</p>');
+      bp[BOUND_MS] = 3000;
+      await bp.evaluate(() => { setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* busy */ } }, 0); });
+      await new Promise((r) => setTimeout(r, 300));
+      const t0 = Date.now();
+      const said = await Promise.race([
+        gradientsRead(bp).then(() => 'returned', (e) => String(e?.message ?? e)),
+        new Promise((r) => setTimeout(() => r('still waiting at the 20s guard: the read has no bound'), 20000)),
+      ]);
+      const took = Date.now() - t0;
+      ok(said.startsWith('page.evaluate (gradientsRead test-chrome.mjs:') && said.includes('; section 18-s4f, after "figma S4f lock and gradients: 0 console errors")')
+        && said.includes(') did not settle within 3s; the page renders no frame') && took < 20000,
+        `#4342: 18-s4f's Gradients read on a busy page fails by name, with its function, the section and the last check, within its bound, not at the 600s watchdog (${took}ms: ${said.slice(0, 200)})`);
+    } finally { await bctx.close(); }
   }
 }
 // #2179 (owner QA, 2026-10-05): the Contrast floor row is drawn in the rows' own layout, its step picker on the right
@@ -7019,10 +7079,13 @@ const groundsIn = (page, hostHook) => page.evaluate((hk) => {
   const grounds = [...(host?.querySelectorAll('.sg-ground') ?? [])];
   return { card: host ? hex(groundOf(host)) : null, roots: grounds.map((g) => ({ name: g.closest('.psec')?.querySelector('.psec-t')?.textContent ?? '?', root: g.getAttribute('data-p3') === 'specimen', ground: hex(groundOf(g)) })) };
 }, hostHook);
-const chooseMode = async (page, mode) => {
+const chooseMode = async (page, mode, ms = STEP_MS) => {
   // #3129 R4: Components shows no mode control, and it always previews Light (Q3129.14 B): from Components, the mode
   // is chosen on Brand and the page visited again (its open blocks and focus are the session's, so they hold).
-  const onComponents = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'components');
+  // #4612: the place read is the first wait of every mode pick and a plain `page.evaluate`, which waits forever on a busy
+  // page, so it is bounded like the settle after it. `ms` is for the self-check alone.
+  const onComponents = await within(page, `chooseMode: the place (choosing ${mode})`,
+    page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'components'), ms);
   if (onComponents) await goPlace(page, 'brand');
   await pickMode(page, mode);
   if (onComponents) await goPlace(page, 'components');
@@ -8300,12 +8363,275 @@ for (const host of ['web', 'figma']) {
     ok(false, `S6.2 represented ${host}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4612: the mode control's settle is bounded. A page whose frames are held (`requestAnimationFrame` keeps its callbacks,
+// held, not dropped, as #4127's self-check explains) is asked to settle on a 3s bound: it fails naming the settle and
+// saying the page renders no frame, well inside this arm's own 15s guard. The guard is what lets the mutation fail
+// here by name: with `within` dropped from `settleModes`, the settle never returns, and the guard's words are read
+// instead of the bound's. A page of its own, so the held frames touch no case. The expected words are typed here.
+{
+  const sctx = await browser.newContext();
+  try {
+    const sp = await sctx.newPage();
+    await sp.setContent('<p>settle</p>');
+    await sp.evaluate(() => { window.__p3Held = []; window.requestAnimationFrame = (cb) => window.__p3Held.push(cb); });
+    const t0 = Date.now();
+    const said = await Promise.race([
+      settleModes(sp, 3000).then(() => 'returned', (e) => String(e?.message ?? e)),
+      new Promise((r) => setTimeout(() => r('still waiting at the 15s guard: the settle has no bound'), 15000)),
+    ]);
+    const took = Date.now() - t0;
+    ok(said.startsWith("the mode control (settleModes) did not settle within 3s; the page renders no frame") && took < 15000,
+      `#4612: a mode-control settle on a page that draws no frame fails by name within its bound, not at the 600s watchdog (${took}ms: ${said.slice(0, 160)})`);
+  } finally { await sctx.close(); }
+}
+// #4612, busy: the other stall state `stallWhere` names, a main thread that runs no script (#4342's CI captures read
+// busy). A plain `page.evaluate` waits forever on such a page, so each read on a mode pick's way runs in a `within`:
+// `chooseMode`'s place read, the first thing it does, and `modeLook`'s read, which the settle does not cover. A bare
+// page is made busy by a timer that loops, and each read is asked on a 3s bound inside this arm's own 15s guard; with
+// either bound dropped, that read never returns and the guard's words are read instead. The expected words are typed here.
+{
+  const bctx = await browser.newContext();
+  try {
+    const bp = await bctx.newPage();
+    await bp.setContent('<p>busy</p>');
+    await bp.evaluate(() => { setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* busy */ } }, 0); });
+    await new Promise((r) => setTimeout(r, 300));
+    for (const [step, words, read] of [
+      ['chooseMode', 'chooseMode: the place (choosing dark) did not settle within 3s; the page renders no frame', () => chooseMode(bp, 'dark', 3000)],
+      ['modeLook', "modeLook: the mode control's fit (choosing dark) did not settle within 3s; the page renders no frame", () => modeLook(bp, 'dark', 3000)],
+    ]) {
+      const t0 = Date.now();
+      const said = await Promise.race([
+        read().then(() => 'returned', (e) => String(e?.message ?? e)),
+        new Promise((r) => setTimeout(() => r('still waiting at the 15s guard: the read has no bound'), 15000)),
+      ]);
+      const took = Date.now() - t0;
+      ok(said.startsWith(words) && took < 15000,
+        `#4612: on a busy page, ${step}'s read fails by name within its bound, not at the 600s watchdog (${took}ms: ${said.slice(0, 160)})`);
+    }
+  } finally { await bctx.close(); }
+}
+// #4342: EVERY EVALUATE IS BOUNDED, held two ways.
+// (1) On a page made busy (a timer that loops, the state #4342's CI captures read), each evaluate-family call the suite
+// makes, written plain with no `within`, fails by name on the page's own short bound (`BOUND_MS`, 3s): its method, its
+// call site in this file, and the section and last check reached, then the page reading. Each runs inside this arm's
+// own 20s guard, so with `boundEvaluates` not installed (or a method left off its list) the call never returns and the
+// guard's words are read instead. Then a `within` (6s) around a bounded call on a 1s page bound: `within`'s label and
+// limit must speak (it takes the bound over), not the call's. The expected words are typed here.
+{
+  const bctx = await browser.newContext();
+  try {
+    const bp = await bctx.newPage();
+    await bp.setContent('<p>busy</p>');
+    bp[BOUND_MS] = 3000;
+    // #4647: opened while the page still answers, for the CDP arm below.
+    const bcdp = await bctx.newCDPSession(bp);
+    await bp.evaluate(() => { setTimeout(() => { const end = Date.now() + 90000; while (Date.now() < end) { /* busy */ } }, 0); });
+    await new Promise((r) => setTimeout(r, 300));
+    const guard = (work) => Promise.race([
+      work().then(() => 'returned', (e) => String(e?.message ?? e)),
+      new Promise((r) => setTimeout(() => r('still waiting at the 20s guard: the call has no bound'), 20000)),
+    ]);
+    for (const [call, run] of [
+      ['page.evaluate', () => bp.evaluate(() => document.title)],
+      ['page.waitForFunction', () => bp.waitForFunction(() => true, null, { timeout: 0 })],
+      ['locator.evaluate', () => bp.locator('p').evaluate((n) => n.textContent)],
+      ['locator.evaluateAll', () => bp.locator('p').evaluateAll((ns) => ns.length)],
+      ['frame.evaluate', () => bp.mainFrame().evaluate(() => 1)],
+    ]) {
+      const t0 = Date.now();
+      const said = await guard(run);
+      const took = Date.now() - t0;
+      ok(said.startsWith(`${call} (test-chrome.mjs:`) && said.includes('; section 20, after "') && said.includes(') did not settle within 3s; the page renders no frame') && took < 20000,
+        `#4342: on a busy page, a plain ${call} fails by name, with its call site and the last check, within its bound, not at the 600s watchdog (${took}ms: ${said.slice(0, 200)})`);
+    }
+    // #4649: the page's raw input, the same way. Each input method Playwright's Keyboard, Mouse and Touchscreen define
+    // (`INPUT_METHODS`), written plain, on the same busy page, all at once: each its own call on its own 3s bound, so a
+    // method left off the bound is the one that reads the guard's words. The kinds are typed here, not read off the list,
+    // so a method dropped from it is still called. A tap needs a touch-enabled context, so it runs on a page of its own.
+    const tctx = await browser.newContext({ hasTouch: true });
+    try {
+      const tp = await tctx.newPage();
+      await tp.setContent('<p>busy</p>');
+      tp[BOUND_MS] = 3000;
+      await tp.evaluate(() => { setTimeout(() => { const end = Date.now() + 90000; while (Date.now() < end) { /* busy */ } }, 0); });
+      await new Promise((r) => setTimeout(r, 300));
+      const inputs = [
+        ['keyboard.press', () => bp.keyboard.press('Tab')],
+        ['keyboard.type', () => bp.keyboard.type('x')],
+        ['keyboard.down', () => bp.keyboard.down('Shift')],
+        ['keyboard.up', () => bp.keyboard.up('Shift')],
+        ['keyboard.insertText', () => bp.keyboard.insertText('x')],
+        ['mouse.move', () => bp.mouse.move(10, 10)],
+        ['mouse.down', () => bp.mouse.down()],
+        ['mouse.up', () => bp.mouse.up()],
+        // Called by its name in brackets: the hook guard (#1831) refuses a plain one, which is for a locator's click.
+        ['mouse.click', () => bp.mouse['click'](10, 10)],
+        ['mouse.dblclick', () => bp.mouse.dblclick(10, 10)],
+        ['mouse.wheel', () => bp.mouse.wheel(0, 10)],
+        ['touchscreen.tap', () => tp.touchscreen.tap(10, 10)],
+      ];
+      const typed = inputs.map(([call]) => call).sort().join(' ');
+      const listed = Object.entries(INPUT_METHODS).flatMap(([k, ms]) => ms.map((m) => `${k}.${m}`)).sort().join(' ');
+      ok(typed === listed, `#4649: this self-check calls every input method the bound lists, and no other (typed: ${typed}; listed: ${listed})`);
+      const t1 = Date.now();
+      const heard = await Promise.all(inputs.map(([call, run]) => guard(run).then((said) => [call, said])));
+      const took = Date.now() - t1;
+      for (const [call, said] of heard) {
+        // The call site may lead with a function name V8 inferred for the arrow (`inputs`), so it is optional here.
+        ok(new RegExp(`^${call.replace('.', '\\.')} \\(([\\w$]+ )?test-chrome\\.mjs:\\d+`).test(said) && said.includes('; section 20, after "') && said.includes(') did not settle within 3s; the page renders no frame') && took < 20000,
+          `#4649: on a busy page, a plain ${call} fails by name, with its call site and the last check, within its bound, not at the 600s watchdog (${took}ms: ${said.slice(0, 200)})`);
+      }
+    } finally { await tctx.close(); }
+    // #4647: a CDP session's commands, the same way. One command per CDP domain this file sends, written plain on the
+    // same busy page, all at once: each is answered on the renderer's main thread, so with `send` left off the bound it
+    // reads the guard's words. The domains are typed here and held against the ones this file's code sends, so a new
+    // domain is added here too.
+    {
+      const sends = [
+        ['DOM.getDocument', { depth: 0 }],
+        ['Accessibility.getFullAXTree', {}],
+        ['Emulation.setEmulatedMedia', { media: 'print' }],
+        ['CSS.enable', {}],
+        ['Animation.setPlaybackRate', { playbackRate: 1 }],
+      ];
+      const typed = [...new Set(sends.map(([m]) => m.split('.')[0]))].sort().join(' ');
+      const used = [...new Set([...readFileSync(fileURLToPath(import.meta.url), 'utf8').matchAll(/\.send\('([A-Z]\w*)\./g)].map((m) => m[1]))].sort().join(' ');
+      ok(typed === used, `#4647: this self-check sends a command of every CDP domain this file sends, and no other (typed: ${typed}; sent: ${used})`);
+      const t1 = Date.now();
+      const heard = await Promise.all(sends.map(([m, a]) => guard(() => bcdp.send(m, a)).then((said) => [m, said])));
+      const took = Date.now() - t1;
+      for (const [m, said] of heard) {
+        ok(new RegExp(`^cdp\\.send\\('${m.replace('.', '\\.')}'\\) \\(([\\w$]+ )?test-chrome\\.mjs:\\d+`).test(said) && said.includes('; section 20, after "') && said.includes(') did not settle within 3s; the page renders no frame') && took < 20000,
+          `#4647: on a busy page, a plain cdp.send('${m}') fails by name, with its call site and the last check, within its bound, not at the 600s watchdog (${took}ms: ${said.slice(0, 200)})`);
+      }
+    }
+    bp[BOUND_MS] = 1000;
+    const t0 = Date.now();
+    // 6s: longer than the call's own 1s bound plus its 3s page reading, so a `within` that did not take the bound over
+    // would hear the call's words first.
+    const said = await guard(() => within(bp, 'the within self-check', bp.evaluate(() => 1), 6000));
+    ok(said.startsWith('the within self-check did not settle within 6s; the page renders no frame') && Date.now() - t0 < 20000,
+      `#4342: a within around a bounded evaluate takes the bound over, so its own label and limit speak, not the call's (${said.slice(0, 160)})`);
+  } finally { await bctx.close(); }
+}
+// (2) LINT-CHROME-BOUNDS. What the bound cannot reach, read off this file's code (comments dropped): a CDP Runtime
+// evaluate, a Worker's evaluate (Playwright's Worker class is not on `boundEvaluates`' list), Playwright's internal
+// channel, the unbounded originals, a bound disarmed anywhere but in `within`, and a page or context made before the
+// bound is installed; since #4649, raw input it cannot reach: a CDP Input dispatch, and an action whose own timeout is
+// turned off. Each fails by name with its line. The patterns are built from parts, so this check does not
+// match itself. A planted line of each kind, added to the source as read, must be caught too, so a pattern that stopped
+// matching cannot pass as "none found".
+// Since #4647 the same lint reads every browser suite in the repo, not this file alone: each suite that launches its
+// own browser (test-smoke, test-site-headers, test-export-parity, lint-live-css, and the plugin's test-start-screen,
+// test-build-verdict, test-style-guides-page, test-agent-bridge) must install `boundEvaluates` on it before any page,
+// and pass every rule above. Which files launch a browser is read off the repo's code, not off the list, so a new suite
+// is caught by name until it is listed, or exempted with its reason.
+{
+  const RULES = [
+    ['a CDP Runtime evaluate (unbounded: use page.evaluate)', new RegExp(['Runtime', '(evaluate|callFunctionOn|awaitPromise)\\b'].join('\\.'))],
+    ["a Worker's evaluate (Worker is not bounded)", new RegExp(['\\.(service)?[wW]orkers\\(', "on\\(\\s*'worker'"].join('|'))],
+    ["Playwright's internal channel", new RegExp(['\\b_channel\\b', '\\bkNoTimeout\\b', '\\b_parentOfType\\b'].join('|'))],
+    ['the unbounded originals', new RegExp(['\\bRAW\\b', '\\brawEvaluate\\b', "Symbol\\('p3\\.unbounded'\\)"].join('|'))],
+    ['a CDP Input dispatch (raw input the bound cannot reach: use page.keyboard or page.mouse)', new RegExp(['Input', '(dispatch\\w+|insertText|imeSetComposition|emulateTouchFromMouseEvent|synthesize\\w+)\\b'].join('\\.'))],
+    ["an action's timeout turned off (an input with no bound)", new RegExp(['setDefault(Navigation)?Timeout\\(\\s*0\\s*\\)', '\\.(click|dblclick|press|pressSequentially|fill|type|hover|tap|check|uncheck|setChecked|selectOption|selectText|dragTo|dragAndDrop|focus|dispatchEvent|setInputFiles)\\(.*\\btimeout:\\s*0\\b'].join('|'))],
+  ];
+  const DISARM_RE = new RegExp(['\\[', 'DISARM', '\\]'].join(''));
+  const codeOf = (src) => src.split('\n').map((l) => l.replace(/^\s*(\/\/|\*|\/\*\*?).*$/, '').replace(/\s\/\/\s.*$/, ''));
+  const lint = (src) => {
+    const lines = codeOf(src);
+    const out = [];
+    lines.forEach((l, i) => { for (const [what, re] of RULES) if (re.test(l)) out.push(`line ${i + 1}: ${what}`); });
+    const withinAt = lines.findIndex((l) => l.startsWith('const within = async ('));
+    const withinEnd = withinAt < 0 ? -1 : lines.findIndex((l, i) => i > withinAt && l === '};');
+    lines.forEach((l, i) => { if (DISARM_RE.test(l) && !(i > withinAt && i < withinEnd)) out.push(`line ${i + 1}: a bound disarmed outside within`); });
+    const installAt = lines.findIndex((l) => /\bawait boundEvaluates\(browser\b/.test(l));
+    const firstPage = lines.findIndex((l) => /\.(newContext|newPage)\(/.test(l) && !/^\s*(const|let) (newContext|newPage) = /.test(l));
+    if (installAt < 0) out.push('boundEvaluates is never installed on the browser');
+    else if (firstPage >= 0 && firstPage < installAt) out.push(`line ${firstPage + 1}: a page or context made before boundEvaluates is installed (line ${installAt + 1})`);
+    return out;
+  };
+  const SRC = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  const found = lint(SRC);
+  ok(found.length === 0, `#4342 lint-chrome-bounds: test-chrome.mjs makes no evaluate the bound cannot reach${found.length ? ` — ${found.slice(0, 4).join('; ')}` : ''}`);
+  // #4647: the other browser suites, by repo path. EXEMPT names each file that launches a browser and is not held, and why.
+  const SUITES = [
+    'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-plays-the-data.ts',
+    'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts',
+  ];
+  const EXEMPT = {
+    'apps/studio/test-chrome.mjs': 'this file, linted above',
+    'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
+    'packages/engine/shadcn-browser.ts': 'the engine package does not import from apps/ (#4657)',
+    'packages/tokens/qa/render-qa.mjs': 'a manual QA render, not run by CI (#4657)',
+    'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+    'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+  };
+  const LAUNCH = new RegExp(['\\b(chromium|firefox|webkit)\\.launch(PersistentContext)?\\(', '\\blaunchWithoutWebFonts\\('].join('|'));
+  const launches = (src) => codeOf(src).some((l) => LAUNCH.test(l) && !/^\s*export\b/.test(l));
+  const walk = (dir) => readdirSync(join(REPO, dir), { withFileTypes: true }).flatMap((e) => {
+    const rel = `${dir}/${e.name}`;
+    if (e.isDirectory()) return ['node_modules', 'dist', 'out', '.git'].includes(e.name) || e.name.startsWith('release') ? [] : walk(rel);
+    return /\.(mjs|js|ts)$/.test(e.name) && !e.name.endsWith('.d.ts') ? [rel] : [];
+  });
+  const FILES = Object.fromEntries(['apps', 'packages', 'tools'].flatMap(walk).map((f) => [f, readFileSync(join(REPO, f), 'utf8')]));
+  const scope = (files) => {
+    const launchers = Object.keys(files).filter((f) => launches(files[f])).sort();
+    return { launchers, unheld: launchers.filter((f) => !SUITES.includes(f) && !(f in EXEMPT)) };
+  };
+  const { launchers, unheld } = scope(FILES);
+  ok(unheld.length === 0, `#4647 lint-chrome-bounds: every file that launches a browser is a held suite or exempt with its reason${unheld.length ? ` — not listed: ${unheld.join(', ')}` : ''}`);
+  const stale = [...SUITES, ...Object.keys(EXEMPT)].filter((f) => !launchers.includes(f));
+  ok(stale.length === 0, `#4647 lint-chrome-bounds: every listed suite still launches a browser${stale.length ? ` — no launch found in: ${stale.join(', ')}` : ''}`);
+  for (const f of SUITES) {
+    const got = f in FILES ? lint(FILES[f]) : ['the file is missing'];
+    ok(got.length === 0, `#4647 lint-chrome-bounds: ${f} installs boundEvaluates before its first page and makes no call the bound cannot reach${got.length ? ` — ${got.slice(0, 4).join('; ')}` : ''}`);
+  }
+  const PLANTS = [
+    ['a CDP Runtime evaluate', `await cdp.send('${['Runtime', 'evaluate'].join('.')}', { expression: '1' });`],
+    ["a Worker's evaluate", `await page.${'workers'}()[0].evaluate(() => 1);`],
+    ["Playwright's internal channel", `await page.mainFrame().${'_chan' + 'nel'}.evaluateExpression({});`],
+    ['the unbounded originals', `await ${'raw' + 'Evaluate'}(page, () => 1);`],
+    ['a bound disarmed outside within', `page.evaluate(() => 1)${'[DIS' + 'ARM]'}();`],
+    ['a CDP Input dispatch', `await cdp.send('${['Input', 'dispatchKeyEvent'].join('.')}', { type: 'keyDown', key: 'Tab' });`],
+    // #4647: a CDP command sent around the bound, through the original `send`.
+    ['the unbounded originals', `await Object.getPrototypeOf(cdp)[${'R' + 'AW'}].send.call(cdp, 'DOM.enable');`],
+    ["an action's timeout turned off", `await page.locator('p').press('Tab', { ${'time' + 'out'}: 0 });`],
+    ["an action's timeout turned off", `page.${'setDefault' + 'Timeout'}(0);`],
+  ];
+  for (const [what, line] of PLANTS) {
+    const at = SRC.split('\n').length + 1;
+    const caught = lint(`${SRC}\n${line}`);
+    ok(caught.some((f) => f.startsWith(`line ${at}: `) && f.includes(what)), `#4342 lint-chrome-bounds: a planted line making ${what} fails it by name (${caught.slice(-1)[0] ?? 'nothing found'})`);
+  }
+  // #4649: the install-order rule, planted where it bites: a context made on the file's first line, ahead of the install.
+  {
+    const caught = lint(`const early = await browser.${'new' + 'Context'}();\n${SRC}`);
+    ok(caught.some((f) => f.startsWith('line 1: a page or context made before boundEvaluates is installed (line ')),
+      `#4649 lint-chrome-bounds: a planted line making a page or context before boundEvaluates is installed fails it by name (${caught.slice(-1)[0] ?? 'nothing found'})`);
+  }
+  // #4647: the scope, planted. A suite with its install dropped is caught by name, and a new file that launches a browser
+  // and is neither held nor exempt is caught by the scope rule (planted as a file list, so nothing is written to disk).
+  {
+    const smoke = FILES['apps/studio/test-smoke.mjs'] ?? '';
+    const dropped = smoke.split('\n').filter((l) => !/\bawait boundEvaluates\(browser\b/.test(l)).join('\n');
+    const caught = lint(dropped);
+    ok(dropped !== smoke && caught.includes('boundEvaluates is never installed on the browser'),
+      `#4647 lint-chrome-bounds: test-smoke.mjs with its install dropped fails it by name (${caught.slice(-1)[0] ?? 'nothing found'})`);
+    const planted = scope({ ...FILES, 'apps/studio/test-planted-suite.mjs': `const browser = await chromium.${'lau' + 'nch'}();` }).unheld;
+    ok(planted.includes('apps/studio/test-planted-suite.mjs'),
+      `#4647 lint-chrome-bounds: a planted file that launches a browser and is not listed fails the scope rule by name (${planted.join(', ') || 'nothing found'})`);
+  }
+}
 // Edits (Q22, Q62 option A): Light writes the brand value; previewing Dark, the same select writes
 // modeLevers.dark.families and leaves the brand value alone, shown as Auto: follows Light until set, with Return to
 // Auto; the library takes a face and refuses a duplicate; Show advanced removes an unused face. Each write read back
 // from the PERSISTED brand.
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  // #4612: watched from the start, so a page that stops drawing on this path (CI stalled in `chooseMode(page, 'dark')`
+  // below) is located by the settle's bound: the JavaScript it stopped in, or that it ran none.
+  await watchStalls(page);
   try {
     await goPlace(page, 'type');
     const view0 = (await previewView(page)).view;
@@ -9729,13 +10055,15 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
 //     reduced motion → `D9: under reduced motion, a Motion edit plays nothing …`; a section drawn on the chrome card →
 //     `specimen ground: depth … is the chrome card`.
 // =============================================================================================
-if (runs('23')) console.log(`\nDepth & motion (S9.2)\n${'='.repeat(78)}`);
+if (runs('23')) console.log(`\nDepth and Motion (S9.2; split by #4571, Q-ME3 A)\n${'='.repeat(78)}`);
 /** The preview's two sections (V4), each a specimen root on the brand's page; and each lever section with the preview
  *  section it pairs with (Q23; Shadow tint is drawn inside Elevation, D8 A, so it pairs with Elevation too). */
-const EXPECT_DEPTH_SPECIMENS = ['Elevation', 'Motion'];
+const EXPECT_DEPTH_SPECIMENS = ['Elevation'];
+/** #4571 (Q-ME3 A): Motion, split from Depth & motion, its own preview. */
+const EXPECT_MOTION_SPECIMENS = ['Motion'];
 /** The APPROVED copy (owner, 2026-10-04), literal. */
 const DEPTH_COPY = {
-  intro: 'Shadow character, then motion tempo. One preview holds both.',
+  intro: 'Shadow character: how soft the shadows are, and their color.',   // #4571, DRAFT
   Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
@@ -9746,11 +10074,17 @@ const DEPTH_COPY = {
   springs: 'Physics presets for platforms that animate with springs. Read-only.',
   blocks: 'Every millisecond value the durations use.',
   reduced: 'Reduced motion is on: playing once on request.',
-  next: 'Continue to Layout',
+  next: 'Continue to Motion',   // #4571, DRAFT
   slow: ['Off', '1/2', '1/4', '1/8'],
+  /** #4571: Motion's intro and Continue (DRAFT), and its Presets line (DRAFT). */
+  motionIntro: 'Motion tempo, the curve each role follows, and what each preset points at.',
+  motionNext: 'Continue to Layout',
+  Presets: 'The duration, easing and delay of each preset. One edit re-times every component motion that plays on it.',
 };
 /** Each lever, by hook, drawn once (represented, not counted); Shadow tint's only behind Elevation's Show advanced. */
-const DEPTH_LEVERS = ['lever-shadow-softness', 'lever-motion-personality-tempo', 'lever-motion-personality-easing-roles'];
+const DEPTH_LEVERS = ['lever-shadow-softness'];
+/** #4571: Motion's levers, each drawn once. */
+const MOTION_LEVERS = ['lever-motion-personality-tempo', 'lever-motion-personality-easing-roles', 'lever-motion-personality-presets'];
 const EASING_ROLES = ['default', 'enter', 'exit', 'emphasized'];
 const CURVES = ['linear', 'standard', 'decelerate', 'accelerate', 'expressive', 'calm'];
 const openDepth = async (page) => {
@@ -9758,6 +10092,12 @@ const openDepth = async (page) => {
   await hooks.need(page, '[data-p3="depth-levers"]');
   // The preview is drawn at every width; at 380 it sits on the hidden pane, so it is waited for attached.
   await hooks.need(page, '[data-p3="depth-style-guide"] .psec', { state: 'attached' });
+};
+/** #4571: Motion, split from Depth & motion (Q-ME3 A). */
+const openMotion = async (page) => {
+  await goPlace(page, 'motion');
+  await hooks.need(page, '[data-p3="motion-levers"]');
+  await hooks.need(page, '[data-p3="motion-style-guide"] .psec', { state: 'attached' });
 };
 /** Choose a mode in the preview header: its radio, or, where the modes do not all fit, the select of the same modes. */
 const chooseModeAny = async (page, mode) => {
@@ -9780,30 +10120,32 @@ const openTint = async (page) => {
 if (runs('23')) {
 const slide = (page, hk, v) => page.evaluate(([h, x]) => { const n = document.querySelector(`[data-p3="${h}"]`); n.value = String(x); n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); }, [hk, v]);
 /** Every dot the traces draw, and the animation each runs now. */
-const dotAnims = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="depth-style-guide"] [data-p3="transition-dot"]')].map((d) => d.style.animation || ''));
+const dotAnims = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-style-guide"] [data-p3="transition-dot"]')].map((d) => d.style.animation || ''));
 
 // Specimen grounds and Q24's gray containers: both hosts, both themes, every mode.
 for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {
     const { ctx, page } = await open({ host, theme, w: 1280, h: 900 });
     try {
-      await openDepth(page);
+      for (const [pg, open1, hookName, SPECS] of [['depth', openDepth, 'depth-style-guide', EXPECT_DEPTH_SPECIMENS], ['motion', openMotion, 'motion-style-guide', EXPECT_MOTION_SPECIMENS]]) {
+      await open1(page);
       for (const [mode] of EXPECT_MODES) {
         if (host === 'figma' && mode.startsWith('hc')) continue;
         await chooseMode(page, mode);
         const where = `${host} ${theme} 1280, previewing ${mode}`;
-        const g = await sectionGrounds(page, 'depth-style-guide');
+        const g = await sectionGrounds(page, hookName);
         const want = EMITTED[mode];
-        for (const name of EXPECT_DEPTH_SPECIMENS) {
+        for (const name of SPECS) {
           const r = g.roots.find((x) => x.name === name);
-          ok(!!r && r.root && r.ground === want, `specimen ground: depth ${where}: ${name} is a specimen root on background.primary ${want}${
+          ok(!!r && r.root && r.ground === want, `specimen ground: ${pg} ${where}: ${name} is a specimen root on background.primary ${want}${
             !r ? ' — not drawn' : !r.root ? ` — not a specimen root, on ${r.ground === g.card ? `the chrome card (${r.ground})` : r.ground}` : r.ground !== want ? ` — ${r.ground === g.card ? `is the chrome card (${r.ground})` : `is ${r.ground}`}` : ''}`);
         }
-        const unlisted = g.roots.filter((x) => !EXPECT_DEPTH_SPECIMENS.includes(x.name)).map((x) => x.name);
-        ok(unlisted.length === 0, `specimen ground: depth ${where}: every section ground drawn is a listed specimen${unlisted.length ? ` — unlisted ${unlisted.join(', ')}` : ''}`);
+        const unlisted = g.roots.filter((x) => !SPECS.includes(x.name)).map((x) => x.name);
+        ok(unlisted.length === 0, `specimen ground: ${pg} ${where}: every section ground drawn is a listed specimen${unlisted.length ? ` — unlisted ${unlisted.join(', ')}` : ''}`);
         const offGray = g.sections.filter((x) => x.bg !== LEVERS_GRAY).map((x) => `${x.name} on ${x.bg}`);
-        ok(g.sections.length === EXPECT_DEPTH_SPECIMENS.length && offGray.length === 0,
-          `Q24 section containers: depth ${where}: every section container is the levers panel's gray ${LEVERS_GRAY} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
+        ok(g.sections.length === SPECS.length && offGray.length === 0,
+          `Q24 section containers: ${pg} ${where}: every section container is the levers panel's gray ${LEVERS_GRAY} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
+      }
       }
     } catch (e) {
       ok(false, `S9.2 specimen grounds ${host} ${theme}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -9812,44 +10154,80 @@ for (const host of ['web', 'figma']) {
 }
 
 // Represented, on both hosts: every lever once (Shadow tint only behind Elevation's Show advanced); the Q23 pairs; the
-// approved copy; the easing rows by plain name first, token under (QA-B2); one home, V4's one preview; the Slow motion
-// choice; Continue to Layout lands on the Layout tab; the owner's plain words (D16) everywhere on the page.
+// approved copy; the easing rows by plain name first, token under (QA-B2); one home each; the Slow motion choice;
+// Continue to Motion, then to Layout, each lands on its tab; the owner's plain words (D16) everywhere on both pages.
+// #4571 (Q-ME3 A) split the page: Depth holds Elevation, Motion holds Motion and Presets.
+/** D16: plain words. Never "ramp", "ladder", "band", "rung", "face", "muted" or "column" in a page's visible copy
+ *  (levers and preview, the toggletips included, token pills aside). */
+const PLAIN_WORDS = (page) => page.evaluate((src) => {
+  const re = new RegExp(src, 'i');
+  const out = [];
+  for (const root of [document.querySelector('[data-p3="levers-pane"]'), document.querySelector('[data-p3="preview-body"]')]) {
+    const c = root.cloneNode(true);
+    for (const t of c.querySelectorAll('[data-p3="token-pill"], .p3-fill-tok')) t.remove();
+    const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (re.test(n.textContent)) out.push(n.textContent.trim().slice(0, 80));
+    for (const e of c.querySelectorAll('[aria-label], [title], [placeholder]')) for (const a of ['aria-label', 'title', 'placeholder']) { const v = e.getAttribute(a); if (v && re.test(v)) out.push(`${a} "${v.slice(0, 80)}"`); }
+  }
+  return out;
+}, /\b(ramps?|ladders?|bands?|rungs?|faces?|muted|columns?)\b/i.source);
+const READ_SPLIT_PAGE = (page, [levers, guide, next]) => page.evaluate(([lv, g, nx]) => {
+  const pane = document.querySelector('[data-p3="levers-pane"]');
+  const prev = document.querySelector(`[data-p3="${g}"]`);
+  const secs = [...pane.querySelectorAll('[data-p3="lever-section"]')].map((x) => [x.querySelector('.p3-lsec-title')?.textContent ?? null, x.querySelector('.p3-lsec-desc')?.textContent ?? null]);
+  const psecs = [...prev.querySelectorAll('.psec')].map((x) => [x.querySelector('.psec-t')?.textContent ?? null, x.querySelector('.psec-d')?.textContent ?? null]);
+  const tint = pane.querySelector('[data-p3="lever-shadow-tint"]');
+  return {
+    counts: lv.map((hk) => pane.querySelectorAll(`[data-p3="${hk}"]`).length), secs, psecs,
+    tintIn: tint?.closest('[data-p3="lever-section"]')?.querySelector('.p3-lsec-title')?.textContent ?? null, tintInFold: !!tint?.closest('.p3-advbody'),
+    tintDesc: tint?.textContent.includes('Shifts the shadow color off pure black, toward a hue.') ?? false,
+    intro: pane.querySelector('.p3-intro')?.textContent ?? null, next: document.querySelector(`[data-p3="${nx}"]`)?.textContent.trim() ?? null,
+    rows: [...pane.querySelectorAll('[data-p3="easing-row"]')].map((row) => ({ role: row.dataset.role, first: row.querySelector('.p3-fill-name')?.firstElementChild?.className ?? null,
+      label: row.querySelector('.p3-fill-label')?.textContent ?? null, tok: row.querySelector('.p3-fill-tok')?.textContent ?? null })),
+    title: document.querySelector('[data-p3="preview-title"]')?.textContent ?? null, view: document.querySelector('[data-p3="preview-body"]')?.dataset.view ?? null,
+    slow: [...(prev.querySelector('[data-p3="motion-slowmo"]')?.options ?? [])].map((o) => o.textContent),
+    notes: prev.textContent,
+  };
+}, [levers, guide, next]);
 for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   try {
+    // ── Depth ──
     await openDepth(page);
     const before = await page.evaluate(() => ({ tint: document.querySelectorAll('[data-p3="levers-pane"] [data-p3="lever-shadow-tint"]').length }));
     ok(before.tint === 0, `D8: ${host}: Shadow tint is behind Elevation's Show advanced until it is opened (${before.tint} drawn)`);
     await openTint(page);
-    const r = await page.evaluate((levers) => {
-      const pane = document.querySelector('[data-p3="levers-pane"]');
-      const prev = document.querySelector('[data-p3="depth-style-guide"]');
-      const secs = [...pane.querySelectorAll('[data-p3="lever-section"]')].map((s) => [s.querySelector('.p3-lsec-title')?.textContent ?? null, s.querySelector('.p3-lsec-desc')?.textContent ?? null]);
-      const psecs = [...prev.querySelectorAll('.psec')].map((s) => [s.querySelector('.psec-t')?.textContent ?? null, s.querySelector('.psec-d')?.textContent ?? null]);
-      const tint = pane.querySelector('[data-p3="lever-shadow-tint"]');
-      return {
-        counts: [...levers, 'lever-shadow-tint'].map((hk) => pane.querySelectorAll(`[data-p3="${hk}"]`).length), secs, psecs,
-        tintIn: tint?.closest('[data-p3="lever-section"]')?.querySelector('.p3-lsec-title')?.textContent ?? null, tintInFold: !!tint?.closest('.p3-advbody'),
-        tintDesc: tint?.textContent.includes('Shifts the shadow color off pure black, toward a hue.') ?? false,
-        intro: pane.querySelector('.p3-intro')?.textContent ?? null, next: document.querySelector('[data-p3="depth-continue"]')?.textContent.trim() ?? null,
-        rows: [...pane.querySelectorAll('[data-p3="easing-row"]')].map((row) => ({ role: row.dataset.role, first: row.querySelector('.p3-fill-name')?.firstElementChild?.className ?? null,
-          label: row.querySelector('.p3-fill-label')?.textContent ?? null, tok: row.querySelector('.p3-fill-tok')?.textContent ?? null })),
-        title: document.querySelector('[data-p3="preview-title"]')?.textContent ?? null, view: document.querySelector('[data-p3="preview-body"]')?.dataset.view ?? null,
-        slow: [...(prev.querySelector('[data-p3="motion-slowmo"]')?.options ?? [])].map((o) => o.textContent),
-        notes: prev.textContent,
-      };
-    }, DEPTH_LEVERS);
-    ok(r.counts.every((n) => n === 1), `${host}: every Depth & motion lever draws its hook once (${[...DEPTH_LEVERS, 'lever-shadow-tint'].map((h, i) => `${h} ${r.counts[i]}`).join(', ')})`);
+    const r = await READ_SPLIT_PAGE(page, [[...DEPTH_LEVERS, 'lever-shadow-tint', ...MOTION_LEVERS], 'depth-style-guide', 'depth-continue']);
+    const dl = [...DEPTH_LEVERS, 'lever-shadow-tint', ...MOTION_LEVERS];
+    ok(r.counts.slice(0, 2).every((n) => n === 1) && r.counts.slice(2).every((n) => n === 0),
+      `#4571 ${host}: every Depth lever draws its hook once, and no Motion lever is on Depth (${dl.map((h, i) => `${h} ${r.counts[i]}`).join(', ')})`);
     ok(r.tintIn === 'Elevation' && r.tintInFold && r.tintDesc, `D8 A: ${host}: Shadow tint sits inside Elevation, behind its own Show advanced, with its approved line (in ${r.tintIn}, fold ${r.tintInFold}, line ${r.tintDesc})`);
-    const wantSecs = [['Elevation', DEPTH_COPY.Elevation], ['Motion', DEPTH_COPY.Motion]];
-    ok(JSON.stringify(r.secs) === JSON.stringify(wantSecs) && JSON.stringify(r.psecs) === JSON.stringify(wantSecs),
-      `Q23: ${host}: the lever sections and the preview sections are Elevation then Motion, one heading and description each — levers ${JSON.stringify(r.secs)}, preview ${JSON.stringify(r.psecs)}`);
-    ok(r.intro === DEPTH_COPY.intro && r.next === DEPTH_COPY.next, `${host}: the approved intro and Continue read "${r.intro}" and "${r.next}"`);
-    ok(JSON.stringify(r.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && r.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === `motion.easing-role.${x.role}`),
-      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, its motion.easing-role token under it — ${JSON.stringify(r.rows)}`);
-    ok(r.title === 'Depth & motion' && r.view === 'depth', `V4: ${host}: one preview holds both, under the page's one home (title "${r.title}", view ${r.view})`);
-    ok(JSON.stringify(r.slow) === JSON.stringify(DEPTH_COPY.slow), `D9: ${host}: Slow motion offers ${DEPTH_COPY.slow.join(', ')} (offers ${r.slow.join(', ')})`);
-    for (const k of ['note', 'durations', 'spin', 'springs', 'blocks']) ok(r.notes.includes(DEPTH_COPY[k]), `D7: ${host}: the preview says the approved "${DEPTH_COPY[k]}"`);
+    const wantDepth = [['Elevation', DEPTH_COPY.Elevation]];
+    ok(JSON.stringify(r.secs) === JSON.stringify(wantDepth) && JSON.stringify(r.psecs) === JSON.stringify(wantDepth),
+      `Q23: ${host}: Depth's lever section and preview section are Elevation, one heading and description — levers ${JSON.stringify(r.secs)}, preview ${JSON.stringify(r.psecs)}`);
+    ok(r.intro === DEPTH_COPY.intro && r.next === DEPTH_COPY.next, `${host}: Depth's intro and Continue read "${r.intro}" and "${r.next}"`);
+    ok(r.title === 'Depth' && r.view === 'depth', `V4: ${host}: Depth's preview sits under its one home (title "${r.title}", view ${r.view})`);
+    ok(r.notes.includes(DEPTH_COPY.note), `D7: ${host}: Depth's preview says the approved "${DEPTH_COPY.note}"`);
+    const dw = await PLAIN_WORDS(page);
+    ok(dw.length === 0, `D16 plain words: ${host}: no "ramp", "ladder", "band", "rung", "face", "muted" or "column" on Depth${dw.length ? ` — found ${dw.slice(0, 4).map((x) => `"${x}"`).join(', ')}` : ''}`);
+    await hooks.click(page.locator('[data-p3="depth-continue"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'motion', null, { timeout: 5000 }).catch(() => {});
+    const at = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place ?? null);
+    ok(at === 'motion', `#4571 ${host}: Continue to Motion opens the Motion tab (on ${at})`);
+    // ── Motion ──
+    await openMotion(page);
+    const m = await READ_SPLIT_PAGE(page, [[...MOTION_LEVERS, ...DEPTH_LEVERS], 'motion-style-guide', 'motion-continue']);
+    const ml = [...MOTION_LEVERS, ...DEPTH_LEVERS];
+    ok(m.counts.slice(0, MOTION_LEVERS.length).every((n) => n === 1) && m.counts.slice(MOTION_LEVERS.length).every((n) => n === 0),
+      `#4571 ${host}: every Motion lever draws its hook once, and no Depth lever is on Motion (${ml.map((h, i) => `${h} ${m.counts[i]}`).join(', ')})`);
+    ok(JSON.stringify(m.secs) === JSON.stringify([['Motion', DEPTH_COPY.Motion], ['Presets', DEPTH_COPY.Presets]]) && JSON.stringify(m.psecs) === JSON.stringify([['Motion', DEPTH_COPY.Motion]]),
+      `Q23, #4571: ${host}: Motion's lever sections are Motion then Presets, and its preview section is Motion, one heading and description each — levers ${JSON.stringify(m.secs)}, preview ${JSON.stringify(m.psecs)}`);
+    ok(m.intro === DEPTH_COPY.motionIntro && m.next === DEPTH_COPY.motionNext, `#4571 ${host}: Motion's intro and Continue read "${m.intro}" and "${m.next}"`);
+    ok(JSON.stringify(m.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && m.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === `motion.easing-role.${x.role}`),
+      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, its motion.easing-role token under it — ${JSON.stringify(m.rows)}`);
+    ok(m.title === 'Motion' && m.view === 'motion', `V4, #4571: ${host}: Motion's preview sits under its one home (title "${m.title}", view ${m.view})`);
+    ok(JSON.stringify(m.slow) === JSON.stringify(DEPTH_COPY.slow), `D9: ${host}: Slow motion offers ${DEPTH_COPY.slow.join(', ')} (offers ${m.slow.join(', ')})`);
+    for (const k of ['durations', 'spin', 'springs', 'blocks']) ok(m.notes.includes(DEPTH_COPY[k]), `D7: ${host}: the preview says the approved "${DEPTH_COPY[k]}"`);
     // The six curves in the picker (D10), each drawn.
     await hooks.click(page.locator('[data-p3="easing-pick"][data-role="exit"]'));
     await hooks.need(page, '[data-p3="value-picker"]');
@@ -9860,27 +10238,13 @@ for (const host of ['web', 'figma']) {
     ok(pk.hint === DEPTH_COPY.hint && JSON.stringify(pk.curves.map((x) => x.c)) === JSON.stringify(CURVES) && pk.curves.every((x) => x.drawn),
       `D10: ${host}: the easing picker lists the six curves, each drawn, under "${DEPTH_COPY.hint}" — ${JSON.stringify(pk)}`);
     await page.keyboard.press('Escape');
-    // D16: plain words. Never "ramp", "ladder", "band", "rung", "face", "muted" or "column" in the page's visible copy
-    // (levers and preview, the toggletips included, token pills aside); "Blur:offset dial" may stay where it is.
-    const PLAIN = /\b(ramps?|ladders?|bands?|rungs?|faces?|muted|columns?)\b/i;
-    const words = await page.evaluate((src) => {
-      const re = new RegExp(src, 'i');
-      const out = [];
-      for (const root of [document.querySelector('[data-p3="levers-pane"]'), document.querySelector('[data-p3="preview-body"]')]) {
-        const c = root.cloneNode(true);
-        for (const t of c.querySelectorAll('[data-p3="token-pill"], .p3-fill-tok')) t.remove();
-        const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
-        for (let n = w.nextNode(); n; n = w.nextNode()) if (re.test(n.textContent)) out.push(n.textContent.trim().slice(0, 80));
-        for (const e of c.querySelectorAll('[aria-label], [title], [placeholder]')) for (const a of ['aria-label', 'title', 'placeholder']) { const v = e.getAttribute(a); if (v && re.test(v)) out.push(`${a} "${v.slice(0, 80)}"`); }
-      }
-      return out;
-    }, PLAIN.source);
-    ok(words.length === 0, `D16 plain words: ${host}: no "ramp", "ladder", "band", "rung", "face", "muted" or "column" on Depth & motion${words.length ? ` — found ${words.slice(0, 4).map((x) => `"${x}"`).join(', ')}` : ''}`);
-    await hooks.click(page.locator('[data-p3="depth-continue"]'));
+    const mw = await PLAIN_WORDS(page);
+    ok(mw.length === 0, `D16 plain words: ${host}: no "ramp", "ladder", "band", "rung", "face", "muted" or "column" on Motion${mw.length ? ` — found ${mw.slice(0, 4).map((x) => `"${x}"`).join(', ')}` : ''}`);
+    await hooks.click(page.locator('[data-p3="motion-continue"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'layout', null, { timeout: 5000 }).catch(() => {});
     const place = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place ?? null);
     ok(place === 'layout', `${host}: Continue to Layout opens the Layout tab (on ${place})`);
-    ok(errors.length === 0, `${host} Depth & motion: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    ok(errors.length === 0, `${host} Depth and Motion: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S9.2 represented ${host}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
@@ -9925,6 +10289,8 @@ for (const host of ['web', 'figma']) {
     const b4 = await persisted(page);
     ok(b4?.modeLevers?.dark?.shadow === undefined && JSON.stringify(b4?.shadow) === JSON.stringify(b3?.shadow),
       `Q22: previewing Dark, Return to Auto clears the tint amount and leaves the brand value (dark ${JSON.stringify(b4?.modeLevers?.dark ?? null)})`);
+    // #4571: tempo is on Motion now; the previewed mode carries across the tabs.
+    await openMotion(page);
     await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
     await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.dark?.tempo === 'relaxed'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const b5 = await persisted(page);
@@ -9940,8 +10306,7 @@ for (const host of ['web', 'figma']) {
     await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.customModes?.some((c) => c.name === 'custom-2'); } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const b6 = await persisted(page);
     ok(b6?.modeLevers?.['custom-2']?.tempo === 'relaxed', `#1946 O1 B: custom-2, created from Dark, holds a copy of Dark's tempo (custom-2 ${JSON.stringify(b6?.modeLevers?.['custom-2'] ?? null)})`);
-    await openDepth(page);
-    await openTint(page);
+    await openMotion(page);
     await chooseModeAny(page, 'custom-2');
     const t0 = await autoOf('tempo');
     ok(t0.auto === null && t0.reset, `#1946 O1 B: previewing custom-2, its copied tempo is its own setting, with Return to Auto (${JSON.stringify(t0)})`);
@@ -9950,36 +10315,41 @@ for (const host of ['web', 'figma']) {
     const t = await autoOf('tempo');
     const lightTempo = { snappy: 'Snappy', standard: 'Standard', relaxed: 'Relaxed' }[b5?.motionPersonality?.tempo ?? 'standard'];
     ok(t.auto === `Auto · follows Light (${lightTempo})`, `Q22: previewing custom-2 (created from Dark) on Auto, Auto names Light's value, not its source's override — says ${JSON.stringify(t.auto)}, want "Auto · follows Light (${lightTempo})" (Dark is relaxed)`);
-    // Q59: a derived mode draws the preview and disables every control.
+    // Q59: a derived mode draws the preview and disables every control, on each of the two pages (#4571).
     await chooseModeAny(page, 'hc-light');
-    const d = await page.evaluate(() => {
+    const held = (guide) => page.evaluate((g) => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
-      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && n.dataset.p3 !== 'depth-tint-advanced');
+      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && n.dataset.p3 !== 'depth-tint-advanced' && n.dataset.p3 !== 'preset-exit-toggle');
       return { n: ctl.length, enabled: ctl.filter((n) => !n.matches(':disabled')).map((n) => n.dataset.p3), line: !!document.querySelector('[data-p3="levers-derived-note"]'),
-        preview: document.querySelectorAll('[data-p3="depth-style-guide"] .psec').length };
-    });
-    ok(d.n >= 10 && d.enabled.length === 0 && d.line && d.preview === 2,
-      `Q59: previewing HC light, every control on Depth & motion is disabled under the derived line, and the preview is drawn — ${d.n} controls, enabled ${JSON.stringify(d.enabled)}, line ${d.line}, ${d.preview} preview sections`);
-    ok(errors.length === 0, `Q22/Q59 Depth & motion: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+        preview: document.querySelectorAll(`[data-p3="${g}"] .psec`).length };
+    }, guide);
+    const dm = await held('motion-style-guide');
+    ok(dm.n >= 10 && dm.enabled.length === 0 && dm.line && dm.preview === 1,
+      `Q59: previewing HC light, every control on Motion is disabled under the derived line, and the preview is drawn — ${dm.n} controls, enabled ${JSON.stringify(dm.enabled)}, line ${dm.line}, ${dm.preview} preview sections`);
+    await openDepth(page);
+    await openTint(page);
+    const d = await held('depth-style-guide');
+    ok(d.n >= 3 && d.enabled.length === 0 && d.line && d.preview === 1,
+      `Q59: previewing HC light, every control on Depth is disabled under the derived line, and the preview is drawn — ${d.n} controls, enabled ${JSON.stringify(d.enabled)}, line ${d.line}, ${d.preview} preview sections`);
+    ok(errors.length === 0, `Q22/Q59 Depth and Motion: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S9.2 Q22/Q59: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 
-// D9: when the traces play. Nothing plays at mount or after an Elevation edit; a Motion edit plays them once, at real
+// D9: when the traces play. Nothing plays at mount; a Motion edit plays them once, at real
 // speed (Off); Slow motion divides the playback and writes nothing to the brand (#574). Under reduced motion a Motion
 // edit plays nothing, the section says so, and Play plays them once on request. Web.
 for (const reduced of [false, true]) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openDepth(page);
+    // #4571: the traces moved to Motion's preview with the split (an Elevation edit, on Depth, no longer shares a
+    // preview with them, so the arm that held it plays nothing went with the shared page).
+    await openMotion(page);
     const tag = reduced ? 'under reduced motion' : 'without reduced motion';
     const mount = await dotAnims(page);
     ok(mount.length === 12 && mount.every((a) => !a), `D9: ${tag}, the twelve preset traces (#2857; pop and press joined in phase 2) are at rest when the page opens (${JSON.stringify(mount)})`);
-    await slide(page, 'shadow-softness', 0.4);
-    const elev = await dotAnims(page);
-    ok(elev.every((a) => !a), `D9: ${tag}, an Elevation edit plays nothing (${JSON.stringify(elev)})`);
     const line = await page.evaluate(() => document.querySelector('[data-p3="motion-reduced"]')?.textContent ?? null);
     ok(reduced ? line === DEPTH_COPY.reduced : line === null, `D9: ${tag}, the reduced-motion line is ${reduced ? `"${DEPTH_COPY.reduced}"` : 'not drawn'} (${JSON.stringify(line)})`);
     await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
@@ -10012,12 +10382,16 @@ for (const host of ['web', 'figma']) {
       try {
         await openDepth(page);
         await openTint(page);
+        const where = `${host} ${theme} ${w} / depth (tint open)`;
+        check(await measure(page, where, host, w), where, columnOf(host, w), PLACE_FLOOR);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s92-${host}-${theme}-${w}-depth.png`) });
+        // #4571: Motion, an easing picker open.
+        await openMotion(page);
         await hooks.click(page.locator('[data-p3="easing-pick"][data-role="default"]'));
         await hooks.need(page, '[data-p3="value-picker"]');
-        const where = `${host} ${theme} ${w} / depth (tint and a picker open)`;
-        const m = await measure(page, where, host, w);
-        check(m, where, columnOf(host, w), PLACE_FLOOR);
-        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s92-${host}-${theme}-${w}-depth.png`) });
+        const wm = `${host} ${theme} ${w} / motion (a picker open)`;
+        check(await measure(page, wm, host, w), wm, columnOf(host, w), PLACE_FLOOR);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s92-${host}-${theme}-${w}-motion.png`) });
       } catch (e) {
         ok(false, `S9.2 chrome ${host} ${theme} ${w}: the case stopped at a step that threw — ${stopped(e)}`);
       } finally { await ctx.close(); }
@@ -10025,6 +10399,150 @@ for (const host of ['web', 'figma']) {
   }
 }
 } // 23
+
+// =============================================================================================
+// 4571. The motion editor's presets (#4571 PR 2, owner decisions Q-ME1 A, Q-ME3 A): Motion › Presets
+//
+//     One row per preset, in the engine's order, each with a duration, easing and delay picker showing its token and
+//     the value it resolves to; an Exit disclosure under the five arriving presets; "follows ‹role›" or "fixed"; a
+//     reset once a slot is set; an advisory, never a block, where a motion rule objects. Brand-wide: previewing Dark,
+//     every preset picker is disabled under one line.
+//
+//     Independence (docs/34): the preset order, the arriving set, the target counts, the groups and the expected
+//     writes are literals typed here from the engine's decisions (Q-MP2 A, Q-PT3 A, Q-PT4 A, Q-PT7 A, Q-MS3 A); every
+//     write is read back from the PERSISTED brand (`prism3:brandInput`), never from the page.
+//
+//     Mutations this fails by name: the exit half written at the preset's own path → `#4571 an exit pick writes
+//     motionPersonality.presets.surface.exit.duration`; the spring clear dropped from the write → `#4571 a spring easing
+//     clears the duration …`; the Dark rows left editable → `#4571 previewing Dark, every preset picker is disabled …`.
+// =============================================================================================
+if (runs('4571')) console.log(`\nMotion › Presets (#4571)\n${'='.repeat(78)}`);
+/** The presets, in the engine's order (Q-MP2 A, with pop and press from Q-PT4 A and Q-PT7 A), and the five that arrive. */
+const PRESETS_4571 = ['state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'];
+const ARRIVING_4571 = ['fade', 'reveal', 'surface', 'settle', 'pop'];
+const presetPick = (preset, half, slot) => `[data-p3="preset-pick"][data-preset="${preset}"][data-half="${half}"][data-slot="${slot}"]`;
+/** The values the open picker lists: each value's label (its path) and the group it sits under. */
+const pickerValues = (page) => page.evaluate(() => {
+  const p = document.querySelector('[data-p3="value-picker"]');
+  return [...(p?.querySelectorAll('[data-p3="value-picker-value"]') ?? [])].map((b) => ({ path: b.querySelector('[data-path]')?.dataset.path ?? null, text: b.textContent }));
+});
+/** Choose the value whose sample carries `path` ('' for no delay). */
+const pickPath = async (page, path) => {
+  await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator(`[data-path="${path}"]`) }).first());
+};
+const waitPersisted = (page, fn, arg) => page.waitForFunction(([src, a]) => { try { return new Function('b', 'a', `return (${src})(b, a)`)(JSON.parse(localStorage.getItem('prism3:brandInput')).input, a); } catch { return false; } },
+  [fn.toString(), arg], { timeout: 5000 }).catch(() => {});
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#4571 ${host}`;
+  try {
+    await openMotion(page);
+    const b0 = await persisted(page);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preset-row"]')].map((r) => ({
+      preset: r.dataset.preset, slots: [...r.querySelectorAll(':scope > .p3-preset-slots [data-p3="preset-pick"]')].map((b) => b.dataset.slot),
+      exit: !!r.querySelector('[data-p3="preset-exit-toggle"]'), source: r.querySelector('[data-p3="preset-source"]')?.textContent ?? null,
+      reset: !!r.querySelector('[data-p3="preset-reset"]'), advisory: r.querySelectorAll('[data-p3="preset-advisory"]').length,
+      shown: [...r.querySelectorAll(':scope > .p3-preset-slots [data-p3="preset-pick"]')].map((b) => b.textContent.trim()) })));
+    ok(JSON.stringify(rows.map((r) => r.preset)) === JSON.stringify(PRESETS_4571), `${where}: one row per preset, in the engine's order (${rows.map((r) => r.preset).join(', ')})`);
+    ok(rows.every((r) => JSON.stringify(r.slots) === '["duration","easing","delay"]'), `${where}: every row has a duration, an easing and a delay picker`);
+    ok(JSON.stringify(rows.filter((r) => r.exit).map((r) => r.preset)) === JSON.stringify(ARRIVING_4571), `${where}: the five arriving presets, and only they, have an Exit disclosure (${rows.filter((r) => r.exit).map((r) => r.preset).join(', ')})`);
+    const surf = rows.find((r) => r.preset === 'surface');
+    ok(surf?.source === 'follows enter' && surf.shown[0] === 'duration.moderate · 300ms' && surf.shown[2] === 'None',
+      `${where}: surface follows enter, and its duration shows its token and the ms it resolves to (${JSON.stringify(surf)})`);
+    ok(rows.every((r) => !r.reset && r.advisory === 0), `${where}: an untouched brand draws no reset and no advisory`);
+    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 4 springs; the nine steps; no
+    // delay and the four delay steps.
+    await hooks.click(page.locator(presetPick('surface', 'own', 'easing')));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    const ez = await pickerValues(page);
+    ok(ez.length === 14 && ez.slice(0, 4).every((v) => v.path.startsWith('easing-role.')) && ez.slice(4, 10).every((v) => v.path.startsWith('easing.')) && ez.slice(10).every((v) => v.path.startsWith('spring.')),
+      `${where}: the easing picker lists 4 roles, then 6 curves, then 4 springs (${ez.map((v) => v.path).join(', ')})`);
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator(presetPick('surface', 'own', 'duration')));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    const du = await pickerValues(page);
+    ok(du.length === 9 && du.every((v) => v.path.startsWith('duration.')), `${where}: the duration picker lists the nine steps (${du.map((v) => v.path).join(', ')})`);
+    // The writes, read back from the persisted brand: web, where the brand persists to localStorage (the figma host
+    // keeps it in the file, so section 23's Q22 writes run on web too).
+    if (host === 'figma') await page.keyboard.press('Escape');
+    else {
+    // A pick writes the slot's path.
+    await pickPath(page, 'duration.slow');
+    await waitPersisted(page, (b) => b.motionPersonality?.presets?.surface?.duration === 'duration.slow');
+    const b1 = await persisted(page);
+    ok(b1?.motionPersonality?.presets?.surface?.duration === 'duration.slow', `#4571 ${host}: a duration pick writes motionPersonality.presets.surface.duration (${JSON.stringify(b1?.motionPersonality?.presets ?? null)})`);
+    await page.keyboard.press('Escape');
+    // The exit half: its disclosure, the line that it follows the entrance, then a pick at its own path.
+    await hooks.click(page.locator('[data-p3="preset-exit-toggle"][data-preset="surface"]'));
+    await hooks.need(page, presetPick('surface', 'exit', 'duration'));
+    const exitShown = await page.locator(presetPick('surface', 'exit', 'duration')).textContent();
+    ok(/^duration\.moderate · /.test(exitShown.trim()), `${where}: the exit follows the lengthened entrance, one step shorter (${exitShown.trim()})`);
+    await hooks.click(page.locator(presetPick('surface', 'exit', 'duration')));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    await pickPath(page, 'duration.slow');
+    await waitPersisted(page, (b) => b.motionPersonality?.presets?.surface?.exit?.duration === 'duration.slow');
+    const b2 = await persisted(page);
+    ok(b2?.motionPersonality?.presets?.surface?.exit?.duration === 'duration.slow' && b2?.motionPersonality?.presets?.surface?.duration === 'duration.slow',
+      `#4571 an exit pick writes motionPersonality.presets.surface.exit.duration (${JSON.stringify(b2?.motionPersonality?.presets?.surface ?? null)})`);
+    await page.keyboard.press('Escape');
+    // Q-ME1 A: an exit as long as its entrance is advised, not refused.
+    const adv = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preset-row"][data-preset="surface"] [data-p3="preset-advisory"]')].map((n) => n.textContent));
+    // The owner's approved words (2026-11-27), exactly: the half's name once, then the advisory.
+    ok(adv.length === 1 && adv[0] === 'Exit: plays as long as its entrance or longer. Leaving usually runs one step shorter.',
+      `#4571 Q-ME1 A ${host}: an exit as long as its entrance is advised and kept, in the approved words (${JSON.stringify(adv)})`);
+    // The spring rule: a spring easing clears the duration, and the duration picker then offers only its settle time.
+    await hooks.click(page.locator(presetPick('surface', 'own', 'easing')));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    await pickPath(page, 'spring.gentle');
+    await waitPersisted(page, (b) => b.motionPersonality?.presets?.surface?.easing === 'spring.gentle');
+    const b3 = await persisted(page);
+    ok(b3?.motionPersonality?.presets?.surface?.easing === 'spring.gentle' && b3?.motionPersonality?.presets?.surface?.duration === undefined,
+      `#4571 a spring easing clears the duration, so the engine plays the spring's settle time (${JSON.stringify(b3?.motionPersonality?.presets?.surface ?? null)})`);
+    await page.keyboard.press('Escape');
+    const tag = await page.locator('[data-p3="preset-row"][data-preset="surface"] [data-p3="preset-source"]').textContent();
+    ok(tag === 'fixed', `${where}: surface pointed at a spring is "fixed", not following a role (${tag})`);
+    await hooks.click(page.locator(presetPick('surface', 'own', 'duration')));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    const sd = await pickerValues(page);
+    ok(sd.length === 1 && sd[0].path === 'spring-duration.gentle', `${where}: with a spring easing, the duration picker offers only its settle time (${sd.map((v) => v.path).join(', ')})`);
+    await page.keyboard.press('Escape');
+    // Reset puts the preset back, and the brand is the one loaded.
+    await hooks.click(page.locator('[data-p3="preset-reset"][data-preset="surface"]'));
+    await waitPersisted(page, (b) => b.motionPersonality?.presets?.surface === undefined);
+    const b4 = await persisted(page);
+    ok(JSON.stringify(b4) === JSON.stringify(b0), `#4571 ${host}: Reset returns surface to its default, and the brand to the one loaded`);
+    }
+    // Brand-wide: previewing Dark, every preset picker is disabled under one line, and nothing writes.
+    await chooseMode(page, 'dark');
+    await hooks.need(page, '[data-p3="presets-brand-wide"]');
+    const dk = await page.evaluate(() => ({ n: document.querySelectorAll('[data-p3="preset-pick"]').length, enabled: document.querySelectorAll('[data-p3="preset-pick"]:not(:disabled)').length,
+      line: document.querySelector('[data-p3="presets-brand-wide"]')?.textContent ?? null }));
+    // 36 own slots, and on web surface's exit, still open from above, 3 more.
+    ok(dk.n === (host === 'web' ? 39 : 36) && dk.enabled === 0 && dk.line === 'Presets are brand-wide. Preview Light to edit them.',
+      `#4571 previewing Dark, every preset picker is disabled under one line (${JSON.stringify(dk)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The chrome probe on Motion with a preset picker open: both hosts, both themes, every width.
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  for (const theme of ['light', 'dark']) {
+    for (const { w, h } of WIDTHS) {
+      const { ctx, page } = await open({ host, theme, w, h });
+      try {
+        await openMotion(page);
+        await hooks.click(page.locator(presetPick('fade', 'own', 'easing')));
+        await hooks.need(page, '[data-p3="value-picker"]');
+        const where = `${host} ${theme} ${w} / motion (a preset picker open)`;
+        check(await measure(page, where, host, w), where, columnOf(host, w), PLACE_FLOOR);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s4571-${host}-${theme}-${w}-presets.png`) });
+      } catch (e) {
+        ok(false, `#4571 chrome ${host} ${theme} ${w}: the case stopped at a step that threw — ${stopped(e)}`);
+      } finally { await ctx.close(); }
+    }
+  }
+}
 
 // =============================================================================================
 // 25. S10: Layout — moved to the two panes. Specimens on the page color, its levers represented with no Show
@@ -10463,7 +10981,7 @@ const SHAPE_COPY = {
   blocks: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.',
   usedByNone: 'No component uses this yet.',
   padding: 'Padding is set per component.', paddingLink: 'Set it in Components',
-  next: 'Continue to Depth & motion',
+  next: 'Continue to Depth',   // #4571 (Q-ME3 A), DRAFT
 };
 /** The Button definition's three sizes and the control heights they bind (D6). Literal. */
 const BUTTON_HEIGHTS = [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']];
@@ -10836,7 +11354,7 @@ for (const host of ['web', 'figma']) {
     await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'depth', null, { timeout: 5000 }).catch(() => {});
     // S9.2 moved Depth & motion into the two panes: the tab is its own page now, and no legacy page shows.
     const c = await page.evaluate(() => ({ place: document.querySelector('[data-p3="frame"]')?.dataset.place, levers: !!document.querySelector('[data-p3="depth-levers"]') }));
-    ok(c.place === 'depth' && c.levers, `${host}: "Continue to Depth & motion" opens the Depth & motion tab's levers (${JSON.stringify(c)})`);
+    ok(c.place === 'depth' && c.levers, `${host}: "Continue to Depth" opens the Depth tab's levers (${JSON.stringify(c)})`);
     await goPlace(page, 'shape');
     await hooks.click(page.locator('[data-p3="shape-see-components"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="components-levers"]'), null, { timeout: 5000 }).catch(() => {});
@@ -12426,7 +12944,7 @@ const FOCUS_PLACE_FLOOR = 15;
  *  display-only since Q196, so it has none). Anything else that turns focusable in those views is read too, and must
  *  hold the same contract. */
 const SWEPT_LEGACY = ['[data-p3="components-style-guide"]', '[data-p3="inspect-token-list"]', '[data-p3="brand-style-guide"]',
-  '[data-p3="depth-style-guide"]', '[data-p3="interactive-style-guide"]'];
+  '[data-p3="depth-style-guide"]', '[data-p3="motion-style-guide"]', '[data-p3="interactive-style-guide"]'];   // #4571: Motion's, split from Depth's
 const FOCUS_SWEEP_SKIP = INSPECT_LEGACY.filter((h) => !SWEPT_LEGACY.includes(h));
 /** B2 (#2487): the legacy controls that drew the browser's 1px ring, each of which the sweep must now reach and measure:
  *  Brand's surface select, Depth & motion's replay and speed, and the token list's segments (Inspect › Token list, on
@@ -13449,7 +13967,7 @@ for (const host of ['web', 'figma']) {
       const bad = [], dashed = [];
       // #2366: the held segmented choices, each by its hook, against the .p3-mode mapping (checked: outline; others: text).
       const choices = [], badChoices = [];
-      for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'layout', 'components']) {
+      for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components']) {
         await goPlace(page, place);
         if (place === 'type') await openTypeAdvanced(page).catch(() => {});
         const n = await page.evaluate(() => {
@@ -13492,7 +14010,7 @@ for (const host of ['web', 'figma']) {
       const missing = NAMED_CHOICES.filter((p) => !choices.some((h) => (h ?? '').startsWith(p)));
       console.log(`  ${where}: ${choices.length} held segmented choices read`);
       ok(choices.length >= DERIVED_CHOICE_FLOOR && missing.length === 0,
-        `#2366 ${where}: HC light holds ${choices.length} segmented choices across the places (floor ${DERIVED_CHOICE_FLOOR}), Type's scale, Shape's density and Depth & motion's tempo among them${missing.length ? ` — not read: ${missing.join(', ')}` : ''}`);
+        `#2366 ${where}: HC light holds ${choices.length} segmented choices across the places (floor ${DERIVED_CHOICE_FLOOR}), Type's scale, Shape's density and Motion's tempo among them${missing.length ? ` — not read: ${missing.join(', ')}` : ''}`);
       ok(badChoices.length === 0,
         `#2366 ${where}: every held segmented choice draws the .p3-mode mapping: checked, Prism3's disabled outline; the others, its text skin (${choices.length} read)${badChoices.length ? ` — ${badChoices.slice(0, 4).join(' | ')}` : ''}`);
       ok(!!fixed && dashed.length === 0, `${where}: no disabled chrome control, and not the fixed Light row (mode-on-light, read ${!!fixed}), draws a dashed edge (${controls} read)${dashed.length ? ` — ${dashed.slice(0, 4).join(' | ')}` : ''}`);
@@ -13999,9 +14517,16 @@ const EXPECT_HEADINGS = {
     L2: ['Radius softness', 'Control shape', 'Base radius'],
   },
   depth: {
-    L1: ['Elevation', 'Motion'],
-    L2: ['Shadow softness', 'Shadow tint', 'Motion tempo', 'Easing per motion role'],
+    L1: ['Elevation'],
+    L2: ['Shadow softness', 'Shadow tint'],
     L3: ['Tint hue', 'Tint amount'],
+  },
+  // #4571 (Q-ME3 A): split from Depth & motion, with the presets' lever.
+  motion: {
+    L1: ['Motion', 'Presets'],
+    // Each preset's name heads its row at L2, as a Type card's name does; its slot rows are name-and-token rows.
+    // The owner's 2026-11-27 fix: the presets' lever is promoted into the Presets title (BG1 A), so "Motion presets" is no L2 here.
+    L2: ['Motion tempo', 'Easing per motion role', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
   },
   layout: {
     L1: ['Breakpoints', 'Grid', 'Containers'],
@@ -14105,6 +14630,8 @@ const PROMOTED = {
     // #3553 Q-UI14 A: Base radius is no section of its own any more; it is a lever in Radius, under its own name and ⓘ.
   },
   layout: { Breakpoints: ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'layout.breakpoints')) },
+  // #4571, the owner's 2026-11-27 fix: "Motion presets" is not drawn under the Presets title; its ⓘ moves beside it.
+  motion: { Presets: ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'motionPersonality.presets')) },
 };
 if (runs('30')) ok(Object.values(PROMOTED).every((p) => Object.values(p).every((t) => typeof t === 'string' && t.length > 20)), `BG1 A: every promoted lever's help text is typed or read from the manifest (${JSON.stringify(PROMOTED)})`);
 /** BG1 A's subgroup labels, the owner's approved words, exactly (not by their start). */
@@ -15961,7 +16488,7 @@ const RO_DERIVED = [['hc-light', 'HC light'], ['hc-dark', 'HC dark'], ['wirefram
 const RO_EDITABLE = ['light', 'dark'];
 // #2700: Components left this list. Its levers pane is the list of sets and the action bar, which edit no brand setting;
 // the Button options it shapes sit in the preview pane and hold themselves (held in section 26's Q59 arm).
-const RO_PLACES = ['color-fills', 'color-interactive', 'type', 'depth', 'shape', 'layout'];
+const RO_PLACES = ['color-fills', 'color-interactive', 'type', 'depth', 'motion', 'shape', 'layout'];
 const RO_LINE = (name) => `${name} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`;
 /** RX1 A's exceptions, by hook: help, the Show advanced folds, the Jump to links, the "way to" links, Continue. */
 const RO_EXCEPTIONS = [
@@ -15974,7 +16501,7 @@ const RO_EXCEPTIONS = [
   'shape-control-shape-link',
   // #3093: the panel over the scrim's read-only row on Surfaces & fills only opens Dialog surface's home.
   'raised-surface-link',
-  'fills-continue', 'interactive-continue', 'type-continue', 'depth-continue', 'shape-continue', 'layout-continue',
+  'fills-continue', 'interactive-continue', 'type-continue', 'depth-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
 const RO_NOTE_CLASSES = ['p3-sg-note', 'p3-sg-warn'];
@@ -16128,8 +16655,10 @@ for (const host of ['web', 'figma']) {
               `${at}: a Tab walk from the line stops only on the named exceptions (${walk.fwd.length} stops${strays.length ? `; reached ${[...new Set(strays)].slice(0, 6).join(', ')}` : ''}; Shift+Tab ${walk.backInPane ? `stayed in the pane on ${walk.backHook}` : 'left the pane'})`);
             const ax = await roAxUnderPane(page);
             const axLive = ax.enabled.filter((x) => !RO_EXCEPTIONS.includes(x.hook));
-            ok(ax.found && axLive.length === 0 && ax.disabled >= RO_AX_DISABLED_FLOOR,
-              `${at}: the accessibility tree reports every setting under the levers pane disabled (pane found ${ax.found}; ${ax.disabled} disabled, floor ${RO_AX_DISABLED_FLOOR}${axLive.length ? `; enabled: ${axLive.slice(0, 5).map((x) => `${x.role} "${x.name}" [${x.hook}]`).join(', ')}` : ''})`);
+            // #4571: Depth, split from Depth & motion, holds one setting with Shadow tint folded: its softness slider.
+            const axFloor = place === 'depth' ? 1 : RO_AX_DISABLED_FLOOR;
+            ok(ax.found && axLive.length === 0 && ax.disabled >= axFloor,
+              `${at}: the accessibility tree reports every setting under the levers pane disabled (pane found ${ax.found}; ${ax.disabled} disabled, floor ${axFloor}${axLive.length ? `; enabled: ${axLive.slice(0, 5).map((x) => `${x.role} "${x.name}" [${x.hook}]`).join(', ')}` : ''})`);
             ok(ax.names.includes(RO_LINE(name)), `${at}: the accessibility tree reads the line under the levers pane`);
             if (place === 'color-fills' && mode === 'hc-light') {
               // The exceptions work: an ⓘ opens its help, a Jump to link scrolls the pane (RX1 A).
@@ -16442,7 +16971,7 @@ if (runs('36')) {
 const PM_FROM = ['dark', 'hc-light', 'hc-dark'];
 // #3129 R4: Components shows no mode control, so it is not a place the control is live on (section 3129 holds its absence).
 // Q3129.14 B pins it to Light by this same mechanism, with no control or line to read; section 3129 holds that pin.
-const PM_LIVE_PLACES = ['brand', 'color-fills', 'color-interactive', 'type', 'depth', 'shape', 'layout'];
+const PM_LIVE_PLACES = ['brand', 'color-fills', 'color-interactive', 'type', 'depth', 'motion', 'shape', 'layout'];
 const PM_LINE = 'Palettes always show Light. Ramps are the same in every mode.';
 const PM_LABEL = 'Light';
 /** The mode control as drawn, and every element whose own text is the line. Runs in the page. */
@@ -16593,7 +17122,7 @@ for (const host of ['web', 'figma']) {
 // asserted here: the level rule is "no skip", and section 30 holds the levers' visual levels.
 if (runs('37')) {
 const PAGE_H1 = { brand: 'Brand', 'color-palettes': 'Palettes', 'color-fills': 'Surfaces & fills', 'color-interactive': 'Interactive',
-  type: 'Type', shape: 'Shape', depth: 'Depth & motion', layout: 'Layout', components: 'Components' };
+  type: 'Type', shape: 'Shape', depth: 'Depth', motion: 'Motion', layout: 'Layout', components: 'Components' };
 /** #2909: the plugin's Build style guides page became the Documentation area's Style guides tab, under the area's h1. */
 const SG_H1 = 'Docs';   // #3553 Q-UI9 A: the rail's word, "Documentation" does not fit its tile
 /** At least this many headings per outline (Shape, Depth & motion and Components at 380 on their Settings pane, the
@@ -16625,7 +17154,9 @@ const checkOutline = (o, where, h1) => {
   const skips = [];
   for (let i = 1; i < o.length; i++) if (o[i][0] > o[i - 1][0] + 1) skips.push(`h${o[i - 1][0]} "${o[i - 1][1]}" then h${o[i][0]} "${o[i][1]}"`);
   const show = o.slice(0, 8).map(([l, n]) => `h${l} ${n}`).join(' | ');
-  ok(o.length >= OUTLINE_FLOOR, `#2212 ${where}: the accessibility tree holds ${o.length} headings (floor ${OUTLINE_FLOOR})`);
+  // #4571: Depth, split from Depth & motion (Q-ME3 A), has one section, Elevation: the h1 and it.
+  const floor = / \/ depth \(/.test(where) ? 2 : OUTLINE_FLOOR;
+  ok(o.length >= floor, `#2212 ${where}: the accessibility tree holds ${o.length} headings (floor ${floor})`);
   ok(o[0]?.[0] === 1 && ones.length === 1 && ones[0][1] === h1, `#2212 ${where}: the outline opens on one h1, "${h1}", and holds no other — read ${show}`);
   ok(skips.length === 0, `#2212 ${where}: no heading skips a level after the one before it${skips.length ? ` — ${skips.slice(0, 4).join(' | ')}` : ''}`);
 };
@@ -16683,12 +17214,12 @@ for (const host of ['web', 'figma']) {
 // Mutations, each in a `wip:` commit, each failing here by name (the PR records the lines): (a) the tab row's selection
 // left out; (b) the sub-row's selection left out; (c) two tabs marked selected.
 if (runs('40')) {
-const CS_TABS = ['Brand', 'Color', 'Type', 'Shape', 'Depth & motion', 'Layout', 'Components'];
+const CS_TABS = ['Brand', 'Color', 'Type', 'Shape', 'Depth', 'Motion', 'Layout', 'Components'];   // #4571 Q-ME3 A
 const CS_SUBS = ['Palettes', 'Surfaces & fills', 'Interactive'];
 /** Each place: the domain the tab row must report, and the Color page the sub-row must report (null: no sub-row). */
 const CS_PLACES = {
   brand: ['Brand', null], 'color-palettes': ['Color', 'Palettes'], 'color-fills': ['Color', 'Surfaces & fills'],
-  'color-interactive': ['Color', 'Interactive'], type: ['Type', null], shape: ['Shape', null], depth: ['Depth & motion', null],
+  'color-interactive': ['Color', 'Interactive'], type: ['Type', null], shape: ['Shape', null], depth: ['Depth', null], motion: ['Motion', null],
   layout: ['Layout', null], components: ['Components', null],
 };
 /** At 640: the places read there (the select's width), each reached by a control drawn whole at that width. */
@@ -16905,7 +17436,7 @@ for (const host of ['web', 'figma']) {
 // page (9 read) — color-palettes scrollWidth 405 > clientWidth 268 | …`.
 if (runs('38')) {
 const SUB_TABS_1975 = [['color-palettes', 'color-sub-palettes'], ['color-fills', 'color-sub-fills'], ['color-interactive', 'color-sub-interactive']];
-const MOVED_1975 = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'layout', 'components'];
+const MOVED_1975 = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];
 console.log(`\nThe two panes between the tiers (#1975) and the narrow plugin's error line (#2105)\n${'='.repeat(78)}`);
 for (const [host, w] of [['web', 800], ['web', 640], ['web', 380], ['figma', 640], ['figma', 380]]) {
   const where = `#1975 ${host} light ${w}`;
@@ -22312,8 +22843,8 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
       await settle(page);
       const lever = await box('[data-p3="levers-pane"] .p3-select');
       const mtblHead = await box('.mtbl-tbl thead th');
-      step = 'Depth & motion';
-      await goPlace(page, 'depth');
+      step = 'Motion';
+      await goPlace(page, 'motion');
       await settle(page);
       const play = await box('[data-p3="motion-play"]'), slow = await box('[data-p3="motion-slowmo"]'), ctHead = await box('.ctable tr:first-child > th');
       step = 'Brand';
@@ -22520,7 +23051,10 @@ const RHYTHM_PLACES = {
   // each open a set's card alone.
   'color-interactive': { rows: 9, pairs: 4 },
   // #3079: Type's per-text-type levers moved into one card each, a card one row; measured 18 rows and 4 pairs.
-  type: { rows: 18, pairs: 4 }, shape: { rows: 4, pairs: 1 }, depth: { rows: 4, pairs: 1 },
+  type: { rows: 18, pairs: 4 }, shape: { rows: 4, pairs: 1 },
+  // #4571 (Q-ME3 A): Depth keeps softness and Shadow tint (2 rows; tint sits in Elevation's fold, so no pair), and
+  // Motion holds tempo and easing (a pair) and Presets.
+  depth: { rows: 2, pairs: 0 }, motion: { rows: 3, pairs: 1 },
   layout: { rows: 4, pairs: 1 }, components: { rows: 19, pairs: 10 }, export: { rows: 5, pairs: 4 },
 };
 /** Every control the second check holds off a name. */
@@ -23396,7 +23930,7 @@ if (runs('3553-m1')) {
     const { ctx, page, errors } = await open({ host, theme, w, h });
     let step = 'open';
     try {
-      for (const place of ['brand', 'color-fills', 'type', 'shape', 'depth', 'layout', 'components']) {
+      for (const place of ['brand', 'color-fills', 'type', 'shape', 'depth', 'motion', 'layout', 'components']) {
         step = place;
         await goPlace(page, place);
         await hooks.click(page.locator('[data-p3="search-open"]'));
@@ -23598,9 +24132,9 @@ if (runs('3553-mb')) {
   for (const [w, h] of [[1280, 900], [380, 420]]) for (const theme of ['light', 'dark']) {
     const where = `3553-mb figma ${theme} ${w}`;
     const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
-    let step = 'depth';
+    let step = 'motion';
     try {
-      await goPlace(page, 'depth');
+      await goPlace(page, 'motion');
       await hooks.need(page, '[data-p3="easing-rows"]');
       await settle(page);
       const e = await page.evaluate(() => [...document.querySelectorAll('[data-p3="easing-rows"] [data-p3="easing-row"] .p3-fill-tok')].map((t) => ({
@@ -23821,7 +24355,7 @@ if (runs('3553-q1')) {
       await hooks.click(page.locator('[data-p3="custom-mode-remove"]'));
       await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
       await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="brand-b"], [data-p3="mode-select"] option[value="brand-b"]'), null, { timeout: 5000 });
-      for (const place of ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'layout']) {
+      for (const place of ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout']) {
         step = place;
         await goPlace(page, place);
         await settleModes(page);
@@ -24821,6 +25355,9 @@ if (!SHARD) {
   console.log(`\nLowest chrome text ${lows.text}:1, lowest edge or indicator ${lows.edge}:1, lowest focus ring ${lows.focus}:1, smallest target ${lows.target.toFixed(1)}px.`);
 }
 enter(null);
+// #4342: the margin `EVAL_MS` keeps, read each run: the slowest evaluate that settled inside its bound.
+if (evalBounds) console.log(`bounded evaluates (#4342): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the ${EVAL_MS / 1000}s bound — ${evalBounds.slowestSite}`);
+if (evalBounds && process.env.P3_BOUND_SITES) for (const [k, v] of [...evalBounds.bySite].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${(v / 1000).toFixed(1)}s ${k}`);
 console.log(`${executed - failed}/${executed} chrome assertions passed${SHARD ? ` in shard ${SHARD} (sections ${SHARDS[SHARD].join(', ')})` : ''}.`);
 if (MODE === 'merge') {
   const all = shardRecords.reduce((a, r) => a + r.executed, executed);

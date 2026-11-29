@@ -980,6 +980,14 @@ jobs:
       - name: One version of a published format names one shape (#4458)
         run: npx tsx packages/engine/lint-format-history.ts
 
+      # #4645 phase 1 — a ratchet on client names and fixture ids. Every tracked file's path and contents is matched
+      # against the deny-list in client-ids.ts (patterns, plus SHA-256 hashes for any further name, so the list never
+      # spells one out) and held per file and rule to schema/client-id-baseline.json, written by `--accept` only. A
+      # count that rises, a new file with hits, or a count that falls fails by path and line. History paths are
+      # allowlisted; a planted arm file and six represented surfaces prove the walk sees.
+      - name: No client name or fixture id spreads further (#4645)
+        run: npx tsx packages/engine/lint-client-ids.ts
+
       # #2997 gate 3 — shadcn/ui's theme variable names are an external contract. The role map's keys are held to the
       # pinned set in schema/shadcn-vars.json both ways (UNMAPPED / UNPINNED by name), and the pin to SHADCN_MAP_VERSION;
       # only `--accept` rewrites the pin, after a version raise.
@@ -1035,6 +1043,12 @@ jobs:
       # Until this step nothing ran it; `lint-doc-gates.ts` now holds every `test-*.sh` here to a step that runs it.
       - name: The gates aggregator fails on any result but success (#3736)
         run: bash .github/scripts/test-all-gates.sh
+
+      # #4634 — the test for `.github/scripts/deploy-freshness.mjs`, the daily production-freshness monitor
+      # (`deploy-freshness.yml`). The monitor reads production and is NOT a merge gate; this tests its decision and its
+      # git half, with no network: literal cases, and a throwaway repo in $TMPDIR carrying the real `vercel-ignore.sh`.
+      - name: The production-freshness check decides by the commits Vercel would build (#4634)
+        run: npx tsx .github/scripts/test-deploy-freshness.ts
 
   studio:
     # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
@@ -1583,6 +1597,13 @@ jobs:
       # still fails. AFTER BOTH BUILDS. The browser comes from the verdict step.
       - name: "The web and plugin token exports agree, byte for byte (#2351)"
         run: npm run -w @prism3/studio test:export-parity
+
+      # #4571 PR 3: the motion stage plays the engine's data. Each element Motion's stage moves carries, as Chromium
+      # computes it, the duration, curve and delay its track's preset resolves to in the emitted token tree, in every
+      # mode, for the example brands (the committed out/) and a fixture brand the gate compiles with the engine's CLI.
+      # The preview's own timing helper is never read. AFTER THE WEB BUILD. The browser comes from the verdict step.
+      - name: "The motion stage plays the emitted presets (#4571)"
+        run: npm run -w @prism3/studio test:plays-the-data
 
       # TokenPress's own 263 assertions, ported from vitest onto tsx (the suite it arrived with). It
       # runs the exporter end to end against Figma-shaped fixtures, so it is the only thing here that

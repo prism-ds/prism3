@@ -25,6 +25,7 @@
     { "file": "test-type-input.ts", "floor": 172 },
     { "file": "test-layout-input.ts", "floor": 48 },
     { "file": "test-depth-motion-input.ts", "floor": 46 },
+    { "file": "test-motion-input.ts", "floor": 8 },
     { "file": "test-shape-input.ts", "floor": 20 },
     { "file": "test-used-by.ts", "floor": 19 },
     { "file": "test-button-input.ts", "floor": 39 },
@@ -47,5 +48,7 @@
     { "file": "test-canonical-names.ts", "floor": 28 },
     { "file": "test-legacy-input.ts", "floor": 23 }
   ],
-  "elsewhere": {}
+  "elsewhere": {
+    "test-plays-the-data.ts": "its own CI step, test:plays-the-data, after the web build: it drives dist/main.js in Chromium (#4571)"
+  }
 }
