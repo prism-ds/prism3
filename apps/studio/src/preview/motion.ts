@@ -20,9 +20,10 @@
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier.
  */
-import { currentMode, lastGoodInput, rp, subscribe, theme } from '../state/store';
+import { currentMode, lastGoodInput, rebuild, rp, subscribe, theme } from '../state/store';
 import { motionDefaultInput } from '../state/motion-default';
-import { resolvedModes } from '../state/verdict';
+import { presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
+import { isDerived, resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { DOMAINS, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
@@ -99,6 +100,18 @@ export const MOTION_PREVIEW_COPY = {
     defaultSide: 'Default',
     changed: 'changed',
     kind: { fade: 'fades instead', off: 'off' },
+    /** #4571 PR 5: the track editor. DRAFT, in the PR's "Strings for owner approval"; the question is wireframe B's. */
+    track: {
+      preset: 'Preset', distance: 'Distance', px: 'px', scale: 'Start scale', reduced: 'Reduced',
+      dflt: (v: string) => `${v} (default)`,
+      self: 'its own size',
+      ask: (element: string, preset: string) => `Change this ${element} only, or ${preset} everywhere it plays?`,
+      only: (element: string) => `This ${element} only`,
+      everywhere: (preset: string, n: number) => `${preset} everywhere · ${n} ${n === 1 ? 'pattern' : 'patterns'}`,
+      cancel: 'Cancel',
+      reset: 'Reset',
+      brandWide: 'Tracks are brand-wide. Preview Light to edit them.',
+    },
   } satisfies StageCopy,
 } as const;
 
@@ -115,6 +128,8 @@ let stagePattern: string | null = null;
  *  the brand. Reduced motion starts off whatever the OS says: the OS decides only whether the stage plays by itself. */
 let reducedView = false;
 let compare = false;
+/** The open track on the stage's timeline (#4571 PR 5), by its key: view state, closed when the pattern changes. */
+let stageTrack: string | null = null;
 
 /** Compare's default (Q-ME5 A): the engine run again on the last good input with its motion levers dropped but its tempo
  *  kept (`motionDefaultInput`). Once per input, and only while Compare is on. */
@@ -174,11 +189,20 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
     const stage = motionStageSection(c, { mo, distancePx: distancePxOf(theme) },
       base ? { mo: base.motion, distancePx: distancePxOf(base) } : { mo, distancePx: distancePxOf(theme) }, cur, {
         preset: stagePreset, pattern: stagePattern, slowmo, reduced, played, reducedView, compare,
-        onPick: (preset, pattern) => { stagePreset = preset; stagePattern = pattern; paint('mode'); },
+        onPick: (preset, pattern) => { stagePreset = preset; stagePattern = pattern; stageTrack = null; paint('mode'); },
         onSlowmo: (v) => { slowmo = v; paint('mode'); },
         onPlay: () => { played = true; },
         onReducedView: (on) => { reducedView = on; paint('mode'); },
         onCompare: (on) => { compare = on; paint('mode'); },
+        // #4571 PR 5: the track editor's writes, brand-wide, so in Light only (§4.1). Each rebuilds, and the brand
+        // repaint plays the edit once (D9 A).
+        track: stageTrack, onTrack: (k) => { stageTrack = k; paint('mode'); },
+        edits: cur === 'light' && !isDerived(cur) ? {
+          set: trackSet,
+          field: (p, k, f, v) => { setTrackField(p, k, f, v); rebuild(); },
+          everywhere: (from, to) => { presetEverywhere(mo, from, to); rebuild(); },
+          reset: (p, k) => { resetTrack(p, k); rebuild(); },
+        } : null,
       }, C.stage);
     play = () => { traces.play(); stage.play(); };
     m.append(stage.node, motionCurvesSection(mo, cur, C.curves), durationRampSection(mo, cur, C.durations), springsSection(mo.spring, C.springs), traces.node);
