@@ -10681,6 +10681,103 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(false, `${where} switches: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4571 PR 5 (§4.3, Q-ME7 A): the track editor, from the timeline. A track's name opens its panel, which offers the
+// presets the engine lets this half play on, the slide's distance and the reduced kind with the engine's own marked. A
+// preset change asks "this element only, or the preset everywhere it plays": the first writes a track override, the
+// second the preset's slots, and neither writes the other. Previewing Dark, every control is disabled under one line.
+// Independence (docs/34): every expected write is a literal typed here, read back from the persisted brand.
+// Mutations this fails by name: "everywhere" written as a track override → `#4571 web: fade everywhere writes fade's
+// slots …`; the Dark panel left editable → `#4571 … previewing Dark, every track control is disabled …`; the reach
+// counted by exact name → `… a preset change asks this element or everywhere, with fade's reach, its exits included`;
+// the distance read from the Light-only setter → `#4571 web: previewing Dark, the distance shows the brand's …`.
+const TRACK_4571 = { pattern: 'toast/enter', track: 'toast.transform' };
+const openTrack = async (page) => {
+  await page.selectOption('[data-p3="motion-stage-preset"]', 'fade');
+  await hooks.click(page.locator(`[data-p3="motion-used-by-chip"][data-pattern="${TRACK_4571.pattern}"]`));
+  await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'toast · transform' }));
+  await hooks.need(page, `[data-p3="motion-track-panel"][data-motion-track="${TRACK_4571.track}"]`);
+};
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#4571 ${host} tracks`;
+  try {
+    await openMotion(page);
+    await hooks.need(page, '[data-p3="motion-stage-block"]', { state: 'attached' });
+    const b0 = await persisted(page);
+    await openTrack(page);
+    const panel = await page.evaluate(() => {
+      const q = (r) => [...document.querySelectorAll(`[data-p3="${r}"] option`)].map((o) => ({ v: o.value, t: o.textContent, on: o.selected }));
+      return { preset: q('motion-track-preset'), distance: q('motion-track-distance'), reduced: q('motion-track-reduced'), px: !!document.querySelector('[data-p3="motion-track-px"]'),
+        inputs: document.querySelectorAll('[data-p3="motion-track-panel"] input').length, expanded: document.querySelector('[data-p3="motion-timeline-edit"][aria-expanded="true"]')?.textContent ?? null };
+    });
+    ok(panel.expanded === 'toast · transform' && panel.preset.length === 12 && panel.preset.every((o) => !o.v.endsWith('.exit')) && panel.preset.find((o) => o.on)?.t === 'fade (default)',
+      `${where}: the toast's transform opens a panel, its presets the twelve entering halves, fade marked the default (${JSON.stringify(panel.preset.map((o) => o.t))})`);
+    ok(panel.distance[0]?.t === 'distance.nudge · 8px (default)' && panel.distance.some((o) => o.v === 'space.400') && panel.px && panel.inputs === 1,
+      `${where}: a slide offers its distance as a token or px, the engine's marked, and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
+    ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
+      `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
+    await page.selectOption('[data-p3="motion-track-preset"]', 'pop');
+    await hooks.need(page, '[data-p3="motion-track-everywhere"]');
+    const ask = await page.evaluate(() => ({ q: document.querySelector('.mo-track-ask .dm-desc')?.textContent, only: document.querySelector('[data-p3="motion-track-only"]')?.textContent,
+      all: document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent }));
+    // The reach is every pattern the lever change re-times: fade's four entrances and the four exits whose unset
+    // duration follows them (M1, review of #4701), as the Used by row counts it.
+    ok(ask.q === 'Change toast · transform only, or fade everywhere it plays?' && ask.only === 'toast · transform only' && ask.all === 'fade everywhere · 8 patterns',
+      `${where}: a preset change asks this element or everywhere, with fade's reach, its exits included (${JSON.stringify(ask)})`);
+    if (host === 'web') {
+      await hooks.click(page.locator('[data-p3="motion-track-only"]'));
+      await waitPersisted(page, (b) => !!b.motionPersonality?.patterns);
+      const b1 = await persisted(page);
+      ok(JSON.stringify(b1?.motionPersonality?.patterns) === '{"toast/enter":{"toast.transform":{"preset":"preset.pop"}}}' && b1?.motionPersonality?.presets === undefined,
+        `#4571 web: this toast only writes the one track's override, and no preset slot (${JSON.stringify(b1?.motionPersonality ?? null)})`);
+      const row = await page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms').textContent();
+      ok(/^pop · /.test(row), `${where}: the timeline row now plays pop (${row})`);
+      await hooks.click(page.locator('[data-p3="motion-track-reset"]'));
+      await waitPersisted(page, (b) => !b.motionPersonality?.patterns);
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), `#4571 web: the track's Reset returns the brand to the one loaded`);
+      await page.selectOption('[data-p3="motion-track-preset"]', 'pop');
+      await hooks.click(page.locator('[data-p3="motion-track-everywhere"]'));
+      await waitPersisted(page, (b) => !!b.motionPersonality?.presets?.fade);
+      const b2 = await persisted(page);
+      ok(JSON.stringify(b2?.motionPersonality?.presets) === '{"fade":{"duration":"duration.fast"}}' && b2?.motionPersonality?.patterns === undefined,
+        `#4571 web: fade everywhere writes fade's slots, pop's, only the one that moves, and no track override (${JSON.stringify(b2?.motionPersonality ?? null)})`);
+      await hooks.click(page.locator('[data-p3="preset-reset"][data-preset="fade"]'));
+      await waitPersisted(page, (b) => !b.motionPersonality?.presets);
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), `#4571 web: the fade row's Reset undoes the lever change`);
+      // S1 (review of #4701): a distance set in Light, so the Dark panel below must show it, read-only.
+      await page.selectOption('[data-p3="motion-track-distance"]', 'space.400');
+      await waitPersisted(page, (b) => !!b.motionPersonality?.patterns);
+    } else await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    // An exit track: its question names the half as the preset rows title it, and its reach is its own patterns only.
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="toast/exit"]'));
+    await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'toast · opacity' }));
+    await hooks.need(page, '[data-p3="motion-track-panel"][data-motion-track="toast.opacity"]');
+    await page.selectOption('[data-p3="motion-track-preset"]', 'pop.exit');
+    await hooks.need(page, '[data-p3="motion-track-everywhere"]');
+    const askX = await page.evaluate(() => ({ q: document.querySelector('.mo-track-ask .dm-desc')?.textContent, only: document.querySelector('[data-p3="motion-track-only"]')?.textContent,
+      all: document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent }));
+    ok(askX.q === 'Change toast · opacity only, or fade exit everywhere it plays?' && askX.only === 'toast · opacity only' && askX.all === 'fade exit everywhere · 4 patterns',
+      `${where}: an exit track's question names "fade exit", and its reach is the four exits alone (${JSON.stringify(askX)})`);
+    await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    await openTrack(page);
+    // Brand-wide: previewing Dark, the panel stays open, every control disabled under one line.
+    await chooseMode(page, 'dark');
+    await hooks.need(page, '[data-p3="motion-track-panel"]');
+    const dk = await page.evaluate(() => {
+      const box = document.querySelector('[data-p3="motion-track-panel"]');
+      return { n: box.querySelectorAll('select, input').length, enabled: box.querySelectorAll('select:not(:disabled), input:not(:disabled)').length, line: box.querySelector('.dm-desc')?.textContent ?? null };
+    });
+    ok(dk.n === 4 && dk.enabled === 0 && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
+      `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
+    if (host === 'web') {
+      const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
+      ok(dd === 'space.400', `#4571 web: previewing Dark, the distance shows the brand's space.400 read-only, not the default (${JSON.stringify(dd)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // The chrome probe on Motion with a preset picker open: both hosts, both themes, every width.
 if (runs('4571')) for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {

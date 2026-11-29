@@ -401,6 +401,16 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-side .mo-tl-ms,.mo-side .mo-tl-name{white-space:normal}
 .mo-side-cap{font-size:12px;font-weight:640;color:var(--ink2);margin:0 0 6px}
 .mo-tl-changed{font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 4px}
+/* #4571 PR 5 (§4.3): a track's name and bar open its editor, under the timeline. */
+.mo-tl-edit{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
+.mo-tl-edit:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
+.mo-tl-edit[aria-expanded=true]{color:var(--ink);text-decoration-style:solid}
+.mo-tl-bar{cursor:pointer}
+.mo-track{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-sm)}
+.mo-track>.mo-side-cap,.mo-track>.dm-desc,.mo-track-ask{flex-basis:100%;margin:0}
+.mo-track-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mo-track .mo-track-num{width:72px;padding:0 8px;cursor:text}
+.mo-track-ask:empty{display:none}
 .dm-block .mo-slowmo{color:var(--ink2)}
 .mo-ramp-dur{min-width:150px}
 .mo-bar{display:block;height:6px;margin-top:4px;border-radius:3px;background:var(--ink2)}

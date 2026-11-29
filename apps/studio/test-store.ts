@@ -278,6 +278,7 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   const depth = await import('./src/state/depth-motion-input');
   const fills = await import('./src/state/fills-input');
   const layout = await import('./src/state/layout-input');
+  const track = await import('./src/state/track-input');   // #4571 PR 5: the track editor's override, through its own writer
   const blank = (): void => store.initSession(BLANK_BRAND(), { kind: 'new' });
   const example = (): void => store.initSession(structuredClone((exampleBrands as Record<string, BrandInput>).prism3), { kind: 'example', id: 'prism3' });
   const cases: Array<[string, () => void, () => void, () => void]> = [
@@ -291,6 +292,9 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
       () => fills.setBandPalette('dark', store.theme.roleToPalette.neutral)],
     ['addLibraryFace, then removeLibraryFace (prism3 example)', example, () => { type.addLibraryFace('Lora'); }, () => type.removeLibraryFace(typefaceSlug('Lora'))],
     ['setColumnOverride 2, then Auto', blank, () => layout.setColumnOverride('md', 2), () => layout.setColumnOverride('md', undefined)],
+    // #4571 PR 5: a track key holds a dot ('toast.transform'), so the writer cannot use setPath's dot split.
+    ["setTrackField toast/enter toast.transform preset, then reset (prism3 example)", example,
+      () => track.setTrackField('toast/enter', 'toast.transform', 'preset', 'preset.pop'), () => track.resetTrack('toast/enter', 'toast.transform')],
   ];
   for (const [name, init, set, clear] of cases) {
     init();
