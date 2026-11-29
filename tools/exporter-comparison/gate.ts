@@ -264,7 +264,7 @@ const KNOWN_UNREACHABLE: Record<string, { path: string; why: string; owner: stri
   // as `textDecorationThickness` / `textDecorationOffset` inside each style's typography composite, but prism3's
   // brand-wide path has no Figma counterpart for it to read back, and the gate pairs by path. Only the reference brand
   // sets it; every other brand emits neither path.
-  nb: [
+  'ref-legacy': [
     {
       path: 'core.font.underline.thickness',
       why: 'a per-style literal PERCENT inside each -link TEXT style (Figma has no variable for text decoration); TokenPress reads it into each composite as textDecorationThickness, and prism3\'s brand-wide path has no Figma counterpart',

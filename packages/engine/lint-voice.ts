@@ -576,7 +576,7 @@ const gated: string[] = [
   // `lint-schema-classification.ts` now asserts that both gates name the same set, so one of them
   // going short is a failure rather than a silence.
   join(repo, 'packages/engine/schema/payload-manifest.json'),
-  join(repo, 'packages/engine/schema/nb-measured.json'),
+  join(repo, 'packages/engine/schema/ref-legacy-measured.json'),
   // The component-surface baseline (#1252) — the fifth kept out of `regen`, same reason. Its `note`
   // is instruction a contributor follows after a failure, which is the register this standard is
   // strictest about. Named here exactly as lint-us-english.ts names it.
@@ -1083,7 +1083,7 @@ const PRODUCERS: Producer[] = [
   { id: 'vocabulary: named stop', re: /^[\w.]+ '[^']+' → [\d.]+$/, kind: 'site' },
   { id: 'vocabulary: trait', re: /^personality '[^']+' → /, kind: 'site' },
   { id: 'vocabulary: trait pre-empted', re: /^personality '[^']+' → nothing to fill; kept /, kind: 'fragment' },
-  // theme.ts's regression fixture (`nbThemeFrom`): a literal list, emitted only in its own tree.
+  // theme.ts's regression fixture (`refLegacyThemeFrom`): a literal list, emitted only in its own tree.
   { id: 'fixture: reference brand', re: /^reference brand: /, kind: 'corpus' },
   { id: 'fixture: dimensions', re: /^dimensions: 4px grid, 8px spacing rhythm \(numbered scale\)/, kind: 'corpus' },
   { id: 'fixture: typography', re: /^typography: 22-step size ladder \(10–160px\); weights /, kind: 'corpus' },

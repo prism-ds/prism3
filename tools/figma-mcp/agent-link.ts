@@ -8,7 +8,7 @@
  *
  * `send` prints the script on stdout and the command id on stderr (`id: …`) — keep the id, `read` needs it.
  * `--brand` fills `args.input` for `apply-theme` / `prune` from an example id (`aurora`, `harbor`,
- * `nb-redesign`, `ref-standard`) or a `.design.md` path, the same resolution `plan.ts` uses.
+ * `ref-legacy-redesign`, `ref-standard`) or a `.design.md` path, the same resolution `plan.ts` uses.
  *
  * Commands: status · apply-theme {input} · build-components {def?} · file-setup · style-guide {collections?, types?, tables?} ·
  * prune {input, confirm, previewHash?} · readback. The runbook, and the one precondition that matters (the owner has switched the agent link on in

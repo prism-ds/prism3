@@ -497,7 +497,7 @@ npx tsx Prism3/engine/regen.ts --check
 npx tsx Prism3/engine/test.ts
 npx tsx Prism3/engine/mcp-test.ts
 npx tsx Prism3/engine/token-contract.ts --check
-npx tsx Prism3/engine/nb-regression.ts
+npx tsx Prism3/engine/ref-legacy-regression.ts
 npm run typecheck -w @prism3/plugin && npm test -w @prism3/plugin
 ```
 

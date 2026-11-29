@@ -154,7 +154,7 @@ const CITING_FILES_FLOOR = [
   'packages/engine/lint-doc-gates.ts',
   'packages/engine/lint-layout-claims.ts',
   'packages/engine/test.ts',
-  'packages/engine/nb-regression.ts',
+  'packages/engine/ref-legacy-regression.ts',
   'packages/engine/components/index.ts',
   'apps/studio/vercel-ignore-check.mjs',
   'apps/studio/src/export-settings.ts',

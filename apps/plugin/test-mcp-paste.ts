@@ -143,7 +143,7 @@ const firstDiff = (a: unknown[], b: unknown[]): string => {
 
 /** The named projections compared by the parity arms — one per thing an executor writes. */
 const arms = (a: Snap, b: Snap, plans: ReturnType<typeof themePlans>): [string, boolean, string][] => {
-  // An arm may be empty on both sides only when the PLAN emits nothing for it (nb-redesign has no
+  // An arm may be empty on both sides only when the PLAN emits nothing for it (ref-legacy-redesign has no
   // gradients); an arm empty where the plan has rows would be two empty files agreeing, which proves nothing.
   const planned: Record<string, number> = {
     'effect styles': plans.stylesPlan.effects.length, 'paint styles': plans.stylesPlan.paints.length,
@@ -188,7 +188,7 @@ const fresh = (opts: Opts = {}) => { const f = new FileShim(opts); f.faces = FAC
 // The third member is the owner's own case (#1646): a `solid-tint` brand, whose tinted washes are color variables
 // aliasing the fill at an `opacity/<n>` variable — so the plugin's Apply Theme must write the FLOAT axes before
 // color, and the paste path in the same order, or every wash is a named miss.
-const PARITY: [string, BrandInput][] = [['nb-redesign', designMd('nb-redesign')], ['aurora', designMd('aurora')], ['nb-redesign@solid-tint', { ...designMd('nb-redesign'), outlineInteraction: 'solid-tint' }]];
+const PARITY: [string, BrandInput][] = [['ref-legacy-redesign', designMd('ref-legacy-redesign')], ['aurora', designMd('aurora')], ['ref-legacy-redesign@solid-tint', { ...designMd('ref-legacy-redesign'), outlineInteraction: 'solid-tint' }]];
 
 console.log('MCP paste (#111/#1553) — the paste-in Apply Theme against the plugin\'s own, on one file model\n');
 

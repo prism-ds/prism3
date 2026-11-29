@@ -36,8 +36,8 @@
  * each mutating method, so a write the list below does not anticipate is still counted.
  */
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildFontVarPlan, buildMotionVarPlan, buildStylesPlan, buildGridStylePlan, buildTextStylePlan, rootOf } from '@prism3/engine/figma';
-import { brandTheme, nbThemeFrom, type BrandInput } from '@prism3/engine';
-import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
+import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
+import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration } from './src/write-figma';
 import { applyStylesPlan } from './src/write-styles';
@@ -304,7 +304,7 @@ const colorVar = plans.color.color.create[0].name;
 // ── IDEMPOTENT: a Prism3-provenance file re-applies clean, every committed brand ───────────────────────
 const themes: [string, ReturnType<typeof brandTheme>][] = [
   ...brands.map(([id, input]) => [id, brandTheme(input)] as [string, ReturnType<typeof brandTheme>]),
-  ['nb', nbThemeFrom(nbMeasured)],
+  ['ref-legacy', refLegacyThemeFrom(refLegacyMeasured)],
 ];
 for (const [id, theme] of themes) {
   const p = plansFor(theme);

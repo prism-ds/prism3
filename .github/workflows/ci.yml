@@ -141,7 +141,7 @@ jobs:
       # Reproduces New Balance perceptually from the schema alone; every step within its ΔE00
       # ceiling, plus the contrast contracts. Exits non-zero on any regression.
       - name: NB regression
-        run: npx tsx packages/engine/nb-regression.ts
+        run: npx tsx packages/engine/ref-legacy-regression.ts
 
       # The ONLY gate that reads the COMMITTED artifacts. Every other one runs the engine live and
       # compares it against itself, so a stale committed artifact passes them all (#281). Snapshots,
@@ -618,7 +618,7 @@ jobs:
 
       # #807: CLAUDE.md principle 5 says a schema file kept out of regen must be hand-named in both
       # prose gates — a rule that lived in prose and was carried out by whoever remembered. Three files
-      # (`nb-measured`, `payload-manifest`, `theme-schema.example`) were in neither gate with no record
+      # (`ref-legacy-measured`, `payload-manifest`, `theme-schema.example`) were in neither gate with no record
       # of a decision, so nothing distinguished "deliberately exempt" from "nobody looked" — the same
       # membership-by-location defect `payload-manifest.json` itself exists to remove, one tier up.
       # This asserts every file in `schema/` is classified: in SCHEMA_ARTIFACTS, hand-named in BOTH
@@ -660,7 +660,7 @@ jobs:
       # offset (`focus.ring.offset-field` is 0 by design) must be admitted in ZERO_OK with a reason —
       # authored, for the same argument as `payload-manifest.json`: a gate that decided for itself which
       # zeroes were intended would have waved #801's through. Mutation-verified: `focus.ring.offset`
-      # 2 → 0 fails this gate 18× by name while test.ts, token-contract, nb-regression,
+      # 2 → 0 fails this gate 18× by name while test.ts, token-contract, ref-legacy-regression,
       # lint-overlay-completeness, the plugin suite and `regen --check` all stay green.
       - name: An absolutely-positioned part lands outside its parent
         run: npx tsx packages/engine/lint-absolute-inset.ts
@@ -798,7 +798,7 @@ jobs:
       # corpus runs almost every lever at its default, so a lever that deletes something OFF its default
       # sits where no gate is handed the input (#895, #957, and #1608's 96 button misses, found by a
       # designer building a button). Sweeps every toggle and enum option, one at a time, over minimal +
-      # harbor + nb-redesign. Arm (a): a guaranteed path from the COMMITTED token-contract.json that the
+      # harbor + ref-legacy-redesign. Arm (a): a guaranteed path from the COMMITTED token-contract.json that the
       # brand's base emits and the setting does not must match the REMOVALS allowlist EXACTLY, both
       # directions (a stale entry fails). Arm (b): every component def materialized for the setting
       # (applyControlShape / applyWeightIntent / applyOutlineInteraction) binds only variables and styles

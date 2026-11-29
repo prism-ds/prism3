@@ -1009,7 +1009,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   }
 
   // Action anchor step (M-06): honour the brand's PINNED accent when `actionPalette` names a
-  // brandColor — resolve the action role at that accent's own step (matching the nbTheme fixture's
+  // brandColor — resolve the action role at that accent's own step (matching the refLegacyTheme fixture's
   // semantics, action=550=accent step), not the hardcoded 500 pivot which silently discarded the
   // brand's chosen shade while the note claimed the decision was honoured. `pickBrand` still nudges
   // to clear AA on the floor, so accessibility is preserved regardless. 'primary' → the primary

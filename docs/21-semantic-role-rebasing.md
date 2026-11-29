@@ -111,7 +111,7 @@ Small — it mostly *exposes* a map the resolver already computes:
 4. `actionPalette` stays as an alias (`roleColors.action` wins if both are given); `accentPalette` stays its own separate lever (accent is an added column, not a rebased role).
 5. Tests: a red-brand danger→primary reuse (explicit), a blue-brand info→primary reuse, a bespoke-colour rebasing, the hue-mismatch note, and the contract gates still pass on every remap across all modes.
 
-Gates as always: `test.ts`, `nb-regression` (unaffected — NB declares no overrides), `emit-dtcg` contracts hold per brand, web tsc.
+Gates as always: `test.ts`, `ref-legacy-regression` (unaffected — NB declares no overrides), `emit-dtcg` contracts hold per brand, web tsc.
 
 ## 7. Dashboard surface — ✅ built
 

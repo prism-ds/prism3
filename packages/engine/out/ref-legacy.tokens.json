@@ -24476,7 +24476,7 @@
       "method": "OKLCH color + grid-derived dimension generation"
     },
     "prism3": {
-      "theme": "nb",
+      "theme": "ref-legacy",
       "root": "nbds",
       "colorFormat": "rgb",
       "decisions": [

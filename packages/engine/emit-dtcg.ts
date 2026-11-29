@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
 import { buildOverlaySet, buildWebBase, buildCssOnly } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
@@ -275,7 +275,7 @@ if (isMain) {
   const prism3Input = readExampleBrand('./examples/prism3.design.md');
   const auroraInput = readExampleBrand('./examples/aurora.design.md');
   const harborInput = readExampleBrand('./examples/harbor.design.md');
-  const themes: Theme[] = [nbTheme(), brandTheme(prism3Input), brandTheme(auroraInput), brandTheme(harborInput)];
+  const themes: Theme[] = [refLegacyTheme(), brandTheme(prism3Input), brandTheme(auroraInput), brandTheme(harborInput)];
   const md: string[] = ['# Prism3 modes & scales — generated mappings, contrast contracts, dimension axis', ''];
   let ok = true;
 

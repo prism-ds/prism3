@@ -11,7 +11,7 @@
  * shared file model (`file-shim.ts`): once by the plugin's `beginMigration` + `applyWritePlan`, once by the
  * paste path's real payloads (`migrate`, `palette`, `color-create`, `dims-create`, `font-vars`, `motion-vars`),
  * executed as `figma_execute` runs them. Both read the same plans (`variablePlans`, from the reference brand's
- * committed `out/figma/nb/` tree), so every axis the rename pass covers is written on both sides.
+ * committed `out/figma/ref-legacy/` tree), so every axis the rename pass covers is written on both sides.
  *
  * THE EXPECTED SIDE IS LITERAL (`docs/34`). Every expected name below is typed out, and each is a target the
  * rename map states — a `COLLECTION_RENAMES` entry, a `DEPRECATIONS`-derived row, or a materialization rule —
@@ -33,7 +33,7 @@ const ok = (cond: boolean, label: string): void => {
   if (cond) { pass++; console.log(`  ✓ ${label}`); } else { fail++; console.log(`  ✗ ${label}`); }
 };
 
-const BRAND = 'nb';
+const BRAND = 'ref-legacy';
 // The plans the paste path reads (the committed tree), handed to the plugin's executors too: one plan, two writers.
 const { plan, floats, fonts, motion } = variablePlans(BRAND);
 

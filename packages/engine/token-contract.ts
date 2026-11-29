@@ -62,12 +62,12 @@
  * `minimal-weights` is the same move on an OBJECT lever (#1632). `typography.weights` says which weight
  * roles each type category ships, and narrowing a set is the lever's whole purpose: a brand that doesn't
  * use a weight doesn't get its styles. The corpus never pulled it, so the default sets' roles were
- * guaranteed, and nb-redesign (not a corpus member) missed 17 `type.*.strong` / `-strong-link` paths at
- * its own settings. The member carries nb-redesign's exact weight sets, so the demotion is the case that
+ * guaranteed, and ref-legacy-redesign (not a corpus member) missed 17 `type.*.strong` / `-strong-link` paths at
+ * its own settings. The member carries ref-legacy-redesign's exact weight sets, so the demotion is the case that
  * was found, and it's built off `MINIMAL_BRAND` so the sets are the only thing that varies. The owner's
  * rule: "if we are removing anything we are removing unused weights". Those 17 are `brandDependent` now.
  * Components don't bind a weight role by name where a brand can decline it: `field-label` resolves its
- * weight by intent (#1601/#1602), and `lint-lever-sweep` arm (b) checks nb-redesign's bindings against
+ * weight by intent (#1601/#1602), and `lint-lever-sweep` arm (b) checks ref-legacy-redesign's bindings against
  * its own emission.
  *
  * `minimal-compact` is a TEST-ONLY fixture, not an example brand (#1215). Aurora carried compact density
@@ -125,7 +125,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntry } from './entry-point';
 import { brandTheme, BrandInput, Theme } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { buildTree } from './tree';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
@@ -188,7 +188,7 @@ export const MINIMAL_BP2_BRAND: BrandInput = {
 } as BrandInput;
 
 /**
- * The same sparse input with NARROWED weight sets (#1632): nb-redesign's `typography.weights`, verbatim.
+ * The same sparse input with NARROWED weight sets (#1632): ref-legacy-redesign's `typography.weights`, verbatim.
  * No category keeps `strong`, so every `type.*.strong` (and `-strong-link`) composite the default sets
  * ship drops out of the guaranteed intersection and into `brandDependent` — see the header. Built off
  * `MINIMAL_BRAND` so the weight sets are the only thing that varies and the demotion is attributable
@@ -226,7 +226,7 @@ export const MINIMAL_WEIGHT_SWAP_BRAND: BrandInput = {
 export const corpus = (): Array<{ id: string; theme: Theme }> => {
   const std = parseStandardDesignMd(readFileSync(resolve(here, 'examples', 'ref-standard.design.md'), 'utf8'));
   return [
-    { id: 'nb (legacy fixture, nbds.* dialect)', theme: nbTheme() },
+    { id: 'ref-legacy (legacy fixture, nbds.* dialect)', theme: refLegacyTheme() },
     { id: 'aurora (engine-native brief)', theme: brandTheme(readBrief('./examples/aurora.design.md')) },
     { id: 'harbor (engine-native brief)', theme: brandTheme(readBrief('./examples/harbor.design.md')) },
     { id: 'ref-standard (standard dialect)', theme: brandTheme(standardToBrandInput(std).input) },

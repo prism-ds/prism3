@@ -372,7 +372,7 @@ const FIXTURE_TRACKED = trackedFrom([
   'apps/plugin/README.md', 'apps/plugin/src/bridge.ts',
   'packages/engine/README.md', 'packages/engine/write-plan.ts', 'packages/engine/schema/theme.json',
   'packages/tokens/README.md',
-  'docs/09-architecture-and-repos.md', 'skills/prism3-theme/SKILL.md', 'reference/nb/core.json',
+  'docs/09-architecture-and-repos.md', 'skills/prism3-theme/SKILL.md', 'reference/ref-legacy/core.json',
   'reference/two words/core.json',
   '.github/workflows/ci.yml',
 ]);

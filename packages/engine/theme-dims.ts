@@ -7,7 +7,7 @@ import type { Dims } from './theme-types';
 
 /** Exported for `test.ts` only, and for one specific reason (#900): the grid-extras guards below are
  *  unreachable through either public theme builder. `brandTheme` hardcodes `GRID_BASE`, and
- *  `nbThemeFrom` — the one route that carries a `baseUnit` — hardcodes `comfortable`, so no theme the
+ *  `refLegacyThemeFrom` — the one route that carries a `baseUnit` — hardcodes `comfortable`, so no theme the
  *  engine can build combines a coarse grid with the density whose top control rung (28px) is the only
  *  px the control extras actually rescue. Measured, not assumed: every other control px and EVERY icon
  *  px is already fed in by the space extras at base 4, 6 and 8, so deleting either of those lines

@@ -1020,7 +1020,7 @@ section('dropped — a fill the plan no longer has is named, plan against file (
   // #2335's reproduction: NB's Button built under "Text button hover: Fill", then planned under the default "Text &
   // icon only" (#2324), where the text appearance's hover and pressed members have no wash. The executor clears a
   // fill the plan does not ask for, so the update removes the wash; the dry run must say so before it does.
-  const nb = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  const nb = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
   const plansFor = (input: BrandInput): AnatomyPlan[] => figmaAnatomySet(materializeForBrand(defOf('button'), input), { swapTarget: SWAP_TARGET });
   const fill = plansFor({ ...nb, buttonTextHover: 'fill' } as BrandInput);
   const textOnly = plansFor({ ...nb, buttonTextHover: 'text' } as BrandInput);

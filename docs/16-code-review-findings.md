@@ -6,7 +6,7 @@
 > marked below), the rest remain open**. This doc is the fix backlog: each finding
 > carries location, a concrete failure scenario, whether an existing gate would
 > catch it, and confidence.
-> Method: baseline gates confirmed green first (test.ts **336/336**, nb-regression
+> Method: baseline gates confirmed green first (test.ts **336/336**, ref-legacy-regression
 > report clean, emit-dtcg 622/622 aliases + 248/248 contrasts, regenerated `out/*`
 > byte-identical), then five independent review passes over partitions (core
 > colour math / theme+tree+emit / emit-figma+regression / parsers+contracts /
@@ -31,7 +31,7 @@ and cleanly disproven. The serious problems cluster in four cross-cutting themes
    (CR-01), the anchor-preservation ΔE compares against the already-gamut-clipped
    value (CR-12), and the emit-figma mode test iterates the same hardcoded mode
    list the emitter uses (CR-09). Green gates, wrong behaviour.
-2. **NB-only structural gates.** Every emit-figma structural gate runs `nbTheme()`
+2. **NB-only structural gates.** Every emit-figma structural gate runs `refLegacyTheme()`
    only — aurora/harbor/ref-standard (different breakpoints, modes, spaceBase, gradient
    presence) never pass through the Figma emit path, which is exactly where the
    brand-shape bugs live (CR-08, CR-09, CR-22, CR-23).
@@ -83,11 +83,11 @@ and cleanly disproven. The serious problems cluster in four cross-cutting themes
 - **Related (M-18, L-08):** the serializer escapes `"` as `\"` but the parser never unescapes — `parseDesignMd(toDesignMd(x)) ≡ x` breaks for any string containing a quote (e.g. font stack `'Font "Display", serif'`); the round-trip gate only exercises quote-free inputs. Closing-fence detection is prefix-based (`--- levers ---` closes the frontmatter early); duplicate keys last-win silently.
 
 ### CR-06 — The NB regression cannot fail  ·  ✅ FIXED
-- **Where:** `engine/nb-regression.ts:170-188` (no `process.exitCode` anywhere — verified); denominator shrink at `:68,146-153`; mean-of-means verdict at `:170-182`.
+- **Where:** `engine/ref-legacy-regression.ts:170-188` (no `process.exitCode` anywhere — verified); denominator shrink at `:68,146-153`; mean-of-means verdict at `:170-182`.
 - **What:** it is a report generator. ΔE00 outliers, contract failures, and dimension mismatches render as ⚠️/❌ *rows in markdown* and exit 0. Additionally: (a) generated steps missing from the reference file are silently `continue`d, so a truncated/renamed fixture shrinks the comparison to nothing (0/0 → `NaN` mean flows into the verdict); (b) the ≤3 tolerance is on the mean-of-means — a single catastrophic step (ΔE 15) hides under a good aggregate; (c) the amber.600/red.300 "NB hand kinks" explanation is static prose that would keep printing over a *new* engine bug with the same signature; (d) the contract block indexes `specs[0]`/`specs[3]` positionally under hardcoded "red"/"neutral" labels (L-12).
 - **Failure:** a ramp-math regression ships while CI (or the CLAUDE.md gate ritual `a && b && c`) stays green; only a human reading the report notices.
 - **Gate coverage:** test.ts re-implements the *contrast* contracts but nothing gates the ΔE00 fidelity measurement itself. **Confidence:** certain.
-- **Status:** fixed on `main` — `engine/nb-regression.ts` sets `process.exitCode = 1` on any failure (ΔE00 ceiling, covered-count, contract, or dimension check), and the functional checks are folded into the same `failures` accumulator.
+- **Status:** fixed on `main` — `engine/ref-legacy-regression.ts` sets `process.exitCode = 1` on any failure (ΔE00 ceiling, covered-count, contract, or dimension check), and the functional checks are folded into the same `failures` accumulator.
 
 ### CR-07 — Web: brand-controlled palette name reaches `innerHTML` (XSS)  ·  ✅ FIXED
 - **Where:** `apps/studio/src/main.ts:146` (`meta.innerHTML = \`anchor <b class="mono">${name}/${aKey}</b>\``); `name` is verbatim `brandColors[].name` (no validation, CR-03), reachable via pasted `design.md` import and the accent rename input.
@@ -98,7 +98,7 @@ and cleanly disproven. The serious problems cluster in four cross-cutting themes
 ### CR-08 — emit-figma layout axis breaks for any non-5-breakpoint brand
 - **Where:** `engine/emit-figma.ts:647,686` (hardcoded 5 `LAYOUT_MODES`) vs `engine/theme.ts:632-645` (`breakpoints` is variable-length, 1–7 names).
 - **Failure:** 3 breakpoints → `gridNode['xl']` undefined → TypeError (loud crash). 6–7 breakpoints → `xs`/`3xl` grid **modes** silently dropped while their `breakpoint/*` **variables** are still emitted — an internally inconsistent artifact.
-- **Gate coverage:** test block 19 runs `nbTheme()` only (always 5). **Confidence:** certain.
+- **Gate coverage:** test block 19 runs `refLegacyTheme()` only (always 5). **Confidence:** certain.
 
 ---
 
@@ -147,7 +147,7 @@ and cleanly disproven. The serious problems cluster in four cross-cutting themes
 - **L-09** `cli.ts:78,102` — `--out` consumes the next token unconditionally (`--out --fidelity` writes to a dir named `--fidelity`); dialect detection misroutes empty `colors:{}` (native errors on a standard file) and stray `colors:` maps (routes standard, hits M-13).
 - **L-10** `visualize.ts:97,388,408` — hardcoded 4-mode lists ignore `theme.modes` (degrades to empty columns, latent); a failing light contract still prints `3.20≥4.5` as text; `esc()` skipped for palette names/titles. Output entirely ungated.
 - **L-11** `main.ts:549` + `design-md.ts:54` — numeric `id:` from a pasted design.md loads fine but crashes both exports (`slug()` calls `.trim()` on a number).
-- **L-12** `nb-regression.ts:87-88` — positional `specs[0]`/`specs[3]` with hardcoded labels (see CR-06).
+- **L-12** `ref-legacy-regression.ts:87-88` — positional `specs[0]`/`specs[3]` with hardcoded labels (see CR-06).
 - **L-13** `emit-figma.ts:151,588,405-406` — scope fall-through default is fill-only (wrong for a future text-ish family, silent); PERCENT bakes round to integers (0.125 opacity → 13%; lineHeight 1.375 → 138%), masked by the ±1 test tolerance.
 - **L-14** `emit-figma.ts:329-343,363-365,190-193` — text-style derivation regexes fail to plausible defaults ('text', 'default', `font/size/` dangling bind, weight 400/'Regular' for e.g. 450) instead of erroring.
 - **L-15** `standard-design-md.ts:81-82` via `design-md.ts:54` — scalar written-form loss (`1.0`→'1', `0700`→'700'); unquoted `#hex` becomes a comment → `'null'` value with a confusing error (YAML-consistent but sharp).
@@ -172,7 +172,7 @@ New gates worth adding when fixes land, in rough order of leverage:
 
 1. **Raw-ratio contract checks** (kills CR-01's class) + a known-marginal fixture pair.
 2. **A second brand through emit-figma** (aurora or harbor: non-5 breakpoints, narrowed modes, gradients) — would have caught CR-08, M-07, M-08, M-09.
-3. **`nb-regression` exit criteria** (per-step ΔE ceiling + denominator count assertion + non-zero exit) — CR-06.
+3. **`ref-legacy-regression` exit criteria** (per-step ΔE ceiling + denominator count assertion + non-zero exit) — CR-06.
 4. **Adversarial BrandInput suite:** duplicate/reserved/dotted palette names (CR-03), out-of-gamut + extreme-L anchors (M-01/02/03), off-STEP anchor (M-04), boolean/enum/minItems schema violations (CR-04), NaN levers (M-14).
 5. **Parser property tests:** misindentation (CR-05), quotes round-trip (M-18-family), fence edge cases.
 6. **Ramp invariants:** monotone L, distinct adjacent steps, hex shape `#[0-9a-f]{6}` (M-01/02).

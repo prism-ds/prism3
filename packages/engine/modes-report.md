@@ -1,6 +1,6 @@
 # Prism3 modes & scales — generated mappings, contrast contracts, dimension axis
 
-# Theme: nb (nbds.* / rgb)
+# Theme: ref-legacy (nbds.* / rgb)
 
 - reference brand: anchors measured from the shipped system; the brand red also serves as danger, since the brand hue is its danger hue.
 - dimensions: 4px grid, 8px spacing rhythm (numbered scale), 'comfortable' density, radius scale 1 (base radius 4px).
@@ -10,7 +10,7 @@
 
 Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 
-## nb — color mode: light
+## ref-legacy — color mode: light
 
 | role | → step | contrast | floor | result |
 |---|---|---|---|---|
@@ -316,7 +316,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.interactive.destructive.hover-fill.pressed | neutral.800 | — | — | · |
 | interactive.primary.subtle-fill.selected | red.550 | — | — | · |
 
-## nb — color mode: dark
+## ref-legacy — color mode: dark
 
 | role | → step | contrast | floor | result |
 |---|---|---|---|---|
@@ -622,7 +622,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.interactive.destructive.hover-fill.pressed | neutral.100 | — | — | · |
 | interactive.primary.subtle-fill.selected | red.500 | — | — | · |
 
-## nb — color mode: hc-light
+## ref-legacy — color mode: hc-light
 
 | role | → step | contrast | floor | result |
 |---|---|---|---|---|
@@ -928,7 +928,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.interactive.destructive.hover-fill.pressed | neutral.850 | — | — | · |
 | interactive.primary.subtle-fill.selected | red.700 | — | — | · |
 
-## nb — color mode: hc-dark
+## ref-legacy — color mode: hc-dark
 
 | role | → step | contrast | floor | result |
 |---|---|---|---|---|
@@ -1234,7 +1234,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.interactive.destructive.hover-fill.pressed | neutral.100 | — | — | · |
 | interactive.primary.subtle-fill.selected | red.300 | — | — | · |
 
-## nb — dimension axis
+## ref-legacy — dimension axis
 
 Grid (42 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128, 720
 
