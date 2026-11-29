@@ -15,8 +15,8 @@ contract's `corpus` label moved through `token-contract.ts --accept` at 16.1.0 w
 fell through `--accept`: the fixture's id hits went from 735 to 2, and the full-name hits from 90 to 83.
 
 **What stayed, and why.** The 2 id hits left are in `version.ts`'s contract-version history, which a PR does not
-edit. The `nbds` root (12,304 hits) is phase 4. The full-name and "NB" prose, including the regression report's own
-"NB regression" verdict line and the CI step name, is phase 5: renaming it now would break the byte-for-byte
+edit. The `nbds` root (12,304 hits) is phase 4. The full-name prose and the two-letter brand abbreviation, including the regression report's own
+verdict line and the CI step name, are phase 5: renaming it now would break the byte-for-byte
 report check this phase is held to.
 
 **Trap for the next phase.** The client-id pattern only finds the id in its flagged positions, and a bulk rename by
