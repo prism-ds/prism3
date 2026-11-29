@@ -13,7 +13,7 @@
  */
 import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, inGamut, deltaE2000, dualContrastWindow, composite, RGB, storedOklch, formatRatio, floorRatio } from './color';
 import { generateRamp, autoPlaceStep, STEP_NUMS } from './ramp';
-import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX } from './scale';
+import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX, STROKE_WEIGHT_PX } from './scale';
 import { codeOnlyText } from './code-only-register';
 import { at, deref, pxOf, buildTree, familyOf, aliasFaults, type AliasFault } from './tree';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
@@ -68,7 +68,7 @@ import { rtlNote, withMirrors } from './rtl-mirror';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
-import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
 // One of the two imports this suite makes ACROSS the engine/plugin boundary, and the parity gate (#487 step 5)
@@ -25513,6 +25513,42 @@ arm: {
       'anatomy/set: the border is in layout where the plan says, at both payload sites — the paint branch and claimDefaults');
     ok(/m\.clearStroke\?\[\{type:'SOLID',color:\{r:0,g:0,b:0\},opacity:0\}\]:\[\]/.test(setJs),
       'anatomy/set: an unpainted member of a bordered part draws a transparent stroke — otherwise swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
+    // THE TWO #4599 TABLES, EACH AGAINST WHAT IT CLAIMS TO RECORD (docs/34). `STROKE_WEIGHT_PX` is the projector's copy
+    // of the stroke-weight rungs, used for the literal reserve; read here off the EMITTED tree (`buildTree`, two
+    // brands, since the rungs are not a brand lever), so a moved `border-width.*` or `focus.ring.width` rung fails by
+    // its ref. A ref the tree does not hold fails too: `pxOf` of nothing reads 0, which `border-width.none` would pass.
+    for (const [label, tr] of [['nb', nbTree], ['aurora', auroraTree]] as const) {
+      if (!tr) continue;
+      const root = Object.keys(tr).find((k) => k !== '$extensions')!;
+      const off = Object.entries(STROKE_WEIGHT_PX).flatMap(([ref, px]) => {
+        const leaf = deref(tr, at(tr[root], ref));
+        const got = leaf?.$value === undefined ? undefined : pxOf(tr, leaf);
+        return got === px ? [] : [`${ref}: table ${px}, tree ${got ?? 'absent'}`];
+      });
+      ok(Object.keys(STROKE_WEIGHT_PX).length > 0 && off.length === 0,
+        `#4599 STROKE_WEIGHT_PX: every entry is the px the ${label} tree emits for that ref (${Object.keys(STROKE_WEIGHT_PX).length} refs)${off.length ? ` — off: ${off.join('; ')}` : ''}`);
+    }
+    // `STROKE_OUTSIDE_LAYOUT` names the bordered parts WITHOUT auto layout. The projector throws on one that is missing;
+    // this is the other half, so the list cannot go stale: each entry is a part of a shipped def, the def declares no
+    // `layout` on it, and the projected members draw it with a stroke and never with a layout mode. Read off the def and
+    // the plan, never off the list's own reasons.
+    {
+      const off = Object.keys(STROKE_OUTSIDE_LAYOUT).flatMap((key) => {
+        const [id, part] = key.split('/') as [string, string];
+        const d = componentDefs.find((x) => x.id === id);
+        const pd = d?.anatomy?.parts[part];
+        if (!d || !pd) return [`${key}: no such part`];
+        if ('layout' in pd && pd.layout) return [`${key}: the def lays it out`];
+        const walk = (n: AnatomyPlan['root']): AnatomyPlan['root'][] => [n, ...n.children.flatMap(walk)];
+        const nodes = figmaAnatomySet(d).flatMap((m) => walk(m.root).filter((n) => n.name === part));
+        if (!nodes.length) return [`${key}: no projected member draws it`];
+        if (nodes.some((n) => n.layoutMode)) return [`${key}: a projected member gives it a layout mode`];
+        const stroked = (n: AnatomyPlan['root']) => Object.keys(n.bound).some((k) => /^stroke(Top|Right|Bottom|Left)?Weight$/.test(k)) || !!n.paints?.strokes || !!n.literalPaints?.strokes;
+        return nodes.some(stroked) ? [] : [`${key}: no projected member draws a stroke on it`];
+      });
+      ok(Object.keys(STROKE_OUTSIDE_LAYOUT).length > 0 && off.length === 0,
+        `#4599 STROKE_OUTSIDE_LAYOUT: every entry is still a bordered part with no auto layout (${Object.keys(STROKE_OUTSIDE_LAYOUT).join(', ')})${off.length ? ` — off: ${off.join('; ')}` : ''}`);
+    }
 
     // A def whose anatomy is structurally broken must FAIL, not warn. Four shapes, each a real
     // authoring mistake rather than a synthetic one.

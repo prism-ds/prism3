@@ -3596,7 +3596,8 @@ const STROKE_PADDING_SIDES = ['paddingTop', 'paddingRight', 'paddingBottom', 'pa
  *  allows `strokesIncludedInLayout` only on an auto-layout frame and throws on any other (the Mac check of
  *  2026-11-26, and #1266's crash), and none of these has a footprint for a border to grow: each is drawn at a size
  *  its parent or its artwork fixes. The projector throws on a bordered part without auto layout that is not here,
- *  and `test.ts` checks every entry is still such a part, so the list can neither hide a new one nor go stale. */
+ *  and `test.ts` checks every entry is still such a part, read off the def and its projected members
+ *  (`#4599 STROKE_OUTSIDE_LAYOUT`), so the list can neither hide a new one nor go stale. */
 export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
   'provider-logo/glyph': "the tile's edge, on the mark's artboard: a frame sized to the artwork, with no auto layout",
   'focus-ring/ring': 'the standalone ring: an absolute frame its host sizes around the target, with no auto layout',

@@ -819,8 +819,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
   // draws a stroke (a paint, a transparent one included), the flag is not off, and the stroke is INSIDE — the Mac check
   // of 2026-11-26 found CENTER and OUTSIDE ignore the flag in silence, and per-side weights each count on their own
   // side. A bound weight lives on the four per-side keys (#1332), so the variable's value is read there first.
-  // A frame with `strokes: []` takes none, which is the case the Mac check has not measured (#4674's open question)
-  // and the reason an unpainted member of a bordered part draws a transparent stroke rather than relying on it.
+  // A frame with `strokes: []` takes none, as the host does: the owner's Mac check of 2026-11-28 measured a weight with
+  // no paint, flag on and INSIDE, at 72x56 with the child at 16,16, against 74x58 with the child at 17,17 once a paint
+  // is added. That is why an unpainted member of a bordered part draws a transparent stroke (Q1 A): it is required.
   const strokeSide = (n: Node, side: 'Top' | 'Right' | 'Bottom' | 'Left'): number => {
     if (!((n.strokes as unknown[] | undefined)?.length) || n.strokesIncludedInLayout === false) return 0;
     if (n.strokeAlign !== undefined && n.strokeAlign !== 'INSIDE') return 0;

@@ -2214,8 +2214,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 // the paint or the weight varies along; a heavier state draws inside, with the rest weight held as a literal reserve,
 // so the content does not move. Each bordered def is built by the real executor into the host shim and read off the
 // NODES, never off the plan: each side's INSET is its padding (bound value, else literal) plus its stroke weight where
-// the host lays the stroke out, by the Mac check of 2026-11-26 (a stroke drawn, the flag true, INSIDE; a frame with
-// `strokes: []` is read as taking no space, the case the Mac check has not measured). Along every axis the part's
+// the host lays the stroke out, by the Mac check of 2026-11-26 (a stroke drawn, the flag true, INSIDE). A frame with
+// `strokes: []` takes no space, by the Mac check of 2026-11-28 (72x56 with the child at 16,16 without a paint, 74x58
+// with the child at 17,17 with one), so the transparent stroke is required. Along every axis the part's
 // stroke varies on, members that differ only on that axis must read the same four insets, and the same outer size on
 // each hugging axis whose flow content measures the same. The axes are found from the plans: an axis on which two
 // otherwise identical members differ in stroke paint or weight.
@@ -2243,7 +2244,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const padsOf = (n: AnatomyPlan['root'] | undefined): string | undefined => (n && PADS.every((k) => n.bound?.[k]) ? PADS.map((k) => n.bound[k]).join() : undefined);
 
   /** Builds `plans` and returns each footprint miss, named `<def>/<part> <axis>: <member> … vs <member> …`. */
-  const footprintOf = async (id: string, plans: AnatomyPlan[]): Promise<{ off: string[]; parts: Map<string, string[]>; compared: number; designs: number }> => {
+  const footprintOf = async (id: string, plans: AnatomyPlan[]): Promise<{ off: string[]; parts: Map<string, string[]>; compared: number; designs: number; members: Map<string, N> }> => {
     const page: Page = { children: [] };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
     await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
@@ -2296,13 +2297,14 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
         }
       }
     }
-    return { off, parts, compared, designs };
+    return { off, parts, compared, designs, members };
   };
 
   const allOff: string[] = [];
   const allParts = new Map<string, string[]>();
   const built = new Map<string, AnatomyPlan[]>();
   let pairs = 0, designPairs = 0;
+  let anchor = 'button not built';
   for (const def of componentDefs) {
     let plans: AnatomyPlan[];
     try { plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET }); } catch { continue; }
@@ -2312,10 +2314,22 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     allOff.push(...r.off);
     pairs += r.compared; designPairs += r.designs;
     for (const [k, v] of r.parts) allParts.set(k, v);
+    // ONE FIXED REFERENCE (N1 of the #4674 review): every comparison above is member against member, so a projector that
+    // dropped the flag on a whole part would pass them all. On the medium filled Button at rest with no slots, the
+    // container's first flow child sits at its left padding plus the 1px hairline border: CSS's border-box, as a number.
+    if (def.id === 'button') {
+      const p = plans.find((q) => q.size === 'medium' && q.coord.appearance === 'filled' && q.coord.state === 'rest' && !q.slots.leading && !q.slots.trailing
+        && Object.entries(q.coord).every(([k, v]) => k === 'appearance' || k === 'state' || v === 'default'));
+      const m = p && r.members.get(planComponentName(p));
+      const pad = m && ((m.boundVariables ?? {}) as Record<string, { value?: number }>).paddingLeft?.value;
+      const x = m && flowOf(m)[0]?.x;
+      anchor = !p || !m ? 'the medium filled button at rest was not built'
+        : typeof pad === 'number' && pad > 0 && x === pad + 1 ? '' : `${planComponentName(p)}: first child at x=${String(x)}, padding ${String(pad)} + 1 = ${String(typeof pad === 'number' ? pad + 1 : '?')}`;
+    }
   }
   // 32 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 29 vary.
-  ok(allParts.size === 29 && pairs > 1000 && allOff.length === 0,
-    `#4599 footprint: every member of each of the ${allParts.size} of 29 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')})${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  ok(allParts.size === 29 && pairs > 1000 && allOff.length === 0 && anchor === '',
+    `#4599 footprint: every member of each of the ${allParts.size} of 29 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION, in the gate's own terms: ONE filled button draws no transparent stroke. Its weight leaves the layout, so it
   // reads 1px less inset per side than its outline sibling, and the footprint check names that member.
   {

@@ -241,7 +241,8 @@ export const spacePx = (ref: string): number => {
 /** A stroke-weight ref's px (#4599): the `border-width.*` rungs and the focus ring's width, fixed in `tree.ts` (not a
  *  brand lever). The projector needs the number for one write only, the literal reserve a state whose weight differs
  *  from the part's rest weight takes in place of its stroke (owner decision Q2 A on #4674). `test.ts` checks every
- *  entry against the emitted tree, so the two are compared rather than one read from the other. Throws on any other
+ *  entry against the emitted tree of two brands (`#4599 STROKE_WEIGHT_PX`), so the two are compared rather than one
+ *  read from the other. Throws on any other
  *  ref, so a part that binds its stroke to a new token fails here by name. */
 export const STROKE_WEIGHT_PX: Readonly<Record<string, number>> = {
   'border-width.none': 0, 'border-width.hairline': 1, 'border-width.thick': 2, 'border-width.heavy': 4, 'border-width.x-heavy': 6,
