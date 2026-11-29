@@ -117,6 +117,7 @@
       "client-name:new balance": 1
     },
     "packages/engine/materialization-renames.ts": {
+      "client-id:nbds": 1,
       "client-name:new balance": 1
     },
     "packages/engine/out/figma/ref-standard/core.font.json": {

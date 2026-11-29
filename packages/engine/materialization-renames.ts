@@ -142,7 +142,10 @@ const CORE_TIER = 'core';
 
 /**
  * Root namespaces a brand may have been materialized under BEFORE #1283 — `prism`, the engine
- * default two of the example brands inherited without choosing it.
+ * default two of the example brands inherited without choosing it — and the `ref-legacy` fixture's
+ * root before #4645 phase 4 moved it to `refds`. That second entry is the one place outside the
+ * client-id deny-list and history where the old root is still spelled on purpose: a file materialized
+ * before the move wears it, and without it `brand-roots-1283` could not rename those variables in place.
  *
  * Spelled literally here, like `CORE_TIER` above and for the same reason: importing `RESERVED_ROOTS`
  * from `theme.ts` would make this register agree with the emitter by construction, and this module's
@@ -150,7 +153,7 @@ const CORE_TIER = 'core';
  * answer different questions — `theme.ts` asks what a brand may DECLARE today, this asks what a
  * variable may already be WEARING in a file someone is about to re-run the plugin against.
  */
-const RETIRED_ROOT_PREFIXES = ['prism/'];
+const RETIRED_ROOT_PREFIXES = ['prism/', 'nbds/'];
 const CORE_GROUPS: readonly string[] = ['palette', 'dimension', 'font'];
 
 /**
