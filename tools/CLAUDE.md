@@ -363,8 +363,12 @@ half (`score-code.ts`) is a separate lane and shares no module with this one.
 `answer-key.json`, which is written by hand from the sources each value cites. The engine path, `file-seed.ts`, runs
 live. The agent path is `agent/<row>.design.md`, recorded by a fresh agent that saw only the report and the
 `prism3-theme` skill, so the comparison re-runs without an agent. `scan-script.ts` is the external rows' capture: a
-`use_figma` script that runs part 1's own `scanOpenFile` in the open file and returns the report in hashed chunks.
-`selftest` runs it against a shim and checks that the rejoined report equals a direct scan. **No gate sibling, and the
+run of short `use_figma` steps (`start`, `next`, `join`) that runs part 1's own adapter and the engine's resumable scan
+in the open file, page by page within the host's execution deadline, returns each step's text in slices under the
+measured 48,000-byte return cap, and pastes the bundle once where the host keeps state (#2853). `selftest` runs whole
+captures against a shim under each cache the probe can pick and checks that the joined report equals the one-pass
+`scanOpenFile`, byte for byte; the merge it relies on is gated in `test.ts`'s `#2853 resumable scan` arms. **The rule its tests keep:** a byte-cap arm measures with Node's encoder, never with the
+script's own counter or guard, or a mis-count would pass its own check. **No gate sibling, and the
 reason is the subject:** the question is which path to build on, the owner answers it from the findings
 (`docs/superpowers/2075-seed-comparison-findings.md`), and nobody has decided what score would be a failure. The
 interpreter's own behavior *is* gated, in `test.ts`'s `#2075 seed` arms. **The one rule to keep:** external reports

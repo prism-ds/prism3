@@ -48655,6 +48655,47 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     `#4604 decision A (3): a moved ring equals no resting border in its mode, and border.focus keeps 3:1 on all ${LADDER.length} page and card grounds (${movedCells} moved rings${moved.length ? ` — ${moved.slice(0, 4).join('; ')}` : ''})`);
 }
 
+// (imports hoist; kept beside the arm so no line a guide cites moves)
+import { assembleFacts, mergeFactsParts, scanFactsPart, scanFileFacts, scopePages, sourceFromSnapshot, type FactsPage, type FactsSource } from './file-facts';
+import { factsPagesSnapshot } from './fixtures/file-facts-pages';
+// ── #2853: the resumable file facts scan. A definitions part over no pages, merged with one usage part per run of a page's
+// top-level layers, assembles to the bytes of the one-pass scan, however the runs are cut. The one-pass side is the
+// scan the plugin suite pins by hand (apps/plugin/test-file-facts.ts); the counts below are written from the fixture.
+{
+  const snap = factsPagesSnapshot();
+  const src = sourceFromSnapshot(snap);
+  /** Assemble a scope from a definitions part plus usage parts cut `cut(page)` ways, as the capture script runs them. */
+  const pieced = async (s: FactsSource, cut: (p: FactsPage) => number[]) => {
+    const scope = s.scope ?? { kind: 'file' as const, from: 'whole-file' as const, ids: [], pages: s.pages.map((p, index) => ({ id: p.id, name: p.name, index })) };
+    const parts = [await scanFactsPart({ ...s, pages: [], scope }, { definitions: true })];
+    for (const page of s.pages) {
+      const at = [0, ...cut(page), page.children.length];
+      for (let i = 0; i + 1 < at.length; i++) parts.push(await scanFactsPart({ ...s, scope, pages: [{ id: page.id, name: page.name, children: page.children.slice(at[i], at[i + 1]) }] }, { definitions: false }));
+    }
+    return { parts, text: JSON.stringify(assembleFacts(mergeFactsParts(JSON.parse(JSON.stringify(parts))), scope)) };
+  };
+  const every = (p: FactsPage) => p.children.map((_, i) => i).slice(1);
+  const whole = JSON.stringify(await scanFileFacts(src));
+  const oneLayer = await pieced(src, every);
+  ok(oneLayer.text === whole, '#2853 resumable scan: one usage part per top-level layer assembles to the one-pass report, byte for byte');
+  ok((await pieced(src, () => [])).text === whole, '#2853 resumable scan: one usage part per page assembles to the one-pass report, byte for byte');
+  ok((await pieced(src, (p) => (p.children.length > 2 ? [2] : []))).text === whole, '#2853 resumable scan: a page cut mid-way assembles to the one-pass report, byte for byte');
+  const scoped = { ...src, ...scopePages(snap.pages, { from: 'ids', ids: ['p2:dark', 'p1:sec'] }) };
+  ok((await pieced(scoped, every)).text === JSON.stringify(await scanFileFacts(scoped)), '#2853 resumable scan: a layer scope pieced root by root assembles to the one-pass scoped report');
+  const r = JSON.parse(oneLayer.text) as Awaited<ReturnType<typeof scanFileFacts>>;
+  const v = (name: string) => r.variables.variables.find((x) => x.name === name);
+  ok(v('action/bg')?.boundLayers === 2, `#2853 resumable scan: a local variable bound on two pages sums its layers to 2 (got ${v('action/bg')?.boundLayers})`);
+  ok(v('space/unused')?.boundLayers === 0, '#2853 resumable scan: a local variable no layer binds comes from the definitions part alone');
+  ok(v('accent')?.boundLayers === 1 && v('base/accent')?.boundLayers === 0, '#2853 resumable scan: a library variable bound on one page, and the one its alias reaches, join from a usage part');
+  const badge = r.components.used.find((c) => c.name === 'Badge');
+  ok(badge?.layers === 2 && badge.pages.length === 2, `#2853 resumable scan: a component used on two pages counts 2 layers on 2 pages (got ${JSON.stringify(badge)})`);
+  ok(r.coverage.pages === 4 && r.coverage.hiddenLayers === 1 && r.components.missingMain === 1, `#2853 resumable scan: coverage counts 4 pages and 1 hidden layer, and 1 missing main (got ${JSON.stringify(r.coverage)}, ${r.components.missingMain})`);
+  const surface = r.styles.paint.find((x) => x.name === 'Surface/Raised');
+  ok(surface?.layers === 2, `#2853 resumable scan: a local style used on pages 1 and 3 counts 2 layers (got ${surface?.layers})`);
+  const typePart = oneLayer.parts.find((p) => p.usage.typography.fontFamilies.some((x) => x.value === 'Noto Sans JP'))!;
+  ok(typePart.variables.length === 0 && typePart.collections.length === 0, '#2853 resumable scan: a usage part whose layers bind no variable lists no variable and no collection');
+}
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`
