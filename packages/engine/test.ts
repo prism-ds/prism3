@@ -25517,7 +25517,7 @@ arm: {
     // of the stroke-weight rungs, used for the literal reserve; read here off the EMITTED tree (`buildTree`, two
     // brands, since the rungs are not a brand lever), so a moved `border-width.*` or `focus.ring.width` rung fails by
     // its ref. A ref the tree does not hold fails too: `pxOf` of nothing reads 0, which `border-width.none` would pass.
-    for (const [label, tr] of [['nb', nbTree], ['aurora', auroraTree]] as const) {
+    for (const [label, tr] of [['reference-brand', nbTree], ['aurora', auroraTree]] as const) {
       if (!tr) continue;
       const root = Object.keys(tr).find((k) => k !== '$extensions')!;
       const off = Object.entries(STROKE_WEIGHT_PX).flatMap(([ref, px]) => {
