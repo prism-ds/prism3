@@ -65,3 +65,8 @@ Mutations, each committed first and restored with `git reset --hard`, each faili
   same brand`;
 - the panel left editable in Dark → `#4571 web: previewing Dark, every track control is disabled under one line`, and
   the same for figma.
+- the panel's labels inked at `opacity:.35` → `Prism3 / Motion / a track's editor open: every one of 233 chrome text
+  nodes meets WCAG 1.4.3 … label.mo-slowmo "Preset" at 1.63:1`.
+
+**Held for the owner.** The plugin's release `ui.html` is 2,190 B over its 2,625,000 B ceiling: this PR adds 6,377 B to
+main's 2,620,813 B. The ceiling isn't raised here; it's an A/B question in the PR (Q-ME5.7).
