@@ -31,6 +31,26 @@
  *   · ONE TIME AXIS (§3.2): every timeline lane starts at the same x and is as wide, and two tracks whose emitted
  *     duration and delay are equal draw bars of equal start and length, within 1px. A row sized to its own text fails
  *     `the timeline's lanes share one time axis` and `tracks … draw equal bars`.
+ *   · BARS TELL THE TIME (#4676 item 1): each bar starts at its emitted delay and is as long as its emitted duration, as a
+ *     share of the pattern's longest delay + duration, within 1px of its lane. Every bar drawn at `left: 0; width: 100%`
+ *     fails `bar '<track>' starts at its delay and is as long as its duration`.
+ *
+ * REDUCED MOTION (#4571 PR 4, §3.3): with the stage's Reduced motion switch on, each track plays as its reduced kind says,
+ * the kind read from the agent file's `motion_patterns` (`reduced`), never from `reducedKindOf`:
+ *   · keep: each CSS property the track moves is on `motion.preset.<path>.duration-reduced`, with the preset's own easing
+ *     and delay (what phase 3's "… / reduced" Figma style binds);
+ *   · fade: the element's opacity is on that timing, and the track's own properties don't transition;
+ *   · off: the track's properties don't transition (absent from the list, or 0s);
+ * and the timeline shows it: each row's `data-reduced` is its kind, an off row draws no bar and reads "off", a fade row
+ * reads "fades instead", and the bars tell the reduced time. At rest and after Play, in every brand and mode. The specimens too:
+ * every property a specimen moves is on its preset's `duration-reduced`.
+ *
+ * COMPARE (§3.4, Q-ME5 A): with the Compare switch on, the stage draws two sides, "This brand" and "Default", from one
+ * Play. The default side plays a SECOND emission: the brand's design.md with every motion lever dropped but its tempo
+ * (`defaultInputOf`, the gate's own reading of Q-ME5 A), compiled by the same CLI. Each side's transitions are its own
+ * emission's; one Play sets both running; a brand row is marked changed exactly where its preset or its timing differs
+ * from the default's, by the two emissions; and the bars of both sides share one time axis. With Reduced motion on too
+ * (the fixture's first mode), each side plays its own emission's reduced timings and kinds.
  *
  * ── independence (docs/34) ────────────────────────────────────────────────────────────────────────
  *
@@ -47,19 +67,25 @@
  * browser's own serialization (a probe element given the expected values) so `0.24s` and `240ms` compare equal and a
  * keyword curve compares as its numbers, with no tolerance.
  *
+ * Mutations PR 4 adds, each failing by name (in the PR's Ready post): the reduced duration ignored (`trackTiming` keeping the
+ * full duration under the switch) → `… track '<k>' reduced at rest (<css>): duration …`; every reduced kind played as keep
+ * → `… track '<k>' reduced …: off, it does not transition`; Compare's default built at Standard tempo (Q-ME5 B) → the
+ * fixture's `dark: Compare: … default side …` arms.
+ *
  * Mutation this fails by name: a duration hard-coded in the stage (`trackTiming` returning 300 for one preset, or one
  * element's transition written as a literal) → `<brand> <mode>: pattern '<p>' track '<element.property>' (<css>):
  * duration …`. A mode's tempo or easing role not reaching the stage → the fixture's dark arms. A track override not
  * reaching it → the fixture's `toast/enter` transform arm.
  *
  * ── what this does NOT cover ───────────────────────────────────────────────────────────────────────
- *   · reduced motion (each track's kind and `duration-reduced`): the motion editor's PR 4 adds that arm;
+ *   · what a reduced or off element LOOKS like at its end (where it rests): the transitions are held, the looks are drawn;
+ *   · the spinner's and the progress sweep's reduced loops: the stage draws no loop (a question on the PR, Q-ME4.4);
  *   · the plugin: it runs Studio's UI whole (`apps/plugin/src/ui/entry.ts`), and `test:export-parity` holds the two
  *     bundles to one source; this gate drives the web bundle;
  *   · what an element moves (its distance, its start scale): the track's own properties, drawn, not timed;
  *   · the Slow motion divisor, which is view state: the gate reads at its default, Off.
  */
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
@@ -91,6 +117,10 @@ const ok = (cond: boolean, label: string): void => {
 /** The CSS properties each track property group moves. Typed here, the gate's own reading of Q-MS7 A, never read from
  *  the stage. */
 const CSS_OF: Record<string, string[]> = { opacity: ['opacity'], transform: ['transform'], size: ['height'], color: ['background-color', 'color'] };
+/** A reduced track's words on the timeline (#4571 PR 4; approved on #4680, 2026-11-29: the fade row is the owner's B),
+ *  and Compare's two sides. */
+const KIND_WORD = { fade: 'fades instead', off: 'off' } as const;
+const SIDE_CAPS = ['This brand', 'Default'];
 /** The floor on patterns per brand: the starter set is 22 (Q-PT16 A). */
 const MIN_PATTERNS = 22;
 /** The 22 chip labels, as the owner approved them (#4665, 2026-11-28; three changed on #4676, 2026-11-28). Typed by
@@ -110,7 +140,8 @@ const CHIP_LABELS: Record<string, string> = {
 
 // ── the emitted data, resolved here ─────────────────────────────────────────────────────────────
 type Node = { $value?: unknown; $extensions?: { prism3?: { modes?: Record<string, { $value: unknown }> } }; [k: string]: unknown };
-type Emitted = { id: string; tree: Record<string, Node>; root: string; patterns: Record<string, { half: string; tracks: { element: string; property: string; preset: string }[] }> };
+type Track = { element: string; property: string; preset: string; reduced?: 'keep' | 'fade' | 'off' };
+type Emitted = { id: string; tree: Record<string, Node>; root: string; patterns: Record<string, { half: string; tracks: Track[] }> };
 const at = (tree: Record<string, Node>, path: string): Node | undefined => path.split('.').reduce<Node | undefined>((n, s) => (n ? (n[s] as Node | undefined) : undefined), tree as Node);
 /** A leaf's value in `mode`: the mode's own where it has one, else its value; aliases followed, each hop in that mode. */
 const resolve = (tree: Record<string, Node>, path: string, mode: string, hops = 0): unknown => {
@@ -135,6 +166,13 @@ const expectedOf = (e: Emitted, presetToken: string, mode: string): { duration: 
     delay: css(resolve(e.tree, `${base}.delay`, mode), `${base}.delay`),
   };
 };
+/** The same, under reduced motion: `duration-reduced` with the preset's own easing and delay. */
+const reducedOf = (e: Emitted, presetToken: string, mode: string): { duration: string; easing: string; delay: string } => {
+  const base = `${e.root}.${presetToken}`;
+  return { ...expectedOf(e, presetToken, mode), duration: css(resolve(e.tree, `${base}.duration-reduced`, mode), `${base}.duration-reduced`) };
+};
+/** A computed time in ms (`0.3s`, `300ms`). */
+const msOf = (t: string): number => (t.endsWith('ms') ? parseFloat(t) : parseFloat(t) * 1000);
 const load = (id: string, dir: string): Emitted => {
   const tree = JSON.parse(readFileSync(join(dir, `${id}.tokens.json`), 'utf8')) as Record<string, Node>;
   const root = Object.keys(tree).find((k) => !k.startsWith('$'))!;
@@ -162,19 +200,41 @@ const fixtureInput = (): BrandInput => {
   input.modeLevers = { ...ml, dark: { ...(ml.dark ?? {}), tempo: 'relaxed', easings: { enter: 'expressive' } } } as BrandInput['modeLevers'];
   return input;
 };
+/** Compare's default (Q-ME5 A, the gate's own reading): the brand with every motion lever dropped but its tempo, the
+ *  brand's and each mode's. Compiled by the CLI below, so the default side is held to an emission, not to Studio code. */
+const defaultInputOf = (input: BrandInput): BrandInput => {
+  const out = JSON.parse(JSON.stringify(input)) as BrandInput & { modeLevers?: Record<string, Record<string, unknown>> };
+  const tempo = input.motionPersonality?.tempo;
+  if (tempo) out.motionPersonality = { tempo } as BrandInput['motionPersonality'];
+  else delete out.motionPersonality;
+  for (const lev of Object.values(out.modeLevers ?? {})) if (lev && typeof lev === 'object') delete lev.easings;
+  return out;
+};
 const fixtureDir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-plays-data-'));
 const fixtureMd = toDesignMd(fixtureInput());
 writeFileSync(join(fixtureDir, 'fixture.design.md'), fixtureMd);
-const cli = spawnSync(process.execPath, ['--import', 'tsx', join(REPO, 'packages/engine/cli.ts'), join(fixtureDir, 'fixture.design.md'), '--out', fixtureDir, '--committed'], { encoding: 'utf8' });
+const compile = (md: string, dir: string) => spawnSync(process.execPath, ['--import', 'tsx', join(REPO, 'packages/engine/cli.ts'), md, '--out', dir, '--committed'], { encoding: 'utf8' });
+const cli = compile(join(fixtureDir, 'fixture.design.md'), fixtureDir);
+/** Each brand's default, compiled into its own directory (a default keeps the brand's name, so its files would collide). */
+const defaultEmission = (label: string, input: BrandInput, id: string): Emitted => {
+  const dir = join(fixtureDir, `default-${label}`);
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'default.design.md'), toDesignMd(defaultInputOf(input)));
+  const r = compile(join(dir, 'default.design.md'), dir);
+  ok(r.status === 0, `${label}: the engine CLI compiles Compare's default (exit ${r.status}${r.status ? `: ${(r.stderr || r.stdout).slice(-400)}` : ''})`);
+  return load(id, dir);
+};
 
 console.log(`Plays the data (#4571): the motion stage's transitions are the emitted presets\n${'='.repeat(78)}`);
 ok(cli.status === 0, `fixture: the engine CLI compiles the fixture brief (exit ${cli.status}${cli.status ? `: ${(cli.stderr || cli.stdout).slice(-400)}` : ''})`);
 if (cli.status !== 0) process.exit(1);
 
-/** The brands: the start screen's example chips, against the committed emission, and the fixture, pasted. */
-const BRANDS: { label: string; chip?: string; paste?: string; emitted: Emitted }[] = [
-  ...['prism3', 'aurora', 'harbor'].map((id) => ({ label: id, chip: id, emitted: load(id, OUT) })),
-  { label: 'fixture', paste: fixtureMd, emitted: load(FIXTURE_ID, fixtureDir) },
+/** The brands: the start screen's example chips, against the committed emission, and the fixture, pasted. Each with its
+ *  Compare default, compiled here. */
+const exampleInput = (id: string): BrandInput => parseDesignMd(readFileSync(join(EXAMPLES, `${id}.design.md`), 'utf8')).input;
+const BRANDS: { label: string; chip?: string; paste?: string; emitted: Emitted; base: Emitted }[] = [
+  ...['prism3', 'aurora', 'harbor'].map((id) => ({ label: id, chip: id, emitted: load(id, OUT), base: defaultEmission(id, exampleInput(id), id) })),
+  { label: 'fixture', paste: fixtureMd, emitted: load(FIXTURE_ID, fixtureDir), base: defaultEmission('fixture', fixtureInput(), FIXTURE_ID) },
 ];
 // The fixture differs where it means to: a guard that its edits reached the emission at all.
 {
@@ -182,6 +242,13 @@ const BRANDS: { label: string; chip?: string; paste?: string; emitted: Emitted }
   ok(String(resolve(f.tree, `${f.root}.motion.preset.state.easing`, 'light')).startsWith('linear('), 'fixture: state is eased by a spring in the emission');
   ok(resolve(f.tree, `${f.root}.motion.preset.surface.duration`, 'dark') !== resolve(f.tree, `${f.root}.motion.preset.surface.duration`, 'light'), 'fixture: dark runs at another tempo in the emission');
   ok(f.patterns['toast/enter']?.tracks.find((t) => t.element === 'toast' && t.property === 'transform')?.preset === 'motion.preset.pop', 'fixture: the toast/enter transform track names pop in the agent file');
+  // Its default differs where Compare must show it: no spring, the toast's own preset, and dark still at its own tempo.
+  const d = BRANDS.at(-1)!.base;
+  ok(!String(resolve(d.tree, `${d.root}.motion.preset.state.easing`, 'light')).startsWith('linear('), "fixture: Compare's default drops the spring");
+  ok(d.patterns['toast/enter']?.tracks.find((t) => t.element === 'toast' && t.property === 'transform')?.preset === 'motion.preset.fade', "fixture: Compare's default drops the track override");
+  ok(resolve(d.tree, `${d.root}.motion.preset.surface.duration`, 'dark') === resolve(f.tree, `${f.root}.motion.preset.surface.duration`, 'dark'), "fixture: Compare's default keeps dark's own tempo (Q-ME5 A)");
+  // Every track carries a reduced kind in the agent file: the reduced arm's oracle.
+  ok(BRANDS.every((x) => Object.values(x.emitted.patterns).every((p) => p.tracks.every((t) => ['keep', 'fade', 'off'].includes(t.reduced ?? '')))), 'every brand: each track names its reduced kind in the agent file');
 }
 
 assertBundleFresh({ repo: REPO, bundle: 'apps/studio/dist/main.js', roots: STUDIO_SOURCE_ROOTS, label: 'main.js freshness',
@@ -220,26 +287,47 @@ const normalize = (page: Page, v: { duration: string; easing: string; delay: str
 
 /** Each moving element of a pattern on the stage: its computed transition, one entry per property. */
 type Moved = { element: string; entries: Record<string, { duration: string; easing: string; delay: string }> };
-const movedOn = (page: Page, pattern: string) => page.evaluate((p) => {
+const movedOn = (page: Page, pattern: string, side = 'brand') => page.evaluate(([p, sd]) => {
   // Splits a computed list on its top-level commas (a `linear()` or `cubic-bezier()` has commas of its own).
   const split = (s: string): string[] => { const out: string[] = []; let depth = 0, cur = ''; for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch; } out.push(cur.trim()); return out; };
-  return [...document.querySelectorAll<HTMLElement>('[data-motion-pattern]')].filter((e) => e.dataset.motionPattern === p).map((e) => {
+  const sideOf = (e: HTMLElement): string => e.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide ?? '';
+  return [...document.querySelectorAll<HTMLElement>('[data-motion-pattern]')].filter((e) => e.dataset.motionPattern === p && sideOf(e) === sd).map((e) => {
     const cs = getComputedStyle(e);
     const props = split(cs.transitionProperty), dur = split(cs.transitionDuration), ease = split(cs.transitionTimingFunction), del = split(cs.transitionDelay);
     // CSS repeats a shorter list to the property count.
     const entries = Object.fromEntries(props.map((pr, i) => [pr, { duration: dur[i % dur.length]!, easing: ease[i % ease.length]!, delay: del[i % del.length]! }]));
     return { element: e.dataset.motionElement ?? '', entries };
   });
-}, pattern) as Promise<Moved[]>;
+}, [pattern, side] as const) as Promise<Moved[]>;
 
 /** Each timeline bar: its track, its preset, and where it and its lane sit on screen, in px. */
 type Bar = { track: string; preset: string; left: number; width: number; laneLeft: number; laneWidth: number };
-const timelineOf = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-p3="motion-timeline-bar"]')]
+const timelineOf = (page: Page, side = 'brand') => page.evaluate((sd) => [...document.querySelectorAll<HTMLElement>('[data-p3="motion-timeline-bar"]')]
+  .filter((b) => b.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd)
   .map((b) => {
     const r = b.getBoundingClientRect();
     const l = (b.parentElement ?? b).getBoundingClientRect();
     return { track: b.dataset.motionTrack ?? '', preset: b.dataset.preset ?? '', left: r.left, width: r.width, laneLeft: l.left, laneWidth: l.width };
-  })) as Promise<Bar[]>;
+  }), side) as Promise<Bar[]>;
+/** Each timeline row of a side: its track, its reduced kind, whether it is marked changed, its label, and whether it has
+ *  a bar. */
+type Row = { track: string; reduced: string | null; changed: boolean; label: string; bar: boolean };
+const rowsOf = (page: Page, side = 'brand') => page.evaluate((sd) => [...document.querySelectorAll<HTMLElement>('[data-p3="motion-timeline-row"]')]
+  .filter((r) => r.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd)
+  .map((r) => ({ track: r.dataset.motionTrack ?? '', reduced: r.dataset.reduced ?? null, changed: r.dataset.changed === 'true',
+    label: (r.querySelector('.mo-tl-ms')?.textContent ?? '').trim(), bar: !!r.querySelector('[data-p3="motion-timeline-bar"]') })), side) as Promise<Row[]>;
+/** Turn one of the stage's view switches on or off, and wait for the repaint to show it. */
+const setSwitch = async (page: Page, role: string, on: boolean): Promise<void> => {
+  const sel = `[data-p3="${role}"]`;
+  if ((await page.locator(sel).getAttribute('aria-checked')) !== String(on)) await hooks.click(page.locator(sel));
+  await page.waitForFunction(([q, v]) => document.querySelector(q)?.getAttribute('aria-checked') === v, [sel, String(on)] as const, { timeout: 5000 });
+};
+/** The pattern on the stage: its preset chosen, its Used by chip clicked. */
+const showPattern = async (page: Page, e: Emitted, pattern: string): Promise<void> => {
+  await choosePreset(page, e.patterns[pattern]!.tracks[0]!.preset.replace(/^motion\.preset\./, '').replace(/\.exit$/, ''));
+  await hooks.click(page.locator(`[data-p3="motion-used-by-chip"][data-pattern="${pattern}"]`));
+  await page.waitForFunction((p) => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === p, pattern, { timeout: 5000 });
+};
 const usedByChips = (page: Page) => page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.pattern ?? ''));
 
 const choosePreset = async (page: Page, preset: string): Promise<void> => {
@@ -267,8 +355,8 @@ const compare = async (page: Page, where: string, got: Moved | undefined, cssPro
 
 type Want = { duration: string; easing: string; delay: string };
 /** Every track of `pattern` against its preset, as the stage's elements compute it now. */
-const checkPattern = async (page: Page, at: string, pattern: string, tracks: { element: string; property: string }[], wants: Map<string, Want>, when: string): Promise<void> => {
-  const moved = await movedOn(page, pattern);
+const checkPattern = async (page: Page, at: string, pattern: string, tracks: { element: string; property: string }[], wants: Map<string, Want>, when: string, side = 'brand'): Promise<void> => {
+  const moved = await movedOn(page, pattern, side);
   for (const t of tracks) {
     const key = `${t.element}.${t.property}`;
     const el = moved.find((m) => m.element === t.element);
@@ -282,9 +370,41 @@ const press = async (page: Page): Promise<string> => {
   await hooks.click(btn);
   return label;
 };
-/** How many CSS transitions are running on the stage's elements of `pattern`: more than none once it plays. */
-const runningOn = (page: Page, pattern: string) => page.evaluate((p) => [...document.querySelectorAll<HTMLElement>('[data-motion-pattern]')]
-  .filter((x) => x.dataset.motionPattern === p).flatMap((x) => x.getAnimations()).filter((a) => a.constructor.name === 'CSSTransition' && a.playState === 'running').length, pattern);
+/** How many CSS transitions are running on the stage's elements of `pattern` (on one side, or either): more than none once
+ *  it plays. With `element` and `prop`, only that element's transitions of that property. */
+const runningOn = (page: Page, pattern: string, side: string | null = null, element: string | null = null, prop: string | null = null) => page.evaluate(([p, sd, elm, pr]) => [...document.querySelectorAll<HTMLElement>('[data-motion-pattern]')]
+  .filter((x) => x.dataset.motionPattern === p && (sd === null || x.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd) && (elm === null || x.dataset.motionElement === elm))
+  .flatMap((x) => x.getAnimations()).filter((a) => a.constructor.name === 'CSSTransition' && a.playState === 'running' && (pr === null || (a as CSSTransition).transitionProperty === pr)).length, [pattern, side, element, prop] as const);
+/** A reduced pattern's tracks against their reduced timings and kinds (the agent file's), as the stage computes them now. */
+const checkReduced = async (page: Page, at: string, pattern: string, tracks: Track[], wants: Map<string, Want>, when: string, side = 'brand'): Promise<void> => {
+  const moved = await movedOn(page, pattern, side);
+  const still = (where: string, el: Moved | undefined, cssProp: string, kind: string): void => {
+    const entry = el?.entries[cssProp];
+    ok(!!el && (!entry || msOf(entry.duration) === 0), `${where} (${cssProp}): ${kind}, it does not transition${entry && msOf(entry.duration) !== 0 ? `, got ${entry.duration}` : el ? '' : ' (no element)'}`);
+  };
+  for (const t of tracks) {
+    const key = `${t.element}.${t.property}`;
+    const where = `${at}: pattern '${pattern}' track '${key}' reduced ${when}`;
+    const el = moved.find((m) => m.element === t.element);
+    if (t.reduced === 'keep') { for (const cssProp of CSS_OF[t.property] ?? []) await compare(page, where, el, cssProp, wants.get(key)!); continue; }
+    // A fade swaps the movement for the element's opacity, unless the element's own opacity track already carries it.
+    if (t.reduced === 'fade' && !tracks.some((o) => o.element === t.element && o.property === 'opacity')) await compare(page, `${where} as a fade`, el, 'opacity', wants.get(key)!);
+    for (const cssProp of CSS_OF[t.property] ?? []) still(where, el, cssProp, t.reduced ?? '?');
+  }
+};
+/** Each bar starts at its delay and is as long as its duration (#4676 item 1): shares of the longest delay + duration
+ *  over every side drawn, both from the emitted tree, within 1px of its lane. */
+const barsTell = (at: string, bars: Bar[], times: Map<string, Want>, total: number): void => {
+  for (const x of bars) {
+    const w = times.get(x.track);
+    if (!w) { ok(false, `${at}: bar '${x.track}' has a track in the emission`); continue; }
+    const start = (msOf(w.delay) / total) * x.laneWidth, len = (msOf(w.duration) / total) * x.laneWidth;
+    const good = Math.abs(x.left - x.laneLeft - start) <= 1 && Math.abs(x.width - len) <= 1;
+    ok(good, `${at}: bar '${x.track}' starts at its delay and is as long as its duration (${w.delay} + ${w.duration} of ${total}ms${good ? '' : `: want ${start.toFixed(1)}+${len.toFixed(1)}px, got ${(x.left - x.laneLeft).toFixed(1)}+${x.width.toFixed(1)}px`})`);
+  }
+};
+/** The longest delay + duration among `times`, in ms. */
+const totalOf = (...times: Want[][]): number => Math.max(1, ...times.flat().map((w) => msOf(w.delay) + msOf(w.duration)));
 /** A Motion edit that leaves the brand as it was: the tempo moved to another value, then back. The second edit changes
  *  the data the stage drew, so the stage plays once by itself (D9 A), on the brand's own timings again. False where the
  *  mode's controls are held (a derived mode, Q59). */
@@ -355,6 +475,8 @@ try {
         for (const [i, p] of chips.entries()) ok(CHIP_LABELS[p] !== undefined && shown[i] === CHIP_LABELS[p], `${b.label}: Used by ${preset}'s chip '${p}' reads ${JSON.stringify(CHIP_LABELS[p] ?? '(no approved label)')} (owner, #4665, #4676; reads ${JSON.stringify(shown[i])})`);
         ok(JSON.stringify([...chips].sort()) === JSON.stringify([...want].sort()), `${b.label}: Used by ${preset} is ${want.length ? want.join(', ') : 'nothing (a specimen)'}${JSON.stringify([...chips].sort()) === JSON.stringify([...want].sort()) ? '' : `, got ${chips.join(', ') || 'nothing'}`}`);
       }
+      const unlabeled = patternNames.filter((p) => !(p in CHIP_LABELS));
+      ok(unlabeled.length === 0, `${b.label}: every pattern the agent file lists has an approved chip label${unlabeled.length ? ` (none for ${unlabeled.join(', ')})` : ''}`);
 
       const modes = await page.evaluate(() => {
         const sel = document.querySelector<HTMLSelectElement>('[data-p3="mode-select"]');
@@ -390,6 +512,7 @@ try {
             tracksSeen++;
           }
           timelineAxis(`${b.label} ${mode}: pattern '${pattern}'`, bars, wants);
+          barsTell(`${b.label} ${mode}: pattern '${pattern}'`, bars, wants, totalOf([...wants.values()]));
           // At rest, then after Play or Replay: `play()` rewrites every mover's transition, and that is what plays.
           await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, 'at rest');
           const label = await press(page);
@@ -423,7 +546,108 @@ try {
             for (const [m, p] of props) await compare(page, `${b.label} ${mode}: specimen '${preset}' element '${m.element}' ${tag}`, m, p, want);
           }
         }
+
+        // REDUCED MOTION (§3.3): the switch on, every pattern and specimen again, each track as its kind says.
+        await setSwitch(page, 'motion-stage-reduced-view', true);
+        let reducedSeen = 0;
+        const kinds = new Set<string>();
+        for (const pattern of patternNames) {
+          const tracks = e.patterns[pattern]!.tracks;
+          await showPattern(page, e, pattern);
+          const at = `${b.label} ${mode}: pattern '${pattern}'`;
+          const rw = new Map<string, Want>();
+          for (const t of tracks) rw.set(`${t.element}.${t.property}`, await normalize(page, reducedOf(e, t.preset, mode)));
+          const rows = await rowsOf(page);
+          for (const t of tracks) {
+            const key = `${t.element}.${t.property}`;
+            const r = rows.find((x) => x.track === key);
+            kinds.add(t.reduced ?? '?');
+            const shows = !!r && r.reduced === t.reduced && (t.reduced === 'off' ? !r.bar && r.label.endsWith(` · ${KIND_WORD.off}`)
+              : r.bar && (t.reduced === 'fade') === r.label.includes(` · ${KIND_WORD.fade} · `) && !r.label.endsWith(` · ${KIND_WORD.off}`));
+            ok(shows, `${at} reduced: the timeline row '${key}' shows ${t.reduced}${t.reduced === 'off' ? ', with no bar' : ''}${shows ? '' : ` (${JSON.stringify(r ?? 'no row')})`}`);
+          }
+          const on = tracks.filter((t) => t.reduced !== 'off').map((t) => rw.get(`${t.element}.${t.property}`)!);
+          barsTell(`${at} reduced`, await timelineOf(page), rw, totalOf(on));
+          await checkReduced(page, `${b.label} ${mode}`, pattern, tracks, rw, 'at rest');
+          const label = await press(page);
+          await checkReduced(page, `${b.label} ${mode}`, pattern, tracks, rw, `after ${label}`);
+          // A fade really fades: the element's opacity is moving once Play is pressed.
+          for (const t of tracks.filter((x) => x.reduced === 'fade')) await press(page).then(async (l) =>
+            ok(await runningOn(page, pattern, 'brand', t.element, 'opacity') > 0, `${at} reduced: track '${t.element}.${t.property}' fades: its element's opacity moves after ${l}`));
+          reducedSeen++;
+        }
+        ok(reducedSeen === patternNames.length && kinds.has('keep') && kinds.has('off'), `#4571 ${b.label} ${mode}: every pattern played reduced (${reducedSeen} of ${patternNames.length}; kinds ${[...kinds].join(', ')})`);
+        for (const preset of presets.filter((p) => usersOf(p).length === 0)) {
+          await choosePreset(page, preset);
+          const want = reducedOf(e, `motion.preset.${preset}`, mode);
+          for (const when of ['at rest', 'played'] as const) {
+            const label = when === 'played' ? await press(page) : '';
+            const moved = await movedOn(page, `specimen:${preset}`);
+            const props = moved.flatMap((m) => Object.keys(m.entries).filter((p) => msOf(m.entries[p]!.duration) > 0 && p !== 'none').map((p) => [m, p] as const));
+            const tag = when === 'played' ? `after ${label}` : 'at rest';
+            ok(props.length > 0, `${b.label} ${mode}: specimen '${preset}' reduced ${tag}: still shows a cue (${props.map(([m, p]) => `${m.element}.${p}`).join(', ') || 'nothing'})`);
+            for (const [m, p] of props) await compare(page, `${b.label} ${mode}: specimen '${preset}' element '${m.element}' reduced ${tag}`, m, p, want);
+          }
+        }
+        await setSwitch(page, 'motion-stage-reduced-view', false);
       }
+
+      // COMPARE (§3.4, Q-ME5 A): the fixture in every mode, each example in its first; with Reduced motion on too in the
+      // fixture's first mode.
+      const base = b.base;
+      let marks = 0;
+      for (const [mi, mode] of modes.entries()) {
+        if (b.label !== 'fixture' && mi > 0) break;
+        await chooseMode(page, mode);
+        await setSwitch(page, 'motion-stage-compare', true);
+        for (const reduced of b.label === 'fixture' && mi === 0 ? [false, true] : [false]) {
+          await setSwitch(page, 'motion-stage-reduced-view', reduced);
+          const tag = reduced ? 'Compare, reduced' : 'Compare';
+          for (const [pi, pattern] of patternNames.entries()) {
+            await showPattern(page, e, pattern);
+            const at = `${b.label} ${mode}: ${tag}: pattern '${pattern}'`;
+            const caps = await page.locator('[data-p3="motion-side-cap"]').allTextContents();
+            ok(JSON.stringify(caps) === JSON.stringify(SIDE_CAPS), `#4571 ${at}: two sides, ${SIDE_CAPS.join(' and ')} (${JSON.stringify(caps)})`);
+            const of = (x: Emitted, t: Track) => (reduced ? reducedOf : expectedOf)(x, t.preset, mode);
+            const bt = e.patterns[pattern]!.tracks, dt = base.patterns[pattern]!.tracks;
+            const bw = new Map<string, Want>(), dw = new Map<string, Want>();
+            for (const t of bt) bw.set(`${t.element}.${t.property}`, await normalize(page, of(e, t)));
+            for (const t of dt) dw.set(`${t.element}.${t.property}`, await normalize(page, of(base, t)));
+            // One time axis across the two sides: the longest of either.
+            const live = (ts: Track[], w: Map<string, Want>) => ts.filter((t) => !reduced || t.reduced !== 'off').map((t) => w.get(`${t.element}.${t.property}`)!);
+            const total = totalOf(live(bt, bw), live(dt, dw));
+            barsTell(`${at}: brand side`, await timelineOf(page, 'brand'), bw, total);
+            barsTell(`${at}: default side`, await timelineOf(page, 'default'), dw, total);
+            // Changed exactly where the brand's preset, timing or reduced kind differs from the default's.
+            const rows = await rowsOf(page, 'brand');
+            for (const t of bt) {
+              const key = `${t.element}.${t.property}`;
+              const d = dt.find((x) => `${x.element}.${x.property}` === key);
+              const want = !d || d.preset !== t.preset || JSON.stringify(bw.get(key)) !== JSON.stringify(dw.get(key)) || (reduced && d.reduced !== t.reduced);
+              const got = rows.find((r) => r.track === key)?.changed;
+              if (want) marks++;
+              ok(got === want, `${at}: track '${key}' is ${want ? '' : 'not '}marked changed${got === want ? '' : `, got ${got}`}`);
+            }
+            ok((await rowsOf(page, 'default')).every((r) => !r.changed), `${at}: no default row is marked changed`);
+            const check = reduced ? checkReduced : checkPattern;
+            const pre = `${b.label} ${mode}: ${tag}`;
+            await check(page, `${pre}: brand side`, pattern, bt, bw, 'at rest', 'brand');
+            await check(page, `${pre}: default side`, pattern, dt, dw, 'at rest', 'default');
+            const label = await press(page);
+            if (pi === 0 || !reduced) {
+              const [rb, rd] = [await runningOn(page, pattern, 'brand'), await runningOn(page, pattern, 'default')];
+              ok(rb > 0 && rd > 0, `${at}: one ${label} plays both sides (${rb} and ${rd} transitions running)`);
+            }
+            await check(page, `${pre}: brand side`, pattern, bt, bw, `after ${label}`, 'brand');
+            await check(page, `${pre}: default side`, pattern, dt, dw, `after ${label}`, 'default');
+          }
+        }
+        await setSwitch(page, 'motion-stage-reduced-view', false);
+        await setSwitch(page, 'motion-stage-compare', false);
+      }
+      // The fixture's motion edits differ from the default, so Compare marks some tracks; prism3 sets no motion lever.
+      if (b.label === 'fixture') ok(marks > 0, `fixture: Compare marks the tracks its motion edits changed (${marks})`);
+      if (b.label === 'prism3') ok(marks === 0, `prism3: Compare marks nothing, since prism3 sets no motion lever beyond tempo (${marks})`);
       ok(pressed.has('Play') && pressed.has('Replay'), `${b.label}: the stage was read after Play and after Replay (${[...pressed].join(', ') || 'neither'})`);
       ok(edits > 0, `${b.label}: the stage was read after a Motion edit in ${edits} mode(s)`);
       ok(errors.length === 0, `${b.label}: no page errors${errors.length ? ` (${errors.slice(0, 3).join(' | ')})` : ''}`);
