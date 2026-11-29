@@ -35,6 +35,9 @@
  *   SHAPE           a raw-figma file has no `variables` array, a variable has no `id` or `name`, or a DTCG file
  *                   does not have exactly one wrapper key, the same one as the rest of its brand.
  *   RAW ID          one `VariableID` carries two different names across a brand's raw-figma files.
+ *   RAW NAME DUP    one name is held by more than one variable within a single raw-figma file (one collection,
+ *                   one mode), which Figma does not allow. Without it a second part variable under a composite,
+ *                   or a part renamed onto a sibling's name, would collapse into one part in COMPOSITE PARTS and pass.
  *   RAW ALIAS ID    a raw-figma `alias.id` is not a `VariableID` in that brand.
  *   RAW ALIAS NAME  a raw-figma `alias.name` is not the name of the variable its `alias.id` points to.
  *   DTCG ALIAS      a DTCG `{...}` alias does not land on a token (a node with `$value`). It resolves from the root
@@ -76,8 +79,10 @@
  * Reverse coverage is checked by structure, with no list of exceptions (VARIABLEID MISSING, RAW ORPHAN): a brand's
  * motion transitions are one composite token each in DTCG and several part variables in raw-figma, and text and
  * effect styles carry a `styleId` instead of a `variableId`. Both shapes are recognized from the files, so a
- * composite or a style added later needs no edit here. Which parts a composite has is checked (COMPOSITE PARTS); a
- * part is not linked by id, so its value and alias are not compared with the composite's.
+ * composite or a style added later needs no edit here. Which parts a composite has is checked (COMPOSITE PARTS, with
+ * RAW NAME DUP keeping two parts from collapsing into one); a part is not linked by id, so its value and alias are not
+ * compared with the composite's matching `$value` key: swapped part names, or a part aliasing a different duration,
+ * pass (#4725).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -168,6 +173,7 @@ function checkBrand(brand: string): BrandReport {
       continue;
     }
     const mode = String(j.$mode);
+    const idsOfName = new Map<string, string[]>(); // name → every id holding it, in this one file (one mode)
     for (const v of j.variables) {
       if (!isObj(v) || typeof v.id !== 'string' || typeof v.name !== 'string') {
         fail('SHAPE', `${f}: a variable has no string \`id\` or \`name\``);
@@ -179,7 +185,10 @@ function checkBrand(brand: string): BrandReport {
       const alias = isObj(v.alias) ? v.alias : undefined;
       rawAlias.set(`${v.id}|${mode}`, alias && typeof alias.name === 'string' ? alias.name : null);
       rawEntries.push({ file: f, mode, id: v.id, name: v.name, alias });
+      idsOfName.set(v.name, [...(idsOfName.get(v.name) ?? []), v.id]);
     }
+    for (const [name, ids] of [...idsOfName].sort(([a], [b]) => localeFreeCompare(a, b)))
+      if (ids.length > 1) fail('RAW NAME DUP', `${f}: "${name}" is held by ${ids.length} variables (${ids.join(', ')})`);
   }
   let rawAliases = 0;
   for (const e of rawEntries) {

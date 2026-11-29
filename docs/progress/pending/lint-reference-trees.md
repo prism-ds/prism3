@@ -9,7 +9,7 @@ mutation (one DTCG `variableId`, one raw-figma `alias.name`) passed every gate.
 - **`packages/engine/lint-reference-trees.ts`** reads the JSON under `reference/` with `fs` and nothing from the
   engine (docs/34 shape 2). Brands are discovered, one per directory under `reference/`, so #4702's re-root needs no
   edit here; the gate passes on `main` and on #4702's head. It fails by name on: `PARSE`, `NOT JSON`, `SHAPE`,
-  `RAW ID` (one id, two names), `RAW ALIAS ID`, `RAW ALIAS NAME`, `DTCG ALIAS`, `VARIABLEID`, `VARIABLEID DUP`,
+  `RAW ID` (one id, two names), `RAW NAME DUP` (one name, two variables in a raw file), `RAW ALIAS ID`, `RAW ALIAS NAME`, `DTCG ALIAS`, `VARIABLEID`, `VARIABLEID DUP`,
   `VARIABLEID NAME`, `VARIABLEID MISSING`, `COMPOSITE PARTS`, `RAW ORPHAN`, `ALIAS AGREE` and `UNREPRESENTED`.
 - **Wired** into `verify.ts`, `ci.yml`, `CONTRIBUTING.md` §3, the PR template and the `CLAUDE.md` engine gate list.
 
@@ -44,13 +44,18 @@ the linked token itself. The reverse is now asserted by the shape of the files, 
 - **`COMPOSITE PARTS`.** Which parts a composite has is structure the files already carry: its `$value` keys
   (`duration`, `delay`, `timingFunction`) must be exactly the last name segments of its part variables in the same
   mode, both ways. Deleting one part variable fails by name instead of passing while another part remains.
+- **`RAW NAME DUP`.** Within one raw-figma file (one collection, one mode), a name held by more than one variable
+  fails; Figma does not allow it. Without it, `COMPOSITE PARTS` collected part names into a set, so a second raw
+  variable named after an existing part, or a part renamed onto a sibling's name, collapsed into one part and passed.
+  Measured: no raw file in either brand holds a duplicate name today.
 - **`RAW ORPHAN`.** Every raw-figma variable is named by some token's `variableId`, or is a part of such a
   composite: its name minus the last segment is the composite's path (Prism2's 15 transition part variables).
 
 ### What it doesn't check
 
 Values (`ref-legacy-regression.ts` holds the ones the engine reproduces), and a composite part's value or alias
-against the composite's, since parts are not linked by id. Which parts exist is checked.
+against the composite's matching `$value` key, since parts are not linked by id: swapped part names, or a part
+aliasing a different duration, pass. Filed as #4725. Which parts exist is checked.
 
 ### Mutations, each failing by name
 
@@ -61,4 +66,6 @@ drop a brand from the walk (`UNREPRESENTED`, against `git ls-files reference/`);
 (`UNREPRESENTED`); delete one token's `variableId` (`VARIABLEID MISSING`, `RAW ORPHAN`); delete a linked DTCG token
 (`RAW ORPHAN`); delete one token's `variableId` in one mode and add a raw variable under its name
 (`VARIABLEID MISSING`, `RAW ORPHAN`); delete one composite part variable from every mode (`COMPOSITE PARTS`), or
-from one mode only (`COMPOSITE PARTS`, that mode).
+from one mode only (`COMPOSITE PARTS`, that mode); add a second raw `…/transition/enter/delay` with a new id in
+each mode (`RAW NAME DUP` ×3); rename raw `…/transition/enter/delay` to `…/transition/exit/delay` and drop `delay`
+from `enter.$value` (`RAW NAME DUP` ×3).
