@@ -10,7 +10,7 @@ mutation (one DTCG `variableId`, one raw-figma `alias.name`) passed every gate.
   engine (docs/34 shape 2). Brands are discovered, one per directory under `reference/`, so #4702's re-root needs no
   edit here; the gate passes on `main` and on #4702's head. It fails by name on: `PARSE`, `NOT JSON`, `SHAPE`,
   `RAW ID` (one id, two names), `RAW ALIAS ID`, `RAW ALIAS NAME`, `DTCG ALIAS`, `VARIABLEID`, `VARIABLEID DUP`,
-  `VARIABLEID NAME`, `ALIAS AGREE` and `UNREPRESENTED`.
+  `VARIABLEID NAME`, `VARIABLEID MISSING`, `RAW ORPHAN`, `ALIAS AGREE` and `UNREPRESENTED`.
 - **Wired** into `verify.ts`, `ci.yml`, `CONTRIBUTING.md` §3, the PR template and the `CLAUDE.md` engine gate list.
 
 ### Two checks beyond the issue's list, and why
@@ -30,11 +30,21 @@ turn: both brands' shared typography aliases font sizes or families that only th
 resolves in shared" would have failed 325 aliases that are correct, and "resolve anywhere in the brand" would pass an
 alias only one mode can satisfy.
 
+### Both directions of the linkage, by structure
+
+Review found that checking DTCG → raw-figma alone let the most basic break pass: deleting a token's `variableId`, or
+the linked token itself. The reverse is now asserted by the shape of the files, with no list of exceptions:
+
+- **`VARIABLEID MISSING`.** A token with no `variableId` must carry a `styleId` (a text or effect style: 115 in
+  Prism2, 29 in `ref-legacy`) or be a composite, a token whose path is the parent of at least one raw-figma
+  variable's name (Prism2's 15 `motion.transition.<name>` tokens across its three mode files).
+- **`RAW ORPHAN`.** Every raw-figma variable is named by some token's `variableId`, or is a part of such a
+  composite: its name minus the last segment is the composite's path (Prism2's 15 transition part variables).
+
 ### What it doesn't check
 
-Values (`ref-legacy-regression.ts` holds the ones the engine reproduces). Reverse coverage: 15 raw-figma motion
-transition parts have no DTCG token by construction, since DTCG holds each transition as one composite, so that count
-is printed, not asserted. Tokens with no `variableId` (styles) are counted, and their aliases still resolved.
+Values (`ref-legacy-regression.ts` holds the ones the engine reproduces), and a composite's parts against the
+composite's value, since they are not linked by id.
 
 ### Mutations, each failing by name
 
@@ -42,4 +52,5 @@ Break a DTCG alias (`DTCG ALIAS`, `ALIAS AGREE`); change a raw-figma alias id (`
 alias name (`RAW ALIAS NAME`); change a `variableId` to one that doesn't exist (`VARIABLEID`) and to a real one used
 elsewhere (`VARIABLEID DUP`, `VARIABLEID NAME`); retarget a DTCG alias to another real token (`ALIAS AGREE` alone);
 drop a brand from the walk (`UNREPRESENTED`, against `git ls-files reference/`); rename a brand's `raw-figma/` folder
-(`UNREPRESENTED`).
+(`UNREPRESENTED`); delete one token's `variableId` (`VARIABLEID MISSING`, `RAW ORPHAN`); delete a linked DTCG token
+(`RAW ORPHAN`).

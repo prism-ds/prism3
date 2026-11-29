@@ -47,6 +47,13 @@
  *                   comparison is by segment, case-folded, numeric segments by value (`050` = `50`), and with or
  *                   without the wrapper key. This is the linkage check proper: an id moved to another real
  *                   variable still resolves, so existence alone would pass it (docs/34 shape 5).
+ *   VARIABLEID MISSING  a DTCG token has no `variableId` and is neither a style (it carries no `styleId`) nor a
+ *                   composite (no raw-figma variable is a part of it, see RAW ORPHAN). Deleting a token's
+ *                   `variableId` fails here.
+ *   RAW ORPHAN      a raw-figma variable is named by no DTCG token's `variableId` and is not a part of a composite:
+ *                   a DTCG token with no `variableId` whose path is the variable's name minus its last segment
+ *                   (a motion transition's `duration`, `timingFunction`, ...). Deleting a linked DTCG token, or its
+ *                   `variableId`, fails here.
  *   ALIAS AGREE     for one variable in one mode, the DTCG token and the raw-figma variable alias different targets,
  *                   or one aliases and the other does not: a value changed in one tree only. The mode is the raw
  *                   file's `$mode` against the DTCG file's `$extensions.figma.mode`; a DTCG token with no raw
@@ -61,12 +68,11 @@
  * Values. A color or a dimension changed consistently in both trees passes; `ref-legacy-regression.ts` holds the
  * values the engine reproduces, and a value nothing reproduces has no oracle outside the files.
  *
- * Reverse coverage. Not every raw-figma variable has a DTCG token: a brand's motion transition parts are single
- * composite tokens in DTCG, so "every raw id appears in DTCG" is false by construction. The count of raw variables
- * with no DTCG token is printed per brand, not asserted.
- *
- * Tokens with no `variableId` (text and effect styles carry a `styleId` instead) are counted and printed: their
- * aliases are still resolved, but they have no linkage to check.
+ * Reverse coverage is checked by structure, with no list of exceptions (VARIABLEID MISSING, RAW ORPHAN): a brand's
+ * motion transitions are one composite token each in DTCG and several part variables in raw-figma, and text and
+ * effect styles carry a `styleId` instead of a `variableId`. Both shapes are recognized from the files, so a
+ * composite or a style added later needs no edit here. A composite's parts are not linked by id, so their values
+ * and aliases are not compared with the composite's.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -129,8 +135,9 @@ interface BrandReport {
   dtcgAliases: number;
   linked: number;
   agreed: number;
-  noVariableId: number;
-  rawWithoutToken: number;
+  styled: number;
+  composites: number;
+  parts: number;
   otherFiles: number;
 }
 
@@ -209,7 +216,7 @@ function checkBrand(brand: string): BrandReport {
     visit(j, []);
   }
 
-  const modes = [...pathsByMode.keys()].sort();
+  const modes = [...pathsByMode.keys()].sort(localeFreeCompare);
   const shared = pathsByMode.get('shared') ?? new Set<string>();
   const overlays = modes.filter((m) => m !== 'shared');
   const scopeOf = (mode: string): { label: string; paths: Set<string> }[] =>
@@ -226,10 +233,27 @@ function checkBrand(brand: string): BrandReport {
     return out;
   };
 
+  // A composite is a token with no `variableId` whose path is the parent of at least one raw-figma variable's name.
+  const parentKeys = (name: string): string[] => {
+    const parent = name.split('/').slice(0, -1);
+    return parent.length ? [norm(parent), norm([wrapper ?? '', ...parent])] : [];
+  };
+  const rawParents = new Set([...rawName.values()].flatMap(parentKeys));
+  const idOf = (t: Token): string | undefined => {
+    const ext = isObj(t.node.$extensions) && isObj(t.node.$extensions.figma) ? t.node.$extensions.figma : undefined;
+    return ext && typeof ext.variableId === 'string' && ext.variableId ? ext.variableId : undefined;
+  };
+  const styleOf = (t: Token): string | undefined => {
+    const ext = isObj(t.node.$extensions) && isObj(t.node.$extensions.figma) ? t.node.$extensions.figma : undefined;
+    return ext && typeof ext.styleId === 'string' && ext.styleId ? ext.styleId : undefined;
+  };
+  const compositePaths = new Set(tokens.filter((t) => !idOf(t) && rawParents.has(norm(t.path))).map((t) => norm(t.path)));
+
   let dtcgAliases = 0;
   let linked = 0;
   let agreed = 0;
-  let noVariableId = 0;
+  let styled = 0;
+  let composites = 0;
   const pathOfId = new Map<string, string>();
   const usedIds = new Set<string>();
   const scopes = new Map(modes.map((m) => [m, scopeOf(m)]));
@@ -246,10 +270,11 @@ function checkBrand(brand: string): BrandReport {
       }
     }
     // linkage
-    const ext = isObj(t.node.$extensions) && isObj(t.node.$extensions.figma) ? t.node.$extensions.figma : undefined;
-    const id = ext && typeof ext.variableId === 'string' ? ext.variableId : undefined;
+    const id = idOf(t);
     if (!id) {
-      noVariableId++;
+      if (styleOf(t)) styled++;
+      else if (compositePaths.has(norm(t.path))) composites++;
+      else fail('VARIABLEID MISSING', `${where}: no variableId, no styleId, and no raw-figma variable is a part of it`);
       continue;
     }
     usedIds.add(id);
@@ -289,6 +314,14 @@ function checkBrand(brand: string): BrandReport {
     else agreed++;
   }
 
+  // every raw variable is linked by id, or is a part of a composite
+  let parts = 0;
+  for (const [id, name] of [...rawName].sort(([a], [b]) => localeFreeCompare(a, b))) {
+    if (usedIds.has(id)) continue;
+    if (parentKeys(name).some((k) => compositePaths.has(k))) parts++;
+    else fail('RAW ORPHAN', `${brand}: "${name}" (${id}) is named by no DTCG variableId and is not a part of a composite token`);
+  }
+
   const report: BrandReport = {
     brand,
     rawFiles: rawFiles.length,
@@ -300,8 +333,9 @@ function checkBrand(brand: string): BrandReport {
     dtcgAliases,
     linked,
     agreed,
-    noVariableId,
-    rawWithoutToken: [...rawName.keys()].filter((id) => !usedIds.has(id)).length,
+    styled,
+    composites,
+    parts,
     otherFiles: other.length,
   };
   const empty = (
@@ -322,7 +356,7 @@ const brands = fs
   .readdirSync(path.join(ROOT, REF), { withFileTypes: true })
   .filter((e) => e.isDirectory())
   .map((e) => e.name)
-  .sort();
+  .sort(localeFreeCompare);
 const reports = brands.map(checkBrand);
 
 // ── the expectation, enumerated apart from the walk ──
@@ -330,7 +364,7 @@ const tracked = execFileSync('git', ['ls-files', '-z', '--', REF], { cwd: ROOT, 
   .split('\0')
   .filter(Boolean)
   .map((f) => f.split('/').join(path.sep));
-const trackedBrands = [...new Set(tracked.filter((f) => f.split(path.sep).length > 2).map((f) => f.split(path.sep)[1]))].sort();
+const trackedBrands = [...new Set(tracked.filter((f) => f.split(path.sep).length > 2).map((f) => f.split(path.sep)[1]))].sort(localeFreeCompare);
 const walked = new Set(reports.map((r) => r.brand));
 for (const b of trackedBrands) if (!walked.has(b)) fail('UNREPRESENTED', `${REF}/${b}: tracked, and the walk never reached it`);
 if (trackedBrands.length === 0) fail('UNREPRESENTED', `git ls-files names no file under ${REF}/`);
@@ -345,7 +379,7 @@ for (const r of reports) {
     `${r.brand}: ${r.rawFiles} raw-figma files, ${r.rawVars} variables, ${r.rawAliases} aliases checked; ` +
       `${r.dtcgFiles} DTCG files over ${r.modes.length} modes (${r.modes.join(', ')}), ${r.tokens} tokens, ${r.dtcgAliases} aliases resolved; ` +
       `${r.linked} variableIds linked by name, ${r.agreed} alias pairs agreeing; ` +
-      `${r.noVariableId} tokens with no variableId, ${r.rawWithoutToken} raw variables with no DTCG token (not asserted); ` +
+      `${r.styled} style tokens (styleId), ${r.composites} composite tokens over ${r.parts} raw part variables; ` +
       `${r.otherFiles} other files parsed`,
   );
 }
