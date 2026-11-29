@@ -78,5 +78,6 @@ Mutations, each committed first and restored with `git reset --hard`, each faili
 - the panel's labels inked at `opacity:.35` → `Prism3 / Motion / a track's editor open: every one of 233 chrome text
   nodes meets WCAG 1.4.3 … label.mo-slowmo "Preset" at 1.63:1`.
 
-**Held for the owner.** The plugin's release `ui.html` is 2,190 B over its 2,625,000 B ceiling: this PR adds 6,377 B to
-main's 2,620,813 B. The ceiling isn't raised here; it's an A/B question in the PR (Q-ME5.7).
+**The plugin size ceiling.** The plugin's release `ui.html` is 2,627,841 B, 2,841 B over its 2,625,000 B ceiling: this
+PR adds 7,028 B to main's 2,620,813 B (the review fixes added 651 B). The owner answered Q-ME5.7 A (2026-11-29): raise
+`plugin-release-ui` and `plugin-offline-ui` to 2,650,000 B. That raise isn't in this push and lands separately.
