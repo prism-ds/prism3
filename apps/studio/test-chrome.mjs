@@ -10687,7 +10687,9 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // second the preset's slots, and neither writes the other. Previewing Dark, every control is disabled under one line.
 // Independence (docs/34): every expected write is a literal typed here, read back from the persisted brand.
 // Mutations this fails by name: "everywhere" written as a track override → `#4571 web: fade everywhere writes fade's
-// slots …`; the Dark panel left editable → `#4571 … previewing Dark, every track control is disabled …`.
+// slots …`; the Dark panel left editable → `#4571 … previewing Dark, every track control is disabled …`; the reach
+// counted by exact name → `… a preset change asks this element or everywhere, with fade's reach, its exits included`;
+// the distance read from the Light-only setter → `#4571 web: previewing Dark, the distance shows the brand's …`.
 const TRACK_4571 = { pattern: 'toast/enter', track: 'toast.transform' };
 const openTrack = async (page) => {
   await page.selectOption('[data-p3="motion-stage-preset"]', 'fade');
@@ -10718,8 +10720,10 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const ask = await page.evaluate(() => ({ q: document.querySelector('.mo-track-ask .dm-desc')?.textContent, only: document.querySelector('[data-p3="motion-track-only"]')?.textContent,
       all: document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent }));
-    ok(ask.q === 'Change this toast only, or fade everywhere it plays?' && ask.only === 'This toast only' && ask.all === 'fade everywhere · 4 patterns',
-      `${where}: a preset change asks this element or everywhere, with fade's reach (${JSON.stringify(ask)})`);
+    // The reach is every pattern the lever change re-times: fade's four entrances and the four exits whose unset
+    // duration follows them (M1, review of #4701), as the Used by row counts it.
+    ok(ask.q === 'Change toast · transform only, or fade everywhere it plays?' && ask.only === 'toast · transform only' && ask.all === 'fade everywhere · 8 patterns',
+      `${where}: a preset change asks this element or everywhere, with fade's reach, its exits included (${JSON.stringify(ask)})`);
     if (host === 'web') {
       await hooks.click(page.locator('[data-p3="motion-track-only"]'));
       await waitPersisted(page, (b) => !!b.motionPersonality?.patterns);
@@ -10735,12 +10739,27 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       await hooks.click(page.locator('[data-p3="motion-track-everywhere"]'));
       await waitPersisted(page, (b) => !!b.motionPersonality?.presets?.fade);
       const b2 = await persisted(page);
-      ok(JSON.stringify(b2?.motionPersonality?.presets) === '{"fade":{"easing":"easing-role.enter","duration":"duration.fast"}}' && b2?.motionPersonality?.patterns === undefined,
-        `#4571 web: fade everywhere writes fade's slots, pop's, and no track override (${JSON.stringify(b2?.motionPersonality ?? null)})`);
+      ok(JSON.stringify(b2?.motionPersonality?.presets) === '{"fade":{"duration":"duration.fast"}}' && b2?.motionPersonality?.patterns === undefined,
+        `#4571 web: fade everywhere writes fade's slots, pop's, only the one that moves, and no track override (${JSON.stringify(b2?.motionPersonality ?? null)})`);
       await hooks.click(page.locator('[data-p3="preset-reset"][data-preset="fade"]'));
       await waitPersisted(page, (b) => !b.motionPersonality?.presets);
       ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), `#4571 web: the fade row's Reset undoes the lever change`);
+      // S1 (review of #4701): a distance set in Light, so the Dark panel below must show it, read-only.
+      await page.selectOption('[data-p3="motion-track-distance"]', 'space.400');
+      await waitPersisted(page, (b) => !!b.motionPersonality?.patterns);
     } else await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    // An exit track: its question names the half as the preset rows title it, and its reach is its own patterns only.
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="toast/exit"]'));
+    await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'toast · opacity' }));
+    await hooks.need(page, '[data-p3="motion-track-panel"][data-motion-track="toast.opacity"]');
+    await page.selectOption('[data-p3="motion-track-preset"]', 'pop.exit');
+    await hooks.need(page, '[data-p3="motion-track-everywhere"]');
+    const askX = await page.evaluate(() => ({ q: document.querySelector('.mo-track-ask .dm-desc')?.textContent, only: document.querySelector('[data-p3="motion-track-only"]')?.textContent,
+      all: document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent }));
+    ok(askX.q === 'Change toast · opacity only, or fade exit everywhere it plays?' && askX.only === 'toast · opacity only' && askX.all === 'fade exit everywhere · 4 patterns',
+      `${where}: an exit track's question names "fade exit", and its reach is the four exits alone (${JSON.stringify(askX)})`);
+    await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    await openTrack(page);
     // Brand-wide: previewing Dark, the panel stays open, every control disabled under one line.
     await chooseMode(page, 'dark');
     await hooks.need(page, '[data-p3="motion-track-panel"]');
@@ -10750,6 +10769,10 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     });
     ok(dk.n === 4 && dk.enabled === 0 && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
+    if (host === 'web') {
+      const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
+      ok(dd === 'space.400', `#4571 web: previewing Dark, the distance shows the brand's space.400 read-only, not the default (${JSON.stringify(dd)})`);
+    }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);

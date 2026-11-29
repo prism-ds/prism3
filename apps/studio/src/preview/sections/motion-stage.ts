@@ -39,7 +39,7 @@
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver (the default's
  *  only while Compare can be offered), the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
-import { MOTION_PATTERNS, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
+import { MOTION_PATTERNS, patternsReachedBy, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
 import { switchEl } from '../../shell/dom';
 import { el, hook, subHead, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
@@ -113,8 +113,8 @@ export type StageCopy = {
   /** #4571 PR 5: the track editor (§4.3, wireframe B). DRAFT, the owner's. */
   readonly track: {
     readonly preset: string; readonly distance: string; readonly px: string; readonly scale: string; readonly reduced: string;
-    readonly dflt: (v: string) => string; readonly self: string; readonly ask: (element: string, preset: string) => string;
-    readonly only: (element: string) => string; readonly everywhere: (preset: string, patterns: number) => string;
+    readonly dflt: (v: string) => string; readonly self: string; readonly ask: (track: string, preset: string) => string;
+    readonly only: (track: string) => string; readonly everywhere: (preset: string, patterns: number) => string;
     readonly cancel: string; readonly reset: string; readonly brandWide: string;
   };
 };
@@ -385,20 +385,27 @@ const trackPanel = (side: StageSide, pat: MotionPattern, t: MotionTrack, edits: 
   const presetSel = field(C.preset, select('motion-track-preset', paths.map((p) => [p, p === base.preset ? C.dflt(p) : p] as const), t.preset, (v) => {
     ask.replaceChildren();
     if (v === t.preset) return;
-    const reach = (mo.patterns ?? []).filter((p) => p.tracks.some((x) => x.preset === t.preset)).length;
-    ask.append(el('p', 'dm-desc', C.ask(t.element, t.preset)),
-      button('motion-track-only', C.only(t.element), () => write('preset', v === base.preset ? undefined : `preset.${v}`)),
-      button('motion-track-everywhere', C.everywhere(t.preset, reach), () => edits?.everywhere(t.preset, v)),
+    // The reach the lever change re-times. An entering half's reaches its exit half too, whose unset duration follows
+    // the entrance as resolved (`patternsReachedBy`, as the Used by row counts it); an exit half's edit stops at itself.
+    const pats = mo.patterns ?? [];
+    const reach = t.preset.endsWith('.exit') ? pats.filter((p) => p.tracks.some((x) => x.preset === t.preset)).length : patternsReachedBy(pats, t.preset).length;
+    // Named as the timeline names them: the track by its row's label, an exit half as the preset rows title it.
+    const label = `${t.element} · ${t.property}`, named = t.preset.replace(/\.exit$/, ' exit');
+    ask.append(el('p', 'dm-desc', C.ask(label, named)),
+      button('motion-track-only', C.only(label), () => write('preset', v === base.preset ? undefined : `preset.${v}`)),
+      button('motion-track-everywhere', C.everywhere(named, reach), () => edits?.everywhere(t.preset, v)),
       button('motion-track-cancel', C.cancel, () => { presetSel.value = t.preset; ask.replaceChildren(); }));
   }));
   box.append(ask);
 
   // A slide's distance: a token, or a number of px (Q-PT9 A).
+  // Read from the resolved track, not the setter, so a mode but Light shows the brand's value read-only (§4.1).
   if (t.transform === 'slide') {
+    const td = t.distance, bd = base.distance;
     const said = (d: MotionTrack['distance']): string => (!d || 'self' in d ? C.self : 'px' in d ? `${d.px}px` : `${d.token} · ${side.distancePx(d.token)}px`);
     field(C.distance, select('motion-track-distance', [['', C.dflt(said(base.distance))], ...trackTargets().distance.map((d) => [d, said({ token: d })] as const)],
-      typeof set.distance === 'string' ? set.distance : '', (v) => write('distance', v || undefined)));
-    field(C.px, num('motion-track-px', typeof set.distance === 'number' ? set.distance : undefined, (n) => n > 0, 'distance'));
+      td && 'token' in td && !(bd && 'token' in bd && bd.token === td.token) ? td.token : '', (v) => write('distance', v || undefined)));
+    field(C.px, num('motion-track-px', td && 'px' in td ? td.px : undefined, (n) => n > 0, 'distance'));
   }
   // A scale's start scale, above 0 and at most 1 (Q-PT10 A).
   if (t.transform === 'scale') field(C.scale, num('motion-track-scale', t.scale, (n) => n > 0 && n <= 1, 'scale', base.scale)).step = '0.01';

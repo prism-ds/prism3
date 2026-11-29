@@ -14,7 +14,7 @@
  * never edited. A value the engine refuses (R7: every track of a pattern off) comes back as the engine's own message,
  * through Studio's last-good rule.
  */
-import { slotPathsOf, type Theme } from '@prism3/engine';
+import { MOTION_PRESET_DEFAULTS, exitStepOf, slotPathsOf, type Theme } from '@prism3/engine';
 import { brandState, setPath } from './store';
 import { setPresetSlot } from './motion-input';
 
@@ -42,7 +42,10 @@ export const resetTrack = (pattern: string, track: string): void => {
 };
 
 /** The lever change: point preset half `from` (`fade`, `fade.exit`) at the slots half `to` resolves to in `mo`, the
- *  brand's resolved motion. A spring easing leaves the duration to the engine (the spring rule); no delay is a reset. */
+ *  brand's resolved motion. A spring easing leaves the duration to the engine (the spring rule); no delay is a reset.
+ *  Only real changes are written: a slot whose target is the half's own default (the engine's step and role, and for
+ *  an exit half the step under its entrance as resolved) is reset, never written, so "fade everywhere as pop" stores
+ *  pop's duration and not the enter role fade already plays. */
 export const presetEverywhere = (mo: Theme['motion'], from: string, to: string): void => {
   const exit = to.endsWith('.exit');
   const p = mo.presets.find((x) => x.preset === (exit ? to.slice(0, -5) : to));
@@ -51,7 +54,11 @@ export const presetEverywhere = (mo: Theme['motion'], from: string, to: string):
   const s = slotPathsOf(src);
   const name = from.replace(/\.exit$/, '');
   const half = from.endsWith('.exit') ? 'exit' : 'own';
-  setPresetSlot(name, half, 'easing', s.easing);
-  if (!s.duration.startsWith('spring-duration.')) setPresetSlot(name, half, 'duration', s.duration);
+  const d = MOTION_PRESET_DEFAULTS.find((x) => x.preset === name)!;
+  const own = mo.presets.find((x) => x.preset === name)!;
+  const dflt = half === 'own' ? { duration: `duration.${d.step}`, easing: `easing-role.${d.role}` }
+    : { duration: `duration.${exitStepOf('step' in own.duration ? own.duration.step : d.step)}`, easing: 'easing-role.exit' };
+  setPresetSlot(name, half, 'easing', s.easing === dflt.easing ? undefined : s.easing);
+  if (!s.duration.startsWith('spring-duration.')) setPresetSlot(name, half, 'duration', s.duration === dflt.duration ? undefined : s.duration);
   setPresetSlot(name, half, 'delay', s.delay ?? undefined);
 };

@@ -105,8 +105,9 @@ export const MOTION_PREVIEW_COPY = {
       preset: 'Preset', distance: 'Distance', px: 'px', scale: 'Start scale', reduced: 'Reduced',
       dflt: (v: string) => `${v} (default)`,
       self: 'its own size',
-      ask: (element: string, preset: string) => `Change this ${element} only, or ${preset} everywhere it plays?`,
-      only: (element: string) => `This ${element} only`,
+      // The track by its timeline label (`toast · transform`), an exit half as the preset rows title it (`fade exit`).
+      ask: (track: string, preset: string) => `Change ${track} only, or ${preset} everywhere it plays?`,
+      only: (track: string) => `${track} only`,
       everywhere: (preset: string, n: number) => `${preset} everywhere · ${n} ${n === 1 ? 'pattern' : 'patterns'}`,
       cancel: 'Cancel',
       reset: 'Reset',

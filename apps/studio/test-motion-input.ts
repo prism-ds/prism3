@@ -151,18 +151,36 @@ console.log('\n#4571 6. The preset everywhere it plays, a lever change (PR 5, §
 {
   load('harbor');
   const loaded = JSON.stringify(store.brandState);
+  // The exit half follows the entrance as resolved: before the lever change, fade.exit plays one step under normal.
+  const exitsOnFade = (): string[] => brandTheme(structuredClone(store.brandState) as BrandInput).motion.patterns!
+    .filter((p) => p.tracks.some((t) => t.preset === 'fade.exit')).map((p) => p.name);
+  ok(JSON.stringify(resolved('fade').exit?.duration) === '{"step":"fast"}', "#4571 before the lever change, fade's exit half plays fast, one step under the entrance");
   T.presetEverywhere(store.theme.motion, 'fade', 'pop');
-  ok(JSON.stringify(presets()) === '{"fade":{"easing":"easing-role.enter","duration":"duration.fast"}}' && (store.brandState as BrandInput).motionPersonality?.patterns === undefined,
-    `#4571 fade everywhere as pop writes fade's slots, pop's (fast, on the enter role), and no track override (${JSON.stringify(presets())})`);
+  ok(JSON.stringify(presets()) === '{"fade":{"duration":"duration.fast"}}' && (store.brandState as BrandInput).motionPersonality?.patterns === undefined,
+    `#4571 fade everywhere as pop writes fade's one real change, pop's duration (fast), not the enter role fade already plays, and no track override (${JSON.stringify(presets())})`);
   const pop = resolved('pop'), fade = resolved('fade');
   ok(JSON.stringify([fade.duration, fade.easing, fade.delay]) === JSON.stringify([pop.duration, pop.easing, pop.delay]), '#4571 the engine plays fade as it plays pop');
   const toast = brandTheme(structuredClone(store.brandState) as BrandInput).motion.patterns!.find((p) => p.name === 'toast/enter')!;
   ok(toast.tracks.every((t) => t.preset === 'fade'), "#4571 the toast's tracks still name fade: the lever moved, not the track");
-  T.presetEverywhere(store.theme.motion, 'fade.exit', 'pop.exit');
-  ok(JSON.stringify((presets() as Record<string, { exit?: unknown }>).fade.exit) === '{"easing":"easing-role.exit","duration":"duration.instant"}',
-    `#4571 an exit half everywhere writes under .exit, pop's exit half (${JSON.stringify((presets() as Record<string, { exit?: unknown }>).fade.exit)})`);
+  // M1 (review of #4701): the entering half's lever change re-times its exits too, which is why its reach counts them.
+  ok(JSON.stringify(resolved('fade').exit?.duration) === '{"step":"instant"}' && JSON.stringify(exitsOnFade()) === '["dialog/exit","dialog/bottom/exit","toast/exit","fade/out"]',
+    `#4571 fade everywhere as pop re-times fade's exit half too, fast to instant, in the four exit patterns that play it (${JSON.stringify(resolved('fade').exit?.duration)}, ${JSON.stringify(exitsOnFade())})`);
   M.resetPreset('fade');
   ok(JSON.stringify(store.brandState) === loaded, '#4571 the preset row\'s Reset undoes the lever change, byte for byte');
+  // A slot the brand set, whose target is the default, is reset rather than written again.
+  M.setPresetSlot('fade', 'own', 'easing', 'easing.calm');
+  store.rebuild();
+  T.presetEverywhere(store.theme.motion, 'fade', 'pop');
+  ok(JSON.stringify(presets()) === '{"fade":{"duration":"duration.fast"}}',
+    `#4571 fade everywhere as pop resets an easing the brand set, since pop's is fade's default, and writes no redundant slot (${JSON.stringify(presets())})`);
+  M.resetPreset('fade');
+  store.rebuild();
+  T.presetEverywhere(store.theme.motion, 'fade.exit', 'pop.exit');
+  ok(JSON.stringify(presets()) === '{"fade":{"exit":{"duration":"duration.instant"}}}',
+    `#4571 an exit half everywhere writes under .exit, pop's exit half, only the slot that moves (${JSON.stringify(presets())})`);
+  M.resetPreset('fade');
+  store.rebuild();
+  ok(JSON.stringify(store.brandState) === loaded, '#4571 the exit half\'s lever change resets byte for byte');
   // The spring rule, held: a spring-eased source leaves the duration to the engine.
   M.setPresetSlot('press', 'own', 'easing', 'spring.snappy');
   store.rebuild();
