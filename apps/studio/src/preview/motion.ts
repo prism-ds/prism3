@@ -91,14 +91,14 @@ export const MOTION_PREVIEW_COPY = {
     ms: (ms: number) => `${ms}ms`,
     delay: (ms: number) => `${ms}ms delay`,
     pattern: patternLabel,
-    /** #4571 PR 4: DRAFT, in the PR's "Strings for owner approval". The switches and sides are wireframe A's words; a
-     *  reduced track's kind is the engine's own name for it (wireframe B). */
+    /** #4571 PR 4: approved by the owner on #4680 (2026-11-29). The switches and sides are wireframe A's words; an off
+     *  track reads the engine's own kind name, and a fade track reads "fades instead" (the owner's B). */
     reducedView: 'Reduced motion',
     compare: 'Compare',
     brandSide: 'This brand',
     defaultSide: 'Default',
     changed: 'changed',
-    kind: { fade: 'fade', off: 'off' },
+    kind: { fade: 'fades instead', off: 'off' },
   } satisfies StageCopy,
 } as const;
 

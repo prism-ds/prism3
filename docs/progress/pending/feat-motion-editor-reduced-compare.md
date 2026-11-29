@@ -2,13 +2,15 @@
 
 The fourth of the motion editor's build PRs (`docs/superpowers/motion-editor-proposal.md` §5 row 4, §3.3 and §3.4), on
 the owner's decisions on #4571 (all A). The stage on Theme › Motion gains two switches beside Slow motion.
+On #4680 (2026-11-29) the owner approved the strings as A, except the fade row's word, which is B ("fades
+instead"), and Q-ME4.1 to Q-ME4.6 all A as built (4.4 A: the loops come in a follow-up PR).
 
 **Reduced motion** plays the stage as it plays under `prefers-reduced-motion`, whatever the viewer's OS says. Each track
 plays as its reduced kind says (`reducedKindOf`, Q-PT11 A): keep moves as it would, on the preset's `duration-reduced`;
 fade holds the element where it is seen and fades it instead; off jumps to its end. The timing is the one phase 3's
 "… / reduced" Figma styles bind (`figma-animation-styles.ts`): `duration-reduced`, with the preset's own easing and
 delay, so the switch previews what those styles hold and needed no owner call. On the timeline an off track draws no bar
-and grays out, a fade track reads "fade", and the bars are the reduced durations.
+and grays out, a fade track reads "fades instead", and the bars are the reduced durations.
 
 **Compare** splits the stage into "This brand" and "Default", both playing from one Play on one time axis. The default
 is Q-ME5 A's: Prism3's default motion at this brand's tempo, the engine run again on the last good input with every
@@ -29,7 +31,7 @@ decides only whether the stage plays by itself (D9 A).
   `motion_patterns` (`reduced`), and its timing from `motion.preset.<path>.duration-reduced` with the preset's own easing
   and delay. Keep: each property it moves is on that timing. Fade: the element's opacity is, its own properties don't
   transition, and the opacity is moving after Play. Off: its properties don't transition. The timeline shows each kind
-  (`data-reduced`, no bar for off, the "fade" and "off" words), at rest and after Play, for the specimens too.
+  (`data-reduced`, no bar for off, the "fades instead" and "off" words), at rest and after Play, for the specimens too.
 - **Compare.** The default side is held to a second emission: the brand's design.md with every motion lever dropped
   but its tempo (the gate's own reading of Q-ME5 A), compiled by the same CLI. Each side's transitions are its own
   emission's, one Play sets both running, a brand row is marked changed exactly where the two emissions differ, and

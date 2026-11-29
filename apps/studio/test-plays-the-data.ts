@@ -42,7 +42,7 @@
  *   · fade: the element's opacity is on that timing, and the track's own properties don't transition;
  *   · off: the track's properties don't transition (absent from the list, or 0s);
  * and the timeline shows it: each row's `data-reduced` is its kind, an off row draws no bar and reads "off", a fade row
- * reads "fade", and the bars tell the reduced time. At rest and after Play, in every brand and mode. The specimens too:
+ * reads "fades instead", and the bars tell the reduced time. At rest and after Play, in every brand and mode. The specimens too:
  * every property a specimen moves is on its preset's `duration-reduced`.
  *
  * COMPARE (§3.4, Q-ME5 A): with the Compare switch on, the stage draws two sides, "This brand" and "Default", from one
@@ -117,8 +117,9 @@ const ok = (cond: boolean, label: string): void => {
 /** The CSS properties each track property group moves. Typed here, the gate's own reading of Q-MS7 A, never read from
  *  the stage. */
 const CSS_OF: Record<string, string[]> = { opacity: ['opacity'], transform: ['transform'], size: ['height'], color: ['background-color', 'color'] };
-/** A reduced track's words on the timeline (#4571 PR 4; DRAFT, in the PR's strings), and Compare's two sides. */
-const KIND_WORD = { fade: 'fade', off: 'off' } as const;
+/** A reduced track's words on the timeline (#4571 PR 4; approved on #4680, 2026-11-29: the fade row is the owner's B),
+ *  and Compare's two sides. */
+const KIND_WORD = { fade: 'fades instead', off: 'off' } as const;
 const SIDE_CAPS = ['This brand', 'Default'];
 /** The floor on patterns per brand: the starter set is 22 (Q-PT16 A). */
 const MIN_PATTERNS = 22;
