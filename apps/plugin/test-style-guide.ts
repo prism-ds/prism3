@@ -1059,7 +1059,9 @@ const input0 = parseDesignMd(readFileSync(join(here, '../../packages/engine/exam
 const { customModes: _bbModes, modePalettes: _bbSwap, modeLevers: _bbLevers, ...input1 } = input0;
 // Brand B's own surfaces (its snapshot of light's, #1946) go with it: no mode reads them once it is gone.
 const { 'brand-b': _bbSurfaces, ...surfaces1 } = (input1.surfaces ?? {}) as Record<string, unknown>;
-const input = { ...input1, ...(input1.surfaces ? { surfaces: surfaces1 as typeof input1.surfaces } : {}), brandColors: (input1.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
+// And its own subtle-tint overrides (#4604 Q1 A), which name its ramps.
+const { 'brand-b': _bbOverrides, ...overrides1 } = (input1.overrides ?? {}) as Record<string, unknown>;
+const input = { ...input1, ...(input1.surfaces ? { surfaces: surfaces1 as typeof input1.surfaces } : {}), ...(input1.overrides ? { overrides: overrides1 as typeof input1.overrides } : {}), brandColors: (input1.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 const contract = resolveAllModes(brandTheme(input));
 
 /** The owner-cell Text table's width (section 2): its fourteen HUG tracks, 2,940px by the shim's own metric, with no
