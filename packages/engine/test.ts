@@ -48408,31 +48408,42 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // ---- #4604 DECISION A: THE FOCUS RING NEVER READS AS DESTRUCTIVE ----------------------------------------------------
 // Owner, 2026-11-26: where a brand's primary is too close to its destructive color, the ring takes another hue and still
 // meets its focus floor in every mode. SUBJECT: the resolved `border.focus` / `inverse.border.focus` in every mode of every
-// committed brand plus a synthetic red-primary brand. ORACLE, typed here: the threshold (30 degrees of OKLCH hue, both at
-// least 0.06 chroma), and which committed brands are over it (the reference brand and the standard-dialect example: a red primary on a red
-// destructive); every other brand must keep its action-palette ring byte for byte. The hue math is written here, on
-// the emitted hexes, never through `focusRingTooClose`.
-// Mutation: make `focusRingPalette` return the action palette always → (1) and (2) fail by name.
+// committed brand (the contract corpus, which carries the reference brand and the standard-dialect example, plus every
+// brief under `examples/`) and a synthetic red-primary brand. ORACLE, typed here: the threshold (30 degrees of OKLCH hue,
+// both at least 0.06 chroma), and how many committed brands are over it (two: a red primary on a red destructive). Which
+// brands those are is measured here on the emitted action and destructive fills, never named; every other brand must
+// keep its action-palette ring. The hue math is written here, on the emitted hexes, never through `focusRingTooClose`.
+// Mutations: `focusRingPalette` returning the action palette always → (1) fails by name; returning info always → (2);
+// the moved ring back on info 500 (no avoid, no kept grounds) → (3).
 {
-  const GAP = 30, FLOOR = 0.06;
-  const OVER = ['nb', 'wendys'];
+  const GAP = 30, FLOOR = 0.06, OVER_COMMITTED = 2;
   const hueOf = (h: string) => { const o = rgbToOklch(hexToRgb(h)); return { c: o.c, h: o.h }; };
   const gap = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
-  const wendysIn = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/wendys.design.md'), 'utf8'))).input;
-  const rows: [string, Theme | undefined][] = [
-    ['nb', nbTheme()],
-    ['wendys', exampleTheme('wendys', () => brandTheme(wendysIn))],
-    ...(['prism3', 'aurora', 'harbor'] as const).map((id) => [id, exampleTheme(id, () => brandTheme(exampleBrands()[id] as BrandInput))] as [string, Theme | undefined]),
-    ['nb-redesign', exampleTheme('nb-redesign', () => brandTheme(readExampleBrand('./examples/nb-redesign.design.md')))],
-    // A synthetic red-primary brand, so the rule is held outside the two committed brands it happens to move.
-    ['red-minimal', exampleTheme('red-minimal (#4604)', () => brandTheme({ ...MINIMAL_BRAND, id: 'red-minimal', primary: { l: 0.55, c: 0.2, h: 27 } } as BrandInput))],
-  ];
-  const off: string[] = [], kept: string[] = [];
+  const close = (a: string, b: string) => { const x = hueOf(a), y = hueOf(b); return x.c >= FLOOR && y.c >= FLOOR && gap(x.h, y.h) <= GAP; };
+  // The brand list, read rather than spelled: the corpus, then each example brief in its own dialect. A theme id already
+  // in the list is not built twice.
+  const themes = new Map<string, Theme>();
+  for (const { theme } of corpus()) themes.set(theme.id, theme);
+  for (const f of readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort()) {
+    const th = exampleTheme(`examples/${f} (#4604)`, () => {
+      const text = readFileSync(resolve(HERE, './examples', f), 'utf8'), std = parseStandardDesignMd(text);
+      return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : readExampleBrand(`./examples/${f}`));
+    });
+    if (th && !themes.has(th.id)) themes.set(th.id, th);
+  }
+  const committed = themes.size;
+  // A synthetic red-primary brand, so the rule is held outside the committed brands it happens to move.
+  const synth = exampleTheme('red-minimal (#4604)', () => brandTheme({ ...MINIMAL_BRAND, id: 'red-minimal', primary: { l: 0.55, c: 0.2, h: 27 } } as BrandInput));
+  if (synth) themes.set(synth.id, synth);
+  const off: string[] = [], kept: string[] = [], overIds: string[] = [];
   let cells = 0;
-  for (const [id, th] of rows) {
-    if (!th) continue;
-    const over = OVER.includes(id) || id === 'red-minimal';
-    for (const m of resolveAllModes(th)) {
+  for (const [id, th] of themes) {
+    const modes = resolveAllModes(th);
+    // Over the threshold: the brand's action fill reads as its destructive fill in some mode, by the hue math above.
+    const over = modes.some((m) => m.roles['interactive.primary.fill.rest'] && m.roles['interactive.destructive.fill.rest']
+      && close(m.roles['interactive.primary.fill.rest'].hex, m.roles['interactive.destructive.fill.rest'].hex));
+    if (over && id !== synth?.id) overIds.push(id);
+    for (const m of modes) {
       const destr = m.roles['interactive.destructive.fill.rest'], act = m.roles['interactive.primary.fill.rest'];
       for (const key of ['border.focus', 'inverse.border.focus']) {
         const ring = m.roles[key];
@@ -48450,11 +48461,38 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
       }
     }
   }
-  // 52 = two rings × (nb 4 + wendys 4 + prism3 5 + aurora 4 + harbor 4 + nb-redesign 1 + red-minimal 4 modes), so a row
-  // that fails to load, or a mode that drops out, fails the count.
-  ok(cells === 52 && off.length === 0,
-    `#4604 decision A (1): over the threshold (the two red-primary examples and a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive, and every ring clears its floor (${cells} rings${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
+  // Two rings in every mode of every brand, so a brief that fails to load, or a mode that drops out, fails the count:
+  // 100 = two rings × (the corpus's 10 brands at 4 modes, the two briefs it does not carry at 5 and 1, the synthetic at 4).
+  const expected = 100;
+  ok(committed === 12 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
+    `#4604 decision A (1): over the threshold (${overIds.length} committed brands, ${OVER_COMMITTED} expected, plus a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive, and every ring clears its floor (${cells} of ${expected} rings over ${committed} committed brands${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
   ok(kept.length === 0, `#4604 decision A (2): every brand under the threshold keeps its ring on the action palette${kept.length ? ` — moved: ${kept.slice(0, 4).join('; ')}` : ''}`);
+
+  // (3) #4604 review S1 and S2: a MOVED ring is still a ring of its own. It never equals a resting border in the same mode
+  // (on the info palette it once landed on `border.info` itself), and `border.focus` keeps 3:1 on every ground of the page
+  // and card ladders, the six grounds the action-palette ring cleared in every moved mode before #4604 (measured on the
+  // emission at c012869c4: 3.55 to 10.03). Read on the emitted hexes of the brands (1) found over the threshold.
+  const LADDER = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
+  const moved: string[] = [];
+  let movedCells = 0;
+  for (const id of overIds) {
+    for (const m of resolveAllModes(themes.get(id)!)) {
+      for (const key of ['border.focus', 'inverse.border.focus']) {
+        const ring = m.roles[key];
+        if (!ring) continue;
+        movedCells++;
+        const same = Object.entries(m.roles).filter(([k, v]) => /(^|\.)border(\.|$)/.test(k) && !/focus|hover|pressed/.test(k) && v.hex.toLowerCase() === ring.hex.toLowerCase()).map(([k]) => k);
+        if (same.length) moved.push(`${id}/${m.mode} ${key} ${ring.path} ${ring.hex} equals ${same.join(', ')}`);
+        if (key !== 'border.focus') continue;
+        for (const g of LADDER) {
+          const ratio = contrast(hexToRgb(ring.hex), hexToRgb(m.roles[g].hex));
+          if (ratio < 3) moved.push(`${id}/${m.mode} ${key} ${ring.path} on ${g} ${ratio.toFixed(2)} < 3`);
+        }
+      }
+    }
+  }
+  ok(movedCells === 16 && moved.length === 0,
+    `#4604 decision A (3): a moved ring equals no resting border in its mode, and border.focus keeps 3:1 on all ${LADDER.length} page and card grounds (${movedCells} moved rings${moved.length ? ` — ${moved.slice(0, 4).join('; ')}` : ''})`);
 }
 
 // ------------------------------------------------------------------- report

@@ -554,6 +554,9 @@ export const focusRingPalette = (
   return pal.neutral;
 };
 
+/** The grounds a moved focus ring keeps (#4604 review S2): the page and card ladders `border.focus`'s `sits_on` reads. */
+const FOCUS_RING_GROUNDS = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
+
 export const GROUND_INPUT: Record<string, string> = {
   'background.primary': 'base',
   'inverse.background.primary': 'inverseBase',
@@ -1541,6 +1544,20 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     (pal) => rgbToOklch(pStep(pal, pal === r2p.danger ? theme.destructiveAnchorStep ?? theme.roleAnchorStep.danger : focusAnchor).rgb),
   );
   const focusRing = (ground: RGB): Rated => chromatic(ringPalette, focusAnchor, ground, cfg.actionMin);
+  // #4604 review S1: A MOVED RING NEVER TAKES A RESTING BORDER'S COLOR. Moved onto the info palette, the ring at the
+  // action anchor can land on the very step `border.info` takes (500, where info 500 clears the bar), and then focus
+  // reads as an info boundary, against the `border.tertiary` promise that "the ring has its own hue so focus reads apart
+  // from every resting border". So a moved ring avoids every resting border on its own palette: each non-field status
+  // border is picked here exactly as the semantic loop below picks it (the field status borders avoid the ring
+  // themselves, #1782), and so are the neutral edge ladder and any border already put. `keep` holds extra grounds it
+  // must still clear at the non-text floor. An unmoved ring never comes through here, so it stays byte for byte.
+  const movedRing = (ground: RGB, keep: RGB[] = []): Rated => {
+    const resting = [
+      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).map((r) => chromatic(r2p[r], 500, ground, cfg.nonTextMin).rgb),
+      ...[...rgbByRole].filter(([k]) => /(^|\.)border\./.test(k) && !k.endsWith('.focus')).map(([, c]) => c),
+    ];
+    return rated(chromatic(ringPalette, focusAnchor, ground, cfg.actionMin, false, keep, resting, cfg.nonTextMin), ground);
+  };
 
   // ------------------------------------------------------- interactive family
   // The coherent, generated, contrast-gated interactive colour family (docs/20) — the ONE
@@ -2511,7 +2528,13 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // the value `border.focus` will carry (`asGround`, so a brand override of the ring is honoured).
   // `test.ts` (`a11y(#1782) status ≠ focus`) gates the resolved hexes, not this list.
   // In HC the ring is `actionRest`, unless #4604 moved it off the action palette: then it is that ring at HC's bar.
-  const focusBorder = hc && ringPalette === r2p.action ? rated(actionRest, baseRgb) : focusRing(baseRgb);
+  const actionRing = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb);
+  const focusBorder = ringPalette === r2p.action ? actionRing : movedRing(baseRgb, FOCUS_RING_GROUNDS.flatMap((g) => {
+    // #4604 review S2: the moved ring keeps every ground the action-palette ring cleared at the non-text floor, so moving
+    // the hue never costs a ground the ring sat on before (the `sits_on` the sidecar publishes).
+    const c = rgbByRole.get(g);
+    return c && contrast(actionRing.rgb, asGround(g, c)) >= cfg.nonTextMin ? [asGround(g, c)] : [];
+  }));
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
   for (const r of SEMANTICS) {
     const field = FIELD_STATUS_BORDERS.includes(r);
@@ -2572,7 +2595,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   //
   // THIS IS THE ONE INVERSE ROLE A COMPONENT DEF BINDS BY NAME (`focus-ring`, via the `surface=inverse`
   // rewrite — docs/20 §9.11), so it is the path a rename has to land cleanly on more than any other.
-  put('inverse.border.focus', focusRing(invRgb),
+  put('inverse.border.focus', ringPalette === r2p.action ? focusRing(invRgb) : movedRing(invRgb),
       `Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1 on inverse.background.primary`, 'inverse.background.primary', cfg.nonTextMin);
 
   // ---- per-mode colour override layer (Phase A1) ----
