@@ -488,6 +488,20 @@
       "title": "the contract version is settled by docs/30's policy when the build reaches it",
       "doc": "docs/47-brands-as-modes.md",
       "section": "2.10"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "the default brand's modes keep today's names; only an added brand's modes carry its name",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.11"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "converting a custom mode used as a brand follows docs/44 §9.1, with new modes added beside it",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.12"
     }
   ]
 }

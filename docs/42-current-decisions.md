@@ -132,6 +132,8 @@ decision recorded there is correct prose forever and is not this file's subject 
 | Studio shows one brand at a time with a switcher; the compare view is #4616 (Q7) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.8 | #4472 |
 | the file's original brand stays the default brand (Q8 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.9 | #4472 |
 | the contract version is settled by docs/30's policy when the build reaches it | 2026-11-26 | `docs/47-brands-as-modes.md` §2.10 | #4472 |
+| the default brand's modes keep today's names; only an added brand's modes carry its name (§4 A) | 2026-11-29 | `docs/47-brands-as-modes.md` §2.11 | #4472 |
+| converting a custom mode used as a brand follows docs/44 §9.1, with new modes added beside it (§4 B) | 2026-11-29 | `docs/47-brands-as-modes.md` §2.12 | #4472 |
 
 ## Known gaps, named rather than silent
 

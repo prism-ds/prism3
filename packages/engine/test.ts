@@ -23,6 +23,7 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
+import { addBrandAsModes, brandModeName, brandPaletteName, brandSlug } from './brand-mode';
 import { applyIconMap } from './icon-map';
 import { iconArtDuplicates } from './icon-art';
 import { parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
@@ -6765,6 +6766,117 @@ arm: {
     '#1729 an empty modePalettes entry produces byte-identical output');
   ok(JSON.stringify(parseDesignMd(toDesignMd(prism3)).input.modePalettes) === JSON.stringify(prism3.modePalettes),
     `#1729 parseDesignMd(toDesignMd(prism3)) preserves modePalettes (${JSON.stringify(parseDesignMd(toDesignMd(prism3)).input.modePalettes)})`);
+}
+
+// BRANDS AS MODES, PHASE 2 (#4472, docs/47 §3 step 2): `addBrandAsModes` adds a second brand's design.md to a file as
+// custom modes. Four arms. (a) The naming rule, against names WRITTEN here. (b) The round trip, against the second
+// brand compiled on its own: an independent build, never the translator's output read back (docs/34). (c) Every
+// design.md field the modes don't hold is named: each field of a probe is removed in turn, and a removal that leaves
+// the held output unchanged must be in `dropped`, so a field the translator stops holding fails here by its name. The
+// field list is `theme-schema.json`'s, written apart from the translator's own table. (d) Refusals, by name.
+{
+  const threw = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+  const ex = exampleBrands();
+  const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput, aurora = ex['aurora'] as BrandInput;
+
+  // (a) The naming rule (owner decisions 2026-11-29: §4 A, and "keep the naming rule in one place").
+  ok(brandModeName({ slug: 'harbor', isDefault: true }, 'light') === 'light' && brandModeName({ slug: 'harbor', isDefault: true }, 'dark') === 'dark',
+    '#4472 the default brand\'s modes keep today\'s names, light and dark (§4 A)');
+  ok(brandModeName({ slug: 'aurora', isDefault: false }, 'light') === 'aurora-light' && brandModeName({ slug: 'aurora', isDefault: false }, 'dark') === 'aurora-dark',
+    `#4472 an added brand's modes carry its name (${brandModeName({ slug: 'aurora', isDefault: false }, 'dark')})`);
+  ok(brandPaletteName({ slug: 'aurora', isDefault: false }, 'primary') === 'aurora-primary', '#4472 an added brand\'s primary is the palette aurora-primary');
+  ok(brandSlug('Harbor Fleet_2') === 'harbor-fleet-2' && threw(() => brandSlug('--')).includes('no letter or digit'),
+    `#4472 a brand id becomes a mode-name segment, and one with no letter or digit is refused (${brandSlug('Harbor Fleet_2')})`);
+  const hb = addBrandAsModes(prism3, harbor);
+  ok(JSON.stringify(hb.modes) === '[{"name":"harbor-light","appearance":"light"},{"name":"harbor-dark","appearance":"dark"}]',
+    `#4472 harbor joins prism3 as harbor-light and harbor-dark (${JSON.stringify(hb.modes)})`);
+  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b","base":"light"},{"name":"harbor-light","base":"light"},{"name":"harbor-dark","base":"dark"}]',
+    `#4472 the new modes follow the file's own custom mode, each based on its appearance (${JSON.stringify(hb.input.customModes)})`);
+  ok(JSON.stringify(hb.notAdded) === '["hc-light","hc-dark"]', `#4472 the high-contrast modes carry no second brand yet (${JSON.stringify(hb.notAdded)})`);
+  ok(JSON.stringify(addBrandAsModes({ ...harbor, modes: ['light'] }, aurora).modes.map((m) => m.name)) === '["aurora-light"]',
+    '#4472 a file with light only gains the second brand in light only');
+  ok(JSON.stringify(prism3) === JSON.stringify(ex['prism3']), '#4472 addBrandAsModes leaves the file\'s brand as it was');
+
+  // (b) The round trip, both ways round: each role the second brand draws from a palette the mode swaps lands on the
+  // mode's copy of that palette, at the same step and color, and radius, density, motion, families and type sizes
+  // equal the second brand's own. The file's own modes don't move, and every contrast contract passes in the new ones.
+  for (const [hostId, incId] of [['prism3', 'harbor'], ['harbor', 'prism3']] as const) {
+    const host = ex[hostId] as BrandInput, inc = ex[incId] as BrandInput;
+    const r = addBrandAsModes(host, inc);
+    const t = brandTheme(r.input), solo = brandTheme(inc);
+    const got = resolveAllModes(t), want = resolveAllModes(solo), before = resolveAllModes(brandTheme(host));
+    for (const m of r.modes) {
+      const g = got.find((x) => x.mode === m.name)!, w = want.find((x) => x.mode === m.appearance)!;
+      // The roles are chosen from the second brand's own build (those on its primary), and the palette they must land
+      // on is written here, never read from the translator's swap map.
+      const off: string[] = [];
+      let checked = 0;
+      for (const [k, role] of Object.entries(w.roles)) {
+        const pm = role.path.match(/^[^.]+\.core\.palette\.primary\.(.+)$/);
+        if (!pm) continue;
+        checked++;
+        const gr = g.roles[k];
+        if (gr?.path !== `${t.root}.core.palette.${incId}-primary.${pm[1]}` || gr.hex !== role.hex) off.push(`${k}: ${role.path} ${role.hex} → ${gr?.path} ${gr?.hex}`);
+      }
+      ok(checked > 30 && off.length === 0, `#4472 ${hostId} + ${incId}: every one of ${incId}'s ${checked} primary roles lands on its own step of ${incId}-primary in ${m.name} (off: ${JSON.stringify(off.slice(0, 3))})`);
+      const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      ok(eq(t.dims.radiusByMode?.[m.name] ?? t.dims.radius, solo.dims.radius), `#4472 ${hostId} + ${incId}: ${m.name}'s radius is ${incId}'s`);
+      ok(eq(t.dims.sizesByMode?.[m.name] ?? t.dims.sizes, solo.dims.sizes), `#4472 ${hostId} + ${incId}: ${m.name}'s component sizes are ${incId}'s`);
+      ok(eq(t.motion.motionByMode?.[m.name]?.duration ?? t.motion.duration, solo.motion.duration), `#4472 ${hostId} + ${incId}: ${m.name}'s durations are ${incId}'s`);
+      ok(eq(t.typography.familiesByMode?.[m.name] ?? t.typography.families, solo.typography.families), `#4472 ${hostId} + ${incId}: ${m.name}'s font families are ${incId}'s`);
+      const fails = Object.entries(g.roles).filter(([, x]) => x.min > 0 && x.ratio < x.min).map(([k]) => k);
+      ok(fails.length === 0 && !(g.warnings ?? []).length, `#4472 ${hostId} + ${incId}: every contrast contract passes in ${m.name} (failing: ${JSON.stringify(fails.slice(0, 3))})`);
+    }
+    for (const b of before)
+      ok(JSON.stringify(got.find((x) => x.mode === b.mode)?.roles) === JSON.stringify(b.roles), `#4472 ${hostId} + ${incId}: the file's own ${b.mode} mode doesn't move`);
+  }
+  ok(JSON.stringify(hb.dropped.map((d) => d.field).sort()) === '["name","neutral","root","shadow.tint","status","typography.typeScale"]',
+    `#4472 prism3 + harbor names exactly harbor's six unheld fields (${JSON.stringify(hb.dropped.map((d) => d.field).sort())})`);
+
+  // (c) Every unheld field is named. The probe is aurora, plus a value for every schema field aurora leaves out (the
+  // sentinel differs from any host value; dropped fields are compared, never read). `personality` is the one schema
+  // field left out: the vocabulary resolves it into the levers before translation and deletes it (`vocabulary.ts`).
+  const schema = JSON.parse(readFileSync(join(HERE, 'schema/theme-schema.json'), 'utf8')) as { properties: Record<string, { properties?: Record<string, unknown> }> };
+  const probe = JSON.parse(JSON.stringify(aurora)) as Record<string, any>;
+  const sentinel = (k: string) => ({ probe: k });
+  Object.assign(probe, { radiusScale: 0.5, density: 'compact', linkPalette: 'accent', roleColors: { info: 'accent' }, shadow: { softness: 1.6, tint: { hue: 40, amount: 0.2 } },
+    surfaces: { light: { base: 'white' }, dark: { base: 'black' }, 'hc-light': {} } });
+  probe.motionPersonality = { ...probe.motionPersonality, tempo: 'snappy', easingRoles: { emphasized: 'calm' } };
+  probe.typography = { ...probe.typography, sizes: { display: { '3xl': 96 }, caption: { sm: 12 } },
+    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' } };
+  for (const k of Object.keys(schema.properties)) if (k !== 'personality' && probe[k] === undefined) probe[k] = sentinel(k);
+  for (const parent of ['typography', 'motionPersonality'])
+    for (const k of Object.keys(schema.properties[parent]!.properties ?? {})) if (probe[parent][k] === undefined) probe[parent][k] = sentinel(`${parent}.${k}`);
+  const paths: string[] = [];
+  for (const k of Object.keys(probe)) {
+    paths.push(k);
+    if (['typography', 'motionPersonality', 'shadow', 'surfaces', 'roleColors'].includes(k)) for (const s of Object.keys(probe[k])) paths.push(`${k}.${s}`);
+  }
+  for (const s of Object.keys(probe.typography.families)) paths.push(`typography.families.${s}`);
+  const without = (path: string) => {
+    const p = JSON.parse(JSON.stringify(probe)); const seg = path.split('.'); let o = p;
+    for (const s of seg.slice(0, -1)) o = o[s];
+    delete o[seg[seg.length - 1]!];
+    return p;
+  };
+  for (const host of [prism3, harbor]) {
+    const full = addBrandAsModes(host, probe as BrandInput);
+    const heldFull = JSON.stringify(full.input);
+    const silent: string[] = [];
+    for (const path of paths) {
+      if (path === 'id') continue;   // the brand's name: it names the modes, so it is always held
+      const named = full.dropped.some((d) => d.field === path || d.field.startsWith(`${path}.`));
+      if (!named && JSON.stringify(addBrandAsModes(host, without(path) as BrandInput).input) === heldFull) silent.push(path);
+    }
+    ok(paths.length > 90 && silent.length === 0, `#4472 into ${host.id}, every one of the probe's ${paths.length} fields is held or named (dropped silently: ${JSON.stringify(silent)})`);
+  }
+
+  // (d) Refusals: what the file has is never renamed (docs/44 §9.1), so a taken name stops the import.
+  ok(threw(() => addBrandAsModes(harbor, { ...harbor, root: 'other' })).includes("is the file's own brand"), '#4472 a brand can\'t be added to itself');
+  ok(threw(() => addBrandAsModes({ ...harbor, customModes: [{ name: 'aurora-dark', base: 'dark' }] }, aurora)).includes("already has a mode named 'aurora-dark'"),
+    '#4472 a mode name the file already has is refused, not renamed');
+  ok(threw(() => addBrandAsModes({ ...harbor, brandColors: [{ name: 'aurora-primary', oklch: { l: 0.5, c: 0.1, h: 20 } }] }, aurora)).includes("already has a color named 'aurora-primary'"),
+    '#4472 a palette name the file already has is refused, not renamed');
 }
 
 // #1946 (owner decision 2026-11-18, A): a custom mode is a SNAPSHOT. Its per-mode input lives under its own name,
