@@ -10810,6 +10810,144 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4571 PR 6 (Q-ME6 A): brand curves. Theme › Motion's Brand curves block adds, edits and removes the brand's own
+// curves, and every guardrail the engine holds a brand curve to is refused in the UI first, before any write, with the
+// engine's own message. EXPECTED is typed here: each message as the engine words it (`test-motion-input.ts` section 7
+// holds the same refusals equal to `brandTheme`'s, and holds that every guardrail in the engine has a case), each write
+// as a JSON literal, read back from the persisted brand (web), never from the editor's own state. The drag is a real
+// pointer drag on a handle; "the curve still decelerates" is the curve's progress at half its time, worked out here.
+// Mutations this fails by name: the editor writing before the engine is asked → `#4571 web curves: a handle dragged
+// above the plot is refused with the engine's overshoot message, and nothing moves`; the Dark block left editable →
+// `#4571 … previewing Dark, the curve editor is read-only under one line`.
+const CURVE_MSG_4571 = {
+  name: 'motionPersonality.curves.My Curve: a curve name is lowercase letters, digits and hyphens',
+  own: "motionPersonality.curves.calm: 'calm' is one of Prism3's own curves; a brand curve takes a name of its own (have: linear, standard, decelerate, accelerate, expressive, calm)",
+  taken: "The brand already has a curve named 'brisk'.",   // DRAFT, the editor's own: the engine cannot see a duplicate key
+  x: 'motionPersonality.curves.brisk: x1 and x2 must be between 0 and 1',
+  nan: 'motionPersonality.curves.brisk: a curve is four numbers, [x1, y1, x2, y2]',
+  over: "motionPersonality.curves.brisk: y1 and y2 must be between 0 and 1; a curve that overshoots is a spring's job",
+  enter: /^motionPersonality\.easingRoles\.enter: the brand curve 'brisk' accelerates \(it is \d+% of the way at half its time\), and the enter role decelerates$/,
+  inUse: "motionPersonality.easingRoles.enter: unknown easing curve 'brisk' (have: linear, standard, decelerate, accelerate, expressive, calm)",
+};
+const curveSaid = (page, key) => page.evaluate((k) => { const n = document.querySelector(`[data-p3="curve-refusal"][data-curve="${k}"]`); return n && !n.hidden ? n.textContent : null; }, key);
+const addCurve = async (page, name) => { await page.fill('[data-p3="curve-add-name"]', name); await hooks.click(page.locator('[data-p3="curve-add"]')); };
+/** Type a number and commit it (Enter). The field commits a task later (`onCommitted`), so the case waits for the
+ *  refusal it expects to show (or a refusal to go, for `null`), bounded. */
+const typeCurveNum = async (page, k, v, said) => {
+  const f = page.locator(`[data-p3="curve-num"][data-curve="brisk"][data-k="${k}"]`);
+  await f.fill(v);
+  await f.press('Enter');
+  await page.waitForFunction((t) => { const n = document.querySelector('[data-p3="curve-refusal"][data-curve="brisk"]'); return t === null ? !n || n.hidden : !!n && !n.hidden && n.textContent === t; }, said, { timeout: 5000 }).catch(() => {});
+};
+/** Where unit point (x, y) of a curve's plot is on screen. */
+const plotAt = (page, name, x, y) => page.evaluate(([n, ux, uy]) => {
+  const svg = document.querySelector(`[data-p3="curve-row"][data-curve="${n}"] svg`);
+  const p = new DOMPoint(ux * 100, 100 - uy * 100).matrixTransform(svg.getScreenCTM());
+  return { x: p.x, y: p.y };
+}, [name, x, y]);
+const dragHandle = async (page, name, i, to, steps = 12) => {
+  const box = await page.locator(`[data-p3="curve-handle"][data-curve="${name}"][data-handle="${i}"]`).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const end = await plotAt(page, name, to[0], to[1]);
+  await page.mouse.move(end.x, end.y, { steps });
+  await page.mouse.up();
+};
+/** A curve's progress at half its time, by bisection on its own parameter: above 0.5 it decelerates. */
+const halfway = ([x1, y1, x2, y2]) => {
+  const at = (p1, p2, t) => 3 * (1 - t) * (1 - t) * t * p1 + 3 * (1 - t) * t * t * p2 + t * t * t;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (at(x1, x2, m) < 0.5) lo = m; else hi = m; }
+  return at(y1, y2, (lo + hi) / 2);
+};
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#4571 ${host} curves`;
+  try {
+    await openMotion(page);
+    const b0 = await persisted(page);
+    const first = await page.evaluate(() => ({ block: document.querySelectorAll('[data-p3="lever-motion-personality-curves"]').length,
+      rows: document.querySelectorAll('[data-p3="curve-row"]').length, add: !!document.querySelector('[data-p3="curve-add-name"]') }));
+    ok(first.block === 1 && first.rows === 0 && first.add, `${where}: Motion draws one Brand curves block, with no curve yet and the add row (${JSON.stringify(first)})`);
+    // The name guardrails, refused before any write, in the engine's words.
+    await addCurve(page, 'My Curve');
+    const s1 = await curveSaid(page, '');
+    await addCurve(page, 'calm');
+    const s2 = await curveSaid(page, '');
+    ok(s1 === CURVE_MSG_4571.name && s2 === CURVE_MSG_4571.own && await page.locator('[data-p3="curve-row"]').count() === 0,
+      `${where}: a name the engine refuses is refused before the write, in the engine's own words (${JSON.stringify([s1, s2])})`);
+    // A good name adds the curve, a copy of standard.
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    ok(await curveSaid(page, '') === null, `${where}: the add the engine takes clears the refusal`);
+    if (host === 'web') {
+      await waitPersisted(page, (b) => !!b.motionPersonality?.curves?.brisk);
+      const b1 = await persisted(page);
+      ok(JSON.stringify(b1?.motionPersonality?.curves) === '{"brisk":[0.2,0,0,1]}', `#4571 web: Add writes motionPersonality.curves.brisk, a copy of standard (${JSON.stringify(b1?.motionPersonality?.curves ?? null)})`);
+      await addCurve(page, 'brisk');
+      ok(await curveSaid(page, '') === CURVE_MSG_4571.taken, `#4571 web: a name the brand already has is refused, not overwritten (${await curveSaid(page, '')})`);
+      // The numbers: each refusal in the engine's words, the field put back, nothing written.
+      await typeCurveNum(page, 'x1', '1.5', CURVE_MSG_4571.x);
+      const n1 = await curveSaid(page, 'brisk');
+      await typeCurveNum(page, 'y1', '', CURVE_MSG_4571.nan);
+      const n2 = await curveSaid(page, 'brisk');
+      const b2 = await persisted(page);
+      const x1 = await page.locator('[data-p3="curve-num"][data-curve="brisk"][data-k="x1"]').inputValue();
+      ok(n1 === CURVE_MSG_4571.x && n2 === CURVE_MSG_4571.nan && JSON.stringify(b2?.motionPersonality?.curves) === '{"brisk":[0.2,0,0,1]}' && x1 === '0.2',
+        `#4571 web: a number the engine refuses is refused before the write, in its words, and put back (${JSON.stringify([n1, n2, b2?.motionPersonality?.curves, x1])})`);
+      await typeCurveNum(page, 'x1', '0.3', null);
+      await waitPersisted(page, (b) => b.motionPersonality?.curves?.brisk?.[0] === 0.3);
+      ok(JSON.stringify((await persisted(page))?.motionPersonality?.curves) === '{"brisk":[0.3,0,0,1]}' && await curveSaid(page, 'brisk') === null,
+        '#4571 web: a number the engine takes writes, and clears the refusal');
+      // A handle dragged out of the plot: the engine's overshoot message as it moves, and the handle stays put.
+      await dragHandle(page, 'brisk', 1, [0.3, 1.3], 1);
+      const o = await curveSaid(page, 'brisk');
+      ok(o === CURVE_MSG_4571.over && JSON.stringify((await persisted(page))?.motionPersonality?.curves) === '{"brisk":[0.3,0,0,1]}',
+        `#4571 web curves: a handle dragged above the plot is refused with the engine's overshoot message, and nothing moves (${o})`);
+      // The role guardrail as the handle moves: brisk on enter may not come to accelerate.
+      await hooks.click(page.locator('[data-p3="easing-pick"][data-role="enter"]'));
+      await hooks.need(page, '[data-p3="value-picker"]');
+      await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-curve="brisk"]') }).first());
+      await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.enter === 'brisk');
+      await page.keyboard.press('Escape');
+      await dragHandle(page, 'brisk', 2, [1, 0]);
+      await waitPersisted(page, (b) => b.motionPersonality?.curves?.brisk?.[2] !== 0);
+      const r = await curveSaid(page, 'brisk');
+      const held = (await persisted(page))?.motionPersonality?.curves?.brisk;
+      const drawn = await page.evaluate(() => { const c = document.querySelector('[data-p3="curve-handle"][data-curve="brisk"][data-handle="2"]'); return [Number(c.getAttribute('cx')) / 100, 1 - Number(c.getAttribute('cy')) / 100]; });
+      ok(CURVE_MSG_4571.enter.test(r ?? '') && Array.isArray(held) && held[2] > 0 && halfway(held) >= 0.5
+        && Math.abs(drawn[0] - held[2]) < 1e-9 && Math.abs(drawn[1] - held[3]) < 1e-9,
+        `#4571 web curves: dragging brisk on enter toward accelerating stops at the last curve the engine takes, and says why in its words (${r}; held ${JSON.stringify(held)}, ${held ? Math.round(halfway(held) * 100) : '?'}% at half time; drawn ${JSON.stringify(drawn)})`);
+      // Removing a curve a role names is refused; with the role back on its default, Remove prunes to the brand loaded.
+      await hooks.click(page.locator('[data-p3="curve-remove"][data-curve="brisk"]'));
+      const u = await curveSaid(page, 'brisk');
+      ok(u === CURVE_MSG_4571.inUse && !!(await persisted(page))?.motionPersonality?.curves?.brisk, `#4571 web: removing a curve the enter role names is refused in the engine's words (${u})`);
+      await hooks.click(page.locator('[data-p3="easing-pick"][data-role="enter"]'));
+      await hooks.need(page, '[data-p3="value-picker"]');
+      await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-curve="decelerate"]') }).first());
+      await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.enter === undefined);
+      await page.keyboard.press('Escape');
+      await hooks.click(page.locator('[data-p3="curve-remove"][data-curve="brisk"]'));
+      await waitPersisted(page, (b) => b.motionPersonality?.curves === undefined);
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0) && await page.locator('[data-p3="curve-row"]').count() === 0,
+        '#4571 web: removing the last curve returns the brand to the one loaded');
+      await addCurve(page, 'brisk');
+      await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    }
+    // Brand-wide: previewing Dark, the editor is read-only under one line.
+    await chooseMode(page, 'dark');
+    await hooks.need(page, '[data-p3="curves-brand-wide"]');
+    const dk = await page.evaluate(() => ({ line: document.querySelector('[data-p3="curves-brand-wide"]')?.textContent ?? null,
+      nums: document.querySelectorAll('[data-p3="curve-num"]').length, enabled: document.querySelectorAll('[data-p3="curve-num"]:not(:disabled)').length,
+      handles: document.querySelectorAll('[data-p3="curve-handle"]').length, focusable: document.querySelectorAll('[data-p3="curve-handle"][tabindex]').length,
+      add: document.querySelectorAll('[data-p3="curve-add-name"], [data-p3="curve-add"], [data-p3="curve-remove"]').length }));
+    ok(dk.line === 'Curves are brand-wide. Preview Light to edit them.' && dk.nums === 4 && dk.enabled === 0 && dk.handles === 2 && dk.focusable === 0 && dk.add === 0,
+      `${where}: previewing Dark, the curve editor is read-only under one line (${JSON.stringify(dk)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // The chrome probe on Motion with a preset picker open: both hosts, both themes, every width.
 if (runs('4571')) for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {
