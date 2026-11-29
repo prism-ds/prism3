@@ -6893,8 +6893,45 @@ arm: {
     for (const b of before)
       ok(JSON.stringify(got.find((x) => x.mode === b.mode)?.roles) === JSON.stringify(b.roles), `#4472 ${hostId} + ${incId}: the file's own ${b.mode} mode doesn't move`);
   }
-  ok(JSON.stringify(hb.dropped.map((d) => d.field).sort()) === '["gradients","name","neutral","outlineInteraction","root","shadow.tint","status","typography.italicDefault","typography.italics","typography.responsive","typography.typeScale","typography.weights"]',
-    `#4472 prism3 + harbor names exactly the twelve fields the file keeps over harbor's (${JSON.stringify(hb.dropped.map((d) => d.field).sort())})`);
+  // `held` above sets each NAMED field to the file's value, so a held lever the translator moves into `dropped` moves
+  // both sides of (b) together and passes (docs/34, expected derived from the subject; review of PR #4696). This arm
+  // is the independent side: for each of the six pairs, the exact fields the file keeps over the second brand's,
+  // WRITTEN here. Each list was derived by hand from the three example brands' fields (`exampleBrands()`), under the
+  // rule in docs/47 §2.6 (Q5 A): a field is named when the two brands' values differ, an unset field read as its schema
+  // default, and the held set (primary and same-named colors, radius, density, tempo, easing roles, shadow softness and
+  // a brand's own tint, families but not `variable`, weight roles, per-mode heading sizes, and surfaces, overrides and
+  // anchors for light and dark) never named. Then each was compared with the translator's output, and they agreed. The
+  // derivation, per pair (host + incoming):
+  //   · every pair: `name`, `root`, `neutral` differ; `status` differs (aurora sets none; prism3's and harbor's differ),
+  //     and so do `gradients` wherever either brand sets them (harbor sets none; prism3's and aurora's stops differ).
+  //   · prism3 + harbor: prism3 alone sets `outlineInteraction`, `shadow.tint`, `typography.weights`, `italicDefault`,
+  //     `italics`, `responsive`; harbor alone sets `typeScale`. Its tempo and prism3's families and weight roles are held.
+  //   · harbor + prism3: the same typography and `outlineInteraction`, plus prism3's three colors harbor has no
+  //     counterpart for, its own-mode fields (`customModes`, `modeLevers`, `modePalettes`) and its `brand-b` surfaces
+  //     and overrides. prism3's tint is held (the brand's own).
+  //   · prism3 + aurora: aurora's action and link draw from `accent`, the file's from primary; aurora alone sets
+  //     `iconContrast`, `layout`, `displayCeiling`, `titleFloor`, `families.variable`, `typeScale`; `responsive`
+  //     differs; prism3 alone sets `outlineInteraction`, `weights`, `italicDefault`, `italics`. Radius, tempo,
+  //     softness, tint, families, weight roles are held.
+  //   · aurora + prism3: as prism3 + aurora, plus prism3's two `brand-b` colors and its own-mode, `brand-b` fields
+  //     (its `accent` has aurora's to swap).
+  //   · harbor + aurora: as prism3 + aurora without prism3's own fields, plus `brandColors.accent` (harbor has none).
+  //   · aurora + harbor: aurora's action and link on `accent` vs harbor's primary, aurora's `shadow.tint` (harbor has
+  //     none), and aurora's `iconContrast`, `layout` and typography fields.
+  const DROPPED_BY_PAIR: Record<string, string[]> = {
+    'prism3 + harbor': ['gradients', 'name', 'neutral', 'outlineInteraction', 'root', 'shadow.tint', 'status', 'typography.italicDefault', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
+    'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'overrides.brand-b', 'root', 'status', 'surfaces.brand-b', 'typography.italicDefault', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
+    'prism3 + aurora': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.italicDefault', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
+    'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'overrides.brand-b', 'root', 'status', 'surfaces.brand-b', 'typography.displayCeiling', 'typography.families.variable', 'typography.italicDefault', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
+    'harbor + aurora': ['actionPalette', 'brandColors.accent', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
+    'aurora + harbor': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'shadow.tint', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
+  };
+  for (const [hostId, incId] of pairs) {
+    const want = DROPPED_BY_PAIR[`${hostId} + ${incId}`]!;
+    const gotFields = addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).dropped.map((d) => d.field).sort();
+    ok(JSON.stringify(gotFields) === JSON.stringify(want),
+      `#4472 ${hostId} + ${incId} names exactly the ${want.length} fields the file keeps over ${incId}'s (extra: ${JSON.stringify(gotFields.filter((f) => !want.includes(f)))}; missing: ${JSON.stringify(want.filter((f) => !gotFields.includes(f)))})`);
+  }
   // Q5 A over both brands' fields: prism3 sets `outlineInteraction: none` and harbor leaves it at the default, so the
   // new modes take the file's value, and that is named (it deletes a role harbor has on its own).
   ok(hb.dropped.some((d) => d.field === 'outlineInteraction' && d.kept === "the file's value"),
@@ -6902,6 +6939,48 @@ arm: {
   // prism3's light overrides travel into prism3-light, with their palette swapped (Q5 A: per-mode data the mode holds).
   ok(JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides?.['prism3-light' as never]?.['foreground.brand-subtle']) === '{"palette":"prism3-primary","step":"050"}',
     `#4472 the second brand's light overrides reach its light mode, on its own copy of the palette (${JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides)})`);
+  // An override on a palette the file doesn't hold has nothing to point at: it is named by its role and not written.
+  // harbor has no `accent`; prism3 has one, so the same override travels into prism3 on aurora's copy (the control).
+  {
+    const withOv = { ...aurora, overrides: { light: { 'foreground.brand-subtle': { palette: 'accent', step: '050' } } } } as unknown as BrandInput;
+    const intoHarbor = addBrandAsModes(harbor, withOv), intoPrism3 = addBrandAsModes(prism3, withOv);
+    ok(intoHarbor.dropped.some((d) => d.field === 'overrides.light.foreground.brand-subtle')
+      && (intoHarbor.input.overrides as any)?.['aurora-light']?.['foreground.brand-subtle'] === undefined,
+      `#4472 an override on a palette the file doesn't hold is named by its role and not written (${JSON.stringify(intoHarbor.dropped.filter((d) => d.field.startsWith('overrides')))})`);
+    ok(JSON.stringify((intoPrism3.input.overrides as any)?.['aurora-light']?.['foreground.brand-subtle']) === '{"palette":"aurora-accent","step":"050"}'
+      && !intoPrism3.dropped.some((d) => d.field.startsWith('overrides')),
+      `#4472 the same override, into a file that holds the palette, lands on the brand's own copy (${JSON.stringify((intoPrism3.input.overrides as any)?.['aurora-light'])})`);
+  }
+  // Anchors. One on an interactive column the file lacks is named by its column and not written. One on a column the
+  // file has is carried into the brand's mode for that appearance, and its effect is read from the built tree against
+  // the probe compiled ON ITS OWN (docs/34): the anchored fill lands on the same step of the brand's own primary copy
+  // in `probe-light`, at the same color, and the probe's anchor moves its fill at all (or the check proves nothing).
+  // The probe shares harbor's neutral, so the floor the anchor is gated against is the same in both builds.
+  {
+    const REST = 'interactive.primary.fill.rest';
+    const noCol = addBrandAsModes(harbor, { ...aurora, interactivePalettes: ['accent'], modeAnchors: { light: { accent: 600 } } } as unknown as BrandInput);
+    ok(noCol.dropped.some((d) => d.field === 'modeAnchors.light.accent') && (noCol.input.modeAnchors as any)?.['aurora-light']?.accent === undefined,
+      `#4472 an anchor on an interactive column the file lacks is named by its column and not written (${JSON.stringify(noCol.dropped.filter((d) => d.field.startsWith('modeAnchors')))})`);
+    const plain = { id: 'probe', primary: aurora.primary, neutral: harbor.neutral } as unknown as BrandInput;
+    const anchoredProbe = { ...plain, modeAnchors: { light: { primary: 700 } } } as unknown as BrandInput;
+    const lightOf = (b: BrandInput, m: string) => resolveAllModes(brandTheme(b)).find((x) => x.mode === m)!.roles[REST]!;
+    const soloA = lightOf(anchoredProbe, 'light'), soloP = lightOf(plain, 'light');
+    const r = addBrandAsModes(harbor, anchoredProbe);
+    const t = brandTheme(r.input), got = resolveAllModes(t).find((x) => x.mode === 'probe-light')!.roles[REST]!;
+    const step = soloA.path.match(/\.core\.palette\.primary\.(.+)$/)?.[1];
+    ok(soloA.path !== soloP.path && step !== undefined && got.path === `${t.root}.core.palette.probe-primary.${step}` && got.hex === soloA.hex
+      && !r.dropped.some((d) => d.field.startsWith('modeAnchors')),
+      `#4472 an anchor the file can hold reaches the brand's light mode, on its own copy of the palette (solo ${soloA.path} ${soloA.hex}, unanchored ${soloP.path}; probe-light ${got.path} ${got.hex})`);
+  }
+  // An empty motion map and an unset one hold the same nothing, so neither is named (review nit, PR #4696). A real
+  // difference still is: the control.
+  {
+    const curve = { brandEase: [0.3, 0, 0.2, 1] };
+    const emptyCurves = addBrandAsModes(harbor, { ...aurora, motionPersonality: { ...aurora.motionPersonality, curves: {} } } as unknown as BrandInput);
+    const realCurves = addBrandAsModes(harbor, { ...aurora, motionPersonality: { ...aurora.motionPersonality, curves: curve } } as unknown as BrandInput);
+    ok(!emptyCurves.dropped.some((d) => d.field === 'motionPersonality.curves') && realCurves.dropped.some((d) => d.field === 'motionPersonality.curves'),
+      `#4472 an empty motion map reads as unset and is not named; a real one is (${JSON.stringify(emptyCurves.dropped.filter((d) => d.field.startsWith('motion')))})`);
+  }
   // An unset field reads as the schema's default: the translator's table, held to `theme-schema.json` both ways.
   {
     const sch = JSON.parse(readFileSync(join(HERE, 'schema/theme-schema.json'), 'utf8')) as { properties: Record<string, { default?: unknown; properties?: Record<string, { default?: unknown }> }> };

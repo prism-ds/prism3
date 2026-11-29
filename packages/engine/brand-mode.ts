@@ -112,6 +112,10 @@ export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
 export const TYPOGRAPHY_UNSET_AS: Partial<Record<keyof TypographyInput, unknown>> = {
   typeScale: 'default', displayCeiling: '3xl', titleFloor: 18, captionFloor: 11, sizeFloor: 10, underline: { thickness: 'auto', offset: 'auto' },
 };
+// The motion fields a mode doesn't hold are all maps a brand adds to (its own curves, presets, patterns, brand-only
+// moves), so an empty map adds nothing and reads as unset: `curves: {}` on one side and no `curves` on the other loses
+// nothing and is not named. (`theme-schema.json` states no default for them.)
+const MOTION_UNSET_AS: Partial<Record<keyof MotionPersonality, unknown>> = { curves: {}, presets: {}, patterns: {}, brandOnly: {} };
 // The fields keyed by the brand's own modes. The file's value belongs to the file's own modes, which a new mode never
 // reads (#1946), so the file setting one and the design.md not loses the brand nothing: only the design.md's is compared.
 const OWN_MODES_FIELDS = new Set<string>(['modes', 'customModes', 'modeLevers', 'modePalettes']);
@@ -213,7 +217,7 @@ export const addBrandAsModes = (host: BrandInput, incomingAuthored: BrandInputAu
   }
   if (Object.keys(easings).length) levers.easings = easings;
   for (const k of keysOf(mI, mH))
-    if (MOTION_FATE[k] === 'dropped' && !same(mI[k], mH[k])) drop(`motionPersonality.${k}`, keptOf(mH[k]));
+    if (MOTION_FATE[k] === 'dropped' && !same(mI[k] ?? MOTION_UNSET_AS[k], mH[k] ?? MOTION_UNSET_AS[k])) drop(`motionPersonality.${k}`, keptOf(mH[k]));
 
   const sI = incoming.shadow ?? {}, sH = host.shadow ?? {};
   const shadow: NonNullable<ModeLevers['shadow']> = {};
