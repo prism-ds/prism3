@@ -415,6 +415,9 @@ const BRAND_ADDED_GLASS: Record<string, string[]> = { nb: ['color/glass/card'] }
 /** The color variables `outlineInteraction: opaque-fill` adds (#3071), by brand, root stripped: the opaque outline
  *  hover fill, hover and pressed, on the page and the band, per built-in column. Spelled from the owner's decision
  *  (Q824 A: the reference brand), never read off the input, so the family appearing on any other brand fails. */
+/** The brands on `outlineInteraction: none`, which emit no wash family (`overlay`, `subtle-fill`). Spelled from the owner's
+ *  #4604 entry 2 (Hover fill → None on the house brand), never read off the input. */
+const BRAND_NO_WASH = new Set(['prism3']);
 const BRAND_OPAQUE_FILL: Record<string, string[]> = {
   nb: ['', 'inverse/'].flatMap((g) => ['primary', 'neutral', 'destructive'].flatMap((c) => ['hover', 'pressed'].map((st) => `color/${g}interactive/${c}/hover-fill/${st}`))),
 };
@@ -8709,8 +8712,11 @@ arm: {
   // which is what a person sees. The tint is also measured on the solid-tint lever, where it is the role the
   // owner named, with the brands rebuilt on that lever.
   const refStandardInput = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
+  // Unlevered, each brand is measured at its own settings, with one exception: prism3 ships `outlineInteraction: none`
+  // since #4604, which has no tint and no wash to measure, so it is held on the default wash it carried before. The
+  // `none` tag (no tint; the outline and the check carry selection) is the tag def's decision J.
   const tagThemes = (lever?: string): [string, any][] => {
-    const on = (id: string, i: any) => exampleTheme(lever ? `${id} (outlineInteraction ${lever})` : id, () => brandTheme({ ...i, ...(lever ? { outlineInteraction: lever } : {}) } as BrandInput));
+    const on = (id: string, i: any) => exampleTheme(lever ? `${id} (outlineInteraction ${lever})` : id, () => brandTheme({ ...i, ...(lever ? { outlineInteraction: lever } : i.outlineInteraction === 'none' ? { outlineInteraction: 'overlay-neutral' } : {}) } as BrandInput));
     return loadedRows([
       ['nb', lever ? { ...nbTheme(), outlineInteraction: lever } : nbTheme()],
       ['aurora', on('aurora', exampleBrands()['aurora'])], ['harbor', on('harbor', exampleBrands()['harbor'])],
@@ -13600,6 +13606,9 @@ arm: {
   const brands: Array<[string, Theme]> = [
     ...contractCorpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
     ['prism3', brandTheme(exampleBrands()['prism3'] as BrandInput)],
+    // (j)'s strict arm reads the default brand on the default hover wash. prism3 ships `outlineInteraction: none` since
+    // #4604, where no wash pushes the status borders deeper under 'floor', so the arm reads this row, prism3 as it was.
+    ['prism3-wash', brandTheme({ ...exampleBrands()['prism3'], outlineInteraction: 'overlay-neutral' } as BrandInput)],
   ];
   type R = Record<string, { path: string; hex: string; against: string; min: number; ratio: number }>;
   const offA: string[] = [], offB: string[] = [], offC: string[] = [], offD: string[] = [], offE: string[] = [];
@@ -13656,7 +13665,7 @@ arm: {
             cellsJ++;
             const xf = contrast(hexToRgb(fr.hex), pageRgb);
             if (x > xf + 1e-9) offJ.push(`${id} ${pm.mode} ${k}: ${x.toFixed(2)} under 'page' > ${xf.toFixed(2)} under 'floor' on background.primary`);
-            if (id === 'prism3' && pm.mode === 'light' && x < xf - 1e-9) strictJ.push(k);
+            if (id === 'prism3-wash' && pm.mode === 'light' && x < xf - 1e-9) strictJ.push(k);
           }
         }
       }
@@ -13673,7 +13682,7 @@ arm: {
   ok(cellsD >= 100 && offD.length === 0, `#3339 (d) out-of-scope roles (text, links, focus, the button borders that follow their label, surfaces) do not move under 'page' (${cellsD} cells${offD.length ? ` — ${offD.slice(0, 3).join('; ')}` : ''})`);
   ok(offE.length === 0, `#3339 (e) nothing fails under 'page' that passes under 'floor' (${offE.length ? offE.slice(0, 4).join('; ') : 'none'})`);
   ok(cellsJ >= 30 && offJ.length === 0 && strictJ.length === STATUS.length,
-    `#3339 (j) under 'page' the field status borders carry no more contrast on the page than under 'floor', and in the default brand's light mode all three carry less (${cellsJ} cells; lighter in prism3 light: ${strictJ.join(', ') || 'none'}${offJ.length ? ` — ${offJ.slice(0, 3).join('; ')}` : ''})`);
+    `#3339 (j) under 'page' the field status borders carry no more contrast on the page than under 'floor', and in the default brand's light mode on the default wash all three carry less (${cellsJ} cells; lighter in prism3-wash light: ${strictJ.join(', ') || 'none'}${offJ.length ? ` — ${offJ.slice(0, 3).join('; ')}` : ''})`);
 
   // (f) It does something: the field border in light, measured by the build PR, typed here.
   const fieldStep = (t: Theme, g?: 'page') => String((resolveAllModes({ ...t, interactiveGround: g } as Theme).find((m) => m.mode === 'light')!.roles as R)['field.border.rest'].path).split('.').slice(-1)[0];
@@ -19424,7 +19433,9 @@ arm: {
         `#1752 role ships: ${bid} with label: [emphasis] emits type.label.*.default at Emphasis too (Q226 A: every brand ships it)`);
       ok(want.every((r) => paths.get(`type.label.${r}.default`) === 'typography' && paths.has(`type.label.${r}.emphasis`) && styles.has(`label/${r}/default`)),
         `#1752 role ships: ${bid} with label: [emphasis] emits type.label.{sm,md,lg}.default (tree and text style) at Default, and keeps emphasis — got ${want.map((r) => `${r}:${paths.get(`type.label.${r}.default`) ?? '-'}/${styles.has(`label/${r}/default`)}`).join(' ')}`);
-      const misses = FAMILY.flatMap((def) => figmaAnatomySet(applyButtonLayout(def, { ...DEFAULT_BUTTON_LAYOUT, labelWeight: 'default' }, sizeRefPx(on.dims.sizes)))
+      // Read through the brand's outline hover first, as `brandMaterializer` does: prism3 ships `none` since #4604, so
+      // its buttons bind no wash.
+      const misses = FAMILY.flatMap((def) => figmaAnatomySet(applyButtonLayout(applyOutlineInteraction(def, on.outlineInteraction), { ...DEFAULT_BUTTON_LAYOUT, labelWeight: 'default' }, sizeRefPx(on.dims.sizes)))
         .flatMap((p) => planBindingErrors(p, vars, styles, effects)));
       ok(misses.length === 0, `#1752 role ships: ${bid} — every button label style at Default is one the brand emits (${misses.length} miss(es): ${misses.slice(0, 2).join('; ')})`);
     }
@@ -20004,6 +20015,7 @@ arm: {
       };
       const lum = (c: number[]) => [0, 1, 2].map((i) => (c[i] <= 0.04045 ? c[i] / 12.92 : ((c[i] + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
       let best = 0, cells = 0;
+      const noWash: string[] = [];
       for (const f of readdirSync(OUT).filter((n) => n.endsWith('.base.tokens.json'))) {
         const brand = f.split('.')[0];
         const base = JSON.parse(readFileSync(join(OUT, f), 'utf8'));
@@ -20013,6 +20025,9 @@ arm: {
           const ov = m === 'light' ? {} : JSON.parse(readFileSync(join(OUT, `${brand}.${m}.overlay.tokens.json`), 'utf8'));
           const at = (t: any, p: string) => p.split('.').reduce((o, k) => o?.[k], t?.[root])?.$value;
           const res = (p: string): any => { let v = at(ov, p) ?? at(base, p); for (let i = 0; i < 10 && typeof v === 'string' && v.startsWith('{'); i++) { const q = v.slice(1, -1).replace(`${root}.`, ''); v = at(ov, q) ?? at(base, q); } return v; };
+          // A brand on `outlineInteraction: none` (prism3 since #4604) emits no wash family at all, so its menu item has no
+          // highlight to measure and draws the ring alone. Skipped only when the whole family is absent, never one leaf.
+          if (res('color.interactive.neutral.overlay.hover') === undefined && res('color.interactive.primary.overlay.hover') === undefined) { noWash.push(`${brand}/${m}`); continue; }
           const panel = rgb(res('color.foreground.raised'));
           const wash = rgb(res('color.interactive.neutral.overlay.hover'));
           const comp = [0, 1, 2].map((i) => wash[i] * wash[3] + panel[i] * (1 - wash[3]));
@@ -20026,7 +20041,7 @@ arm: {
       const typed = (() => { try { return rgb({ colorSpace: 'srgb', components: [0.2, 0.4, 0.6], alpha: 0.5 }); } catch { return null; } })();
       ok(JSON.stringify(typed) === JSON.stringify([0.2, 0.4, 0.6, 0.5]) && cells > 0 && committedObjectReads === 2 * cells,
         `#4123 K2 reader: the #4007 K2 arm reads a DTCG 2025.10 color object (srgb components + alpha), and every committed panel and wash it read was one (got ${JSON.stringify(typed)}; ${committedObjectReads} object reads over ${cells} cells)`);
-      ok(cells >= 20 && best < 3, `#4007 K2: the item highlight (neutral hover wash over the raised panel) stays under 3:1 against the panel in every brand and mode, so the ring is drawn (best ${best.toFixed(2)}:1 over ${cells} cells)`);
+      ok(cells >= 20 && best < 3, `#4007 K2: the item highlight (neutral hover wash over the raised panel) stays under 3:1 against the panel in every brand and mode, so the ring is drawn (best ${best.toFixed(2)}:1 over ${cells} cells; no wash to measure: ${noWash.join(', ') || 'none'})`);
       const ring = item.anatomy.parts.focusRing;
       ok(ring?.kind === 'absolute' && ring.nests === 'focus-ring' && ring.when === 'focus-visible' && item.tokens['default.overlay.focus-visible'] === 'color.interactive.neutral.overlay.hover',
         '#4007 K2 A: a focus-visible item shows the highlight and the shared focus ring');
@@ -20904,8 +20919,10 @@ arm: {
           const page = hex8(valueIn(tree, 'color.background.primary', mode)).c;
           for (const pr of pairs) {
             try {
-              // The ground stack: the first layer over the page, each later one over the last.
-              const ground = pr.ground.reduce((bg, ref) => over(hex8(valueIn(tree, ref, mode)), bg), page);
+              // The ground stack: the first layer over the page, each later one over the last. A `none` brand (#4604) draws
+              // no wash, so its segment hovers on the bare track: the wash layer is left out there, never measured missing.
+              const layers = BRAND_NO_WASH.has(brand) ? pr.ground.filter((ref) => !/^color\.interactive\.[^.]+\.overlay\./.test(ref)) : pr.ground;
+              const ground = layers.reduce((bg, ref) => over(hex8(valueIn(tree, ref, mode)), bg), page);
               const ink = hex8(valueIn(tree, pr.ink, mode));
               if (ink.a !== 1) { cmiss.push(`${brand}/${mode} ${pr.what}: ink alpha ${ink.a}`); continue; }
               measured.push({ cell: `${brand}/${mode} ${pr.what}`, ratio: contrast(ink.c, ground), floor: pr.floor });
@@ -39025,7 +39042,9 @@ arm: {
 // BY-NAME MUTATIONS: drop the wash refusal in modes.ts → (A) fails; drop the subtle-fill refusal → (B) fails (the
 // override is dropped again, `accepted`).
 {
-  const input = readExampleBrand('./examples/prism3.design.md');
+  // Under the default method, as the arms say: prism3 ships `outlineInteraction: none` since #4604, which emits no wash to
+  // override, so it is held on the default wash here.
+  const input = { ...readExampleBrand('./examples/prism3.design.md'), outlineInteraction: 'overlay-neutral' };
   const msgOf = (patch: Record<string, unknown>): string => {
     try { resolveAllModes(brandTheme({ ...input, ...patch } as BrandInput)); } catch (e) { return (e as Error).message; }
     return '';
@@ -39443,7 +39462,7 @@ arm: {
         for (const d of MATERIALIZATION_DELETIONS) if (d.domain(collection, name, root)) revived.push(`[delete:${d.id}] ${brand} ${key}`);
       }
     }
-    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857' && revived.length === 0,
+    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604' && revived.length === 0,
       `materialization deletions check 2: no name a recorded deletion claims is emitted by any of ${brands.length} brands (deletions: ${MATERIALIZATION_DELETIONS.map((d) => d.id).join(', ')})${revived.length ? ` — STILL EMITTED: ${revived.slice(0, 4).join(' · ')}` : ''}`);
   }
   // THE DELETION ARM OF THE ACCOUNTING, driven directly with literal fixtures: honored, contradicted, and
@@ -40559,8 +40578,9 @@ arm: {
       `#2860 ${brand}: foreground lists danger with the statuses, ahead of the subtle tints (#2836)`);
     const inkParts = def.filter((k) => k.startsWith('interactive.primary.')).map((k) => k.split('.')[2]).filter((p, i, a) => a.indexOf(p) === i);
     // #3071: an opaque-fill brand's `hover-fill` sits beside the wash it replaces.
-    const wantParts = ['fill', 'on-fill', 'text', 'icon', 'border', 'indicator', 'overlay',   // `indicator` beside the edge (#3346)
-      ...(BRAND_OPAQUE_FILL[brand] ? ['hover-fill'] : []), 'subtle-fill'];
+    // #4604: a `none` brand emits neither wash family.
+    const wantParts = ['fill', 'on-fill', 'text', 'icon', 'border', 'indicator', ...(BRAND_NO_WASH.has(brand) ? [] : ['overlay']),   // `indicator` beside the edge (#3346)
+      ...(BRAND_OPAQUE_FILL[brand] ? ['hover-fill'] : []), ...(BRAND_NO_WASH.has(brand) ? [] : ['subtle-fill'])];
     ok(inkParts.join() === wantParts.join(),
       `#2860 ${brand}: interactive runs ${wantParts.join(', ')} (got ${inkParts.join(', ')})`);
   }
@@ -43564,8 +43584,10 @@ arm: {
   // composited over the page at 4.5:1; the ellipsis and the compact text on the page at 4.5:1. The roles are the ones
   // the plans bind (read off the subject above, then measured independently).
   {
+    // prism3 ships `outlineInteraction: none` since #4604 (no wash to measure the hover number on), so it is held on the
+    // default wash it carried before; the `none` item hovers on the bare page, which the rest row already measures.
     const themes: [string, any][] = loadedRows([
-      ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
+      ['prism3', exampleTheme('prism3 (outlineInteraction overlay-neutral)', () => brandTheme({ ...exampleBrands()['prism3'], outlineInteraction: 'overlay-neutral' } as BrandInput))],
       ['nb', nbTheme()],
       ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
@@ -48519,6 +48541,43 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(unmoved.length === 0, `#4571 motion isolation: every motion edit moves the motion part of the emission, so the comparison is not of two identical emissions (unmoved: ${unmoved.join(', ') || 'none'})`);
   ok(leaks.length === 0 && compared >= brands.length * EDITS.length * 30,
     `#4571 motion isolation: a motion-only edit leaves every non-motion part of the emission byte-identical (${brands.length} brands × ${EDITS.length} edits, ${compared} artifacts compared${leaks.length ? `; LEAKS: ${leaks.slice(0, 6).join(' | ')}` : ''})`);
+}
+
+// ---- #4604 ENTRIES 1 AND 2: the owner's tweaks, kept in the house brand's input ------------------------------------
+// SUBJECT: `examples/prism3.design.md`, resolved by the engine. ORACLE: the owner's entries on #4604, typed here as literals
+// (the five roles and the ramp each moves to, step 050; Hover fill → None), never read off the input. Mutations: drop one
+// override line from the design.md → (1) fails by name for that role and mode; delete `outlineInteraction: none` → (2)
+// fails by name.
+{
+  const input = readExampleBrand('./examples/prism3.design.md');
+  const th = exampleTheme('prism3', () => brandTheme(input));
+  if (th) {
+    const modes = resolveAllModes(th);
+    // (1) Entry 1 (2026-11-25): the five subtle tint surfaces on step 050 of their ramps, in light; and in Brand B
+    // (owner, 2026-11-29, Q1 A), whose brand tint is on its own primary, `brand-b-primary`.
+    const ENTRY1: Record<string, [string, string][]> = {
+      light: [['brand', 'primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
+      'brand-b': [['brand', 'brand-b-primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
+    };
+    for (const [mode, rows] of Object.entries(ENTRY1)) {
+      const m = modes.find((x) => x.mode === mode);
+      ok(!!m, `#4604 entry 1: prism3 emits the ${mode} mode`);
+      if (!m) continue;
+      for (const [r, pal] of rows) {
+        const role = m.roles[`foreground.${r}-subtle`];
+        ok(!!role && role.path.endsWith(`.${pal}.050`),
+          `#4604 entry 1: prism3 ${mode} foreground.${r}-subtle is ${pal} 050 (got ${role?.path ?? 'missing'})`);
+        // Its status ink is still measured on the lighter tint, and clears its floor there.
+        const ink = m.roles[`text.${r}`];
+        const onTint = ink && role ? contrast(hexToRgb(ink.hex), hexToRgb(role.hex)) : 0;
+        ok(!!ink && onTint >= ink.min - 1e-9, `#4604 entry 1: prism3 ${mode} text.${r} clears ${ink?.min}:1 on its 050 tint (${onTint.toFixed(2)}:1)`);
+      }
+    }
+    // (2) Entry 2 (2026-11-25): Hover fill → None, which writes `outlineInteraction: none`, so no mode emits a wash.
+    const washes = modes.flatMap((m) => Object.keys(m.roles).filter((k) => /^(?:inverse\.)?interactive\.[^.]+\.(?:overlay|subtle-fill)\./.test(k)).map((k) => `${m.mode} ${k}`));
+    ok(th.outlineInteraction === 'none' && washes.length === 0 && modes.length === 5,
+      `#4604 entry 2: prism3's Hover fill is None (outlineInteraction ${th.outlineInteraction}), and none of its ${modes.length} modes emits a wash${washes.length ? ` — got ${washes.slice(0, 3).join(', ')}` : ''}`);
+  }
 }
 
 // ---- #4604 DECISION A: THE FOCUS RING NEVER READS AS DESTRUCTIVE ----------------------------------------------------

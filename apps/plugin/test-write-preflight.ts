@@ -481,6 +481,13 @@ const foreignFile = (): { f: FileShim; col: any; v: any; mine: any; style: any }
 };
 const KEYS = ['collection:color', `variable:color:${VAR}`, 'effect style:shadow/xs'];
 const choose = (c: 'skip' | 'rename'): CollisionChoices => Object.fromEntries(KEYS.map((k) => [k, c]));
+/** The house brand on the default wash. It ships Hover fill None since #4604, which emits no wash, so a block whose
+ *  subject is a wash (its opacity alias, #3556 and #1904) applies this instead: the subject is the wash, not the lever. */
+const WASH_BRAND = { ...PRISM3, outlineInteraction: 'overlay-neutral' } as BrandInput;
+const applyWash = async (f: FileShim) => {
+  try { return (await runApplyTheme(WASH_BRAND, f as any)).guarded; }
+  catch (e) { return { ok: false as const, conflicts: [], threw: (e as Error).message }; }
+};
 const applyWith = async (f: FileShim, choices: CollisionChoices) => {
   try { return await runApplyTheme(PRISM3, f as any, undefined, undefined, choices); }
   catch (e) { return { guarded: { ok: false as const, conflicts: [], threw: (e as Error).message }, chose: null, applied: {} } as any; }
@@ -738,6 +745,11 @@ for (const c of ['skip', 'rename'] as const) {
 // variable) must leave the wash's literal, the fill at its opacity, never a plain alias to the solid fill at 100%. The
 // wash and its opacity variable are literals here. Expected per mode: a literal color whose alpha is below 1.
 {
+  const apply = applyWash;
+  const applyWith = async (f: FileShim, choices: CollisionChoices) => {
+    try { return await runApplyTheme(WASH_BRAND, f as any, undefined, undefined, choices); }
+    catch (e) { return { guarded: { ok: false as const, conflicts: [], threw: (e as Error).message }, chose: null, applied: {} } as any; }
+  };
   const WASH = 'pds3/color/interactive/primary/subtle-fill/selected';
   const modesOf = (f: FileShim): any[] => Object.values(f.vars.find((v) => v.name === WASH)?.valuesByMode ?? {});
   const literalWash = (vs: any[]): boolean => vs.length > 0 && vs.every((x) => typeof x?.r === 'number' && typeof x?.a === 'number' && x.a < 1);
@@ -802,6 +814,7 @@ for (const c of ['skip', 'rename'] as const) {
 // writes. File-wide by-name lookups, last listed winning, bind each to the stranded copy instead. Same type, so nothing
 // throws and the pre-flight passes: the defect is a silent stale binding, which is why each kind is counted by name.
 {
+  const apply = applyWash;   // the wash opacity is one of the kinds counted
   const f = new FileShim();
   const first = await apply(f);
   const stranded = f.addCollection('stranded-1904', 'stamp');

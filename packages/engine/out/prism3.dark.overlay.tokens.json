@@ -195,21 +195,6 @@
           "$value": "{pds3.core.palette.neutral.500}",
           "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
         },
-        "success": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.success.450}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
-        },
-        "warning": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.warning.450}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
-        },
-        "danger": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.danger.450}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
-        },
         "focus": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.450}",
@@ -421,39 +406,6 @@
               "$value": "{pds3.core.palette.primary.250}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
-          },
-          "overlay": {
-            "hover": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)"
-            },
-            "pressed": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)"
-            },
-            "selected": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)"
-            }
-          },
-          "subtle-fill": {
-            "selected": {
-              "$type": "color",
-              "$value": {
-                "colorSpace": "srgb",
-                "components": [
-                  0.2392,
-                  0.4078,
-                  0.9882
-                ],
-                "alpha": 0.302,
-                "hex": "#3d68fc"
-              },
-              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.30`; translucent, the selected background of a selectable control or an outline/text control)"
-            }
           }
         },
         "destructive": {
@@ -535,23 +487,6 @@
               "$type": "color",
               "$value": "{pds3.core.palette.danger.200}",
               "$description": "destructive interactive indicator — pressed (the selection mark; matches the label)"
-            }
-          },
-          "overlay": {
-            "hover": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)"
-            },
-            "pressed": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)"
-            },
-            "selected": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)"
             }
           }
         },
@@ -654,23 +589,6 @@
               "$type": "color",
               "$value": "{pds3.core.palette.neutral.200}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
-            }
-          },
-          "overlay": {
-            "hover": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)"
-            },
-            "pressed": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)"
-            },
-            "selected": {
-              "$type": "color",
-              "$value": "{pds3.core.palette.white-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)"
             }
           }
         }
@@ -1111,23 +1029,6 @@
                 "$value": "{pds3.core.palette.primary.800}",
                 "$description": "primary interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
               }
-            },
-            "overlay": {
-              "hover": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.10}",
-                "$description": "primary interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)"
-              },
-              "pressed": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.20}",
-                "$description": "primary interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)"
-              },
-              "selected": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.20}",
-                "$description": "primary interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)"
-              }
             }
           },
           "destructive": {
@@ -1230,23 +1131,6 @@
                 "$value": "{pds3.core.palette.danger.800}",
                 "$description": "destructive interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
               }
-            },
-            "overlay": {
-              "hover": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.10}",
-                "$description": "destructive interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)"
-              },
-              "pressed": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.20}",
-                "$description": "destructive interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)"
-              },
-              "selected": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.20}",
-                "$description": "destructive interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)"
-              }
             }
           },
           "neutral": {
@@ -1348,23 +1232,6 @@
                 "$type": "color",
                 "$value": "{pds3.core.palette.neutral.750}",
                 "$description": "neutral interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
-              }
-            },
-            "overlay": {
-              "hover": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.10}",
-                "$description": "neutral interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)"
-              },
-              "pressed": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.20}",
-                "$description": "neutral interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)"
-              },
-              "selected": {
-                "$type": "color",
-                "$value": "{pds3.core.palette.black-alpha.20}",
-                "$description": "neutral interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)"
               }
             }
           }
