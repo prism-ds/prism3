@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "nbds/control/size/sm/height",
+      "name": "refds/control/size/sm/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -12,11 +12,11 @@
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/16"
+        "name": "refds/core/dimension/16"
       }
     },
     {
-      "name": "nbds/control/size/sm/width",
+      "name": "refds/control/size/sm/width",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -25,11 +25,11 @@
       "value": 48,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/48"
+        "name": "refds/core/dimension/48"
       }
     },
     {
-      "name": "nbds/control/size/sm/dot",
+      "name": "refds/control/size/sm/dot",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -38,11 +38,11 @@
       "value": 12,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/12"
+        "name": "refds/core/dimension/12"
       }
     },
     {
-      "name": "nbds/control/size/sm/line-box",
+      "name": "refds/control/size/sm/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -52,7 +52,7 @@
       "alias": null
     },
     {
-      "name": "nbds/control/size/sm/inset",
+      "name": "refds/control/size/sm/inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -61,11 +61,11 @@
       "value": 3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/3"
+        "name": "refds/core/dimension/3"
       }
     },
     {
-      "name": "nbds/control/size/sm/radius",
+      "name": "refds/control/size/sm/radius",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -74,11 +74,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/2"
+        "name": "refds/core/dimension/2"
       }
     },
     {
-      "name": "nbds/control/size/sm/track",
+      "name": "refds/control/size/sm/track",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -87,11 +87,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/24"
+        "name": "refds/core/dimension/24"
       }
     },
     {
-      "name": "nbds/control/size/sm/thumb",
+      "name": "refds/control/size/sm/thumb",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -100,11 +100,11 @@
       "value": 18,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/18"
+        "name": "refds/core/dimension/18"
       }
     },
     {
-      "name": "nbds/control/size/sm/label-inset",
+      "name": "refds/control/size/sm/label-inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -114,7 +114,7 @@
       "alias": null
     },
     {
-      "name": "nbds/control/size/md/height",
+      "name": "refds/control/size/md/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -123,11 +123,11 @@
       "value": 20,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/20"
+        "name": "refds/core/dimension/20"
       }
     },
     {
-      "name": "nbds/control/size/md/width",
+      "name": "refds/control/size/md/width",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -136,11 +136,11 @@
       "value": 64,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/64"
+        "name": "refds/core/dimension/64"
       }
     },
     {
-      "name": "nbds/control/size/md/dot",
+      "name": "refds/control/size/md/dot",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -150,7 +150,7 @@
       "alias": null
     },
     {
-      "name": "nbds/control/size/md/line-box",
+      "name": "refds/control/size/md/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -160,7 +160,7 @@
       "alias": null
     },
     {
-      "name": "nbds/control/size/md/inset",
+      "name": "refds/control/size/md/inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -169,11 +169,11 @@
       "value": 4,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/4"
+        "name": "refds/core/dimension/4"
       }
     },
     {
-      "name": "nbds/control/size/md/radius",
+      "name": "refds/control/size/md/radius",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -182,11 +182,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/2"
+        "name": "refds/core/dimension/2"
       }
     },
     {
-      "name": "nbds/control/size/md/track",
+      "name": "refds/control/size/md/track",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -195,11 +195,11 @@
       "value": 32,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/32"
+        "name": "refds/core/dimension/32"
       }
     },
     {
-      "name": "nbds/control/size/md/thumb",
+      "name": "refds/control/size/md/thumb",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -208,11 +208,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/24"
+        "name": "refds/core/dimension/24"
       }
     },
     {
-      "name": "nbds/control/size/md/label-inset",
+      "name": "refds/control/size/md/label-inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -222,7 +222,7 @@
       "alias": null
     },
     {
-      "name": "nbds/control/size/lg/height",
+      "name": "refds/control/size/lg/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -231,11 +231,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/24"
+        "name": "refds/core/dimension/24"
       }
     },
     {
-      "name": "nbds/control/size/lg/width",
+      "name": "refds/control/size/lg/width",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -244,11 +244,11 @@
       "value": 80,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/80"
+        "name": "refds/core/dimension/80"
       }
     },
     {
-      "name": "nbds/control/size/lg/dot",
+      "name": "refds/control/size/lg/dot",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -257,11 +257,11 @@
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/16"
+        "name": "refds/core/dimension/16"
       }
     },
     {
-      "name": "nbds/control/size/lg/line-box",
+      "name": "refds/control/size/lg/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -271,7 +271,7 @@
       "alias": null
     },
     {
-      "name": "nbds/control/size/lg/inset",
+      "name": "refds/control/size/lg/inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -280,11 +280,11 @@
       "value": 5,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/5"
+        "name": "refds/core/dimension/5"
       }
     },
     {
-      "name": "nbds/control/size/lg/radius",
+      "name": "refds/control/size/lg/radius",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -293,11 +293,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/2"
+        "name": "refds/core/dimension/2"
       }
     },
     {
-      "name": "nbds/control/size/lg/track",
+      "name": "refds/control/size/lg/track",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -306,11 +306,11 @@
       "value": 40,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/40"
+        "name": "refds/core/dimension/40"
       }
     },
     {
-      "name": "nbds/control/size/lg/thumb",
+      "name": "refds/control/size/lg/thumb",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -319,11 +319,11 @@
       "value": 30,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/30"
+        "name": "refds/core/dimension/30"
       }
     },
     {
-      "name": "nbds/control/size/lg/label-inset",
+      "name": "refds/control/size/lg/label-inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -333,7 +333,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/label/sm/line-box",
+      "name": "refds/type/label/sm/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -343,7 +343,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/label/md/line-box",
+      "name": "refds/type/label/md/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -353,7 +353,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/label/lg/line-box",
+      "name": "refds/type/label/lg/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -363,7 +363,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/body/xs/line-box",
+      "name": "refds/type/body/xs/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -373,7 +373,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/body/sm/line-box",
+      "name": "refds/type/body/sm/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -383,7 +383,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/body/md/line-box",
+      "name": "refds/type/body/md/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -393,7 +393,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/body/lg/line-box",
+      "name": "refds/type/body/lg/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -403,7 +403,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/caption/md/line-box",
+      "name": "refds/type/caption/md/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -413,7 +413,7 @@
       "alias": null
     },
     {
-      "name": "nbds/type/caption/lg/line-box",
+      "name": "refds/type/caption/lg/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"

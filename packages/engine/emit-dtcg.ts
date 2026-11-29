@@ -2,7 +2,7 @@
  * Prism3 engine — DTCG emit.
  *
  * Emits a W3C Design Tokens tree per theme, in that theme's dialect:
- *  - NB regression  -> nbds.* / rgb()  (byte-comparable to the real NB tokens)
+ *  - NB regression  -> refds.* / rgb()  (byte-comparable to the real NB tokens)
  *  - Prism product  -> prism.* / hex    (DTCG-aligned, Style-Dictionary-ingestible)
  *
  * Every $type in the CANONICAL tree is a standard DTCG type EXCEPT `spring` and

@@ -13,7 +13,7 @@
 
 ## 2. What the current NB ramps actually are (measured)
 
-OKLCH converted directly from `New Balance/.../shared/core-color.json` (sRGB → linear → OKLab → OKLCH). The shape of these numbers is the whole story.
+OKLCH converted directly from `reference/ref-legacy/.../shared/core-color.json` (sRGB → linear → OKLab → OKLCH). The shape of these numbers is the whole story.
 
 ### 2.1 Red (brand + danger) — clean, engine-shaped
 Hue holds at **~23°** across the entire usable ramp (noise only at the near-white/near-black ends). Chroma rises to a **peak at `red.550` (L≈54, C≈0.215)** — which is NB Red, `#CF0A2C` — then tapers both ways. That chroma arc and constant hue is *exactly what a gamut-aware OKLCH generator produces by construction.*
@@ -122,7 +122,7 @@ Aggregate mean **ΔE00 1.95**, and **11/11 tonal-band contrast contracts pass** 
 
 Net: the spine of the architecture — exact-anchor preservation, ~20-step bands, gamut-aware OKLCH ramps, **contrast-role placement**, and the band contracts — reproduces a real shipped brand from a ~7-input schema, fully passing the colour acceptance criteria.
 
-**Output.** The engine emits a DTCG token tree (`../packages/engine/emit-dtcg.ts` → `../packages/engine/out/ref-legacy.tokens.json`) in NB's own dialect, so it is drop-in comparable with the hand-built tokens. Each primitive leaf additionally carries its OKLCH source, tonal band, anchor flag, and contrast under `$extensions.prism3`, and a `nbds.color.*` semantic-role layer maps the contract roles to `nbds.palette.*` primitive steps via brace aliases — one mode-agnostic token per role, with the light value canonical in `$value` and dark/hc modes as overrides in `$extensions.prism3.modes` (all validated to resolve). This is the consumable artifact — the bridge to Style Dictionary and Figma import.
+**Output.** The engine emits a DTCG token tree (`../packages/engine/emit-dtcg.ts` → `../packages/engine/out/ref-legacy.tokens.json`) in NB's own dialect, so it is drop-in comparable with the hand-built tokens. Each primitive leaf additionally carries its OKLCH source, tonal band, anchor flag, and contrast under `$extensions.prism3`, and a `refds.color.*` semantic-role layer maps the contract roles to `refds.palette.*` primitive steps via brace aliases — one mode-agnostic token per role, with the light value canonical in `$value` and dark/hc modes as overrides in `$extensions.prism3.modes` (all validated to resolve). This is the consumable artifact — the bridge to Style Dictionary and Figma import.
 
 **Modes.** The same primitives feed four generated appearance modes — `light`, `dark`, `hc-light`, `hc-dark` (`../packages/engine/modes.ts`, report at `../packages/engine/modes-report.md`). Modes don't regenerate primitives; they re-resolve each semantic role to a primitive step *by contrast target* against the mode's surface. The brand anchor is preserved where it can be (light `action.primary` = `red.550`) and auto-adjusted where it can't (dark `action.primary` lightens to `red.450` to clear AA on a near-black surface). All 28 cross-mode contrast contracts pass — evidence that one OKLCH primitive set plus contrast-derived role mapping covers the full appearance axis without per-mode hand-tuning.
 
@@ -132,4 +132,4 @@ Net: the spine of the architecture — exact-anchor preservation, ~20-step bands
 
 ---
 
-*Companion files: `../packages/engine/schema/ref-legacy-measured.json` (the measured NB input), `01-token-architecture.md` (the architecture this tests). Source data: `reference/New Balance/tokens/tokens/shared/core-color.json` and siblings.*
+*Companion files: `../packages/engine/schema/ref-legacy-measured.json` (the measured NB input), `01-token-architecture.md` (the architecture this tests). Source data: `reference/ref-legacy/tokens/tokens/shared/core-color.json` and siblings.*

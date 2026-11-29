@@ -7,19 +7,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/display",
+          "variable": "refds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/display/strong",
+          "variable": "refds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/display/3xl/strong",
+          "variable": "refds/font-fluid/display/3xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -57,19 +57,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/display",
+          "variable": "refds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/display/strong",
+          "variable": "refds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/display/2xl/strong",
+          "variable": "refds/font-fluid/display/2xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -107,19 +107,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/display",
+          "variable": "refds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/display/strong",
+          "variable": "refds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/display/xl/strong",
+          "variable": "refds/font-fluid/display/xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -157,19 +157,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/display",
+          "variable": "refds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/display/strong",
+          "variable": "refds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/display/lg/strong",
+          "variable": "refds/font-fluid/display/lg/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -207,19 +207,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/display",
+          "variable": "refds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/display/strong",
+          "variable": "refds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/display/md/strong",
+          "variable": "refds/font-fluid/display/md/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -257,19 +257,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/display",
+          "variable": "refds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/display/strong",
+          "variable": "refds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/display/sm/strong",
+          "variable": "refds/font-fluid/display/sm/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -307,19 +307,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/title",
+          "variable": "refds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/title/strong",
+          "variable": "refds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/title/2xl/strong",
+          "variable": "refds/font-fluid/title/2xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -357,19 +357,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/title",
+          "variable": "refds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/title/strong",
+          "variable": "refds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/title/xl/strong",
+          "variable": "refds/font-fluid/title/xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -407,19 +407,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/title",
+          "variable": "refds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/title/strong",
+          "variable": "refds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/title/lg/strong",
+          "variable": "refds/font-fluid/title/lg/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -457,19 +457,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/title",
+          "variable": "refds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/title/strong",
+          "variable": "refds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/title/md/strong",
+          "variable": "refds/font-fluid/title/md/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -507,19 +507,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/title",
+          "variable": "refds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/title/strong",
+          "variable": "refds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/20",
+          "variable": "refds/core/font/size/20",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -557,19 +557,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/title",
+          "variable": "refds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/title/strong",
+          "variable": "refds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -607,19 +607,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/default",
+          "variable": "refds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -657,19 +657,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/default",
+          "variable": "refds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -721,19 +721,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/strong",
+          "variable": "refds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -771,19 +771,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/strong",
+          "variable": "refds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -835,19 +835,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/default",
+          "variable": "refds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/16",
+          "variable": "refds/core/font/size/16",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -885,19 +885,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/default",
+          "variable": "refds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/16",
+          "variable": "refds/core/font/size/16",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -949,19 +949,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/strong",
+          "variable": "refds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/16",
+          "variable": "refds/core/font/size/16",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -999,19 +999,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/strong",
+          "variable": "refds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/16",
+          "variable": "refds/core/font/size/16",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1063,19 +1063,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/default",
+          "variable": "refds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1113,19 +1113,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/default",
+          "variable": "refds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1177,19 +1177,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/strong",
+          "variable": "refds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1227,19 +1227,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/strong",
+          "variable": "refds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1291,19 +1291,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/default",
+          "variable": "refds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1341,19 +1341,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/default",
+          "variable": "refds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1405,19 +1405,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/strong",
+          "variable": "refds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1455,19 +1455,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/body",
+          "variable": "refds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/body/strong",
+          "variable": "refds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1519,19 +1519,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/default",
+          "variable": "refds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1569,19 +1569,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/default",
+          "variable": "refds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1633,19 +1633,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/emphasis",
+          "variable": "refds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1683,19 +1683,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/emphasis",
+          "variable": "refds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/18",
+          "variable": "refds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1747,19 +1747,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/default",
+          "variable": "refds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1797,19 +1797,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/default",
+          "variable": "refds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1861,19 +1861,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/emphasis",
+          "variable": "refds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1911,19 +1911,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/emphasis",
+          "variable": "refds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1975,19 +1975,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/default",
+          "variable": "refds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2025,19 +2025,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/default",
+          "variable": "refds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2089,19 +2089,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/emphasis",
+          "variable": "refds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2139,19 +2139,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/label",
+          "variable": "refds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/label/emphasis",
+          "variable": "refds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2203,19 +2203,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/caption",
+          "variable": "refds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/caption/default",
+          "variable": "refds/core/font/style/caption/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2253,19 +2253,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/caption",
+          "variable": "refds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/caption/default",
+          "variable": "refds/core/font/style/caption/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2317,19 +2317,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/caption",
+          "variable": "refds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/caption/strong",
+          "variable": "refds/core/font/style/caption/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2367,19 +2367,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/caption",
+          "variable": "refds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/caption/strong",
+          "variable": "refds/core/font/style/caption/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2431,19 +2431,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/caption",
+          "variable": "refds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/caption/default",
+          "variable": "refds/core/font/style/caption/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/10",
+          "variable": "refds/core/font/size/10",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2481,19 +2481,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/caption",
+          "variable": "refds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/caption/default",
+          "variable": "refds/core/font/style/caption/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/10",
+          "variable": "refds/core/font/size/10",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2545,19 +2545,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/caption",
+          "variable": "refds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/caption/strong",
+          "variable": "refds/core/font/style/caption/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/10",
+          "variable": "refds/core/font/size/10",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2595,19 +2595,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/caption",
+          "variable": "refds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/caption/strong",
+          "variable": "refds/core/font/style/caption/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/10",
+          "variable": "refds/core/font/size/10",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2659,19 +2659,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/eyebrow",
+          "variable": "refds/core/font/family/eyebrow",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/eyebrow/emphasis",
+          "variable": "refds/core/font/style/eyebrow/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/font-fluid/eyebrow/lg/emphasis",
+          "variable": "refds/font-fluid/eyebrow/lg/emphasis",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -2709,19 +2709,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/eyebrow",
+          "variable": "refds/core/font/family/eyebrow",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/eyebrow/emphasis",
+          "variable": "refds/core/font/style/eyebrow/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2759,19 +2759,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/eyebrow",
+          "variable": "refds/core/font/family/eyebrow",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/eyebrow/emphasis",
+          "variable": "refds/core/font/style/eyebrow/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/12",
+          "variable": "refds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2809,19 +2809,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "nbds/core/font/family/code",
+          "variable": "refds/core/font/family/code",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "nbds/core/font/style/code/default",
+          "variable": "refds/core/font/style/code/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "nbds/core/font/size/14",
+          "variable": "refds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },

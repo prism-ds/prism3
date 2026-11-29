@@ -713,7 +713,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
    * THE FILE'S VARIABLES ARE ROOTED; THE PLAN'S BINDING NAMES ARE NOT (#1097). A plan is brand-agnostic
    * — `figmaVarName` keeps it that way deliberately — so `applyComponentPlan` resolves a binding by
    * TAIL, via `figma-names.ts`'s `tailOf`. That is the only reason one plan can bind into a `prism/` file
-   * and an `nbds/` one.
+   * and an `refds/` one.
    *
    * So the shim presents `<root>/size/md/height` while `opts.vars` holds the plan's `size/md/height`, and the
    * root is `zzclient` — DELIBERATELY FOREIGN, a root no corpus brand uses. `prism/` would work here and

@@ -3,7 +3,7 @@
   "$mode": "light",
   "variables": [
     {
-      "name": "wds/color/background/primary",
+      "name": "rsds/color/background/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -18,11 +18,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/background/secondary",
+      "name": "rsds/color/background/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -37,11 +37,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/050"
+        "name": "rsds/core/palette/neutral/050"
       }
     },
     {
-      "name": "wds/color/background/tertiary",
+      "name": "rsds/color/background/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -56,11 +56,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/foreground/primary",
+      "name": "rsds/color/foreground/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -75,11 +75,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/050"
+        "name": "rsds/core/palette/neutral/050"
       }
     },
     {
-      "name": "wds/color/foreground/secondary",
+      "name": "rsds/color/foreground/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -94,11 +94,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/foreground/tertiary",
+      "name": "rsds/color/foreground/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -113,11 +113,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/150"
+        "name": "rsds/core/palette/neutral/150"
       }
     },
     {
-      "name": "wds/color/foreground/raised",
+      "name": "rsds/color/foreground/raised",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -132,11 +132,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/050"
+        "name": "rsds/core/palette/neutral/050"
       }
     },
     {
-      "name": "wds/color/foreground/brand",
+      "name": "rsds/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -151,11 +151,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/foreground/success",
+      "name": "rsds/color/foreground/success",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -170,11 +170,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/500"
+        "name": "rsds/core/palette/success/500"
       }
     },
     {
-      "name": "wds/color/foreground/warning",
+      "name": "rsds/color/foreground/warning",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -189,11 +189,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/500"
+        "name": "rsds/core/palette/warning/500"
       }
     },
     {
-      "name": "wds/color/foreground/danger",
+      "name": "rsds/color/foreground/danger",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -208,11 +208,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/500"
+        "name": "rsds/core/palette/danger/500"
       }
     },
     {
-      "name": "wds/color/foreground/info",
+      "name": "rsds/color/foreground/info",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -227,11 +227,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/500"
+        "name": "rsds/core/palette/info/500"
       }
     },
     {
-      "name": "wds/color/foreground/brand-subtle",
+      "name": "rsds/color/foreground/brand-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -246,11 +246,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/100"
+        "name": "rsds/core/palette/primary/100"
       }
     },
     {
-      "name": "wds/color/foreground/success-subtle",
+      "name": "rsds/color/foreground/success-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -265,11 +265,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/100"
+        "name": "rsds/core/palette/success/100"
       }
     },
     {
-      "name": "wds/color/foreground/warning-subtle",
+      "name": "rsds/color/foreground/warning-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -284,11 +284,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/100"
+        "name": "rsds/core/palette/warning/100"
       }
     },
     {
-      "name": "wds/color/foreground/danger-subtle",
+      "name": "rsds/color/foreground/danger-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -303,11 +303,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/100"
+        "name": "rsds/core/palette/danger/100"
       }
     },
     {
-      "name": "wds/color/foreground/info-subtle",
+      "name": "rsds/color/foreground/info-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -322,11 +322,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/100"
+        "name": "rsds/core/palette/info/100"
       }
     },
     {
-      "name": "wds/color/text/primary",
+      "name": "rsds/color/text/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -340,11 +340,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/text/secondary",
+      "name": "rsds/color/text/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -358,11 +358,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/text/tertiary",
+      "name": "rsds/color/text/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -376,11 +376,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     },
     {
-      "name": "wds/color/text/brand",
+      "name": "rsds/color/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -394,11 +394,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/text/success",
+      "name": "rsds/color/text/success",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -412,11 +412,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/600"
+        "name": "rsds/core/palette/success/600"
       }
     },
     {
-      "name": "wds/color/text/warning",
+      "name": "rsds/color/text/warning",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -430,11 +430,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/600"
+        "name": "rsds/core/palette/warning/600"
       }
     },
     {
-      "name": "wds/color/text/danger",
+      "name": "rsds/color/text/danger",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -448,11 +448,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/600"
       }
     },
     {
-      "name": "wds/color/text/info",
+      "name": "rsds/color/text/info",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -466,11 +466,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/600"
+        "name": "rsds/core/palette/info/600"
       }
     },
     {
-      "name": "wds/color/text/brand-subtle",
+      "name": "rsds/color/text/brand-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -484,11 +484,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/450"
+        "name": "rsds/core/palette/primary/450"
       }
     },
     {
-      "name": "wds/color/text/success-subtle",
+      "name": "rsds/color/text/success-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -502,11 +502,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/450"
+        "name": "rsds/core/palette/success/450"
       }
     },
     {
-      "name": "wds/color/text/warning-subtle",
+      "name": "rsds/color/text/warning-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -520,11 +520,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/450"
+        "name": "rsds/core/palette/warning/450"
       }
     },
     {
-      "name": "wds/color/text/danger-subtle",
+      "name": "rsds/color/text/danger-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -538,11 +538,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/450"
+        "name": "rsds/core/palette/danger/450"
       }
     },
     {
-      "name": "wds/color/text/info-subtle",
+      "name": "rsds/color/text/info-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -556,11 +556,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/450"
+        "name": "rsds/core/palette/info/450"
       }
     },
     {
-      "name": "wds/color/text/on-brand",
+      "name": "rsds/color/text/on-brand",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -574,11 +574,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/text/on-success",
+      "name": "rsds/color/text/on-success",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -592,11 +592,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/text/on-warning",
+      "name": "rsds/color/text/on-warning",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -610,11 +610,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/text/on-danger",
+      "name": "rsds/color/text/on-danger",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -628,11 +628,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/text/on-info",
+      "name": "rsds/color/text/on-info",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -646,11 +646,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/text/link/default",
+      "name": "rsds/color/text/link/default",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -664,11 +664,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/text/link/hover",
+      "name": "rsds/color/text/link/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -682,11 +682,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/650"
       }
     },
     {
-      "name": "wds/color/text/link/visited",
+      "name": "rsds/color/text/link/visited",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -700,11 +700,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/850"
+        "name": "rsds/core/palette/primary/850"
       }
     },
     {
-      "name": "wds/color/text/link/focused",
+      "name": "rsds/color/text/link/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -718,11 +718,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/text/link/pressed",
+      "name": "rsds/color/text/link/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -736,11 +736,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/750"
       }
     },
     {
-      "name": "wds/color/border/primary",
+      "name": "rsds/color/border/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -754,11 +754,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/border/secondary",
+      "name": "rsds/color/border/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -772,11 +772,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/250"
+        "name": "rsds/core/palette/neutral/250"
       }
     },
     {
-      "name": "wds/color/border/tertiary",
+      "name": "rsds/color/border/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -790,11 +790,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/border/brand",
+      "name": "rsds/color/border/brand",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -808,11 +808,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/border/success",
+      "name": "rsds/color/border/success",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -826,11 +826,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/550"
+        "name": "rsds/core/palette/success/550"
       }
     },
     {
-      "name": "wds/color/border/warning",
+      "name": "rsds/color/border/warning",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -844,11 +844,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/500"
+        "name": "rsds/core/palette/warning/500"
       }
     },
     {
-      "name": "wds/color/border/danger",
+      "name": "rsds/color/border/danger",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -862,11 +862,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/500"
+        "name": "rsds/core/palette/danger/500"
       }
     },
     {
-      "name": "wds/color/border/info",
+      "name": "rsds/color/border/info",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -880,11 +880,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/500"
+        "name": "rsds/core/palette/info/500"
       }
     },
     {
-      "name": "wds/color/border/focus",
+      "name": "rsds/color/border/focus",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -898,11 +898,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/550"
+        "name": "rsds/core/palette/info/550"
       }
     },
     {
-      "name": "wds/color/icon/primary",
+      "name": "rsds/color/icon/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -917,11 +917,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/icon/secondary",
+      "name": "rsds/color/icon/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -936,11 +936,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/icon/tertiary",
+      "name": "rsds/color/icon/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -955,11 +955,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     },
     {
-      "name": "wds/color/icon/brand",
+      "name": "rsds/color/icon/brand",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -974,11 +974,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/icon/success",
+      "name": "rsds/color/icon/success",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -993,11 +993,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/600"
+        "name": "rsds/core/palette/success/600"
       }
     },
     {
-      "name": "wds/color/icon/warning",
+      "name": "rsds/color/icon/warning",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1012,11 +1012,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/600"
+        "name": "rsds/core/palette/warning/600"
       }
     },
     {
-      "name": "wds/color/icon/danger",
+      "name": "rsds/color/icon/danger",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1031,11 +1031,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/600"
       }
     },
     {
-      "name": "wds/color/icon/info",
+      "name": "rsds/color/icon/info",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1050,11 +1050,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/600"
+        "name": "rsds/core/palette/info/600"
       }
     },
     {
-      "name": "wds/color/icon/brand-subtle",
+      "name": "rsds/color/icon/brand-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1069,11 +1069,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/450"
+        "name": "rsds/core/palette/primary/450"
       }
     },
     {
-      "name": "wds/color/icon/success-subtle",
+      "name": "rsds/color/icon/success-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1088,11 +1088,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/450"
+        "name": "rsds/core/palette/success/450"
       }
     },
     {
-      "name": "wds/color/icon/warning-subtle",
+      "name": "rsds/color/icon/warning-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1107,11 +1107,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/450"
+        "name": "rsds/core/palette/warning/450"
       }
     },
     {
-      "name": "wds/color/icon/danger-subtle",
+      "name": "rsds/color/icon/danger-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1126,11 +1126,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/450"
+        "name": "rsds/core/palette/danger/450"
       }
     },
     {
-      "name": "wds/color/icon/info-subtle",
+      "name": "rsds/color/icon/info-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1145,11 +1145,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/450"
+        "name": "rsds/core/palette/info/450"
       }
     },
     {
-      "name": "wds/color/icon/on-brand",
+      "name": "rsds/color/icon/on-brand",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1164,11 +1164,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/icon/on-success",
+      "name": "rsds/color/icon/on-success",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1183,11 +1183,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/icon/on-warning",
+      "name": "rsds/color/icon/on-warning",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1202,11 +1202,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/icon/on-danger",
+      "name": "rsds/color/icon/on-danger",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1221,11 +1221,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/icon/on-info",
+      "name": "rsds/color/icon/on-info",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1240,11 +1240,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/icon/link/default",
+      "name": "rsds/color/icon/link/default",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1259,11 +1259,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/icon/link/hover",
+      "name": "rsds/color/icon/link/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1278,11 +1278,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/650"
       }
     },
     {
-      "name": "wds/color/icon/link/visited",
+      "name": "rsds/color/icon/link/visited",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1297,11 +1297,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/850"
+        "name": "rsds/core/palette/primary/850"
       }
     },
     {
-      "name": "wds/color/icon/link/focused",
+      "name": "rsds/color/icon/link/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1316,11 +1316,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/icon/link/pressed",
+      "name": "rsds/color/icon/link/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1335,11 +1335,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/750"
       }
     },
     {
-      "name": "wds/color/interactive/primary/fill/rest",
+      "name": "rsds/color/interactive/primary/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1354,11 +1354,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/interactive/primary/fill/hover",
+      "name": "rsds/color/interactive/primary/fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1373,11 +1373,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/600"
+        "name": "rsds/core/palette/primary/600"
       }
     },
     {
-      "name": "wds/color/interactive/primary/fill/pressed",
+      "name": "rsds/color/interactive/primary/fill/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1392,11 +1392,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/700"
+        "name": "rsds/core/palette/primary/700"
       }
     },
     {
-      "name": "wds/color/interactive/primary/fill/focused",
+      "name": "rsds/color/interactive/primary/fill/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1411,11 +1411,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/interactive/primary/fill/selected",
+      "name": "rsds/color/interactive/primary/fill/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1430,11 +1430,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/interactive/primary/on-fill",
+      "name": "rsds/color/interactive/primary/on-fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1450,11 +1450,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/interactive/primary/text/rest",
+      "name": "rsds/color/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -1468,11 +1468,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/interactive/primary/text/hover",
+      "name": "rsds/color/interactive/primary/text/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -1486,11 +1486,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/650"
       }
     },
     {
-      "name": "wds/color/interactive/primary/text/pressed",
+      "name": "rsds/color/interactive/primary/text/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -1504,11 +1504,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/750"
       }
     },
     {
-      "name": "wds/color/interactive/primary/icon/rest",
+      "name": "rsds/color/interactive/primary/icon/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1523,11 +1523,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/interactive/primary/icon/hover",
+      "name": "rsds/color/interactive/primary/icon/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1542,11 +1542,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/650"
       }
     },
     {
-      "name": "wds/color/interactive/primary/icon/pressed",
+      "name": "rsds/color/interactive/primary/icon/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1561,11 +1561,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/750"
       }
     },
     {
-      "name": "wds/color/interactive/primary/border/rest",
+      "name": "rsds/color/interactive/primary/border/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -1579,11 +1579,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/interactive/primary/border/hover",
+      "name": "rsds/color/interactive/primary/border/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -1597,11 +1597,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/650"
       }
     },
     {
-      "name": "wds/color/interactive/primary/border/pressed",
+      "name": "rsds/color/interactive/primary/border/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -1615,11 +1615,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/750"
       }
     },
     {
-      "name": "wds/color/interactive/primary/indicator/rest",
+      "name": "rsds/color/interactive/primary/indicator/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1635,11 +1635,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/550"
       }
     },
     {
-      "name": "wds/color/interactive/primary/indicator/hover",
+      "name": "rsds/color/interactive/primary/indicator/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1655,11 +1655,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/650"
       }
     },
     {
-      "name": "wds/color/interactive/primary/indicator/pressed",
+      "name": "rsds/color/interactive/primary/indicator/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1675,11 +1675,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/750"
       }
     },
     {
-      "name": "wds/color/interactive/primary/overlay/hover",
+      "name": "rsds/color/interactive/primary/overlay/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1694,11 +1694,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/10"
+        "name": "rsds/core/palette/black-alpha/10"
       }
     },
     {
-      "name": "wds/color/interactive/primary/overlay/pressed",
+      "name": "rsds/color/interactive/primary/overlay/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1713,11 +1713,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/20"
+        "name": "rsds/core/palette/black-alpha/20"
       }
     },
     {
-      "name": "wds/color/interactive/primary/overlay/selected",
+      "name": "rsds/color/interactive/primary/overlay/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1732,11 +1732,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/20"
+        "name": "rsds/core/palette/black-alpha/20"
       }
     },
     {
-      "name": "wds/color/interactive/primary/subtle-fill/selected",
+      "name": "rsds/color/interactive/primary/subtle-fill/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1751,15 +1751,15 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/color/interactive/primary/fill/rest"
+        "name": "rsds/color/interactive/primary/fill/rest"
       },
       "aliasOpacity": {
         "value": 30,
-        "name": "wds/opacity/30"
+        "name": "rsds/opacity/30"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/fill/rest",
+      "name": "rsds/color/interactive/destructive/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1774,11 +1774,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/500"
+        "name": "rsds/core/palette/danger/500"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/fill/hover",
+      "name": "rsds/color/interactive/destructive/fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1793,11 +1793,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/600"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/fill/pressed",
+      "name": "rsds/color/interactive/destructive/fill/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1812,11 +1812,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/700"
+        "name": "rsds/core/palette/danger/700"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/fill/focused",
+      "name": "rsds/color/interactive/destructive/fill/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1831,11 +1831,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/500"
+        "name": "rsds/core/palette/danger/500"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/fill/selected",
+      "name": "rsds/color/interactive/destructive/fill/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1850,11 +1850,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/500"
+        "name": "rsds/core/palette/danger/500"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/on-fill",
+      "name": "rsds/color/interactive/destructive/on-fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1870,11 +1870,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/text/rest",
+      "name": "rsds/color/interactive/destructive/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -1888,11 +1888,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/600"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/text/hover",
+      "name": "rsds/color/interactive/destructive/text/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -1906,11 +1906,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/700"
+        "name": "rsds/core/palette/danger/700"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/text/pressed",
+      "name": "rsds/color/interactive/destructive/text/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -1924,11 +1924,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/800"
+        "name": "rsds/core/palette/danger/800"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/icon/rest",
+      "name": "rsds/color/interactive/destructive/icon/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1943,11 +1943,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/600"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/icon/hover",
+      "name": "rsds/color/interactive/destructive/icon/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1962,11 +1962,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/700"
+        "name": "rsds/core/palette/danger/700"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/icon/pressed",
+      "name": "rsds/color/interactive/destructive/icon/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -1981,11 +1981,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/800"
+        "name": "rsds/core/palette/danger/800"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/border/rest",
+      "name": "rsds/color/interactive/destructive/border/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -1999,11 +1999,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/600"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/border/hover",
+      "name": "rsds/color/interactive/destructive/border/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -2017,11 +2017,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/700"
+        "name": "rsds/core/palette/danger/700"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/border/pressed",
+      "name": "rsds/color/interactive/destructive/border/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -2035,11 +2035,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/800"
+        "name": "rsds/core/palette/danger/800"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/indicator/rest",
+      "name": "rsds/color/interactive/destructive/indicator/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2055,11 +2055,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/600"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/indicator/hover",
+      "name": "rsds/color/interactive/destructive/indicator/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2075,11 +2075,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/700"
+        "name": "rsds/core/palette/danger/700"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/indicator/pressed",
+      "name": "rsds/color/interactive/destructive/indicator/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2095,11 +2095,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/800"
+        "name": "rsds/core/palette/danger/800"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/overlay/hover",
+      "name": "rsds/color/interactive/destructive/overlay/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2114,11 +2114,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/10"
+        "name": "rsds/core/palette/black-alpha/10"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/overlay/pressed",
+      "name": "rsds/color/interactive/destructive/overlay/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2133,11 +2133,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/20"
+        "name": "rsds/core/palette/black-alpha/20"
       }
     },
     {
-      "name": "wds/color/interactive/destructive/overlay/selected",
+      "name": "rsds/color/interactive/destructive/overlay/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2152,11 +2152,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/20"
+        "name": "rsds/core/palette/black-alpha/20"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/fill/rest",
+      "name": "rsds/color/interactive/neutral/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2171,11 +2171,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/150"
+        "name": "rsds/core/palette/neutral/150"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/fill/hover",
+      "name": "rsds/color/interactive/neutral/fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2190,11 +2190,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/250"
+        "name": "rsds/core/palette/neutral/250"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/fill/pressed",
+      "name": "rsds/color/interactive/neutral/fill/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2209,11 +2209,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/350"
+        "name": "rsds/core/palette/neutral/350"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/fill/focused",
+      "name": "rsds/color/interactive/neutral/fill/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2228,11 +2228,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/150"
+        "name": "rsds/core/palette/neutral/150"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/fill/selected",
+      "name": "rsds/color/interactive/neutral/fill/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2247,11 +2247,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/150"
+        "name": "rsds/core/palette/neutral/150"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/on-fill",
+      "name": "rsds/color/interactive/neutral/on-fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2267,11 +2267,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/text/rest",
+      "name": "rsds/color/interactive/neutral/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -2285,11 +2285,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/text/hover",
+      "name": "rsds/color/interactive/neutral/text/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -2303,11 +2303,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/850"
+        "name": "rsds/core/palette/neutral/850"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/text/pressed",
+      "name": "rsds/color/interactive/neutral/text/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -2321,11 +2321,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/750"
+        "name": "rsds/core/palette/neutral/750"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/icon/rest",
+      "name": "rsds/color/interactive/neutral/icon/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2340,11 +2340,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/icon/hover",
+      "name": "rsds/color/interactive/neutral/icon/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2359,11 +2359,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/850"
+        "name": "rsds/core/palette/neutral/850"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/icon/pressed",
+      "name": "rsds/color/interactive/neutral/icon/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2378,11 +2378,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/750"
+        "name": "rsds/core/palette/neutral/750"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/border/rest",
+      "name": "rsds/color/interactive/neutral/border/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -2396,11 +2396,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/border/hover",
+      "name": "rsds/color/interactive/neutral/border/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -2414,11 +2414,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/850"
+        "name": "rsds/core/palette/neutral/850"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/border/pressed",
+      "name": "rsds/color/interactive/neutral/border/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -2432,11 +2432,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/750"
+        "name": "rsds/core/palette/neutral/750"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/indicator/rest",
+      "name": "rsds/color/interactive/neutral/indicator/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2452,11 +2452,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/indicator/hover",
+      "name": "rsds/color/interactive/neutral/indicator/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2472,11 +2472,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/850"
+        "name": "rsds/core/palette/neutral/850"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/indicator/pressed",
+      "name": "rsds/color/interactive/neutral/indicator/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2492,11 +2492,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/750"
+        "name": "rsds/core/palette/neutral/750"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/overlay/hover",
+      "name": "rsds/color/interactive/neutral/overlay/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2511,11 +2511,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/10"
+        "name": "rsds/core/palette/black-alpha/10"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/overlay/pressed",
+      "name": "rsds/color/interactive/neutral/overlay/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2530,11 +2530,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/20"
+        "name": "rsds/core/palette/black-alpha/20"
       }
     },
     {
-      "name": "wds/color/interactive/neutral/overlay/selected",
+      "name": "rsds/color/interactive/neutral/overlay/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2549,11 +2549,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/20"
+        "name": "rsds/core/palette/black-alpha/20"
       }
     },
     {
-      "name": "wds/color/disabled/fill",
+      "name": "rsds/color/disabled/fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2568,11 +2568,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/disabled/on-fill",
+      "name": "rsds/color/disabled/on-fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2588,11 +2588,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/disabled/text",
+      "name": "rsds/color/disabled/text",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -2606,11 +2606,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     },
     {
-      "name": "wds/color/disabled/icon",
+      "name": "rsds/color/disabled/icon",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2625,11 +2625,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     },
     {
-      "name": "wds/color/disabled/border",
+      "name": "rsds/color/disabled/border",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -2643,11 +2643,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     },
     {
-      "name": "wds/color/scrim/default",
+      "name": "rsds/color/scrim/default",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2662,11 +2662,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/40"
+        "name": "rsds/core/palette/black-alpha/40"
       }
     },
     {
-      "name": "wds/color/glass/surface",
+      "name": "rsds/color/glass/surface",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2681,11 +2681,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/70"
+        "name": "rsds/core/palette/white-alpha/70"
       }
     },
     {
-      "name": "wds/color/veil/dark/subtle",
+      "name": "rsds/color/veil/dark/subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2700,11 +2700,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/50"
+        "name": "rsds/core/palette/black-alpha/50"
       }
     },
     {
-      "name": "wds/color/veil/dark/medium",
+      "name": "rsds/color/veil/dark/medium",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2719,11 +2719,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/60"
+        "name": "rsds/core/palette/black-alpha/60"
       }
     },
     {
-      "name": "wds/color/veil/dark/strong",
+      "name": "rsds/color/veil/dark/strong",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2738,11 +2738,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/black-alpha/70"
+        "name": "rsds/core/palette/black-alpha/70"
       }
     },
     {
-      "name": "wds/color/veil/dark/clear",
+      "name": "rsds/color/veil/dark/clear",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2757,11 +2757,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/transparent"
+        "name": "rsds/core/palette/transparent"
       }
     },
     {
-      "name": "wds/color/veil/light/subtle",
+      "name": "rsds/color/veil/light/subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2776,11 +2776,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/40"
+        "name": "rsds/core/palette/white-alpha/40"
       }
     },
     {
-      "name": "wds/color/veil/light/medium",
+      "name": "rsds/color/veil/light/medium",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2795,11 +2795,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/50"
+        "name": "rsds/core/palette/white-alpha/50"
       }
     },
     {
-      "name": "wds/color/veil/light/strong",
+      "name": "rsds/color/veil/light/strong",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2814,11 +2814,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/60"
+        "name": "rsds/core/palette/white-alpha/60"
       }
     },
     {
-      "name": "wds/color/veil/light/clear",
+      "name": "rsds/color/veil/light/clear",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2833,11 +2833,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/0"
+        "name": "rsds/core/palette/white-alpha/0"
       }
     },
     {
-      "name": "wds/color/field/fill",
+      "name": "rsds/color/field/fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2852,11 +2852,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/transparent"
+        "name": "rsds/core/palette/transparent"
       }
     },
     {
-      "name": "wds/color/field/border/rest",
+      "name": "rsds/color/field/border/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -2870,11 +2870,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     },
     {
-      "name": "wds/color/field/border/hover",
+      "name": "rsds/color/field/border/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -2888,11 +2888,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/650"
+        "name": "rsds/core/palette/neutral/650"
       }
     },
     {
-      "name": "wds/color/field/placeholder",
+      "name": "rsds/color/field/placeholder",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -2906,11 +2906,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/inverse/background/primary",
+      "name": "rsds/color/inverse/background/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2925,11 +2925,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/inverse/background/secondary",
+      "name": "rsds/color/inverse/background/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2944,11 +2944,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/900"
+        "name": "rsds/core/palette/neutral/900"
       }
     },
     {
-      "name": "wds/color/inverse/background/tertiary",
+      "name": "rsds/color/inverse/background/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2963,11 +2963,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/850"
+        "name": "rsds/core/palette/neutral/850"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/primary",
+      "name": "rsds/color/inverse/foreground/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -2982,11 +2982,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/900"
+        "name": "rsds/core/palette/neutral/900"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/secondary",
+      "name": "rsds/color/inverse/foreground/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3001,11 +3001,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/850"
+        "name": "rsds/core/palette/neutral/850"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/tertiary",
+      "name": "rsds/color/inverse/foreground/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3020,11 +3020,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/800"
+        "name": "rsds/core/palette/neutral/800"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/brand",
+      "name": "rsds/color/inverse/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3039,11 +3039,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/success",
+      "name": "rsds/color/inverse/foreground/success",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3058,11 +3058,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/500"
+        "name": "rsds/core/palette/success/500"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/warning",
+      "name": "rsds/color/inverse/foreground/warning",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3077,11 +3077,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/500"
+        "name": "rsds/core/palette/warning/500"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/danger",
+      "name": "rsds/color/inverse/foreground/danger",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3096,11 +3096,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/500"
+        "name": "rsds/core/palette/danger/500"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/info",
+      "name": "rsds/color/inverse/foreground/info",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3115,11 +3115,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/500"
+        "name": "rsds/core/palette/info/500"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/brand-subtle",
+      "name": "rsds/color/inverse/foreground/brand-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3134,11 +3134,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/900"
+        "name": "rsds/core/palette/primary/900"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/success-subtle",
+      "name": "rsds/color/inverse/foreground/success-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3153,11 +3153,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/900"
+        "name": "rsds/core/palette/success/900"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/warning-subtle",
+      "name": "rsds/color/inverse/foreground/warning-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3172,11 +3172,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/900"
+        "name": "rsds/core/palette/warning/900"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/danger-subtle",
+      "name": "rsds/color/inverse/foreground/danger-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3191,11 +3191,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/900"
+        "name": "rsds/core/palette/danger/900"
       }
     },
     {
-      "name": "wds/color/inverse/foreground/info-subtle",
+      "name": "rsds/color/inverse/foreground/info-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3210,11 +3210,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/900"
+        "name": "rsds/core/palette/info/900"
       }
     },
     {
-      "name": "wds/color/inverse/text/primary",
+      "name": "rsds/color/inverse/text/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3228,11 +3228,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/025"
+        "name": "rsds/core/palette/neutral/025"
       }
     },
     {
-      "name": "wds/color/inverse/text/secondary",
+      "name": "rsds/color/inverse/text/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3246,11 +3246,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     },
     {
-      "name": "wds/color/inverse/text/tertiary",
+      "name": "rsds/color/inverse/text/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3264,11 +3264,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/inverse/text/brand",
+      "name": "rsds/color/inverse/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3282,11 +3282,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/text/success",
+      "name": "rsds/color/inverse/text/success",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3300,11 +3300,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/450"
+        "name": "rsds/core/palette/success/450"
       }
     },
     {
-      "name": "wds/color/inverse/text/warning",
+      "name": "rsds/color/inverse/text/warning",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3318,11 +3318,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/450"
+        "name": "rsds/core/palette/warning/450"
       }
     },
     {
-      "name": "wds/color/inverse/text/danger",
+      "name": "rsds/color/inverse/text/danger",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3336,11 +3336,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/450"
+        "name": "rsds/core/palette/danger/450"
       }
     },
     {
-      "name": "wds/color/inverse/text/info",
+      "name": "rsds/color/inverse/text/info",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3354,11 +3354,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/450"
+        "name": "rsds/core/palette/info/450"
       }
     },
     {
-      "name": "wds/color/inverse/text/brand-subtle",
+      "name": "rsds/color/inverse/text/brand-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3372,11 +3372,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/inverse/text/success-subtle",
+      "name": "rsds/color/inverse/text/success-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3390,11 +3390,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/550"
+        "name": "rsds/core/palette/success/550"
       }
     },
     {
-      "name": "wds/color/inverse/text/warning-subtle",
+      "name": "rsds/color/inverse/text/warning-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3408,11 +3408,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/550"
+        "name": "rsds/core/palette/warning/550"
       }
     },
     {
-      "name": "wds/color/inverse/text/danger-subtle",
+      "name": "rsds/color/inverse/text/danger-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3426,11 +3426,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/550"
+        "name": "rsds/core/palette/danger/550"
       }
     },
     {
-      "name": "wds/color/inverse/text/info-subtle",
+      "name": "rsds/color/inverse/text/info-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3444,11 +3444,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/550"
+        "name": "rsds/core/palette/info/550"
       }
     },
     {
-      "name": "wds/color/inverse/text/link/default",
+      "name": "rsds/color/inverse/text/link/default",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3462,11 +3462,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/text/link/hover",
+      "name": "rsds/color/inverse/text/link/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3480,11 +3480,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/300"
+        "name": "rsds/core/palette/primary/300"
       }
     },
     {
-      "name": "wds/color/inverse/text/link/visited",
+      "name": "rsds/color/inverse/text/link/visited",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3498,11 +3498,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/100"
+        "name": "rsds/core/palette/primary/100"
       }
     },
     {
-      "name": "wds/color/inverse/text/link/focused",
+      "name": "rsds/color/inverse/text/link/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3516,11 +3516,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/text/link/pressed",
+      "name": "rsds/color/inverse/text/link/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -3534,11 +3534,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/200"
+        "name": "rsds/core/palette/primary/200"
       }
     },
     {
-      "name": "wds/color/inverse/border/primary",
+      "name": "rsds/color/inverse/border/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3552,11 +3552,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/800"
+        "name": "rsds/core/palette/neutral/800"
       }
     },
     {
-      "name": "wds/color/inverse/border/secondary",
+      "name": "rsds/color/inverse/border/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3570,11 +3570,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/600"
+        "name": "rsds/core/palette/neutral/600"
       }
     },
     {
-      "name": "wds/color/inverse/border/tertiary",
+      "name": "rsds/color/inverse/border/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3588,11 +3588,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/350"
+        "name": "rsds/core/palette/neutral/350"
       }
     },
     {
-      "name": "wds/color/inverse/border/brand",
+      "name": "rsds/color/inverse/border/brand",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3606,11 +3606,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/inverse/border/success",
+      "name": "rsds/color/inverse/border/success",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3624,11 +3624,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/500"
+        "name": "rsds/core/palette/success/500"
       }
     },
     {
-      "name": "wds/color/inverse/border/warning",
+      "name": "rsds/color/inverse/border/warning",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3642,11 +3642,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/500"
+        "name": "rsds/core/palette/warning/500"
       }
     },
     {
-      "name": "wds/color/inverse/border/danger",
+      "name": "rsds/color/inverse/border/danger",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3660,11 +3660,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/500"
+        "name": "rsds/core/palette/danger/500"
       }
     },
     {
-      "name": "wds/color/inverse/border/info",
+      "name": "rsds/color/inverse/border/info",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3678,11 +3678,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/500"
+        "name": "rsds/core/palette/info/500"
       }
     },
     {
-      "name": "wds/color/inverse/border/focus",
+      "name": "rsds/color/inverse/border/focus",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -3696,11 +3696,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/450"
+        "name": "rsds/core/palette/info/450"
       }
     },
     {
-      "name": "wds/color/inverse/icon/primary",
+      "name": "rsds/color/inverse/icon/primary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3715,11 +3715,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/025"
+        "name": "rsds/core/palette/neutral/025"
       }
     },
     {
-      "name": "wds/color/inverse/icon/secondary",
+      "name": "rsds/color/inverse/icon/secondary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3734,11 +3734,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     },
     {
-      "name": "wds/color/inverse/icon/tertiary",
+      "name": "rsds/color/inverse/icon/tertiary",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3753,11 +3753,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/inverse/icon/brand",
+      "name": "rsds/color/inverse/icon/brand",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3772,11 +3772,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/icon/success",
+      "name": "rsds/color/inverse/icon/success",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3791,11 +3791,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/450"
+        "name": "rsds/core/palette/success/450"
       }
     },
     {
-      "name": "wds/color/inverse/icon/warning",
+      "name": "rsds/color/inverse/icon/warning",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3810,11 +3810,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/450"
+        "name": "rsds/core/palette/warning/450"
       }
     },
     {
-      "name": "wds/color/inverse/icon/danger",
+      "name": "rsds/color/inverse/icon/danger",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3829,11 +3829,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/450"
+        "name": "rsds/core/palette/danger/450"
       }
     },
     {
-      "name": "wds/color/inverse/icon/info",
+      "name": "rsds/color/inverse/icon/info",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3848,11 +3848,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/450"
+        "name": "rsds/core/palette/info/450"
       }
     },
     {
-      "name": "wds/color/inverse/icon/brand-subtle",
+      "name": "rsds/color/inverse/icon/brand-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3867,11 +3867,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/500"
+        "name": "rsds/core/palette/primary/500"
       }
     },
     {
-      "name": "wds/color/inverse/icon/success-subtle",
+      "name": "rsds/color/inverse/icon/success-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3886,11 +3886,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/success/550"
+        "name": "rsds/core/palette/success/550"
       }
     },
     {
-      "name": "wds/color/inverse/icon/warning-subtle",
+      "name": "rsds/color/inverse/icon/warning-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3905,11 +3905,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/warning/550"
+        "name": "rsds/core/palette/warning/550"
       }
     },
     {
-      "name": "wds/color/inverse/icon/danger-subtle",
+      "name": "rsds/color/inverse/icon/danger-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3924,11 +3924,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/550"
+        "name": "rsds/core/palette/danger/550"
       }
     },
     {
-      "name": "wds/color/inverse/icon/info-subtle",
+      "name": "rsds/color/inverse/icon/info-subtle",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3943,11 +3943,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/info/550"
+        "name": "rsds/core/palette/info/550"
       }
     },
     {
-      "name": "wds/color/inverse/icon/link/default",
+      "name": "rsds/color/inverse/icon/link/default",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3962,11 +3962,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/icon/link/hover",
+      "name": "rsds/color/inverse/icon/link/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -3981,11 +3981,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/300"
+        "name": "rsds/core/palette/primary/300"
       }
     },
     {
-      "name": "wds/color/inverse/icon/link/visited",
+      "name": "rsds/color/inverse/icon/link/visited",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4000,11 +4000,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/100"
+        "name": "rsds/core/palette/primary/100"
       }
     },
     {
-      "name": "wds/color/inverse/icon/link/focused",
+      "name": "rsds/color/inverse/icon/link/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4019,11 +4019,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/icon/link/pressed",
+      "name": "rsds/color/inverse/icon/link/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4038,11 +4038,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/200"
+        "name": "rsds/core/palette/primary/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/fill/rest",
+      "name": "rsds/color/inverse/interactive/primary/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4057,11 +4057,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/fill/hover",
+      "name": "rsds/color/inverse/interactive/primary/fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4076,11 +4076,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/fill/pressed",
+      "name": "rsds/color/inverse/interactive/primary/fill/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4095,11 +4095,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/fill/focused",
+      "name": "rsds/color/inverse/interactive/primary/fill/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4114,11 +4114,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/fill/selected",
+      "name": "rsds/color/inverse/interactive/primary/fill/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4133,11 +4133,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/on-fill",
+      "name": "rsds/color/inverse/interactive/primary/on-fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4153,11 +4153,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/600"
+        "name": "rsds/core/palette/primary/600"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/text/rest",
+      "name": "rsds/color/inverse/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -4171,11 +4171,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/text/hover",
+      "name": "rsds/color/inverse/interactive/primary/text/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -4189,11 +4189,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/300"
+        "name": "rsds/core/palette/primary/300"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/text/pressed",
+      "name": "rsds/color/inverse/interactive/primary/text/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -4207,11 +4207,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/200"
+        "name": "rsds/core/palette/primary/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/icon/rest",
+      "name": "rsds/color/inverse/interactive/primary/icon/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4226,11 +4226,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/icon/hover",
+      "name": "rsds/color/inverse/interactive/primary/icon/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4245,11 +4245,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/300"
+        "name": "rsds/core/palette/primary/300"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/icon/pressed",
+      "name": "rsds/color/inverse/interactive/primary/icon/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4264,11 +4264,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/200"
+        "name": "rsds/core/palette/primary/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/border/rest",
+      "name": "rsds/color/inverse/interactive/primary/border/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -4282,11 +4282,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/border/hover",
+      "name": "rsds/color/inverse/interactive/primary/border/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -4300,11 +4300,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/300"
+        "name": "rsds/core/palette/primary/300"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/border/pressed",
+      "name": "rsds/color/inverse/interactive/primary/border/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -4318,11 +4318,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/200"
+        "name": "rsds/core/palette/primary/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/indicator/rest",
+      "name": "rsds/color/inverse/interactive/primary/indicator/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4338,11 +4338,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/400"
+        "name": "rsds/core/palette/primary/400"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/indicator/hover",
+      "name": "rsds/color/inverse/interactive/primary/indicator/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4358,11 +4358,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/300"
+        "name": "rsds/core/palette/primary/300"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/indicator/pressed",
+      "name": "rsds/color/inverse/interactive/primary/indicator/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4378,11 +4378,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/primary/200"
+        "name": "rsds/core/palette/primary/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/overlay/hover",
+      "name": "rsds/color/inverse/interactive/primary/overlay/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4397,11 +4397,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/10"
+        "name": "rsds/core/palette/white-alpha/10"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/overlay/pressed",
+      "name": "rsds/color/inverse/interactive/primary/overlay/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4416,11 +4416,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/20"
+        "name": "rsds/core/palette/white-alpha/20"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/primary/overlay/selected",
+      "name": "rsds/color/inverse/interactive/primary/overlay/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4435,11 +4435,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/20"
+        "name": "rsds/core/palette/white-alpha/20"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/fill/rest",
+      "name": "rsds/color/inverse/interactive/destructive/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4454,11 +4454,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/fill/hover",
+      "name": "rsds/color/inverse/interactive/destructive/fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4473,11 +4473,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/fill/pressed",
+      "name": "rsds/color/inverse/interactive/destructive/fill/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4492,11 +4492,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/fill/focused",
+      "name": "rsds/color/inverse/interactive/destructive/fill/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4511,11 +4511,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/fill/selected",
+      "name": "rsds/color/inverse/interactive/destructive/fill/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4530,11 +4530,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/on-fill",
+      "name": "rsds/color/inverse/interactive/destructive/on-fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4550,11 +4550,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/650"
+        "name": "rsds/core/palette/danger/650"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/text/rest",
+      "name": "rsds/color/inverse/interactive/destructive/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -4568,11 +4568,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/400"
+        "name": "rsds/core/palette/danger/400"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/text/hover",
+      "name": "rsds/color/inverse/interactive/destructive/text/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -4586,11 +4586,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/300"
+        "name": "rsds/core/palette/danger/300"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/text/pressed",
+      "name": "rsds/color/inverse/interactive/destructive/text/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -4604,11 +4604,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/200"
+        "name": "rsds/core/palette/danger/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/icon/rest",
+      "name": "rsds/color/inverse/interactive/destructive/icon/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4623,11 +4623,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/400"
+        "name": "rsds/core/palette/danger/400"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/icon/hover",
+      "name": "rsds/color/inverse/interactive/destructive/icon/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4642,11 +4642,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/300"
+        "name": "rsds/core/palette/danger/300"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/icon/pressed",
+      "name": "rsds/color/inverse/interactive/destructive/icon/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4661,11 +4661,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/200"
+        "name": "rsds/core/palette/danger/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/border/rest",
+      "name": "rsds/color/inverse/interactive/destructive/border/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -4679,11 +4679,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/400"
+        "name": "rsds/core/palette/danger/400"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/border/hover",
+      "name": "rsds/color/inverse/interactive/destructive/border/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -4697,11 +4697,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/300"
+        "name": "rsds/core/palette/danger/300"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/border/pressed",
+      "name": "rsds/color/inverse/interactive/destructive/border/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -4715,11 +4715,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/200"
+        "name": "rsds/core/palette/danger/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/indicator/rest",
+      "name": "rsds/color/inverse/interactive/destructive/indicator/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4735,11 +4735,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/400"
+        "name": "rsds/core/palette/danger/400"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/indicator/hover",
+      "name": "rsds/color/inverse/interactive/destructive/indicator/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4755,11 +4755,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/300"
+        "name": "rsds/core/palette/danger/300"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/indicator/pressed",
+      "name": "rsds/color/inverse/interactive/destructive/indicator/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4775,11 +4775,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/danger/200"
+        "name": "rsds/core/palette/danger/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/overlay/hover",
+      "name": "rsds/color/inverse/interactive/destructive/overlay/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4794,11 +4794,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/10"
+        "name": "rsds/core/palette/white-alpha/10"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/overlay/pressed",
+      "name": "rsds/color/inverse/interactive/destructive/overlay/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4813,11 +4813,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/20"
+        "name": "rsds/core/palette/white-alpha/20"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/destructive/overlay/selected",
+      "name": "rsds/color/inverse/interactive/destructive/overlay/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4832,11 +4832,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/20"
+        "name": "rsds/core/palette/white-alpha/20"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/fill/rest",
+      "name": "rsds/color/inverse/interactive/neutral/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4851,11 +4851,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white"
+        "name": "rsds/core/palette/white"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/fill/hover",
+      "name": "rsds/color/inverse/interactive/neutral/fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4870,11 +4870,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/fill/pressed",
+      "name": "rsds/color/inverse/interactive/neutral/fill/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4889,11 +4889,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/fill/focused",
+      "name": "rsds/color/inverse/interactive/neutral/fill/focused",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4908,11 +4908,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/fill/selected",
+      "name": "rsds/color/inverse/interactive/neutral/fill/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4927,11 +4927,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/on-fill",
+      "name": "rsds/color/inverse/interactive/neutral/on-fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -4947,11 +4947,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/950"
+        "name": "rsds/core/palette/neutral/950"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/text/rest",
+      "name": "rsds/color/inverse/interactive/neutral/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -4965,11 +4965,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/025"
+        "name": "rsds/core/palette/neutral/025"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/text/hover",
+      "name": "rsds/color/inverse/interactive/neutral/text/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -4983,11 +4983,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/text/pressed",
+      "name": "rsds/color/inverse/interactive/neutral/text/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -5001,11 +5001,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/icon/rest",
+      "name": "rsds/color/inverse/interactive/neutral/icon/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5020,11 +5020,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/025"
+        "name": "rsds/core/palette/neutral/025"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/icon/hover",
+      "name": "rsds/color/inverse/interactive/neutral/icon/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5039,11 +5039,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/icon/pressed",
+      "name": "rsds/color/inverse/interactive/neutral/icon/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5058,11 +5058,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/border/rest",
+      "name": "rsds/color/inverse/interactive/neutral/border/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -5076,11 +5076,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/025"
+        "name": "rsds/core/palette/neutral/025"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/border/hover",
+      "name": "rsds/color/inverse/interactive/neutral/border/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -5094,11 +5094,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/border/pressed",
+      "name": "rsds/color/inverse/interactive/neutral/border/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -5112,11 +5112,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/indicator/rest",
+      "name": "rsds/color/inverse/interactive/neutral/indicator/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5132,11 +5132,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/025"
+        "name": "rsds/core/palette/neutral/025"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/indicator/hover",
+      "name": "rsds/color/inverse/interactive/neutral/indicator/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5152,11 +5152,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/100"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/indicator/pressed",
+      "name": "rsds/color/inverse/interactive/neutral/indicator/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5172,11 +5172,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/200"
+        "name": "rsds/core/palette/neutral/200"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/overlay/hover",
+      "name": "rsds/color/inverse/interactive/neutral/overlay/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5191,11 +5191,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/10"
+        "name": "rsds/core/palette/white-alpha/10"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/overlay/pressed",
+      "name": "rsds/color/inverse/interactive/neutral/overlay/pressed",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5210,11 +5210,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/20"
+        "name": "rsds/core/palette/white-alpha/20"
       }
     },
     {
-      "name": "wds/color/inverse/interactive/neutral/overlay/selected",
+      "name": "rsds/color/inverse/interactive/neutral/overlay/selected",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5229,11 +5229,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/white-alpha/20"
+        "name": "rsds/core/palette/white-alpha/20"
       }
     },
     {
-      "name": "wds/color/inverse/disabled/fill",
+      "name": "rsds/color/inverse/disabled/fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5248,11 +5248,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/800"
+        "name": "rsds/core/palette/neutral/800"
       }
     },
     {
-      "name": "wds/color/inverse/disabled/on-fill",
+      "name": "rsds/color/inverse/disabled/on-fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5268,11 +5268,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/500"
+        "name": "rsds/core/palette/neutral/500"
       }
     },
     {
-      "name": "wds/color/inverse/disabled/text",
+      "name": "rsds/color/inverse/disabled/text",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -5286,11 +5286,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/inverse/disabled/icon",
+      "name": "rsds/color/inverse/disabled/icon",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5305,11 +5305,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/inverse/disabled/border",
+      "name": "rsds/color/inverse/disabled/border",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -5323,11 +5323,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/inverse/field/fill",
+      "name": "rsds/color/inverse/field/fill",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
@@ -5342,11 +5342,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/transparent"
+        "name": "rsds/core/palette/transparent"
       }
     },
     {
-      "name": "wds/color/inverse/field/border/rest",
+      "name": "rsds/color/inverse/field/border/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -5360,11 +5360,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/550"
       }
     },
     {
-      "name": "wds/color/inverse/field/border/hover",
+      "name": "rsds/color/inverse/field/border/hover",
       "resolvedType": "COLOR",
       "scopes": [
         "STROKE_COLOR"
@@ -5378,11 +5378,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/350"
+        "name": "rsds/core/palette/neutral/350"
       }
     },
     {
-      "name": "wds/color/inverse/field/placeholder",
+      "name": "rsds/color/inverse/field/placeholder",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
@@ -5396,7 +5396,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/palette/neutral/450"
+        "name": "rsds/core/palette/neutral/450"
       }
     }
   ]

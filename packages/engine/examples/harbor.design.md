@@ -10,7 +10,7 @@ id: harbor
 name: Harbor
 
 # ROOT NAMESPACE (#1283) — every token this brand emits sits under `hds.*`.
-# `hds` is "Harbor Design System", the same <brand>ds convention New Balance already uses (`nbds`).
+# `hds` is "Harbor Design System", following the <brand>ds convention.
 # Declared rather than defaulted: `prism` and `pds3` are RESERVED for a future canonical
 # default theme, so a named brand states its own root instead of borrowing the default.
 root: hds

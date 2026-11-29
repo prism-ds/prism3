@@ -545,11 +545,11 @@ section('style-guide — tables reach the handler; a table reading is progress, 
     sink.post({ type: 'style-guide-result', ok: true, headline: '✓ style guide: 2 tables', summary: '2 tables updated in place' });
   };
   posted.length = 0;
-  const { id } = await send('style-guide', { tables: ['Primary — nbds', 'Text — pds3'] });
+  const { id } = await send('style-guide', { tables: ['Primary — refds', 'Text — pds3'] });
   await tick();
   const r = (await read(id)) as AgentResult;
   actions.styleGuide = orig;
-  ok(JSON.stringify(got) === JSON.stringify({ tables: ['Primary — nbds', 'Text — pds3'] }), `style-guide: args.tables reaches the handler as sent (${JSON.stringify(got)})`);
+  ok(JSON.stringify(got) === JSON.stringify({ tables: ['Primary — refds', 'Text — pds3'] }), `style-guide: args.tables reaches the handler as sent (${JSON.stringify(got)})`);
   ok(r.ok && (r.result?.verdict as { type?: string } | null)?.type === 'style-guide-result' && !('earlierVerdicts' in (r.result?.data ?? {}))
     && JSON.stringify((r.progress ?? []).map((p) => `${p.phase} ${p.done}/${p.total} ${p.chunkMs}ms`)) === JSON.stringify(['table 0/2 0ms', 'table 1/2 12ms', 'table 2/2 7ms']),
     `style-guide: each table reading streams as progress phase "table", and the verdict is the result alone (${JSON.stringify(r.progress?.map((p) => p.phase))})`);
@@ -1018,7 +1018,7 @@ section('failures — answered, never silent');
     const rb = (await read(sb.id)) as AgentResult;
     ok(rb.ok === false && rb.error?.code === 'bad-args' && re.test(rb.error.message) && calls.length === 0, `style-guide with ${what} → bad-args, and the style guide is not run`);
   }
-  for (const [tables, what] of [['Primary — nbds', 'a string'], [[], 'an empty list'], [['Primary — nbds', ''], 'an empty name'], [['Primary — nbds', '   '], 'a name of spaces alone']] as const) {
+  for (const [tables, what] of [['Primary — refds', 'a string'], [[], 'an empty list'], [['Primary — refds', ''], 'an empty name'], [['Primary — refds', '   '], 'a name of spaces alone']] as const) {
     calls.length = 0;
     const st = await send('style-guide', { tables });
     await tick();

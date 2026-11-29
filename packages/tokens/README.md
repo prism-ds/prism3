@@ -274,14 +274,14 @@ the corpus unnoticed. The table below is that list; `[SCOPE-DOC]` fails if it an
 
 | brand | what it exercises that the others do not |
 |---|---|
-| `ref-legacy` | the legacy `nbds.*` dialect, and the hand-authored regression target |
+| `ref-legacy` | the legacy `refds.*` dialect, and the hand-authored regression target |
 | `prism3` | the canonical default theme (#1296): an italic-default heading category, one weight on two family spellings, gradients on a primary-action brand |
 | `aurora` | gradients (Paint Styles) + a decoupled action palette |
 | `harbor` | a third input profile |
 | `ref-standard` | the standard-dialect front door (`parseStandard` + classifier) |
 
 **Every expectation is derived per brand.** Leaf counts, mode lists and the token root all differ —
-`ref-legacy` roots at `nbds`, `prism3` at `pds3`, and each other brand at its own root — so a shared literal
+`ref-legacy` roots at `refds`, `prism3` at `pds3`, and each other brand at its own root — so a shared literal
 would be one measurement standing in for all of them. The page-background check reads the root off each brand's own tree and compares the
 canonical build against that brand's dark projection, rather than asserting a hard-coded color.
 

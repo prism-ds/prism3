@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/blur/glass",
+      "name": "rsds/blur/glass",
       "resolvedType": "FLOAT",
       "scopes": [
         "EFFECT_FLOAT"

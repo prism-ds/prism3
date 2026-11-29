@@ -5,7 +5,7 @@
 
   "primaryColor": {
     "name": "NB Red",
-    "$source": "measured from nbds.color.red.550 (rgb 207,10,44)",
+    "$source": "measured from refds.color.red.550 (rgb 207,10,44)",
     "oklch": { "l": 0.542, "c": 0.215, "h": 23 }
   },
 
@@ -25,7 +25,7 @@
 
   "accentColor": {
     "name": "NB Amber",
-    "$source": "measured from nbds.color.amber.600 (text.accent.default)",
+    "$source": "measured from refds.color.amber.600 (text.accent.default)",
     "oklch": { "l": 0.476, "c": 0.141, "h": 42 }
   },
 

@@ -13,7 +13,7 @@ name: Prism3
 # engine's fallback for an undeclared root and is not used here.
 root: pds3
 
-# Hero brand: Prism 2's bright blue, #1E1EFF (`reference/Prism2` nbds.pds.color.brand.primary.650,
+# Hero brand: Prism 2's bright blue, #1E1EFF (`reference/Prism2` refds.pds.color.brand.primary.650,
 # rgb(30, 30, 255)), measured to OKLCH at four decimals. This round-trips to #1e1eff exactly.
 primary: { l: 0.4709, c: 0.3001, h: 266.75 }
 

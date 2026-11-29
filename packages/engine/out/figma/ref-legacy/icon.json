@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "nbds/icon/size/xs",
+      "name": "refds/icon/size/xs",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -12,11 +12,11 @@
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/16"
+        "name": "refds/core/dimension/16"
       }
     },
     {
-      "name": "nbds/icon/size/sm",
+      "name": "refds/icon/size/sm",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -25,11 +25,11 @@
       "value": 20,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/20"
+        "name": "refds/core/dimension/20"
       }
     },
     {
-      "name": "nbds/icon/size/md",
+      "name": "refds/icon/size/md",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -38,11 +38,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/24"
+        "name": "refds/core/dimension/24"
       }
     },
     {
-      "name": "nbds/icon/size/lg",
+      "name": "refds/icon/size/lg",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -51,11 +51,11 @@
       "value": 32,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/32"
+        "name": "refds/core/dimension/32"
       }
     },
     {
-      "name": "nbds/icon/size/xl",
+      "name": "refds/icon/size/xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -64,11 +64,11 @@
       "value": 40,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/40"
+        "name": "refds/core/dimension/40"
       }
     },
     {
-      "name": "nbds/icon/size/2xl",
+      "name": "refds/icon/size/2xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -77,7 +77,7 @@
       "value": 64,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "nbds/core/dimension/64"
+        "name": "refds/core/dimension/64"
       }
     }
   ]

@@ -14,7 +14,7 @@
  * `<root>/color/text/primary`, `<root>/font-fluid/display/sm`. #66's claim that variable names were
  * unchanged is no longer true of the current emission, and it is the sentence most likely to mislead
  * someone reading the old paragraph, so it is called out here rather than quietly dropped. The root is
- * `theme.root` (`prism` by default, `nbds` for NB) — brand-specific, which is why no read path spells
+ * `theme.root` (`prism` by default, `refds` for NB) — brand-specific, which is why no read path spells
  * it and `figma-names.ts` reads names POSITIONALLY instead.
  *
  * STYLES ARE THE EXCEPTION, deliberately: a text/effect/paint STYLE name carries neither the root nor

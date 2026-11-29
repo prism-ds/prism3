@@ -33,7 +33,7 @@
  * ── EVERY NAME BELOW IS A **TAIL**, NOT A VARIABLE NAME (#1097) ───────────────────────────────────
  *
  * Since the namespace landed, a variable is `<root>/color/background/primary` where `<root>`
- * is the brand's own — `nbds`, `prism`, or a client's. So the expected-name lists here are the part BELOW
+ * is the brand's own — `refds`, `prism`, or a client's. So the expected-name lists here are the part BELOW
  * that root, and the checks compare `tailOf(v.name)`. That is what keeps one list correct for every brand
  * instead of one list per brand, and it is why no root is spelled in this file. `figma-names.ts` carries
  * the reasoning and the Prism2 precedent.
@@ -201,7 +201,7 @@ export type ReadbackVerdict = {
 // Sorted, comma-joined, to compare order-independently against the read-back scopes.
 //
 // TAILS, not variable names (#1097): every key here is what follows the brand's own root, so one list
-// serves `nbds`, `prism` and a client namespace nobody here has seen. See this file's header.
+// serves `refds`, `prism` and a client namespace nobody here has seen. See this file's header.
 const EXPECTED_SLOT_SCOPES: Record<string, string[]> = {
   'color/interactive/primary/text/rest': ['TEXT_FILL'],
   // All three border states, mirroring `field/border/*` below — the edge is stateful (#576).
@@ -239,7 +239,7 @@ export const verifyReadback = (snap: ReadbackSnapshot, declared: DeclaredModesIn
   // TWO indexes, and the split is load-bearing (#1097). The name CONTRACT is checked against tails, so
   // one expected-name list holds for every brand root. ALIAS RESOLUTION is checked against full names,
   // because an alias target as Figma reports it is a full name — stripping both sides would make a
-  // cross-root dangle (`nbds/…` pointing at `prism/…`) resolve, which is exactly the kind of miss this
+  // cross-root dangle (`refds/…` pointing at `prism/…`) resolve, which is exactly the kind of miss this
   // check exists to catch.
   const colorByTail = new Map(snap.color.map((v) => [tailOf(v.name), v]));
   const has = (n: string): boolean => colorByTail.has(n);

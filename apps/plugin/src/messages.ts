@@ -266,7 +266,7 @@ export interface StyleGuideOptions {
   description?: boolean;
   /** Override the COLOR specimen chosen from each token's role. `auto` (default) chooses per row. */
   display?: 'auto' | SwatchType;
-  /** Draw only these tables (#1778), each named by its title as drawn ("Primary — nbds") or its key, in any
+  /** Draw only these tables (#1778), each named by its title as drawn ("Primary — refds") or its key, in any
    *  case; absent means every table. A name that matches no table is reported by name. A filtered run covers
    *  only the tables it draws: no other table is stale, replaced or deleted by it. */
   tables?: string[];
@@ -288,7 +288,7 @@ export interface StyleGuideOptions {
    *  on rerun (owner decision 15). Default off (proposed). */
   titleCell?: boolean;
   /** What the Token column prints (#2372, owner decision Q135 B): `full` (default), the whole Figma variable or style
-   *  name, `nbds/color/text/primary`, the form the alias chips print; or `short`, the name below the table's shared
+   *  name, `refds/color/text/primary`, the form the alias chips print; or `short`, the name below the table's shared
    *  prefix, `primary` under Text. Absent means `full`. */
   tokenNames?: 'full' | 'short';
 }

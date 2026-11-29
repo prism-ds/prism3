@@ -1,6 +1,6 @@
 # Prism3 modes & scales — generated mappings, contrast contracts, dimension axis
 
-# Theme: ref-legacy (nbds.* / rgb)
+# Theme: ref-legacy (refds.* / rgb)
 
 - reference brand: anchors measured from the shipped system; the brand red also serves as danger, since the brand hue is its danger hue.
 - dimensions: 4px grid, 8px spacing rhythm (numbered scale), 'comfortable' density, radius scale 1 (base radius 4px).

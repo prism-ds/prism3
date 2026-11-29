@@ -802,7 +802,7 @@
           "boundVariables": {
             "radius": {
               "type": "VARIABLE_ALIAS",
-              "name": "nbds/blur/glass"
+              "name": "refds/blur/glass"
             }
           }
         }
