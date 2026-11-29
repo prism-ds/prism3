@@ -185,6 +185,13 @@ that hold across brands:
 - **Subtle tints aren't solid fills.** `foreground.*-subtle` is a low-emphasis tint surface;
   body text on it still needs a real 4.5:1 check (pair the matching `text.*`, not `text.on-*`).
 
+**Beside a destructive action, the routine action is neutral.** On a screen that also has a
+destructive action, such as Save beside Delete account, the routine action uses `button-neutral`,
+not `button`. The destructive button is then the only filled action that reads as a warning, and
+Save can't be mistaken for Delete. This holds for every brand, not only one whose primary is red.
+It wins over the `avoid_when` of `button` and `button-neutral`, which send a view's main action to
+`button`.
+
 **5. Prefer type composites + weight *roles*.**
 Apply a `type.*` composite for a text style; reference `core.font.weight-role.emphasis` (the
 role), not the numeric `700`. A brand can re-map its weights and every consumer reflows —

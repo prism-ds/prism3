@@ -1021,6 +1021,16 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/photo/i, /`inverse\.text\.primary`[^.]*underline/i, /`veil\.\*`/],
     resolve: ['inverse.text.primary', 'veil.dark.medium'],
   },
+  // #4604 decision A (owner, 2026-11-26): on a screen that also has a destructive action, the routine action uses the
+  // neutral button, not primary, in every brand. Held to the Rules section, beside the `avoid_when` it overrides.
+  {
+    id: '#4604 neutral beside destructive (Rules)',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/beside a destructive action/i, /routine action uses `button-neutral`,\s+not `button`/i, /every brand/i, /wins over the `avoid_when` of `button` and `button-neutral`/i],
+    resolve: [],
+  },
   // #3768: in a file that holds Prism3 locally, never import its published twin by key, because local
   // always wins. A rebind rule with no emitted role, so `roles` and `resolve` are empty and only the skill
   // is held. Three placements, one rule each, so dropping any one of them fails by its own id.
