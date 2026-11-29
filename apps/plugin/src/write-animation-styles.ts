@@ -109,7 +109,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
   // and a miss per entry. One kind it does list is enough to go on: each one it lacks is then a named miss, as before.
   const wanted = new Set(plan.styles.flatMap((r) => r.entries.map((e) => FIGMA_ENTRY_KINDS[e.kind]).filter((k): k is string => !!k)));
   if (wanted.size && ![...wanted].some((k) => kinds.has(k))) {
-    return { written: false, skipped: `this Figma lists none of the animations the styles are built from (${[...wanted].join(', ')}), so none were written`, listed: listed.length, total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
+    return { written: false, skipped: `This Figma lists none of the animations they're built from (${[...wanted].join(', ')}).`, listed: listed.length, total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
   }
   const varByName = await bindingTargets(api.variables, bindIn);
   const byName = new Map((await api.getLocalCustomAnimationStylesAsync()).map((s) => [s.name, s] as const));
@@ -181,10 +181,11 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
 
 /** Apply Theme's summary line for this stage (DRAFT copy, #2857): how many styles, and how many values they don't carry
  *  yet, the first three named. Empty when this Figma has no animation styles API at all; one line when it has the API but
- *  lists none of the animations (#4690). */
+ *  lists none of the animations (#4690, wording approved as AS-4690-2 A). */
 export const animationStylesNote = (r: AnimationStylesResult): string => {
-  // #4690: the API is there but lists none of the animations, so the stage says so, once (DRAFT copy, the owner's).
-  if (!r.written && r.listed !== undefined) return `Animation styles: none written, ${r.skipped}`;
+  // #4690: the API is there but lists none of the animations, so the stage says so, once (the owner's wording, AS-4690-2 A,
+  // 2026-11-29). The list is the plan's own kinds, in `skipped`.
+  if (!r.written && r.listed !== undefined) return `Animation styles: none written. ${r.skipped}`;
   if (!r.written) return '';
   const head = `Animation styles: ${r.total} (+${r.created})`;
   if (!r.misses.length) return head;

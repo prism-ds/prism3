@@ -26,7 +26,8 @@ and 65 misses, one per entry, each "this Figma has no 'Opacity' animation …". 
   values were always ids.
 - **A host that lists none of the plan's animations** (an empty list, say, which the Beta API could return) is now
   caught up front. It creates no style, logs no per-entry miss, and Apply Theme's summary says so in one line:
-  "Animation styles: none written, this Figma lists none of the animations …" (**DRAFT copy, the owner's**). The report
+  "Animation styles: none written. This Figma lists none of the animations they're built from (Opacity, Scale,
+  Position, Size, Rotation)." (the owner's wording, AS-4690-2 A, 2026-11-29; skipping is AS-4690-1 A). The report
   carries `listed`, how many animations the host did list. If the host lists one of them, the stage goes on as before,
   and each kind it lacks is a named miss.
 - **The shim now models the host:** the seven are `styleId`s, each `name` is a stand-in label that differs from the id
@@ -36,7 +37,7 @@ and 65 misses, one per entry, each "this Figma has no 'Opacity' animation …". 
 - **One entry the host refuses is one miss** (review should-fix 1). Every entry now reaches the real host, some with
   props no check has tried there, and `apply-theme.ts` calls the stage with no `try`. A throw from
   `addAnimationEntryAsync` is now caught per entry and named: "<style>: the <kind> entry ('<Animation>') was not
-  added, Figma refused the write (<class>: <host message>)" (**DRAFT copy, the owner's**). The reason is in
+  added, Figma refused the write (<class>: <host message>)" (naming Figma's reason is AS-4690-3 A). The reason is in
   `failureDetail` form after "Figma refused the write (", a head Report a problem already cuts at (#4253), so the
   report keeps only the class; `test-report-redaction.ts` holds the line. The other entries are still
   written, and Apply Theme goes on to save the brand.

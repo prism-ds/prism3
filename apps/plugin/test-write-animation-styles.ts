@@ -216,6 +216,9 @@ const unlisted = await apply('a Figma that lists none', plan, unlistedHost);
 ok(!unlisted.written && unlisted.created === 0 && unlistedHost.styles.length === 0 && unlisted.misses.length === 0
   && unlisted.listed === 0 && /lists none of the animations/.test(unlisted.skipped ?? '') && animationStylesNote(unlisted).includes(unlisted.skipped ?? '\u0000'),
 `#4690: a Figma that lists none of the animations creates no empty style and says so once (${unlistedHost.styles.length} styles, ${unlisted.misses.length} misses, note ${JSON.stringify(animationStylesNote(unlisted))})`);
+// AS-4690-2 A (owner, 2026-11-29): the line's approved wording, typed here, never read from the source.
+ok(animationStylesNote(unlisted) === "Animation styles: none written. This Figma lists none of the animations they're built from (Opacity, Scale, Position, Size, Rotation).",
+  `#4690 AS-4690-2: the none-listed line reads the owner's approved wording (${JSON.stringify(animationStylesNote(unlisted))})`);
 // #4690: an entry is found by the animation's styleId, never its label, and every one of the 65 is written on a host whose
 // labels are not its ids.
 ok(first.written && first.entries === plan.styles.reduce((n, r) => n + r.entries.length, 0) && host.styles.every((s) => s.animationEntries.length > 0)
