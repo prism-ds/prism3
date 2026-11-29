@@ -13,7 +13,9 @@
  *   · slice cap/…: each slice's text costs at most `sliceBytes`, measured here with Node's encoder over the slice as JSON
  *     and as ASCII-escaped JSON, never with the command's own counter (`tools/CLAUDE.md`, the byte-cap rule); and the
  *     whole envelope, as the bridge sends it (pretty JSON text, `tools/figma-bridge/server.ts` `text()`), stays under the
- *     MCP client's limits: under 25,000 characters at the default slice, under 50,000 at the largest.
+ *     MCP client's limits: under 25,000 characters at the default slice, under 50,000 at the largest; and, for a
+ *     client that also counts the `structuredContent` copy, text and copy together under 50,000 up to the default slice
+ *     (at the largest slice the sum is over 50,000 and only reported).
  *   · read-only/…: every op runs against a host behind Proxies that log any property write, any delete, any call that
  *     is not one of the scan's reads, and any reach for `clientStorage` or plugin data. The log stays empty.
  *   · state/…: the run survives between calls and nothing else does; a start drops the run before it; a page whose
@@ -21,11 +23,14 @@
  *   · bridge-join/…: `scan-script.ts`'s `joinBridge`, over the slice results as an agent saves them (each envelope
  *     through the bridge's pretty JSON and back), returns the one-pass bytes, and refuses a missing slice, a repeated
  *     one, slices of two runs, a failed call and a tampered text, by name.
+ *   · args line/…: the hand-typed args line in `docs/public/reference/commands.json` is the shape `parseScanFacts`
+ *     reads: the same ops, every listed field read, required and optional as listed, every field it reads listed.
  *   · args/… and release/…: bad args are `bad-args` by name; with `PRISM3_DEV` false (the release build) the command is
  *     `unknown-command` and nothing runs.
  *
  * The expected values are the one-pass scan's output and Node's byte counts, never anything the command computes.
  */
+import { readFileSync } from 'node:fs';
 import { factsPagesSnapshot } from '@prism3/engine/harness';
 import { scanOpenFile, type FactsHost, type ScopeChoice } from './src/file-facts-figma';
 import type { AgentResult } from './src/agent-protocol';
@@ -34,7 +39,7 @@ import { joinBridge } from '../../tools/file-seed-comparison/scan-script';
 const g = globalThis as Record<string, unknown>;
 g.PRISM3_DEV = true;   // the dev build's define (#2530); the release section sets it false
 const { createDispatcher } = await import('./src/agent-dispatch');
-const { createScanFacts, SCAN_DEFAULT_SLICE_BYTES, SCAN_SLICE_BYTES } = await import('./src/scan-facts');
+const { createScanFacts, parseScanFacts, SCAN_DEFAULT_SLICE_BYTES, SCAN_SLICE_BYTES } = await import('./src/scan-facts');
 
 let failed = 0;
 let executed = 0;
@@ -209,6 +214,13 @@ for (const sliceBytes of [SCAN_SLICE_BYTES.min, SCAN_DEFAULT_SLICE_BYTES, SCAN_S
   ok(Math.max(...asAscii) <= sliceBytes, `slice cap/${label}: each slice is at most ${sliceBytes} bytes as ASCII-escaped JSON (largest ${Math.max(...asAscii)})`, asAscii);
   const limit = sliceBytes === SCAN_SLICE_BYTES.max ? 50000 : 25000;
   ok(Math.max(...sent) < limit, `slice cap/${label}: each envelope, as the bridge sends it, is under ${limit} characters (largest ${Math.max(...sent)})`, sent);
+  // The bridge's `text()` (`tools/figma-bridge/server.ts`) also returns the envelope as `structuredContent`. A client
+  // that counts both sees the pretty text plus the compact JSON. Up to the default slice that sum is held under the
+  // client's 50,000-character limit; at the largest slice it is over it, so it is only reported, and the README says
+  // so (Mac check 3 reads which the client counts).
+  const both = got.results.map((r) => JSON.stringify(r, null, 2).length + JSON.stringify(r).length);
+  if (sliceBytes <= SCAN_DEFAULT_SLICE_BYTES) ok(Math.max(...both) < 50000, `slice cap/${label}: each envelope's text and structuredContent together are under 50000 characters (largest ${Math.max(...both)})`, both);
+  else console.log(`  · slice cap/${label}: text and structuredContent together reach ${Math.max(...both)} characters (reported, not held: over 50000 if a client counts both)`);
   ok(got.text === await onePass(heavy, { from: 'whole-file' }), `slice cap/${label}: the joined slices equal the one-pass scan, no surrogate pair split`, got.error);
 }
 
@@ -313,6 +325,52 @@ section('args — bad args are bad-args, by name');
   for (const [args, re] of cases) {
     const r = await send(args);
     ok(r.ok === false && r.error?.code === 'bad-args' && re.test(r.error.message), `args/${JSON.stringify(args)} is bad-args: ${r.error?.message}`);
+  }
+}
+
+section('args line — the agent reference\'s args for scan-facts is the shape parseScanFacts reads');
+// The args line in `docs/public/reference/commands.json` is hand-typed in `emit-agent-reference.ts`, not read from the
+// parser, so the two could drift. The expected side here is the committed reference an agent reads; the parser is the
+// subject. Every variant's op is accepted, every field it lists is read (a wrong-typed value is refused), every
+// required field is needed, every optional one is not, every listed scope form is accepted, and every field the
+// parser reads is listed.
+{
+  const ref = JSON.parse(readFileSync(new URL('../../docs/public/reference/commands.json', import.meta.url), 'utf8')) as { agentLink: { commands: Array<{ name: string; args: string }> } };
+  const line = ref.agentLink.commands.find((c) => c.name === 'scan-facts')?.args ?? '';
+  type Field = { name: string; optional: boolean; type: string };
+  const variants = line.split(/\}\s*\|\s*\{/).map((v) => v.replace(/^\s*\{\s*|\s*\}\s*$/g, '').split(';').map((f) => f.trim()).filter(Boolean).map((f): Field => {
+    const m = /^(\w+)(\??):\s*(.+)$/.exec(f);
+    return m ? { name: m[1], optional: m[2] === '?', type: m[3] } : { name: f, optional: false, type: '?' };
+  }));
+  const members = (type: string): unknown[] => type.split('|').map((t) => t.trim()).map((t) =>
+    /^'[^']*'$/.test(t) ? t.slice(1, -1) : t === 'string[]' ? ['1:2'] : t === 'string' ? '0000000a' : t === 'number' ? 3000 : Symbol(t));
+  const parse = (a: Record<string, unknown>) => parseScanFacts(a);
+  ok(variants.length >= 2 && variants.every((v) => v[0]?.name === 'op' && /^'\w+'$/.test(v[0].type)), `args line/each variant opens with a literal op (${variants.length} variants)`, line);
+  const listedOps = variants.map((v) => v[0]?.type.slice(1, -1));
+  const src = readFileSync(new URL('./src/scan-facts.ts', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('export const parseScanFacts'), src.indexOf('\n};\n', src.indexOf('export const parseScanFacts')));
+  const parserOps = [...body.matchAll(/case '(\w+)'/g)].map((m) => m[1]);
+  ok(parserOps.length > 0 && parserOps.every((o) => listedOps.includes(o)) && listedOps.every((o) => parserOps.includes(o!)), `args line/its ops are the parser's (${listedOps.join(', ')} vs ${parserOps.join(', ')})`);
+  const parserFields = [...new Set([...body.matchAll(/\ba\.(\w+)/g)].map((m) => m[1]))];
+  const listedFields = new Set(variants.flat().map((f) => f.name));
+  ok(parserFields.every((f) => listedFields.has(f)), `args line/every field the parser reads is listed (${parserFields.join(', ')})`, [...listedFields]);
+  for (const v of variants) {
+    const op = v[0].type.slice(1, -1);
+    const fields = v.slice(1);
+    const valid = Object.fromEntries([['op', op], ...fields.filter((f) => !f.optional).map((f) => [f.name, members(f.type)[0]])]);
+    const got = parse(valid);
+    ok(typeof got === 'object' && got.op === op, `args line/${op}: its required fields alone are accepted`, got);
+    for (const f of fields) {
+      for (const m of members(f.type)) {
+        const r = parse({ ...valid, [f.name]: m });
+        ok(typeof r === 'object' && r.op === op, `args line/${op}.${f.name}: ${JSON.stringify(m) ?? String(m)} (from ${f.type}) is accepted`, r);
+      }
+      const wrong = parse({ ...valid, [f.name]: { not: 'a listed type' } });
+      ok(typeof wrong === 'string', `args line/${op}.${f.name}: a wrong-typed value is refused, so the parser reads it`, wrong);
+      const without = { ...valid }; delete without[f.name];
+      const r = parse(without);
+      ok(f.optional ? typeof r === 'object' : typeof r === 'string', `args line/${op}.${f.name}: ${f.optional ? 'optional, so leaving it out is accepted' : 'required, so leaving it out is refused'}`, r);
+    }
   }
 }
 

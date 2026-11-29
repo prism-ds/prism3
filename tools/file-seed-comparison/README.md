@@ -79,12 +79,18 @@ the limit that binds is the MCP client's: the bridge returns the result envelope
 warns above 10,000 tokens and saves a result over 25,000 tokens (`MAX_MCP_OUTPUT_TOKENS`) or over 50,000 characters to
 a file instead of showing it (https://code.claude.com/docs/en/mcp, "MCP output limits and warnings"). At the default
 slice an envelope stays under 25,000 characters; at 40,000 under 50,000 (`apps/plugin/test-scan-facts.ts` measures
-both).
+both). Those counts are of the text. The bridge also returns the same envelope as `structuredContent`, and if a client
+counts both, the worst default envelope is about 35,500 characters (still under 50,000) while a 40,000 slice is about
+52,600 (over it, so saved to a file). Keep the default `sliceBytes` unless Mac check 3 shows a 40,000 slice inline.
 
 For each file (three with local variables, three with none; none of them a Prism3 file):
 
-1. **Open the file in Figma as a viewer, or on a duplicate.** The scan writes nothing to the file, to plugin data or to
-   `clientStorage` (`apps/plugin/test-scan-facts.ts` runs every op under a host that logs any write).
+1. **Work on a duplicate of the file only, never the client's original.** A viewer can't run the plugin (its manifest
+   is `editorType: ["figma"]`, which needs edit access), so the capture needs a file you can edit, and the plugin as a
+   whole is not write-free there even though `scan-facts` is: restoring a minimized panel keeps a file id in the
+   file's root plugin data (`fileId(true)`, `apps/plugin/src/main.ts`, #4720). **Don't minimize the plugin panel during a
+   capture.** The scan itself writes nothing to the file, to plugin data or to `clientStorage`
+   (`apps/plugin/test-scan-facts.ts` runs every op under a host that logs any write).
 2. **Run the dev build of the Prism3 plugin in that file, with Agent link on and the bridge connected**
    (`tools/figma-bridge/README.md`, "Use": a development import of `apps/plugin/manifest.json`, freshly built with
    `npm run -w @prism3/plugin build`). `figma_status` reads `connected: true`, and `figma_run {cmd: "status"}` lists
