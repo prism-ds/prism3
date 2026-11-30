@@ -95,10 +95,11 @@
  *     `clientStorage` already hold this file's id and spot, reads the spot at start, and its first Minimize lands on it
  *     (mutation: the start-up read dropped → strip-relaunch/return fails by name). Its Restore, a read-only session's,
  *     keeps the dragged spot under the file's existing id and writes nothing to the file (#4720; strip-relaunch/kept).
- *   · strip-read-only (#4720): a third launch, into a file with no id, that has run no write: Minimize then Restore
- *     writes no plugin data to the file and keeps no spot in `clientStorage`; the next Minimize in that session still
- *     lands on the dragged spot (mutation: `fileId(guard.ran())` back to `fileId(true)` → strip-read-only/no-write and
- *     strip-read-only/no-key fail by name).
+ *   · strip-read-only (#4720): a third launch, into a file with no id, that has run no write: from launch on, through
+ *     Minimize then Restore, it writes no plugin data to the file (the root's stored state read back too) and keeps no
+ *     spot in `clientStorage`; the next Minimize in that session still lands on the dragged spot (mutations:
+ *     `fileId(guard.ran())` back to `fileId(true)` → strip-read-only/no-write and /no-key; the start-up `fileId(false)`
+ *     to `fileId(true)` → strip-read-only/no-write, /no-key, /still-none and /no-id, each by name).
  *   · strip-text: the strip's line for each state, against literals (Q2 A, Q3 A)
  *   · reads (#3147 Phase 2a, #3309): `mailbox/<cmd>`, `envelope/<cmd>` and `no-write/<cmd>` for inspect, component-keys,
  *     audit-frames, snapshot and activity (its two panel notes and `activityExpected` in the fixture too, and an agent's own run, `activity/agent`), against `NodeShim` and the literals in `agent-read-fixture.ts`; plus inspect/unreadable,
@@ -2021,11 +2022,12 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
 }
 
 /* ── strip-read-only (#4720) ─────────────────────────────────────────────────────────────────────────── */
-// A read-only session (a facts capture, a review, an agent's reads) leaves the file untouched. Minimize then Restore on
-// a file with no id once made one in `figma.root`'s plugin data, an edit to the file. So a third launch, into a host
-// whose root holds no id and that records every plugin-data write on the root, minimizes, is dragged, and restores.
-// (mutation: `fileId(guard.ran())` back to `fileId(true)` in `setMinimized` → strip-read-only/no-write and /no-key fail
-// by name.)
+// In a read-only session (a facts capture, a review) the strip writes nothing to the file. Minimize then Restore on a
+// file with no id once made one in `figma.root`'s plugin data, an edit to the file. So a third launch, into a host
+// whose root holds no id, keeps what is written to it and records every plugin-data write from launch on, minimizes,
+// is dragged, and restores; the root's stored state is read back at the end, not only the calls (docs/34).
+// (mutations: `fileId(guard.ran())` back to `fileId(true)` in `setMinimized` → strip-read-only/no-write and /no-key fail
+// by name; the start-up `fileId(false)` changed to `fileId(true)` → strip-read-only/no-write, /no-key, /still-none and /no-id.)
 section('strip-read-only — a session that has written nothing leaves the file untouched across Minimize and Restore');
 {
   const writes: string[] = [];
@@ -2033,9 +2035,14 @@ section('strip-read-only — a session that has written nothing leaves the file 
   const places: [number, number][] = [];
   const win = { x: 300, y: 100 };
   let onmessage: null | ((m: unknown) => void) = null;
-  const roRoot = { ...root, getPluginData: () => '', getSharedPluginData: (ns: string, key: string) => (key === 'prism3:file-id' ? '' : root.getSharedPluginData(ns, key)),
-    setPluginData: (key: string) => { writes.push(`private ${key}`); },
-    setSharedPluginData: (ns: string, key: string) => { writes.push(`${ns} ${key}`); } };
+  // The root's own stores: the private and the shared plugin data this file holds, empty at launch.
+  const roPrivate = new Map<string, string>();
+  const roShared = new Map<string, string>();
+  const roRoot = { ...root,
+    getPluginData: (key: string) => roPrivate.get(key) ?? '',
+    getSharedPluginData: (ns: string, key: string) => roShared.get(`${ns} ${key}`) ?? (key === 'prism3:file-id' ? '' : root.getSharedPluginData(ns, key)),
+    setPluginData: (key: string, v: string) => { writes.push(`private ${key}`); roPrivate.set(key, v); },
+    setSharedPluginData: (ns: string, key: string, v: string) => { writes.push(`${ns} ${key}`); roShared.set(`${ns} ${key}`, v); } };
   const launch3: Record<string, unknown> = {
     ...host,
     ui: {
@@ -2054,7 +2061,7 @@ section('strip-read-only — a session that has written nothing leaves the file 
   await import('./src/main?readonly');
   for (let i = 0; i < 20; i++) await settle();
   const msg = (m: unknown) => (onmessage as unknown as (m: unknown) => void)(m);
-  writes.length = 0;
+  // The write record is NOT cleared here: it covers the whole session from launch, so a write at start-up fails too.
   msg({ type: 'minimize-ui', minimized: true });
   for (let i = 0; i < 20; i++) await settle();
   win.x = 1200; win.y = 800;   // the user drags the strip
@@ -2068,6 +2075,8 @@ section('strip-read-only — a session that has written nothing leaves the file 
   for (let i = 0; i < 20; i++) await settle();
   ok(JSON.stringify(places.at(-1)) === '[700,600]', `strip-read-only/session: the next Minimize in the same session still puts the strip where it was dragged (${JSON.stringify(places)})`);
   ok(writes.length === 0, `strip-read-only/still-none: and the second Minimize writes nothing either (${JSON.stringify(writes)})`);
+  ok(roRoot.getSharedPluginData('prism3', 'prism3:file-id') === '' && roRoot.getPluginData('prism3:file-id') === '',
+    `strip-read-only/no-id: read back at the end, the file's root holds no file id (${JSON.stringify({ shared: [...roShared], private: [...roPrivate] })})`);
   g.figma = host;
 }
 

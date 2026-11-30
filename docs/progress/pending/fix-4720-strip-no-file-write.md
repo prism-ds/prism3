@@ -2,8 +2,8 @@
 
 Found in the independent review of #4718. Restoring the minimized panel called `fileId(true)`, which made a random file
 id in `figma.root`'s shared plugin data (`prism3:file-id`) the first time, so the strip's spot could be kept per file in
-`clientStorage`. One minimize and restore made a read-only session (a facts capture, a review, an agent's reads) an edit
-to the file.
+`clientStorage`. One minimize and restore made the strip edit the file in a read-only session (a facts capture, a
+review). Now the strip writes nothing to a read-only session's file.
 
 ### The change
 
@@ -28,3 +28,6 @@ Restore writes no plugin data and keeps no spot, and that the next Minimize in t
 spot. `strip-relaunch/kept`: on a file that has an id, a read-only Restore keeps the spot under it and writes nothing.
 Mutations, each failing by name: `fileId(true)` back → `strip-read-only/no-write`, `/no-key`, `/still-none`; the spot
 kept only by a writing session → `strip-relaunch/kept`; `ran = true` dropped → `strip/kept-spot`.
+The `strip-read-only` record covers the session from launch and the shim root keeps what is written, read back at
+the end (`/no-id`): the start-up `fileId(false)` changed to `fileId(true)` → `/no-write`, `/no-key`, `/still-none`,
+`/no-id` (review of #4731).
