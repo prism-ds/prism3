@@ -27,6 +27,8 @@ import * as store from './src/state/store';
 import * as M from './src/state/motion-input';
 import { motionDefaultInput } from './src/state/motion-default';
 import * as T from './src/state/track-input';
+import * as C from './src/state/curve-input';
+import { readFileSync } from 'node:fs';
 import { validateDesignMd } from './src/state/start-input';
 import { toDesignMd } from '@prism3/engine';
 
@@ -229,6 +231,91 @@ console.log('\n#4705 7. The "everywhere" count: the patterns this edit actually 
   ok(JSON.stringify(resolved('fade').exit?.duration) === '{"step":"normal"}', "#4705 the engine plays fade's exit at normal, one step under its moderate entrance");
   M.resetPreset('fade');
   store.rebuild();
+}
+
+console.log('\n#4571 8. Brand curves, the engine\'s guardrails before the write (PR 6, Q-ME6 A)');
+{
+  load('harbor');
+  const loaded = JSON.stringify(store.brandState);
+  const curves = (): unknown => (store.brandState as BrandInput).motionPersonality?.curves;
+  /** The engine's own refusal of a brand: `brandTheme`, the whole engine, never the editor's guard. */
+  const engineSays = (b: BrandInput): string | null => { try { brandTheme(b); return null; } catch (e) { return (e as Error).message; } };
+  /** The brand as it would be with `edit` applied, for the engine to judge. */
+  const candidate = (edit: (mp: Record<string, unknown>, b: BrandInput) => void): BrandInput => {
+    const b = structuredClone(store.brandState) as BrandInput;
+    const mp = (b.motionPersonality ?? {}) as Record<string, unknown>;
+    edit(mp, b);
+    b.motionPersonality = mp as BrandInput['motionPersonality'];
+    return b;
+  };
+  /** One guardrail: the engine refuses the edit (brandTheme, matched against the case's own pattern), the editor's
+   *  write refuses it first in exactly those words, and the brand is untouched. */
+  const covered: string[] = [];
+  const refusedFirst = (what: string, name: string, b: readonly number[] | undefined, edit: (mp: Record<string, unknown>, br: BrandInput) => void, want: RegExp): void => {
+    const before = JSON.stringify(store.brandState);
+    const engine = engineSays(candidate(edit));
+    const ui = C.setCurve(name, b);
+    covered.push(engine ?? '');
+    ok(engine !== null && want.test(engine) && ui === engine && JSON.stringify(store.brandState) === before,
+      `#4571 ${what}: the editor refuses it before the write, in the engine's own words, and writes nothing (engine: ${engine}; editor: ${ui})`);
+  };
+  const withCurve = (name: string, b: unknown) => (mp: Record<string, unknown>) => { mp.curves = { ...(mp.curves as object), [name]: b }; };
+  refusedFirst('a name that is not lowercase letters, digits and hyphens', 'My Curve', [0.2, 0, 0, 1], withCurve('My Curve', [0.2, 0, 0, 1]), /a curve name is lowercase letters, digits and hyphens/);
+  refusedFirst("a name of Prism3's own", 'calm', [0.2, 0, 0, 1], withCurve('calm', [0.2, 0, 0, 1]), /'calm' is one of Prism3's own curves/);
+  refusedFirst('a number that is not a number', 'brisk', [0.2, Number.NaN, 0, 1], withCurve('brisk', [0.2, Number.NaN, 0, 1]), /a curve is four numbers/);
+  refusedFirst('an x out of [0, 1]', 'brisk', [1.2, 0, 0, 1], withCurve('brisk', [1.2, 0, 0, 1]), /x1 and x2 must be between 0 and 1/);
+  refusedFirst('a curve that overshoots', 'brisk', [0.2, 0, 0, 1.3], withCurve('brisk', [0.2, 0, 0, 1.3]), /y1 and y2 must be between 0 and 1; a curve that overshoots/);
+
+  // A good curve writes at its path, and the engine plays it.
+  ok(C.setCurve('brisk', [0.2, 0, 0, 1]) === null && JSON.stringify(curves()) === '{"brisk":[0.2,0,0,1]}' && compiles() === ''
+    && JSON.stringify(brandTheme(structuredClone(store.brandState) as BrandInput).motion.easing.brisk) === '[0.2,0,0,1]',
+    `#4571 a brand curve writes motionPersonality.curves.brisk, and the engine emits it (${JSON.stringify(curves())})`);
+
+  // The role guardrail, wherever a role names the curve: brand-wide, and in a mode's re-point.
+  store.setPath(store.brandState, 'motionPersonality.easingRoles.enter', 'brisk');
+  refusedFirst('a curve on enter edited to accelerate', 'brisk', [0.6, 0, 1, 1], withCurve('brisk', [0.6, 0, 1, 1]), /easingRoles\.enter: the brand curve 'brisk' accelerates .*, and the enter role decelerates/);
+  store.setPath(store.brandState, 'motionPersonality.easingRoles', undefined);
+  store.setModeLever('dark', 'easings.exit', 'brisk');
+  // brisk decelerates, so on exit the engine refuses the brand as it stands: the editor names that refusal too.
+  ok(engineSays(structuredClone(store.brandState) as BrandInput)?.includes("modeLevers.dark.easings.exit: the brand curve 'brisk' decelerates") === true,
+    "#4571 the engine refuses a decelerating brand curve on a mode's exit role");
+  C.setCurve('brisk', [0.6, 0, 1, 1]);
+  ok(JSON.stringify(curves()) === '{"brisk":[0.6,0,1,1]}' && compiles() === '', '#4571 editing it to accelerate makes the mode\'s exit role take it');
+  refusedFirst("a curve on a mode's exit edited to decelerate", 'brisk', [0, 0, 0.2, 1], withCurve('brisk', [0, 0, 0.2, 1]), /modeLevers\.dark\.easings\.exit: the brand curve 'brisk' decelerates .*, and the exit role accelerates/);
+
+  // Removing a curve something still names is refused, wherever it is named.
+  refusedFirst("removing a curve a mode's role names", 'brisk', undefined, (mp) => { mp.curves = {}; }, /modeLevers\.dark\.easings\.exit: unknown easing curve 'brisk'/);
+  store.setModeLever('dark', 'easings.exit', undefined);
+  store.setPath(store.brandState, 'motionPersonality.easingRoles.exit', 'brisk');
+  refusedFirst('removing a curve a role names', 'brisk', undefined, (mp) => { mp.curves = {}; }, /easingRoles\.exit: unknown easing curve 'brisk'/);
+  store.setPath(store.brandState, 'motionPersonality.easingRoles', undefined);
+  M.setPresetSlot('surface', 'exit', 'easing', 'easing.brisk');
+  refusedFirst('removing a curve a preset slot names', 'brisk', undefined, (mp) => { mp.curves = {}; }, /presets\.surface\.exit\.easing: unknown easing 'easing\.brisk'/);
+  M.resetPreset('surface');
+
+  // EVERY guardrail the engine holds a brand curve to is one of the cases above (represented, not counted): each
+  // `throw` in the engine's two curve checks, read from its source, matches the refusal of a case. A guardrail added to
+  // the engine fails here by name until an arm covers it.
+  const src = readFileSync(new URL('../../packages/engine/theme-motion.ts', import.meta.url), 'utf8');
+  const body = (fn: string): string => { const i = src.indexOf(`const ${fn} = `); return src.slice(i, src.indexOf('\n};', i)); };
+  const throws = ['checkBrandCurves', 'checkCurveForRole'].flatMap((fn) => [...body(fn).matchAll(/throw new Error\(`\$\{at\}: ([^`]*)`\)/g)].map((m) => m[1]!));
+  const asRe = (t: string): RegExp => new RegExp(t.split(/\$\{[^}]*\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*'));
+  const missed = throws.filter((t) => !covered.some((c) => asRe(t).test(c)));
+  ok(throws.length >= 7 && missed.length === 0,
+    `#4571 every guardrail the engine holds a brand curve to has an arm refusing it in the editor first (${throws.length} in the engine; uncovered: ${missed.join(' | ') || 'none'})`);
+
+  // A brand with an added curve leaves Studio as design.md and comes back the same brand, through Studio's own import.
+  store.setPath(store.brandState, 'motionPersonality.easingRoles.exit', 'brisk');
+  const back = validateDesignMd(toDesignMd(structuredClone(store.brandState) as BrandInput));
+  ok('input' in back && canon(back.input) === canon(store.brandState),
+    `#4571 a brand with an added curve exported as design.md and imported back is the same brand (${'input' in back ? canon((back.input as BrandInput).motionPersonality) : back.error.text})`);
+  ok('input' in back && JSON.stringify(brandTheme(back.input).motion) === JSON.stringify(brandTheme(structuredClone(store.brandState) as BrandInput).motion),
+    '#4571 the imported brand plays the same motion, the brand curve on exit included');
+  store.setPath(store.brandState, 'motionPersonality.easingRoles', undefined);
+
+  // Removing the last curve prunes back to the brand as loaded.
+  ok(C.setCurve('brisk', undefined) === null && JSON.stringify(store.brandState) === loaded,
+    '#4571 removing the last brand curve leaves the brand byte-identical to the one loaded');
 }
 
 console.log(`\n${executed - failed}/${executed} motion preset-write assertions passed.`);

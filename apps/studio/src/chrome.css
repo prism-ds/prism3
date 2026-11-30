@@ -1608,6 +1608,15 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-preset-head > .p3-btn { margin-inline-start: auto; }
 .p3-preset-exit { display: grid; gap: var(--p3-space-150); padding-inline-start: var(--p3-space-300); }
 .p3-btn.p3-preset-exit-toggle { justify-self: start; }
+/* #4571 PR 6 (Q-ME6 A): a brand curve's editor, its plot and handles beside its four numbers, and the add row. */
+.p3-curve-body { display: flex; flex-wrap: wrap; align-items: start; gap: var(--p3-space-200); }
+.p3-curve-edit { display: block; width: calc(var(--p3-swatch-h) * 3); height: calc(var(--p3-swatch-h) * 3); color: var(--p3-text); overflow: visible; }
+.p3-curve-handle { fill: var(--p3-text); cursor: grab; touch-action: none; }
+.p3-curve-hit { cursor: grab; touch-action: none; }
+.p3-curve-handle:focus-visible { outline: none; stroke: var(--p3-focus-ring); stroke-width: var(--p3-focus-width); }
+.p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
+.p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
+.p3-curve-add > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
 /* #3337 (Q3337.2 A): a "Set it in …" link is a text link flush with the column: no inline padding and no edge, so its words
    start on the row's edge; still a whole target tall, underlined, the chevron after it. Its hover is the underline it
    already draws: with no edge, the ghost button's hover edge has nothing to color. */
