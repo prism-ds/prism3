@@ -106,7 +106,10 @@
  *     inspect/cap, keys/fixture, audit/each-count/<count>, audit/clean, audit/legacy-lists, snapshot/scale and
  *     refuse/<case>. (mutations: `readOne` assigning `n.name = n.name` → `no-write/inspect`; `locked` dropped from its
  *     entry → `envelope/inspect`, each by name)
- *   · switch-off: with the link off again, nothing new is run; switch-off/no-link: the link record is removed (#4735)
+ *   · switch-off: with the link off again, nothing new is run; switch-off/no-link: the link record is removed (#4735);
+ *     switch-off/result-kept: a mailbox result stored while on is still stored, listed in `results` and readable after
+ *     switch-off, read back from the root's own store against hand-typed keys (mutation: switch-off also clearing every
+ *     stored result → switch-off/result-kept, by name)
  *   · bridge-read-only (#4735): a fresh launch into an empty file, its root keeping and logging every plugin-data write
  *     in any namespace: link on, bridge connected, a whole `scan-facts` capture over transport B, bridge disconnected,
  *     link off. /ran: the capture joins; /only-link: while on, the link record is the one key written or held, so no
@@ -1864,7 +1867,22 @@ section('set-override — color overrides: a preview that writes nothing, refusa
 /* ── switch-off ─────────────────────────────────────────────────────────────────────────────────────── */
 section('switch-off');
 {
+  // A mailbox result stored while the link is on outlives the switch-off (#4735): the plugin cannot tell whether the
+  // agent has read it, so switch-off removes only the link record. Read back from the root's own store, against
+  // hand-typed keys, not the mailbox's code (docs/34). (mutation: switch-off also clearing every stored result →
+  // switch-off/result-kept, by name)
+  const keptId = 'kept-at-switch-off';
+  await send('status', {}, keptId);
+  await tick();
+  const storedOn = store.get(`prism3agent\u0000result:${keptId}`) ?? '';
   await toUi({ type: 'agent-link', on: false });
+  const storedOff = store.get(`prism3agent\u0000result:${keptId}`) ?? '';
+  let listed: unknown = null;
+  try { listed = JSON.parse(store.get('prism3agent\u0000results') ?? 'null'); } catch { /* reported below */ }
+  const keptRead = await read(keptId);
+  ok(storedOn !== '' && storedOff === storedOn && Array.isArray(listed) && listed.includes(keptId)
+    && keptRead?.id === keptId && keptRead?.ok === true && keptRead?.pending !== true,
+    `switch-off/result-kept: a mailbox result stored while on is still stored, listed in results, and readable after switch-off, #4735 (${JSON.stringify({ on: storedOn.length, off: storedOff.length, listed: Array.isArray(listed) && listed.includes(keptId), read: { id: keptRead?.id, ok: keptRead?.ok, pending: keptRead?.pending } })})`);
   ok(timers.size === 0, 'switching off stops the poll loop');
   pluginWrites = [];
   calls.length = 0;

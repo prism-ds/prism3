@@ -128,7 +128,9 @@ not write it back. So once the link is off, a session of read-only commands, suc
 leaves no Agent-link key behind (`apps/plugin/test-agent-link.ts`, `bridge-read-only`). Each write while the link
 is on is still a change to the file. One exception: if the file's mailbox inbox already holds commands when the
 link is switched on, the plugin answers each one `stale` and keeps those answers for the mailbox agent
-(`tools/figma-mcp/README.md` §5).
+(`tools/figma-mcp/README.md` §5). If the plugin is force-quit or crashes instead of closing, the host never runs
+its close handler, so the record stays, still reading `on: true`, and a mailbox agent reads the link as listening. A
+relaunch starts with the link off and doesn't touch it. Switching the link on and then off clears it.
 
 One command runs at a time. `figma_run` fails as a tool error (`isError`) only when no result can
 come back: no plugin connected, a timeout (default 600 s), or the plugin not coming back after a

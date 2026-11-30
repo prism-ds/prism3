@@ -315,10 +315,10 @@ names, the colors, the fonts or the keys. Only verdicts come back (the rule from
 1. **Read-only, on a duplicate only.** Run every capture on a duplicate of the file, never the client's original. The
    bridge capture needs the plugin running in the file, which a viewer can't do (`editorType: ["figma"]` needs edit
    access). While the link is on, the agent link writes its `link` record to the root's shared plugin data
-   (`apps/plugin/src/agent-link.ts`), and each write is a change to the file. Since #4735 a bridge result is never
-   stored in the file and the record is removed when the link goes off, so switch the link off at the end and a
-   finished capture leaves no Agent-link key behind. Call no method that creates, changes or deletes a
-   node, variable, style, page or comment. The facts scan is proven write-free under a write-logging shim (#2075
+   (`apps/plugin/src/agent-link.ts`), and each write is a change to the file. A bridge result was never stored in the
+   file (it comes back over the socket), and since #4735 the record is removed when the link goes off, so switch
+   the link off at the end and a finished capture leaves no Agent-link key behind. Call no method that creates,
+   changes or deletes a node, variable, style, page or comment. The facts scan is proven write-free under a write-logging shim (#2075
    part 1). Any extra snippet in this spec uses only getters, and the agent shouldn't run anything else.
 2. **No network** from inside a script, no plugin data writes. No `figma.clientStorage` beyond the capture's own cache
    (`p3ff/` keys, which its last step removes), and none at all under `--cache none` (#2853; owner decision A,
