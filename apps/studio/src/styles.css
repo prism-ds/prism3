@@ -83,8 +83,7 @@
      subtracting the border as well double-counts it and lands the seg 2px SHORT, which is what the
      first attempt did (38.9 against 40.9). Measured both times; the arithmetic is easy to get wrong
      in the confident direction.
-     State the padding once here and both stay locked together if it ever moves. .select.sm sets its
-     own padding and is deliberately untouched — it is the compact variant, a different size. */
+     State the padding once here and both stay locked together if it ever moves. */
   --ctl-py:9px;
   --tbl-col-name:112px; --tbl-col-mode:148px;
   --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;
@@ -190,15 +189,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    .pramp-wrap container's own width instead of the viewport, so the 901px sidebar transition lands in
    the tier its available space actually calls for. */
 @container(max-width:512px){.lab{padding:0 3px}}
-/* The dashboard <select> component (doc 24 C1) — one base class owns every dropdown's cosmetics + the
-   consistent chevron; sm / fill / cap are additive size/context modifiers. */
-.select{appearance:none;-webkit-appearance:none;font:inherit;font-size:13.5px;padding:var(--ctl-py) 11px;padding-right:28px;border:1px solid var(--line2);border-radius:var(--r-xs);background:var(--paper);color:var(--ink);cursor:pointer;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%2371717a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 9px center;background-size:11px}
-.select:disabled{opacity:.6}
-.select.sm{font-size:12.5px;padding:6px 9px;padding-right:26px}
-.select.fill{flex:1;min-width:0}
-.select.cap{max-width:260px}
 
 .sub-lab{margin:34px 0 12px}
 .sub-lab:first-child{margin-top:8px}
@@ -420,9 +410,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .cset-off .cset-name{color:var(--muted);font-weight:560}
 .cset-reason{color:var(--ink2)}
 /* B2 (#2487): the other legacy controls lent into the chrome, which drew the browser's 1px ring: the token list's
-   segments and its scrolling table (Inspect), and every .select, the Brand style guide's surface among them. The
-   chrome's ring. */
-:is(.pvseg-b,.pv-tscroll,.select):focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
+   segments and its scrolling table (Inspect). The chrome's ring. */
+:is(.pvseg-b,.pv-tscroll):focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 /* Focus ring (review) — the numbers beside a live specimen; 2px at 2px offset is judged by eye. */
 .fr-wrap{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
 .fr-list{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -646,13 +635,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mtbl-fill.mtbl-spec{padding:6px 12px !important;min-width:150px}
 .mtbl-spec-t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:14px}
 .mtbl-name{font-size:12.5px;font-weight:600;color:var(--ink)}
-/* A select's intrinsic min-width is its WIDEST OPTION, and the table is auto-layout, so a long rung
-   label silently pushed the mode column past the shared token (166px against the stepper tables'
-   148px) and broke the down-page column parity these tables exist to hold. Clamp the control to the
-   column and let the closed select ellipsis instead. 24px is the cell's horizontal padding. */
-.mtbl-mode .select{width:calc(var(--tbl-col-mode) - 24px);min-width:0;text-overflow:ellipsis}
-.mtbl-mode .select.set{font-weight:650;border-color:var(--ink2)}
-
 /* #415 — the three-card binding grid (.tf-grid/.tf-card/.tf-role/.tf-desc) is gone with the three
    family roles it was sized for; seven categories read as a table on the tab's shared grid. Deleted
    rather than left inert, which is the .errbar-global lesson from #388. */
