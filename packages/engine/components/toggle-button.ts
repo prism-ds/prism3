@@ -84,12 +84,15 @@ const SHARED_TOKENS: Record<string, string> = {
   'focus-ring': 'color.border.focus',
   'ring-width': 'focus.ring.width',
   'ring-offset': 'focus.ring.offset',
-  // Button's motion bindings (#3408 Q146 A): the selected change and the press both run on `fast`.
-  'motion.state': 'motion.duration.fast',
-  'motion.state-easing': 'motion.easing-role.default',
-  'motion.state-reduced': 'motion.duration-reduced.fast',
-  'motion.press': 'motion.duration.fast',
-  'motion.press-easing': 'motion.easing-role.default',
+  // Button's motion bindings (#3408 Q146 A), on the presets the `hover`, `pressed` and `pressed/release` patterns name
+  // (#4625): the selected change, the other state changes and the release on `motion.preset.state`, the press on
+  // `motion.preset.press`, each with its own preset's reduced duration.
+  'motion.state': 'motion.preset.state.duration',
+  'motion.state-easing': 'motion.preset.state.easing',
+  'motion.state-reduced': 'motion.preset.state.duration-reduced',
+  'motion.press': 'motion.preset.press.duration',
+  'motion.press-easing': 'motion.preset.press.easing',
+  'motion.press-reduced': 'motion.preset.press.duration-reduced',
   // No `disabled.fill` and no on-fill ink: no toggle has a fill at rest (Tag's block). The label ink is ToggleButton's.
   'disabled.icon': 'color.disabled.icon',
   'disabled.border': 'color.disabled.border',
@@ -126,7 +129,7 @@ const FOCUS_RING = {
 const SHARED_MOTION = {
   enter: 'none (present on mount)',
   exit: 'none',
-  reduceMotion: 'The selected change (tint and outline) and the other state changes run on motion.duration.fast with motion.easing-role.default. The press is Button\'s subtle scale (0.98) on the same duration and curve, and it stays separate from the selected look. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.duration-reduced.fast, so the state stays perceivable.',
+  reduceMotion: 'The selected change (tint and outline) and the other state changes run on the motion.preset.state preset. The press is Button\'s subtle scale (0.98) and its color change, on the motion.preset.press preset, and it stays separate from the selected look; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable.',
 };
 
 const SHARED_NOTES = {
