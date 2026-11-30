@@ -35,9 +35,13 @@
  *   SHAPE           a raw-figma file has no `variables` array, a variable has no `id` or `name`, or a DTCG file
  *                   does not have exactly one wrapper key, the same one as the rest of its brand.
  *   RAW ID          one `VariableID` carries two different names across a brand's raw-figma files.
- *   RAW NAME DUP    one name is held by more than one variable within a single raw-figma file (one collection,
- *                   one mode), which Figma does not allow. Without it a second part variable under a composite,
- *                   or a part renamed onto a sibling's name, would collapse into one part in COMPOSITE PARTS and pass.
+ *   RAW NAME DUP    one name is held by more than one variable within one collection and one mode (raw
+ *                   `$collection` + `$mode`, gathered across every raw-figma file of the brand, so splitting a
+ *                   collection over two files hides nothing), which Figma does not allow. Names are compared the
+ *                   way COMPOSITE PARTS and VARIABLEID NAME compare them: by segment, case-folded, numeric segments
+ *                   by value, so `…/delay` and `…/Delay`, or `…/01` and `…/1`, are one name held twice. Without it
+ *                   a second part variable under a composite, or a part renamed onto a sibling's name, would
+ *                   collapse into one part.
  *   RAW ALIAS ID    a raw-figma `alias.id` is not a `VariableID` in that brand.
  *   RAW ALIAS NAME  a raw-figma `alias.name` is not the name of the variable its `alias.id` points to.
  *   DTCG ALIAS      a DTCG `{...}` alias does not land on a token (a node with `$value`). It resolves from the root
@@ -58,6 +62,9 @@
  *   COMPOSITE PARTS a composite's `$value` keys (`duration`, `delay`, `timingFunction`, ...) are not exactly the last
  *                   name segments of its part variables in the same mode (raw `$mode` against the DTCG file's
  *                   `$extensions.figma.mode`), both ways: deleting one part variable fails here, by structure.
+ *                   It also counts the variables behind each part key and fails a key held by more than one, so
+ *                   it cannot collapse two parts into one even where RAW NAME DUP would not see them (the same
+ *                   name in two collections of one mode). The two arms key a part by the same `norm`.
  *   RAW ORPHAN      a raw-figma variable is named by no DTCG token's `variableId` and is not a part of a composite:
  *                   a DTCG token with no `variableId` whose path is the variable's name minus its last segment
  *                   (a motion transition's `duration`, `timingFunction`, ...). Deleting a linked DTCG token, or its
@@ -79,8 +86,8 @@
  * Reverse coverage is checked by structure, with no list of exceptions (VARIABLEID MISSING, RAW ORPHAN): a brand's
  * motion transitions are one composite token each in DTCG and several part variables in raw-figma, and text and
  * effect styles carry a `styleId` instead of a `variableId`. Both shapes are recognized from the files, so a
- * composite or a style added later needs no edit here. Which parts a composite has is checked (COMPOSITE PARTS, with
- * RAW NAME DUP keeping two parts from collapsing into one); a part is not linked by id, so its value and alias are not
+ * composite or a style added later needs no edit here. Which parts a composite has is checked (COMPOSITE PARTS, which
+ * counts the variables behind each part, and RAW NAME DUP, both keyed by the same `norm`); a part is not linked by id, so its value and alias are not
  * compared with the composite's matching `$value` key: swapped part names, or a part aliasing a different duration,
  * pass (#4725).
  */
@@ -165,6 +172,8 @@ function checkBrand(brand: string): BrandReport {
   const rawName = new Map<string, string>(); // VariableID → name
   const rawAlias = new Map<string, string | null>(); // `${id}|${$mode}` → alias target name, or null
   const rawEntries: { file: string; mode: string; id: string; name: string; alias: Record<string, Json> | undefined }[] = [];
+  // `${$collection}|${$mode}` → normalized name → every (file, id, name) holding it, across all of the brand's raw files
+  const holders = new Map<string, Map<string, { file: string; id: string; name: string }[]>>();
   for (const f of rawFiles) {
     const j = readJson(f);
     if (j === undefined) continue;
@@ -173,7 +182,9 @@ function checkBrand(brand: string): BrandReport {
       continue;
     }
     const mode = String(j.$mode);
-    const idsOfName = new Map<string, string[]>(); // name → every id holding it, in this one file (one mode)
+    const cm = `${String(j.$collection)}|${mode}`;
+    if (!holders.has(cm)) holders.set(cm, new Map());
+    const byName = holders.get(cm)!;
     for (const v of j.variables) {
       if (!isObj(v) || typeof v.id !== 'string' || typeof v.name !== 'string') {
         fail('SHAPE', `${f}: a variable has no string \`id\` or \`name\``);
@@ -185,10 +196,19 @@ function checkBrand(brand: string): BrandReport {
       const alias = isObj(v.alias) ? v.alias : undefined;
       rawAlias.set(`${v.id}|${mode}`, alias && typeof alias.name === 'string' ? alias.name : null);
       rawEntries.push({ file: f, mode, id: v.id, name: v.name, alias });
-      idsOfName.set(v.name, [...(idsOfName.get(v.name) ?? []), v.id]);
+      const key = norm(v.name.split('/'));
+      byName.set(key, [...(byName.get(key) ?? []), { file: f, id: v.id, name: v.name }]);
     }
-    for (const [name, ids] of [...idsOfName].sort(([a], [b]) => localeFreeCompare(a, b)))
-      if (ids.length > 1) fail('RAW NAME DUP', `${f}: "${name}" is held by ${ids.length} variables (${ids.join(', ')})`);
+  }
+  for (const [cm, byName] of [...holders].sort(([a], [b]) => localeFreeCompare(a, b))) {
+    const [collection, mode] = cm.split('|');
+    for (const [key, hs] of [...byName].sort(([a], [b]) => localeFreeCompare(a, b)))
+      if (hs.length > 1)
+        fail(
+          'RAW NAME DUP',
+          `${brand}: collection "${collection}", mode "${mode}": "${key}" is held by ${hs.length} variables (` +
+            hs.map((h) => `"${h.name}" ${h.id} in ${h.file}`).join('; ') + ')',
+        );
   }
   let rawAliases = 0;
   for (const e of rawEntries) {
@@ -267,13 +287,17 @@ function checkBrand(brand: string): BrandReport {
   const compositePaths = new Set(
     tokens.filter((t) => !idOf(t) && !linkedPaths.has(norm(t.path)) && rawParents.has(norm(t.path))).map((t) => norm(t.path)),
   );
-  // A composite's parts, by mode: the last name segment of every raw variable under its path, in that raw `$mode`.
-  const partsOf = (t: Token): Set<string> =>
-    new Set(
-      rawEntries
-        .filter((e) => e.mode === String(t.figmaMode) && parentKeys(e.name).includes(norm(t.path)))
-        .map((e) => norm([e.name.split('/').at(-1)!])),
-    );
+  // A composite's parts, by mode: the last name segment of every raw variable under its path, in that raw `$mode`,
+  // with every variable behind each part key (more than one is a collapse, failed in COMPOSITE PARTS).
+  const partsOf = (t: Token): Map<string, string[]> => {
+    const out = new Map<string, string[]>();
+    for (const e of rawEntries)
+      if (e.mode === String(t.figmaMode) && parentKeys(e.name).includes(norm(t.path))) {
+        const k = norm([e.name.split('/').at(-1)!]);
+        out.set(k, [...(out.get(k) ?? []), `"${e.name}" ${e.id}`]);
+      }
+    return out;
+  };
 
   let dtcgAliases = 0;
   let linked = 0;
@@ -307,8 +331,11 @@ function checkBrand(brand: string): BrandReport {
         const parts = partsOf(t);
         for (const k of [...keys].sort(localeFreeCompare))
           if (!parts.has(k)) fail('COMPOSITE PARTS', `${where}: $value key "${k}" has no raw-figma part variable in mode "${t.figmaMode}"`);
-        for (const k of [...parts].sort(localeFreeCompare))
+        for (const [k, held] of [...parts].sort(([a], [b]) => localeFreeCompare(a, b))) {
           if (!keys.has(k)) fail('COMPOSITE PARTS', `${where}: raw-figma part "${k}" (mode "${t.figmaMode}") is not a key of its $value`);
+          if (held.length > 1)
+            fail('COMPOSITE PARTS', `${where}: part "${k}" (mode "${t.figmaMode}") is held by ${held.length} raw-figma variables (${held.join(', ')})`);
+        }
       }
       else fail('VARIABLEID MISSING', `${where}: no variableId, no styleId, and no raw-figma variable is a part of it`);
       continue;
