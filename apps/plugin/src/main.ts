@@ -189,7 +189,11 @@ let beforeStrip: { width: number; height: number } | null = null;
  * The strip's last spot is kept per file and per person: `clientStorage` is per person and per machine but not per
  * file, so the key carries an id for the file. `figma.root.id` cannot be that id, because the document node's id is
  * `0:0` in every file, and `figma.fileKey` is for private plugins only. So the file's id is a random one, kept in the
- * file's root plugin data under `FILE_ID_KEY` and made the first time a strip spot is kept in it.
+ * file's root plugin data under `FILE_ID_KEY`.
+ * #4720: the id is made only by a session that has already written to the file (a write held the run guard, any of
+ * Apply Theme, build, update, setup, style guides, prune). A read-only session (a facts capture, a review, an agent's
+ * reads) leaves the file untouched: with no id it keeps the strip's spot for this session only, in memory. A file that
+ * already holds an id (either build's, #4154) is read as before, and its spot is kept in `clientStorage` as before.
  * The spot is the strip's top-left in window space, read with `figma.ui.getPosition()` at Restore, so it is wherever
  * the user last dragged the strip. It is read from storage once at start, so Minimize answers at once.
  */
@@ -243,7 +247,7 @@ const setMinimized = (minimized: boolean): void => {
     const was = windowAt();
     if (was) {
       stripSpot = was.window;
-      const id = fileId(true);
+      const id = fileId(guard.ran());   // #4720: a read-only session makes no id
       if (id) void figma.clientStorage.setAsync(STRIP_AT_KEY + id, stripSpot).catch(() => {/* best-effort */});
     }
     const back = beforeStrip as { width: number; height: number };

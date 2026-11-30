@@ -93,7 +93,12 @@
  *     for reach → strip-place/spot-off; the canvas top-left fallback dropped → strip-place/both-off)
  *   · strip-relaunch (#3416; review of #3420, S1): a second launch of `main.ts`, into a host whose root plugin data and
  *     `clientStorage` already hold this file's id and spot, reads the spot at start, and its first Minimize lands on it
- *     (mutation: the start-up read dropped → strip-relaunch/return fails by name). Last in the suite.
+ *     (mutation: the start-up read dropped → strip-relaunch/return fails by name). Its Restore, a read-only session's,
+ *     keeps the dragged spot under the file's existing id and writes nothing to the file (#4720; strip-relaunch/kept).
+ *   · strip-read-only (#4720): a third launch, into a file with no id, that has run no write: Minimize then Restore
+ *     writes no plugin data to the file and keeps no spot in `clientStorage`; the next Minimize in that session still
+ *     lands on the dragged spot (mutation: `fileId(guard.ran())` back to `fileId(true)` → strip-read-only/no-write and
+ *     strip-read-only/no-key fail by name).
  *   · strip-text: the strip's line for each state, against literals (Q2 A, Q3 A)
  *   · reads (#3147 Phase 2a, #3309): `mailbox/<cmd>`, `envelope/<cmd>` and `no-write/<cmd>` for inspect, component-keys,
  *     audit-frames, snapshot and activity (its two panel notes and `activityExpected` in the fixture too, and an agent's own run, `activity/agent`), against `NodeShim` and the literals in `agent-read-fixture.ts`; plus inspect/unreadable,
@@ -1204,6 +1209,9 @@ section('strip — minimizing resizes the window and never touches the link or i
   ok(offTrail() === 0, `strip/no-bounce: from Minimize to Restore the link never published off, to the panel or the record (${offTrail()} off)`);
   root.setSharedPluginData = origLinkSet;
 
+  // #4720: this launch has already run writes (the parity, busy and foreign arms above), so it is a writing session and
+  // Restore makes the file's id. A session that has written nothing makes none: `strip-read-only` below. (mutation: the
+  // run guard never noting a write, `ran = true` dropped in `run-guard.ts` → strip/kept-spot fails by name.)
   const fid = root.getSharedPluginData('prism3', 'prism3:file-id');   // #4154: the id is a shared record
   const spot = kept.filter(([key]) => key.startsWith('prism3:strip-at:'));
   ok(fid.length > 0 && JSON.stringify(spot) === JSON.stringify([[`prism3:strip-at:${fid}`, { x: 1200, y: 800 }]]),
@@ -1965,6 +1973,8 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
 {
   const relaunchStore = new Map<string, string>([['prism3:file-id', 'f-relaunch']]);
   const asked: string[] = [];
+  const kept2: [string, unknown][] = [];
+  const rootWrites: string[] = [];
   const places: [number, number][] = [];
   // As in the strip section: window px (0,0) is canvas (100,200), zoom 2, the window at window (300,100).
   const win = { x: 300, y: 100 };
@@ -1977,13 +1987,14 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
       set onmessage(f: null | ((m: unknown) => void)) { onmessage = f; },
       resize: () => undefined,
       getPosition: () => ({ windowSpace: { ...win }, canvasSpace: { x: 100 + win.x / 2, y: 200 + win.y / 2 } }),
-      reposition: (x: number, y: number) => { places.push([x, y]); },
+      reposition: (x: number, y: number) => { places.push([x, y]); win.x = (x - 100) * 2; win.y = (y - 200) * 2; },
     },
     clientStorage: {
       getAsync: async (key: string) => { asked.push(key); return key === 'prism3:strip-at:f-relaunch' ? { x: 1200, y: 800 } : undefined; },
-      setAsync: async () => undefined,
+      setAsync: async (key: string, v: unknown) => { kept2.push([key, v]); },
     },
-    root: { ...root, getPluginData: (key: string) => relaunchStore.get(key) ?? '', setPluginData: (key: string, v: string) => { relaunchStore.set(key, v); },
+    root: { ...root, getPluginData: (key: string) => relaunchStore.get(key) ?? '', setPluginData: (key: string, v: string) => { rootWrites.push(`private ${key}`); relaunchStore.set(key, v); },
+      setSharedPluginData: (ns: string, key: string, v: string) => { rootWrites.push(`${ns} ${key}`); root.setSharedPluginData(ns, key, v); },
       // #4154: the file id is a shared record, so this file's id is read there.
       getSharedPluginData: (ns: string, key: string) => (ns === 'prism3' && key === 'prism3:file-id' ? relaunchStore.get(key) ?? '' : root.getSharedPluginData(ns, key)) },
     viewport: { bounds: { x: 100, y: 200, width: 800, height: 500 }, zoom: 2 },
@@ -1996,6 +2007,67 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
   for (let i = 0; i < 20; i++) await settle();
   // The window at canvas (250,250), window (300,100); the kept spot window (1200,800): 250+(1200-300)/2, 250+(800-100)/2.
   ok(JSON.stringify(places) === '[[700,600]]', `strip-relaunch/return: the first Minimize after a relaunch puts the strip on the spot this file kept (${JSON.stringify(places)})`);
+  // #4720: this launch has run no write, so it is a read-only session; the file already holds an id, so Restore still
+  // keeps the dragged spot under it, and writes nothing to the file. (mutation: the spot kept only by a writing session,
+  // `if (id && guard.ran())` → strip-relaunch/kept fails by name.)
+  win.x = 1000; win.y = 600;
+  rootWrites.length = 0;
+  (onmessage as unknown as (m: unknown) => void)({ type: 'minimize-ui', minimized: false });
+  for (let i = 0; i < 20; i++) await settle();
+  const spots2 = kept2.filter(([key]) => key.startsWith('prism3:strip-at:'));
+  ok(JSON.stringify(spots2) === JSON.stringify([['prism3:strip-at:f-relaunch', { x: 1000, y: 600 }]]) && rootWrites.length === 0,
+    `strip-relaunch/kept: on a file that holds an id, a read-only session's Restore keeps the spot under that id and writes nothing to the file (${JSON.stringify({ spots2, rootWrites })})`);
+  g.figma = host;
+}
+
+/* ── strip-read-only (#4720) ─────────────────────────────────────────────────────────────────────────── */
+// A read-only session (a facts capture, a review, an agent's reads) leaves the file untouched. Minimize then Restore on
+// a file with no id once made one in `figma.root`'s plugin data, an edit to the file. So a third launch, into a host
+// whose root holds no id and that records every plugin-data write on the root, minimizes, is dragged, and restores.
+// (mutation: `fileId(guard.ran())` back to `fileId(true)` in `setMinimized` → strip-read-only/no-write and /no-key fail
+// by name.)
+section('strip-read-only — a session that has written nothing leaves the file untouched across Minimize and Restore');
+{
+  const writes: string[] = [];
+  const kept: [string, unknown][] = [];
+  const places: [number, number][] = [];
+  const win = { x: 300, y: 100 };
+  let onmessage: null | ((m: unknown) => void) = null;
+  const roRoot = { ...root, getPluginData: () => '', getSharedPluginData: (ns: string, key: string) => (key === 'prism3:file-id' ? '' : root.getSharedPluginData(ns, key)),
+    setPluginData: (key: string) => { writes.push(`private ${key}`); },
+    setSharedPluginData: (ns: string, key: string) => { writes.push(`${ns} ${key}`); } };
+  const launch3: Record<string, unknown> = {
+    ...host,
+    ui: {
+      postMessage: () => undefined,
+      get onmessage() { return onmessage; },
+      set onmessage(f: null | ((m: unknown) => void)) { onmessage = f; },
+      resize: () => undefined,
+      getPosition: () => ({ windowSpace: { ...win }, canvasSpace: { x: 100 + win.x / 2, y: 200 + win.y / 2 } }),
+      reposition: (x: number, y: number) => { places.push([x, y]); win.x = (x - 100) * 2; win.y = (y - 200) * 2; },
+    },
+    clientStorage: { getAsync: async () => undefined, setAsync: async (key: string, v: unknown) => { kept.push([key, v]); } },
+    root: roRoot,
+    viewport: { bounds: { x: 100, y: 200, width: 800, height: 500 }, zoom: 2 },
+  };
+  g.figma = launch3;
+  await import('./src/main?readonly');
+  for (let i = 0; i < 20; i++) await settle();
+  const msg = (m: unknown) => (onmessage as unknown as (m: unknown) => void)(m);
+  writes.length = 0;
+  msg({ type: 'minimize-ui', minimized: true });
+  for (let i = 0; i < 20; i++) await settle();
+  win.x = 1200; win.y = 800;   // the user drags the strip
+  msg({ type: 'minimize-ui', minimized: false });
+  for (let i = 0; i < 20; i++) await settle();
+  ok(writes.length === 0, `strip-read-only/no-write: Minimize then Restore on a file with no id writes no plugin data to the file (${JSON.stringify(writes)})`);
+  ok(!kept.some(([key]) => key.startsWith('prism3:strip-at:')), `strip-read-only/no-key: with no id, no spot is kept in clientStorage under one (${JSON.stringify(kept)})`);
+  // The spot still holds for the rest of this session, in memory: the window centered at canvas (275,275), window
+  // (350,150); the dragged spot window (1200,800): 275+(1200-350)/2, 275+(800-150)/2.
+  msg({ type: 'minimize-ui', minimized: true });
+  for (let i = 0; i < 20; i++) await settle();
+  ok(JSON.stringify(places.at(-1)) === '[700,600]', `strip-read-only/session: the next Minimize in the same session still puts the strip where it was dragged (${JSON.stringify(places)})`);
+  ok(writes.length === 0, `strip-read-only/still-none: and the second Minimize writes nothing either (${JSON.stringify(writes)})`);
   g.figma = host;
 }
 
