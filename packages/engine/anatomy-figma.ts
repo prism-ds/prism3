@@ -40,7 +40,7 @@ import { outlineFillRole } from './modes';
 import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-glyphs';
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS, PROVIDER_LOGO_NAMES } from './provider-logo-glyphs';
 // Geometry a component owns and the icon set deliberately does not hold — the spinner (#1670).
-import { COMPONENT_GLYPHS } from './component-glyphs';
+import { componentGlyph } from './component-glyphs';
 // The catalogue, read only to name the member an overlay swaps in (`nestedSwapTarget`, #1670).
 import { componentDefs } from './components';
 // #1318 — the CSS angle → Figma matrix conversion the brand gradient Paint Styles already use (via
@@ -952,7 +952,7 @@ const glyphSvgFor = (defId: string, part: string, glyph: string | undefined, bra
   // in the icon set (the spinner), composed of several filled layers, each carrying its own layer opacity.
   // Same artboard, same `fill="currentColor"` convention, one `<path>` per layer in drawing order; `id`
   // names the layer the importer builds.
-  const layers = glyph ? COMPONENT_GLYPHS[glyph] : undefined;
+  const layers = glyph ? componentGlyph(glyph) : undefined;
   if (layers) {
     const ab = glyphArtboard();
     return `<svg width="${ab.dims[0]}" height="${ab.dims[1]}" viewBox="${ab.viewBox}" fill="none" xmlns="http://www.w3.org/2000/svg">` +
@@ -2314,7 +2314,7 @@ export const figmaAnatomyPlan = (
     // is deliberately not in the icon set, and the `icon` def's own glyph, which IS the component instanced
     // here. `glyphPath` runs first so a name outside the vocabulary still throws with its own message.
     const glyphName = p.kind === 'vector' ? resolveGlyph(def.id, name, p.glyph, paintCoord) : undefined;
-    const iconTarget = glyphName !== undefined && !COMPONENT_GLYPHS[glyphName] && def.id !== ICON_DEF_ID && def.id !== PROVIDER_LOGO_DEF_ID
+    const iconTarget = glyphName !== undefined && !componentGlyph(glyphName) && def.id !== ICON_DEF_ID && def.id !== PROVIDER_LOGO_DEF_ID
       ? (glyphPath(def.id, name, glyphName, def.brandGlyphs), iconComponentName(glyphName))
       : undefined;
     // The provider-logo def's own glyph is drawn inline from the MARK vocabulary, on the mark's own artboard (#2343).
