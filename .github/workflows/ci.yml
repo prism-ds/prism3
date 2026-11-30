@@ -138,10 +138,10 @@ jobs:
       - name: MCP conformance + journey
         run: npx tsx packages/engine/mcp-test.ts
 
-      # Reproduces New Balance perceptually from the schema alone; every step within its ΔE00
+      # Reproduces Ref Legacy perceptually from the schema alone; every step within its ΔE00
       # ceiling, plus the contrast contracts. Exits non-zero on any regression.
-      - name: NB regression
-        run: npx tsx packages/engine/nb-regression.ts
+      - name: Ref Legacy regression
+        run: npx tsx packages/engine/ref-legacy-regression.ts
 
       # The ONLY gate that reads the COMMITTED artifacts. Every other one runs the engine live and
       # compares it against itself, so a stale committed artifact passes them all (#281). Snapshots,
@@ -380,7 +380,7 @@ jobs:
         run: npx tsx packages/engine/lint-decisions-index.ts
 
       # A leaf that later needs siblings is a MAJOR contract break — we paid one for `border.inverse`
-      # in #891 (a major, two DEPRECATIONS entries, and a new NB_KNOWN_RENAMES mechanism). A group with
+      # in #891 (a major, two DEPRECATIONS entries, and a new REF_LEGACY_KNOWN_RENAMES mechanism). A group with
       # one child is verbosity. Asymmetric costs, so the default is the cheap error and the expensive
       # one is argued for in `LEAF_OK` with a reason (#892).
       - name: A context node is a group unless a stated reason says otherwise
@@ -618,7 +618,7 @@ jobs:
 
       # #807: CLAUDE.md principle 5 says a schema file kept out of regen must be hand-named in both
       # prose gates — a rule that lived in prose and was carried out by whoever remembered. Three files
-      # (`nb-measured`, `payload-manifest`, `theme-schema.example`) were in neither gate with no record
+      # (`ref-legacy-measured`, `payload-manifest`, `theme-schema.example`) were in neither gate with no record
       # of a decision, so nothing distinguished "deliberately exempt" from "nobody looked" — the same
       # membership-by-location defect `payload-manifest.json` itself exists to remove, one tier up.
       # This asserts every file in `schema/` is classified: in SCHEMA_ARTIFACTS, hand-named in BOTH
@@ -660,7 +660,7 @@ jobs:
       # offset (`focus.ring.offset-field` is 0 by design) must be admitted in ZERO_OK with a reason —
       # authored, for the same argument as `payload-manifest.json`: a gate that decided for itself which
       # zeroes were intended would have waved #801's through. Mutation-verified: `focus.ring.offset`
-      # 2 → 0 fails this gate 18× by name while test.ts, token-contract, nb-regression,
+      # 2 → 0 fails this gate 18× by name while test.ts, token-contract, ref-legacy-regression,
       # lint-overlay-completeness, the plugin suite and `regen --check` all stay green.
       - name: An absolutely-positioned part lands outside its parent
         run: npx tsx packages/engine/lint-absolute-inset.ts
@@ -798,7 +798,7 @@ jobs:
       # corpus runs almost every lever at its default, so a lever that deletes something OFF its default
       # sits where no gate is handed the input (#895, #957, and #1608's 96 button misses, found by a
       # designer building a button). Sweeps every toggle and enum option, one at a time, over minimal +
-      # harbor + nb-redesign. Arm (a): a guaranteed path from the COMMITTED token-contract.json that the
+      # harbor + ref-legacy-redesign. Arm (a): a guaranteed path from the COMMITTED token-contract.json that the
       # brand's base emits and the setting does not must match the REMOVALS allowlist EXACTLY, both
       # directions (a stale entry fails). Arm (b): every component def materialized for the setting
       # (applyControlShape / applyWeightIntent / applyOutlineInteraction) binds only variables and styles
@@ -980,13 +980,20 @@ jobs:
       - name: One version of a published format names one shape (#4458)
         run: npx tsx packages/engine/lint-format-history.ts
 
-      # #4645 phase 1 — a ratchet on client names and fixture ids. Every tracked file's path and contents is matched
-      # against the deny-list in client-ids.ts (patterns, plus SHA-256 hashes for any further name, so the list never
-      # spells one out) and held per file and rule to schema/client-id-baseline.json, written by `--accept` only. A
-      # count that rises, a new file with hits, or a count that falls fails by path and line. History paths are
-      # allowlisted; a planted arm file and six represented surfaces prove the walk sees.
-      - name: No client name or fixture id spreads further (#4645)
+      # #4645 — no client name or fixture id in the tree. Every tracked file's path and contents is matched against
+      # the deny-list in client-ids.ts (patterns, plus SHA-256 hashes for any further name, so the list never spells
+      # one out). Since phase 5 it is absolute: every hit fails by path and line, with no baseline. History paths are
+      # allowlisted, and a few named lines and rule-scoped paths keep a hit on purpose; a planted arm file and six
+      # represented surfaces prove the walk sees.
+      - name: No client name or fixture id outside the allowlist (#4645)
         run: npx tsx packages/engine/lint-client-ids.ts
+
+      # #4703 — the hand-built reference trees, read from the files and never through the engine: every JSON parses,
+      # every DTCG alias resolves in each mode, every raw-figma alias id and name names a real variable, and each DTCG
+      # variableId is unique, exists in raw-figma, names the same variable as the token's path, and aliases what the
+      # raw variable aliases in that mode. Brands are discovered; `git ls-files reference/` proves each was walked.
+      - name: The reference trees parse, resolve and link (#4703)
+        run: npx tsx packages/engine/lint-reference-trees.ts
 
       # #2997 gate 3 — shadcn/ui's theme variable names are an external contract. The role map's keys are held to the
       # pinned set in schema/shadcn-vars.json both ways (UNMAPPED / UNPINNED by name), and the pin to SHADCN_MAP_VERSION;
@@ -1049,6 +1056,12 @@ jobs:
       # git half, with no network: literal cases, and a throwaway repo in $TMPDIR carrying the real `vercel-ignore.sh`.
       - name: The production-freshness check decides by the commits Vercel would build (#4634)
         run: npx tsx .github/scripts/test-deploy-freshness.ts
+
+      # #4660 — the test for `.github/scripts/registry-served.mjs`, the daily check (`deploy-freshness.yml`'s second step)
+      # that production serves each hosted shadcn registry item as committed. Not a merge gate; this tests its verdict
+      # with a local server on 127.0.0.1 and its git half in a throwaway repo in $TMPDIR. No outside network.
+      - name: The registry-served check names each missing or stale item (#4660)
+        run: npx tsx .github/scripts/test-registry-served.ts
 
   studio:
     # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
@@ -1592,7 +1605,7 @@ jobs:
       # BYTE-IDENTICAL, and both are the committed out/<id>.tokens.json byte for byte. Drives both built
       # bundles in Chromium through the person's own path (start screen → Export → Download, default
       # settings) over every committed brand a UI can load, discovered from out/*.tokens.json and placed
-      # in both directions (nb, the regression fixture, is excluded with its reason). The expected file
+      # in both directions (ref-legacy, the regression fixture, is excluded with its reason). The expected file
       # is the engine's Node CLI emission, which runs no studio code, so a defect shared by both bundles
       # still fails. AFTER BOTH BUILDS. The browser comes from the verdict step.
       - name: "The web and plugin token exports agree, byte for byte (#2351)"

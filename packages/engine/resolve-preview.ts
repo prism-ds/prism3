@@ -120,7 +120,7 @@ export const resolvePreview = (theme: Theme, spec: PreviewSpec = previewSpec, mo
   // single values. Only radius/space (→ px) and type (→ composite) bindings are
   // resolved here; shadow/motion aren't rendered by the current preview.
   const { tree } = buildTree(theme);
-  const data = tree[Object.keys(tree)[0]]; // the brand-namespace root (nbds / prism)
+  const data = tree[Object.keys(tree)[0]]; // the brand-namespace root (refds / prism)
   const dimRefs = new Set<string>(), typeRefs = new Set<string>(), shadowRefs = new Set<string>();
   for (const c of spec.components) for (const v of c.variants) for (const t of Object.values(v.bindings)) {
     if (t.startsWith('type.')) typeRefs.add(t);

@@ -46,8 +46,8 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   required under `dynamic-page`). Three passes: `core-palette` (hidden primitives) → `color` create
   (N modes, literal fallbacks) → `color` aliases (**per-mode** binding — the collapse-guard).
 - ✅ **Colour only** (`core-palette` + `color`), #108's scope when it landed. Today's write is listed in
-  [What gets written](../../docs/public/guides/apply-a-theme.md#what-gets-written). The theme is the bundled NB
-  fixture (`nbThemeFrom(nbMeasured)`, JSON inlined) — `buildFigmaColor` bundles with **zero `node:`
+  [What gets written](../../docs/public/guides/apply-a-theme.md#what-gets-written). The theme is the bundled Ref Legacy
+  fixture (`refLegacyThemeFrom(refLegacyMeasured)`, JSON inlined) — `buildFigmaColor` bundles with **zero `node:`
   builtins** thanks to the node-free `packages/engine/emit-figma-color.ts`. A UI button fires `apply-theme`.
 - ✅ **Tested** without a live Figma: `test-write.ts` drives the executor against an in-memory
   `figma.variables` shim (twice — idempotency), asserting the materialisation contract. `npm test`.
@@ -76,7 +76,7 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   Both hosts paint the preview the same way, in a full DOM; the COMMIT seam (`hostCommit`,
   `apps/studio/src/write-adapter.ts`) differs — web downloads via the export bar, figma posts the live
   `BrandInput` to the main thread. esbuild DCEs the unused branch.
-- ✅ **Write path = #108 verbatim**, only the theme source changed (bundled NB → live UI knobs):
+- ✅ **Write path = #108 verbatim**, only the theme source changed (bundled Ref Legacy → live UI knobs):
   `apply-theme` carries a `BrandInput`; the main thread runs `buildWritePlan(buildFigmaColor(brandTheme(input)))`
   → `applyWritePlan`. On boot it runs #109 read-back → a `seed-info` panel.
 - ✅ **Read-SEED is informational** — the `seed-info` panel reports whether an existing theme's contract

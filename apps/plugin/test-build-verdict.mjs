@@ -117,7 +117,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
-import { hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const UI = join(ROOT, 'dist/ui.html');
@@ -370,7 +370,7 @@ const runSets = async (page, ids, label = 'build') => {
     await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
     return true;
   } catch (e) {
-    ok(false, `${label}: Update file's checklist could not be driven — ${String(e).split('\n')[0]}`);
+    ok(false, `${label}: Update file's checklist could not be driven — ${firstLineAndWhy(e)}`);
     return false;
   }
 };
@@ -2546,6 +2546,69 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   await page.close();
 }
 
+// ── #4571 PR 7 (Q-ME4 A): the motion editor's edits, made in the panel, are what Apply Theme writes ─────────────────
+//
+// In the plugin a motion edit is not stored anywhere until Update file's Theme step posts `apply-theme` with the brand,
+// which the main thread writes as variables and animation styles and stores in the file (`persistInput`). So the
+// panel's own end of that path is the subject here: a preset slot picked on the levers, a brand curve added, and a
+// track override set from the stage's timeline, each through its own control, must all be in the brand the Theme step
+// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow and the stage sits behind
+// Preview. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
+//
+// Independence (docs/34): EXPECTED is the `motionPersonality` typed here: each edit's path and value, from the
+// approved writes (#4701, #4724: a track key written whole, a new curve a copy of `standard`, [0.2, 0, 0, 1]). ACTUAL is
+// the message the bundle posts toward the main thread. Nothing reads the panel's brand state.
+//
+// MUTATION: the Theme step posting the brand with `motionPersonality` dropped → `#4571 PR 7 <w>: Update file's Theme step
+// posts the motion edits made in the panel`, at both sizes.
+for (const w of [1280, 380]) {
+  const at = `#4571 PR 7 ${w}`;
+  const { page, errors } = await openPanel();
+  await page.setViewportSize({ width: w, height: w === 380 ? 640 : 900 });
+  await page.evaluate(() => {
+    window.__applied = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage; if (m && m.type === 'apply-theme') window.__applied.push(JSON.parse(JSON.stringify(m.input))); });
+  });
+  const narrow = w === 380;
+  await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, narrow ? 'narrow' : 'wide', { timeout: 5000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="rail-theme"]'));
+  if (narrow) await page.locator('[data-p3="tab-select"]').selectOption('motion');
+  else await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.need(page, '[data-p3="motion-levers"]');
+  // A preset slot, from its picker.
+  await hooks.click(page.locator('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]'));
+  await hooks.need(page, '[data-p3="value-picker"]');
+  await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-path="duration.slow"]') }).first());
+  await page.waitForFunction(() => (document.querySelector('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]')?.textContent ?? '').startsWith('duration.slow'), null, { timeout: 5000 }).catch(() => {});
+  // A brand curve, from the add row.
+  await page.fill('[data-p3="curve-add-name"]', 'brisk');
+  await hooks.click(page.locator('[data-p3="curve-add"]'));
+  await hooks.need(page, '[data-p3="curve-row"]');
+  // A track override, from the stage's timeline: toast enter's transform slides 32px.
+  if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+  await hooks.need(page, '[data-p3="motion-stage-preset"]');
+  await page.locator('[data-p3="motion-stage-preset"]').selectOption('fade');
+  await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+  await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+  await hooks.need(page, '[data-p3="motion-track-distance"]');
+  await page.locator('[data-p3="motion-track-distance"]').selectOption('space.400');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
+  // Update file, Theme ticked, run.
+  await openUpdate(page);
+  await tickTheme(page);
+  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await page.waitForFunction(() => window.__applied.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const sent = await page.evaluate(() => window.__applied.map((i) => {
+    const m = i.motionPersonality ?? {};
+    return { presets: m.presets ?? null, curves: m.curves ?? null, patterns: m.patterns ?? null };
+  }));
+  const WANT = { presets: { surface: { duration: 'duration.slow' } }, curves: { brisk: [0.2, 0, 0, 1] }, patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } };
+  ok(sent.length === 1 && JSON.stringify(sent[0]) === JSON.stringify(WANT),
+    `${at}: Update file's Theme step posts the motion edits made in the panel: a preset slot, a brand curve and a track override — posted ${JSON.stringify(sent)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
 await browser.close();
 server.close();
 
@@ -2558,7 +2621,7 @@ if (failed) {
 }
 // #1066 M23: the count above was printed and read by nothing, so a neutered `ok()` read "0 of 0 assertions pass" at exit
 // 0. An authored floor, the suite's count when it was written: lower it only in the PR that shrinks the suite, saying why.
-const MIN_ASSERTIONS = 425;
+const MIN_ASSERTIONS = 430;
 if (executed < MIN_ASSERTIONS) {
   console.error(`\n❌ only ${executed} assertions ran, below this suite's floor of ${MIN_ASSERTIONS} — the suite shrank or collapsed (#1066)`);
   process.exit(1);

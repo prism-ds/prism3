@@ -648,9 +648,9 @@ export const GATES: Gate[] = [
     cmd: engine('mcp-test.ts'),
   },
   {
-    id: 'nb-regression',
-    ciStep: 'NB regression',
-    cmd: engine('nb-regression.ts'),
+    id: 'ref-legacy-regression',
+    ciStep: 'Ref Legacy regression',
+    cmd: engine('ref-legacy-regression.ts'),
   },
   {
     id: 'drift',
@@ -1386,11 +1386,17 @@ export const GATES: Gate[] = [
     cmd: engine('lint-format-history.ts'),
   },
   {
-    // #4645 — reads every tracked file's path and contents, the deny-list in `client-ids.ts` and the authored
-    // baseline; needs no build and no `after`.
+    // #4645 — reads every tracked file's path and contents and the deny-list in `client-ids.ts`; needs no build
+    // and no `after`.
     id: 'lint-client-ids',
-    ciStep: 'No client name or fixture id spreads further (#4645)',
+    ciStep: 'No client name or fixture id outside the allowlist (#4645)',
     cmd: engine('lint-client-ids.ts'),
+  },
+  {
+    // #4703 — reads the JSON files under `reference/` and `git ls-files`; needs no build and no `after`.
+    id: 'lint-reference-trees',
+    ciStep: 'The reference trees parse, resolve and link (#4703)',
+    cmd: engine('lint-reference-trees.ts'),
   },
   {
     // #2997 gate 3 — reads the role map and the pinned shadcn variable set; needs no build and no `after`.
@@ -1453,6 +1459,13 @@ export const GATES: Gate[] = [
     id: 'deploy-freshness',
     ciStep: 'The production-freshness check decides by the commits Vercel would build (#4634)',
     cmd: ['npx', 'tsx', '.github/scripts/test-deploy-freshness.ts'],
+  },
+  {
+    // #4660 — the test for the daily registry-served check (`registry-served.mjs`), which is not a merge gate: its
+    // verdict against a local server on 127.0.0.1 and its git half in a throwaway repo in $TMPDIR. No `after`.
+    id: 'registry-served',
+    ciStep: 'The registry-served check names each missing or stale item (#4660)',
+    cmd: ['npx', 'tsx', '.github/scripts/test-registry-served.ts'],
   },
   {
     id: 'smoke',

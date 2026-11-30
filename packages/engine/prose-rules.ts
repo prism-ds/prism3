@@ -75,7 +75,7 @@ const PATTERN = /\b[A-Za-z]{3,}(?:is(?:e|ed|es|ing|ation|able)s?|our(?:s|ed|ing|
 const STEMS = /\b[A-Za-z]*grey[A-Za-z]*\b/gi;
 // ...and a THIRD and FOURTH (#1447), because two shapes did not cover the standard either. The
 // standard is "US English", and CLAUDE.md's three named rules are EXAMPLES of it, not its extent —
-// which is how `travelling` shipped green in #1425 and `centred`/`centres` sat in `out/nb.tokens.json`
+// which is how `travelling` shipped green in #1425 and `centred`/`centres` sat in `out/ref-legacy.tokens.json`
 // on `main` through every scan: neither ends in `-ise`/`-our`, neither contains `grey`, so the gate
 // ran, found nothing, and reported clean (docs/34 shape 9, applied to the prose scan itself).
 //

@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/control/size/sm/height",
+      "name": "rsds/control/size/sm/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -12,11 +12,11 @@
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/16"
+        "name": "rsds/core/dimension/16"
       }
     },
     {
-      "name": "wds/control/size/sm/width",
+      "name": "rsds/control/size/sm/width",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -25,11 +25,11 @@
       "value": 48,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/48"
+        "name": "rsds/core/dimension/48"
       }
     },
     {
-      "name": "wds/control/size/sm/dot",
+      "name": "rsds/control/size/sm/dot",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -38,11 +38,11 @@
       "value": 8,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/8"
+        "name": "rsds/core/dimension/8"
       }
     },
     {
-      "name": "wds/control/size/sm/line-box",
+      "name": "rsds/control/size/sm/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -52,7 +52,7 @@
       "alias": null
     },
     {
-      "name": "wds/control/size/sm/inset",
+      "name": "rsds/control/size/sm/inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -61,11 +61,11 @@
       "value": 3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/3"
+        "name": "rsds/core/dimension/3"
       }
     },
     {
-      "name": "wds/control/size/sm/radius",
+      "name": "rsds/control/size/sm/radius",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -74,11 +74,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/2"
+        "name": "rsds/core/dimension/2"
       }
     },
     {
-      "name": "wds/control/size/sm/track",
+      "name": "rsds/control/size/sm/track",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -87,11 +87,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/24"
+        "name": "rsds/core/dimension/24"
       }
     },
     {
-      "name": "wds/control/size/sm/thumb",
+      "name": "rsds/control/size/sm/thumb",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -100,11 +100,11 @@
       "value": 18,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/18"
+        "name": "rsds/core/dimension/18"
       }
     },
     {
-      "name": "wds/control/size/sm/label-inset",
+      "name": "rsds/control/size/sm/label-inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -114,7 +114,7 @@
       "alias": null
     },
     {
-      "name": "wds/control/size/md/height",
+      "name": "rsds/control/size/md/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -123,11 +123,11 @@
       "value": 20,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/20"
+        "name": "rsds/core/dimension/20"
       }
     },
     {
-      "name": "wds/control/size/md/width",
+      "name": "rsds/control/size/md/width",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -136,11 +136,11 @@
       "value": 64,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/64"
+        "name": "rsds/core/dimension/64"
       }
     },
     {
-      "name": "wds/control/size/md/dot",
+      "name": "rsds/control/size/md/dot",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -149,11 +149,11 @@
       "value": 10,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/10"
+        "name": "rsds/core/dimension/10"
       }
     },
     {
-      "name": "wds/control/size/md/line-box",
+      "name": "rsds/control/size/md/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -163,7 +163,7 @@
       "alias": null
     },
     {
-      "name": "wds/control/size/md/inset",
+      "name": "rsds/control/size/md/inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -172,11 +172,11 @@
       "value": 4,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/4"
+        "name": "rsds/core/dimension/4"
       }
     },
     {
-      "name": "wds/control/size/md/radius",
+      "name": "rsds/control/size/md/radius",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -185,11 +185,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/2"
+        "name": "rsds/core/dimension/2"
       }
     },
     {
-      "name": "wds/control/size/md/track",
+      "name": "rsds/control/size/md/track",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -198,11 +198,11 @@
       "value": 32,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/32"
+        "name": "rsds/core/dimension/32"
       }
     },
     {
-      "name": "wds/control/size/md/thumb",
+      "name": "rsds/control/size/md/thumb",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -211,11 +211,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/24"
+        "name": "rsds/core/dimension/24"
       }
     },
     {
-      "name": "wds/control/size/md/label-inset",
+      "name": "rsds/control/size/md/label-inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -225,7 +225,7 @@
       "alias": null
     },
     {
-      "name": "wds/control/size/lg/height",
+      "name": "rsds/control/size/lg/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -234,11 +234,11 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/24"
+        "name": "rsds/core/dimension/24"
       }
     },
     {
-      "name": "wds/control/size/lg/width",
+      "name": "rsds/control/size/lg/width",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -247,11 +247,11 @@
       "value": 80,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/80"
+        "name": "rsds/core/dimension/80"
       }
     },
     {
-      "name": "wds/control/size/lg/dot",
+      "name": "rsds/control/size/lg/dot",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -260,11 +260,11 @@
       "value": 12,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/12"
+        "name": "rsds/core/dimension/12"
       }
     },
     {
-      "name": "wds/control/size/lg/line-box",
+      "name": "rsds/control/size/lg/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -274,7 +274,7 @@
       "alias": null
     },
     {
-      "name": "wds/control/size/lg/inset",
+      "name": "rsds/control/size/lg/inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -283,11 +283,11 @@
       "value": 5,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/5"
+        "name": "rsds/core/dimension/5"
       }
     },
     {
-      "name": "wds/control/size/lg/radius",
+      "name": "rsds/control/size/lg/radius",
       "resolvedType": "FLOAT",
       "scopes": [
         "CORNER_RADIUS"
@@ -296,11 +296,11 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/2"
+        "name": "rsds/core/dimension/2"
       }
     },
     {
-      "name": "wds/control/size/lg/track",
+      "name": "rsds/control/size/lg/track",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -309,11 +309,11 @@
       "value": 40,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/40"
+        "name": "rsds/core/dimension/40"
       }
     },
     {
-      "name": "wds/control/size/lg/thumb",
+      "name": "rsds/control/size/lg/thumb",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -322,11 +322,11 @@
       "value": 30,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/30"
+        "name": "rsds/core/dimension/30"
       }
     },
     {
-      "name": "wds/control/size/lg/label-inset",
+      "name": "rsds/control/size/lg/label-inset",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -336,7 +336,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/label/sm/line-box",
+      "name": "rsds/type/label/sm/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -346,7 +346,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/label/md/line-box",
+      "name": "rsds/type/label/md/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -356,7 +356,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/label/lg/line-box",
+      "name": "rsds/type/label/lg/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -366,7 +366,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/body/xs/line-box",
+      "name": "rsds/type/body/xs/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -376,7 +376,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/body/sm/line-box",
+      "name": "rsds/type/body/sm/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -386,7 +386,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/body/md/line-box",
+      "name": "rsds/type/body/md/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -396,7 +396,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/body/lg/line-box",
+      "name": "rsds/type/body/lg/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -406,7 +406,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/caption/md/line-box",
+      "name": "rsds/type/caption/md/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -416,7 +416,7 @@
       "alias": null
     },
     {
-      "name": "wds/type/caption/lg/line-box",
+      "name": "rsds/type/caption/lg/line-box",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"

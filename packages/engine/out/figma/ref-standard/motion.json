@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/motion/duration-ms/0",
+      "name": "rsds/motion/duration-ms/0",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -14,7 +14,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/40",
+      "name": "rsds/motion/duration-ms/40",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -25,7 +25,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/50",
+      "name": "rsds/motion/duration-ms/50",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -36,7 +36,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/100",
+      "name": "rsds/motion/duration-ms/100",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -47,7 +47,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/200",
+      "name": "rsds/motion/duration-ms/200",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -58,7 +58,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/300",
+      "name": "rsds/motion/duration-ms/300",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -69,7 +69,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/400",
+      "name": "rsds/motion/duration-ms/400",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -80,7 +80,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/500",
+      "name": "rsds/motion/duration-ms/500",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -91,7 +91,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/800",
+      "name": "rsds/motion/duration-ms/800",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -102,7 +102,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/900",
+      "name": "rsds/motion/duration-ms/900",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -113,7 +113,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/1100",
+      "name": "rsds/motion/duration-ms/1100",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -124,7 +124,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/1300",
+      "name": "rsds/motion/duration-ms/1300",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -135,7 +135,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/1600",
+      "name": "rsds/motion/duration-ms/1600",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -146,7 +146,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration-ms/2600",
+      "name": "rsds/motion/duration-ms/2600",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -157,7 +157,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/duration/instant",
+      "name": "rsds/motion/duration/instant",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -166,11 +166,11 @@
       "value": 0.05,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/50"
+        "name": "rsds/motion/duration-ms/50"
       }
     },
     {
-      "name": "wds/motion/duration/fast",
+      "name": "rsds/motion/duration/fast",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -179,11 +179,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration/normal",
+      "name": "rsds/motion/duration/normal",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -192,11 +192,11 @@
       "value": 0.2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/200"
+        "name": "rsds/motion/duration-ms/200"
       }
     },
     {
-      "name": "wds/motion/duration/moderate",
+      "name": "rsds/motion/duration/moderate",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -205,11 +205,11 @@
       "value": 0.3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/300"
+        "name": "rsds/motion/duration-ms/300"
       }
     },
     {
-      "name": "wds/motion/duration/slow",
+      "name": "rsds/motion/duration/slow",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -218,11 +218,11 @@
       "value": 0.5,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/500"
+        "name": "rsds/motion/duration-ms/500"
       }
     },
     {
-      "name": "wds/motion/duration/slower",
+      "name": "rsds/motion/duration/slower",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -231,11 +231,11 @@
       "value": 0.8,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/800"
+        "name": "rsds/motion/duration-ms/800"
       }
     },
     {
-      "name": "wds/motion/duration/long",
+      "name": "rsds/motion/duration/long",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -244,11 +244,11 @@
       "value": 0.9,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/900"
+        "name": "rsds/motion/duration-ms/900"
       }
     },
     {
-      "name": "wds/motion/duration/longer",
+      "name": "rsds/motion/duration/longer",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -257,11 +257,11 @@
       "value": 1.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/1100"
+        "name": "rsds/motion/duration-ms/1100"
       }
     },
     {
-      "name": "wds/motion/duration/longest",
+      "name": "rsds/motion/duration/longest",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -270,11 +270,11 @@
       "value": 1.3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/1300"
+        "name": "rsds/motion/duration-ms/1300"
       }
     },
     {
-      "name": "wds/motion/duration/spin",
+      "name": "rsds/motion/duration/spin",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -283,11 +283,11 @@
       "value": 0.8,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/800"
+        "name": "rsds/motion/duration-ms/800"
       }
     },
     {
-      "name": "wds/motion/duration/sweep",
+      "name": "rsds/motion/duration/sweep",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -296,11 +296,11 @@
       "value": 1.6,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/1600"
+        "name": "rsds/motion/duration-ms/1600"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/instant",
+      "name": "rsds/motion/duration-reduced/instant",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -309,11 +309,11 @@
       "value": 0.05,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/50"
+        "name": "rsds/motion/duration-ms/50"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/fast",
+      "name": "rsds/motion/duration-reduced/fast",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -322,11 +322,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/normal",
+      "name": "rsds/motion/duration-reduced/normal",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -335,11 +335,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/moderate",
+      "name": "rsds/motion/duration-reduced/moderate",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -348,11 +348,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/slow",
+      "name": "rsds/motion/duration-reduced/slow",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -361,11 +361,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/slower",
+      "name": "rsds/motion/duration-reduced/slower",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -374,11 +374,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/long",
+      "name": "rsds/motion/duration-reduced/long",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -387,11 +387,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/longer",
+      "name": "rsds/motion/duration-reduced/longer",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -400,11 +400,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/longest",
+      "name": "rsds/motion/duration-reduced/longest",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -413,11 +413,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/100"
+        "name": "rsds/motion/duration-ms/100"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/spin",
+      "name": "rsds/motion/duration-reduced/spin",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -426,11 +426,11 @@
       "value": 2.6,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/2600"
+        "name": "rsds/motion/duration-ms/2600"
       }
     },
     {
-      "name": "wds/motion/duration-reduced/sweep",
+      "name": "rsds/motion/duration-reduced/sweep",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -439,11 +439,11 @@
       "value": 2.6,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/2600"
+        "name": "rsds/motion/duration-ms/2600"
       }
     },
     {
-      "name": "wds/motion/delay/show",
+      "name": "rsds/motion/delay/show",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -452,11 +452,11 @@
       "value": 0.4,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/400"
+        "name": "rsds/motion/duration-ms/400"
       }
     },
     {
-      "name": "wds/motion/delay/min-show",
+      "name": "rsds/motion/delay/min-show",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -465,11 +465,11 @@
       "value": 0.5,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/500"
+        "name": "rsds/motion/duration-ms/500"
       }
     },
     {
-      "name": "wds/motion/delay/hide",
+      "name": "rsds/motion/delay/hide",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -478,11 +478,11 @@
       "value": 0.3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/300"
+        "name": "rsds/motion/duration-ms/300"
       }
     },
     {
-      "name": "wds/motion/delay/skip",
+      "name": "rsds/motion/delay/skip",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -491,11 +491,11 @@
       "value": 0.3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/300"
+        "name": "rsds/motion/duration-ms/300"
       }
     },
     {
-      "name": "wds/motion/stagger",
+      "name": "rsds/motion/stagger",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -504,11 +504,11 @@
       "value": 0.04,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/40"
+        "name": "rsds/motion/duration-ms/40"
       }
     },
     {
-      "name": "wds/motion/easing/linear",
+      "name": "rsds/motion/easing/linear",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -527,7 +527,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/easing/standard",
+      "name": "rsds/motion/easing/standard",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -546,7 +546,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/easing/decelerate",
+      "name": "rsds/motion/easing/decelerate",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -565,7 +565,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/easing/accelerate",
+      "name": "rsds/motion/easing/accelerate",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -584,7 +584,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/easing/expressive",
+      "name": "rsds/motion/easing/expressive",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -603,7 +603,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/easing/calm",
+      "name": "rsds/motion/easing/calm",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -622,7 +622,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/easing-role/default",
+      "name": "rsds/motion/easing-role/default",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -639,11 +639,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing/standard"
+        "name": "rsds/motion/easing/standard"
       }
     },
     {
-      "name": "wds/motion/easing-role/enter",
+      "name": "rsds/motion/easing-role/enter",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -660,11 +660,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing/decelerate"
+        "name": "rsds/motion/easing/decelerate"
       }
     },
     {
-      "name": "wds/motion/easing-role/exit",
+      "name": "rsds/motion/easing-role/exit",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -681,11 +681,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing/accelerate"
+        "name": "rsds/motion/easing/accelerate"
       }
     },
     {
-      "name": "wds/motion/easing-role/emphasized",
+      "name": "rsds/motion/easing-role/emphasized",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -702,11 +702,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing/expressive"
+        "name": "rsds/motion/easing/expressive"
       }
     },
     {
-      "name": "wds/motion/spring/snappy",
+      "name": "rsds/motion/spring/snappy",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -722,7 +722,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/spring/gentle",
+      "name": "rsds/motion/spring/gentle",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -738,7 +738,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/spring/bouncy",
+      "name": "rsds/motion/spring/bouncy",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -754,7 +754,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/spring/effects",
+      "name": "rsds/motion/spring/effects",
       "resolvedType": "EASING",
       "scopes": [
         "ALL_SCOPES"
@@ -770,7 +770,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/spring-duration/snappy",
+      "name": "rsds/motion/spring-duration/snappy",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -781,7 +781,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/spring-duration/gentle",
+      "name": "rsds/motion/spring-duration/gentle",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -792,7 +792,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/spring-duration/bouncy",
+      "name": "rsds/motion/spring-duration/bouncy",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -803,7 +803,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/spring-duration/effects",
+      "name": "rsds/motion/spring-duration/effects",
       "resolvedType": "TIMING",
       "scopes": [
         "ALL_SCOPES"
@@ -814,7 +814,7 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "wds/motion/preset/state/duration",
+      "name": "rsds/motion/preset/state/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -823,11 +823,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/fast"
+        "name": "rsds/motion/duration/fast"
       }
     },
     {
-      "name": "wds/motion/preset/state/easing",
+      "name": "rsds/motion/preset/state/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -844,11 +844,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/default"
+        "name": "rsds/motion/easing-role/default"
       }
     },
     {
-      "name": "wds/motion/preset/state/delay",
+      "name": "rsds/motion/preset/state/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -857,11 +857,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/state/duration-reduced",
+      "name": "rsds/motion/preset/state/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -870,11 +870,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/fast"
+        "name": "rsds/motion/duration-reduced/fast"
       }
     },
     {
-      "name": "wds/motion/preset/fade/duration",
+      "name": "rsds/motion/preset/fade/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -883,11 +883,11 @@
       "value": 0.2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/normal"
+        "name": "rsds/motion/duration/normal"
       }
     },
     {
-      "name": "wds/motion/preset/fade/easing",
+      "name": "rsds/motion/preset/fade/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -904,11 +904,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/enter"
+        "name": "rsds/motion/easing-role/enter"
       }
     },
     {
-      "name": "wds/motion/preset/fade/delay",
+      "name": "rsds/motion/preset/fade/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -917,11 +917,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/fade/duration-reduced",
+      "name": "rsds/motion/preset/fade/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -930,11 +930,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/normal"
+        "name": "rsds/motion/duration-reduced/normal"
       }
     },
     {
-      "name": "wds/motion/preset/fade/exit/duration",
+      "name": "rsds/motion/preset/fade/exit/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -943,11 +943,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/fast"
+        "name": "rsds/motion/duration/fast"
       }
     },
     {
-      "name": "wds/motion/preset/fade/exit/easing",
+      "name": "rsds/motion/preset/fade/exit/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -964,11 +964,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/exit"
+        "name": "rsds/motion/easing-role/exit"
       }
     },
     {
-      "name": "wds/motion/preset/fade/exit/delay",
+      "name": "rsds/motion/preset/fade/exit/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -977,11 +977,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/fade/exit/duration-reduced",
+      "name": "rsds/motion/preset/fade/exit/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -990,11 +990,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/fast"
+        "name": "rsds/motion/duration-reduced/fast"
       }
     },
     {
-      "name": "wds/motion/preset/crossfade/duration",
+      "name": "rsds/motion/preset/crossfade/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1003,11 +1003,11 @@
       "value": 0.2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/normal"
+        "name": "rsds/motion/duration/normal"
       }
     },
     {
-      "name": "wds/motion/preset/crossfade/easing",
+      "name": "rsds/motion/preset/crossfade/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1024,11 +1024,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/default"
+        "name": "rsds/motion/easing-role/default"
       }
     },
     {
-      "name": "wds/motion/preset/crossfade/delay",
+      "name": "rsds/motion/preset/crossfade/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1037,11 +1037,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/crossfade/duration-reduced",
+      "name": "rsds/motion/preset/crossfade/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1050,11 +1050,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/normal"
+        "name": "rsds/motion/duration-reduced/normal"
       }
     },
     {
-      "name": "wds/motion/preset/move/duration",
+      "name": "rsds/motion/preset/move/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1063,11 +1063,11 @@
       "value": 0.2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/normal"
+        "name": "rsds/motion/duration/normal"
       }
     },
     {
-      "name": "wds/motion/preset/move/easing",
+      "name": "rsds/motion/preset/move/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1084,11 +1084,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/default"
+        "name": "rsds/motion/easing-role/default"
       }
     },
     {
-      "name": "wds/motion/preset/move/delay",
+      "name": "rsds/motion/preset/move/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1097,11 +1097,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/move/duration-reduced",
+      "name": "rsds/motion/preset/move/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1110,11 +1110,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/normal"
+        "name": "rsds/motion/duration-reduced/normal"
       }
     },
     {
-      "name": "wds/motion/preset/reveal/duration",
+      "name": "rsds/motion/preset/reveal/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1123,11 +1123,11 @@
       "value": 0.5,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/slow"
+        "name": "rsds/motion/duration/slow"
       }
     },
     {
-      "name": "wds/motion/preset/reveal/easing",
+      "name": "rsds/motion/preset/reveal/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1144,11 +1144,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/enter"
+        "name": "rsds/motion/easing-role/enter"
       }
     },
     {
-      "name": "wds/motion/preset/reveal/delay",
+      "name": "rsds/motion/preset/reveal/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1157,11 +1157,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/reveal/duration-reduced",
+      "name": "rsds/motion/preset/reveal/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1170,11 +1170,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/slow"
+        "name": "rsds/motion/duration-reduced/slow"
       }
     },
     {
-      "name": "wds/motion/preset/reveal/exit/duration",
+      "name": "rsds/motion/preset/reveal/exit/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1183,11 +1183,11 @@
       "value": 0.3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/moderate"
+        "name": "rsds/motion/duration/moderate"
       }
     },
     {
-      "name": "wds/motion/preset/reveal/exit/easing",
+      "name": "rsds/motion/preset/reveal/exit/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1204,11 +1204,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/exit"
+        "name": "rsds/motion/easing-role/exit"
       }
     },
     {
-      "name": "wds/motion/preset/reveal/exit/delay",
+      "name": "rsds/motion/preset/reveal/exit/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1217,11 +1217,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/reveal/exit/duration-reduced",
+      "name": "rsds/motion/preset/reveal/exit/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1230,11 +1230,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/moderate"
+        "name": "rsds/motion/duration-reduced/moderate"
       }
     },
     {
-      "name": "wds/motion/preset/draw/duration",
+      "name": "rsds/motion/preset/draw/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1243,11 +1243,11 @@
       "value": 0.5,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/slow"
+        "name": "rsds/motion/duration/slow"
       }
     },
     {
-      "name": "wds/motion/preset/draw/easing",
+      "name": "rsds/motion/preset/draw/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1264,11 +1264,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/default"
+        "name": "rsds/motion/easing-role/default"
       }
     },
     {
-      "name": "wds/motion/preset/draw/delay",
+      "name": "rsds/motion/preset/draw/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1277,11 +1277,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/draw/duration-reduced",
+      "name": "rsds/motion/preset/draw/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1290,11 +1290,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/slow"
+        "name": "rsds/motion/duration-reduced/slow"
       }
     },
     {
-      "name": "wds/motion/preset/surface/duration",
+      "name": "rsds/motion/preset/surface/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1303,11 +1303,11 @@
       "value": 0.3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/moderate"
+        "name": "rsds/motion/duration/moderate"
       }
     },
     {
-      "name": "wds/motion/preset/surface/easing",
+      "name": "rsds/motion/preset/surface/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1324,11 +1324,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/enter"
+        "name": "rsds/motion/easing-role/enter"
       }
     },
     {
-      "name": "wds/motion/preset/surface/delay",
+      "name": "rsds/motion/preset/surface/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1337,11 +1337,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/surface/duration-reduced",
+      "name": "rsds/motion/preset/surface/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1350,11 +1350,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/moderate"
+        "name": "rsds/motion/duration-reduced/moderate"
       }
     },
     {
-      "name": "wds/motion/preset/surface/exit/duration",
+      "name": "rsds/motion/preset/surface/exit/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1363,11 +1363,11 @@
       "value": 0.2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/normal"
+        "name": "rsds/motion/duration/normal"
       }
     },
     {
-      "name": "wds/motion/preset/surface/exit/easing",
+      "name": "rsds/motion/preset/surface/exit/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1384,11 +1384,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/exit"
+        "name": "rsds/motion/easing-role/exit"
       }
     },
     {
-      "name": "wds/motion/preset/surface/exit/delay",
+      "name": "rsds/motion/preset/surface/exit/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1397,11 +1397,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/surface/exit/duration-reduced",
+      "name": "rsds/motion/preset/surface/exit/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1410,11 +1410,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/normal"
+        "name": "rsds/motion/duration-reduced/normal"
       }
     },
     {
-      "name": "wds/motion/preset/expand/duration",
+      "name": "rsds/motion/preset/expand/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1423,11 +1423,11 @@
       "value": 0.2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/normal"
+        "name": "rsds/motion/duration/normal"
       }
     },
     {
-      "name": "wds/motion/preset/expand/easing",
+      "name": "rsds/motion/preset/expand/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1444,11 +1444,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/default"
+        "name": "rsds/motion/easing-role/default"
       }
     },
     {
-      "name": "wds/motion/preset/expand/delay",
+      "name": "rsds/motion/preset/expand/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1457,11 +1457,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/expand/duration-reduced",
+      "name": "rsds/motion/preset/expand/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1470,11 +1470,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/normal"
+        "name": "rsds/motion/duration-reduced/normal"
       }
     },
     {
-      "name": "wds/motion/preset/step/duration",
+      "name": "rsds/motion/preset/step/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1483,11 +1483,11 @@
       "value": 0.3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/moderate"
+        "name": "rsds/motion/duration/moderate"
       }
     },
     {
-      "name": "wds/motion/preset/step/easing",
+      "name": "rsds/motion/preset/step/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1504,11 +1504,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/default"
+        "name": "rsds/motion/easing-role/default"
       }
     },
     {
-      "name": "wds/motion/preset/step/delay",
+      "name": "rsds/motion/preset/step/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1517,11 +1517,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/step/duration-reduced",
+      "name": "rsds/motion/preset/step/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1530,11 +1530,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/moderate"
+        "name": "rsds/motion/duration-reduced/moderate"
       }
     },
     {
-      "name": "wds/motion/preset/settle/duration",
+      "name": "rsds/motion/preset/settle/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1543,11 +1543,11 @@
       "value": 0.5,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/slow"
+        "name": "rsds/motion/duration/slow"
       }
     },
     {
-      "name": "wds/motion/preset/settle/easing",
+      "name": "rsds/motion/preset/settle/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1564,11 +1564,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/enter"
+        "name": "rsds/motion/easing-role/enter"
       }
     },
     {
-      "name": "wds/motion/preset/settle/delay",
+      "name": "rsds/motion/preset/settle/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1577,11 +1577,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/settle/duration-reduced",
+      "name": "rsds/motion/preset/settle/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1590,11 +1590,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/slow"
+        "name": "rsds/motion/duration-reduced/slow"
       }
     },
     {
-      "name": "wds/motion/preset/settle/exit/duration",
+      "name": "rsds/motion/preset/settle/exit/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1603,11 +1603,11 @@
       "value": 0.3,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/moderate"
+        "name": "rsds/motion/duration/moderate"
       }
     },
     {
-      "name": "wds/motion/preset/settle/exit/easing",
+      "name": "rsds/motion/preset/settle/exit/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1624,11 +1624,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/exit"
+        "name": "rsds/motion/easing-role/exit"
       }
     },
     {
-      "name": "wds/motion/preset/settle/exit/delay",
+      "name": "rsds/motion/preset/settle/exit/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1637,11 +1637,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/settle/exit/duration-reduced",
+      "name": "rsds/motion/preset/settle/exit/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1650,11 +1650,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/moderate"
+        "name": "rsds/motion/duration-reduced/moderate"
       }
     },
     {
-      "name": "wds/motion/preset/pop/duration",
+      "name": "rsds/motion/preset/pop/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1663,11 +1663,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/fast"
+        "name": "rsds/motion/duration/fast"
       }
     },
     {
-      "name": "wds/motion/preset/pop/easing",
+      "name": "rsds/motion/preset/pop/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1684,11 +1684,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/enter"
+        "name": "rsds/motion/easing-role/enter"
       }
     },
     {
-      "name": "wds/motion/preset/pop/delay",
+      "name": "rsds/motion/preset/pop/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1697,11 +1697,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/pop/duration-reduced",
+      "name": "rsds/motion/preset/pop/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1710,11 +1710,11 @@
       "value": 0.1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/fast"
+        "name": "rsds/motion/duration-reduced/fast"
       }
     },
     {
-      "name": "wds/motion/preset/pop/exit/duration",
+      "name": "rsds/motion/preset/pop/exit/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1723,11 +1723,11 @@
       "value": 0.05,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/instant"
+        "name": "rsds/motion/duration/instant"
       }
     },
     {
-      "name": "wds/motion/preset/pop/exit/easing",
+      "name": "rsds/motion/preset/pop/exit/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1744,11 +1744,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/exit"
+        "name": "rsds/motion/easing-role/exit"
       }
     },
     {
-      "name": "wds/motion/preset/pop/exit/delay",
+      "name": "rsds/motion/preset/pop/exit/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1757,11 +1757,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/pop/exit/duration-reduced",
+      "name": "rsds/motion/preset/pop/exit/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1770,11 +1770,11 @@
       "value": 0.05,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/instant"
+        "name": "rsds/motion/duration-reduced/instant"
       }
     },
     {
-      "name": "wds/motion/preset/press/duration",
+      "name": "rsds/motion/preset/press/duration",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1783,11 +1783,11 @@
       "value": 0.05,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration/instant"
+        "name": "rsds/motion/duration/instant"
       }
     },
     {
-      "name": "wds/motion/preset/press/easing",
+      "name": "rsds/motion/preset/press/easing",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1804,11 +1804,11 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/easing-role/default"
+        "name": "rsds/motion/easing-role/default"
       }
     },
     {
-      "name": "wds/motion/preset/press/delay",
+      "name": "rsds/motion/preset/press/delay",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1817,11 +1817,11 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-ms/0"
+        "name": "rsds/motion/duration-ms/0"
       }
     },
     {
-      "name": "wds/motion/preset/press/duration-reduced",
+      "name": "rsds/motion/preset/press/duration-reduced",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -1830,7 +1830,7 @@
       "value": 0.05,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/motion/duration-reduced/instant"
+        "name": "rsds/motion/duration-reduced/instant"
       }
     }
   ]

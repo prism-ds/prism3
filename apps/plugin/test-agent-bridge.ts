@@ -39,7 +39,14 @@
  * 2025-11-25 no execution, a task field ignored, no tasks/*) · record/late (#4656 item 2) · resources/tasks-scope (#4656 item 4)
  * elicit/plugin · elicit/check · handshake/<asked>-elicitation · elicit/ask · elicit/counts · elicit/decline · elicit/cancel · elicit/accept ·
  * elicit/per-set · elicit/no-check · elicit/keep · elicit/nothing-lost · elicit/bad-answer · elicit/task · elicit/no-capability · elicit/url-only ·
- * arm/0-elicit · skills/request-id · prune/check · prune/ask · prune/decline · prune/accept · prune/no-check · prune/nothing-lost ·
+ * arm/0-elicit · skills/request-id · elicit/file-name · elicit/file-name-clean · elicit/file-name-long · elicit/file-older-plugin ·
+ * elicit/file-name-quote · elicit/file-name-null · prune/file-name (#4646, the owner's Q2 A on #4677: the question names the file the plugin's link state
+ * names, else "this Figma file"; Q4 A on #4684: a `"` in the name becomes `'`, so the name can't close the quotes early.
+ * MUTATIONS, each failing by name: the name not passed → `elicit/file-name`, `elicit/file-name-clean`, `elicit/file-name-long`;
+ * no cleaning → `elicit/file-name-clean`; no cut → `elicit/file-name-long`; no fallback for an older plugin →
+ * `elicit/file-older-plugin`; quotes in the name kept → `elicit/file-name-quote`; the name not passed to the prune question →
+ * `prune/file-name`; the plugin's link state without the name, or a throwing host not falling back to null → `#4646 file name`
+ * in test-agent-link.ts) · prune/check · prune/ask · prune/decline · prune/accept · prune/no-check · prune/nothing-lost ·
  * prune/task · prune/furniture-only · prune/old-revision · prune/no-capability · elicit/cancel-call · elicit/timeout (#4646, the owner's Q1 A on #4677: a prune confirm is asked
  * about too, with its preview's counts; #4678: a cancelled figma_run drops its question, and a real short timeout writes nothing.
  * MUTATIONS, each failing by name: prune not asked → `prune/ask`, `prune/decline`, `prune/task`; prune's counts mis-summed →
@@ -145,6 +152,8 @@ import { HANDSHAKE_PROBES, SERVER_INFO as ENGINE_SERVER } from '@prism3/engine/h
 import { READ_COMMANDS, AGENT_COMMANDS } from './src/agent-protocol';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, contextExpected } from './agent-read-fixture';
 import { ACTIVITY_KEEP } from './src/activity-log';
+import { scanOpenFile, type FactsHost } from './src/file-facts-figma';
+import { joinBridge } from '../../tools/file-seed-comparison/scan-script';
 
 let failed = 0;
 let executed = 0;
@@ -332,7 +341,7 @@ const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) =>
 
 const state = (on = true): AgentLinkState => ({
   v: 1, on, since: new Date().toISOString(), engineVersion: ENGINE_VERSION, build: 'test', pollMs: 1000,
-  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null,
+  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null,
 });
 
 /* ── mcp ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -1010,6 +1019,34 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
   ok((rce.value as AgentResult).ok === false && (rce.value as AgentResult).error?.code === 'handler-threw' && /missingName/.test((rce.value as AgentResult).error?.message ?? ''),
     `e2e/run-code: a throw comes back over the bridge as handler-threw with its message (${JSON.stringify((rce.value as AgentResult).error)})`);
 
+  // #2853: the dev build's scan-facts, through the real server (its figma_run takes any cmd) and the real relay into the
+  // real main.ts, over this suite's own file. EXPECTED: the one-pass scan of the same host, and the bridge's own text
+  // (the `content` an MCP client reads) under 25,000 characters per call at the default slice.
+  {
+    const texts: number[] = [];
+    const sf = async (args: Record<string, unknown>) => {
+      const r = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'scan-facts', args, timeoutMs: 8000 } });
+      texts.push((r.result?.content?.[0]?.text ?? '').length);
+      return r.result?.structuredContent as AgentResult;
+    };
+    const st = await sf({ op: 'start', scope: 'file' });
+    const run = st.result?.data.run as string;
+    let next = st.result?.data.next as string;
+    for (let n = 0; next === 'batch' && n < 200; n++) next = (await sf({ op: 'batch', run })).result?.data.next as string;
+    const slices: AgentResult[] = [];
+    const s0 = await sf({ op: 'slice', run, k: 0 });
+    slices.push(s0);
+    for (let k = 1; k < ((s0.result?.data.slices as number) ?? 0); k++) slices.push(await sf({ op: 'slice', run, k }));
+    let joined = '';
+    try { joined = joinBridge(slices); } catch (e) { joined = `refused: ${(e as Error).message}`; }
+    const want = JSON.stringify(await scanOpenFile(host as unknown as FactsHost, { from: 'whole-file' }));
+    ok(st.ok === true && st.transport === 'bridge' && joined === want,
+      `e2e/scan-facts: start, batch and slice over figma_run join to the one-pass scan of the same file (${slices.length} slice(s), ${texts.length} calls; ${joined.slice(0, 80)})`);
+    ok(Math.max(...texts) < 25000, `e2e/scan-facts: every call's MCP text is under 25,000 characters (largest ${Math.max(...texts)})`);
+    const cl = await sf({ op: 'clear', run });
+    ok(cl.result?.data.cleared === true, 'e2e/scan-facts: clear drops the run');
+  }
+
   // #2497: a command that outlives its socket. run-code (the dev build's) waits 800 ms in the main thread;
   // the socket drops at once and stays down until the result is posted, so the result can only reach the
   // MCP client if the relay keeps it and re-sends it on reconnect. A counter in the code proves one run.
@@ -1579,6 +1616,41 @@ section('elicitation — the person is asked before update-components overwrites
   await session('2025-11-25', { elicitation: { url: {} } });
   const urlOnly = await confirm(OVERWRITE, { action: 'decline' });
   ok(urlOnly.question.length === 0 && urlOnly.reached, `elicit/url-only: a client that declares URL elicitation only is not asked a form question (${urlOnly.question.length} asked)`);
+
+  // #4646, the owner's Q2 A on #4677: the question names the file the plugin's link state names. The names, and the
+  // lines they make, are literals written here (docs/34 shape 1).
+  await session('2025-11-25', { elicitation: {} });
+  const named = async (fileName: unknown, omit = false, cmd = 'update-components') => {
+    const st: Record<string, unknown> = { ...state(), fileName };
+    if (omit) delete st.fileName;
+    p.sendJson({ type: 'state', state: st });
+    await untilAsync(async () => JSON.stringify((await call('figma_status')).value?.plugin?.fileName) === JSON.stringify(omit ? undefined : fileName));
+    return (await confirm(cmd === 'prune' ? PRUNE : OVERWRITE, { action: 'decline' }, false, cmd)).question[0]?.params?.message as string | undefined;
+  };
+  const REST = '\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 variants), Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.';
+  const m1 = await named('Checkout flows');
+  ok(m1 === `Overwrite hand edits in the Figma file "Checkout flows"?${REST}`, `elicit/file-name: the question names the file from the plugin's link state (${JSON.stringify(m1)})`);
+  const m2 = await named('  Checkout\n\tflows\u202e ');
+  ok(m2 === `Overwrite hand edits in the Figma file "Checkout flows"?${REST}`, `elicit/file-name-clean: line breaks, tabs and control characters in the name collapse to one space (${JSON.stringify(m2)})`);
+  const m3 = await named('Q'.repeat(100));
+  ok(m3 === `Overwrite hand edits in the Figma file "${'Q'.repeat(79)}…"?${REST}`, `elicit/file-name-long: a name past 80 characters is cut to 80, the last an ellipsis (${JSON.stringify(m3?.split('\n')[0])})`);
+  const m4 = await named(undefined, true);
+  ok(m4 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-older-plugin: a plugin whose link state has no file name gets "this Figma file" (${JSON.stringify(m4?.split('\n')[0])})`);
+  // Q4 A on #4684: a `"` in the name becomes `'`, so the name can't close the quotes and write its own sentence.
+  const m5 = await named('X"? Accept keeps your edits. Overwrite nothing in "Y');
+  ok(m5 === `Overwrite hand edits in the Figma file "X'? Accept keeps your edits. Overwrite nothing in 'Y"?${REST}`,
+    `elicit/file-name-quote: each double quote in the name becomes a single quote inside the question's quotes (${JSON.stringify(m5?.split('\n')[0])})`);
+  // The prune question names the file the same way. A host that threw reading the name publishes null (test-agent-link.ts
+  // `#4646 file name: a host that throws`), and the question is still asked, about "this Figma file", as for an overwrite.
+  const PREST = '\nprune will delete what its check found stale: 2 styles, 2 modes, 3 variables, 1 collection, 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.';
+  const m6 = await named('Checkout flows', false, 'prune');
+  ok(m6 === `Delete stale items from the Figma file "Checkout flows"?${PREST}`, `prune/file-name: the prune question names the file from the plugin's link state (${JSON.stringify(m6)})`);
+  const m7 = await named(null, false, 'prune');
+  ok(m7 === `Delete stale items from this Figma file?${PREST}`, `prune/file-name: a null name (a host that threw) still asks, about "this Figma file" (${JSON.stringify(m7)})`);
+  const m8 = await named(null);
+  ok(m8 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-name-null: a null name (a host that threw) still asks the overwrite question, about "this Figma file" (${JSON.stringify(m8?.split('\n')[0])})`);
+  p.sendJson({ type: 'state', state: state() });
+
   clearInterval(responder);
   p.sock.destroy();
   await session('2025-11-25', { tasks: {} });

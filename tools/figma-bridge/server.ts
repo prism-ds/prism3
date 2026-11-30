@@ -212,9 +212,23 @@ export const handEditsOverwritten = (check: AgentResult | null, args: unknown): 
     .filter((s) => (c.sets?.[s.set as string]?.handEdits ?? c.handEdits) === 'overwrite')
     .map((s) => ({ set: s.set as string, handEdited: s.counts!.handEdited as number }));
 };
-/** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when nothing was sent. */
-export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null): string => [
-  'Overwrite hand edits in this Figma file?',
+/**
+ * How the question names the file (#4646, Q2 A on #4677): the name the plugin's link state carries, quoted, else "this
+ * Figma file" (a plugin from before the field, or a host that gives no name). Whitespace and control characters collapse
+ * to one space, and a long name is cut at `FILE_NAME_MAX` characters, so a name can't reshape the question. Each `"` in
+ * the name becomes `'` (Q4 A on #4684), so the name can't close the quotes early and add a sentence of its own.
+ */
+export const FILE_NAME_MAX = 80;
+export const fileLabel = (name: unknown): string => {
+  const clean = typeof name === 'string' ? name.replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').replace(/"/g, "'").trim() : '';
+  if (!clean) return 'this Figma file';
+  const chars = [...clean];
+  return `the Figma file "${chars.length > FILE_NAME_MAX ? `${chars.slice(0, FILE_NAME_MAX - 1).join('').trimEnd()}…` : clean}"`;
+};
+/** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when
+ *  nothing was sent. The file's name in the first line (Q2 A) is held for approval in its PR. */
+export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null, fileName?: unknown): string => [
+  `Overwrite hand edits in ${fileLabel(fileName)}?`,
   sets === null
     ? "update-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here."
     : `update-components will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
@@ -246,15 +260,15 @@ export const pruneDeletes = (check: AgentResult | null): PruneCounts | null => {
     collections: list(plan.collections).length, furniture: list(d?.staleFurniture).length,
   };
 };
-/** Owner's strings for prune (#4646, Q1 A on #4677): held for approval in its PR. */
-export const pruneQuestion = (c: PruneCounts | null): string => {
+/** Owner's strings for prune (#4646, Q1 A on #4677), with the file named as the overwrite question names it (Q2 A). */
+export const pruneQuestion = (c: PruneCounts | null, fileName?: unknown): string => {
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   const items = c === null ? [] : [
     [c.styles, 'style', 'styles'], [c.modes, 'mode', 'modes'], [c.variables, 'variable', 'variables'],
     [c.collections, 'collection', 'collections'], [c.furniture, 'canvas label or backdrop', 'canvas labels or backdrops'],
   ].filter(([k]) => (k as number) > 0).map(([k, one, many]) => n(k as number, one as string, many as string));
   return [
-    'Delete stale items from this Figma file?',
+    `Delete stale items from ${fileLabel(fileName)}?`,
     c === null
       ? "prune will delete the stale items its check found. That check didn't run through this bridge, so it can't list them here."
       : `prune will delete what its check found stale: ${items.join(', ')}.`,
@@ -265,15 +279,16 @@ export const pruneQuestion = (c: PruneCounts | null): string => {
  * The question a confirm needs before it is sent (#4646 step 3 and Q1 A), or null when it is not one the person is asked
  * about, or when its check found it discards nothing. `check` is the check this bridge ran whose `previewHash` the confirm
  * echoes, or null when the bridge has none: then the person is asked anyway, and told the items can't be listed (Q3 A).
+ * `fileName` is the plugin's link-state name, which both questions put in their first line (`fileLabel`).
  */
-export const writeQuestion = (cmd: unknown, args: unknown, check: AgentResult | null): string | null => {
+export const writeQuestion = (cmd: unknown, args: unknown, check: AgentResult | null, fileName?: unknown): string | null => {
   if (overwritesHandEdits(cmd, args)) {
     const sets = handEditsOverwritten(check, args);
-    return sets !== null && sets.length === 0 ? null : overwriteQuestion(sets);
+    return sets !== null && sets.length === 0 ? null : overwriteQuestion(sets, fileName);
   }
   if (prunesStale(cmd, args)) {
     const c = pruneDeletes(check);
-    return c !== null && Object.values(c).every((k) => k === 0) ? null : pruneQuestion(c);
+    return c !== null && Object.values(c).every((k) => k === 0) ? null : pruneQuestion(c, fileName);
   }
   return null;
 };
@@ -799,6 +814,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     open, detach, onMessage, start,
     /** A run by id, while it is kept. */
     run: (id: string): Run | null => runs.get(id)?.run ?? null,
+    /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
+    fileName: (): unknown => (plugin ? pluginState?.fileName : undefined),
     /** The newest kept check of `cmd` whose result carries this `previewHash` (#4646 step 3), or null: an
      *  `update-components` preview, or a `prune` run that carries the plan for that hash and removed nothing. */
     checkFor: (cmd: string, previewHash: unknown): AgentResult | null => {
@@ -1185,7 +1202,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   const askBeforeWrite = async (p: { cmd: string; args: unknown; outcome(o: Outcome, error?: unknown): void }, ctx: Ctx): Promise<ReturnType<typeof text> | null> => {
     if (!overwritesHandEdits(p.cmd, p.args) && !prunesStale(p.cmd, p.args)) return null;
     if (!elicitsFor(revision, server.getClientCapabilities())) return null;
-    const message = writeQuestion(p.cmd, p.args, bridge.checkFor(p.cmd, (p.args as { previewHash?: unknown }).previewHash));
+    const message = writeQuestion(p.cmd, p.args, bridge.checkFor(p.cmd, (p.args as { previewHash?: unknown }).previewHash), bridge.fileName());
     if (message === null) return null;
     let why: 'decline' | 'cancel' | 'error';
     let detail: string | undefined;

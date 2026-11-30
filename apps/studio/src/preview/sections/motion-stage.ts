@@ -21,12 +21,26 @@
  *  The Slow motion divisor stretches durations and delays alike, for legibility only; the timeline's labels stay the
  *  real values.
  *
- *  Each moving element carries `data-motion-pattern` (the pattern's name, or `specimen:<preset>`) and
- *  `data-motion-element`, and each timeline bar `data-motion-track` and `data-preset`: what the gate finds them by.
+ *  REDUCED MOTION (#4571 PR 4, §3.3). The Reduced motion switch plays the stage as it plays under
+ *  `prefers-reduced-motion`, whatever the viewer's OS says: each track as its reduced kind (`reducedKindOf`) says, on its
+ *  preset's `duration-reduced`, with the preset's own easing and delay, as phase 3's "… / reduced" Figma styles bind
+ *  them. On the timeline an off track draws no bar and grays out, and a fade track says so.
  *
- *  WHAT IT IS HANDED. The style-guide context, the resolved motion axis, the mode in view, a distance resolver, the
- *  view state and the block's copy. Nothing here reads the session. */
-import { springLinearEasing, trackKey, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
+ *  COMPARE (§3.4, Q-ME5 A). The Compare switch splits the stage in two, this brand and Prism3's default at this brand's
+ *  tempo (the caller builds it, `state/motion-default.ts`), both playing from one Play on one time axis. A brand track
+ *  that plays otherwise than the default's is marked changed; the Reset that undoes it is the preset row's, on the levers.
+ *  Both switches are view state, kept by the caller and never written to the brand.
+ *
+ *  Each moving element carries `data-motion-pattern` (the pattern's name, or `specimen:<preset>`) and
+ *  `data-motion-element`, each timeline row and bar `data-motion-track`, each bar `data-preset`, a reduced row its kind
+ *  in `data-reduced`, and each side's scene and timeline `data-motion-side` (`brand`, `default`): what the gate finds
+ *  them by.
+ *
+ *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver (the default's
+ *  only while Compare can be offered), the mode in view, the view state and the block's copy. Nothing here reads the
+ *  session. */
+import { MOTION_PATTERNS, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
+import { switchEl } from '../../shell/dom';
 import { el, hook, subHead, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
 import { MOTION_SLOWMO_OPTIONS } from './motion-transitions';
@@ -36,15 +50,19 @@ type Motion = Theme['motion'];
 /** One track's timing in `mode`: its duration and delay in ms, and its easing as CSS. */
 export type TrackTiming = { ms: number; delayMs: number; easing: string };
 
-/** The timing a preset path (`surface`, `surface.exit`) resolves to in `mode`. The one read of a timing in the stage. */
-export const trackTiming = (mo: Motion, mode: string, presetPath: string): TrackTiming => {
+/** The timing a preset path (`surface`, `surface.exit`) resolves to in `mode`. The one read of a timing in the stage.
+ *  `reduced` (#4571 PR 4, §3.3): the preset's `duration-reduced` in place of its duration, with its own easing and delay,
+ *  as phase 3's "… / reduced" Figma styles bind them (`figma-animation-styles.ts`). */
+export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduced = false): TrackTiming => {
   const exit = presetPath.endsWith('.exit');
   const name = exit ? presetPath.slice(0, -'.exit'.length) : presetPath;
   const p = mo.presets.find((x) => x.preset === name);
   const half = exit ? p?.exit : p;
   if (!half) throw new Error(`motion stage: no preset '${presetPath}'`);
   const steps = mo.motionByMode?.[mode]?.duration ?? mo.duration;
-  const ms = 'step' in half.duration ? steps[half.duration.step] : mo.springSettle[half.duration.spring];
+  const twins = mo.motionByMode?.[mode]?.durationReduced ?? mo.durationReduced;
+  const ms = reduced ? ('step' in half.reduced ? twins[half.reduced.step] : half.reduced.ms)
+    : 'step' in half.duration ? steps[half.duration.step] : mo.springSettle[half.duration.spring];
   if (ms === undefined) throw new Error(`motion stage: preset '${presetPath}' has no duration in ${mode}`);
   let easing: string;
   if ('spring' in half.easing) {
@@ -89,25 +107,59 @@ export type StageCopy = {
   readonly title: string; readonly desc: string; readonly preset: string; readonly usedBy: string; readonly specimen: string;
   readonly timeline: string; readonly play: string; readonly replay: string; readonly slow: string; readonly off: string; readonly reduced: string;
   readonly ms: (ms: number) => string; readonly delay: (ms: number) => string; readonly pattern: (name: string) => string;
+  /** #4571 PR 4: the two view switches, Compare's two sides, the changed mark, and a reduced track's kind. */
+  readonly reducedView: string; readonly compare: string; readonly brandSide: string; readonly defaultSide: string;
+  readonly changed: string; readonly kind: { readonly fade: string; readonly off: string };
+  /** #4571 PR 5: the track editor (§4.3, wireframe B). DRAFT, the owner's. */
+  readonly track: {
+    readonly preset: string; readonly distance: string; readonly px: string; readonly scale: string; readonly reduced: string;
+    readonly dflt: (v: string) => string; readonly self: string; readonly ask: (track: string, preset: string) => string;
+    readonly only: (track: string) => string; readonly everywhere: (preset: string, patterns: number) => string;
+    readonly cancel: string; readonly reset: string; readonly brandWide: string;
+  };
 };
 
-export type StageState = {
-  preset: string; pattern: string | null; slowmo: number; played: boolean; reduced: boolean;
-  onPick: (preset: string, pattern: string | null) => void; onSlowmo: (v: number) => void; onPlay: () => void;
+/** A track override's fields (Q-PT15 A). */
+export type TrackField = 'preset' | 'distance' | 'scale' | 'reduced';
+/** The track editor's writes (#4571 PR 5, §4.3), the caller's: a track override, field by field, or the lever change
+ *  that points the track's preset half at another preset's slots everywhere it plays. */
+export type TrackEdits = {
+  set: (pattern: string, track: string) => Partial<Record<TrackField, string | number>> | undefined;
+  field: (pattern: string, track: string, field: TrackField, v: string | number | undefined) => void;
+  everywhere: (from: string, to: string) => void;
+  /** How many patterns that lever change actually re-times (#4705, owner decision A), for the button's count. */
+  reach: (from: string, to: string) => number;
+  reset: (pattern: string, track: string) => void;
 };
+
+/** `reduced` is the viewer's own OS setting (D9 A: nothing plays by itself); `reducedView` is the Reduced motion switch
+ *  (§3.3: the stage plays as it would under reduced motion), and `compare` the Compare switch (§3.4). All three are view
+ *  state, and the two switches are never written to the brand. */
+export type StageState = {
+  preset: string; pattern: string | null; slowmo: number; played: boolean; reduced: boolean; reducedView: boolean; compare: boolean;
+  onPick: (preset: string, pattern: string | null) => void; onSlowmo: (v: number) => void; onPlay: () => void;
+  onReducedView: (on: boolean) => void; onCompare: (on: boolean) => void;
+  /** #4571 PR 5: the open track (its key), view state; and the writes, or null where tracks are read-only (a mode but
+   *  Light, as for the preset rows, §4.1). */
+  track: string | null; onTrack: (key: string | null) => void; edits: TrackEdits | null;
+};
+
+/** One side of the stage: the brand's motion, or Compare's default (Q-ME5 A), and how far its distances reach. */
+export type StageSide = { mo: Motion; distancePx: (token: string) => number };
 
 /** The two looks each moving element alternates between, and its transition. */
 type Mover = { el: HTMLElement; from: Record<string, string>; to: Record<string, string>; props: string[]; timings: TrackTiming[] };
 
 export const motionStageSection = (
-  c: SgCtx, mo: Motion, mode: string, distancePx: (token: string) => number, s: StageState, copy: StageCopy,
+  c: SgCtx, brand: StageSide, base: StageSide | null, mode: string, s: StageState, copy: StageCopy,
 ): { node: HTMLElement; play: () => void } => {
+  const mo = brand.mo;
   const patterns = mo.patterns ?? [];
-  const wrap = hook(el('div', 'dm-block'), 'motion-stage-block');
+  const wrap = hook(el('div', 'dm-block mo-stage-wrap'), 'motion-stage-block');
   wrap.dataset.sgSection = 'motion-stage';
   wrap.append(subHead(copy.title), el('p', 'dm-desc', copy.desc));
 
-  // ── the toolbar: the preset, Play, Slow motion ────────────────────────────────────────────────
+  // ── the toolbar: the preset, Play, Slow motion, Reduced motion, Compare ───────────────────────
   const bar = el('div', 'mo-toolbar');
   const presetLabel = el('label', 'mo-slowmo');
   presetLabel.append(document.createTextNode(`${copy.preset} `));
@@ -133,7 +185,17 @@ export const motionStageSection = (
   }
   slowSel.onchange = () => s.onSlowmo(Number(slowSel.value) || 1);
   slowLabel.append(slowSel);
-  bar.append(presetLabel, btn, slowLabel);
+  /** A view switch (§3.3, §3.4): the chrome's one switch, view state only, never a brand write. */
+  const viewSwitch = (role: string, label: string, on: boolean, set: (v: boolean) => void): HTMLElement => {
+    const l = el('label', 'mo-slowmo');
+    const sw = switchEl(role, label, set);
+    sw.set(on);
+    l.append(document.createTextNode(`${label} `), viewOnly(sw.el));
+    return l;
+  };
+  bar.append(presetLabel, btn, slowLabel,
+    viewSwitch('motion-stage-reduced-view', copy.reducedView, s.reducedView, s.onReducedView),
+    ...(base ? [viewSwitch('motion-stage-compare', copy.compare, s.compare, s.onCompare)] : []));
   wrap.append(bar);
   if (s.reduced) wrap.append(hook(el('p', 'dm-desc', copy.reduced), 'motion-stage-reduced'));
 
@@ -155,57 +217,111 @@ export const motionStageSection = (
   }
   wrap.append(used);
 
-  // ── the stage ────────────────────────────────────────────────────────────────────────────────
-  const stage = hook(el('div', 'mo-scene'), 'motion-scene');
-  stage.dataset.pattern = chosen.name;
-  stage.style.background = c.paint(c.cur, 'background.primary');
-  // The page behind: a few faint lines, so a scrim and an end panel read at their scale.
-  // Only behind what arrives over a page (a dialog, a toast, a tooltip, a popover, the generic fade); an in-place
-  // pattern plays on the page alone.
-  if (OVERLAYS.includes(chosen.name.split('/')[0]!)) {
-    const page = el('div', 'mo-scene-page');
-    for (let i = 0; i < 4; i++) { const l = el('div', 'mo-scene-line'); l.style.background = c.paint(c.cur, 'border.secondary'); page.append(l); }
-    stage.append(page);
-  }
-  const movers = drawPattern(c, mo, mode, chosen, stage, distancePx, s.slowmo);
-  // A specimen's caption is its preset's name (owner, #4665); a pattern's is its chip label and its placement (#4676).
-  const cap = chosen.name.startsWith('specimen:') ? s.preset : `${copy.pattern(chosen.name)}${chosen.label ? ` · ${chosen.label}` : ''}`;
-  wrap.append(stage, el('p', 'mo-scene-cap', cap));
+  // ── each side: the brand's, and with Compare on, the default's (§3.4), the same pattern on each ─────
+  const rv = s.reducedView;
+  const sides = [{ key: 'brand', side: brand }, ...(s.compare && base ? [{ key: 'default', side: base }] : [])].map(({ key, side }) => {
+    // The same pattern by name on the default side; a brand's track override can point its tracks elsewhere.
+    const pat = chosen.name.startsWith('specimen:') ? chosen : (side.mo.patterns ?? []).find((p) => p.name === chosen.name) ?? chosen;
+    const rows = pat.tracks.map((t) => ({ t, kind: rv ? reducedKindOf(t, pat) : null, tm: trackTiming(side.mo, mode, t.preset, rv) }));
+    return { key, side, pat, rows };
+  });
+  // One time axis across both sides, so a longer bar reads longer wherever it is. An off track takes no time.
+  const total = Math.max(1, ...sides.flatMap((x) => x.rows.filter((r) => r.kind !== 'off').map((r) => r.tm.delayMs + r.tm.ms)));
+  const baseRows = sides[1]?.rows;
+  const movers: Mover[] = [];
+  const stages: HTMLElement[] = [];
+  const halves = sides.map(({ key, side, pat, rows }) => {
+    const col = el('div', 'mo-side');
+    col.dataset.motionSide = key;
+    if (sides.length > 1) col.append(hook(el('p', 'mo-side-cap', key === 'brand' ? copy.brandSide : copy.defaultSide), 'motion-side-cap'));
+    const stage = hook(el('div', 'mo-scene'), 'motion-scene');
+    stage.dataset.pattern = chosen.name;
+    stage.style.background = c.paint(c.cur, 'background.primary');
+    // The page behind: a few faint lines, so a scrim and an end panel read at their scale.
+    // Only behind what arrives over a page (a dialog, a toast, a tooltip, a popover, the generic fade); an in-place
+    // pattern plays on the page alone.
+    if (OVERLAYS.includes(chosen.name.split('/')[0]!)) {
+      const page = el('div', 'mo-scene-page');
+      for (let i = 0; i < 4; i++) { const l = el('div', 'mo-scene-line'); l.style.background = c.paint(c.cur, 'border.secondary'); page.append(l); }
+      stage.append(page);
+    }
+    movers.push(...drawPattern(c, side.mo, mode, pat, stage, side.distancePx, s.slowmo, rv));
+    stages.push(stage);
+    // A specimen's caption is its preset's name (owner, #4665); a pattern's is its chip label and its placement (#4676).
+    const cap = chosen.name.startsWith('specimen:') ? s.preset : `${copy.pattern(chosen.name)}${chosen.label ? ` · ${chosen.label}` : ''}`;
+    col.append(stage, el('p', 'mo-scene-cap', cap));
 
-  // ── the timeline ─────────────────────────────────────────────────────────────────────────────
-  const rows = chosen.tracks.map((t) => ({ t, tm: trackTiming(mo, mode, t.preset) }));
-  const total = Math.max(1, ...rows.map((r) => r.tm.delayMs + r.tm.ms));
-  const tl = hook(el('div', 'mo-timeline'), 'motion-timeline');
-  tl.setAttribute('role', 'list');
-  tl.setAttribute('aria-label', `${copy.timeline}: ${chosen.name}`);
-  for (const { t, tm } of rows) {
-    const row = hook(el('div', 'mo-tl-row'), 'motion-timeline-row');
-    row.setAttribute('role', 'listitem');
-    row.append(el('span', 'mo-tl-name mono', `${t.element} · ${t.property}`));
-    const lane = el('div', 'mo-tl-lane');
-    const b = hook(el('div', 'mo-tl-bar'), 'motion-timeline-bar');
-    b.dataset.motionTrack = trackKey(t);
-    b.dataset.preset = t.preset;
-    b.style.left = `${(tm.delayMs / total) * 100}%`;
-    b.style.width = `${(tm.ms / total) * 100}%`;
-    lane.append(b);
-    // The preset's name sits beside the lane, not on the bar: on the page's own ink, at any bar's length.
-    row.append(lane, el('span', 'mo-tl-ms mono', `${t.preset} · ${copy.ms(tm.ms)}${tm.delayMs ? ` · ${copy.delay(tm.delayMs)}` : ''}`));
-    tl.append(row);
-  }
-  wrap.append(tl);
+    // ── the timeline ───────────────────────────────────────────────────────────────────────────
+    const tl = hook(el('div', 'mo-timeline'), 'motion-timeline');
+    tl.setAttribute('role', 'list');
+    tl.setAttribute('aria-label', `${copy.timeline}: ${chosen.name}`);
+    for (const { t, kind, tm } of rows) {
+      const row = hook(el('div', 'mo-tl-row'), 'motion-timeline-row');
+      row.setAttribute('role', 'listitem');
+      row.dataset.motionTrack = trackKey(t);
+      if (kind) row.dataset.reduced = kind;
+      // #4571 PR 5 (§4.3): on the brand's side, a pattern's track name is the handle that opens its editor, and so is
+      // its bar; an off track, which draws no bar, still has its name.
+      const editable = key === 'brand' && !pat.name.startsWith('specimen:');
+      const name = el(editable ? 'button' : 'span', `mo-tl-name mono${editable ? ' mo-tl-edit' : ''}`, `${t.element} · ${t.property}`);
+      const open = (): void => s.onTrack(s.track === trackKey(t) ? null : trackKey(t));
+      if (editable) {
+        hook(name, 'motion-timeline-edit');
+        (name as HTMLButtonElement).type = 'button';
+        name.setAttribute('aria-expanded', String(s.track === trackKey(t)));
+        name.onclick = open;
+      }
+      row.append(name);
+      const lane = el('div', 'mo-tl-lane');
+      // §3.3: an off track jumps to its end, so it draws no bar and its row grays out.
+      if (kind === 'off') row.classList.add('mo-tl-off');
+      else {
+        const b = hook(el('div', 'mo-tl-bar'), 'motion-timeline-bar');
+        b.dataset.motionTrack = trackKey(t);
+        b.dataset.preset = t.preset;
+        b.style.left = `${(tm.delayMs / total) * 100}%`;
+        b.style.width = `${(tm.ms / total) * 100}%`;
+        if (editable) b.onclick = open;
+        lane.append(b);
+      }
+      // The preset's name sits beside the lane, not on the bar: on the page's own ink, at any bar's length. A reduced
+      // track that fades or goes off says so (§3.3).
+      const say = kind === 'off' ? `${t.preset} · ${copy.kind.off}`
+        : `${t.preset}${kind === 'fade' ? ` · ${copy.kind.fade}` : ''} · ${copy.ms(tm.ms)}${tm.delayMs ? ` · ${copy.delay(tm.delayMs)}` : ''}`;
+      const label = el('span', 'mo-tl-ms mono', say);
+      // §3.4: on the brand's side, a track that plays otherwise than the default is marked.
+      const d = key === 'brand' && baseRows ? baseRows.find((x) => trackKey(x.t) === trackKey(t)) : undefined;
+      if (baseRows && key === 'brand' && (!d || d.t.preset !== t.preset || d.kind !== kind || d.tm.ms !== tm.ms || d.tm.delayMs !== tm.delayMs || d.tm.easing !== tm.easing)) {
+        row.dataset.changed = 'true';
+        label.append(' ', hook(el('span', 'mo-tl-changed', copy.changed), 'motion-timeline-changed'));
+      }
+      row.append(lane, label);
+      tl.append(row);
+    }
+    col.append(tl);
+    const opened = key === 'brand' && !pat.name.startsWith('specimen:') ? pat.tracks.find((t) => trackKey(t) === s.track) : undefined;
+    if (opened) col.append(trackPanel(side, pat, opened, s.edits, copy.track));
+    return col;
+  });
+  if (halves.length > 1) {
+    const both = hook(el('div', 'mo-compare'), 'motion-compare');
+    both.append(...halves);
+    wrap.append(both);
+  } else wrap.append(...halves[0]!.children);
+  // Without Compare the one side's elements sit straight in the block, as before; the side still marks its scene.
+  if (halves.length === 1) for (const n of wrap.querySelectorAll<HTMLElement>('.mo-scene, .mo-timeline')) n.dataset.motionSide = 'brand';
 
   let snapBack: ReturnType<typeof setTimeout> | undefined;
   const longest = Math.max(0, ...movers.flatMap((m) => m.timings.map((t) => t.delayMs + t.ms))) * s.slowmo;
-  /** Play the pattern once: jump to its start with no transition, force a reflow, then move to its end. */
+  /** Play every side once, together: jump to its start with no transition, force a reflow, then move to its end. */
   const play = (): void => {
     clearTimeout(snapBack);
     for (const m of movers) { m.el.style.transition = 'none'; Object.assign(m.el.style, m.from); }
-    void stage.offsetWidth;
+    void stages[0]?.offsetWidth;
     for (const m of movers) { setTransition(m, s.slowmo); Object.assign(m.el.style, m.to); }
     if (chosen.half === 'exit') snapBack = setTimeout(() => {
       for (const m of movers) { m.el.style.transition = 'none'; Object.assign(m.el.style, m.from); }
-      void stage.offsetWidth;
+      void stages[0]?.offsetWidth;
       for (const m of movers) setTransition(m, s.slowmo);
     }, longest + EXIT_HOLD_MS);
   };
@@ -213,18 +329,110 @@ export const motionStageSection = (
   return { node: wrap, play };
 };
 
+/** The track editor (#4571 PR 5, §4.3, wireframe B): one track's preset, distance (a slide's), start scale (a scale's)
+ *  and reduced kind, each offered from the lists the engine checks (`trackTargets`, the resolved presets), the engine's
+ *  own value marked as the default. A preset change asks the one question: this element only (a track override) or the
+ *  preset everywhere it plays (a lever change, with its reach). Distance, scale and reduced kind are the element's own,
+ *  so they are always an override. With no `edits` every control is disabled, under one line saying why. */
+const trackPanel = (side: StageSide, pat: MotionPattern, t: MotionTrack, edits: TrackEdits | null, C: StageCopy['track']): HTMLElement => {
+  const mo = side.mo;
+  const key = trackKey(t);
+  const engine = MOTION_PATTERNS.find((p) => p.name === pat.name);
+  const base = engine?.tracks.find((x) => trackKey(x) === key) ?? t;
+  const set = edits?.set(pat.name, key) ?? {};
+  const write = (f: TrackField, v: string | number | undefined): void => edits?.field(pat.name, key, f, v);
+  const box = hook(el('div', 'mo-track'), 'motion-track-panel');
+  box.dataset.motionTrack = key;
+  box.append(el('p', 'mo-side-cap', `${t.element} · ${t.property}`));
+  if (!edits) box.append(el('p', 'dm-desc', C.brandWide));
+  const field = <T extends HTMLElement>(label: string, c: T): T => {
+    const l = el('label', 'mo-slowmo');
+    l.append(document.createTextNode(`${label} `), c);
+    box.append(l);
+    (c as unknown as HTMLInputElement).disabled = !edits;
+    return c;
+  };
+  const select = (role: string, opts: readonly (readonly [string, string])[], cur: string, on: (v: string) => void): HTMLSelectElement => {
+    const x = hook(el('select', 'p3-select'), role) as HTMLSelectElement;
+    for (const [v, l] of opts) { const o = el('option', undefined, l) as HTMLOptionElement; o.value = v; o.selected = v === cur; x.append(o); }
+    x.onchange = () => on(x.value);
+    return x;
+  };
+  const num = (role: string, v: number | undefined, ok: (n: number) => boolean, f: TrackField, dflt?: number): HTMLInputElement => {
+    const x = hook(el('input', 'p3-select mo-track-num'), role) as HTMLInputElement;
+    x.type = 'number';
+    x.value = v === undefined ? '' : String(v);
+    if (dflt !== undefined) x.placeholder = String(dflt);
+    x.onchange = () => {
+      const n = Number(x.value);
+      if (x.value === '' || n === dflt) write(f, undefined);
+      else if (ok(n)) write(f, n);
+      else x.value = v === undefined ? '' : String(v);
+    };
+    return x;
+  };
+  const button = (role: string, label: string, go: () => void): HTMLButtonElement => {
+    const b = hook(el('button', 'p3-btn p3-btn-page', label), role) as HTMLButtonElement;
+    b.type = 'button';
+    b.onclick = go;
+    return b;
+  };
+
+  // The preset: every half the engine lets this pattern's half play on (an entrance not on an exit half, an exit not on
+  // an arriving preset's entering half).
+  const arriving = new Set(mo.presets.filter((p) => p.exit).map((p) => p.preset));
+  const paths = mo.presets.flatMap((p) => [p.preset, ...(p.exit ? [`${p.preset}.exit`] : [])])
+    .filter((p) => (pat.half === 'enter' ? !p.endsWith('.exit') : pat.half === 'exit' ? !arriving.has(p) : true));
+  const ask = el('div', 'mo-track-ask');
+  const presetSel = field(C.preset, select('motion-track-preset', paths.map((p) => [p, p === base.preset ? C.dflt(p) : p] as const), t.preset, (v) => {
+    ask.replaceChildren();
+    if (v === t.preset) return;
+    // The patterns this edit actually re-times (#4705, owner decision A), the caller's: an entering half's exits count
+    // only when the edit moves the duration they follow. The Used by row still counts where the preset plays.
+    const reach = edits?.reach(t.preset, v) ?? 0;
+    // Named as the timeline names them: the track by its row's label, an exit half as the preset rows title it.
+    const label = `${t.element} · ${t.property}`, named = t.preset.replace(/\.exit$/, ' exit');
+    ask.append(el('p', 'dm-desc', C.ask(label, named)),
+      button('motion-track-only', C.only(label), () => write('preset', v === base.preset ? undefined : `preset.${v}`)),
+      button('motion-track-everywhere', C.everywhere(named, reach), () => edits?.everywhere(t.preset, v)),
+      button('motion-track-cancel', C.cancel, () => { presetSel.value = t.preset; ask.replaceChildren(); }));
+  }));
+  box.append(ask);
+
+  // A slide's distance: a token, or a number of px (Q-PT9 A).
+  // Read from the resolved track, not the setter, so a mode but Light shows the brand's value read-only (§4.1).
+  if (t.transform === 'slide') {
+    const td = t.distance, bd = base.distance;
+    const said = (d: MotionTrack['distance']): string => (!d || 'self' in d ? C.self : 'px' in d ? `${d.px}px` : `${d.token} · ${side.distancePx(d.token)}px`);
+    field(C.distance, select('motion-track-distance', [['', C.dflt(said(base.distance))], ...trackTargets().distance.map((d) => [d, said({ token: d })] as const)],
+      td && 'token' in td && !(bd && 'token' in bd && bd.token === td.token) ? td.token : '', (v) => write('distance', v || undefined)));
+    field(C.px, num('motion-track-px', td && 'px' in td ? td.px : undefined, (n) => n > 0, 'distance'));
+  }
+  // A scale's start scale, above 0 and at most 1 (Q-PT10 A).
+  if (t.transform === 'scale') field(C.scale, num('motion-track-scale', t.scale, (n) => n > 0 && n <= 1, 'scale', base.scale)).step = '0.01';
+  // The reduced kind (Q-PT11 A), the engine's own marked.
+  const dk = reducedKindOf(base, engine ?? pat);
+  field(C.reduced, select('motion-track-reduced', trackTargets().reduced.map((k) => [k, k === dk ? C.dflt(k) : k] as const), reducedKindOf(t, pat),
+    (v) => write('reduced', v === dk ? undefined : v)));
+  if (Object.keys(set).length) box.append(button('motion-track-reset', C.reset, () => edits?.reset(pat.name, key)));
+  return box;
+};
+
 /** Write a mover's transition: one entry per CSS property its tracks move, each on its own track's timing. */
 const setTransition = (m: Mover, slowmo: number): void => {
   m.el.style.transition = '';
-  m.el.style.transitionProperty = m.props.join(', ');
+  // Every track off (§3.3): nothing transitions, rather than the empty list's `all`.
+  m.el.style.transitionProperty = m.props.length ? m.props.join(', ') : 'none';
   m.el.style.transitionDuration = m.timings.map((t) => `${t.ms * slowmo}ms`).join(', ');
   m.el.style.transitionTimingFunction = m.timings.map((t) => t.easing).join(', ');
   m.el.style.transitionDelay = m.timings.map((t) => `${t.delayMs * slowmo}ms`).join(', ');
 };
 
 /** Draw a pattern's elements into `stage` and work out each one's two looks. At rest: an exit at its start, anything
- *  else at its end. */
-const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage: HTMLElement, distancePx: (t: string) => number, slowmo: number): Mover[] => {
+ *  else at its end. `reduced` (§3.3) plays each track as its reduced kind says (`reducedKindOf`, Q-PT11 A), the way
+ *  phase 3's "… / reduced" Figma styles do: `keep` moves as it would, on the preset's `duration-reduced`; `fade` holds the
+ *  element where it is seen and fades it instead, on the same; `off` jumps to its end, with no transition. */
+const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage: HTMLElement, distancePx: (t: string) => number, slowmo: number, reduced = false): Mover[] => {
   const paint = (k: string): string => c.paint(c.cur, k);
   const make = (cls: string, name: string, bg?: string): HTMLElement => {
     const e = el('div', `mo-el ${cls}`);
@@ -325,10 +533,21 @@ const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage
     if (!tracks.length) continue;
     const m: Mover = { el: e, from: {}, to: {}, props: [], timings: [] };
     for (const t of tracks) {
-      const tm = trackTiming(mo, mode, t.preset);
+      const tm = trackTiming(mo, mode, t.preset, reduced);
+      const kind = reduced ? reducedKindOf(t, p) : 'keep';
       const [a, b] = looks(t);
+      if (kind === 'fade') {
+        // Seen where it rests (an exit's start, anything else's end), fading in, or out on an exit.
+        const seen = p.half === 'exit' ? a : b;
+        Object.assign(m.from, seen, { opacity: p.half === 'exit' ? '1' : '0' });
+        Object.assign(m.to, seen, { opacity: p.half === 'exit' ? '0' : '1' });
+        if (!m.props.includes('opacity')) { m.props.push('opacity'); m.timings.push(tm); }
+        continue;
+      }
       Object.assign(m.from, a);
       Object.assign(m.to, b);
+      // An off track's property is left out of the transition, so it takes its end look at once.
+      if (kind === 'off') continue;
       for (const css of CSS_OF[t.property]) { m.props.push(css); m.timings.push(tm); }
     }
     Object.assign(e.style, p.half === 'exit' ? m.from : m.to);

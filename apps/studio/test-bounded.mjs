@@ -163,6 +163,68 @@ export const makeBounded = ({ ok, isDead = () => false, onDead, inputMs = INPUT_
   return { bounded, stats };
 };
 
+/** '' when the page renders a frame within 3 s; otherwise why not: closed, or no frame, with `stallWhere`'s reading on a
+ *  watched page. For a wait that gave up, so it can tell a page that stopped from the thing it waited for (#4679).
+ *  `stallWhere` waits up to 30 s for a frame to come back, or a page's own `BOUND_MS` when a self-check set a short one. */
+export const framelessReading = async (page) => {
+  if (page.isClosed()) return 'the page was closed';
+  if (await rendersFrame(page)) return '';
+  const at = await stallWhere(page, Math.min(30000, page[BOUND_MS] ?? 30000));
+  return `the page renders no frame${at ? `; ${at}` : ''}`;
+};
+
+/**
+ * WHY AN ACTION ON A LOCATOR NEVER BECAME ACTIONABLE (#4679, #4514). A Playwright `click` or `scrollIntoViewIfNeeded`
+ * waits for its element to be visible, enabled, stable (the same box across two animation frames) and not covered, with
+ * its own 30 s timeout, and on that timeout says only which states it was waiting for. Two very different pages read the
+ * same there: one where the element really is moving, covered or hidden (a defect, or a race in the test), and one that
+ * renders no frame at all, where no stability check can ever finish (#4342's stall). So the hook guard's `click`,
+ * `scrollIntoView` and `need` ask this on a timeout, and the error carries the answer:
+ *   · the page renders no frame: said, with `stallWhere`'s reading on a watched page (busy or idle, where it stopped);
+ *   · otherwise the element as it is now, read in the page across two frames: detached, hidden (its box and
+ *     visibility), disabled, moving (its box before and after), covered at its center (by what, named by tag, hook and
+ *     class), and every running animation on it or an ancestor (what it animates, and whether it ever ends); or that
+ *     it is none of these now, so the state that blocked the action has passed.
+ * Bounded on this side: a reading that does not come back in 5 s says so.
+ */
+export const actionReading = async (locator) => {
+  const page = locator.page();
+  const frameless = await framelessReading(page);
+  if (frameless) return `${frameless}, so no actionability check could finish (stable waits on two frames)`;
+  const loc = locator.first();
+  const evaluate = Object.getPrototypeOf(loc)[RAW]?.evaluate ?? loc.evaluate;
+  const read = evaluate.call(loc, (el) => new Promise((done) => {
+    const box = () => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10); };
+    const name = (n) => `<${n.tagName.toLowerCase()}${n.dataset?.p3 ? ` data-p3="${n.dataset.p3}"` : ''}${n.classList?.length ? ` class="${[...n.classList].slice(0, 3).join(' ')}"` : ''}>`;
+    const b0 = box();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const b1 = box();
+      const cs = getComputedStyle(el);
+      const out = [];
+      if (!el.isConnected) out.push('it is detached from the DOM');
+      if (b1[2] === 0 || b1[3] === 0 || cs.visibility !== 'visible') out.push(`it is hidden (box ${b1.join(',')}, visibility ${cs.visibility})`);
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') out.push('it is disabled');
+      if (b0.join() !== b1.join()) out.push(`it is moving (box ${b0.join(',')} → ${b1.join(',')} across two frames)`);
+      const [x, y] = [b1[0] + b1[2] / 2, b1[1] + b1[3] / 2];
+      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit && hit !== el && !el.contains(hit)) out.push(`it is covered at its center by ${name(hit)}`);
+      }
+      const anims = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target instanceof Element && a.effect.target.contains(el));
+      if (anims.length) {
+        out.push(`${anims.length} animation(s) run on it or an ancestor: ${anims.slice(0, 3).map((a) => {
+          const t = a.effect.getTiming();
+          const what = a.animationName ?? a.transitionProperty ?? (a.id || 'script');
+          return `${what} on ${name(a.effect.target)} (${t.iterations === Infinity ? 'never ends' : `${t.duration}ms × ${t.iterations}`})`;
+        }).join(', ')}`);
+      }
+      done(out.length ? out.join('; ') : 'it is attached, visible, enabled, still across two frames and uncovered now, so what blocked the action has passed');
+    }));
+  }));
+  const said = await Promise.race([read.catch((e) => `the element could not be read (${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`), new Promise((r) => setTimeout(() => r(null), 5000))]);
+  return `the page still renders frames; ${said ?? 'the element could not be read within 5s'}`;
+};
+
 /** The words a wait that hit its bound ends with (#4127, #4612): whether the page still renders a frame (busy elsewhere)
  *  or none (stuck), and on a page `watchStalls` watches, where it stopped. `backMs` bounds how long `stallWhere` waits
  *  for a frame to come back. test-chrome's `within` and every bounded evaluate below say it the same way. */

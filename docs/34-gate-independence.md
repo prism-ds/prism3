@@ -320,14 +320,14 @@ gate survived the spike's rename. `walkRequired` had nothing to do with it. **Au
 the presence of a floor**; they are separate properties and a gate can have either without the other.
 
 What the audit actually found, by measurement rather than by reading: four gates whose printed count
-nothing compared — `vercel-ignore-check.mjs` (the instance above), both `nb-regression.ts` populations,
+nothing compared — `vercel-ignore-check.mjs` (the instance above), both `ref-legacy-regression.ts` populations,
 and the two suites' `N passed` headline. Both prose gates, `lint-doc-gates.ts`, `lint-classes.mjs`
 (retired in #770, when scoped class names left it nothing to police),
 `lint-contrast.mjs`, `token-contract.ts` and `check-consumability.mjs` were already able to fail — several
 because an earlier instance in this register had already taught them to.
 
 **The trap that made two of these survive so long is worth its own sentence, because a drift gate looks
-like it covers them.** `nb-regression.ts` writes a committed report, so emptying its check population
+like it covers them.** `ref-legacy-regression.ts` writes a committed report, so emptying its check population
 *does* turn `regen --check` red. But `regen`'s remedy — printed in its own failure output, and the first
 command in `CLAUDE.md` §4 — is `npx tsx regen.ts`, which rewrites the report to say `0/0` and takes all 18
 gates green. **A drift gate defends the artifact, not the claim**: once the artifact stops making the
@@ -675,7 +675,7 @@ checks the two sides' `$type`, so it can only falsify a `reason` whose error *ch
 font-fluid's did, by luck rather than by design. Probed on the shipped rule: making
 `grid.<bp>.gutter` claim correspondence with `grid.margin` fails, but only through the **unpaired** arm,
 because it orphans the real `grid.gutter`; `paired types` stays 0. And **swapping** `gutter`↔`margin`,
-which orphans nothing and keeps both sides `dimension`, passes **fully green** — while nb's two values
+which orphans nothing and keeps both sides `dimension`, passes **fully green** — while ref-legacy's two values
 genuinely differ at 3 of its 5 breakpoints. So the honest statement of what shipped is: **the arm
 verifies that a rule's two sides agree on TYPE, not that the rule paired the right two things.** The
 remaining hole is real, narrower than the one closed, and named rather than implied. Closing it needs a
@@ -832,7 +832,7 @@ Measured instances, one sweep (2026-08-26), each mutation restored after measure
   `emit-icons` asserts file shape, never which picture a path draws.
 - `lint-us-english.ts` + `lint-voice.ts` — `ENGINE_ARTIFACTS`/`SCHEMA_ARTIFACTS` (regen.ts) feed
   both `gated[]` (the scanned set) and `REQUIRED_SURFACES` (the promise list that exists to guard
-  the scanned set). Removing `nb-regression-report.md` from the list shrank scope and promise in
+  the scanned set). Removing `ref-legacy-regression-report.md` from the list shrank scope and promise in
   lockstep: both gates `✓ clean`, the report's prose unpoliced. The catchers were borrowed (see
   shape 18).
 
@@ -1084,7 +1084,7 @@ missing row as `✓ clean`.**
 gate of its own rather than a third reminder.** Both directions were being checked *within* each prose
 gate's promise list — and both gates passed, because the files in question were in **neither** list and
 so were claimed by no promise and demanded by none. `payload-manifest.json` (a `why` on every rule),
-`nb-measured.json` and `theme-schema.example.json` sat in `packages/engine/schema/` beside four files
+`ref-legacy-measured.json` and `theme-schema.example.json` sat in `packages/engine/schema/` beside four files
 that *were* gated, and nothing anywhere held an answer to which of them **ought** to be. The rule
 existed — CLAUDE.md's *"anything else kept out of regen needs the same line"* — and its enforcement was
 human memory at the moment a file was created.
@@ -1168,7 +1168,7 @@ the third: a trap correctly diagnosed, fixed in one place, and left standing in 
 | 2026-08-26 | `verify.ts` `cmd` vs `ci.yml` `run:` (gate sweep M7) | 5 | `engine-test` repointed to run `mcp-test.ts` — `lint-doc-gates` "✓ clean … both directions" (arm 3 joins on step *names*), runner self-checks green, `verify.ts engine-test` printing PASS in 6s with the 2,567-assertion suite never run. Nothing anywhere compares a gate's command to its CI step's |
 | 2026-08-26 | `lint-glyph-geometry.ts` + `test.ts` glyph pin (gate sweep M1) | 17 | **a checked checkbox rendering a house, 45/45 PASS** — `check`/`home` source outlines swapped, regen moved `icon-glyphs.ts` under both the gate's expected tables and the projector, and the `test.ts` pin imports `ICON_PATHS` from the same ancestor. Nothing holds the vocabulary to the pictures |
 | 2026-08-26 | `lint-overlay-completeness.ts` (gate sweep M2 — the instance that named the shape) | 17 | a dark-shadow value mutated at the ancestor, both committed artifacts regenerated in lockstep, "✓ clean — 2385 varying leaves" counting the change into its own summary, full list 45/45 |
-| 2026-08-26 | `lint-us-english.ts` + `lint-voice.ts` promise lists (gate sweep M8) | 17 | `nb-regression-report.md` dropped from `ENGINE_ARTIFACTS`: scanned set and promise list shrank together, both prose gates "✓ clean"; the catchers were the artifact-count pin and `lint-payload-manifest` — borrowed, with remedies that erase the cover (shape 18) |
+| 2026-08-26 | `lint-us-english.ts` + `lint-voice.ts` promise lists (gate sweep M8) | 17 | `ref-legacy-regression-report.md` dropped from `ENGINE_ARTIFACTS`: scanned set and promise list shrank together, both prose gates "✓ clean"; the catchers were the artifact-count pin and `lint-payload-manifest` — borrowed, with remedies that erase the cover (shape 18) |
 | 2026-08-26 | `lint-ratio-truth.ts` row filter (gate sweep M14) | 15, 18 | the `text.on-inverse` family stripped of its `min` stamps: the ratio-truth gate "✓ clean" at 30,456 of 34,128 rows — its checked set is selected by the subject's own metadata — and `test.ts`'s single failure was a byte-identity assertion whose remedy ("regen and commit") would launder the contract loss |
 | 2026-08-26 | `lint-schema-classification.ts` source-text regex (gate sweep M9) | 12 | the `token-contract.json` scope line commented out in `lint-us-english.ts`; the census still listed it "authored, prose-gated in both" — the regex matched the commented-out literal — and no gate anywhere fired while the contract baseline's prose went unscanned |
 | 2026-08-26 | `lint-paint-placement.ts` declared-parts loop (gate sweep M5) | scope, 18 | a synthetic painted `debug-bg` node in every plan root: "✓ paint lands on the part the def nominated" — `compare()` walks declared parts only; the census fired `DRIFTED`, a characterization documented as unable to say *wrong* |
@@ -1194,7 +1194,7 @@ the third: a trap correctly diagnosed, fixed in one place, and left standing in 
 | 2026-08-14 | `test.ts` `cellOf` anti-vacuity guard (#795) | sweep | a length guard against an empty payload slice, present and correct, reporting **nothing** — written as extract → compile → assert, the empty source compiled to a body returning an undeclared name and the suite died with `ReferenceError` at exit 1 before one `❌` printed. #680's *"a crashing assertion is not a failing one"* one file over, and the sweep half of it: the lesson was recorded here and the shape still shipped, because a guard against vacuity is itself ordered code. **Assert while it can still be reported; compile once it holds.** |
 | 2026-08-14 | `lint-absolute-inset.ts` + the *repaired* `test-write-components.ts` ring check (#801, second pass) | 16 | the **same flush focus ring**, past both the fix for the row below it and a brand-new gate written to cover it. The repaired plugin assertion expected the ring at exactly `-2`; the new gate asserted `off > 0` on the same coordinate and printed `✓ every declared inset part resolves to an offset that lands it outside its parent`. `-2` **is** the flush geometry: `strokeAlign: 'INSIDE'` draws the ring's own 2px stroke back inward across the whole 2px gap, so the visible separation is `offset − strokeWidth` = **0**. Both halves of both gates modeled the plan's *coordinate*; the requirement is a *gap*, and it depends on a third quantity — the nested component's inward stroke — that appeared in neither derivation. Everything the standard independence test asks for was satisfied. **Aggravating:** `test.ts`'s parity gate was green, so two independent implementations were pinned to each other and confirmed to agree — on one wrong formula. Found by comparing against **Prism2** (`-4` / host + 8 for the identical ring), by a human, not by any gate |
 | 2026-08-13 | `test-write-components.ts` ring geometry (#801, first pass — and see the row above: this repair inherited the wrong quantity) | 1 | a focus ring **flush against the border it exists to be distinguishable from**, printing `✓ the focus ring is absolute, 2px larger on EVERY side, at a negative origin, and STRETCHed` — whole plugin suite green, measured. Two lines, four apart: `if (ring.x >= 0) continue` used the negative origin to tell an inset part from a centered one, so **the one state the check exists to catch is the one state it classifies as "not my subject"**; then `off = -ring.x` read EXPECTED off the node under test, making `width === parent + off*2` assert `0 === 0`. The value itself was covered by nothing anywhere — an offset of `0` is a valid FLOAT that binds nothing, writes without throwing, reports no miss, and builds a structurally perfect component, so no layer below the assertion saw an error. The engine-side twin of the same check DID fail by name, which is what located it |
-| 2026-08-13 | both prose gates' `schema/` scope (#807) | scope | three authored files — `payload-manifest.json` (a `why` on **every** rule), `nb-measured.json`, `theme-schema.example.json` — in **neither** `lint-us-english.ts` nor `lint-voice.ts`, both printing `✓ clean` over a file count that never included them. Two files in the same directory, one covered and one not, are indistinguishable from outside |
+| 2026-08-13 | both prose gates' `schema/` scope (#807) | scope | three authored files — `payload-manifest.json` (a `why` on **every** rule), `ref-legacy-measured.json`, `theme-schema.example.json` — in **neither** `lint-us-english.ts` nor `lint-voice.ts`, both printing `✓ clean` over a file count that never included them. Two files in the same directory, one covered and one not, are indistinguishable from outside |
 | 2026-08-13 | `gate.ts` types arm path set (#747, under #697) | 15 | a retyped **axis-collapsed** path (`grid.<breakpoint>.<prop>` vs `grid.<prop>`) green, because the arm walked `prism3 ∩ tokenpress` and the paths the harness writes *pairing rules* for never appear verbatim on both sides — **71–73 per brand, ~14% of the paired surface**; the same mutation on a verbatim-pairing path fired 66 failures |
 | 2026-08-13 | `font-fluid.*` pairing rule prose (#747) | 15 | an authored `reason` claiming "a second copy of the composite" for what is the composite's `fontSize` **referent** — read several times, and only falsified once a check existed that could contradict it |
 | 2026-08-13 | `test-smoke.mjs` rendered-contrast floor (#779) | 14 | `.mo-playnote` at **3.12:1** — the exact #555 case the probe was built to composite the opacity chain for — clearing a **2.0:1** floor fitted to #555's other four families at 1.00–1.61 |
@@ -1209,7 +1209,7 @@ the third: a trap correctly diagnosed, fixed in one place, and left standing in 
 | 2026-08-08 | `docs/01` + `docs/02` companion-file refs (#670) | 9 | 15 refs to a sibling `schema/` and `engine/` — pre-#650 spellings, in the two oldest spec docs |
 | 2026-08-08 | `apps/plugin/README.md` engine refs (#670) | 9 | `../packages/engine/write-plan.ts` — #661 deleted the `Prism3/` segment without re-depthing the `../`, live on `main` for two PRs |
 | 2026-08-08 | `test.ts` + `mcp-test.ts` headline count (#659) | 9 | **`0 passed, 0 failed`** and `✓ … all hold`, exit 0 — the largest claim CI makes, compared to nothing |
-| 2026-08-08 | `nb-regression.ts` contract + dimension populations (#659) | 4 | **`0/0 contrast contracts`, `0/0 dimensions`** inside a PASS verdict — and `regen`'s own remedy commits it |
+| 2026-08-08 | `ref-legacy-regression.ts` contract + dimension populations (#659) | 4 | **`0/0 contrast contracts`, `0/0 dimensions`** inside a PASS verdict — and `regen`'s own remedy commits it |
 | 2026-08-08 | `vercel-ignore-check.mjs:46` bundle filter (#658 review) | 9 | **`0 engine files in the bundle` … `✓ clean`** — no self-check, and its subject skips deploys on `exit 0` |
 | 2026-08-08 | `lint-skills.ts:163` engine-ref regex (#650 spike) | 9 | the detector matching nothing after its fixtures were renamed |
 | 2026-08-08 | `lint-us-english.ts` surface map (#650 spike) | 9 | same rename, same silence, minutes later |

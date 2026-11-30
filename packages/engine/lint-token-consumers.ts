@@ -105,7 +105,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The brand family\'s border role: its full role set (see `color.text.*-subtle`).' },
   { match: 'color.foreground.brand-subtle', count: 1,
     reason: 'The brand family\'s subtle fill: its full role set (see `color.text.*-subtle`).' },
-  { match: 'core.palette.**', count: 16,
+  { match: 'core.palette.**', count: 15,
     reason: 'Ramp steps no semantic role aliases in any corpus brand. A ramp is emitted whole (`lint-ramp-steps`), so a brand\'s own roles and a consumer\'s own layouts can reach any step.' },
   { match: 'core.dimension.*', count: 12,
     reason: 'Steps of the dimension scale no semantic token aliases. The scale is emitted whole, as a ramp is, for consumers\' own layouts.' },
@@ -187,7 +187,7 @@ const walk = (v: unknown, path: readonly string[]): void => {
 };
 for (const d of componentDefs) walk(d, []);
 
-// Reader 2: every alias in every committed emission. An alias carries the brand's root (`nbds.pds.`, `pds3.`), so a
+// Reader 2: every alias in every committed emission. An alias carries the brand's root (`refds.pds.`, `pds3.`), so a
 // contract path is read when an alias ENDS in it at a segment boundary.
 const OUT = resolve(HERE, 'out');
 const emissions = readdirSync(OUT).filter((f) => f.endsWith('.tokens.json'));

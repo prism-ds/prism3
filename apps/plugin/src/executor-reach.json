@@ -54,6 +54,8 @@
     "72": ["button", "button-destructive", "button-neutral", "card-number-field", "flush-icon-button", "flush-icon-button-destructive", "flush-icon-button-neutral", "icon-button", "icon-button-destructive", "icon-button-neutral", "link", "list-item", "menu-item", "password-field", "search-field", "segmented-control-segment", "select", "tab-item", "tag", "text-field"],
     "73": ["toggle-button", "toggle-icon-button"],
     "74": "all",
-    "75": ["image"]
+    "75": ["image"],
+    "76": "all",
+    "77": ["card-number-field", "password-field", "search-field", "text-field", "textarea"]
   }
 }

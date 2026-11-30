@@ -189,7 +189,11 @@ let beforeStrip: { width: number; height: number } | null = null;
  * The strip's last spot is kept per file and per person: `clientStorage` is per person and per machine but not per
  * file, so the key carries an id for the file. `figma.root.id` cannot be that id, because the document node's id is
  * `0:0` in every file, and `figma.fileKey` is for private plugins only. So the file's id is a random one, kept in the
- * file's root plugin data under `FILE_ID_KEY` and made the first time a strip spot is kept in it.
+ * file's root plugin data under `FILE_ID_KEY`.
+ * #4720: the id is made only by a session that has already written to the file (a write held the run guard, any of
+ * Apply Theme, build, update, setup, style guides, prune). In a read-only session the strip writes nothing to the file
+ * (the agent link's mailbox records are its own, `agent-link.ts`): with no id it keeps the strip's spot for this session only, in memory. A file that
+ * already holds an id (either build's, #4154) is read as before, and its spot is kept in `clientStorage` as before.
  * The spot is the strip's top-left in window space, read with `figma.ui.getPosition()` at Restore, so it is wherever
  * the user last dragged the strip. It is read from storage once at start, so Minimize answers at once.
  */
@@ -243,7 +247,7 @@ const setMinimized = (minimized: boolean): void => {
     const was = windowAt();
     if (was) {
       stripSpot = was.window;
-      const id = fileId(true);
+      const id = fileId(guard.ran());   // #4720: a read-only session makes no id
       if (id) void figma.clientStorage.setAsync(STRIP_AT_KEY + id, stripSpot).catch(() => {/* best-effort */});
     }
     const back = beforeStrip as { width: number; height: number };
@@ -890,7 +894,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // plugin knows the brand — by materializing the def BEFORE projection, which is what keeps
     // `figmaAnatomySet` itself brand-agnostic (`materializeForBrand`, `brand-def.ts`). Both come from the SAME
     // persisted `BrandInput` the knobs rehydrate from (`restoreInput`), read ONCE, so a pill-built button and
-    // an NB-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
+    // a Ref Legacy-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
     // `null` — the identity on both levers, so a themeless file builds byte-identically to before.
     let brandInput: BrandInput | null = null;
     try { brandInput = restoreInput(figma.root); } catch { /* untrusted/absent → defaults */ }
@@ -2603,6 +2607,8 @@ const dispatch = createDispatcher({
   census: () => componentCensus(figma as unknown as Parameters<typeof componentCensus>[0], ENGINE_VERSION),
   // #3147 Phase 2a: what the read-only node commands read. They only read it (`agent-reads.ts`).
   host: () => figma as unknown as ReadHost,
+  // #2853, dev builds only: what `scan-facts` reads. It only reads it (`scan-facts.ts`); a release build never asks.
+  factsHost: () => figma,
   // #3300 B: the read-only `context` command's facts. Each read is caught on its own, so one that fails leaves the rest.
   contextFacts: async (): Promise<ContextFacts> => {
     let input: BrandInput | null = null;
@@ -2639,7 +2645,7 @@ const dispatch = createDispatcher({
         themed: colorVars > 0,
       },
       sets,
-      commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code'] : [...AGENT_COMMANDS],
+      commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS],
     };
   },
   status: async () => {
@@ -2654,13 +2660,14 @@ const dispatch = createDispatcher({
         file: { name: figma.root.name, currentPage: figma.currentPage.name, brandInput: brand, colorVars, themed: (colorVars ?? 0) > 0 },
         link: agentLink.state(),
         // #2530: a dev build answers its dev command too; a release build's list has none.
-        commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code'] : [...AGENT_COMMANDS],
+        commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS],
       },
     };
   },
 });
 export const agentLink = createAgentLink({
   root: figma.root,
+  fileName: () => figma.root.name,
   dispatch: (raw, transport) => dispatch(raw, transport),
   engineVersion: ENGINE_VERSION,
   build: PRISM3_BUILD,

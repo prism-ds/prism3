@@ -7,7 +7,7 @@ import type { Dims } from './theme-types';
 
 /** Exported for `test.ts` only, and for one specific reason (#900): the grid-extras guards below are
  *  unreachable through either public theme builder. `brandTheme` hardcodes `GRID_BASE`, and
- *  `nbThemeFrom` — the one route that carries a `baseUnit` — hardcodes `comfortable`, so no theme the
+ *  `refLegacyThemeFrom` — the one route that carries a `baseUnit` — hardcodes `comfortable`, so no theme the
  *  engine can build combines a coarse grid with the density whose top control rung (28px) is the only
  *  px the control extras actually rescue. Measured, not assumed: every other control px and EVERY icon
  *  px is already fed in by the space extras at base 4, 6 and 8, so deleting either of those lines
@@ -34,7 +34,7 @@ export const buildDims =(baseUnit: number, spaceBase: number, density: Density, 
   //
   // AND THE CONSEQUENCE IS NOT THE ONE THE TWO COMMENTS AROUND THIS ONE NAME. Both say the alias "would
   // dangle"; measured by deleting `c.dot` from this line, it does not — `controlLeaf` falls back to a
-  // LITERAL px, so nb/harbor/ref-standard emit `md: 10px` and aurora `lg: 10px` beside siblings that still
+  // LITERAL px, so ref-legacy/harbor/ref-standard emit `md: 10px` and aurora `lg: 10px` beside siblings that still
   // alias. Nothing about that is a broken reference, which is why the assertion that catches it is #296's
   // (`primitives are mode-invariant: no NEW literal-valued leaf carries a per-mode variant`) and not an
   // alias-resolution one: the dot varies by mode, so the literal is what makes it visible. Worth writing

@@ -1,16 +1,15 @@
 /**
- * CLIENT-ID GATE (#4645, phase 1) — no client name or fixture id spreads further through the tree.
+ * CLIENT-ID GATE (#4645) — no client name or fixture id in the tree, outside the paths that keep them on purpose.
  *
  *   npx tsx packages/engine/lint-client-ids.ts
- *   npx tsx packages/engine/lint-client-ids.ts --accept         # rewrite the baseline to today's counts
  *   npx tsx packages/engine/lint-client-ids.ts --hash "<name>"  # print a deny-list hash entry; writes nothing
  *
  * ── WHY ─────────────────────────────────────────────────────────────────────────────────────────
  *
- * The repo is public, and two of its regression fixtures carry ids that read as client names. #4645 renames them in
- * phases (`docs/superpowers/brand-id-rename-proposal.md` §5). This gate lands first, as a ratchet (owner decision
- * Q7 A), so nothing grows while the renames are in flight: every later phase lowers the baseline, and phase 5 empties
- * it and makes the gate absolute.
+ * The repo is public, and two of its regression fixtures carried ids that read as client names. #4645 renamed them in
+ * phases (`docs/superpowers/brand-id-rename-proposal.md` §5). This gate landed first, as a ratchet (owner decision
+ * Q7 A), so nothing grew while the renames were in flight. Phase 5 emptied the baseline, deleted it, and made the
+ * gate absolute: any hit outside the allowlist and the exemptions below fails.
  *
  * ── WHAT IT READS ───────────────────────────────────────────────────────────────────────────────
  *
@@ -27,36 +26,45 @@
  *                whole token included, is rejoined and compared too, so a one-word name in camel casing (`FooBar`)
  *                is still found. A multi-word entry without a real `joined` fails by name. So the list never
  *                spells a name out, and neither does this gate's output: a hashed hit is named by its hash prefix.
+ *                An entry with `id: true` is a hashed id (a retired brand root, say): its rule is
+ *                `client-id:sha256-id:<prefix>`, and it is treated like `ids`, fold inputs included.
  *
  * Two hits that overlap are one hit, credited to the first rule in list order (ids before names), so `wendys` counts
  * once and not as both an id and a name.
  *
- * ── THE RATCHET ─────────────────────────────────────────────────────────────────────────────────
+ * ── THE RULE ────────────────────────────────────────────────────────────────────────────────────
  *
- *   EXPECTED = `schema/client-id-baseline.json`: per file, per rule, the hit count when it was last accepted. Written
- *              by `--accept` only, never by `regen.ts` (CLAUDE.md principle 5: a gate allowed to rewrite what it reads
- *              has no memory).
- *   ACTUAL   = the counts read from the tree as it stands.
+ * Every hit outside the allowlist and the exemptions fails (`HIT`), listed by rule and `path:line`. There is no
+ * baseline and no `--accept`: phase 5 emptied the ratchet (#4645), so the expected count is zero everywhere a name is
+ * not kept on purpose, and that zero is written here, not read from a file the gate could rewrite.
  *
- * A file whose count for a rule ROSE fails, and so does a file with hits that the baseline does not hold (NEW). Each
- * failure lists every hit of that rule in that file by `path:line`, so the reader finds the new one. A count that FELL
- * fails too, until `--accept` lowers the baseline, so the baseline never goes stale and a later rise cannot hide in
- * the slack. A file the baseline holds that is gone from the tree counts as fallen to zero.
+ * Two kinds of text are not read for names, because they hold no prose:
  *
- * A rise that is not a new name (a regenerated fixture emission that gained a token, say) is still a rise. Run
- * `--accept` and let the reviewer read the baseline diff: that diff is the point of a ratchet.
+ *   - A base64 `data:` URI. Encoded bytes split at case boundaries into short words, and a short hashed id turns up in
+ *     them by chance (it did, in two design mockups, #4702). Such a URI is blanked before the scan, length kept, so
+ *     line numbers stay true. A name typed in plain text next to one is still found.
+ *   - `ALLOWED_TERMS`: a fixture value the owner kept that carries an id inside it (the `ref-standard` typeface family,
+ *     Q-P2.2 A). A hit wholly inside such a term is dropped. The same id outside the term is still a hit.
  *
  * ── THE ALLOWLIST ───────────────────────────────────────────────────────────────────────────────
  *
  * `ALLOWLIST` names the paths that keep the names on purpose: the fold-owned history (owner decision Q3 A: forward
- * only), the fold's own inputs, the deny-list and the two gates that read it, the proposal, and the baseline itself.
- * Each entry is a path or a glob (`*` within a segment, `**` across them) and must match at least one tracked file,
- * so an entry left behind by a rename fails instead of quietly widening.
+ * only), a cache of GitHub titles (Q-P2.4 A), the fold's own inputs, the deny-list and the two gates that read it, and
+ * the proposal. Each entry is a path or a glob (`*` within a segment, `**` across them) and must match at least one
+ * tracked file, so an entry left behind by a rename fails instead of quietly widening. An entry with `rules` exempts
+ * those rules only: every other rule is still read there (TokenPress's sample root, a guest's own fixture data).
+ *
+ * `LINE_EXEMPTIONS` keep a hit on one line of one file: a history record outside the fold-owned files (the contract
+ * history in `version.ts`, Q-P3.3 A) or a register literal that must spell a retired root to migrate a file
+ * (`materialization-renames.ts`, Q-P4.1 A). Each names its file, a piece of the line's text and the rules it keeps.
+ * It must match exactly one line, and that line must still carry a hit of one of its rules, or it fails as STALE, so
+ * an exemption cannot outlive its hit or widen to a second line.
  *
  * Two entries, the fold's inputs (`docs/progress/pending/**`, `packages/engine/changes/**`), are exempt from the id
- * ratchet only (owner decision Q-a A, 2026-11-28). Progress prose legitimately names the fixture ids, and the fold
- * can't run `--accept`. But the fold copies both verbatim into public history, so their contents are still read, and a
- * full client name or a hashed name there fails outright (`FOLD INPUT`), with no baseline to absorb it. Their paths
+ * rules only (owner decision Q-a A, 2026-11-28). Progress prose legitimately names the fixture ids, and the fold
+ * can't edit what it copies. But the fold copies both verbatim into public history, so their contents are still read,
+ * and a full client name or a hashed name there fails outright (`FOLD INPUT`). A hashed id
+ * (`id: true`) is an id, so it is exempt there like the plain ids. Their paths
  * are read too, since a fold input's file name comes from its branch name. A binary one has its path read only and
  * is counted apart.
  *
@@ -67,8 +75,8 @@
  *     and run together.
  *   - `PLANTED_ARM` is a real tracked file outside the allowlist. The scan must reach it and find exactly its planted
  *     hits, the hashed one included. This proves the walk reaches real paths and the hash path reads real files, not
- *     only strings. Its hits are the gate's own and are never in the baseline. Moved into an allowlisted path, or
- *     out of the walk, it fails by name. (The proposal put it under `test-arms/`, but that directory is
+ *     only strings. Its hits are the gate's own, the one file whose hits are expected rather than failed. Moved into
+ *     an allowlisted path, or out of the walk, it fails by name. (The proposal put it under `test-arms/`, but that directory is
  *     `lint-test-arms.ts`'s registry, which reads every file in it as an arm.)
  *   - `SURFACES`: each of `packages/`, `apps/`, `docs/`, `tools/`, `reference/` and `.github/` must contribute at least
  *     one scanned file, so a narrowed walk cannot pass by seeing less.
@@ -76,21 +84,23 @@
  * ── ITS LIMIT ───────────────────────────────────────────────────────────────────────────────────
  *
  * It finds the names it is given. A client nobody has listed is not found; the owner extends the list (Q6). The
- * two-letter id is matched only in the positions the patterns name, so an id in a new position is missed until a
- * pattern and a self-check sample are added. It reads tracked files only, not the built bundles: those are
- * `lint-voice.ts`'s, and they are built from tracked sources this gate reads. And a ratchet counts, so a name moved
- * from one line to another in the same file passes. A hashed name is found as whole words, split at case boundaries,
+ * two-letter id is matched only in the positions the patterns name (a bare lower-case `nb` word is not one, since it is
+ * an ordinary local name), so an id in a new position is missed until a pattern and a self-check sample are added. It
+ * reads tracked files only, not the built bundles: those are `lint-voice.ts`'s, and they are built from tracked
+ * sources this gate reads. A name inside a base64 `data:` URI is not read (see THE RULE). A hashed name is found as whole words, split at case boundaries,
  * or run together as one whole word; run together INSIDE a longer word (`foobartheme`, all one case) it is missed, and
  * so is a spelling the normalization does not fold (an apostrophe dropped, a digit-to-letter boundary). An acronym
  * with a lower-case suffix splits in the wrong place (`APIs` → `AP` + `Is`), so a hashed name in capitals with a
  * lower-case suffix (`FOOs` → `fo` + `os`) is missed. Runs are rejoined across at most `MAX_RUN` parts of one token,
  * so a name cut into more case parts than that is missed. So type each name in its brand casing when running `--hash`:
  * each capital inside the name becomes a word boundary, and the entry then matches the brand's spelling phrase by
- * phrase instead of relying on a rejoin.
+ * phrase instead of relying on a rejoin. A line exemption keeps every hit of its rules on its one line, not a
+ * count of them, so a second hit added to an exempted line passes: the summary's "on N exempted lines" total rises,
+ * and nothing fails.
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CLIENT_DENY_LIST } from './client-ids.ts';
@@ -98,8 +108,11 @@ import type { DenyHash } from './client-ids.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
-const BASELINE_REL = 'packages/engine/schema/client-id-baseline.json';
 const TAG = 'lint-client-ids';
+if (process.argv.includes('--accept')) {
+  console.error(`${TAG}: there is no baseline to accept. Phase 5 of #4645 closed the ratchet: every hit outside the allowlist fails. Rename the id, or (only if it must stay) add a narrow exemption with its reason and say why in the PR.`);
+  process.exit(2);
+}
 
 // ---- normalization and hashing (shared with `--hash`, so a pasted entry matches what the scan computes) ----------
 /** The words of a text, normalized: curly apostrophes made straight, letters and digits, with an apostrophe kept
@@ -139,21 +152,25 @@ const RUN_AT_LIMIT = 'QuOrVaLiNtH'; // Qu|Or|Va|Li|Nt|H: 6 parts
 const RUN_PAST_LIMIT = 'qUoRVaLiNtH'; // q|Uo|R|Va|Li|Nt|H: 7 parts
 const PLANTED_PAIR = ['zentrava', 'morquil'];
 const PLANTED_PAIR_HASH: DenyHash = { sha256: '5d9afaf19495721a285a02c16b9323733ac2d15b2ad89a42bda33567d5b5b86c', words: 2, joined: '5245e04d9045ed5baaf598a2cc87cd733d64b7df753375fc9bf9f9e5289e3cb5' };
+// A made-up id, hashed as an `id: true` entry, so the id-hash path (its own rule, failed like an id, exempt in a fold input)
+// runs over the tree and the self-checks on every run.
+const PLANTED_ID_WORD = 'vexmordal';
+const PLANTED_ID_HASH: DenyHash = { sha256: '0e5f4eb8540c7dd01b06ae06fa0a4e4947903d0d2a5b1911f6a02f975ddf8f95', words: 1, id: true };
 const PLANTED_ARM = 'packages/engine/fixtures/client-id-arm.txt';
 /** What the scan must find in `PLANTED_ARM`, as `rule@line`, in order. */
-const PLANTED_EXPECT = (hashRule: string): string[] => [
-  'client-id:wendys@3', 'client-id:nb@4', 'client-id:nbds@5', 'client-id:nb@6', `${hashRule}@7`,
+const PLANTED_EXPECT = (hashRule: string, hashIdRule: string): string[] => [
+  'client-id:wendys@3', 'client-id:nb@4', 'client-id:nbds@5', 'client-id:nb@6', `${hashRule}@7`, `${hashIdRule}@8`,
 ];
 
 // ---- the rules ------------------------------------------------------------------------------------------------
 type Hit = { rule: string; index: number; end: number };
-const hashRule = (h: DenyHash): string => `client-id:sha256:${h.sha256.slice(0, 12)}`;
+const hashRule = (h: DenyHash): string => `client-id:${h.id ? 'sha256-id' : 'sha256'}:${h.sha256.slice(0, 12)}`;
 const PATTERNS = [
   ...CLIENT_DENY_LIST.ids.map(({ name, re }) => ({ rule: `client-id:${name}`, re })),
   ...CLIENT_DENY_LIST.names.map(({ name, re }) => ({ rule: `client-name:${name}`, re })),
 ];
-const HASHES: DenyHash[] = [...CLIENT_DENY_LIST.hashes, PLANTED_HASH, PLANTED_PAIR_HASH];
-const PLANTED_COUNT = 2;
+const HASHES: DenyHash[] = [...CLIENT_DENY_LIST.hashes, PLANTED_HASH, PLANTED_PAIR_HASH, PLANTED_ID_HASH];
+const PLANTED_COUNT = 3;
 const HASH_BY_DIGEST = new Map(HASHES.map((h) => [h.sha256, h]));
 /** A multi-word name run together is one word, so each single word is also compared with the `joined` digests. */
 const HASH_BY_JOINED = new Map(HASHES.flatMap((h) => (h.joined ? [[h.joined, h] as const] : [])));
@@ -161,8 +178,17 @@ const PHRASE_LENGTHS = [...new Set(HASHES.map((h) => h.words))];
 const digestMemo = new Map<string, string>();
 const digestOf = (s: string): string => { let d = digestMemo.get(s); if (d === undefined) { d = sha256(s); digestMemo.set(s, d); } return d; };
 
-/** Every hit in a text, overlaps collapsed to the first rule in list order (patterns, then hashes). */
-export const hitsOf = (txt: string): Hit[] => {
+/** A base64 `data:` URI: encoded bytes, not prose (see THE RULE). Blanked before the scan, length kept. */
+const DATA_URI = /data:[\w.+-]+\/[\w.+-]+(?:;[\w.+-]+=[\w.+-]+)*;base64,[A-Za-z0-9+/=]+/g;
+/** Fixture values the owner kept that carry an id inside them. A hit wholly inside one is dropped (see THE RULE). */
+const ALLOWED_TERMS: { re: RegExp; why: string }[] = [
+  { re: /\bwendys[-\s]?fresh\b|\bwendy['\u2019]s fresh\b/gi, why: "the ref-standard fixture's typeface family and its display name, kept as the brand's type (Q5 A, Q-P2.2 A)" },
+];
+
+/** Every hit in a text, overlaps collapsed to the first rule in list order (patterns, then hashes). A caller that
+ *  passes `masked` gets the number of hits dropped for lying wholly inside an `ALLOWED_TERMS` match added to it. */
+export const hitsOf = (input: string, masked?: { n: number }): Hit[] => {
+  const txt = input.replace(DATA_URI, (m) => ' '.repeat(m.length));
   const raw: (Hit & { rank: number })[] = [];
   PATTERNS.forEach(({ rule, re }, rank) => {
     for (const m of txt.matchAll(re)) raw.push({ rule, index: m.index!, end: m.index! + m[0].length, rank });
@@ -201,7 +227,10 @@ export const hitsOf = (txt: string): Hit[] => {
     if (last && h.index < last.end) { if (h.rank < last.rank) kept[kept.length - 1] = h; continue; }
     kept.push(h);
   }
-  return kept.map(({ rule, index, end }) => ({ rule, index, end }));
+  const terms = ALLOWED_TERMS.flatMap(({ re }) => [...txt.matchAll(re)].map((m) => [m.index!, m.index! + m[0].length] as const));
+  const out = kept.filter((h) => !terms.some(([a, b]) => h.index >= a && h.end <= b));
+  if (masked) masked.n += kept.length - out.length;
+  return out.map(({ rule, index, end }) => ({ rule, index, end }));
 };
 
 // ---- the self-check: does `hitsOf` see what it claims to? ---------------------------------------------------
@@ -221,6 +250,8 @@ const CLIENT_ID_SELF_CHECK: { sample: string; want: string | null }[] = [
   { sample: `import theme from './${PLANTED_PAIR.join('')}.json'`, want: hashRule(PLANTED_PAIR_HASH) },
   { sample: `const ${PLANTED_PAIR.join('')}Theme = {}`, want: hashRule(PLANTED_PAIR_HASH) },
   { sample: `${PLANTED_PAIR[0]}s ${PLANTED_PAIR[1]}ia`, want: null },
+  { sample: `{${PLANTED_ID_WORD}.core.palette.red.500}`, want: hashRule(PLANTED_ID_HASH) },
+  { sample: `out/figma/x/${PLANTED_ID_WORD}/core.json`, want: hashRule(PLANTED_ID_HASH) },
   // The one-word planted name in a camel casing, which the case split cuts in two.
   { sample: `brand: '${CAMEL_WORD}'`, want: hashRule(PLANTED_HASH) },
   { sample: `const ${CAMEL_WORD}Theme = {}`, want: hashRule(PLANTED_HASH) },
@@ -228,6 +259,28 @@ const CLIENT_ID_SELF_CHECK: { sample: string; want: string | null }[] = [
   // Spelled literally, so lowering MAX_RUN fails the first and raising it fails the second.
   { sample: `brand: '${RUN_AT_LIMIT}'`, want: hashRule(PLANTED_HASH) },
   { sample: `brand: '${RUN_PAST_LIMIT}'`, want: null },
+  // The abbreviation and the derived names phase 5 renamed (Q-P3.1 A, Q-P3.4 A).
+  { sample: '      - name: NB regression', want: 'client-id:nb' },
+  { sample: "the NB fixture's red", want: 'client-id:nb' },
+  { sample: 'const ICON_NB_SCOPES = []', want: 'client-id:nb' },
+  { sample: 'const NB_ROOT = x', want: 'client-id:nb' },
+  { sample: 'const nbVar = vars[0]', want: 'client-id:nb' },
+  { sample: "brand: 'nb-master'", want: 'client-id:nb' },
+  { sample: "while nb's two values differ", want: 'client-id:nb' },
+  { sample: "'round nb\\'s 24px corner'", want: 'client-id:nb' },
+  { sample: "v.id.replace('VariableID:', 'VariableID:nb-')", want: 'client-id:nb' },
+  { sample: 'and `-nb` for the regression theme', want: 'client-id:nb' },
+  { sample: 'out/{nb,prism3,aurora}.tokens.json', want: 'client-id:nb' },
+  { sample: 'const { nb, x } = pair; f(a,nb)', want: null },
+  { sample: 'the UNBOUND paint and an xdNBRv blob', want: null },
+  // A base64 data: URI is not read; the same words outside one are.
+  { sample: `url(data:font/woff2;base64,AAAA+${PLANTED_WORD}+NB+wendys/AAAA=)`, want: null },
+  { sample: `base64,AAAA+${PLANTED_WORD}+NB`, want: hashRule(PLANTED_HASH) },
+  // The kept typeface family (Q-P2.2 A) is not a hit; the id or the name outside it is.
+  { sample: 'fontFamily: wendysFresh', want: null },
+  { sample: `"wendysFresh Fallback", --font-wendys-fresh, Wendy\u2019s Fresh`, want: null },
+  { sample: 'the wendys menu', want: 'client-id:wendys' },
+  { sample: "Wendy's menu", want: 'client-name:wendy' },
   { sample: 'const nb = box(x)', want: null },
   { sample: 'a snb-redesigned layout', want: null },
   { sample: 'a&nbsp;b and &nbsp;', want: null },
@@ -246,6 +299,7 @@ for (const [spelling, parts] of [[RUN_AT_LIMIT, MAX_RUN], [RUN_PAST_LIMIT, MAX_R
   if (got.length !== parts || got.map((w) => w.word).join('') !== PLANTED_WORD) fail(`SELF-CHECK  "${spelling}" should be the planted word in ${parts} case parts (MAX_RUN ${MAX_RUN}${parts > MAX_RUN ? ' + 1' : ''}), got ${got.length}: re-spell the sample with MAX_RUN`);
 }
 if (sha256(PLANTED_WORD) !== PLANTED_HASH.sha256) fail(`SELF-CHECK  PLANTED_HASH is not the SHA-256 of the planted word, so the hash path is untested`);
+if (sha256(PLANTED_ID_WORD) !== PLANTED_ID_HASH.sha256 || !PLANTED_ID_HASH.id || hashRule(PLANTED_ID_HASH) === hashRule({ ...PLANTED_ID_HASH, id: undefined })) fail(`SELF-CHECK  PLANTED_ID_HASH is not the SHA-256 of the planted id with id: true and a rule of its own, so the id-hash path is untested`);
 if (sha256(PLANTED_PAIR.join(' ')) !== PLANTED_PAIR_HASH.sha256 || sha256(PLANTED_PAIR.join('')) !== PLANTED_PAIR_HASH.joined) fail(`SELF-CHECK  PLANTED_PAIR_HASH is not the SHA-256 of the planted pair (spaced and joined), so the multi-word hash path is untested`);
 
 // ---- the hash entries: is each one whole? -------------------------------------------------------------------
@@ -265,6 +319,7 @@ const HASH_ENTRY_SELF_CHECK: { label: string; entry: DenyHash; bad: boolean }[] 
   { label: 'a two-word entry whose joined is its spaced digest', entry: { sha256: sha256('vellmar oskiri'), words: 2, joined: sha256('vellmar oskiri') }, bad: true },
   { label: 'the planted pair', entry: PLANTED_PAIR_HASH, bad: false },
   { label: 'the planted word', entry: PLANTED_HASH, bad: false },
+  { label: 'the planted id', entry: PLANTED_ID_HASH, bad: false },
 ];
 for (const { label, entry, bad } of HASH_ENTRY_SELF_CHECK) {
   const problem = hashEntryProblem(entry);
@@ -276,9 +331,10 @@ for (const h of CLIENT_DENY_LIST.hashes) {
 }
 
 // ---- the allowlist ------------------------------------------------------------------------------------------
-// `scope: 'ids'` exempts a path from the id ratchet only: its contents are still read, and any full or hashed name in
-// them fails outright (Q-a A). Every other entry is exempt from everything.
-const ALLOWLIST: { glob: string; why: string; scope?: 'ids' }[] = [
+// `scope: 'ids'` exempts a path from the id rules only: its contents are still read, and any full or hashed name in
+// them fails outright (Q-a A). `rules` exempts a path from those rules only: every other rule is read there as
+// anywhere. Every other entry is exempt from everything.
+const ALLOWLIST: { glob: string; why: string; scope?: 'ids'; rules?: string[] }[] = [
   { glob: 'docs/00-progress.md', why: 'fold-owned history (Q3 A)' },
   { glob: 'docs/progress/archive/**', why: 'fold-owned history (Q3 A)' },
   { glob: 'docs/progress/pending/**', scope: 'ids', why: 'the fold carries each entry verbatim into docs/00-progress.md' },
@@ -289,15 +345,28 @@ const ALLOWLIST: { glob: string; why: string; scope?: 'ids' }[] = [
   { glob: 'packages/engine/lint-client-ids.ts', why: 'this gate: its self-check spells the cases' },
   { glob: 'packages/engine/lint-voice.ts', why: 'reads the deny-list; its client-name self-check spells the cases' },
   { glob: 'docs/superpowers/brand-id-rename-proposal.md', why: 'the proposal names the two ids it renames' },
-  { glob: BASELINE_REL, why: "the ratchet's memory: it lists the paths it counts" },
+  { glob: 'tools/forward-claim-check/issue-states.json', why: 'a cache of GitHub issue and PR titles, which history keeps as written (Q-P2.4 A)' },
+  { glob: 'apps/tokenpress/**', rules: ['client-id:nbds'], why: "TokenPress's own sample data uses the retired root as its sample namespace; the guest is not aligned with the engine (#4645 phase 5, Q-P4.3 A)" },
+];
+// Each keeps the hits of `rules` on the one line of `path` that contains `line`. See THE ALLOWLIST.
+const LINE_EXEMPTIONS: { path: string; line: string; rules: string[]; why: string }[] = [
+  { path: 'packages/engine/version.ts', line: 'A brand switching from `prism` to `nbds`', rules: ['client-id:nbds'], why: 'the 7.0.0 contract-history entry, a record (Q-P3.3 A)' },
+  { path: 'packages/engine/version.ts', line: "composites were guaranteed and nb-redesign missed", rules: ['client-id:nb'], why: 'the 12.0.0 contract-history entry, a record (Q-P3.3 A)' },
+  { path: 'packages/engine/version.ts', line: "corpus member (nb-redesign's weight sets", rules: ['client-id:nb'], why: 'the 12.0.0 contract-history entry, a record (Q-P3.3 A)' },
+  { path: 'packages/engine/version.ts', line: 'it, the NB fixture included, because', rules: ['client-id:nb'], why: 'the 14.2.0 contract-history entry, a record (Q-P3.3 A)' },
+  { path: 'packages/engine/materialization-renames.ts', line: 'const RETIRED_ROOT_PREFIXES = [', rules: ['client-id:nbds', 'client-id:sha256-id:53b69177ddf9'], why: 'the retired roots a materialized file may still wear, so brand-roots-1283 renames them in place (Q-P4.1 A, Q-R1 A)' },
+  { path: 'packages/engine/materialization-renames.ts', line: 'and the third example brand `prism/*` ->', rules: ['client-id:sha256-id:53b69177ddf9'], why: "brand-roots-1283's record of the root that brand took in #1283" },
 ];
 const globRe = (g: string): RegExp => new RegExp(`^${g.split('**').map((p) => p.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*')}$`);
 const ALLOW_RES = ALLOWLIST.map((a) => ({ ...a, re: globRe(a.glob) }));
-const allowed = (path: string): boolean => ALLOW_RES.some((a) => !a.scope && a.re.test(path));
+const allowed = (path: string): boolean => ALLOW_RES.some((a) => !a.scope && !a.rules && a.re.test(path));
+/** The rules a rule-scoped entry exempts at this path. */
+const exemptRules = (path: string): Set<string> => new Set(ALLOW_RES.flatMap((a) => (a.rules && a.re.test(path) ? a.rules : [])));
 const idsOnly = (path: string): boolean => !allowed(path) && ALLOW_RES.some((a) => a.scope === 'ids' && a.re.test(path));
-/** In a path exempt from the id ratchet only, every hit that is not a plain id fails outright: full names and hashes.
+/** In a path exempt from the id rules only, every hit that is not a plain id fails outright: full names and hashes.
  *  The path is read as well as the contents (`null` for a binary file), because a fold input's file name comes from
  *  its branch name. Each finding is at `'path'` or at an offset in `txt`. */
+// A hashed id's rule is `client-id:sha256-id:`, which this prefix does not match: it is an id, and ids are exempt here.
 const isAbsolute = (h: Hit): boolean => h.rule.startsWith('client-name:') || h.rule.startsWith('client-id:sha256:');
 const foldInputFailures = (path: string, txt: string | null): { rule: string; at: 'path' | number }[] => {
   if (!idsOnly(path)) return [];
@@ -318,6 +387,9 @@ const FOLD_INPUT_SELF_CHECK: { path: string; txt: string; want: string | null; w
   { path: 'docs/progress/pending/sc-fold.md', txt: sampleWanting((w) => w.startsWith('client-name:')), want: 'client-name:*' },
   { path: 'docs/progress/pending/sc-fold.md', txt: sampleWanting((w) => w === 'client-id:nbds'), want: null },
   { path: 'packages/engine/changes/sc-fold.md', txt: sampleWanting((w) => w === 'client-id:wendys'), want: null },
+  // A hashed id is an id: exempt in a fold input, in its contents and its path alike.
+  { path: 'docs/progress/pending/sc-fold.md', txt: `the ${PLANTED_ID_WORD} root stays`, want: null },
+  { path: `packages/engine/changes/rename-${PLANTED_ID_WORD}.md`, txt: 'clean prose', want: null },
   // The file name alone, with clean contents: a pending entry named from a branch, and a camel-cased change note.
   { path: `docs/progress/pending/feat-${PLANTED_PAIR.join('-')}-theme.md`, txt: 'clean prose', want: hashRule(PLANTED_PAIR_HASH), where: 'path' },
   { path: `packages/engine/changes/feat-${PLANTED_PAIR[0]}${PLANTED_PAIR[1][0].toUpperCase()}${PLANTED_PAIR[1].slice(1)}Theme.md`, txt: 'clean prose', want: hashRule(PLANTED_PAIR_HASH), where: 'path' },
@@ -332,8 +404,8 @@ for (const { path, txt, want, where } of FOLD_INPUT_SELF_CHECK) {
 const SURFACES = ['packages/', 'apps/', 'docs/', 'tools/', 'reference/', '.github/'];
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
 
-// The baseline's own entry is exempt only while `--accept` writes it for the first time.
-for (const a of ALLOW_RES) if (!tracked.some((p) => a.re.test(p)) && !(a.glob === BASELINE_REL && process.argv.includes('--accept'))) fail(`ALLOWLIST   '${a.glob}' matches no tracked file — remove it, or fix it after a rename`);
+for (const a of ALLOW_RES) if (!tracked.some((p) => a.re.test(p))) fail(`ALLOWLIST   '${a.glob}' matches no tracked file — remove it, or fix it after a rename`);
+for (const x of LINE_EXEMPTIONS) if (!tracked.includes(x.path)) fail(`STALE EXEMPTION  ${x.path} ("${x.line}") is not a tracked file — remove the exemption, or fix it after a rename`);
 
 type FileHits = { path: string; counts: Record<string, number>; lines: Record<string, (number | 'path')[]> };
 const actual = new Map<string, FileHits>();
@@ -343,6 +415,9 @@ let binary = 0;
 let foldInputs = 0;
 let foldBinary = 0;
 let plantedSeen: string[] | null = null;
+let exemptedRules = 0;
+let exemptedLines = 0;
+let maskedTerms = 0;
 /** A line finder for one text: the offsets of its line starts, searched by bisection. */
 const lineFinder = (txt: string): ((index: number) => number) => {
   const starts = [0];
@@ -372,9 +447,33 @@ for (const path of tracked) {
   else scanned++;
   for (const s of SURFACES) if (path.startsWith(s) && !isBinary) surfaceCount.set(s, surfaceCount.get(s)! + 1);
   const fh: FileHits = { path, counts: {}, lines: {} };
-  const add = (rule: string, line: number | 'path'): void => { fh.counts[rule] = (fh.counts[rule] ?? 0) + 1; (fh.lines[rule] ??= []).push(line); };
-  for (const h of hitsOf(path)) add(h.rule, 'path');
-  if (!isBinary) { const txt = buf.toString('utf8'); const lineOf = lineFinder(txt); for (const h of hitsOf(txt)) add(h.rule, lineOf(h.index)); }
+  const skip = exemptRules(path);
+  const add = (rule: string, line: number | 'path'): void => {
+    if (skip.has(rule)) { exemptedRules++; return; }
+    fh.counts[rule] = (fh.counts[rule] ?? 0) + 1; (fh.lines[rule] ??= []).push(line);
+  };
+  const masked = { n: 0 };
+  for (const h of hitsOf(path, masked)) add(h.rule, 'path');
+  if (!isBinary) {
+    const txt = buf.toString('utf8');
+    const lineOf = lineFinder(txt);
+    const lines = txt.split('\n');
+    // Each line exemption of this file: the one line it names, and whether a hit of its rules was kept there.
+    const ex = LINE_EXEMPTIONS.filter((x) => x.path === path).map((x) => {
+      const at = lines.flatMap((l, i) => (l.includes(x.line) ? [i + 1] : []));
+      if (at.length !== 1) fail(`STALE EXEMPTION  ${path} ("${x.line}") matches ${at.length} lines, not exactly one — fix the exemption's text`);
+      return { ...x, at: at.length === 1 ? at[0] : -1, used: false };
+    });
+    const hits = hitsOf(txt, masked);
+    for (const h of hits) {
+      const line = lineOf(h.index);
+      const x = ex.find((e) => e.at === line && e.rules.includes(h.rule));
+      if (x) { x.used = true; exemptedLines++; continue; }
+      add(h.rule, line);
+    }
+    for (const x of ex) if (x.at !== -1 && !x.used) fail(`STALE EXEMPTION  ${path}:${x.at} ("${x.line}") no longer carries a hit of ${x.rules.join(' or ')} — remove the exemption`);
+  }
+  maskedTerms += masked.n;
   if (path === PLANTED_ARM) { plantedSeen = Object.entries(fh.lines).flatMap(([r, ls]) => ls.map((l) => ({ r, l }))).sort((a, b) => (a.l === 'path' ? 0 : a.l) - (b.l === 'path' ? 0 : b.l)).map(({ r, l }) => `${r}@${l}`); continue; }
   if (Object.keys(fh.counts).length) actual.set(path, fh);
 }
@@ -384,59 +483,25 @@ if (!tracked.includes(PLANTED_ARM)) fail(`PLANTED ARM ${PLANTED_ARM} is not a tr
 else if (allowed(PLANTED_ARM)) fail(`PLANTED ARM ${PLANTED_ARM} is allowlisted, so its hits are not counted and nothing proves a hit outside the allowlist is reported`);
 else if (plantedSeen === null) fail(`PLANTED ARM ${PLANTED_ARM} is tracked but the walk did not read it`);
 else {
-  const want = PLANTED_EXPECT(hashRule(PLANTED_HASH)).join(', ');
+  const want = PLANTED_EXPECT(hashRule(PLANTED_HASH), hashRule(PLANTED_ID_HASH)).join(', ');
   const got = (plantedSeen as string[]).join(', ');
   if (got !== want) fail(`PLANTED ARM ${PLANTED_ARM} should report ${want}; the scan found ${got || 'nothing'}`);
 }
 for (const [s, n] of surfaceCount) if (!n) fail(`SCANNED BLIND  ${s} contributed no scanned file — a narrowed walk would pass by seeing less`);
 
-// ---- --accept: the only writer of the baseline --------------------------------------------------------------
-const sortObj = <T>(o: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-if (process.argv.includes('--accept')) {
-  if (failures.length) {
-    console.error(`❌ ${TAG}: --accept refused; the gate cannot see what it claims to:\n`);
-    for (const f of failures) console.error(`  ✗ ${f}`);
-    process.exit(1);
-  }
-  const files = sortObj(Object.fromEntries([...actual.values()].map((f) => [f.path, sortObj(f.counts)])));
-  // Pure data, no prose field: lint-schema-classification.ts exempts it on that ground, and a note would make it
-  // prose that the two prose gates would have to read, with the names this file counts in its keys.
-  writeFileSync(join(repo, BASELINE_REL), `${JSON.stringify({
-    files,
-  }, null, 2)}\n`);
-  const total = Object.values(files).reduce((n, c) => n + Object.values(c).reduce((a, b) => a + b, 0), 0);
-  console.log(`${TAG}: baseline written — ${Object.keys(files).length} files, ${total} hits (${BASELINE_REL})`);
-  process.exit(0);
-}
-
-// ---- the ratchet ------------------------------------------------------------------------------------------------
-let baseline: Record<string, Record<string, number>> = {};
-try { baseline = JSON.parse(readFileSync(join(repo, BASELINE_REL), 'utf8')).files ?? {}; } catch (e) {
-  fail(`BASELINE    ${BASELINE_REL} could not be read (${(e as Error).message})`);
-}
+// ---- the rule: every hit outside the allowlist and the exemptions fails -------------------------------------
 const at = (path: string, lines: (number | 'path')[]): string => lines.map((l) => (l === 'path' ? `${path} (path)` : `${path}:${l}`)).join(', ');
 for (const fh of actual.values()) {
-  const base = baseline[fh.path];
-  for (const [rule, n] of Object.entries(fh.counts)) {
-    const b = base?.[rule] ?? 0;
-    if (!base) fail(`NEW   ${rule} at ${at(fh.path, fh.lines[rule])} (not in baseline, not allowlisted)`);
-    else if (n > b) fail(`ROSE  ${rule} in ${fh.path}: ${n} now, baseline ${b} — at ${at(fh.path, fh.lines[rule])}`);
-    else if (n < b) fail(`FELL  ${rule} in ${fh.path}: ${n} now, baseline ${b} — lower the baseline with --accept`);
-  }
-}
-for (const [path, counts] of Object.entries(baseline)) {
-  for (const [rule, b] of Object.entries(counts)) {
-    if (b > 0 && !actual.get(path)?.counts[rule]) fail(`FELL  ${rule} in ${path}: 0 now, baseline ${b} — lower the baseline with --accept`);
-  }
+  for (const [rule, n] of Object.entries(fh.counts)) fail(`HIT   ${rule} × ${n} at ${at(fh.path, fh.lines[rule])} (not allowlisted, not exempted)`);
 }
 
 const totalHits = [...actual.values()].reduce((n, f) => n + Object.values(f.counts).reduce((a, b) => a + b, 0), 0);
-const summary = `${tracked.length} tracked paths, ${scanned} text files read, ${binary} binary (path only), ${tracked.length - scanned - binary - foldInputs - foldBinary} allowlisted by ${ALLOWLIST.length} entries, ${foldInputs} fold inputs read for names and hashes only (${foldBinary} binary, path only); ${totalHits} hits in ${actual.size} files, held to the baseline; ${HASHES.length - PLANTED_COUNT} hashed names + ${PLANTED_COUNT} planted hashes; ${CLIENT_ID_SELF_CHECK.length} self-check samples; ${SURFACES.length} surfaces represented`;
+const summary = `${tracked.length} tracked paths, ${scanned} text files read, ${binary} binary (path only), ${tracked.length - scanned - binary - foldInputs - foldBinary} allowlisted by ${ALLOWLIST.filter((a) => !a.rules && !a.scope).length} entries, ${foldInputs} fold inputs read for names and hashes only by ${ALLOWLIST.filter((a) => a.scope === 'ids').length} fold-input entries (${foldBinary} binary, path only); ${totalHits} hits in ${actual.size} files; kept on purpose: ${exemptedRules} by rule-scoped entries, ${exemptedLines} on ${LINE_EXEMPTIONS.length} exempted lines, ${maskedTerms} hits inside allowed terms; ${HASHES.length - PLANTED_COUNT} hashed names + ${PLANTED_COUNT} planted hashes; ${CLIENT_ID_SELF_CHECK.length} self-check samples; ${SURFACES.length} surfaces represented`;
 if (failures.length) {
   console.error(`❌ ${TAG}: ${failures.length} failure(s)\n`);
   for (const f of failures) console.error(`  ✗ ${f}`);
   console.error(`\n  ${summary}`);
-  console.error(`  A rise or a new file: rename the id, or (only if it must stay) --accept and say why in the PR. A fall: --accept.`);
+  console.error(`  A HIT: rename the id or name. Only if it must stay, add the narrowest exemption (a line, a rule-scoped path) with its reason, and say why in the PR.`);
   process.exit(1);
 }
 console.log(`✅ ${TAG}: clean — ${summary}`);

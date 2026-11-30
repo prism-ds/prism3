@@ -57,7 +57,7 @@
  *     — reading three EXAMPLES of "US English" as its extent. Two whole en-GB classes fall outside all
  *     three: doubled-L-before-suffix (`travelling`, `labelled`, `signalling`) and the `-re` endings
  *     (`centre`, `centred`, `metre`). Neither pattern could see them, so `travelling` shipped green in
- *     #1425 and `centred`/`centres` sat in `out/nb.tokens.json` on main through every scan — docs/34
+ *     #1425 and `centred`/`centres` sat in `out/ref-legacy.tokens.json` on main through every scan — docs/34
  *     shape 8 (the gate written from the same mental model as its subject: the rule set encoded the
  *     examples its author had in mind). The first run of the widened rule found 506 real hits in shipped
  *     text. Both rules live in `prose-rules.ts` with the others (`DOUBLE_L`, `RE_ENDINGS`); each is
@@ -392,16 +392,16 @@ const gated: string[] = [
   // `title`, and those titles are quoted verbatim in the gate's own failure messages, so an en-GB
   // spelling in one would reach a contributor's terminal the same way a shape title would.
   join(repo, 'packages/engine/schema/decisions-index.json'),
-  // The payload manifest (#674) and the NB measurement fixture — both authored, both kept out of
+  // The payload manifest (#674) and the Ref Legacy measurement fixture — both authored, both kept out of
   // regen, and both carrying prose that until #807 no prose gate had ever opened. The manifest states
   // a `why` on every payload/ours rule plus a multi-line `$comment`, and those reasons are the whole
-  // mechanism by which a human classifies an emitted artifact; `nb-measured.json` carries `$comment`,
+  // mechanism by which a human classifies an emitted artifact; `ref-legacy-measured.json` carries `$comment`,
   // a `$source` on nearly every field, and a `brand.voice` line. They are here for the reason the
   // three lines above are here, and their absence is why that reason is now ASSERTED rather than
   // repeated: `lint-schema-classification.ts` fails until every file in `schema/` has a decided
   // place, so the next authored file cannot reach main uncovered by being forgotten twice.
   join(repo, 'packages/engine/schema/payload-manifest.json'),
-  join(repo, 'packages/engine/schema/nb-measured.json'),
+  join(repo, 'packages/engine/schema/ref-legacy-measured.json'),
   // The component-surface baseline (#1252) — the fifth baseline kept out of `regen` for the same
   // reason, hand-named for the same reason. It carries a `note` that tells a contributor what a
   // failure means and which command to run, so it reaches a terminal the way the four above do. The
@@ -466,7 +466,7 @@ const SELF_CHECK: { sample: string; expect: boolean }[] = [
   { sample: 'otherwise the source', expect: false },     // NOT_EN_GB must still subtract
   { sample: 'four hours of tours', expect: false },      // the plurals `s?` newly exposes must not trip
   // #1447 — the two classes NONE of the above could see, each sampled in both directions. These were
-  // real: `travelling` shipped green in #1425 and `centred` sat in `out/nb.tokens.json` on main.
+  // real: `travelling` shipped green in #1425 and `centred` sat in `out/ref-legacy.tokens.json` on main.
   { sample: 'a travelling thumb', expect: true },        // DOUBLE_L — the #1425 word
   { sample: 'an unlabelled, cancelled step', expect: true }, // …prefixed, and a second stem
   { sample: 'the centred mark', expect: true },          // RE_ENDINGS — the word on main

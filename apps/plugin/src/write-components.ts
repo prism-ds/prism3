@@ -787,7 +787,7 @@ const MIN_MAX_SIZE = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const
  *
  * #1568 retried ONCE after a `setTimeout(0)`. Measured live on 2026-09-25 (Button, 432 members, through the
  * agent link #1660) that is not long enough: a contiguous run of members refused every reference for a
- * window — members 169–212 on the NB MCP testing file, 44 members wired in 0.8 s, 90 misses; 302–355 on the
+ * window — members 169–212 on the Ref Legacy MCP testing file, 44 members wired in 0.8 s, 90 misses; 302–355 on the
  * owner's file, 110 — the one deferred pass ran ~6 s after the window and repaired 0, and the SAME write on
  * one of those members succeeded a few MINUTES later. So the refusal is per member and time-limited, and it
  * lasts longer than one yield and at least as long as ~6 s. No identity moved (`setReresolved: 0`), so this
@@ -1471,6 +1471,10 @@ export const literalHeld = (arr: unknown, want: readonly string[]): boolean => {
 
 /** A LITERAL color (#2343 PR 5, `literalPaints`) as the solid paint the host takes: `#rrggbb`, or `#rrggbbaa` whose
  *  alpha becomes the paint's `opacity`. Exported for the paste twin's parity test. */
+/** The transparent stroke (#4599, Q1 A): black at opacity 0. Its color is never seen; only its weight counts. The paste
+ *  twin writes the same value (`anatomy-figma.ts`), and the parity gate compares the two. */
+export const CLEAR_STROKE = { type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 0 } as const;
+
 export const literalSolid = (hex: string): { type: 'SOLID'; color: { r: number; g: number; b: number }; opacity?: number } => {
   const c = (i: number): number => parseInt(hex.slice(i, i + 2), 16) / 255;
   const a = hex.length === 9 ? c(7) : 1;
@@ -1579,7 +1583,11 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
       // A LITERAL fill or stroke (#2343 PR 5) is claimed too: the plan states its color as a value.
       } else if (!n?.paints?.fills && !n?.gradientFill && !n?.literalPaints?.fills) set('fills', []);
       if (!n?.paints?.strokes && !n?.literalPaints?.strokes) {
-        set('strokes', []);
+        // THE TRANSPARENT STROKE (#4599, owner decision Q1 A): a member of a bordered part whose def paints no stroke
+        // here still draws one, a solid at opacity 0, so its weight is in layout as its painted siblings' is and the
+        // footprint holds across the axis (CSS's `border-color: transparent`). It is the plan's claim on this node,
+        // so it is written HERE, where the unpainted case is decided, after the paint branch has run.
+        set('strokes', n?.clearStroke ? [{ ...CLEAR_STROKE, color: { ...CLEAR_STROKE.color } }] : []);
         // Both are set by the paints branch when it strokes; neutralized together with `strokes` so the
         // three never disagree. Figma's own defaults, and invisible without a stroke to draw.
         //
@@ -1635,7 +1643,11 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
       // "#865 UNCLAIMED" miss on every non-auto-layout frame — 40 of them per icon run — and on the real
       // host the sibling site at the paint branch (uncaught) parked the standalone focus ring. It is a
       // border-only default anyway: with no auto-layout there is no footprint for the stroke to grow.
-      set('strokesIncludedInLayout', false);
+      // THE BORDER IN LAYOUT (#4599, owner decisions Q1 A and Q2 A): `true` where the plan says the stroke takes layout
+      // space (a bordered frame at its rest weight), `false` everywhere else, a heavier state's stroke included: that
+      // one draws inside and the plan holds the rest weight as a literal reserve in `paddingPx`. Always INSIDE beside
+      // it, the one alignment the host honors the flag under (the Mac check of 2026-11-26).
+      set('strokesIncludedInLayout', n.strokeInLayout === true);
       // The alignment and sizing four are written unconditionally by the `layoutMode` branch above, so
       // they are claimed whenever they apply and there is nothing to neutralize.
     }
@@ -1958,7 +1970,7 @@ const writeComponentSet = async (
   // type-filtered call returns only that type, and a plan binds FLOAT dimensions and COLOR paints.
   //
   // THE VARIABLE MAP IS KEYED BY TAIL, THE OTHER THREE BY NAME (#1097), and the asymmetry is real rather
-  // than an inconsistency to tidy. Variables carry the brand namespace (`nbds/size/md/height`); styles do
+  // than an inconsistency to tidy. Variables carry the brand namespace (`refds/size/md/height`); styles do
   // not (`label/md/emphasis` — a style drops both the root and the tier), and a component's name is not
   // a token path at all. A plan's bound variable names are root-relative — see `figmaVarName` for why the
   // plan stays brand-agnostic — so this is the place the two spaces meet on the plugin side.
@@ -2274,7 +2286,7 @@ const writeComponentSet = async (
         // AT THE FRAME'S OWN SIZE (#2379). The import arrives at its artboard (24); the frame the file holds is at its
         // host's size (16), and its vectors were scaled there when its size was bound. Scaled here first, by the same
         // SCALE constraints, so the two compare like for like and a replacement lands at the size the frame draws it.
-        // Unscaled, every in-place glyph read as changed and took 24px vectors into a 16px frame: 1.5× on the NB master.
+        // Unscaled, every in-place glyph read as changed and took 24px vectors into a 16px frame: 1.5× on the Ref Legacy master.
         const fw = Number(fresh.width ?? 0), fh = Number(fresh.height ?? 0);
         for (const v of (fresh.findAll?.((x) => x.type === 'VECTOR') ?? [])) wr(v as CompNode).constraints = { horizontal: 'SCALE', vertical: 'SCALE' };
         // THE ARTBOARD READ-BACK (below) asks what the IMPORT measured, so in place it reads the fresh import: the
@@ -2565,7 +2577,7 @@ const writeComponentSet = async (
         if (!v) { misses.push(`${n.name}.${where} -> ${varName}`); return null; }
         // THE BASE IS THE VARIABLE'S OWN COLOR for this node, never black (#2379). The host DRAWS the paint's stored
         // color; a fresh build ends re-resolved, but in place the host kept the black base on every paint it rewrote,
-        // and the NB master's 16 sets drew solid black over every binding. Black only where nothing resolves.
+        // and the Ref Legacy master's 16 sets drew solid black over every binding. Black only where nothing resolves.
         // A WASH VARIABLE'S ALPHA IS THE PAINT'S OPACITY, as the host itself sets it on a fresh build and on every Apply
         // Theme (#1614's reset): the tint still lives in the variable, and this is only what the host would draw from
         // it. Left at 1 in place, a 10% overlay wash drew solid black.
@@ -2624,7 +2636,7 @@ const writeComponentSet = async (
       // variable the file lacks leaves the node CLEAR rather than half a gradient in placeholder black — #1387's rule for
       // an unresolvable fill. The miss strings are the paste payload's, byte for byte (the parity gate).
       // EACH STOP'S BASE IS ITS VARIABLE'S OWN COLOR for this node, alpha included (#2391, #2379's method for the solid
-      // paint): the host draws a stop's STORED color, and in place it kept the placeholder, so the NB master's directional
+      // paint): the host draws a stop's STORED color, and in place it kept the placeholder, so the Ref Legacy master's directional
       // veils drew solid black under intact bindings. A stop carries its alpha in its color, not as a paint opacity.
       // The placeholder only where nothing resolves.
       const stopBase = (name: string | null): Rgba => {
@@ -2676,8 +2688,20 @@ const writeComponentSet = async (
           // motive is moot on an absolute node anyway: with no auto-layout there is no footprint for the
           // stroke to grow. `&& node.layoutMode` so an undefined layoutMode (a non-auto-layout frame) is
           // skipped, not compared true against `'NONE'`.
-          if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') node.strokesIncludedInLayout = false;
+          //
+          // IN LAYOUT AT REST (#4599, owner decisions Q1 A and Q2 A): the plan's `strokeInLayout` decides, as it does
+          // in `claimDefaults`, the two sites agreeing. A bordered auto-layout frame at its rest weight lays its border
+          // out as CSS's `border-box` does; a heavier state draws inside, with the rest weight reserved in `paddingPx`.
+          if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') node.strokesIncludedInLayout = n.strokeInLayout === true;
         }
+      }
+      // THE TRANSPARENT STROKE (#4599, Q1 A), drawn HERE, before the children are placed, as a painted stroke is: the
+      // border moves the content, and a centered overlay reads its sibling's offset. `claimDefaults` writes it again,
+      // last, as the plan's claim. Only ever on a bordered auto-layout frame, so the flag's write is allowed here.
+      if (n.clearStroke) {
+        node.strokes = [{ ...CLEAR_STROKE, color: { ...CLEAR_STROKE.color } }];
+        node.strokeAlign = 'INSIDE';
+        node.strokesIncludedInLayout = n.strokeInLayout === true;
       }
       if (n.descendantFills) {
         // The ink lives on the VECTORs INSIDE the node, never on the node itself — a fill on the wrapper is
@@ -2726,6 +2750,7 @@ const writeComponentSet = async (
     const absolutes: [FigmaNodePlan, Wr][] = [];
     const centered: [FigmaNodePlan, Wr][] = [];
     const pinned: [FigmaNodePlan, Wr][] = [];
+    const atNext: [FigmaNodePlan, Wr][] = [];
     const insets: [FigmaNodePlan, Wr][] = [];
     // This parent's DIRECT children by part name (#848) — the sibling boxes `absoluteCenterOn` measures
     // against. Sibling-scoped on purpose; see the centering loop for why the wider `parts` map is wrong.
@@ -2791,6 +2816,9 @@ const writeComponentSet = async (
       // A PINNED child (#1667) leaves the flow the moment it is appended, so it never counts in the hug and
       // the width it is placed against below is final. See the pinned pass.
       if (c.pin) { kid.layoutPositioning = 'ABSOLUTE'; pinned.push([c, kid]); }
+      // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): out of the flow the moment it is appended, like a pin,
+      // so the sibling after it sits where it sits without it. Placed in the pass after the pins.
+      if (c.atNextStart) { kid.layoutPositioning = 'ABSOLUTE'; atNext.push([c, kid]); }
       if (c.glyphInset) insets.push([c, kid]);
       // Written straight rather than bound: a brand does not get to theme a label under a spinner to
       // half-visible. `visible:false` would yield the cell and collapse the button.
@@ -3049,6 +3077,23 @@ const writeComponentSet = async (
       const held = kid.constraints as { horizontal?: string } | undefined;
       if (kid.layoutPositioning !== 'ABSOLUTE' || held?.horizontal !== edge)
         misses.push(`${c.name}.pin -> DISCARDED (reads ${String(kid.layoutPositioning)} / ${JSON.stringify(kid.constraints)}; the icon would not hold the ${edge} edge)`);
+    }
+    // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): at the next in-flow sibling's live x, MIN/MIN, so the
+    // caret is drawn at the placeholder's start and the placeholder sits where it sits at rest. On the cross axis it
+    // follows the row's own alignment, as it did in the flow: centered on the sibling in a CENTER row (Text field's
+    // `entry`), at the sibling's top otherwise (Textarea's top-aligned control row). So the caret is where it was before
+    // it left the flow without leaning on its height equalling the placeholder's line box. Beside the pins, after
+    // every pass that moves the flow. The next sibling is the next built child the plan does not lift out of the flow.
+    // Lockstep with the paste executor's `PAYLOAD_NEXT`, miss wording included.
+    for (const [c, kid] of atNext) {
+      const sibs = n.children;
+      const nc = sibs.slice(sibs.indexOf(c) + 1).find((q) => byPart.has(q.name) && !q.atNextStart && !q.pin && !q.absoluteInset && !q.absoluteCenter && !q.cornerInset && !q.footPin);
+      const nx = nc && byPart.get(nc.name);
+      if (!nx) { misses.push(`${c.name}.atNextStart -> NO NEXT SIBLING (nothing in the flow after it to start at)`); continue; }
+      kid.x = nx.x ?? 0;
+      kid.y = (nx.y ?? 0) + (node.layoutMode === 'HORIZONTAL' && node.counterAxisAlignItems === 'CENTER' ? ((nx.height ?? 0) - (kid.height ?? 0)) / 2 : 0);
+      kid.constraints = { horizontal: 'MIN', vertical: 'MIN' };
+      if (kid.layoutPositioning !== 'ABSOLUTE') misses.push(`${c.name}.atNextStart -> DISCARDED (reads ${String(kid.layoutPositioning)}; the caret takes a cell)`);
     }
     // #865, AND IT HAS TO BE LAST. Every write above declares something; this one declares that nothing
     // else was declared. Placed after the child loop rather than beside `createFrame()` so that a value

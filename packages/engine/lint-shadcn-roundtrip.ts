@@ -35,6 +35,8 @@
  * `prism3 tailwind light shadow-md-value layer 1: lengths 0 2 4 -2 → 0 3 6 -3` by name, as the emitted file then
  * draws `lg` under `shadow-md`. Add a rung to the map only and this fails `TAILWIND_SHADOWS names shadow-3xl, which
  * EXPECTED_SHADOWS does not` by name. Skip the arm and this fails `shadow arm read 0 theme modes, expected 10`.
+ * Make `boundedEvaluate` in `shadcn-browser.ts` return `page.evaluate(expr)` unraced and this fails `#4657: an evaluate
+ * that never resolves did not fail by name within its 1500 ms bound` by name, at its own guard rather than hanging.
  */
 import { mkdtempSync, readFileSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,7 +46,7 @@ import { emitShadcn, handoffBrands } from './emit-shadcn.ts';
 import { emitTailwind } from './emit-tailwind.ts';
 import { SHADCN_COLOR_VARS } from './projections/shadcn.ts';
 import { TAILWIND_SHADOWS } from './projections/tailwind.ts';
-import { openShadcnPage } from './shadcn-browser.ts';
+import { boundedEvaluate, launchShadcnBrowser, openShadcnPage } from './shadcn-browser.ts';
 import { isEntry } from './entry-point';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -119,7 +121,25 @@ if (isEntry(import.meta.url)) {
   emitShadcn(tmp);
   emitTailwind(tmp);
   const failures: string[] = [];
-  let checked = 0, withAlpha = 0, files = 0, shadowFiles = 0, shadowLayers = 0;
+  let checked = 0, withAlpha = 0, files = 0, shadowFiles = 0, shadowLayers = 0, boundTook = -1;
+  // THE BOUND HOLDS (#4657), on a real page, before any brand is read: an evaluate that never resolves goes through the
+  // same `boundedEvaluate` every read here does, and must reject naming its read within the bound. Raced against a guard
+  // of its own, so a bound that stopped working fails here by name rather than hanging the run.
+  {
+    const MS = 1500, GUARD = MS + 10000;
+    const { page, close } = await launchShadcnBrowser();
+    const t0 = Date.now();
+    const said = await Promise.race([
+      boundedEvaluate(page, 'new Promise(() => {})', 'the never-resolving probe', MS).then(() => 'it resolved', (e: unknown) => String((e as Error)?.message ?? e)),
+      new Promise<string>((r) => setTimeout(() => r(`still waiting at the ${GUARD} ms guard`), GUARD)),
+    ]);
+    const took = Date.now() - t0;
+    boundTook = took;
+    await close();
+    if (!(said.includes('the never-resolving probe did not answer within 1500 ms') && took < MS + 5000)) {
+      failures.push(`#4657: an evaluate that never resolves did not fail by name within its ${MS} ms bound (after ${took} ms: ${said.slice(0, 160)})`);
+    }
+  }
   const vars = Object.entries(SHADCN_COLOR_VARS);
   const shadowVars = Object.entries(EXPECTED_SHADOWS);
   // The map's rungs must be the table's: one the map adds is unchecked, and one it drops is unset.
@@ -192,5 +212,5 @@ if (isEntry(import.meta.url)) {
   console.log(`✓ shadcn round trip — ${checked} values over ${brands.length} brands × 2 files (shadcn, tailwind) × 2 modes × ` +
     `${vars.length} variables, each parsed by Chromium back to its emitted 8-bit color (${withAlpha} with alpha); ` +
     `${shadowLayers} shadow layers over ${shadowFiles} Tailwind theme modes × ${shadowVars.length} shadows, each computed ` +
-    'by Chromium back to its emitted lengths and color.');
+    `by Chromium back to its emitted lengths and color; an evaluate that never resolved failed by name in ${boundTook} ms (#4657).`);
 }

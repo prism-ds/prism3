@@ -5,7 +5,7 @@ It does two things:
 
 1. **Proves the color thesis against the reference brand** — generates its ramps from
    the reverse-engineered schema and diffs them against the real hand-built
-   tokens (`nb-regression.ts`).
+   tokens (`ref-legacy-regression.ts`).
 2. **Proves the white-label claim** — takes a brand input (primary + neutral +
    any number of additional `brandColors[]`) and generates a complete color
    system, *synthesizing* status palettes, *carving a dedicated danger red* when
@@ -28,8 +28,8 @@ rest is derived.
 ```bash
 npx tsx packages/engine/regen.ts           # regenerate EVERY committed artifact (its artifact lists; the floor under the count is ARTIFACT_FLOOR in verify.ts)
 npx tsx packages/engine/regen.ts --check   # gate: fail if any committed artifact has drifted from what the engine emits
-npx tsx packages/engine/nb-regression.ts   # regression: generated vs real NB
-npx tsx packages/engine/emit-dtcg.ts       # emit a DTCG token tree + validate aliases + schema (NB + prism3 + aurora + harbor)
+npx tsx packages/engine/ref-legacy-regression.ts   # regression: generated vs real Ref Legacy
+npx tsx packages/engine/emit-dtcg.ts       # emit a DTCG token tree + validate aliases + schema (ref-legacy + prism3 + aurora + harbor)
 npx tsx packages/engine/test.ts            # unit tests: color math + extreme-brand contracts + design.md/CLI
 npm run tokens-html                       # render out/tokens.html — a live visual style guide, built on demand (gitignored, not committed; = npx tsx packages/engine/visualize.ts)
 
@@ -47,7 +47,7 @@ npx tsx packages/engine/emit-figma.ts      # (re)emit out/figma/<id>/ — the Fi
 
 The individual emitters above still work and are useful when iterating on one axis. But **prefer
 `regen.ts` before pushing** — it runs every step in its `STEPS` list in dependency order, which is what keeps the committed
-artifacts honest. Every *other* gate (`test.ts`, `nb-regression.ts`, alias + contract validation) runs
+artifacts honest. Every *other* gate (`test.ts`, `ref-legacy-regression.ts`, alias + contract validation) runs
 the engine live and compares it against itself, so a stale committed artifact passes all of them; only
 `regen.ts --check` reads the committed file. That gap is how `tokens.html` and the ref-standard artifacts
 drifted across many merged PRs undetected (#281). `tokens.html` has since left the committed set: it is
@@ -123,9 +123,9 @@ What it doesn't do:
 - `color.ts` — sRGB ↔ OKLCH, sRGB → CIELAB, CIEDE2000, WCAG contrast + dual-side window, gamut-aware max chroma. No deps.
 - `ramp.ts` — ramp generation per spec §5.1–5.2: exact anchor pinning, 20-step scale, chroma **arc** (tapers toward both ends), gamut clamp, 5 tonal bands, contrast-role placement.
 - `scale.ts` — the dimension axis: a primitive 4px grid + `space` (density-driven) and `radius` (scale-driven) semantic ramps. Same primitives+aliases shape as color; two levers (density enum, radius scalar) carry all the variance.
-- `theme.ts` — builds a brand-agnostic `Theme` (palettes, role→palette map, namespace, color format, dimension axis). Two entry points: `nbTheme()` (measured NB anchors, `nbds.*`/rgb) and `brandTheme(input)` (white-label: synthesizes status hues, carves a danger red, applies a form factor, `prism.*`/hex). It is a barrel: each axis lives in its own `theme-*.ts` module (`theme-types.ts` for the shared types, then `-color`, `-dims`, `-motion`, `-type`, `-shadow`, `-layout`, `-gradient`, `-brand` for `brandTheme` and `-nb` for the regression theme), and `lint-theme-split.ts` keeps `theme.ts` to re-exports.
+- `theme.ts` — builds a brand-agnostic `Theme` (palettes, role→palette map, namespace, color format, dimension axis). Two entry points: `refLegacyTheme()` (measured Ref Legacy anchors, `refds.*`/rgb) and `brandTheme(input)` (white-label: synthesizes status hues, carves a danger red, applies a form factor, `prism.*`/hex). It is a barrel: each axis lives in its own `theme-*.ts` module (`theme-types.ts` for the shared types, then `-color`, `-dims`, `-motion`, `-type`, `-shadow`, `-layout`, `-gradient`, `-brand` for `brandTheme` and `-ref-legacy` for the regression theme), and `lint-theme-split.ts` keeps `theme.ts` to re-exports.
 - `modes.ts` — appearance modes (light / dark / hc-light / hc-dark). Resolves each semantic role to a primitive step by contrast target against the mode's surface. Brand-agnostic — paths/palette names come from the `Theme`.
-- `nb-regression.ts` — diffs generated NB ramps against the real NB tokens (ΔE00 per step), checks the contrast contracts, writes `nb-regression-report.md`.
+- `ref-legacy-regression.ts` — diffs generated Ref Legacy ramps against the real Ref Legacy tokens (ΔE00 per step), checks the contrast contracts, writes `ref-legacy-regression-report.md`.
 - `emit-dtcg.ts` — emits a DTCG tree per theme (`out/<id>.tokens.json`), generates the per-mode semantic layer, validates every alias resolves, every mode contrast contract holds, and the BrandInput conforms to the schema; writes `modes-report.md` + the `.ai.json` sidecar. Also **exports the reusable core** (`buildTree` / `emitTheme` / `validateBrandInput`) behind an `isMain` guard, so the CLI is a thin entry point over it, not a second pipeline; the prism3, aurora and harbor themes are compiled from `examples/*.design.md`.
 - `design-md.ts` — the `design.md` parser (pure, no I/O): a dependency-free block-style YAML-subset parser (indentation nesting + `- ` block sequences + flow `{}`/`[]` leaves + scalar typing) → `BrandInput`, plus the frontmatter/prose split. Scoped to the `BrandInput` shape (owns YAML like `color.ts` owns the color math).
 - `cli.ts` — the CLI adapter (I/O shell): `tsx cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs] [--shadcn] [--tailwind]`. `--shadcn` and `--tailwind` also write `shadcn/<id>.css`, `shadcn/<id>.registry-item.json` and `tailwind/<id>.theme.css`, from `web-themes.ts`, the projector regen runs. Auto-detects the dialect (a top-level flat `colors:` map = the standard dialect; otherwise engine-native) and routes to the right reader, then runs the same core: read → BrandInput → `validateBrandInput` → `brandTheme` → `emitTheme`. Exits non-zero on a schema violation, a broken alias, or a failed contrast contract.
@@ -140,8 +140,8 @@ What it doesn't do:
 - `visualize.ts` — renders `out/tokens.html` on demand (`npm run tokens-html`; `--out <dir>` writes elsewhere; gitignored, not committed, not a `regen` step), a single self-contained visual style guide read back from the emitted DTCG (every axis: color, semantic roles, dimension, typography rendered live, shadow, motion with animated easing curves, layout, opt-in gradients, opacity, border-width). No deps; also prints a plain-text taxonomy.
 - `test.ts` — color-math invariants + extreme-brand contract smoke tests + typography/shadow/layout/gradient/surface-model + harshness + typography-weights/links + design.md-parser/CLI (aurora faithfulness byte-diff + harbor coverage) + standard-dialect/classifier/x-prism3 (ref-standard) invariants, held to the `MIN_ASSERTIONS` floor in `test.ts`.
 - `./examples/*.design.md` — authored brand briefs (the front door): `prism3.design.md` (the canonical default theme, which `emit-dtcg.ts` reads), the reference brand's redesign seed brief, `aurora.design.md` (engine-native faithfulness — compiles to the aurora golden byte-for-byte), `harbor.design.md` (engine-native net-new coverage), and `ref-standard.design.md` (a real **standard** brand-skills extraction — the dual-dialect + classifier + fidelity example).
-- `regen.ts` — the single entry point that regenerates every committed generated artifact (every step in its `STEPS` list, in dependency order), plus `--check`, the drift gate that snapshots, regenerates, byte-compares, and restores. Covers every committed artifact (the floor under the count is `ARTIFACT_FLOOR` in `verify.ts`), including `out/**`, the three emitted `schema/` contracts, and the two engine-root reports (`modes-report.md`, `nb-regression-report.md` — both were outside the comparison until the CI pass). See #281.
-- generated outputs (committed so results are reviewable without running; all are gated by `regen.ts --check`, which **CI now runs on every PR** — see `.github/workflows/ci.yml`): `nb-regression-report.md`, `modes-report.md`, `out/{nb,prism3,aurora,harbor,ref-standard}.tokens.json`, `out/{nb,prism3,aurora,harbor,ref-standard}.ai.json`, their `out/<id>.base.tokens.json` + `out/<id>.<mode>.overlay.tokens.json` projections, `out/ref-standard-fidelity-report.md`, `out/figma/<id>/*`, and the three emitted contracts in `./schema/`: `lever-manifest.json`, `preview-spec.json`, `example-brands.json`. **`regen.ts --check` is what keeps this list true** — it is the only gate that reads the committed files.
+- `regen.ts` — the single entry point that regenerates every committed generated artifact (every step in its `STEPS` list, in dependency order), plus `--check`, the drift gate that snapshots, regenerates, byte-compares, and restores. Covers every committed artifact (the floor under the count is `ARTIFACT_FLOOR` in `verify.ts`), including `out/**`, the three emitted `schema/` contracts, and the two engine-root reports (`modes-report.md`, `ref-legacy-regression-report.md` — both were outside the comparison until the CI pass). See #281.
+- generated outputs (committed so results are reviewable without running; all are gated by `regen.ts --check`, which **CI now runs on every PR** — see `.github/workflows/ci.yml`): `ref-legacy-regression-report.md`, `modes-report.md`, `out/{ref-legacy,prism3,aurora,harbor,ref-standard}.tokens.json`, `out/{ref-legacy,prism3,aurora,harbor,ref-standard}.ai.json`, their `out/<id>.base.tokens.json` + `out/<id>.<mode>.overlay.tokens.json` projections, `out/ref-standard-fidelity-report.md`, `out/figma/<id>/*`, and the three emitted contracts in `./schema/`: `lever-manifest.json`, `preview-spec.json`, `example-brands.json`. **`regen.ts --check` is what keeps this list true** — it is the only gate that reads the committed files.
 
 ## Modes (`modes-report.md`)
 
@@ -152,7 +152,7 @@ hand-mapping it. So `text.primary` is the definition "the strongest neutral
 on this surface" and `action.default` is "the step of the *action
 palette* nearest its anchor that clears AA on this surface" — both resolve
 correctly in any mode for free. The action palette is whatever
-`roleToPalette.action` points at (NB: `red`, decoupled-by-default but here same as
+`roleToPalette.action` points at (Ref Legacy: `red`, decoupled-by-default but here same as
 brand; aurora: `accent`, a different palette from the violet brand). The run
 verifies every mode's contrast contracts (currently 488/488).
 
@@ -240,15 +240,15 @@ The base surface is configurable: a brand can declare a non-white/black page via
 tinted base floors one step further toward mid, and the engine flags the choice
 in notes for confirmation. Aurora exercises this: its light page is `neutral.50`,
 so the floor is `neutral.100` and `interactive.primary.fill.rest` resolves to
-`accent.500` (3.76:1 on that page) — a step off the naive white-only pick. NB sets no
+`accent.500` (3.76:1 on that page) — a step off the naive white-only pick. Ref Legacy sets no
 surface override, so it keeps the white/`neutral.950` defaults unchanged.
 
 ## DTCG output (`out/*.tokens.json`)
 
 Two emit profiles prove the same engine serves both regression and product:
 
-- **`out/nb.tokens.json`** — NB's own dialect (primitives `nbds.palette.<name>.<step>`,
-  `rgb(r, g, b)`, padded steps) so it is byte-comparable with the hand-built NB
+- **`out/ref-legacy.tokens.json`** — Ref Legacy's own dialect (primitives `refds.palette.<name>.<step>`,
+  `rgb(r, g, b)`, padded steps) so it is byte-comparable with the hand-built Ref Legacy
   tokens.
 - **`out/aurora.tokens.json`** — the product dialect (`prism.*`, hex,
   DTCG-aligned, Style-Dictionary-ingestible) for a synthetic violet brand that
@@ -297,9 +297,9 @@ organized by Curtis's three tiers (knowledge-base 02/22/24):
   ends (`densitySpace` in `scale.ts`, `docs/28` §5.4).
 
 Two bases by design: a **4px fine grid** backs radius/borders; an **8px rhythm**
-backs spacing (Prism2's split). NB is a *fidelity test*, not the taxonomy
+backs spacing (Prism2's split). Ref Legacy is a *fidelity test*, not the taxonomy
 authority — so `space` validates against **Prism2** (the numbered scale we
-adopted) and `radius` against **NB** (t-shirt in both). Integer px → exact
+adopted) and `radius` against **Ref Legacy** (t-shirt in both). Integer px → exact
 equality, not ΔE: **23/23** (18 space + 5 radius) from `spaceBase=8` /
 `radius.scale=1`. Aurora runs a different form factor (soft corners) through
 the identical code path.
@@ -358,7 +358,7 @@ DTCG `shadow` composite (a tight **key** + a soft **ambient**), color a **tinted
 near-black** (not pure black — pure black reads gray and muddy). One `softness`
 lever scales blur/spread. Dark mode is **mode-aware**: the shadow is *reduced*
 (carried under `$extensions.prism3.modes.dark`) because **surface lift** does the
-dark-mode elevation work — neither NB's heavier-dark shadow nor a null. Emits as a
+dark-mode elevation work — neither Ref Legacy's heavier-dark shadow nor a null. Emits as a
 Figma **Effect Style** (color + numerics bindable per layer).
 
 **Elevation is not a color group.** A component composes a `foreground` surface
@@ -387,7 +387,7 @@ The one **opt-in** axis: off by default (a brand sets `gradients: true` for one
 default brand gradient, or an array for specific ones), because the field
 overwhelmingly **abstains** — Material/Carbon/Atlassian/Primer/USWDS ship no
 gradient tokens, Polaris/SLDS deprecated theirs, only Fluent ships a real
-composite. NB ships none; aurora opts into two (a cross-palette linear brand +
+composite. Ref Legacy ships none; aurora opts into two (a cross-palette linear brand +
 a radial glow). The model takes the most mature field pattern (Fluent) plus the
 best rendering practice (Tailwind v4 / CSS Color 4), fixing what others got wrong:
 
@@ -421,7 +421,7 @@ gradient round-trip research.
 gamut-aware chroma; **contrast-role-targeted placement** (Mid-Tone 500 pinned to
 the dual-side AA luminance pivot so all band contracts pass); band classification;
 WCAG contract checks; **the dimension axis** (grid + numbered space + radius +
-density-driven component sizes, 23/23 exact vs Prism2 space + NB radius); **the
+density-driven component sizes, 23/23 exact vs Prism2 space + Ref Legacy radius); **the
 motion axis** (tempo-generated durations + easing/spring/composite-transition +
 derived reduce-motion); **the typography axis** (curated rem ladder + weight-role
 tier + role composites + size-dependent fluid); **shadow & two-axis elevation**
@@ -437,10 +437,10 @@ holds (the counts: `emit-dtcg.ts`), every unit test passes, and all brands
 schema-conform.
 
 **Deliberately not reproduced:**
-- *NB's per-step hue kinks* (amber.600, red.300). Following them would require
+- *Ref Legacy's per-step hue kinks* (amber.600, red.300). Following them would require
   per-step hue drift — effectively letting a brand specify every step's hue,
   which the architecture resists ("resist the seventh"). Constant hue is the
-  principled default; these outliers characterize NB's hand-authoring, not an
+  principled default; these outliers characterize Ref Legacy's hand-authoring, not an
   engine gap.
 
 **Next increments:**

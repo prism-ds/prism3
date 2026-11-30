@@ -105,7 +105,7 @@ emits them applies the policy to what it actually emits.
 
 From the proposal's §5, with the owner's answers applied. Each phase is one or two PRs off `main` that merge
 on their own; none is based on another unmerged PR. **With no second brand declared, every artifact stays
-byte-identical**, and each engine phase proves it with `regen --check` and `nb-regression`.
+byte-identical**, and each engine phase proves it with `regen --check` and `ref-legacy-regression`.
 
 1. **Design record.** This page and its rows in `docs/42-current-decisions.md`.
 2. **design.md → mode.** A pure translator from a parsed design.md to today's per-mode fields (`brandColors`,

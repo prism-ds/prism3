@@ -71,8 +71,8 @@ EXCLUDED=(
   materialise-to-figma.ts
   mcp-test.ts
   mcp.ts
-  nb-fixture.ts
-  nb-regression.ts
+  ref-legacy-fixture.ts
+  ref-legacy-regression.ts
   read-back.ts
   regen.ts
   test.ts

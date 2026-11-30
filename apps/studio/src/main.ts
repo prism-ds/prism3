@@ -286,17 +286,6 @@ const optionEl = (value: string, text: string, selected = false): HTMLOptionElem
   o.value = value; o.textContent = text; if (selected) o.selected = true;
   return o;
 };
-/** The dashboard `<select>` (doc 24 C1). One `.select` base class owns all dropdown cosmetics — border,
- *  radius, background, and the shared chevron — so a styling tweak lands in one place. Size / context are
- *  additive modifiers: `sm` (compact inline) · `fill` (flex to its row) · `cap` (max-width, for cards).
- *  Callers append their own `<option>`s (option-building varies too much to generalise). */
-const selectEl = (mods: string | Mix = ''): HTMLSelectElement => el(
-  'select',
-  // A plain string is `select`'s own modifier vocabulary (`sm`/`fill`/`cap`) and goes through the
-  // scope check like any mint; a caller wanting to size the control from ITS scope says so with
-  // mix(), which is the one shape that legitimately crosses (#770).
-  typeof mods === 'string' ? (mods ? `select ${mods}` : 'select') : mix('select', mods.cls),
-) as HTMLSelectElement;
 /** The resolvable DTCG path for a colour role, for every pill that shows one. One tier, one rule.
  *
  *  This used to be a TIER LOOKUP, and it is worth knowing why it is not one any more, because a pill is
@@ -931,7 +920,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   const ground = (sec: HTMLElement): HTMLElement => sharedGround(c, sec, surf);
 
   const bar = el('div', 'sg-surfbar');
-  const sel = hook(selectEl('cap'), 'style-guide-ground'); sel.className = 'p3-select p3-sg-ground';   // #4188: the chrome's select, the levers' size
+  const sel = hook(el('select', 'p3-select p3-sg-ground'), 'style-guide-ground') as HTMLSelectElement;   // #4188: the chrome's select, the levers' size
   for (const o of SG_SURFACES) sel.append(optionEl(o.key, o.label, o.key === surf.key));
   // The repaint is the caller's (Brand's preview, UI redesign S3), so the select redraws the Style guide in
   // place, never through a legacy tier.

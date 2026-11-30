@@ -10,7 +10,7 @@ id: harbor
 name: Harbor
 
 # ROOT NAMESPACE (#1283) — every token this brand emits sits under `hds.*`.
-# `hds` is "Harbor Design System", the same <brand>ds convention New Balance already uses (`nbds`).
+# `hds` is "Harbor Design System", following the <brand>ds convention.
 # Declared rather than defaulted: `prism` and `pds3` are RESERVED for a future canonical
 # default theme, so a named brand states its own root instead of borrowing the default.
 root: hds
@@ -49,8 +49,8 @@ radiusScale: 1
 typography:
   typeScale: compact
 
-# A relaxed tempo — the third tempo (Aurora is snappy, NB standard), so the two
-# examples plus NB cover the whole motion lever.
+# A relaxed tempo — the third tempo (Aurora is snappy, Ref Legacy standard), so the two
+# examples plus Ref Legacy cover the whole motion lever.
 motionPersonality: { tempo: relaxed }
 
 # Gradients OFF (omitted) — the field-default abstain. Most systems ship none.

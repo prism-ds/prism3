@@ -58,7 +58,7 @@
  *
  * ── WHAT IT UNIQUELY CLAIMS, AND WHAT IT DELIBERATELY DOES NOT ───────────────────────────────────
  *
- * `test.ts` already checks the PERCENT *value* of NB's line height against the NB fixture, for one
+ * `test.ts` already checks the PERCENT *value* of Ref Legacy's line height against the Ref Legacy fixture, for one
  * brand. It does NOT assert `bound: false`, does not cover the mode-invariance rationale, and runs
  * over one brand. This gate makes the claim the audit is actually about — line height is UNBOUND, in
  * a mode-invariant unit, across every emitted brand — and it fails BY NAME on the binding mutation
@@ -141,7 +141,7 @@ const OUT_FIGMA = join(import.meta.dirname, 'out', 'figma');
  *  each promised surface is REPRESENTED, never merely counts — if one stops emitting a text-styles
  *  file, this fails rather than passing over a smaller set. Discovered brands are checked too, so a
  *  new brand is covered the day it emits; these are the floor. */
-const MUST_COVER = ['aurora', 'harbor', 'nb', 'ref-standard'];
+const MUST_COVER = ['aurora', 'harbor', 'ref-legacy', 'ref-standard'];
 
 /** The documented contract, transcribed as constants — NOT read from the emitter (the independence the
  *  header promises). A line-height / letter-spacing field must be an unbound bake in this unit. */

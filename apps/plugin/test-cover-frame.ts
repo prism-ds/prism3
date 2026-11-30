@@ -358,8 +358,8 @@ section('logo — the slot is the team\'s: a logo in it is not a hand edit (Q4 A
 /* ── name ────────────────────────────────────────────────────────────────────────────────────────────── */
 section('name — `name`, else the id made readable (Q5 A)');
 {
-  ok(readableId('prism3') === 'Prism3' && readableId('nb-redesign') === 'Nb Redesign' && readableId('harbor_fleet') === 'Harbor Fleet' && readableId('aurora') === 'Aurora',
-    `name/readable ids (${['prism3', 'nb-redesign', 'harbor_fleet'].map(readableId).join(', ')})`);
+  ok(readableId('prism3') === 'Prism3' && readableId('ref-legacy-redesign') === 'Ref Legacy Redesign' && readableId('harbor_fleet') === 'Harbor Fleet' && readableId('aurora') === 'Aurora',
+    `name/readable ids (${['prism3', 'ref-legacy-redesign', 'harbor_fleet'].map(readableId).join(', ')})`);
   ok(brandNameOf({ id: 'aurora', name: ' Aurora Labs ' }) === 'Aurora Labs' && brandNameOf({ id: 'aurora', name: '' }) === 'Aurora' && brandNameOf(null) === null,
     'name/`name` first, trimmed; an empty one falls back');
   // The saved brand with no display name: the cover shows the readable id, and both lines say no display name is set.

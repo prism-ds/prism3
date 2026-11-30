@@ -31,8 +31,8 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
  *
  * `prism` is the engine's fallback root and, by that fact, the namespace the default theme will occupy;
  * `pds3` is reserved alongside it as the name that theme is expected to ship under. A brand the engine
- * SHIPS takes a root of its own under the `<brand>ds` convention New Balance has always used: `nbds`,
- * and as of #1283 `ads` (Aurora), `hds` (Harbor) and `wds` (ref-standard).
+ * SHIPS takes a root of its own under the `<brand>ds` convention Ref Legacy uses: `refds`,
+ * `ads` (Aurora), `hds` (Harbor) and `rsds` (ref-standard).
  *
  * ── THE SCOPE IS THE SHIPPED BRAND CATALOG, AND `brandTheme` IS DELIBERATELY NOT WHERE IT LIVES ────
  *
@@ -54,13 +54,13 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
  */
 export const RESERVED_ROOTS = ['prism', 'pds3'] as const;
 
-// The NB *measurement* fixture (reverse-engineered NB anchors) — the regression
-// input for nbThemeFrom(). A DIFFERENT shape from the white-label BrandInput
+// The Ref Legacy *measurement* fixture (reverse-engineered Ref Legacy anchors) — the regression
+// input for refLegacyThemeFrom(). A DIFFERENT shape from the white-label BrandInput
 // contract (schema/theme-schema.json + .example.json); it carries measured OKLCH
-// + $source provenance and is consumed only by the NB regression, never by
+// + $source provenance and is consumed only by the Ref Legacy regression, never by
 // brandTheme(). The engine core stays pure: it takes the *parsed* fixture as an
-// argument. File I/O (reading nb-measured.json) lives in the shell — nb-fixture.ts.
-export type NbMeasured = {
+// argument. File I/O (reading ref-legacy-measured.json) lives in the shell — ref-legacy-fixture.ts.
+export type RefLegacyMeasured = {
   primaryColor: { oklch: OKLCH };
   statusColors: { success: { oklch: OKLCH }; warning: { oklch: OKLCH } };
   neutralHue: { hue: number; chroma: number };
@@ -409,7 +409,7 @@ export const outlineWashSteps = (method: OutlineInteraction, wash: OutlineWash |
 
 export type Theme = {
   id: string;
-  root: string;                      // 'nbds' | 'prism' (brand root namespace)
+  root: string;                      // 'refds' | 'prism' (brand root namespace)
   namespace: string;                 // '<root>.core.palette' — the colour PRIMITIVE root (ramps live here; the semantic role layer is emitted under '<root>.color')
   colorFormat: 'rgb' | 'hex';
   /** The brand icon map, passed through from the input when it sets one (#3076): `.ai.json` records it for agents. */

@@ -29,7 +29,7 @@
  *
  * INDEPENDENCE (docs/34). The expected values below are literals, never read from `out/` at run time.
  * They are snapshots of the engine's output, verified by hand, and the colors' native forms were
- * checked by hand arithmetic (0x3d / 255 = 0.239). They are not the engine's input, and the NB red is
+ * checked by hand arithmetic (0x3d / 255 = 0.239). They are not the engine's input, and the Ref Legacy red is
  * not the hand-built reference's value: the engine emits `#d53d44` for core-color red 500, while
  * `reference/` carries `#d83c43` for the same step. The outputs are read by parsing the
  * written files, never by asking Style Dictionary. A literal that moves because the engine moved a
@@ -69,11 +69,11 @@ ok(isDeepStrictEqual(JSON.parse(JSON.stringify(live)), live), '[RULE] the platfo
  * slug, family name, and the CSS spelling: a family with a space is quoted by the css group).
  */
 const BRANDS = {
-  nb: { root: 'nbds', color: ['red.500', '#d53d44', 'UIColor(red: 0.835, green: 0.239, blue: 0.267, alpha: 1)'], ms: 200, face: ['inter', 'Inter', 'Inter'] },
+  'ref-legacy': { root: 'refds', color: ['red.500', '#d53d44', 'UIColor(red: 0.835, green: 0.239, blue: 0.267, alpha: 1)'], ms: 200, face: ['inter', 'Inter', 'Inter'] },
   prism3: { root: 'pds3', color: ['primary.500', '#3d68fc', 'UIColor(red: 0.239, green: 0.408, blue: 0.988, alpha: 1)'], ms: 200, face: ['playfair-display', 'Playfair Display', "'Playfair Display'"] },
   aurora: { root: 'ads', color: ['primary.500', '#7269ca', 'UIColor(red: 0.447, green: 0.412, blue: 0.792, alpha: 1)'], ms: 160, face: ['clash-display', 'Clash Display', "'Clash Display'"] },
   harbor: { root: 'hds', color: ['primary.500', '#437f7f', 'UIColor(red: 0.263, green: 0.498, blue: 0.498, alpha: 1)'], ms: 260, face: ['inter', 'Inter', 'Inter'] },
-  'ref-standard': { root: 'wds', color: ['primary.500', '#c8102e', 'UIColor(red: 0.784, green: 0.063, blue: 0.180, alpha: 1)'], ms: 200, face: ['wendysfresh', 'wendysFresh', 'wendysFresh'] },
+  'ref-standard': { root: 'rsds', color: ['primary.500', '#c8102e', 'UIColor(red: 0.784, green: 0.063, blue: 0.180, alpha: 1)'], ms: 200, face: ['wendysfresh', 'wendysFresh', 'wendysFresh'] },
 };
 
 /** Issues tracking what stock Style Dictionary gets wrong on native platforms (#2426's arc). */

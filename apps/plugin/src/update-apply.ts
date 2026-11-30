@@ -121,7 +121,7 @@ export type HandEditChoice = 'keep' | 'overwrite' | 'accept';
  * the update never assumes there is none: it says which members it could not check. `update`, the default:
  * the member is brought to the plan and named in the verdict as updated without a record (an edit on it, if any,
  * is overwritten; the named version saved first holds it). `skip`: the member is left as it is and listed.
- * The NB master's field-label members are this case: out of date when the record was captured, so never recorded.
+ * The Ref Legacy master's field-label members are this case: out of date when the record was captured, so never recorded.
  */
 export type NoRecordChoice = 'update' | 'skip';
 /** The choices a confirm carries: one for every set, and any set by name in place of it. */
@@ -417,7 +417,7 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): 
     const edits = byMember.get(s.member) ?? [];
     if (s.state === 'unstamped') { skipped.push({ member: s.member, reason: 'not built by Prism3' }); continue; }
     // NO CHANGES (#2379): a member the dry run reads as built by an earlier plugin matches its plan and its record.
-    // The build's pass is never run over it: on the NB master that pass, over 16 such sets, is what broke them. It
+    // The build's pass is never run over it: on the Ref Legacy master that pass, over 16 such sets, is what broke them. It
     // takes the current stamp, and nothing else is written.
     if (s.state === 'revisionUnknown') { restamp.push(at); continue; }
     if (s.state === 'noBaseline') {
@@ -936,7 +936,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const shown = (ps: unknown): number => (Array.isArray(ps) ? ps.filter((x) => (x as { visible?: boolean })?.visible !== false).length : 0);
       // A literal paint (`literalPaints`, #2343 PR 5; WalletButton's ground since #3174) is a paint the plan gives too.
       if (!pn.paints?.fills && !pn.gradientFill && !pn.literalPaints?.fills && shown(hn.fills)) out.content.push(`${faultAt(name, at)}.fills: ${shown(hn.fills)} paint(s) (Prism3 expects none)`);
-      if (!pn.paints?.strokes && !pn.literalPaints?.strokes && shown(hn.strokes)) out.content.push(`${faultAt(name, at)}.strokes: ${shown(hn.strokes)} paint(s) (Prism3 expects none)`);
+      // The transparent stroke (`clearStroke`, #4599) is a stroke the plan gives too, so a bordered unpainted member keeps it.
+      if (!pn.paints?.strokes && !pn.literalPaints?.strokes && !pn.clearStroke && shown(hn.strokes)) out.content.push(`${faultAt(name, at)}.strokes: ${shown(hn.strokes)} paint(s) (Prism3 expects none)`);
       const kids = (hn.children ?? []) as (LiveNode & { fills?: unknown; strokes?: unknown })[];
       for (const c of pn.children ?? []) unpainted(c, kids.find((k) => String(k.name ?? '') === c.name), at === '.' ? c.name : `${at}/${c.name}`);
     };

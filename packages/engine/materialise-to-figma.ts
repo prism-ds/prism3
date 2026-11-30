@@ -18,7 +18,7 @@
  *     name, or `core/<group>` for one slice of it. Three passes write `core`; that is fine for
  *     create-or-update-by-name, which only ever looks its own rows up. It is NOT fine for `verify`'s
  *     orphan diff, which subtracts a name set and would report the other two slices as orphans.
- *   - **Variable names carry the brand root (#1097).** `nbds/color/background/primary`, not
+ *   - **Variable names carry the brand root (#1097).** `refds/color/background/primary`, not
  *     `color/background/primary`. `verify` therefore indexes by TAIL, so the contract names
  *     it states stay literal and the one segment it cannot know stays unspelled.
  *   - **Two-pass colour write** — pass A creates every var + literal fallback values in all
@@ -143,7 +143,7 @@ const encodeFontScopes = (scopes: string[]): string =>
  * A brand's Figma tree held in memory instead of on disk (#1786).
  *
  * Only four brands have a committed `out/figma/<brand>/` tree, but the plugin emits every
- * `examples/*.design.md` brief, and harbor and nb-redesign have no tree. Their paste payloads were
+ * `examples/*.design.md` brief, and harbor and ref-legacy-redesign have no tree. Their paste payloads were
  * measured by nothing. Registering `figmaArtifacts(theme)` under an id lets every pass below run on
  * that brand unchanged — the same file names, the same parse, only the read differs. An id that
  * already has a committed tree is refused: a registration must never shadow the artifact the CLI
@@ -649,7 +649,7 @@ return {bound,expected:A.length*MODES.length,misses};
 /**
  * `color-aliases` -> N payloads, packed by BYTES — `colorCreateChunks`' rule, for the same transport.
  *
- * WHY (the #1743 merge of main at 0.199.0). The pass was one payload, and nb's measured 44,813 bytes on
+ * WHY (the #1743 merge of main at 0.199.0). The pass was one payload, and ref-legacy's measured 44,813 bytes on
  * this branch and 44,840 on main, each under the 45,000 ceiling on its own; merged, 45,144, over it. Both
  * sides added colour variables, and the pass had no way to grow except past the wall — the exact shape
  * #906 fixed for `color-create`. Each row is independent (one variable, its per-mode targets), and every
@@ -1164,7 +1164,7 @@ export const passOrder = (): string[] => [...ORDER];
 // CLI — wrapped so importing `aliasRows` into the test suite is side-effect-free.
 const runCli = (): void => {
   const argv = process.argv.slice(2);
-  const brand = argv.find((a) => !a.startsWith('--')) ?? 'nb';
+  const brand = argv.find((a) => !a.startsWith('--')) ?? 'ref-legacy';
   const passIdx = argv.indexOf('--pass');
   const pass = passIdx >= 0 ? argv[passIdx + 1] : undefined;
 

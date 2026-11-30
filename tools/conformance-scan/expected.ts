@@ -85,7 +85,7 @@ import {
 import { brandTheme } from '../../packages/engine/theme';
 import { figmaArtifacts } from '../../packages/engine/emit-figma';
 import { validateBrandInput } from '../../packages/engine/emit-dtcg';
-import { nbTheme } from '../../packages/engine/nb-fixture';
+import { refLegacyTheme } from '../../packages/engine/ref-legacy-fixture';
 import { parseDesignMd } from '../../packages/engine/design-md';
 import {
   isStandardDesignMd,
@@ -180,7 +180,7 @@ const brandsOnDisk = (): string[] => {
  * A design file that is not an emitted brand is exempt by name, with its reason.
  */
 const NO_EMISSION: Record<string, string> = {
-  'nb-redesign': 'a seed brief the owner finishes by hand in the plugin; regen writes no out/figma/ tree for it',
+  'ref-legacy-redesign': 'a seed brief the owner finishes by hand in the plugin; regen writes no out/figma/ tree for it',
 };
 const designBrandsInExamples = (): string[] =>
   readdirSync(resolve(engineDir, 'examples'))
@@ -193,9 +193,9 @@ const designBrandsInExamples = (): string[] =>
  * `examples/<id>.design.md` (#4212). Derived, not listed: the hand list missed harbor (#4035) and prism3, so the scan
  * threw for both. A brand on disk with no design file still has no entry, and `--selftest` arm 3 fails it by name.
  *
- * `nb` is absent ON PURPOSE and is not an omission: it has no `design.md` at all. It is a
- * hand-written regression fixture (`nb-fixture.ts`), which is the point of it — the brand whose numbers
- * were transcribed from the real New Balance tokens rather than generated from a brief.
+ * `ref-legacy` is absent ON PURPOSE and is not an omission: it has no `design.md` at all. It is a
+ * hand-written regression fixture (`ref-legacy-fixture.ts`), which is the point of it — the brand whose numbers
+ * were transcribed from the real Ref Legacy tokens rather than generated from a brief.
  */
 const DESIGN_OF: Record<string, string> = Object.fromEntries(
   brandsOnDisk()
@@ -222,7 +222,7 @@ const DESIGN_OF: Record<string, string> = Object.fromEntries(
  * records: a scan that quietly drops a category reports clean over the part it cannot see.
  */
 const THEME_OF: Record<string, () => Theme> = {
-  nb: () => nbTheme(),
+  'ref-legacy': () => refLegacyTheme(),
   ...Object.fromEntries(
     Object.entries(DESIGN_OF).map(([brand, rel]) => [
       brand,
@@ -379,7 +379,7 @@ const styleDefOf = (kind: StyleKind, raw: Record<string, unknown>): StyleDef => 
 };
 
 /** Every emitted style for a brand, keyed by `styleKey`. A file the brand does not emit is absent from
- *  disk and contributes nothing — `gradient-styles.json` is an empty `styles` array for nb and ref-standard,
+ *  disk and contributes nothing — `gradient-styles.json` is an empty `styles` array for ref-legacy and ref-standard,
  *  because a brand gradient is opt-in, and "no paint styles emitted" is the correct expectation rather
  *  than a hole. It also means the paint kind's expectation for those brands is that the file's own paint
  *  styles are all EXTRA, which is exactly what arm (i) reports and at `low`. */

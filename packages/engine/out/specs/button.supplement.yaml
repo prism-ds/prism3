@@ -33,12 +33,6 @@ anatomy:
           color/pds3/color/interactive/primary/fill/rest:
             dtcg: pds3.color.interactive.primary.fill.rest
             css: "--pds3-color-interactive-primary-fill-rest"
-          color/pds3/color/interactive/primary/overlay/hover:
-            dtcg: pds3.color.interactive.primary.overlay.hover
-            css: "--pds3-color-interactive-primary-overlay-hover"
-          color/pds3/color/interactive/primary/overlay/pressed:
-            dtcg: pds3.color.interactive.primary.overlay.pressed
-            css: "--pds3-color-interactive-primary-overlay-pressed"
           color/pds3/color/inverse/disabled/border:
             dtcg: pds3.color.inverse.disabled.border
             css: "--pds3-color-inverse-disabled-border"
@@ -63,12 +57,6 @@ anatomy:
           color/pds3/color/inverse/interactive/primary/fill/rest:
             dtcg: pds3.color.inverse.interactive.primary.fill.rest
             css: "--pds3-color-inverse-interactive-primary-fill-rest"
-          color/pds3/color/inverse/interactive/primary/overlay/hover:
-            dtcg: pds3.color.inverse.interactive.primary.overlay.hover
-            css: "--pds3-color-inverse-interactive-primary-overlay-hover"
-          color/pds3/color/inverse/interactive/primary/overlay/pressed:
-            dtcg: pds3.color.inverse.interactive.primary.overlay.pressed
-            css: "--pds3-color-inverse-interactive-primary-overlay-pressed"
           radius/pds3/radius/md:
             dtcg: pds3.radius.md
             css: "--pds3-radius-md"

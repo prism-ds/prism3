@@ -10,7 +10,7 @@
  * #869: building `focus-ring` from the plugin's Components page produced a **100×100 white box with the
  * correct focus color at 1px**. Not a crash, not a miss report — an artifact that reads as a successful
  * build. The issue itself proposed that the def errored and left a partial node behind. Measured against
- * the real projector over nb's committed emission, it does not:
+ * the real projector over ref-legacy's committed emission, it does not:
  *
  *   · `figmaAnatomySet(focusRing)` → **2 members, 0 binding errors, 0 set properties**, nothing throws.
  *   · `planSetLayout` succeeds — 2 cells, axis `color`, a 1×2 grid.

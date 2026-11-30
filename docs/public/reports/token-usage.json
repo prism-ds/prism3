@@ -8,9 +8,9 @@
   ],
   "note": "tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every member. byComponent is the inverse. unused lists emitted tokens nothing binds.",
   "summary": {
-    "emitted": 969,
-    "used": 292,
-    "unusedSemantic": 356,
+    "emitted": 950,
+    "used": 279,
+    "unusedSemantic": 350,
     "unusedPrimitive": 321,
     "components": 74
   },
@@ -7688,152 +7688,6 @@
         }
       }
     },
-    "color.interactive.destructive.overlay.hover": {
-      "type": "color",
-      "components": {
-        "button-destructive": {
-          "keys": [
-            "outline.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button-destructive": {
-          "keys": [
-            "round.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button-destructive": {
-          "keys": [
-            "ghost.overlay.hover",
-            "outline.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.interactive.destructive.overlay.pressed": {
-      "type": "color",
-      "components": {
-        "button-destructive": {
-          "keys": [
-            "outline.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button-destructive": {
-          "keys": [
-            "round.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button-destructive": {
-          "keys": [
-            "ghost.overlay.pressed",
-            "outline.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
     "color.interactive.destructive.text.hover": {
       "type": "color",
       "components": {
@@ -9780,401 +9634,6 @@
                 ],
                 "surface": [
                   "default"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.interactive.neutral.overlay.hover": {
-      "type": "color",
-      "components": {
-        "button-neutral": {
-          "keys": [
-            "outline.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button-neutral": {
-          "keys": [
-            "round.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button-neutral": {
-          "keys": [
-            "ghost.overlay.hover",
-            "outline.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "menu-item": {
-          "keys": [
-            "default.overlay.focus-visible",
-            "default.overlay.hover",
-            "destructive.overlay.focus-visible",
-            "destructive.overlay.hover"
-          ],
-          "parts": {
-            "row": {
-              "members": 6,
-              "where": {
-                "state": [
-                  "focus-visible",
-                  "hover"
-                ]
-              }
-            }
-          }
-        },
-        "pagination-item": {
-          "keys": [
-            "unselected.border.false.next.overlay.hover",
-            "unselected.border.false.previous.overlay.hover",
-            "unselected.page.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 9,
-              "where": {
-                "labeled": [
-                  "false"
-                ],
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "style": [
-                  "border"
-                ],
-                "type": [
-                  "next",
-                  "page",
-                  "previous"
-                ]
-              }
-            }
-          }
-        },
-        "segmented-control-segment": {
-          "keys": [
-            "unselected.overlay.hover"
-          ],
-          "parts": {
-            "indicator": {
-              "members": 3,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "hover"
-                ]
-              }
-            }
-          }
-        },
-        "tag": {
-          "keys": [
-            "unselected.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 6,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "hover"
-                ]
-              }
-            }
-          }
-        },
-        "toggle-button": {
-          "keys": [
-            "unselected.outline.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 6,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "hover"
-                ]
-              }
-            }
-          }
-        },
-        "toggle-icon-button": {
-          "keys": [
-            "unselected.ghost.overlay.hover",
-            "unselected.outline.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 6,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "hover"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.interactive.neutral.overlay.pressed": {
-      "type": "color",
-      "components": {
-        "button-neutral": {
-          "keys": [
-            "outline.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button-neutral": {
-          "keys": [
-            "round.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button-neutral": {
-          "keys": [
-            "ghost.overlay.pressed",
-            "outline.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "menu-item": {
-          "keys": [
-            "default.overlay.pressed",
-            "destructive.overlay.pressed"
-          ],
-          "parts": {
-            "row": {
-              "members": 3,
-              "where": {
-                "state": [
-                  "pressed"
-                ]
-              }
-            }
-          }
-        },
-        "pagination-item": {
-          "keys": [
-            "unselected.border.false.next.overlay.pressed",
-            "unselected.border.false.previous.overlay.pressed",
-            "unselected.page.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 9,
-              "where": {
-                "labeled": [
-                  "false"
-                ],
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "style": [
-                  "border"
-                ],
-                "type": [
-                  "next",
-                  "page",
-                  "previous"
-                ]
-              }
-            }
-          }
-        },
-        "segmented-control-segment": {
-          "keys": [
-            "unselected.overlay.pressed"
-          ],
-          "parts": {
-            "indicator": {
-              "members": 3,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "pressed"
-                ]
-              }
-            }
-          }
-        },
-        "tag": {
-          "keys": [
-            "unselected.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 6,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "pressed"
-                ]
-              }
-            }
-          }
-        },
-        "toggle-button": {
-          "keys": [
-            "unselected.outline.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 6,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "pressed"
-                ]
-              }
-            }
-          }
-        },
-        "toggle-icon-button": {
-          "keys": [
-            "unselected.ghost.overlay.pressed",
-            "unselected.outline.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 6,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "state": [
-                  "pressed"
                 ]
               }
             }
@@ -12246,225 +11705,6 @@
               "where": {
                 "selection": [
                   "on"
-                ],
-                "state": [
-                  "focus-visible",
-                  "hover",
-                  "pressed",
-                  "rest"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.interactive.primary.overlay.hover": {
-      "type": "color",
-      "components": {
-        "button": {
-          "keys": [
-            "outline.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button": {
-          "keys": [
-            "round.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button": {
-          "keys": [
-            "ghost.overlay.hover",
-            "outline.overlay.hover"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.interactive.primary.overlay.pressed": {
-      "type": "color",
-      "components": {
-        "button": {
-          "keys": [
-            "outline.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button": {
-          "keys": [
-            "round.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button": {
-          "keys": [
-            "ghost.overlay.pressed",
-            "outline.overlay.pressed"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.interactive.primary.subtle-fill.selected": {
-      "type": "color",
-      "components": {
-        "tag": {
-          "keys": [
-            "selected.overlay"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "selection": [
-                  "selected"
-                ],
-                "state": [
-                  "focus-visible",
-                  "hover",
-                  "pressed",
-                  "rest"
-                ],
-                "type": [
-                  "select"
-                ]
-              }
-            }
-          }
-        },
-        "toggle-button": {
-          "keys": [
-            "selected.outline.overlay",
-            "selected.text.overlay"
-          ],
-          "parts": {
-            "container": {
-              "members": 48,
-              "where": {
-                "selection": [
-                  "selected"
-                ],
-                "state": [
-                  "focus-visible",
-                  "hover",
-                  "pressed",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
-        "toggle-icon-button": {
-          "keys": [
-            "selected.ghost.overlay",
-            "selected.outline.overlay"
-          ],
-          "parts": {
-            "container": {
-              "members": 24,
-              "where": {
-                "selection": [
-                  "selected"
                 ],
                 "state": [
                   "focus-visible",
@@ -14571,138 +13811,6 @@
         }
       }
     },
-    "color.inverse.interactive.destructive.overlay.hover": {
-      "type": "color",
-      "components": {
-        "button-destructive": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button-destructive": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button-destructive": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.inverse.interactive.destructive.overlay.pressed": {
-      "type": "color",
-      "components": {
-        "button-destructive": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button-destructive": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button-destructive": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
     "color.inverse.interactive.destructive.text.hover": {
       "type": "color",
       "components": {
@@ -15476,138 +14584,6 @@
         }
       }
     },
-    "color.inverse.interactive.neutral.overlay.hover": {
-      "type": "color",
-      "components": {
-        "button-neutral": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button-neutral": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button-neutral": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.inverse.interactive.neutral.overlay.pressed": {
-      "type": "color",
-      "components": {
-        "button-neutral": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button-neutral": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button-neutral": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
     "color.inverse.interactive.neutral.text.hover": {
       "type": "color",
       "components": {
@@ -16371,138 +15347,6 @@
                 ],
                 "state": [
                   "pending"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.inverse.interactive.primary.overlay.hover": {
-      "type": "color",
-      "components": {
-        "button": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "color.inverse.interactive.primary.overlay.pressed": {
-      "type": "color",
-      "components": {
-        "button": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "outline"
-                ],
-                "inset": [
-                  "default"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "flush-icon-button": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 3,
-              "where": {
-                "shape": [
-                  "round"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "surface": [
-                  "inverse"
-                ]
-              }
-            }
-          }
-        },
-        "icon-button": {
-          "keys": [],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "appearance": [
-                  "ghost",
-                  "outline"
-                ],
-                "state": [
-                  "pressed"
                 ],
                 "surface": [
                   "inverse"
@@ -26208,8 +25052,13 @@
           ],
           "parts": {
             "control": {
-              "members": 18,
-              "where": {}
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled",
+                  "rest"
+                ]
+              }
             },
             "entry": {
               "members": 18,
@@ -27065,10 +25914,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -27126,10 +25982,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -27167,10 +26030,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -27197,10 +26067,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -27322,10 +26199,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -27337,10 +26221,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -27352,8 +26243,11 @@
           ],
           "parts": {
             "container": {
-              "members": 40,
+              "members": 20,
               "where": {
+                "selection": [
+                  "unselected"
+                ],
                 "size": [
                   "small"
                 ]
@@ -28088,11 +26982,18 @@
               "where": {}
             },
             "control": {
-              "members": 56,
+              "members": 40,
               "where": {
                 "size": [
                   "large",
                   "medium"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             },
@@ -28132,7 +27033,7 @@
           ],
           "parts": {
             "container": {
-              "members": 120,
+              "members": 100,
               "where": {}
             }
           }
@@ -28314,7 +27215,7 @@
           ],
           "parts": {
             "control": {
-              "members": 6,
+              "members": 4,
               "where": {
                 "appearance": [
                   "outline"
@@ -28322,6 +27223,10 @@
                 "size": [
                   "medium",
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "rest"
                 ]
               }
             }
@@ -28548,7 +27453,7 @@
           ],
           "parts": {
             "container": {
-              "members": 80,
+              "members": 60,
               "where": {}
             }
           }
@@ -28662,11 +27567,18 @@
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 40,
               "where": {
                 "size": [
                   "medium",
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -28678,13 +27590,17 @@
           ],
           "parts": {
             "control": {
-              "members": 3,
+              "members": 2,
               "where": {
                 "appearance": [
                   "outline"
                 ],
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "disabled",
+                  "rest"
                 ]
               }
             }
@@ -28820,11 +27736,18 @@
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 40,
               "where": {
                 "size": [
                   "medium",
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -28848,11 +27771,18 @@
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 40,
               "where": {
                 "size": [
                   "medium",
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -28880,11 +27810,18 @@
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 40,
               "where": {
                 "size": [
                   "medium",
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -28955,11 +27892,18 @@
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 40,
               "where": {
                 "size": [
                   "medium",
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -28972,11 +27916,18 @@
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 40,
               "where": {
                 "size": [
                   "medium",
                   "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -29001,8 +27952,12 @@
           ],
           "parts": {
             "container": {
-              "members": 100,
-              "where": {}
+              "members": 50,
+              "where": {
+                "selection": [
+                  "unselected"
+                ]
+              }
             }
           }
         }
@@ -29199,10 +28154,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -29311,10 +28273,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -29326,10 +28295,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -29341,10 +28317,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -29382,10 +28365,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -29397,10 +28387,17 @@
           ],
           "parts": {
             "control": {
-              "members": 28,
+              "members": 20,
               "where": {
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -29416,8 +28413,11 @@
           ],
           "parts": {
             "container": {
-              "members": 40,
+              "members": 20,
               "where": {
+                "selection": [
+                  "unselected"
+                ],
                 "size": [
                   "large"
                 ]
@@ -34095,8 +33095,6 @@
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.on-fill",
-        "color.interactive.primary.overlay.hover",
-        "color.interactive.primary.overlay.pressed",
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.pressed",
         "color.interactive.primary.text.rest",
@@ -34115,8 +33113,6 @@
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.on-fill",
-        "color.inverse.interactive.primary.overlay.hover",
-        "color.inverse.interactive.primary.overlay.pressed",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.interactive.primary.text.rest",
@@ -34169,8 +33165,6 @@
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.on-fill",
-        "color.inverse.interactive.primary.overlay.hover",
-        "color.inverse.interactive.primary.overlay.pressed",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.interactive.primary.text.rest"
@@ -34232,8 +33226,6 @@
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.on-fill",
-        "color.interactive.destructive.overlay.hover",
-        "color.interactive.destructive.overlay.pressed",
         "color.interactive.destructive.text.hover",
         "color.interactive.destructive.text.pressed",
         "color.interactive.destructive.text.rest",
@@ -34252,8 +33244,6 @@
         "color.inverse.interactive.destructive.icon.pressed",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.on-fill",
-        "color.inverse.interactive.destructive.overlay.hover",
-        "color.inverse.interactive.destructive.overlay.pressed",
         "color.inverse.interactive.destructive.text.hover",
         "color.inverse.interactive.destructive.text.pressed",
         "color.inverse.interactive.destructive.text.rest",
@@ -34306,8 +33296,6 @@
         "color.inverse.interactive.destructive.icon.pressed",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.on-fill",
-        "color.inverse.interactive.destructive.overlay.hover",
-        "color.inverse.interactive.destructive.overlay.pressed",
         "color.inverse.interactive.destructive.text.hover",
         "color.inverse.interactive.destructive.text.pressed",
         "color.inverse.interactive.destructive.text.rest"
@@ -34385,8 +33373,6 @@
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
         "color.interactive.neutral.on-fill",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.interactive.neutral.text.hover",
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
@@ -34405,8 +33391,6 @@
         "color.inverse.interactive.neutral.icon.pressed",
         "color.inverse.interactive.neutral.icon.rest",
         "color.inverse.interactive.neutral.on-fill",
-        "color.inverse.interactive.neutral.overlay.hover",
-        "color.inverse.interactive.neutral.overlay.pressed",
         "color.inverse.interactive.neutral.text.hover",
         "color.inverse.interactive.neutral.text.pressed",
         "color.inverse.interactive.neutral.text.rest",
@@ -34459,8 +33443,6 @@
         "color.inverse.interactive.neutral.icon.pressed",
         "color.inverse.interactive.neutral.icon.rest",
         "color.inverse.interactive.neutral.on-fill",
-        "color.inverse.interactive.neutral.overlay.hover",
-        "color.inverse.interactive.neutral.overlay.pressed",
         "color.inverse.interactive.neutral.text.hover",
         "color.inverse.interactive.neutral.text.pressed",
         "color.inverse.interactive.neutral.text.rest"
@@ -34934,16 +33916,12 @@
         "color.interactive.primary.icon.hover",
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.icon.rest",
-        "color.interactive.primary.overlay.hover",
-        "color.interactive.primary.overlay.pressed",
         "color.inverse.border.secondary",
         "color.inverse.disabled.border",
         "color.inverse.disabled.icon",
         "color.inverse.interactive.primary.icon.hover",
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.icon.rest",
-        "color.inverse.interactive.primary.overlay.hover",
-        "color.inverse.interactive.primary.overlay.pressed",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.md",
@@ -34961,9 +33939,7 @@
         "color.inverse.disabled.icon",
         "color.inverse.interactive.primary.icon.hover",
         "color.inverse.interactive.primary.icon.pressed",
-        "color.inverse.interactive.primary.icon.rest",
-        "color.inverse.interactive.primary.overlay.hover",
-        "color.inverse.interactive.primary.overlay.pressed"
+        "color.inverse.interactive.primary.icon.rest"
       ]
     },
     "flush-icon-button-destructive": {
@@ -34998,16 +33974,12 @@
         "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.icon.rest",
-        "color.interactive.destructive.overlay.hover",
-        "color.interactive.destructive.overlay.pressed",
         "color.inverse.border.secondary",
         "color.inverse.disabled.border",
         "color.inverse.disabled.icon",
         "color.inverse.interactive.destructive.icon.hover",
         "color.inverse.interactive.destructive.icon.pressed",
         "color.inverse.interactive.destructive.icon.rest",
-        "color.inverse.interactive.destructive.overlay.hover",
-        "color.inverse.interactive.destructive.overlay.pressed",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.md",
@@ -35025,9 +33997,7 @@
         "color.inverse.disabled.icon",
         "color.inverse.interactive.destructive.icon.hover",
         "color.inverse.interactive.destructive.icon.pressed",
-        "color.inverse.interactive.destructive.icon.rest",
-        "color.inverse.interactive.destructive.overlay.hover",
-        "color.inverse.interactive.destructive.overlay.pressed"
+        "color.inverse.interactive.destructive.icon.rest"
       ]
     },
     "flush-icon-button-neutral": {
@@ -35062,16 +34032,12 @@
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.inverse.border.secondary",
         "color.inverse.disabled.border",
         "color.inverse.disabled.icon",
         "color.inverse.interactive.neutral.icon.hover",
         "color.inverse.interactive.neutral.icon.pressed",
         "color.inverse.interactive.neutral.icon.rest",
-        "color.inverse.interactive.neutral.overlay.hover",
-        "color.inverse.interactive.neutral.overlay.pressed",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.md",
@@ -35089,9 +34055,7 @@
         "color.inverse.disabled.icon",
         "color.inverse.interactive.neutral.icon.hover",
         "color.inverse.interactive.neutral.icon.pressed",
-        "color.inverse.interactive.neutral.icon.rest",
-        "color.inverse.interactive.neutral.overlay.hover",
-        "color.inverse.interactive.neutral.overlay.pressed"
+        "color.inverse.interactive.neutral.icon.rest"
       ]
     },
     "focus-ring": {
@@ -35250,8 +34214,6 @@
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.on-fill",
-        "color.interactive.primary.overlay.hover",
-        "color.interactive.primary.overlay.pressed",
         "color.inverse.disabled.border",
         "color.inverse.disabled.fill",
         "color.inverse.disabled.icon",
@@ -35266,8 +34228,6 @@
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.on-fill",
-        "color.inverse.interactive.primary.overlay.hover",
-        "color.inverse.interactive.primary.overlay.pressed",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.lg",
@@ -35296,9 +34256,7 @@
         "color.inverse.interactive.primary.icon.hover",
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.icon.rest",
-        "color.inverse.interactive.primary.on-fill",
-        "color.inverse.interactive.primary.overlay.hover",
-        "color.inverse.interactive.primary.overlay.pressed"
+        "color.inverse.interactive.primary.on-fill"
       ]
     },
     "icon-button-destructive": {
@@ -35348,8 +34306,6 @@
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.on-fill",
-        "color.interactive.destructive.overlay.hover",
-        "color.interactive.destructive.overlay.pressed",
         "color.inverse.disabled.border",
         "color.inverse.disabled.fill",
         "color.inverse.disabled.icon",
@@ -35364,8 +34320,6 @@
         "color.inverse.interactive.destructive.icon.pressed",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.on-fill",
-        "color.inverse.interactive.destructive.overlay.hover",
-        "color.inverse.interactive.destructive.overlay.pressed",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.lg",
@@ -35394,9 +34348,7 @@
         "color.inverse.interactive.destructive.icon.hover",
         "color.inverse.interactive.destructive.icon.pressed",
         "color.inverse.interactive.destructive.icon.rest",
-        "color.inverse.interactive.destructive.on-fill",
-        "color.inverse.interactive.destructive.overlay.hover",
-        "color.inverse.interactive.destructive.overlay.pressed"
+        "color.inverse.interactive.destructive.on-fill"
       ]
     },
     "icon-button-neutral": {
@@ -35446,8 +34398,6 @@
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
         "color.interactive.neutral.on-fill",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.inverse.disabled.border",
         "color.inverse.disabled.fill",
         "color.inverse.disabled.icon",
@@ -35462,8 +34412,6 @@
         "color.inverse.interactive.neutral.icon.pressed",
         "color.inverse.interactive.neutral.icon.rest",
         "color.inverse.interactive.neutral.on-fill",
-        "color.inverse.interactive.neutral.overlay.hover",
-        "color.inverse.interactive.neutral.overlay.pressed",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.lg",
@@ -35492,9 +34440,7 @@
         "color.inverse.interactive.neutral.icon.hover",
         "color.inverse.interactive.neutral.icon.pressed",
         "color.inverse.interactive.neutral.icon.rest",
-        "color.inverse.interactive.neutral.on-fill",
-        "color.inverse.interactive.neutral.overlay.hover",
-        "color.inverse.interactive.neutral.overlay.pressed"
+        "color.inverse.interactive.neutral.on-fill"
       ]
     },
     "image": {
@@ -35754,8 +34700,6 @@
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.interactive.neutral.text.hover",
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
@@ -35883,8 +34827,6 @@
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
         "color.interactive.neutral.indicator.rest",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.interactive.neutral.text.hover",
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
@@ -36358,8 +35300,6 @@
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.interactive.neutral.text.hover",
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
@@ -36885,15 +35825,12 @@
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.interactive.neutral.text.hover",
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
         "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.pressed",
         "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.subtle-fill.selected",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.md",
@@ -37117,15 +36054,12 @@
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.interactive.neutral.text.hover",
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
         "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.pressed",
         "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.subtle-fill.selected",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.md",
@@ -37193,12 +36127,9 @@
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.icon.rest",
-        "color.interactive.neutral.overlay.hover",
-        "color.interactive.neutral.overlay.pressed",
         "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.pressed",
         "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.subtle-fill.selected",
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.lg",
@@ -37351,12 +36282,9 @@
       "color.interactive.destructive.indicator.hover",
       "color.interactive.destructive.indicator.pressed",
       "color.interactive.destructive.indicator.rest",
-      "color.interactive.destructive.overlay.selected",
       "color.interactive.neutral.fill.focused",
       "color.interactive.neutral.fill.selected",
-      "color.interactive.neutral.overlay.selected",
       "color.interactive.primary.fill.focused",
-      "color.interactive.primary.overlay.selected",
       "color.inverse.background.secondary",
       "color.inverse.background.tertiary",
       "color.inverse.border.brand",
@@ -37400,19 +36328,16 @@
       "color.inverse.interactive.destructive.indicator.hover",
       "color.inverse.interactive.destructive.indicator.pressed",
       "color.inverse.interactive.destructive.indicator.rest",
-      "color.inverse.interactive.destructive.overlay.selected",
       "color.inverse.interactive.neutral.fill.focused",
       "color.inverse.interactive.neutral.fill.selected",
       "color.inverse.interactive.neutral.indicator.hover",
       "color.inverse.interactive.neutral.indicator.pressed",
       "color.inverse.interactive.neutral.indicator.rest",
-      "color.inverse.interactive.neutral.overlay.selected",
       "color.inverse.interactive.primary.fill.focused",
       "color.inverse.interactive.primary.fill.selected",
       "color.inverse.interactive.primary.indicator.hover",
       "color.inverse.interactive.primary.indicator.pressed",
       "color.inverse.interactive.primary.indicator.rest",
-      "color.inverse.interactive.primary.overlay.selected",
       "color.inverse.text.brand",
       "color.inverse.text.brand-subtle",
       "color.inverse.text.danger",

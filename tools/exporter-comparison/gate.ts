@@ -120,7 +120,7 @@
  * compared `$type` over the SHARED path set only, so a retype on a path that a pairing RULE explains
  * was invisible. Changing TokenPress's grid branch from `dimension` to `number` (`exporter.ts:714`)
  * left this gate GREEN, because prism3's `grid.<breakpoint>.<prop>` and TokenPress's `grid.<prop>` are
- * an axis collapse and never enter the shared set. Measured blind set: 71 paths on nb, 73 on aurora,
+ * an axis collapse and never enter the shared set. Measured blind set: 71 paths on ref-legacy, 73 on aurora,
  * 71 on ref-standard — roughly 14% of each brand's paired surface, across four rules.
  *
  * The mechanism is worth keeping, because it is a shape and not a bug: `analyze` built
@@ -186,7 +186,7 @@
  *   · point `grid.<bp>.gutter` at `grid.margin` → fails, but through ARM 2a (it orphans the real
  *     `grid.gutter`), with `paired types` still 0.
  *   · SWAP `gutter`↔`margin` → orphans nothing, both sides `dimension`, and the gate passes FULLY
- *     GREEN — while nb's two values genuinely differ at 3 of its 5 breakpoints
+ *     GREEN — while ref-legacy's two values genuinely differ at 3 of its 5 breakpoints
  *     (`2xl` space.400/600, `md` 200/300, `xl` 300/400).
  *
  * So state it exactly: **this arm verifies that a rule's two sides agree on TYPE, not that the rule
@@ -216,7 +216,7 @@ const FIGMA_OUT = 'packages/engine/out/figma';
  *  gaining a Figma emission should extend this gate's coverage, not fail it. `ref-standard` is the third
  *  and was already emitting when this gate was written — the floor was met, not waived.
  *
- *  #1119 raised it to 5: nb, prism3, aurora, harbor and ref-standard all emit, and harbor's emission exists so that this
+ *  #1119 raised it to 5: ref-legacy, prism3, aurora, harbor and ref-standard all emit, and harbor's emission exists so that this
  *  gate covers it (owner decision, 2026-11-18). A floor still at 3 would pass with harbor's directory gone. */
 const MIN_BRANDS = 5;
 
@@ -264,7 +264,7 @@ const KNOWN_UNREACHABLE: Record<string, { path: string; why: string; owner: stri
   // as `textDecorationThickness` / `textDecorationOffset` inside each style's typography composite, but prism3's
   // brand-wide path has no Figma counterpart for it to read back, and the gate pairs by path. Only the reference brand
   // sets it; every other brand emits neither path.
-  nb: [
+  'ref-legacy': [
     {
       path: 'core.font.underline.thickness',
       why: 'a per-style literal PERCENT inside each -link TEXT style (Figma has no variable for text decoration); TokenPress reads it into each composite as textDecorationThickness, and prism3\'s brand-wide path has no Figma counterpart',
@@ -300,7 +300,7 @@ const KNOWN_UNREACHABLE: Record<string, { path: string; why: string; owner: stri
  * (a guest-surface follow-up); it does not change this by-design representation gap.
  *
  * Read the emitted cut-variable names, strip the brand root (first segment), dot-join — the same
- * normalized shape the unpaired arms compare (`nbds/core/font/style/body/default` -> `core.font.style.body.default`).
+ * normalized shape the unpaired arms compare (`refds/core/font/style/body/default` -> `core.font.style.body.default`).
  */
 const prism3CutPaths = (brand: string): Set<string> => {
   // `core.font.json`, or the per-mode `core.font.<mode>.json` a brand with per-mode typography emits (prism3's Brand B,
@@ -566,7 +566,7 @@ const main = async (): Promise<void> => {
     // Independence: `prism3Root` is read off the DTCG projection's own top-level key, `rootKeys` off
     // the trees TokenPress built from the FIGMA emission. Two artifacts, two emitters, neither
     // authored from the other — the only way they agree is if the root really did travel through the
-    // Figma variable name. Note what is NOT asserted: the root's spelling. `prism`/`nbds`/`ref-standard` is
+    // Figma variable name. Note what is NOT asserted: the root's spelling. `prism`/`refds`/`ref-standard` is
     // a brand's own choice and naming it here would make this gate brand-specific (#1097's rule).
     // WHICH TYPES A FIGMA STYLE CAN CARRY — this gate's own expectation, authored here and not imported
     // from either exporter. prism3 emits three style channels TokenPress reads (text styles ->

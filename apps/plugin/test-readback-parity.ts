@@ -84,7 +84,7 @@
  *                   `{ damping, stiffness }`: the bounce must be 1 − the damping ratio (the identity spike #2403
  *                   checked against `figma.motion.physicalSpringToNormalized`). Stiffness has no Figma form.
  * A mode other than `Default` reads the leaf's `$extensions.prism3.modes.<mode>` re-point, as the emitter does.
- * It runs on the shim's export for every applied brand, and on the emission's export for every brand, nb included.
+ * It runs on the shim's export for every applied brand, and on the emission's export for every brand, ref-legacy included.
  *
  * ── text spacing: the round trip to the engine's DTCG (#2423) ────────────────────────────────────────
  *
@@ -99,8 +99,8 @@
  * ── which brands ──────────────────────────────────────────────────────────────────────────────────
  *
  * Every brand with a Figma emission, discovered by listing `out/figma/`, each placed in SOURCES (its design.md) or
- * EXCLUDED (with why), and each entry checked against the listing in both directions. `nb` is excluded: its
- * emission is built from `nbTheme()` and the measured reference rather than a BrandInput, so there is no brief to
+ * EXCLUDED (with why), and each entry checked against the listing in both directions. `ref-legacy` is excluded: its
+ * emission is built from `refLegacyTheme()` and the measured reference rather than a BrandInput, so there is no brief to
  * apply. A floor on the gated count stops an empty listing from passing.
  *
  * ── follow-ups, not built here (#2351) ─────────────────────────────────────────────────────────────
@@ -134,12 +134,15 @@ const ok = (cond: boolean, label: string): void => {
 /** The brief each brand's emission was compiled from (`emit-figma.ts`), applied here the way a person would. */
 const SOURCES: Record<string, string> = { prism3: 'prism3.design.md', aurora: 'aurora.design.md', harbor: 'harbor.design.md', 'ref-standard': 'ref-standard.design.md' };
 const EXCLUDED: Record<string, string> = {
-  nb: 'the regression fixture: its emission is built from nbTheme() and the measured reference, not from a BrandInput, so there is no brief to apply',
+  'ref-legacy': 'the regression fixture: its emission is built from refLegacyTheme() and the measured reference, not from a BrandInput, so there is no brief to apply',
 };
 const MIN_BRANDS = 3;
 /** Each gated brand plans its tinted washes in every color mode: today one wash in 4 modes. A floor, so an emission that
  *  stopped planning them cannot leave the wash arms passing over nothing (docs/34 shape 9). */
 const MIN_WASHES = 4;
+/** The brands whose Hover fill is None, so their emission plans no wash at all: the house brand since #4604 entry 2.
+ *  Typed here from the owner's entry, never read off the input; each is held to exactly 0. */
+const NO_WASH = new Set(['prism3']);
 /** Half an 8-bit step: the largest channel difference that cannot change the color a designer sees. */
 const COLOR_TOL = 0.5 / 255;
 /** How many differences of each kind to print before summarizing. */
@@ -448,7 +451,8 @@ for (const brand of GATED) {
     const byName = new Map(file.vars.map((v: any) => [v.name, v]));
     const colName = (v: any) => file.collections.find((c: any) => c.id === v.variableCollectionId)?.name ?? '?';
     const diffs = diffExports(actual, expected);
-    ok(washes.length >= MIN_WASHES, `${brand} washes (#2365): the emission plans ${washes.length} wash leaves (at least ${MIN_WASHES})`);
+    ok(NO_WASH.has(brand) ? washes.length === 0 : washes.length >= MIN_WASHES,
+      `${brand} washes (#2365): the emission plans ${washes.length} wash leaves (${NO_WASH.has(brand) ? 'none: Hover fill None, #4604' : `at least ${MIN_WASHES}`})`);
     const offValue: string[] = [];
     for (const w of washes) {
       const leaf = actual.get(washKey(w, byName.has(w.name) ? colName(byName.get(w.name)) : '?'));

@@ -1419,6 +1419,23 @@ export type PartFields = {
    *  it at `x = (parent − bar) / 2`, and constrain it `SCALE`/`MAX`, so a designer's longer label keeps it at the same
    *  share and centered. Refused without `foot`, and outside (0, 1). */
   footShare?: number;
+  /** For a `box`: draw it OVER the start of its next in-flow sibling, out of the auto-layout flow (#4706, the focus
+   *  caret). The box keeps its own bound size and takes no cell, so the sibling sits where it sits on a member that
+   *  draws no box at all: the medium Text field's caret used to take 1px of the entry row at focus-visible and push the
+   *  placeholder from x=17 to x=18. Placed at the sibling's own x and y, the caret is where it was drawn before (the
+   *  insertion point, at the start of the first line) and the placeholder is where it is at rest, the way a browser
+   *  draws its native caret over the start of the text rather than beside it.
+   *
+   *  WHY NOT `pin`. A pin is a slot's, inset from its parent's edge and vertically centered, with a padding reserve
+   *  that holds its room; this box holds no room, and textarea's caret sits at the TOP of a box that grows with its
+   *  rows, where a centered pin would draw it halfway down.
+   *
+   *  PROJECTED as `FigmaNodePlan.atNextStart`. Both executors lift the node (`layoutPositioning: 'ABSOLUTE'`) as it is
+   *  appended, so it never counts in the hug, and after the flow pass place it at the next in-flow sibling's `x` and, on
+   *  the cross axis, where the row's alignment put it in the flow: centered on the sibling in a `CENTER` row (Text
+   *  field's caret), at the sibling's top otherwise (Textarea's), constrained `MIN`/`MIN`. Refused on a non-`box`, on the root, beside another placement (`corner`, `foot`), under a
+   *  parent that is not an auto-layout box, and on the LAST child, which has no next sibling to start at. */
+  atNextStart?: true;
   /** For a `vector` sized by `glyphPx`: take the glyph OUT of the auto-layout flow, CENTER it in its parent,
    *  and constrain it `SCALE`/`SCALE`, so it keeps its fraction of the parent when a designer resizes an
    *  instance (#2345). image-placeholder's marker is the case: a fixed 180px marker inside a 64px thumbnail
@@ -1509,7 +1526,7 @@ export type BoxKey =
   | 'contentSlot' | 'slotSettings' | 'preferred' | 'preferredWhenBuilt' | 'paintSlots' | 'paintGroup' | 'gradient'
   | 'clipsContent' | 'scroll' | 'minWidth' | 'placementWidth' | 'placementHeight' | 'directionWhen' | 'sizingWhen'
   | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
-  | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset';
+  | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset' | 'atNextStart';
 export type TextKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'literal' | 'paintSlot' | 'type'
   | 'verticalAlign' | 'wrap' | 'lines' | 'characters';
@@ -2040,7 +2057,7 @@ export type ComponentDef = {
    *  cohort (`planSetLayout`) COMPARES members across runtime axes and HOLDS authoring axes fixed. Two
    *  members that differ only in an authoring choice never sit side by side as one instance's before and
    *  after, so a width difference between them is not a layout jump anyone sees (#1611: field-label's
-   *  `weight`, NB's Medium setting 1px wider than Regular at `small`). The owner's direction on the case
+   *  `weight`, Ref Legacy's Medium setting 1px wider than Regular at `small`). The owner's direction on the case
    *  that looks like weight but is not: *"there are going to be instances where something goes bold when
    *  selected. That's fairly common."* — so weight is not exempt as a kind of axis; an axis is exempt only
    *  by being authoring, and a runtime axis that changes weight must reserve the bold width.
@@ -2539,7 +2556,7 @@ export const validateComponentDef = (
 
   // WEIGHT INTENT (#1602). Optional; when present it names an axis whose values the brand resolves. The
   // checks are RELATIONAL — the axis must be declared, its values must be known intents, and every type
-  // token keyed under it must sit in the declared category — so a def that hard-binds a role NB never
+  // token keyed under it must sit in the declared category — so a def that hard-binds a role Ref Legacy never
   // emits (the #1601 shape) is caught here rather than resolving to nothing at paste time.
   if (def.typeWeight) {
     const { group, intent } = def.typeWeight;
@@ -4780,10 +4797,12 @@ const anatomyErrors = (def: ComponentDef): string[] => {
   // pressed and focus-visible and the plain one at rest, so its text style moves with the interaction state while
   // its geometry does not. Type only: a state-keyed height or padding would move a box between one instance's before
   // and after, which the footprint rule exists to refuse. Expanded over the def's declared states like an axis.
-  // AND A `strokeEdges` KEY (#2695): the underline field's line thickens at focus. Both executors draw a stroke INSIDE
-  // the node and leave it out of the auto-layout size (`strokesIncludedInLayout: false`), so a state-keyed weight
-  // moves no box, which is the footprint rule's whole concern. AND A `strokeWidth` KEY (#3399, owner decision Q22 A), for
-  // the same reason: a focused field's border becomes the 2px focus edge, drawn inside, so the box keeps its size.
+  // AND A `strokeEdges` KEY (#2695): the underline field's line thickens at focus. AND A `strokeWidth` KEY (#3399, owner
+  // decision Q22 A): a focused field's border becomes the 2px focus edge, drawn inside, so the box keeps its size. Since
+  // #4599 (owner decisions Q1 A and Q2 A on #4674) the border is IN the auto-layout size at the part's rest weight, as CSS
+  // lays out a border; at a state whose weight differs from rest the projector leaves the stroke out of layout and holds
+  // the rest weight as a literal reserve in the padding (`FigmaNodePlan.strokeInLayout`, `paddingPx`), so a state-keyed
+  // weight still moves no box and no content, which is the footprint rule's whole concern.
   const keyAxes = (p: PartFields, key: string): Record<string, readonly string[]> =>
     key === p.type || key === p.strokeWidth || (p.strokeEdges && Object.values(p.strokeEdges).includes(key)) ? { ...(def.variants ?? {}), state: statesOf(def) } : (def.variants ?? {});
   for (const [n, p] of Object.entries(parts))
@@ -5479,6 +5498,27 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         const pp = parent ? parts[parent] : undefined;
         if (!pp || pp.kind !== 'box' || !pp.layout)
           e.push(`anatomy part '${n}' declares 'foot' under '${parent ?? '(none)'}', which is not an auto-layout 'box' — Figma ignores 'layoutPositioning' on a child of a frame with no auto-layout, silently, so the bar would take a cell in the flow`);
+      }
+    }
+    // ---- THE START OF THE NEXT SIBLING (#4706, the focus caret) ----
+    // The foot pin's ways to project nothing or into the flow, plus the one this placement adds: a last child has no
+    // next sibling to be placed at.
+    if (p.atNextStart !== undefined) {
+      if (p.atNextStart !== true)
+        e.push(`anatomy part '${n}' declares atNextStart ${String(p.atNextStart)} — the field is a switch that is on or absent`);
+      if (p.kind !== 'box')
+        e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'atNextStart' — only a 'box' is drawn as the def's own frame at its own size and can be laid over its sibling`);
+      if (p.kind === 'box' && (p.corner !== undefined || p.foot !== undefined || p.grow !== undefined || p.crossAxisFill !== undefined))
+        e.push(`anatomy part '${n}' declares 'atNextStart' beside 'corner', 'foot', 'grow' or 'crossAxisFill' — it is out of the flow at its sibling's start, so it has no cell to fill and no second placement`);
+      if (n === a.root)
+        e.push(`anatomy part '${n}' is the anatomy ROOT and declares 'atNextStart' — a sibling belongs to a parent, and the root has none`);
+      else {
+        const parent = Object.keys(parts).find((k) => (parts[k]?.children ?? []).includes(n));
+        const pp = parent ? parts[parent] : undefined;
+        if (!pp || pp.kind !== 'box' || !pp.layout)
+          e.push(`anatomy part '${n}' declares 'atNextStart' under '${parent ?? '(none)'}', which is not an auto-layout 'box' — Figma ignores 'layoutPositioning' on a child of a frame with no auto-layout, silently, so the part would take a cell in the flow`);
+        else if ((pp.children ?? []).indexOf(n) === (pp.children ?? []).length - 1)
+          e.push(`anatomy part '${n}' declares 'atNextStart' but is the last child of '${parent}' — there is no next sibling to start at`);
       }
     }
     // `strokeInset` gets the same rule for the same reason: it is a compensation applied to `inset`, so

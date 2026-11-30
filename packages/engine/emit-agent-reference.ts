@@ -47,7 +47,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toolDefs, PROTOCOL_VERSIONS, SERVER_INFO } from './mcp';
 import { TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO, BRIDGE_PROTOCOL_VERSIONS, CAPABILITIES as BRIDGE_CAPABILITIES, TASKS_SINCE as BRIDGE_TASKS_SINCE, ELICITATION_SINCE as BRIDGE_ELICITATION_SINCE, BRIDGE_SKILLS, SKILL_BASE } from '../../tools/figma-bridge/server';
-import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, MAILBOX } from '../../apps/plugin/src/agent-protocol';
+import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, MAILBOX, SCAN_FACTS } from '../../apps/plugin/src/agent-protocol';
 import { RUN_CODE } from '../../apps/plugin/src/dev-commands';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { localeFreeCompare } from './locale-free-order';
@@ -137,9 +137,10 @@ const mcp = () => [
 
 const PROTOCOL = 'apps/plugin/src/agent-protocol.ts';
 const DEV = 'apps/plugin/src/dev-commands.ts';
+const SCAN = 'apps/plugin/src/scan-facts.ts';
 
 /** What each command writes to the Figma file. Authored, because the plugin's handlers hold it in code
- *  rather than data; checked both ways against `AGENT_COMMANDS` + `RUN_CODE` below. */
+ *  rather than data; checked both ways against `AGENT_COMMANDS` + `RUN_CODE` + `SCAN_FACTS` below. */
 export const WRITES: Record<string, string> = {
   status: 'Nothing. Reads the link state, the plugin build and the file\'s themed state.',
   'apply-theme': 'Variables, collections, text styles and effect styles for the brand, as the panel\'s Apply does.',
@@ -162,6 +163,8 @@ export const WRITES: Record<string, string> = {
   // DRAFT (OWNER DECISION on #4038): "the changes sent are not the ones previewed", the changes-moved refusal (#3693).
   'set-override': 'With confirm: false, nothing: a preview whose result carries a previewHash, each change before and after, and every pair that moved. With confirm: true and that previewHash, the Theme write: the variables, the stored brand and a saved version, through the same handler as apply-theme; refused when a pair would drop below its minimum, the changes sent are not the ones previewed, the file\'s brand moved after the preview, or Theme has unapplied edits.',
   'run-code': 'Whatever the code writes. Dev builds only; a release build answers unknown-command.',
+  // DRAFT (owner question on #2853's bridge PR): the wording of the dev-only scan's entry.
+  'scan-facts': 'Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin\'s memory until clear or a reload; pages are loaded, never switched to. Dev builds only; a release build answers unknown-command.',
 };
 
 /** The `/** … *\/` comment that ends on the line before `i`, joined to one line. */
@@ -239,6 +242,12 @@ const errorCodes = () => {
 // A refusal written as a template literal interpolates a constant (#3555 R1): `${MAX_TIMEOUT_MS}` shipped verbatim, so an
 // agent read a placeholder where the limit belongs. Each `${NAME}` resolves to the literal of a top-level `const NAME`
 // in the same file; one that does not resolve stays as written, and `templateHits` below refuses the reference.
+/** `scan-facts`'s refusals of its args: every `return '…'` in `parseScanFacts` that starts with the command's name. */
+const scanFactsRefusals = () => read(SCAN).split('\n').flatMap((l) => {
+  const m = /(["'])(scan-facts (?:(?!\1).)*)\1;\s*$/.exec(l);
+  return m ? [{ message: m[2], source: anchor(SCAN, 'parseScanFacts') }] : [];
+});
+
 const runCodeRefusals = () => {
   const src = read(DEV);
   const constant = (name: string): string | undefined => {
@@ -259,7 +268,7 @@ export const templateHits = (text: string): string[] =>
   [...text.matchAll(/[^"\n]{0,40}\$\{[^}\n]*\}?[^"\n]{0,20}/g)].map((m) => m[0]);
 
 const agentLink = () => {
-  const cmds = [...AGENT_COMMANDS, RUN_CODE] as string[];
+  const cmds = [...AGENT_COMMANDS, RUN_CODE, SCAN_FACTS] as string[];
   const unwritten = cmds.filter((c) => !(c in WRITES));
   const stale = Object.keys(WRITES).filter((c) => !cmds.includes(c));
   if (unwritten.length || stale.length) {
@@ -297,6 +306,15 @@ const agentLink = () => {
         source: at(DEV, /export type RunCodeArgs/, 'RunCodeArgs'),
         writes: WRITES[RUN_CODE],
         refuses: runCodeRefusals(),
+        devOnly: true,
+      },
+      {
+        name: SCAN_FACTS,
+        args: "{ op: 'start'; scope: 'file' | 'selection' | string[]; budgetMs?: number; sliceBytes?: number } | { op: 'batch'; run: string } | { op: 'slice'; run: string; k: number } | { op: 'clear'; run?: string }",
+        description: stripTrackerLead(docAbove(lines(PROTOCOL), lines(PROTOCOL).findIndex((l) => l.includes(`'${SCAN_FACTS}': ScanFactsArgs`)))),
+        source: at(SCAN, /export const parseScanFacts/, 'parseScanFacts'),
+        writes: WRITES[SCAN_FACTS],
+        refuses: scanFactsRefusals(),
         devOnly: true,
       },
     ],
@@ -453,7 +471,7 @@ const names = (ref: any): Map<string, string> => {
  * shrink the moment a brand input was retired, and stop catching the very name it exists to catch (docs/34).
  * Matched as a whole word in any case, so `pds3` (a scale name) and `prism` do not hit.
  */
-export const LEGACY_NAMESPACES = ['nbds', 'pds'] as const;
+export const LEGACY_NAMESPACES = ['refds', 'pds'] as const;
 const LEGACY_RE = new RegExp(`(?<![\\w-])(${LEGACY_NAMESPACES.join('|')})(?![\\w-])`, 'i');
 
 /** Each named entry (or the whole text, when no entry holds it) that spells a legacy namespace, by name. */

@@ -106,7 +106,7 @@ export const dialog: ComponentDef = {
     'body': 'color.text.primary',
     // ── TYPE.
     // The title in the large label's emphasis weight, which every brand emits: the proposal drafted `type.title.sm.strong`,
-    // which a brand with a single title weight (the nb-redesign example, `subtle` only) does not emit, so it would miss
+    // which a brand with a single title weight (the ref-legacy-redesign example, `subtle` only) does not emit, so it would miss
     // at build time. The accordion's title met the same gap the same way (owner decision, 2026-10-11). Held on #2609.
     // The brand's Dialog title size (#2958) moves the rung, never the role: `applyDialogTitleSize` binds md or sm here.
     'title-type': 'type.label.lg.emphasis',

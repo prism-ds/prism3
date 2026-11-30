@@ -39,7 +39,7 @@
     "./materialise-to-figma": "./materialise-to-figma.ts",
     "./materialization-renames": "./materialization-renames.ts",
     "./modes": "./modes.ts",
-    "./nb-fixture": "./nb-fixture.ts",
+    "./ref-legacy-fixture": "./ref-legacy-fixture.ts",
     "./persist-input": "./persist-input.ts",
     "./preview": "./preview.ts",
     "./ramp": "./ramp.ts",
@@ -55,6 +55,6 @@
     "./vocabulary": "./vocabulary.ts",
     "./write-plan": "./write-plan.ts",
     "./schema/example-brands.json": "./schema/example-brands.json",
-    "./schema/nb-measured.json": "./schema/nb-measured.json"
+    "./schema/ref-legacy-measured.json": "./schema/ref-legacy-measured.json"
   }
 }
