@@ -146,8 +146,9 @@ const ADDED: Record<string, number> = {
   'tests/unit/composite-external-alias.test.ts': 8,
   // prism3 #4593 — a group folds into a `transition` only when its token children are the members by exact name, so
   // a prism3 motion preset (it holds `duration-reduced`) keeps its four slots; a true transition group still folds,
-  // its curve read through the easing alias chain, where it fell back to linear.
-  'tests/unit/transition-fold-members.test.ts': 5,
+  // its curve read through the easing alias chain, where it fell back to linear. It needs both a duration and an
+  // easing; delay is optional (owner decision C).
+  'tests/unit/transition-fold-members.test.ts': 9,
 };
 
 // ---- the harness checks itself first -------------------------------------------------------

@@ -13,8 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exported as a single `transition`, with the reduced duration as its
   duration, and its four variables were left out. A group now becomes a
   `transition` only when every variable in it is `duration`, `delay`, or
-  `timingFunction` or `easing`, in any name case. Any other group exports its
-  variables as they are.
+  `timingFunction` or `easing`, in any name case, and it has both a duration
+  and an easing. Any other group exports its variables as they are.
 - **A transition's curve follows an easing alias.** When a transition's
   easing was an alias to an easing variable, its `timingFunction` was
   `[0, 0, 1, 1]` (linear). It is now the curve the alias resolves to.

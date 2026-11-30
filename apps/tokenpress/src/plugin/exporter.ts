@@ -1799,7 +1799,10 @@ export class TokenExporter {
       // with case and word separators removed, so each tokenNameCase spelling of
       // a member matches ("timingFunction", "timing-function", "timingfunction").
       // A group with any other token child is not a transition group, and its
-      // tokens export as they are. Matching names by "contains" folded groups
+      // tokens export as they are. It must also hold both a duration and an
+      // easing; delay is optional and defaults to 0 (owner decision C,
+      // 2026-11-30). A group with only one of the two exports its tokens as they
+      // are. Matching names by "contains" folded groups
       // such as a motion preset holding duration, duration-reduced, easing and
       // delay, and the last match won, so the reduced duration became the
       // composite's duration.
@@ -1838,8 +1841,9 @@ export class TokenExporter {
           ? obj[timingFunctionKey]
           : null;
 
-        // If we found at least one transition property token, compile the composite
-        if (durationToken || delayToken || timingFunctionToken) {
+        // Compile the composite only when the group has both a duration and an
+        // easing. A delay alone, or either one without the other, is not a transition.
+        if (durationToken && timingFunctionToken) {
           // Extract values with defaults. Fallback shape mirrors the active
           // durationFormat so the composite doesn't mix object + string shapes
           // when one of the sub-tokens is missing.

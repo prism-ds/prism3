@@ -6,6 +6,7 @@
  * transition: a prism3 motion preset holds `duration`, `duration-reduced`, `easing` and `delay`, and matching by
  * "contains" folded it, took the reduced duration as the duration, and dropped all four slots. The composite's curve
  * is read through the easing slot's alias chain to the EASING variable's curve; it fell back to linear before.
+ * A transition also needs both a duration and an easing; `delay` is optional and defaults to 0 (owner decision C).
  *
  * Every expected value below is typed in by hand from the fixture, not read back from the exporter. Driven through
  * the real exporter.
@@ -133,5 +134,63 @@ describe('a group folds into a transition only when its token children are the t
     expect(both.delay.$value).toBe('{ds.motion.duration-ms.0}');
     expect(both.easing.$value).toBe('{ds.motion.easing.standard}');
     expect(both.timingFunction.$value).toBe('{ds.motion.easing.standard}');
+  });
+});
+
+// Owner decision C (2026-11-30): a group is a transition only when it holds both a duration and an easing. `delay`
+// is optional and defaults to 0. A group with only one of the two exports its tokens as they are.
+describe('a transition needs both a duration and an easing; delay is optional', () => {
+  const base = [vars[0], vars[1], vars[2], vars[5]];
+
+  test('a group with only an easing is not folded', () => {
+    const named = base.concat([mkVar('e1', 'ds/motion/transition/ease-only/easing', 'EASING', alias('es'))]);
+    const group = build(named).ds.motion.transition['ease-only'];
+    expect(group.$type).toBe(undefined);
+    expect(group.$value).toBe(undefined);
+    expect(group.easing.$type).toBe('cubicBezier');
+    expect(group.easing.$value).toBe('{ds.motion.easing.standard}');
+  });
+
+  test('a group with only a duration is not folded', () => {
+    const named = base.concat([mkVar('u1', 'ds/motion/transition/time-only/duration', 'TIMING', alias('ms260'))]);
+    const group = build(named).ds.motion.transition['time-only'];
+    expect(group.$type).toBe(undefined);
+    expect(group.$value).toBe(undefined);
+    expect(group.duration.$type).toBe('duration');
+    expect(group.duration.$value).toBe('{ds.motion.duration-ms.260}');
+  });
+
+  test('a duration and an easing fold, with the delay defaulted to 0', () => {
+    const named = base.concat([
+      mkVar('w1', 'ds/motion/transition/no-delay/duration', 'TIMING', alias('ms260')),
+      mkVar('w2', 'ds/motion/transition/no-delay/easing', 'EASING', alias('es')),
+    ]);
+    const group = build(named).ds.motion.transition['no-delay'];
+    expect(group.$type).toBe('transition');
+    expect(group.$value).toEqual({
+      duration: '{ds.motion.duration-ms.260}',
+      delay: { value: 0, unit: 'ms' },
+      timingFunction: [0.2, 0, 0, 1],
+    });
+    expect(group.duration).toBe(undefined);
+    expect(group.easing).toBe(undefined);
+  });
+
+  test('a duration, a delay and an easing fold', () => {
+    const named = base.concat([
+      mkVar('a1', 'ds/motion/transition/all-three/duration', 'TIMING', alias('ms260')),
+      mkVar('a2', 'ds/motion/transition/all-three/delay', 'TIMING', alias('ms100')),
+      mkVar('a3', 'ds/motion/transition/all-three/easing', 'EASING', alias('es')),
+    ]);
+    const group = build(named).ds.motion.transition['all-three'];
+    expect(group.$type).toBe('transition');
+    expect(group.$value).toEqual({
+      duration: '{ds.motion.duration-ms.260}',
+      delay: '{ds.motion.duration-ms.100}',
+      timingFunction: [0.2, 0, 0, 1],
+    });
+    expect(group.duration).toBe(undefined);
+    expect(group.delay).toBe(undefined);
+    expect(group.easing).toBe(undefined);
   });
 });
