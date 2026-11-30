@@ -8859,7 +8859,7 @@ arm: {
   // ---- THE OWNER'S DECISIONS OF 2026-09-27 (the brief carry-forward) ----------------------------------------
   // Expectations written here, from the decisions, not read back from the def: the label defaults to the literal
   // "Loading"; a standalone spinner is a polite status that never carries a value; the embedding hosts hide it
-  // with the standard attribute; the enter fade names `motion.duration.fast`, which must exist in a built tree.
+  // with the standard attribute; the enter fade names `motion.preset.pop`, which points at `motion.duration.fast` in a built tree (#4625).
   // No 2.2.2 / 2.3.3 claim (owner, 2026-09-26): the reduced-motion turn is slowed, not stopped, so neither is claimed.
   ok(!(spinner.accessibility.wcag ?? []).some((w) => /^2\.2\.2\b|^2\.3\.3\b/.test(w)),
     `spinner 2026-09-26: accessibility.wcag claims neither 2.2.2 nor 2.3.3 (${JSON.stringify((spinner.accessibility.wcag ?? []).map((w) => w.split(' ')[0]))})`);
@@ -8875,10 +8875,14 @@ arm: {
     ok(/aria-hidden="true" on the embedded spinner/.test(def.accessibility.aria ?? ''),
       `spinner 2026-09-27: ${def.id}'s accessibility.aria hides its embedded spinner (aria-hidden="true"), so isPending announces once`);
   }
-  const enterRole = /`motion\.duration\.([a-z-]+)`/.exec(spinner.motion?.enter ?? '')?.[1];
+  // #4625 (owner, 2026-11-30): the fade binds `motion.preset.pop`, which must still point at the decided `fast` step on
+  // the enter role by default, and keep its reduced twin under reduced motion.
+  const enterPreset = /`motion\.preset\.([a-z-]+)`/.exec(spinner.motion?.enter ?? '')?.[1];
   const builtMotion = buildTree(brandTheme({ id: 'spinfade', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } } as unknown as BrandInput)).tree.prism.motion;
-  ok(enterRole === 'fast' && builtMotion.duration.fast !== undefined && builtMotion['duration-reduced'].fast !== undefined && /motion\.duration-reduced\.fast/.test(spinner.motion?.reduceMotion ?? ''),
-    `spinner 2026-09-27: motion.enter is a fade on the existing motion.duration.fast, kept under reduced motion on its reduced twin (enter binds ${enterRole ?? 'nothing'})`);
+  const pop = builtMotion.preset?.pop ?? {};
+  ok(enterPreset === 'pop' && pop.duration?.$value === '{prism.motion.duration.fast}' && pop.easing?.$value === '{prism.motion.easing-role.enter}'
+    && pop['duration-reduced']?.$value === '{prism.motion.duration-reduced.fast}' && /motion\.preset\.pop\.duration-reduced/.test(spinner.motion?.reduceMotion ?? ''),
+    `spinner 2026-09-27, #4625: motion.enter is a fade on motion.preset.pop, by default the decided motion.duration.fast on the enter role, kept under reduced motion on its reduced duration (enter binds ${enterPreset ?? 'nothing'}; pop ${JSON.stringify([pop.duration?.$value, pop.easing?.$value, pop['duration-reduced']?.$value])})`);
   const contested = (spinner.notes?.contested ?? []).join('\n');
   const deferred = ['labelPosition', 'staticColor', 'OVERLAY / MASK', '`spinning` PROP'].filter((k) => !contested.split('\n').some((line) => line.includes(k) && line.includes('deferred by owner (2026-09-27)')));
   ok(deferred.length === 0 && /END STATE — declined by owner \(2026-09-27\)/.test(contested),
@@ -45513,7 +45517,7 @@ arm: {
       `#3506: Button's container carries radius radius.md and stroke border-width.hairline (${JSON.stringify(bc.radius)}, ${JSON.stringify(bc.strokeWidth)})`);
     ok(JSON.stringify(bs?.focusRing) === JSON.stringify([{ part: 'container/focusRing', offset: 'focus.ring.offset', width: 'focus.ring.width', style: 'focus.ring.style' }]),
       `#3506: Button's focus ring is offset focus.ring.offset, width focus.ring.width, style focus.ring.style (${JSON.stringify(bs?.focusRing)})`);
-    ok(JSON.stringify(specsJson.components?.spinner?.motion) === JSON.stringify({ 'motion.turn': 'motion.duration.spin', 'motion.turn-reduced': 'motion.duration-reduced.spin', 'motion.enter': 'motion.duration.fast', 'motion.enter-reduced': 'motion.duration-reduced.fast', 'motion.enter-easing': 'motion.easing-role.enter' }),
+    ok(JSON.stringify(specsJson.components?.spinner?.motion) === JSON.stringify({ 'motion.turn': 'motion.duration.spin', 'motion.turn-reduced': 'motion.duration-reduced.spin', 'motion.enter': 'motion.preset.pop.duration', 'motion.enter-reduced': 'motion.preset.pop.duration-reduced', 'motion.enter-easing': 'motion.preset.pop.easing' }),
       `#3506: Spinner's motion is its five tokens, by binding (${JSON.stringify(specsJson.components?.spinner?.motion)})`);
   }
 }
@@ -45870,26 +45874,39 @@ arm: {
 // ---- #3408 Q146 A: BUTTON'S STATE TRANSITION AND PRESS BIND MOTION TOKENS ----
 //
 // The brief's ~100–150ms state change and the 0.98 press were prose (Q-MD4 A), so nothing could read or gate them. The
-// three Button defs now bind them in `tokens`. EXPECTED is typed here: the five bindings, and prism3-motion R6's rule
-// that a control's state change takes `instant` or `fast` (a literal set, not read from the skill or the ramp). ACTUAL
-// is each def's own `tokens`, and every bound path must resolve in every committed brand's emitted tree.
+// three Button defs and the two ToggleButton defs bind them in `tokens`, on the presets the `hover`, `pressed` and
+// `pressed/release` patterns name (#4625, owner decision 2026-11-30): the state change and the release on
+// `motion.preset.state`, the press on `motion.preset.press`, each with its own reduced duration. EXPECTED is typed here:
+// the six bindings, and prism3-motion R6's rule that a control's state change takes `instant` or `fast` (a literal set,
+// not read from the skill or the ramp), checked on the duration step each brand's preset points at. ACTUAL is each
+// def's own `tokens`, and every bound path must resolve in every committed brand's emitted tree.
 {
   const WANT: Record<string, string> = {
-    'motion.state': 'motion.duration.fast', 'motion.state-easing': 'motion.easing-role.default',
-    'motion.state-reduced': 'motion.duration-reduced.fast',
-    'motion.press': 'motion.duration.fast', 'motion.press-easing': 'motion.easing-role.default',
+    'motion.state': 'motion.preset.state.duration', 'motion.state-easing': 'motion.preset.state.easing',
+    'motion.state-reduced': 'motion.preset.state.duration-reduced',
+    'motion.press': 'motion.preset.press.duration', 'motion.press-easing': 'motion.preset.press.easing',
+    'motion.press-reduced': 'motion.preset.press.duration-reduced',
   };
   const R6 = new Set(['motion.duration.instant', 'motion.duration.fast']);
   const trees = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f) && !f.includes('.base.'))
     .map((f) => ({ f, t: JSON.parse(readFileSync(resolve(HERE, 'out', f), 'utf8')) }));
-  for (const id of ['button', 'button-destructive', 'button-neutral']) {
+  // The step a preset's duration points at, per brand: `{<root>.motion.duration.fast}` → `motion.duration.fast`.
+  const stepOf = (t: any, ref: string) => {
+    const root = Object.keys(t)[0];
+    const v = ref.split('.').reduce((n: any, k) => n?.[k], t[root])?.$value;
+    return typeof v === 'string' ? v.replace(/^\{[^.]+\./, '').replace(/\}$/, '') : String(v);
+  };
+  for (const id of ['button', 'button-destructive', 'button-neutral', 'toggle-button', 'toggle-icon-button']) {
     const tok = componentDefs.find((d) => d.id === id)?.tokens ?? {};
     const got = Object.fromEntries(Object.entries(tok).filter(([k]) => k.startsWith('motion.')));
-    ok(JSON.stringify(got) === JSON.stringify(WANT), `#3408 Q146 A ${id}: binds the state transition and the press to motion tokens (${JSON.stringify(got)})`);
-    const slow = ['motion.state', 'motion.press'].filter((k) => !R6.has(tok[k]));
-    ok(slow.length === 0, `#3408 Q146 A ${id}: the state change and the press are R6-quick, instant or fast (${slow.map((k) => `${k} → ${tok[k]}`).join(', ') || 'both'})`);
-    ok(tok['motion.state-reduced'] === tok['motion.state']?.replace('motion.duration.', 'motion.duration-reduced.'),
-      `#3408 Q146 A ${id}: the reduced state change is the reduced twin of its duration (${tok['motion.state-reduced']} for ${tok['motion.state']})`);
+    ok(JSON.stringify(got) === JSON.stringify(WANT), `#3408 Q146 A ${id}: binds the state transition and the press to the patterns' motion presets (${JSON.stringify(got)})`);
+    const slow = trees.flatMap(({ f, t }) => ['motion.state', 'motion.press'].filter((k) => !R6.has(stepOf(t, tok[k]))).map((k) => `${k} → ${stepOf(t, tok[k])} in ${f}`));
+    ok(trees.length >= 4 && slow.length === 0, `#3408 Q146 A ${id}: the state change and the press are R6-quick, instant or fast, in every brand (${slow.slice(0, 3).join(', ') || 'both'})`);
+    ok(tok['motion.state-reduced'] === tok['motion.state']?.replace(/\.duration$/, '.duration-reduced'),
+      `#3408 Q146 A ${id}: the reduced state change is its preset's reduced duration (${tok['motion.state-reduced']} for ${tok['motion.state']})`);
+    // #4625 (owner decision 2): the press's color keeps its own preset's reduced duration under reduced motion (R7).
+    ok(tok['motion.press-reduced'] === tok['motion.press']?.replace(/\.duration$/, '.duration-reduced'),
+      `#4625 ${id}: the reduced press is its preset's reduced duration (${tok['motion.press-reduced']} for ${tok['motion.press']})`);
     const unresolved = trees.flatMap(({ f, t }) => {
       const root = Object.keys(t)[0];
       return Object.values(got).filter((ref) => ref.split('.').reduce((n: any, k) => n?.[k], t[root])?.$value === undefined).map((ref) => `${ref} in ${f}`);

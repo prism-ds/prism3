@@ -318,11 +318,11 @@ A replacement toast plays the exit, then the enter.
 | Step | Tokens |
 |---|---|
 | The host waits before mounting it, so a quick response never flashes one | `motion.delay.show` |
-| It fades in on mount | `motion.duration.fast`, `motion.easing-role.enter` |
+| It fades in on mount | `motion.preset.pop` |
 | It turns, at constant speed, until the work ends | `motion.duration.spin` per turn, `motion.easing.linear` |
 
 **Reduced:** it turns slower on `motion.duration-reduced.spin` and never stops while the work runs;
-the fade-in stays, on `motion.duration-reduced.fast`.
+the fade-in stays, on `motion.preset.pop.duration-reduced`.
 
 ### Progress
 
