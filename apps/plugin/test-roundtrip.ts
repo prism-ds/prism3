@@ -2392,7 +2392,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 
   // #4706 CARET: the focus caret takes no layout space. In every member at state=focus-visible of each def that draws a
   // caret before a placeholder, the placeholder sits where it sits at state=rest (x and y, from the member's origin, as
-  // the shim lays it out), and the caret sits at that same point, where it was drawn before the fix. The scope is read
+  // the shim lays it out), and the caret sits where it sat before the fix, in the flow: `CARET_ON_MAIN`, measured off
+  // this shim on main at 6ecfd7af (every member of these defs built with `applyComponentPlan`, the caret's offset summed
+  // up its parent chain) and typed here, so the oracle is not the placement under test (docs/34). Centered in Text
+  // field's `entry` row, at the top of Textarea's; it varies by def and size only, never by status. The scope is read
   // from the paint, not from the placement under test: every def with a part painting the `caret` slot and a
   // `placeholder` part, which must be the five text-entry defs (docs/34: a scope derived from `atNextStart` would shrink
   // with the defect).
@@ -2400,6 +2403,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const parts = Object.values(d.anatomy?.parts ?? {}) as { paintSlots?: string[] }[];
     return parts.some((q) => q.paintSlots?.includes('caret')) && !!d.anatomy?.parts.placeholder;
   }).map((d) => d.id).sort();
+  const TF_CARET: Record<string, string> = { small: '53,6', medium: '53,8', large: '61,-2' };
+  const CARET_ON_MAIN: Record<string, Record<string, string>> = {
+    'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
+    textarea: { small: '25,7', medium: '25,9', large: '33,9' },
+  };
   const caretOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
     const off: string[] = [];
     let n = 0;
@@ -2427,14 +2435,14 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
         const ph = at(m, 'placeholder'), rph = rest && at(rest, 'placeholder'), caret = at(m, 'caret');
         if (!ph || !rph || !caret) { off.push(`${id} ${String(m.name)}: no ${!rest ? 'rest sibling' : !ph || !rph ? 'placeholder' : 'caret'}`); continue; }
         if (ph.join() !== rph.join()) off.push(`${id} ${String(m.name)}: placeholder at ${ph.join(',')}, at rest ${rph.join(',')}`);
-        else if (caret.join() !== rph.join()) off.push(`${id} ${String(m.name)}: caret at ${caret.join(',')}, not at the placeholder's start ${rph.join(',')}`);
+        else if (caret.join() !== CARET_ON_MAIN[id]?.[c.size]) off.push(`${id} ${String(m.name)}: caret at ${caret.join(',')}, on main ${CARET_ON_MAIN[id]?.[c.size] ?? 'not measured'}`);
       }
     }
     return { n, off };
   };
   const caret = await caretOf();
   ok(CARET_DEFS.join() === 'card-number-field,password-field,search-field,text-field,textarea' && caret.n > 0 && caret.off.length === 0,
-    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 5 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret at its start${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
+    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 5 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret where it sat on main${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION: the caret back in the flow. It takes its hairline of width and the placeholder moves right of its rest x.
   const inFlow = await caretOf((p) => { for (const q of walkP(p.root)) delete q.atNextStart; });
   ok(inFlow.off.some((m) => m.startsWith('text-field ') && m.includes('placeholder at')) && inFlow.off.some((m) => m.startsWith('textarea ')),

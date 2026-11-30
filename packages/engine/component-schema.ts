@@ -1431,8 +1431,9 @@ export type PartFields = {
    *  rows, where a centered pin would draw it halfway down.
    *
    *  PROJECTED as `FigmaNodePlan.atNextStart`. Both executors lift the node (`layoutPositioning: 'ABSOLUTE'`) as it is
-   *  appended, so it never counts in the hug, and after the flow pass place it at the next in-flow sibling's `x`/`y`,
-   *  constrained `MIN`/`MIN`. Refused on a non-`box`, on the root, beside another placement (`corner`, `foot`), under a
+   *  appended, so it never counts in the hug, and after the flow pass place it at the next in-flow sibling's `x` and, on
+   *  the cross axis, where the row's alignment put it in the flow: centered on the sibling in a `CENTER` row (Text
+   *  field's caret), at the sibling's top otherwise (Textarea's), constrained `MIN`/`MIN`. Refused on a non-`box`, on the root, beside another placement (`corner`, `foot`), under a
    *  parent that is not an auto-layout box, and on the LAST child, which has no next sibling to start at. */
   atNextStart?: true;
   /** For a `vector` sized by `glyphPx`: take the glyph OUT of the auto-layout flow, CENTER it in its parent,

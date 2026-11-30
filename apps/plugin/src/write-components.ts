@@ -3078,8 +3078,11 @@ const writeComponentSet = async (
       if (kid.layoutPositioning !== 'ABSOLUTE' || held?.horizontal !== edge)
         misses.push(`${c.name}.pin -> DISCARDED (reads ${String(kid.layoutPositioning)} / ${JSON.stringify(kid.constraints)}; the icon would not hold the ${edge} edge)`);
     }
-    // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): at the next in-flow sibling's live x/y, MIN/MIN, so the
-    // caret is drawn at the placeholder's start and the placeholder sits where it sits at rest. Beside the pins, after
+    // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): at the next in-flow sibling's live x, MIN/MIN, so the
+    // caret is drawn at the placeholder's start and the placeholder sits where it sits at rest. On the cross axis it
+    // follows the row's own alignment, as it did in the flow: centered on the sibling in a CENTER row (Text field's
+    // `entry`), at the sibling's top otherwise (Textarea's top-aligned control row). So the caret is where it was before
+    // it left the flow without leaning on its height equalling the placeholder's line box. Beside the pins, after
     // every pass that moves the flow. The next sibling is the next built child the plan does not lift out of the flow.
     // Lockstep with the paste executor's `PAYLOAD_NEXT`, miss wording included.
     for (const [c, kid] of atNext) {
@@ -3088,7 +3091,7 @@ const writeComponentSet = async (
       const nx = nc && byPart.get(nc.name);
       if (!nx) { misses.push(`${c.name}.atNextStart -> NO NEXT SIBLING (nothing in the flow after it to start at)`); continue; }
       kid.x = nx.x ?? 0;
-      kid.y = nx.y ?? 0;
+      kid.y = (nx.y ?? 0) + (node.layoutMode === 'HORIZONTAL' && node.counterAxisAlignItems === 'CENTER' ? ((nx.height ?? 0) - (kid.height ?? 0)) / 2 : 0);
       kid.constraints = { horizontal: 'MIN', vertical: 'MIN' };
       if (kid.layoutPositioning !== 'ABSOLUTE') misses.push(`${c.name}.atNextStart -> DISCARDED (reads ${String(kid.layoutPositioning)}; the caret takes a cell)`);
     }

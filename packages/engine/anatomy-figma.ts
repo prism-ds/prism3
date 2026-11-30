@@ -404,7 +404,8 @@ export type FigmaNodePlan = {
   footShare?: number;
   /** For a `FRAME` drawn over the START OF ITS NEXT IN-FLOW SIBLING (`PartDef.atNextStart`, #4706, the focus caret):
    *  lifted out of the auto-layout flow as it is appended, so it takes no cell and the sibling sits where it sits on a
-   *  member without it, then placed at that sibling's `x`/`y` after the flow pass and constrained `MIN`/`MIN`. A FIFTH
+   *  member without it, then placed at that sibling's `x` after the flow pass (on the cross axis centered on it in a
+   *  `CENTER` row, at its top otherwise) and constrained `MIN`/`MIN`. A FIFTH
    *  out-of-flow placement: the ring is sized from its parent, the spinner centered, the grip in a corner, the bar
    *  across the foot, and this at a sibling. A boolean: the position is the live sibling's, nothing to carry. Carried
    *  ONLY on such a box, so every other plan is byte-identical. */
@@ -4776,8 +4777,9 @@ const hasPin = (n: FigmaNodePlan): boolean => n.pin !== undefined || n.children.
  * AT THE START OF THE NEXT SIBLING (#4706, the focus caret), in two splices, ONLY for a payload whose plans carry
  * `atNextStart`, the corner pin's budget reason (#1798). LIFTED as it is appended (`NEXT_LIFT_SLOT`, in the child loop),
  * so it never counts in the hug and the sibling after it sits where it sits without it; PLACED last (`NEXT_SLOT`, beside
- * the pins), at that sibling's live `x`/`y`, `MIN`/`MIN`. The next sibling is the next built child the plan does not lift
- * out of the flow. Lockstep with the plugin executor (`write-components.ts`), miss wording included.
+ * the pins), at that sibling's live `x`, `MIN`/`MIN`; on the cross axis centered on the sibling in a `CENTER` row, at its top
+ * otherwise, as the row placed it in the flow. The next sibling is the next built child the plan does not lift out of the
+ * flow. Lockstep with the plugin executor (`write-components.ts`), miss wording included.
  */
 const NEXT_LIFT_SLOT = '__NEXT_LIFT__';
 const PAYLOAD_NEXT_LIFT = `    if(c.atNextStart){const P='ABSOLUTE';kid.layoutPositioning=P;}`;
@@ -4787,7 +4789,7 @@ const PAYLOAD_NEXT = `  n.children.forEach((c,i)=>{
     const nc=n.children.slice(i+1).find((q)=>boxes.get(q.name)&&!q.atNextStart&&!q.pin&&!q.absoluteInset&&!q.absoluteCenter&&!q.cornerInset&&!q.footPin);
     const nx=nc&&boxes.get(nc.name);
     if(!nx){misses.push(c.name+'.atNextStart -> NO NEXT SIBLING (nothing in the flow after it to start at)');return;}
-    kid.x=nx.x;kid.y=nx.y;
+    kid.x=nx.x;kid.y=nx.y+(node.layoutMode==='HORIZONTAL'&&node.counterAxisAlignItems==='CENTER'?(nx.height-kid.height)/2:0);
     kid.constraints={horizontal:'MIN',vertical:'MIN'};
     if(kid.layoutPositioning!=='ABSOLUTE')misses.push(c.name+'.atNextStart -> DISCARDED (reads '+kid.layoutPositioning+'; the caret takes a cell)');
   });`;
