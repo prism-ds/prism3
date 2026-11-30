@@ -50,7 +50,7 @@
     { "file": "test-paste-reactions.ts", "floor": 16 },
     { "file": "test-rename-parity.ts", "floor": 6 },
     { "file": "test-agent-link.ts", "floor": 355 },
-    { "file": "test-agent-bridge.ts", "floor": 271 },
+    { "file": "test-agent-bridge.ts", "floor": 298 },
     { "file": "test-build-completed.ts", "floor": 140 },
     { "file": "test-update-fresh.ts", "floor": 70 },
     { "file": "test-update-doc-block.ts", "floor": 71 },

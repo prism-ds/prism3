@@ -6,7 +6,7 @@
  * adds nothing to it: it builds the command envelope, hands it to the plugin, and returns the plugin's
  * result envelope unchanged.
  *
- *   npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG)
+ *   npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000] [--save-root <dir>]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG, PRISM3_BRIDGE_SAVE_ROOT)
  *   PRISM3_BRIDGE_ARM=0|1|2 picks what a fresh agent is shown, for the adherence test (#3440; unset is 2, today's bridge).
  *
  * TWO SIDES, ONE PROCESS:
@@ -71,10 +71,10 @@ import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, closeSync, constants as fsConstants, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LATEST_PROTOCOL_VERSION, META } from '../../packages/engine/mcp';
 import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS } from '../../apps/plugin/src/agent-protocol';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
@@ -395,7 +395,117 @@ export const createRecorder = (write: (line: string) => void, now: () => Date = 
   };
 };
 export type Recorder = ReturnType<typeof createRecorder>;
-export type RpcOptions = { arm?: BridgeArm; record?: Recorder; elicitTimeoutMs?: number };
+export type RpcOptions = { arm?: BridgeArm; record?: Recorder; elicitTimeoutMs?: number; saveRoot?: string };
+
+/* ── saving a result to a file (#4753, the owner's B on #4718 Q3) ───────────────────────────────────── */
+
+/**
+ * `figma_run {saveTo, overwrite?}` writes the result envelope to a file and answers with a short envelope, so an agent
+ * never has to re-emit a long result (a `scan-facts` slice is about 24,000 characters) to save it. The file holds exactly
+ * the text a plain call returns: `JSON.stringify(result, null, 2)`, as UTF-8, so `scan-script.ts bridge-join` reads a saved
+ * slice the same as one the agent saved by hand.
+ *
+ * WHERE IT MAY WRITE. Only under one directory, the save root, named when the bridge starts (`--save-root <dir>` or
+ * `PRISM3_BRIDGE_SAVE_ROOT`); a bridge started without one refuses every `saveTo`. Each refusal names its reason and comes
+ * before the command is sent, so a refused path runs nothing:
+ *   · a `..` segment anywhere in the path (`traversal`), checked before the path is resolved;
+ *   · a path that resolves outside the root (`outside`): a relative path is read from the root, an absolute one as given;
+ *   · a directory that does not exist (the bridge makes no directories: make it first);
+ *   · a directory that leads outside the root through a symbolic link, or a file that is a symbolic link (`symlink`),
+ *     with or without `overwrite`;
+ *   · a file that already exists, unless `overwrite: true` (`exists`).
+ * The checks run again just before the write, which opens the file with `O_NOFOLLOW` (and `O_EXCL` unless overwriting), so
+ * a link put in place in between is refused by the system rather than followed. The file is created mode 0600.
+ *
+ * Writes only the local file: no new network reach, no new dependency (`node:fs` only).
+ */
+export const SAVE_ROOT_ENV = 'PRISM3_BRIDGE_SAVE_ROOT';
+/** The longest string field of `result.data` the short envelope repeats; a longer one is left out. */
+export const SAVE_FIELD_CHARS = 120;
+/** At most this many of `result.data`'s scalar fields go in the short envelope. */
+export const SAVE_FIELDS_MAX = 24;
+export type SaveTarget = { path: string; overwrite: boolean };
+/** The save root as the bridge holds it: as given, and with every link resolved. */
+export type SaveRoot = { given: string; real: string };
+
+/** A `--save-root` value → the root, or why it can't be one. */
+export const openSaveRoot = (dir: string): SaveRoot | { error: string } => {
+  const given = resolve(dir);
+  let real: string;
+  try { real = realpathSync(given); } catch { return { error: `save root ${given} does not exist` }; }
+  if (!statSync(real).isDirectory()) return { error: `save root ${given} is not a directory` };
+  return { given, real };
+};
+
+/** `inside(root, p)`: `p` is `root` itself or a path under it. */
+const within = (root: string, p: string) => { const r = relative(root, p); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
+
+/**
+ * `saveTo` and `overwrite` from a figma_run call → nothing to save, a target, or a refusal that names its reason. Reads the
+ * disk (the directory and the file) but writes nothing.
+ */
+export const checkSaveTarget = (root: SaveRoot | undefined, saveTo: unknown, overwrite: unknown): null | { target: SaveTarget } | { refusal: string } => {
+  if (saveTo === undefined) return overwrite === undefined ? null : { refusal: 'overwrite goes with saveTo: name the file to save to' };
+  if (typeof saveTo !== 'string' || saveTo === '' || saveTo.includes('\0')) return { refusal: 'saveTo must be a file path under the save root' };
+  if (overwrite !== undefined && typeof overwrite !== 'boolean') return { refusal: 'overwrite must be true or false' };
+  if (!root) return { refusal: `saveTo: this bridge was started without a save root (--save-root <dir> or ${SAVE_ROOT_ENV}), so it saves nothing; nothing was run` };
+  if (saveTo.split(/[\\/]+/).includes('..')) return { refusal: `saveTo: traversal ('..') is refused: name a path inside the save root ${root.given}` };
+  const asked = isAbsolute(saveTo) ? resolve(saveTo) : resolve(root.real, saveTo);
+  if (!within(root.given, asked) && !within(root.real, asked)) return { refusal: `saveTo: ${asked} is outside the save root ${root.given}` };
+  if (asked === root.given || asked === root.real) return { refusal: 'saveTo: name a file inside the save root, not the root itself' };
+  const dir = dirname(asked);
+  let dirReal: string;
+  try { dirReal = realpathSync(dir); } catch { return { refusal: `saveTo: the directory ${dir} does not exist: make it first (the bridge makes no directories)` }; }
+  if (!within(root.real, dirReal)) return { refusal: `saveTo: ${asked} leads outside the save root through a symbolic link` };
+  if (!statSync(dirReal).isDirectory()) return { refusal: `saveTo: ${dir} is not a directory` };
+  const path = join(dirReal, basename(asked));
+  let st: ReturnType<typeof lstatSync> | undefined;
+  try { st = lstatSync(path); } catch { st = undefined; }
+  if (st?.isSymbolicLink()) return { refusal: `saveTo: ${asked} is a symbolic link: refused, with or without overwrite` };
+  if (st && !st.isFile()) return { refusal: `saveTo: ${asked} exists and is not a file` };
+  if (st && overwrite !== true) return { refusal: `saveTo: ${asked} already exists: pass overwrite: true to replace it` };
+  return { target: { path, overwrite: overwrite === true } };
+};
+
+/** FNV-1a over UTF-16 code units, as 8 hex digits: the hash `scan-facts` and `scan-script.ts` report for a text. */
+export const fnvHex = (s: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+};
+
+/**
+ * Writes one result envelope to its target (the checks again first) and returns the short envelope figma_run answers with:
+ * the run's id, command and `ok`, the file's path, its UTF-8 byte length and FNV hash, and `fields`, the scalar fields of
+ * `result.data` (a number, boolean, null or a string up to `SAVE_FIELD_CHARS`; at most `SAVE_FIELDS_MAX`), so the caller
+ * can read a slice's `slices` or a batch's `next` without the long fields. A failed result is saved too, with its error's
+ * code and the start of its message. Throws, with the reason, when the file can't be written.
+ */
+export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResult, saveTo: string) => {
+  const again = checkSaveTarget(root, saveTo, target.overwrite || undefined);
+  if (!again || 'refusal' in again) throw new Error(again ? again.refusal : 'saveTo: nothing to save');
+  const body = JSON.stringify(result, null, 2);
+  const bytes = Buffer.from(body, 'utf8');
+  const NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0;
+  const flags = fsConstants.O_WRONLY | fsConstants.O_CREAT | NOFOLLOW | (target.overwrite ? fsConstants.O_TRUNC : fsConstants.O_EXCL);
+  const fd = openSync(again.target.path, flags, 0o600);
+  try { writeSync(fd, bytes, 0, bytes.length, 0); } finally { closeSync(fd); }
+  const data = (result as { result?: { data?: unknown } }).result?.data;
+  const fields: Record<string, string | number | boolean | null> = {};
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
+      if (Object.keys(fields).length >= SAVE_FIELDS_MAX) break;
+      if (k.length > 64) continue;
+      if (v === null || typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v.length <= SAVE_FIELD_CHARS)) fields[k] = v as string | number | boolean | null;
+    }
+  }
+  const err = (result as { error?: { code?: unknown; message?: unknown } }).error;
+  return {
+    id: result.id, cmd: result.cmd, ok: result.ok,
+    savedTo: again.target.path, bytes: bytes.length, fnv: fnvHex(body), fields,
+    ...(result.ok === false && err ? { error: { code: err.code, message: typeof err.message === 'string' ? err.message.slice(0, 200) : undefined } } : {}),
+  };
+};
 
 /* ── RFC 6455 framing ───────────────────────────────────────────────────────────────────────────────── */
 
@@ -971,6 +1081,8 @@ export const TOOLS = [
         cmd: { type: 'string', enum: [...AGENT_COMMANDS] },
         args: { type: 'object', description: argsDescription(AGENT_COMMANDS) },
         timeoutMs: { type: 'number', description: 'Default 600000 (a full catalog build takes minutes).' },
+        saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's short scalar fields). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, and a file that exists." },
+        overwrite: { type: 'boolean', description: 'With saveTo: replace a file that already exists. Default false.' },
       },
       required: ['cmd'],
       additionalProperties: false,
@@ -1159,18 +1271,33 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     tools: (tasksOffered() ? toolsFor(arm) : toolsFor(arm).map(({ execution: _, ...t }: { execution?: unknown }) => t)) as never,
   }));
 
+  const saveRoot = opts.saveRoot === undefined ? undefined : (() => {
+    const r = openSaveRoot(opts.saveRoot);
+    if ('error' in r) throw new Error(`figma-bridge: ${r.error}`);
+    return r;
+  })();
   type Outcome = Extract<RecordLine, { kind: 'outcome' }>['outcome'];
   type Late = Extract<RecordLine, { kind: 'late' }>['outcome'];
   /** figma_run's checks, before anything is queued: the refusal to answer with, or what to start and how to record it. */
   const prepareRun = (a: Record<string, unknown>):
-    { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; outcome(o: Outcome, error?: unknown): void; late(o: Late, error?: unknown): void } => {
+    { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(o: Late, error?: unknown): void } => {
     const seq = opts.record?.attempt(arm, a.cmd, a.args ?? {});
     const outcome = (o: Outcome, error?: unknown) => { if (seq !== undefined) opts.record!.outcome(seq, o, error); };
     const late = (o: Late, error?: unknown) => { if (seq !== undefined) opts.record!.late(seq, o, error); };
     if (typeof a.cmd !== 'string') { outcome('refused-by-bridge', 'figma_run needs cmd'); return { refusal: text({ error: 'figma_run needs cmd' }, true) }; }
     if (a.cmd === CONTEXT_CMD && !view.context) { outcome('refused-by-bridge', ARM_REFUSAL); return { refusal: text({ error: ARM_REFUSAL }, true) }; }
     const timeoutMs = typeof a.timeoutMs === 'number' && a.timeoutMs > 0 ? Math.min(a.timeoutMs, 3_600_000) : 600_000;
-    return { cmd: a.cmd, args: a.args ?? {}, timeoutMs, outcome, late };
+    // #4753: a saveTo that can't be written is refused here, before the command is sent.
+    const save = checkSaveTarget(saveRoot, a.saveTo, a.overwrite);
+    if (save && 'refusal' in save) { outcome('refused-by-bridge', save.refusal); return { refusal: text({ error: save.refusal }, true) }; }
+    return { cmd: a.cmd, args: a.args ?? {}, timeoutMs, save: save ? { target: save.target, saveTo: a.saveTo as string } : null, outcome, late };
+  };
+  /** A settled run's answer: the result envelope, or, with saveTo, the short envelope once the file is written (#4753).
+   *  A write that fails answers an error naming the run, whose result figma_result still returns. */
+  const deliver = (o: RunOutcome, save: { target: SaveTarget; saveTo: string } | null) => {
+    if (!save || !('result' in o)) return runResult(o);
+    try { return text(saveResult(saveRoot!, save.target, o.result, save.saveTo)); }
+    catch (e) { return text({ error: `saveTo: the result of ${o.result.id} was not saved — ${(e as Error).message}. figma_result {"id": "${o.result.id}"} returns it`, runId: o.result.id }, true); }
   };
   /** A settled run's `--record` outcome. A result that arrived is the tool working: `ok: false` is the action's verdict. */
   const recordOutcome = (outcome: (o: Late, error?: unknown) => void, o: RunOutcome) => {
@@ -1241,14 +1368,15 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
       stop();
       if (o === null) {
         // #4646: the run goes on. Its id is stable, so the caller fetches the result instead of sending the command again.
-        const error = `no result for '${p.cmd}' (${run.id}) within ${p.timeoutMs} ms — the plugin may still be running it. Don't send it again: figma_result {"id": "${run.id}"} returns its result once it lands`;
+        const error = `no result for '${p.cmd}' (${run.id}) within ${p.timeoutMs} ms — the plugin may still be running it. Don't send it again: figma_result {"id": "${run.id}"} returns its result once it lands${p.save ? `, and it is saved to ${p.save.target.path} then` : ''}`;
         p.outcome('tool-error', error);
         // #4656 item 2: the run goes on, so how it ends is recorded too, as a `late` line under the same seq.
-        void run.done.then((late) => recordOutcome(p.late, late));
+        // #4753: and a result that lands late is still saved where the call asked.
+        void run.done.then((late) => { recordOutcome(p.late, late); if (p.save) deliver(late, p.save); });
         return text({ error, runId: run.id }, true);
       }
       recordOutcome(p.outcome, o);
-      return runResult(o);
+      return deliver(o, p.save);
     }
     if (name === 'figma_result') {
       const id = typeof a.id === 'string' ? a.id : '';
@@ -1277,7 +1405,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
    * and the `tasks/…` arms of `test-agent-bridge.ts` fail by name if it moves.
    */
   const { RELATED_TASK_META_KEY } = await import('@modelcontextprotocol/server');
-  type TaskRec = { run: Run; ttl: number | null; expiresAt: number | null };
+  type TaskRec = { run: Run; ttl: number | null; expiresAt: number | null; answer: Promise<ReturnType<typeof text>> };
   const tasks = new Map<string, TaskRec>();
   const taskView = (t: TaskRec) => {
     const v = t.run.view();
@@ -1311,7 +1439,8 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     const run = bridge.start(p.cmd, p.args, p.timeoutMs);
     run.listen(streamTo(ctx));
     const ttl = asked === undefined ? null : Math.min(asked as number, TASK_TTL_MAX_MS);
-    const t: TaskRec = { run, ttl, expiresAt: ttl === null ? null : Date.now() + ttl };
+    // #4753: the answer is made once, when the run settles, so a saveTo is written once however often tasks/result is asked.
+    const t: TaskRec = { run, ttl, expiresAt: ttl === null ? null : Date.now() + ttl, answer: run.done.then((o) => deliver(o, p.save)) };
     tasks.set(run.id, t);
     expireTasks();
     void run.done.then((o) => {
@@ -1358,8 +1487,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   setTaskHandler('tasks/list', ifOffered('tasks/list', () => { expireTasks(); return { tasks: [...tasks.values()].map(taskView) }; }));
   setTaskHandler('tasks/result', ifOffered('tasks/result', async (req) => {
     const t = taskOf(req.params.taskId);
-    const o = await t.run.done;
-    return { ...runResult(o), _meta: { [RELATED_TASK_META_KEY]: { taskId: t.run.id } } };
+    return { ...(await t.answer), _meta: { [RELATED_TASK_META_KEY]: { taskId: t.run.id } } };
   }));
 
   // An arm below 2 has no resources and no skills, so it registers neither and the SDK answers their methods -32601 (#3440).
@@ -1448,7 +1576,13 @@ if (isMain) {
   const et = argv.indexOf('--elicit-timeout-ms');
   const elicitTimeoutMs = et >= 0 ? Number(argv[et + 1]) : ELICIT_TIMEOUT_MS;
   if (!Number.isInteger(elicitTimeoutMs) || elicitTimeoutMs <= 0) { say(`bad --elicit-timeout-ms ${argv[et + 1]}`); process.exit(2); }
-  const server = await createMcpServer(bridge, { arm: arm as BridgeArm, record, elicitTimeoutMs });
+  // --save-root <dir> (or PRISM3_BRIDGE_SAVE_ROOT): the one directory figma_run's saveTo may write under (#4753). Unset, the
+  // bridge saves nothing.
+  const sr = argv.indexOf('--save-root');
+  const saveRootArg = sr >= 0 ? argv[sr + 1] : process.env[SAVE_ROOT_ENV] || undefined;
+  if (sr >= 0 && (!saveRootArg || saveRootArg.startsWith('--'))) { say('--save-root needs a directory'); process.exit(2); }
+  if (saveRootArg !== undefined) { const r = openSaveRoot(saveRootArg); if ('error' in r) { say(`${r.error}: give an existing directory to --save-root`); process.exit(2); } }
+  const server = await createMcpServer(bridge, { arm: arm as BridgeArm, record, elicitTimeoutMs, saveRoot: saveRootArg });
   const bound = await listen(bridge, port).catch((e: Error) => {
     process.stderr.write(`[figma-bridge] cannot listen on localhost:${port} — ${e.message}\n`);
     process.exit(1);
@@ -1457,5 +1591,5 @@ if (isMain) {
   server.onerror = (e) => say(`mcp: ${e.message}`);
   server.onclose = () => { void bound.close().then(() => process.exit(0)); };
   await server.connect(bridgeTransport(new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: MAX_STDIO_MESSAGE }), arm as BridgeArm));
-  process.stderr.write(`[figma-bridge] listening on localhost:${bound.port} — MCP on stdio — tools: ${TOOLS.map((t) => t.name).join(', ')}${arm === DEFAULT_ARM ? '' : ` — arm ${arm}`}${recordPath ? ` — recording to ${recordPath}` : ''}\n`);
+  process.stderr.write(`[figma-bridge] listening on localhost:${bound.port} — MCP on stdio — tools: ${TOOLS.map((t) => t.name).join(', ')}${arm === DEFAULT_ARM ? '' : ` — arm ${arm}`}${recordPath ? ` — recording to ${recordPath}` : ''}${saveRootArg !== undefined ? ` — saving under ${resolve(saveRootArg)}` : ''}\n`);
 }

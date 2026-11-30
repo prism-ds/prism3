@@ -17,6 +17,10 @@ cd /path/to/prism3 && npm ci
 claude mcp add prism3-figma -- npx tsx /path/to/prism3/tools/figma-bridge/server.ts
 ```
 
+To let `figma_run` save results to files (`saveTo`, below), name the one directory it may write under when you
+register it: add `--save-root /path/to/private/dir` after `server.ts`, or set `PRISM3_BRIDGE_SAVE_ROOT`. The directory
+must exist. Without it, the bridge saves nothing and refuses every `saveTo` by name.
+
 Since #4646 the bridge runs on the official MCP SDK, `@modelcontextprotocol/server`, pinned exactly in
 the root `package.json`. In a checkout without `npm ci` the server stops at start with a "Cannot find
 package" error, before it opens the socket. Run `npm ci` again after a pull that moves the pin.
@@ -83,6 +87,22 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    facts, `result.logs` the console lines, `progress` the build readings. A command that was not run
    comes back with `error` (`unknown-command`, `bad-version`, `bad-args`, `link-off`,
    `handler-threw`).
+   **To save a result instead of reading it back** (#4753), add `saveTo` (and `overwrite: true` to replace a file
+   that exists). The bridge writes the result envelope to that file, byte for byte the text a plain call returns,
+   and answers with a short envelope: the run's `id`, `cmd` and `ok`, `savedTo` (the file's real path), `bytes` (its
+   UTF-8 length), `fnv` (its FNV-1a hash, the hash `scan-facts` reports for a text), and `fields` (the short scalar
+   fields of `result.data`, such as a slice's `slices`, `slice`, `length` and `fnv`; never a long string). A failed
+   result is saved too, and the envelope says `ok: false` with the error's code. Use it for any result you only need
+   on disk, such as each `scan-facts` slice: the agent never re-emits it.
+   - **Where it may write.** Only under the save root the bridge was started with (`--save-root`). A relative path is
+     read from that root. The directory must exist: the bridge makes none.
+   - **Refused by name, before the command runs:** no save root; a `..` segment anywhere in the path; a path outside
+     the root; a directory that leads out of the root through a symbolic link; a file that is a symbolic link (even
+     with `overwrite`); a directory that doesn't exist; and a file that already exists, unless `overwrite: true`.
+   - **The file** is created owner-only (mode 0600). The write opens it with `O_NOFOLLOW`, and with `O_EXCL` unless
+     overwriting, so a link put in place after the check is refused rather than followed.
+   - **A timeout** keeps the run, as below, and its result is still saved to the file when it lands.
+   - **No network and no dependency:** the bridge writes the local file with `node:fs`, and nothing else.
 5. `figma_logs { since }` — the console and progress lines streamed during runs. Pass the `last` value
    from the previous call to read only new lines. While a `figma_run` is in flight, the same lines
    arrive as `notifications/message`, and progress arrives as `notifications/progress` when the
@@ -118,7 +138,8 @@ the run kept in the plugin's memory between calls: `start` (the scope), `batch` 
 `slice` of the report, then `clear`. It writes nothing. It exists because nothing persists between `use_figma` calls,
 so that path would paste the whole scan into every call. The steps, the limits it keeps and the join are in
 `tools/file-seed-comparison/README.md`, "Capture, on the Mac mini, through the desktop bridge". A plugin closed or
-reloaded loses the run. A release build answers it `unknown-command`, like `run-code`.
+reloaded loses the run. A release build answers it `unknown-command`, like `run-code`. Each `slice` call passes
+`saveTo` (#4753), so the bridge writes the slice to its file and the agent never re-emits it.
 
 **What a bridge session leaves in the file** (#4735). Results come back over the socket and are never stored in the
 file. The plugin's one record is the agent link's `link` key in the root's shared plugin data (namespace
