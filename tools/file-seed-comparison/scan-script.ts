@@ -7,7 +7,15 @@
  *   npx tsx tools/file-seed-comparison/scan-script.ts start <dir> --scope <scope> [--budget <ms>] [--cache auto|none|storage|global]
  *   npx tsx tools/file-seed-comparison/scan-script.ts next <dir>      # prints the next script; says where to save its result
  *   npx tsx tools/file-seed-comparison/scan-script.ts join <dir> --out <report.json>
+ *   npx tsx tools/file-seed-comparison/scan-script.ts bridge-join <dir> --out <report.json>   # the bridge path's slices
  *   npx tsx tools/file-seed-comparison/scan-script.ts selftest
+ *
+ * THE BRIDGE PATH (#2853, the one that works on the real host). Nothing persists between `use_figma` calls (measured: no
+ * global survives, `figma.clientStorage` is not a supported API there, `new Function` compiles but has nowhere to keep
+ * its result), so every `use_figma` step below would carry the whole bundle. The dev build of the plugin carries the
+ * scan itself as the agent-link command `scan-facts` (`apps/plugin/src/scan-facts.ts`), run with `figma_run` over the
+ * desktop bridge with its state in the plugin's memory; `bridge-join` joins its saved `slice` results. The README has
+ * the steps. The `use_figma` steps stay for reference and for the self-test.
  *
  * SCOPE (#2853 Q5 A), required, so a capture never takes a scope by default:
  *   --scope file              every page (the whole-file report)
@@ -76,6 +84,10 @@ import { build } from 'esbuild';
 import { isEntry } from '../../packages/engine/entry-point';
 import { assembleFacts, mergeFactsParts, type FactsPart, type FactsScope } from '../../packages/engine/file-facts';
 import type { PlanPage } from './scan-runtime';
+import { sliceCuts } from '../../apps/plugin/src/file-facts-run';
+
+/** Where to cut a text into byte-bounded slices: the plugin's own function, which the `scan-facts` command uses too. */
+export { sliceCuts };
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -110,25 +122,6 @@ export function utf8Bytes(s: string): number {
     else n += 3;
   }
   return n;
-}
-/**
- * Where to cut `text` so each slice costs at most `budget` bytes, each character counted at its widest JSON form
- * (header, THE BYTE CAP). Returns the cut points, first 0 and last `text.length`; a surrogate pair is never split.
- */
-export function sliceCuts(text: string, budget: number): number[] {
-  const cuts = [0];
-  let cost = 0;
-  for (let i = 0; i < text.length;) {
-    const u = text.charCodeAt(i);
-    const pair = u >= 0xd800 && u <= 0xdbff && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff;
-    const w = pair ? 2 : 1;
-    const c = pair ? 12 : u === 0x22 || u === 0x5c ? 2 : u < 0x20 ? (u === 8 || u === 9 || u === 10 || u === 12 || u === 13 ? 2 : 6) : u < 0x80 ? 1 : 6;
-    if (cost + c > budget && i > cuts[cuts.length - 1]) { cuts.push(i); cost = 0; }
-    cost += c;
-    i += w;
-  }
-  if (cuts[cuts.length - 1] !== text.length || text.length === 0) cuts.push(text.length);
-  return cuts;
 }
 /** One return: the meta, the whole text's length and hash, and slice `k`; refuses, by name, a return over the cap. */
 export function envelope(meta: Record<string, unknown>, text: string, k: number, budget: number, cap: number): Record<string, unknown> {
@@ -607,6 +600,45 @@ const readRun = (dir: string): Run => JSON.parse(readFileSync(join(dir, 'run.jso
 const readResults = (dir: string): Result[] => readdirSync(dir).filter((f) => /^\d{3,}\.json$/.test(f)).sort((a, b) => Number(a.slice(0, -5)) - Number(b.slice(0, -5)))
   .map((f, i) => { if (Number(f.slice(0, -5)) !== i) throw new RunError(`${f} is out of sequence: expected ${String(i).padStart(3, '0')}.json`); return JSON.parse(readFileSync(join(dir, f), 'utf8')) as Result; });
 
+/* ── the bridge path (#2853): the plugin's `scan-facts` command, joined here ─────────────────────────────────────────── */
+
+/**
+ * The report from the `slice` results of one `scan-facts` run over the desktop bridge (`apps/plugin/src/scan-facts.ts`).
+ * Each item is a result as `figma_run` returned it (the envelope, `{ok, result: {data}}`) or its `result.data` alone.
+ * Refuses, by name, a failed result, a result that is not a slice, slices of two runs or of two different texts, a
+ * missing or repeated slice, and a text that does not match its stated length and hash. Returns the joined text, which
+ * is `JSON.stringify` of the one-pass `scanOpenFile` of the same file (`apps/plugin/test-scan-facts.ts`).
+ */
+export const joinBridge = (results: readonly unknown[]): string => {
+  if (!results.length) throw new RunError('no slice results: save every `slice` result of the run, unedited');
+  const slices = results.map((r, i) => {
+    const env = r as { ok?: boolean; error?: { message?: string }; result?: { data?: unknown } };
+    if (env && typeof env === 'object' && 'ok' in env && env.ok !== true) throw new RunError(`result ${i} is a failed call (${env.error?.message ?? 'no message'}): it is not a slice`);
+    const d = (env?.result?.data ?? r) as Record<string, any>;
+    if (d?.op !== 'slice' || typeof d.text !== 'string' || !Number.isInteger(d.slice) || !Number.isInteger(d.slices) || !Number.isInteger(d.length) || typeof d.fnv !== 'string') {
+      throw new RunError(`result ${i} is not a scan-facts slice: save each slice result as figma_run returned it`);
+    }
+    return d;
+  });
+  const first = slices[0];
+  const got = new Map<number, string>();
+  for (const d of slices) {
+    if (d.run !== first.run) throw new RunError(`the slices come from two runs (${first.run}, ${d.run}): use one run's slices only`);
+    if (d.length !== first.length || d.fnv !== first.fnv || d.slices !== first.slices) throw new RunError('the slices describe two different texts: capture again from start');
+    if (got.has(d.slice)) throw new RunError(`slice ${d.slice} is saved twice`);
+    got.set(d.slice, d.text);
+  }
+  const missing = Array.from({ length: first.slices }, (_, k) => k).filter((k) => !got.has(k));
+  if (missing.length) throw new RunError(`missing slice(s) ${missing.join(', ')} of ${first.slices}: read them with op slice and save them`);
+  if (got.size !== first.slices) throw new RunError(`there are slices past the stated ${first.slices}`);
+  const text = Array.from({ length: first.slices }, (_, k) => got.get(k)!).join('');
+  if (text.length !== first.length || fnv(text) !== first.fnv) throw new RunError('the joined slices do not match their stated length and hash: capture again from start');
+  return text;
+};
+/** The saved slice results in a directory: `slice-000.json`, `slice-001.json`, … */
+const readBridge = (dir: string): unknown[] => readdirSync(dir).filter((f) => /^slice-\d{3,}\.json$/.test(f)).sort()
+  .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as unknown);
+
 if (isEntry(import.meta.url)) {
   const [cmd, dir, ...rest] = process.argv.slice(2);
   const flag = (name: string) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
@@ -633,9 +665,13 @@ if (isEntry(import.meta.url)) {
       const text = joinRun(readRun(dir), readResults(dir));
       writeFileSync(flag('--out')!, `${J(JSON.parse(text), null, 2)}\n`);
       console.log(`wrote ${flag('--out')} (${text.length} characters, fnv ${fnv(text)})`);
+    } else if (cmd === 'bridge-join' && dir && flag('--out')) {
+      const text = joinBridge(readBridge(dir));
+      writeFileSync(flag('--out')!, `${J(JSON.parse(text), null, 2)}\n`);
+      console.log(`wrote ${flag('--out')} (${text.length} characters, fnv ${fnv(text)})`);
     } else if (cmd === 'selftest') await selftest();
     else {
-      console.error('usage: scan-script.ts start <dir> --scope file|selection|<id>[,<id>…] [--budget <ms>] [--cache auto|none|storage|global] | next <dir> | join <dir> --out <report.json> | selftest');
+      console.error('usage: scan-script.ts start <dir> --scope file|selection|<id>[,<id>…] [--budget <ms>] [--cache auto|none|storage|global] | next <dir> | join <dir> --out <report.json> | bridge-join <dir> --out <report.json> | selftest');
       process.exit(2);
     }
   } catch (e) {

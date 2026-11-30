@@ -113,6 +113,13 @@ error, a throw or a timeout (30 s by default, `timeoutMs` up to 600000) comes ba
 land, so read the file again before relying on its state. This server needs no change for it: `figma_run` passes any
 `cmd` through. A release build answers it `unknown-command`.
 
+**A dev build also answers `scan-facts {op, …}`** (#2853): the file facts scan (#2075 part 1) a step at a time, with
+the run kept in the plugin's memory between calls: `start` (the scope), `batch` until `next` is `slice`, then each
+`slice` of the report, then `clear`. It writes nothing. It exists because nothing persists between `use_figma` calls,
+so that path would paste the whole scan into every call. The steps, the limits it keeps and the join are in
+`tools/file-seed-comparison/README.md`, "Capture, on the Mac mini, through the desktop bridge". A plugin closed or
+reloaded loses the run. A release build answers it `unknown-command`, like `run-code`.
+
 One command runs at a time. `figma_run` fails as a tool error (`isError`) only when no result can
 come back: no plugin connected, a timeout (default 600 s), or the plugin not coming back after a
 mid-run disconnect. A result whose `ok` is false is the action's own verdict and arrives as a normal

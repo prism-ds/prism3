@@ -13,60 +13,26 @@
  *     layer, until `to`, or, with no `to`, until the time budget is spent (always at least one layer). The walk
  *     starts fresh at each top-level layer, so the batch boundary moves no count.
  *
+ * The two steps are the plugin's own (`apps/plugin/src/file-facts-run.ts`), which the dev build's bridge command
+ * `scan-facts` runs too; this module only puts each step's result into the text the printed script slices.
+ *
  * READ-ONLY, as the one-pass scan is: it loads pages and reads. It never changes the selection or the current page.
  */
-import { figmaFactsSource, type FactsHost, type ScopeChoice } from '../../apps/plugin/src/file-facts-figma';
-import { mergeFactsParts, scanFactsPart, type FactsPage, type FactsScope } from '../../packages/engine/file-facts';
+import { factsBatch, factsDefs, type BatchArgs as RunBatchArgs, type BatchMeta, type PlanPage } from '../../apps/plugin/src/file-facts-run';
+import type { ScopeChoice } from '../../apps/plugin/src/file-facts-figma';
+import type { FactsHost } from '../../apps/plugin/src/file-facts-figma';
 
-export type PlanPage = { page: string; index: number; roots: string[] | null };
+export type { BatchMeta, PlanPage };
 export type DefsArgs = { kind: 'defs'; scope: ScopeChoice };
-export type BatchArgs = { kind: 'batch'; name: string; page: string; index: number; roots: string[] | null; from: number; to?: number; budget: number };
-export type BatchMeta = { name: string; page: string; from: number; to: number; total: number; ids: string; ms: number };
-
-const fnv = (s: string): string => {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, '0');
-};
-type Page = FactsHost['root']['children'][number];
-/** The host with only these pages in its root, so the adapter loads and reads nothing else. */
-const narrowed = (host: FactsHost, pages: readonly Page[]): FactsHost => ({
-  variables: host.variables,
-  getLocalPaintStylesAsync: () => host.getLocalPaintStylesAsync(),
-  getLocalTextStylesAsync: () => host.getLocalTextStylesAsync(),
-  getLocalEffectStylesAsync: () => host.getLocalEffectStylesAsync(),
-  getLocalGridStylesAsync: () => host.getLocalGridStylesAsync(),
-  getStyleByIdAsync: (id) => host.getStyleByIdAsync(id),
-  root: { children: pages },
-  currentPage: host.currentPage,
-});
+export type BatchArgs = { kind: 'batch' } & RunBatchArgs;
 
 export async function defs(host: FactsHost, args: DefsArgs): Promise<string> {
-  // The whole file, or a list of page ids only, needs page ids and names: shells, so no page loads. `scopePages` reads
-  // nothing else for either: it searches page children only for an id that is not a page id (#2853 review).
-  const pageIds = new Set(host.root.children.map((p) => p.id));
-  const pagesOnly = args.scope.from === 'whole-file' || (args.scope.from === 'ids' && args.scope.ids.length > 0 && args.scope.ids.every((id) => pageIds.has(id)));
-  const shells = pagesOnly ? host.root.children.map((p) => ({ id: p.id, name: p.name, children: [] as FactsPage['children'] })) : null;
-  const src = await figmaFactsSource(shells ? narrowed(host, shells) : host, args.scope);
-  const scope = src.scope as FactsScope;
-  const plan: PlanPage[] = src.pages.map((p, i) => ({ page: p.id, index: scope.pages[i].index, roots: scope.kind === 'nodes' ? p.children.map((n) => n.id) : null }));
-  const part = await scanFactsPart({ ...src, pages: [] }, { definitions: true });
-  return JSON.stringify({ kind: 'defs', scope, plan, part });
+  const d = await factsDefs(host, args.scope);
+  return JSON.stringify({ kind: 'defs', scope: d.scope, plan: d.plan, part: d.part });
 }
 
 export async function batch(host: FactsHost, args: BatchArgs, started: number, now: () => number): Promise<{ meta: BatchMeta; text: string }> {
-  const page = host.root.children.find((p) => p.id === args.page);
-  if (!page) throw new Error(`p3ff: no page with id ${args.page} in this file: the file changed since the plan was made`);
-  const src = await figmaFactsSource(narrowed(host, [page]), args.roots ? { from: 'ids', ids: args.roots } : { from: 'whole-file' });
-  const kids = src.pages[0]?.children ?? [];
-  const scope: FactsScope = { kind: 'pages', from: 'ids', ids: [page.id], pages: [{ id: page.id, name: page.name, index: args.index }] };
-  const parts = [];
-  let i = args.from;
-  while (i < kids.length && (args.to !== undefined ? i < args.to : i === args.from || now() - started < args.budget)) {
-    parts.push(await scanFactsPart({ ...src, scope, pages: [{ id: page.id, name: page.name, children: [kids[i]] }] }, { definitions: false }));
-    i++;
-  }
-  if (args.to !== undefined && i !== args.to) throw new Error(`p3ff: page ${args.page} has ${kids.length} top-level layers, fewer than the batch's end ${args.to}: the file changed`);
-  const meta: BatchMeta = { name: args.name, page: page.id, from: args.from, to: i, total: kids.length, ids: fnv(kids.map((n) => n.id).join('\n')), ms: now() - started };
-  return { meta, text: JSON.stringify({ kind: 'batch', page: page.id, index: args.index, from: args.from, to: i, part: mergeFactsParts(parts) }) };
+  const { kind: _kind, ...spec } = args;
+  const r = await factsBatch(host, spec, started, now);
+  return { meta: r.meta, text: JSON.stringify(r.out) };
 }
