@@ -240,6 +240,18 @@ ok(exitWant > 0 && exitTypes.length === exitWant && exitOff.length === 0,
   `#4690: every exit's Opacity entry fades out (${exitTypes.length - exitOff.length} fadeOut of ${exitWant} exit fades in the plan; off: ${exitOff.slice(0, 3).join(', ') || 'none'})`);
 ok(enterWant > 0 && enterTypes.length === enterWant && enterOff.length === 0,
   `#4690: every enter's Opacity entry fades in (${enterTypes.length - enterOff.length} fadeIn of ${enterWant} enter fades in the plan; off: ${enterOff.slice(0, 3).join(', ') || 'none'})`);
+// HELD for the owner (#4694 fix-delta review S1, comment 7286293204): the Tabs panel's cross-fade is a `change` half,
+// and which way its Opacity entry fades is the owner's open question. Until they answer, both of its Opacity entries
+// carry no `type` at all: exactly `{}` once duration and easing are dropped (a missing entry reads `null` and fails).
+// Typed by hand, never read from `half`. The owner's answer lands as an explicit edit to this arm, never a silent
+// change in the executor.
+const HELD_CHANGE_WANT: Record<string, Record<string, string>> = {
+  'Tabs / select / panel / default': {},
+  'Tabs / select / panel / reduced': {},
+};
+const heldOff = Object.entries(HELD_CHANGE_WANT).filter(([n, w]) => JSON.stringify(opacityGot(n)) !== JSON.stringify(w)).map(([n]) => `${n}: ${JSON.stringify(opacityGot(n))}`);
+ok(heldOff.length === 0,
+  `#4690: HELD owner decision: the Tabs panel cross-fade (a change half) writes no Opacity type, default and reduced, until the owner answers (off: ${heldOff.join('; ') || 'none'})`);
 const toast = host.styles.find((s) => s.name === 'Toast / enter / default');
 ok(toast?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance === 8,
   `Toast / enter / default slides (Position) by distance.nudge's 8px (got ${JSON.stringify(toast?.animationEntries.map((e) => e.props.distance ?? null))})`);

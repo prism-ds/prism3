@@ -104,6 +104,9 @@ the host's default, `fadeIn`.
   written; every exit's Opacity entry is `fadeOut` (24 of 24), and every enter's `fadeIn` (24 of 24), with the exit and
   enter patterns typed in the test rather than read from the plan's `half`. Mutations, each failing by name: always
   writing `fadeIn`, and swapping enter and exit.
+- **The held `change` row is pinned** (fix-delta review S1, comment 7286293204). A fourth arm asserts that both
+  `Tabs / select / panel` Opacity entries, default and reduced, are exactly `{}`, typed by hand, so the owner's answer
+  lands as an edit to that arm. Mutation, failing by name: writing `fadeOut` on the `change` half too.
 
 **Trap.** Fixing one entry kind's direction doesn't fix the others. When a host default plays one way, check every
 kind that has a direction.
