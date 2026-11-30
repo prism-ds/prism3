@@ -66,6 +66,8 @@ export { springLinearEasing } from './spring';
 export { MOTION_PATTERNS, reducedKindOf, trackKey } from './motion-patterns';
 // The track editor (#4571 PR 5): what a track override may set, from the lists `resolvePatterns` checks.
 export { trackTargets } from './motion-editor';
+// The curve editor (#4571 PR 6): the engine's motion checks, run before a write.
+export { motionRefusal } from './motion-editor';
 // The "everywhere" write (#4571 PR 5): each preset half's default slots, so a lever change writes only what moves.
 export { MOTION_PRESET_DEFAULTS, exitStepOf } from './theme-motion';
 export type { MotionPattern, MotionTrack } from './motion-patterns';

@@ -300,7 +300,7 @@ section('status');
   ok(st?.file?.themed === false && st?.file?.brandInput === 'absent', "and the file's themed state (unthemed here)");
   ok(st?.link?.on === true, 'and the link state');
   // A dev build (`PRISM3_DEV` true here) answers its dev command after the stable ones (#2530); a release lists none.
-  ok(JSON.stringify(st?.commands) === JSON.stringify([...AGENT_COMMANDS, 'run-code']), `and the commands this build answers: the stable ones, then run-code (${JSON.stringify(st?.commands)})`);
+  ok(JSON.stringify(st?.commands) === JSON.stringify([...AGENT_COMMANDS, 'run-code', 'scan-facts']), `and the commands this build answers: the stable ones, then the dev ones, run-code and scan-facts (${JSON.stringify(st?.commands)})`);
   ok(r.result?.verdict === null, 'status has no UI verdict — it has no UI twin');
 }
 

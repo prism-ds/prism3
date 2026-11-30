@@ -264,6 +264,27 @@ export const checkCurveForRole = (role: string, curve: string, easing: Record<st
   if (role === 'enter' && half < 0.5) throw new Error(`${at}: the brand curve '${curve}' accelerates (it is ${Math.round(half * 100)}% of the way at half its time), and the enter role decelerates`);
   if (role === 'exit' && half > 0.5) throw new Error(`${at}: the brand curve '${curve}' decelerates (it is ${Math.round(half * 100)}% of the way at half its time), and the exit role accelerates`);
 };
+/** Each mode's easing re-points (#522, `modeLevers.<mode>.easings`): role → another curve, checked against what exists
+ *  so a typo cannot resolve to nothing, and a brand curve against the role it is put on. Self-maps are dropped, the
+ *  same no-diff suppression every other axis uses, so an inert declaration cannot mint a mode entry or a spurious
+ *  override. Returns each mode whose curves differ, by role. */
+export const modeEasings = (motion: MotionAxis, modeLevers: Record<string, { easings?: Partial<Record<string, string>> } | undefined>): Record<string, Record<string, string>> => {
+  const CURVES = Object.keys(motion.easing);
+  const ROLES = motion.easingRoles.map((r) => r.role);
+  const out: Record<string, Record<string, string>> = {};
+  for (const [m, lev] of Object.entries(modeLevers)) {
+    const pairs = Object.entries(lev?.easings ?? {}).filter(([, v]) => v) as [string, string][];
+    for (const [role, curve] of pairs) {
+      if (!ROLES.includes(role)) throw new Error(`modeLevers.${m}.easings: unknown motion role '${role}' (have: ${ROLES.join(', ')})`);
+      if (!CURVES.includes(curve)) throw new Error(`modeLevers.${m}.easings.${role}: unknown easing curve '${curve}' (have: ${CURVES.join(', ')})`);
+      checkCurveForRole(role, curve, motion.easing, motion.brandCurves, `modeLevers.${m}.easings.${role}`);
+    }
+    const base = Object.fromEntries(motion.easingRoles.map((r) => [r.role, r.curve]));
+    const diff = pairs.filter(([role, curve]) => curve !== base[role]);
+    if (diff.length) out[m] = Object.fromEntries(diff);
+  }
+  return out;
+};
 /** Every target each preset slot accepts, as the paths a brand writes (#4571): the lists `resolveHalf` checks a slot
  *  against and names in its refusal, so the Studio editor's pickers and the engine's messages read one source. The
  *  spring rule narrows a pair, not a list: `spring-duration.<spring>` goes only with `spring.<spring>`. */

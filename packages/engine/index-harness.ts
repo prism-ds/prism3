@@ -12,3 +12,4 @@ export { HANDSHAKE_PROBES } from './mcp-handshake-probes';
 export { validate } from './json-schema-lite';
 export { comparisonBase, integrationBase, mergeGroupBase } from './comparison-base';
 export { isEntry } from './entry-point';
+export { factsPagesSnapshot } from './fixtures/file-facts-pages';

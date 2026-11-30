@@ -78,7 +78,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS, PLUGIN_UI_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -262,8 +262,8 @@ for (const id of GATED) {
   const expected = consumerSet(id);
   ok(expected.length >= 4, `${id}: out/ holds its base + overlay set (${expected.join(', ')})`);
   let web, figma;
-  try { web = await exportFrom('web', id); } catch (e) { ok(false, `${id}: the web export ran — ${e.message.split('\n')[0]}`); continue; }
-  try { figma = await exportFrom('figma', id); } catch (e) { ok(false, `${id}: the plugin export ran — ${e.message.split('\n')[0]}`); continue; }
+  try { web = await exportFrom('web', id); } catch (e) { ok(false, `${id}: the web export ran — ${firstLineAndWhy(e)}`); continue; }
+  try { figma = await exportFrom('figma', id); } catch (e) { ok(false, `${id}: the plugin export ran — ${firstLineAndWhy(e)}`); continue; }
   ok(web.errors.length === 0, `${id}: web raised no page error${web.errors.length ? ` — ${web.errors[0]}` : ''}`);
   ok(figma.errors.length === 0, `${id}: plugin raised no page error${figma.errors.length ? ` — ${figma.errors[0]}` : ''}`);
   for (const [host, x] of [['web', web], ['plugin', figma]]) {
@@ -292,8 +292,8 @@ for (const id of GATED) {
 for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
   const want = WEB_THEMES[theme].files(id);
   let web, figma;
-  try { web = await exportFrom('web', id, false, theme); } catch (e) { ok(false, `${id}: the web ${theme} export ran — ${e.message.split('\n')[0]}`); continue; }
-  try { figma = await exportFrom('figma', id, false, theme); } catch (e) { ok(false, `${id}: the plugin ${theme} export ran — ${e.message.split('\n')[0]}`); continue; }
+  try { web = await exportFrom('web', id, false, theme); } catch (e) { ok(false, `${id}: the web ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
+  try { figma = await exportFrom('figma', id, false, theme); } catch (e) { ok(false, `${id}: the plugin ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
   for (const [host, x] of [['web', web], ['plugin', figma]]) {
     ok(x.errors.length === 0, `${id}: ${host} ${theme} raised no page error${x.errors.length ? ` — ${x.errors[0]}` : ''}`);
     ok(JSON.stringify(names(x.files)) === JSON.stringify(Object.keys(want).sort()),
@@ -326,8 +326,8 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
     for (const theme of Object.keys(WEB_THEMES)) {
       const want = Object.fromEntries(Object.entries(CLI_FILES).filter(([n]) => n.includes(`.${theme}.`)));
       let web, figma;
-      try { web = await exportFrom('web', 'Acme-Brand', false, theme, { text: brief }); } catch (e) { ok(false, `spaced id: the web ${theme} export ran — ${e.message.split('\n')[0]}`); continue; }
-      try { figma = await exportFrom('figma', 'Acme-Brand', false, theme, { text: brief }); } catch (e) { ok(false, `spaced id: the plugin ${theme} export ran — ${e.message.split('\n')[0]}`); continue; }
+      try { web = await exportFrom('web', 'Acme-Brand', false, theme, { text: brief }); } catch (e) { ok(false, `spaced id: the web ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
+      try { figma = await exportFrom('figma', 'Acme-Brand', false, theme, { text: brief }); } catch (e) { ok(false, `spaced id: the plugin ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
       for (const [host, x] of [['web', web], ['plugin', figma]]) {
         ok(JSON.stringify(names(x.files)) === JSON.stringify(Object.keys(want).sort()), `spaced id: ${host} names the ${theme} files ${Object.keys(want).sort().join(', ')} (${names(x.files).join(', ') || 'nothing'})`);
         for (const [name, cliPath] of Object.entries(want)) {
@@ -345,7 +345,7 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
   const id = GATED.includes('prism3') ? 'prism3' : GATED[0];
   for (const host of ['web', 'figma']) {
     let x;
-    try { x = await exportFrom(host, id, true); } catch (e) { ok(false, `${id}: the ${host} export with metadata On ran — ${e.message.split('\n')[0]}`); continue; }
+    try { x = await exportFrom(host, id, true); } catch (e) { ok(false, `${id}: the ${host} export with metadata On ran — ${firstLineAndWhy(e)}`); continue; }
     const expected = consumerSet(id);
     ok(JSON.stringify(names(x.files)) === JSON.stringify(expected), `${id}: ${host} — with metadata On, the same file names (${names(x.files).join(', ')})`);
     for (const name of expected) {

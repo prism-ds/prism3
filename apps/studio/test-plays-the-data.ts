@@ -95,7 +95,7 @@ import { chromium, type Page } from 'playwright';
 import { parseDesignMd, toDesignMd, type BrandInput } from '@prism3/engine';
 import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -652,7 +652,7 @@ try {
       ok(edits > 0, `${b.label}: the stage was read after a Motion edit in ${edits} mode(s)`);
       ok(errors.length === 0, `${b.label}: no page errors${errors.length ? ` (${errors.slice(0, 3).join(' | ')})` : ''}`);
     } catch (x) {
-      ok(false, `${b.label}: the run reached its end (${(x as Error).message.split('\n')[0]})`);
+      ok(false, `${b.label}: the run reached its end (${firstLineAndWhy(x)})`);
     } finally { await ctx.close(); }
   }
 } finally {
