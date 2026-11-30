@@ -20,7 +20,8 @@
  * and a refused one answered "No available animation found with presetId". An animation's `name` is its label, which the
  * checks never recorded, so it is never matched: matching it wrote 59 empty styles on a real host (#4690). None animates a fill, so a color track has
  * no entry (`FIGMA_ENTRY_KINDS.color` is null, and the engine's plan writes none). Each value is written under the
- * property `FIGMA_ENTRY_PROPS` names, and a scale under `FIGMA_SCALE_PROPS`'s (#4690: Figma's `Scale` has no `scale`);
+ * property `FIGMA_ENTRY_PROPS` names, a scale under `FIGMA_SCALE_PROPS`'s (#4690: Figma's `Scale` has no `scale`), and a
+ * fade's direction under `FIGMA_OPACITY_PROPS`'s (#4690: an exit left at the host's default faded in);
  * the 2026-11-24 check bound an entry's distance, duration and easing. The executor
  * reads each animation's own property list from `figma.motion.figmaAnimationStyles()` and names a property the
  * animation does not have as a miss, rather than write it blind. A kind this Figma does not list is a miss too.
@@ -59,6 +60,15 @@ export const FIGMA_SCALE_PROPS = {
   end: ['wEndWithoutDivider', 'wEndWithDivider', 'hEndWithoutDivider'],
   scaleIn: 'scaleIn', scaleOut: 'scaleOut',
 } as const;
+/** How a fade's direction is written on Figma's `Opacity` animation (#4690). The owner's replay on 2026-11-30 (#4719,
+ *  comment 7283745987) saw "Dialog / exit / panel / default" fade IN: an entry added with only its duration and easing
+ *  plays the host's default, `type: fadeIn`. The Mac probe on #4694 (comment 7283831907) read the props as `type, amount,
+ *  startFrame, endFrame, delay, duration, easing`, with `type` one of `fadeIn` (0 → 1), `fadeOut` (1 → 0) or `custom`.
+ *  So an enter writes `fadeIn` and an exit `fadeOut`. `amount` (the opacity at the faded end, default 0) is left at the
+ *  host's default: no motion token holds a start or end opacity other than 0, so there is nothing to write. `startFrame`
+ *  and `endFrame` are read only by `custom`, which this build never writes. A `change` half (a cross-fade) writes no
+ *  `type`, so it still plays the host's default: which way it should play is the owner's call, not this build's. */
+export const FIGMA_OPACITY_PROPS = { type: 'type', fadeIn: 'fadeIn', fadeOut: 'fadeOut' } as const;
 /** A fraction as Figma's percent, to a tenth (0.96 → 96). */
 const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 
@@ -184,6 +194,11 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
         if (takes(P.amount)) props[P.amount] = away;
         for (const k of P.start) if (takes(k)) props[k] = out ? 100 : away;
         for (const k of P.end) if (takes(k)) props[k] = out ? away : 100;
+      }
+      if (entry.kind === 'opacity' && row.half !== 'change') {
+        // In on an enter, out on an exit (#4690, the 2026-11-30 replay). A `change` half is left at the host's default.
+        const O = FIGMA_OPACITY_PROPS;
+        if (takes(O.type)) props[O.type] = row.half === 'exit' ? O.fadeOut : O.fadeIn;
       }
       // ONE ENTRY THE HOST REFUSES IS ONE MISS (#4690 review, should-fix 1). A throw here would end Apply Theme before the
       // brand input is saved; instead it is named, the host's reason in `failureDetail` form after a head the report cuts at

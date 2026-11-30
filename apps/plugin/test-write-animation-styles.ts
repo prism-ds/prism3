@@ -70,6 +70,11 @@ const HOST_PROPS: Record<string, string[]> = {
   Path: ['type', 'direction', 'axis', 'segment', 'pathStartStartFrame', 'pathStartEndWithoutDivider', 'pathEndStartWithoutDivider', 'pathStartEndWithDivider',
     'pathEndStartWithDivider', 'pathEndEndFrame', 'delay', 'duration', 'easing'],
 };
+/** The values an animation's enum prop takes, where a host check recorded them, typed: Opacity's `type` (the 2026-11-30 Mac
+ *  probe on #4694, comment 7283831907). A value outside it is refused, as a host refuses a bad write. */
+const HOST_ENUMS: Record<string, Record<string, readonly string[]>> = {
+  Opacity: { type: ['fadeIn', 'fadeOut', 'custom'] },
+};
 let nextId = 0;
 class ShimAnimationStyle {
   readonly id = `S:${++nextId}`;
@@ -86,6 +91,9 @@ class ShimAnimationStyle {
     if (!name) throw new Error(`No available animation found with presetId ${styleId}`);
     const refused = this.refuse?.(this.name, styleId);
     if (refused) throw new Error(refused);
+    for (const [k, allowed] of Object.entries(HOST_ENUMS[styleId] ?? {})) {
+      if (k in props && !allowed.includes(props[k] as string)) throw new Error(`Invalid value for ${styleId}.${k}: ${JSON.stringify(props[k])}, expected one of ${allowed.join(', ')}`);
+    }
     const e: Entry = Object.freeze({ id: `E:${++nextId}`, name, styleId, props: Object.freeze({ ...props }) });
     this.#entries.push(e);
     return e;
@@ -207,6 +215,31 @@ const scaleOff = Object.entries(SCALE_WANT).filter(([n, w]) => JSON.stringify(sc
 const scaleStyles = host.styles.filter((st) => st.animationEntries.some((e) => e.styleId === 'Scale')).map((st) => st.name);
 ok(scaleOff.length === 0 && scaleStyles.length === Object.keys(SCALE_WANT).length && !first.misses.some((m) => /'Scale' animation has no/.test(m)),
   `#4690: each Scale entry carries its token's start scale in Figma's own props, never Figma's 120 default (off: ${scaleOff.join('; ') || 'none'}; ${scaleStyles.length} scale styles; Scale misses: ${first.misses.filter((m) => /'Scale'/.test(m)).length})`);
+// #4690 (the owner's replay, 2026-11-30, #4719 comment 7283745987): "Dialog / exit / panel / default" faded IN, since an
+// Opacity entry with only its duration and easing plays the host's default, `fadeIn`. The fade's direction is written by
+// the pattern's half, and nothing else is: `amount` stays at the host's default 0, since no token holds another opacity.
+// Typed (the Mac probe on #4694, comment 7283831907).
+const opacityGot = (name: string) => { const e = host.styles.find((st) => st.name === name)?.animationEntries.find((x) => x.styleId === 'Opacity'); return e ? Object.fromEntries(Object.entries(e.props).filter(([k]) => k !== 'duration' && k !== 'easing')) : null; };
+const OPACITY_WANT: Record<string, Record<string, string>> = {
+  'Dialog / enter / panel / default': { type: 'fadeIn' },
+  'Dialog / exit / panel / default': { type: 'fadeOut' },
+};
+const opacityOff = Object.entries(OPACITY_WANT).filter(([n, w]) => JSON.stringify(opacityGot(n)) !== JSON.stringify(w)).map(([n]) => `${n}: ${JSON.stringify(opacityGot(n))}`);
+ok(opacityOff.length === 0 && !first.misses.some((m) => /'Opacity'/.test(m)),
+  `#4690: the dialog panel's exit fades out (Opacity fadeOut) and its enter fades in (fadeIn), with no other Opacity prop written (off: ${opacityOff.join('; ') || 'none'})`);
+// Every exit's fades, counted from the plan's entries, with which patterns are exits TYPED here (Q-PT16 A's starter set),
+// never read from the plan's `half`, which is what the executor reads. Enters likewise, the other way.
+const EXIT_PATTERNS = ['dialog/exit', 'dialog/bottom/exit', 'dialog/end/exit', 'toast/exit', 'tooltip/hide', 'popover/close', 'accordion/collapse', 'fade/out'];
+const ENTER_PATTERNS = ['dialog/enter', 'dialog/bottom/enter', 'dialog/end/enter', 'toast/enter', 'tooltip/show', 'popover/open', 'accordion/expand', 'fade/in'];
+const fadesIn = (pats: string[]) => plan.styles.filter((st) => pats.includes(patternOf(st.name))).reduce((n, st) => n + st.entries.filter((e) => e.kind === 'opacity').length, 0);
+const typesIn = (pats: string[]) => host.styles.filter((st) => pats.includes(patternOf(st.name))).flatMap((st) => st.animationEntries.filter((e) => e.styleId === 'Opacity').map((e) => `${st.name}=${String(e.props.type)}`));
+const exitTypes = typesIn(EXIT_PATTERNS), enterTypes = typesIn(ENTER_PATTERNS);
+const exitWant = fadesIn(EXIT_PATTERNS), enterWant = fadesIn(ENTER_PATTERNS);
+const exitOff = exitTypes.filter((t) => !t.endsWith('=fadeOut')), enterOff = enterTypes.filter((t) => !t.endsWith('=fadeIn'));
+ok(exitWant > 0 && exitTypes.length === exitWant && exitOff.length === 0,
+  `#4690: every exit's Opacity entry fades out (${exitTypes.length - exitOff.length} fadeOut of ${exitWant} exit fades in the plan; off: ${exitOff.slice(0, 3).join(', ') || 'none'})`);
+ok(enterWant > 0 && enterTypes.length === enterWant && enterOff.length === 0,
+  `#4690: every enter's Opacity entry fades in (${enterTypes.length - enterOff.length} fadeIn of ${enterWant} enter fades in the plan; off: ${enterOff.slice(0, 3).join(', ') || 'none'})`);
 const toast = host.styles.find((s) => s.name === 'Toast / enter / default');
 ok(toast?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance === 8,
   `Toast / enter / default slides (Position) by distance.nudge's 8px (got ${JSON.stringify(toast?.animationEntries.map((e) => e.props.distance ?? null))})`);

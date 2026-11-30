@@ -84,3 +84,26 @@ played Figma's default, scaling in from 120%, not the token's start scale.
 
 **Trap.** A shim with no props list treats every property as accepted. The real host lists them, so a stand-in host
 has to list them too.
+
+### Opacity entries fade by the pattern's half (the owner's replay, 2026-11-30)
+
+The owner played the two test frames on the Mac (#4719, comment 7283745987). The enter was right. The exit,
+"Dialog / exit / panel / default", shrank correctly but **faded in from empty**. The executor wrote `type` and the
+start and end fields by half for a Scale entry, but only duration and easing for an Opacity entry, so every fade played
+the host's default, `fadeIn`.
+
+- **What the host has** (the Mac probe on #4694, comment 7283831907). Opacity lists `type, amount, startFrame,
+  endFrame, delay, duration, easing`. `type` is `fadeIn` (0 → 1), `fadeOut` (1 → 0) or `custom`. `amount` (default 0)
+  is the opacity at the faded end. `startFrame` and `endFrame` are read only by `custom`.
+- **The mapping (`FIGMA_OPACITY_PROPS`).** An enter writes `fadeIn` and an exit `fadeOut`, through the same `takes()`
+  check as every other prop. `amount` is not written: no motion token holds a start or end opacity, so the host's 0 is
+  the token's value too. A `change` half (`Tabs / select / panel`, a cross-fade) writes no `type` and still plays the
+  host's default; which way it should play is held for the owner.
+- **The shim refuses a `type` outside Opacity's enum** (`HOST_ENUMS`), as the host would.
+- **Checked.** Three new arms: the dialog panel's exit is `fadeOut` and its enter `fadeIn`, with no other Opacity prop
+  written; every exit's Opacity entry is `fadeOut` (24 of 24), and every enter's `fadeIn` (24 of 24), with the exit and
+  enter patterns typed in the test rather than read from the plan's `half`. Mutations, each failing by name: always
+  writing `fadeIn`, and swapping enter and exit.
+
+**Trap.** Fixing one entry kind's direction doesn't fix the others. When a host default plays one way, check every
+kind that has a direction.
