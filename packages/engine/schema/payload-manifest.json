@@ -133,7 +133,7 @@
     {
       "kind": "regression-report",
       "pattern": "ref-legacy-regression-report.md",
-      "why": "The NB perceptual regression record. Ours."
+      "why": "The Ref Legacy perceptual regression record. Ours."
     },
     {
       "kind": "lever-manifest",

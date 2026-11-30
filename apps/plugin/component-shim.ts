@@ -156,7 +156,7 @@ export type ShimOpts = {
   mixedTextFonts?: boolean;
   /** EXTRA ADVANCE, in px, a TEXT node measures under the named applied text style (#1611). A TEXT node
    *  otherwise measures `characters.length * 6` whatever its style, so a heavier cut sets exactly as wide
-   *  as a lighter one and a footprint cohort split by weight could never differ — the NB case (Medium
+   *  as a lighter one and a footprint cohort split by weight could never differ — the Ref Legacy case (Medium
    *  setting 1px wider than Regular at `small`) was unreproducible here. Keyed by style NAME
    *  (`body/sm/strong`), read off the node's applied style. Opt-in; unset, every style measures alike. */
   textAdvance?: Record<string, number>;
@@ -726,7 +726,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
    */
   /**
    * #1646 — REWRITING A BOUND VARIABLE RESETS ITS PAINTS' OPACITY (host-measured 2026-09-25 through the agent
-   * link on the owner's NB file): one Apply Theme reset all 288 tinted-wash paints on button,
+   * link on the owner's Ref Legacy file): one Apply Theme reset all 288 tinted-wash paints on button,
    * button-destructive and button-neutral from 0.1–0.3 to 1. `setValueForMode` on a color variable makes the
    * host set `opacity: 1` on every paint bound to it, anywhere in the file. Modeled over the page's whole
    * tree, so a re-apply after a build can witness it; the values written are kept per variable, per mode, so
@@ -969,7 +969,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // from the live getters, NOT from any plan input, so the read-back is a witness of what the executor
       // resized-then-locked, not a copy of what it was told.
       // A `Vector` (#2295), as Figma types it (`targetAspectRatio: Vector | null`): `{x, y}` with the ratio `x / y`,
-      // normalized to `y: 1` at float32, which is what the NB master reads back. It was a bare number here, and the
+      // normalized to `y: 1` at float32, which is what the Ref Legacy master reads back. It was a bare number here, and the
       // read-back agreed with that, so it reported every locked frame on the real host as differing from its plan.
       _targetAspectRatio: undefined as { x: number; y: number } | undefined,
       get targetAspectRatio() { return node._targetAspectRatio as { x: number; y: number } | undefined; },
@@ -1445,12 +1445,12 @@ export const makeShim = (opts: ShimOpts = {}) => {
         set(v: unknown) { minH = typeof v === 'number' ? Math.fround(v) : v; },
       });
     }
-    // A BOUND PAINT'S OPACITY TAKES A SECOND ASSIGNMENT (host-measured 2026-09-25 on the owner's NB file via
+    // A BOUND PAINT'S OPACITY TAKES A SECOND ASSIGNMENT (host-measured 2026-09-25 on the owner's Ref Legacy file via
     // the Figma MCP, on FRAME, COMPONENT and RECTANGLE alike): the FIRST time a paint bound to a color variable
     // lands at an index where the node does not already hold a paint bound to that same variable, the host
     // resets its opacity to 1 — whether the opacity was on the paint before `setBoundVariableForPaint` or
     // spread on after. Assigning again once the binding is in place keeps it. The tinted-wash hover shipped
-    // opaque on both rules the executors tried first (221 `fills.opacity` misses on the NB button).
+    // opaque on both rules the executors tried first (221 `fills.opacity` misses on the Ref Legacy button).
     for (const key of ['fills', 'strokes'] as const) {
       let backing = (node as Record<string, unknown>)[key] as unknown[];
       Object.defineProperty(node, key, {

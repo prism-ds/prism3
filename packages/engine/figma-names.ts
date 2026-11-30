@@ -2,7 +2,7 @@
  * Prism3 engine — FIGMA VARIABLE NAME PARSING, the read direction (#1097).
  *
  * Every Figma variable this engine emits is named `<root>/<tail>`, where `<root>` is the brand's own
- * `theme.root` (`prism` by default, `refds` for New Balance, whatever a client picks) and `<tail>` is the
+ * `theme.root` (`prism` by default, `refds` for Ref Legacy, whatever a client picks) and `<tail>` is the
  * variable's DTCG path below that root with `/` for `.`. Primitives carry one more fixed segment:
  * `<root>/core/<group>/…`, the `core` tier (#1102).
  *

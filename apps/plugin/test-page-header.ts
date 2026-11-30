@@ -16,7 +16,7 @@
  *      user-edited description alone;
  *   4. a header whose Size the user changed to Small stays Small — and keeps its width and position;
  *   5. with NO `_Section-header` set in the file, the header is skipped and reported, never thrown;
- *   6. a file whose set is named `_section-header` (lowercase s, as in both of the owner's NB files, measured
+ *   6. a file whose set is named `_section-header` (lowercase s, as in both of the owner's Ref Legacy files, measured
  *      live 2026-09-27) gets its header placed, and a rebuild finds a header instanced from a lowercase
  *      duplicate of the set rather than adding a second.
  *
@@ -330,7 +330,7 @@ console.log('5. no _Section-header set in the file');
 // ── 6. The set's name in another case ────────────────────────────────────────────────────────────────
 console.log('6. a file whose header set is named _section-header');
 {
-  // Both of the owner's NB files name the set `_section-header` (measured live, 2026-09-27).
+  // Both of the owner's Ref Legacy files name the set `_section-header` (measured live, 2026-09-27).
   const set = makeHeaderSet('set:lower', '_section-header');
   const { api } = makeApi([set]);
   const page = makePage('↳ Veil', [{ name: 'Veil', x: 0, y: 0, width: 600, height: 300 }]);

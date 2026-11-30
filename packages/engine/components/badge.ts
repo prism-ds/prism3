@@ -223,7 +223,7 @@ export const badge: ComponentDef = {
     'size.medium.inline.type': 'type.label.sm.default',
     'size.small.inline.type': 'type.caption.md.default',
     // ── GEOMETRY, per type. The CORNER is per type (owner decision, 2026-09-28): the status label takes the
-    // tier's small radius, `radius.sm` (2px in nb and prism3, 4px in aurora — it scales per brand), so a status
+    // tier's small radius, `radius.sm` (2px in ref-legacy and prism3, 4px in aurora — it scales per brand), so a status
     // label reads as a label and never as Tag's pill; the count and the dot stay fully round, `radius.round`,
     // because a one-digit count is a circle that grows into a pill and the dot IS a circle.
     'contained.status.radius': 'radius.sm',
@@ -574,7 +574,7 @@ export const badge: ComponentDef = {
       'Bold tone fills for the count and dot (owner-approved with the genre axis): `foreground.<tone>` under `text.on-<tone>`, with the bold neutral on the inverse surface `inverse.foreground.tertiary` under `inverse.text.primary`.',
       'The `emphasis` axis (owner decisions, 2026-09-28): the status label comes in `subtle` and `bold`, and the count and dot stay bold-only, so the Figma set is twenty members through `figmaProperties.excludeCoordinates`. This replaces the first fix for the invisible neutral, which painted every neutral status label with the bold inverse fill and made it the loudest status label on the page.',
       'The subtle tints separate by their edge (#1735, owner decision 2026-09-28). The tone tints measure 1.06–1.40:1 against the page and the neutral tint 1.00:1 in both high-contrast modes, so the tint alone gave the pill no shape. The subtle status label now carries a 1px edge in the tone\'s border role, at least 3.75:1 against the page (`border.tertiary` for neutral, at least 3:1 on every page and surface tier since #2569, when `border.secondary` became a decorative rung), and the tint is no longer held to 3:1.',
-      'The status label\'s corner is the small radius, `radius.sm` (owner decision, 2026-09-28): 2px in nb and prism3, 4px in aurora, so it scales per brand. The count and the dot stay `radius.round`. Before it every type was a pill, and a subtle status label with its 1px edge read close to Tag\'s outlined pill.',
+      'The status label\'s corner is the small radius, `radius.sm` (owner decision, 2026-09-28): 2px in ref-legacy and prism3, 4px in aurora, so it scales per brand. The count and the dot stay `radius.round`. Before it every type was a pill, and a subtle status label with its 1px edge read close to Tag\'s outlined pill.',
       'A leading icon on the status label, as the brief allows, painted from the tone\'s icon role.',
       'A `size` axis, `small | medium`, for the status label (owner direction on #2983, 2026-10-24): small is 11px text at 2px × 8px padding, about 19px tall. The count and dot stay medium. A large size, or a small count, once a host needs one.',
       'A third emphasis, `surface` (owner decision on #2983, 2026-10-24): the page surface with the tone\'s text and no edge, for a label on a photo or any busy ground. It replaces a separate `surface: default | media` axis drafted first, which the owner turned down: the style is an emphasis level, and its name must not say "media".',

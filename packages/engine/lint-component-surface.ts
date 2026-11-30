@@ -292,7 +292,7 @@ const surfaceOf = (def: ComponentDef): Surface => {
 // each weight-intent def this gate ALSO records its surface under canonical availability SCENARIOS, keyed
 // `<id>@<scenario>`. The scenarios are ENGINE-defined, not brand-derived, so this stays deterministic and
 // brand-independent as an ARTIFACT while still pinning the brand-conditional BEHAVIOR: `body-emphasis` is
-// the NB shape (bold → emphasis), `body-single` exercises the axis collapse (24 → 12). A change to the
+// the Ref Legacy shape (bold → emphasis), `body-single` exercises the axis collapse (24 → 12). A change to the
 // resolution or collapse rule moves one of these rows and forces an ENGINE_VERSION bump (arm B), which the
 // default-only baseline could not do. Real-brand coverage is `test.ts`'s #1601 cross-check; this pins shape.
 const BRAND_SURFACE_CONFIGS: { id: string; avail: WeightAvailability }[] = [
@@ -390,7 +390,7 @@ const NOTE =
   '`planComponentName|planStamp` rows, and its non-variant component properties as sorted `name:TYPE` (#2649). `null` means the def declares no figmaProperties and projects ' +
   'no set. Mostly brand-independent: figmaAnatomySet takes a def and no theme. The exception is a def ' +
   'with weightIntent (#1602), whose weight axis resolves per brand — for those, extra `<id>@<scenario>` ' +
-  'rows record the surface under canonical availability scenarios (body-emphasis = NB\'s bold→emphasis, ' +
+  'rows record the surface under canonical availability scenarios (body-emphasis = Ref Legacy\'s bold→emphasis, ' +
   'body-single = the axis collapse), so a change to the resolution or collapse rule moves a row. Likewise ' +
   'a def binding the interactive overlay wash (#1608) carries `<id>@outline-solid-tint` and ' +
   '`<id>@outline-none` rows — its outline/text hover fill under the other two outlineInteraction methods. The ' +

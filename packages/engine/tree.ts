@@ -1304,7 +1304,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   const weightRolesByMode = ty.weightRolesByMode ?? {};
   const stackKey = (s: string[]): string => s.join('\u0000');
   // Tier 1 - the typeface PRIMITIVES, named after the face itself. Categories bound to one
-  // face share a single primitive (NB binds every category to Inter).
+  // face share a single primitive (Ref Legacy binds every category to Inter).
   const typeface: Record<string, Token> = {};
   for (const tf of ty.typefaces)
     typeface[tf.slug] = fontFamilyLeaf(tf.stack, tf.variable, `typeface \u2014 ${tf.name}${tf.variable ? ' [variable font]' : ''}`);

@@ -31,7 +31,7 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
  *
  * `prism` is the engine's fallback root and, by that fact, the namespace the default theme will occupy;
  * `pds3` is reserved alongside it as the name that theme is expected to ship under. A brand the engine
- * SHIPS takes a root of its own under the `<brand>ds` convention New Balance uses: `refds`,
+ * SHIPS takes a root of its own under the `<brand>ds` convention Ref Legacy uses: `refds`,
  * `ads` (Aurora), `hds` (Harbor) and `rsds` (ref-standard).
  *
  * ── THE SCOPE IS THE SHIPPED BRAND CATALOG, AND `brandTheme` IS DELIBERATELY NOT WHERE IT LIVES ────
@@ -54,10 +54,10 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
  */
 export const RESERVED_ROOTS = ['prism', 'pds3'] as const;
 
-// The NB *measurement* fixture (reverse-engineered NB anchors) — the regression
+// The Ref Legacy *measurement* fixture (reverse-engineered Ref Legacy anchors) — the regression
 // input for refLegacyThemeFrom(). A DIFFERENT shape from the white-label BrandInput
 // contract (schema/theme-schema.json + .example.json); it carries measured OKLCH
-// + $source provenance and is consumed only by the NB regression, never by
+// + $source provenance and is consumed only by the Ref Legacy regression, never by
 // brandTheme(). The engine core stays pure: it takes the *parsed* fixture as an
 // argument. File I/O (reading ref-legacy-measured.json) lives in the shell — ref-legacy-fixture.ts.
 export type RefLegacyMeasured = {

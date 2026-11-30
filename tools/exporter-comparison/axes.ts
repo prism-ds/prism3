@@ -11,7 +11,7 @@
  * express the axis as PATH SEGMENTS (`grid.md.columns`), which is what the engine does, and why the
  * DTCG projection needs overlays for appearance only.
  *
- * The consequence is #697's core measurement: nb's Figma emission carries THREE mode axes
+ * The consequence is #697's core measurement: ref-legacy's Figma emission carries THREE mode axes
  * (appearance 4 / breakpoint 5 / viewport 2) against the projection's ONE. And the part that cannot
  * be engineered around: **nothing in a Figma file distinguishes them.** `color`'s modes are an
  * appearance axis, `layout`'s are breakpoints, `type-sets`' are viewport, and all three are just
@@ -60,7 +60,7 @@
  * one where they do not is an appearance axis". Measured, it does not separate them — every
  * multi-mode collection has varying variables:
  *
- *   nb   color     4 modes — 159 of 163 vary   ·  layout 5 modes — 3 of 10 vary  ·  type-sets 11/11
+ *   ref-legacy   color     4 modes — 159 of 163 vary   ·  layout 5 modes — 3 of 10 vary  ·  type-sets 11/11
  *   aurora  color  4 modes — 157 of 163 vary   ·  layout 6 modes — 3 of 11 vary  ·  type-sets 11/11
  *
  * `layout`'s 3-of-10 and `color`'s 159-of-163 differ in DEGREE, and a threshold between them would be

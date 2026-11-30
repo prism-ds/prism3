@@ -120,7 +120,7 @@
           "default": {
             "$type": "color",
             "$value": "{refds.color.red.550}",
-            "$description": "Promotional text (sale, limited edition messaging). NB Red for brand prominence.",
+            "$description": "Promotional text (sale, limited edition messaging). Ref Legacy Red for brand prominence.",
             "$extensions": {
               "figma": {
                 "variableId": "VariableID:9001:81214",
@@ -440,7 +440,7 @@
             "bold": {
               "$type": "color",
               "$value": "{refds.color.red.550}",
-              "$description": "Prominent error fill (banners, toasts, critical alerts). NB Red.",
+              "$description": "Prominent error fill (banners, toasts, critical alerts). Ref Legacy Red.",
               "$extensions": {
                 "figma": {
                   "variableId": "VariableID:17029:19",
@@ -930,7 +930,7 @@
             "default": {
               "$type": "color",
               "$value": "{refds.color.neutral.950}",
-              "$description": "Primary button fill, default state. NB Black.",
+              "$description": "Primary button fill, default state. Ref Legacy Black.",
               "$extensions": {
                 "figma": {
                   "variableId": "VariableID:668:2105",
@@ -1483,7 +1483,7 @@
             "focused": {
               "$type": "color",
               "$value": "{refds.focus.ring.color.default}",
-              "$description": "Primary button border, focused. Aliased to NB Red — re-alias to focus ring after 3.4.",
+              "$description": "Primary button border, focused. Aliased to Ref Legacy Red — re-alias to focus ring after 3.4.",
               "$extensions": {
                 "figma": {
                   "variableId": "VariableID:17029:81",
@@ -1665,7 +1665,7 @@
         "focused": {
           "$type": "color",
           "$value": "{refds.focus.ring.color.default}",
-          "$description": "Link focused. Aliased to NB Red — will re-alias to focus ring after Phase 3.4.",
+          "$description": "Link focused. Aliased to Ref Legacy Red — will re-alias to focus ring after Phase 3.4.",
           "$extensions": {
             "figma": {
               "variableId": "VariableID:17029:64",
@@ -2200,7 +2200,7 @@
           "focused": {
             "$type": "color",
             "$value": "{refds.focus.ring.color.default}",
-            "$description": "Focused interactive border. Aliased to NB Red until focus ring tokens are created in Phase 3.4 — should re-alias to refds/color/focus/ring/color/default then.",
+            "$description": "Focused interactive border. Aliased to Ref Legacy Red until focus ring tokens are created in Phase 3.4 — should re-alias to refds/color/focus/ring/color/default then.",
             "$extensions": {
               "figma": {
                 "variableId": "VariableID:17029:58",

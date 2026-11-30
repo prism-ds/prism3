@@ -2797,7 +2797,7 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
     `causes/idle: a set entered and left as it was is a cause, each member left with its reason (${JSON.stringify(v.causes)})`);
 }
 {
-  // A RECORD-LESS SINGLE COMPONENT (#2373): the icons with no as-built record, as the NB master's unrecorded sets were.
+  // A RECORD-LESS SINGLE COMPONENT (#2373): the icons with no as-built record, as the Ref Legacy master's unrecorded sets were.
   // By default each is updated and named as updated without one, and is recorded after; under `noBaseline: 'skip'` it
   // is left exactly as it is, and named. Mutations: the default skipping → `unrecorded single/updated`; the skip
   // choice ignored → `unrecorded single/skip`.
@@ -3787,7 +3787,7 @@ section('skip — a member the update cannot vouch for is left exactly as it is'
 /* ── unrecorded ──────────────────────────────────────────────────────────────────────────────────────── */
 section('unrecorded — a member with no as-built record is updated and named, never read as having no hand edits');
 {
-  // The NB master's field-label case: out of date when the record was captured, so never recorded.
+  // The Ref Legacy master's field-label case: out of date when the record was captured, so never recorded.
   const w = await world(TAG, plansOf(TAG), { extraVars: ['space/999'] });
   const m = membersOf(w.set())[6];
   (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');
@@ -4514,7 +4514,7 @@ const watchWrites = (root: Node): string[] => {
   return log;
 };
 {
-  // The NB master's 16 sets: every member built by an earlier plugin, its stamp without the executor-revision
+  // The Ref Legacy master's 16 sets: every member built by an earlier plugin, its stamp without the executor-revision
   // field, matching its plan and its record. The dry run reads "no changes"; the apply wrote the build's whole pass
   // over them. Mutation: those members sent to the build's update pass again → `nochange/writes`.
   const w = await world(TAG);
@@ -4538,7 +4538,7 @@ const watchWrites = (root: Node): string[] => {
 /* ── the record's format ──────────────────────────────────────────────────────────────────────────────── */
 section('format — a record reads the same in a copy of the file, and a record of an earlier format is no record (#2379 review)');
 {
-  // A DUPLICATE OF THE FILE (Lane D, on a copy of the NB master): the same components and styles under the same names,
+  // A DUPLICATE OF THE FILE (Lane D, on a copy of the Ref Legacy master): the same components and styles under the same names,
   // with new keys and style ids, as Figma gives a copy. A record that hashed keys read every instance and styled text
   // there as a hand edit, on sets nobody had edited. Mutations: an instance's main hashed by key → `format/duplicate`;
   // a text style hashed by id → `format/duplicate`.
@@ -4594,7 +4594,7 @@ section('format — a record reads the same in a copy of the file, and a record 
 /* ── damage under a current record ────────────────────────────────────────────────────────────────────── */
 section('damage under a record — a member drawn wrong reads "to update" whatever its stamp and record say (#2379 review)');
 {
-  // Lane D's case, the NB master's likely state: paint and glyph damage planted behind the executor, then a record
+  // Lane D's case, the Ref Legacy master's likely state: paint and glyph damage planted behind the executor, then a record
   // captured over it, and the stamp from an earlier plugin. Only the draw check can tell. Mutation: the dry run's
   // draw check dropped from its classification → `damage/dry run`, `damage/repaired`.
   const w = await world(TAG);
@@ -4743,7 +4743,7 @@ section('damage under a record — a member drawn wrong reads "to update" whatev
 section('verify reads what the host draws — damage the HOST makes behind the executor is named by verify (#2379 review)');
 {
   // The host, not the executor, misbehaves here: it ignores the base a paint is bound on (as it kept the black base
-  // on the NB master), and it does not scale an imported glyph to its frame. The executor is unchanged, so only the
+  // on the Ref Legacy master), and it does not scale an imported glyph to its frame. The executor is unchanged, so only the
   // update's own verify can catch it. Mutation: verify's draw check dropped → `verify/drawn paints`, `verify/drawn glyphs`.
   const w = await world(TAG, plansOf(TAG), { looseHost: 'patches createNodeFromSvg so the host does not scale an imported glyph' });
   for (const m of membersOf(w.set())) {
@@ -4905,7 +4905,7 @@ section('mixed — in a set the build updates, a member from an earlier plugin s
 }
 
 {
-  // GLYPH DAMAGE ON AN ICON COMPONENT UNDER A CURRENT RECORD (#2389 with #2379): an icon's vectors left past its frame (2.5×: its glyph sits 12px in 24, so the NB master's 1.5× still fits),
+  // GLYPH DAMAGE ON AN ICON COMPONENT UNDER A CURRENT RECORD (#2389 with #2379): an icon's vectors left past its frame (2.5×: its glyph sits 12px in 24, so the Ref Legacy master's 1.5× still fits),
   // which its record cannot see (unbound geometry is not hashed), every stamp an earlier plugin's. The icon component's
   // root IS the glyph since #2389, and every instance of it draws what it holds. It must read "to update" and be
   // re-laid. Mutation: the draw check reading only FRAME glyphs → `single/glyph damage`.
@@ -4976,7 +4976,7 @@ section('what the host draws — after an update in place, every bound paint sho
 }
 
 {
-  // #2364, the NB master's first live apply: EVERY member of the set was out of date when the record was captured,
+  // #2364, the Ref Legacy master's first live apply: EVERY member of the set was out of date when the record was captured,
   // so none was recorded, and the plan then moved (a lever). Each member reads `noBaseline`, none `update`. The dry
   // run said "Would change"; the apply called the set already up to date and wrote nothing, and the next dry run
   // read the same differences. Mutation: `noBaseline` left out of the apply's "nothing to do" count →
@@ -5024,7 +5024,7 @@ section('what the host draws — after an update in place, every bound paint sho
 }
 
 {
-  // #2364 on the NB master's own fields: Button, every record cleared, then the two levers that moved there. The plan
+  // #2364 on the Ref Legacy master's own fields: Button, every record cleared, then the two levers that moved there. The plan
   // changes each member's minimum width and its label's text style; the update must write both, every member.
   const def = componentDefs.find((d) => d.id === 'button')!;
   const was = figmaAnatomySet(materializeForBrand(def, null), { swapTarget: SWAP_TARGET });
@@ -5223,7 +5223,7 @@ section("veil — every directional member's gradient stops store the colors the
       `veil/fresh: a veil built fresh stores each of its 48 stops at its variable's color and alpha (${r.members} gradient members, ${r.stops} stops; ${r.wrong.length} wrong${r.wrong.length ? `, e.g. ${r.wrong[0]}` : ''}; ${MEMBER}: ${r.shown.get(MEMBER)})`);
   }
 
-  // DAMAGED: every stop left storing black under its binding (the NB master after an in-place update), records
+  // DAMAGED: every stop left storing black under its binding (the Ref Legacy master after an in-place update), records
   // matching and every stamp an earlier plugin's, so only the draw check can tell.
   {
     const w = await world('veil');
@@ -5249,7 +5249,7 @@ section("veil — every directional member's gradient stops store the colors the
   }
 
   // THE HOST BEHIND THE EXECUTOR: re-applied by a revision bump, the host keeps black on every stop it is given (as it
-  // kept the placeholder on the NB master). The executor is unchanged, so only the update's own verify can name it.
+  // kept the placeholder on the Ref Legacy master). The executor is unchanged, so only the update's own verify can name it.
   {
     const w = await world('veil');
     for (const m of membersOf(w.set())) {

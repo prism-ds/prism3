@@ -120,7 +120,7 @@
  * compared `$type` over the SHARED path set only, so a retype on a path that a pairing RULE explains
  * was invisible. Changing TokenPress's grid branch from `dimension` to `number` (`exporter.ts:714`)
  * left this gate GREEN, because prism3's `grid.<breakpoint>.<prop>` and TokenPress's `grid.<prop>` are
- * an axis collapse and never enter the shared set. Measured blind set: 71 paths on nb, 73 on aurora,
+ * an axis collapse and never enter the shared set. Measured blind set: 71 paths on ref-legacy, 73 on aurora,
  * 71 on ref-standard — roughly 14% of each brand's paired surface, across four rules.
  *
  * The mechanism is worth keeping, because it is a shape and not a bug: `analyze` built
@@ -186,7 +186,7 @@
  *   · point `grid.<bp>.gutter` at `grid.margin` → fails, but through ARM 2a (it orphans the real
  *     `grid.gutter`), with `paired types` still 0.
  *   · SWAP `gutter`↔`margin` → orphans nothing, both sides `dimension`, and the gate passes FULLY
- *     GREEN — while nb's two values genuinely differ at 3 of its 5 breakpoints
+ *     GREEN — while ref-legacy's two values genuinely differ at 3 of its 5 breakpoints
  *     (`2xl` space.400/600, `md` 200/300, `xl` 300/400).
  *
  * So state it exactly: **this arm verifies that a rule's two sides agree on TYPE, not that the rule
@@ -216,7 +216,7 @@ const FIGMA_OUT = 'packages/engine/out/figma';
  *  gaining a Figma emission should extend this gate's coverage, not fail it. `ref-standard` is the third
  *  and was already emitting when this gate was written — the floor was met, not waived.
  *
- *  #1119 raised it to 5: nb, prism3, aurora, harbor and ref-standard all emit, and harbor's emission exists so that this
+ *  #1119 raised it to 5: ref-legacy, prism3, aurora, harbor and ref-standard all emit, and harbor's emission exists so that this
  *  gate covers it (owner decision, 2026-11-18). A floor still at 3 would pass with harbor's directory gone. */
 const MIN_BRANDS = 5;
 

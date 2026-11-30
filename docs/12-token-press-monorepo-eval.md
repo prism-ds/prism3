@@ -118,7 +118,7 @@ building the wrong module boundary. (Meanwhile Wireframe/1b is independent and p
   org/licensing constraints on relocating the private repo (owner's call, outside my scope).
 - **Two-mode-axis correctness** — the shared partitioner must handle *both* appearance
   (light/dark/hc → `color`) and viewport (desktop/mobile → fluid `font`) mode axes, since
-  both drive per-mode directories (confirmed against NB's real Token Press output, `11 §4`).
+  both drive per-mode directories (confirmed against Ref Legacy's real Token Press output, `11 §4`).
 
 ## 7. Checklist for the repo-reviewing agent (validate against real Token Press source)
 

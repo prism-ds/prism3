@@ -32,7 +32,7 @@
  *     `ensureFileComponents`) → the three "file setup: … gets NO second set" arms fail BY NAME. Restoring
  *     only one half fails only that half's arm, which is why each set also has an arm of its own.
  *
- * FILE SETUP'S IDEMPOTENT BUILD, IN ANY CASE (#1711 follow-up). Both of the owner's NB files carry the sets as
+ * FILE SETUP'S IDEMPOTENT BUILD, IN ANY CASE (#1711 follow-up). Both of the owner's Ref Legacy files carry the sets as
  * `_section-header` and `_headings` (measured live, 2026-09-27). `ensureFileComponents` — the call file setup
  * makes — must build nothing on a page that already holds either one, whatever its case. The set names on
  * the shim page are literals written here, never `SECTION_HEADER_SET` / `HEADINGS_SET`.

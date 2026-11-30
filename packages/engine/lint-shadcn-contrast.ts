@@ -29,7 +29,7 @@
  * MUTATION: map `muted-foreground` → `color.text.tertiary` and this fails `prism3 light: muted-foreground on muted 3.17 <
  * 4.5` by name. Emit prism3's dark `primary` as `oklch(0.25 0.1 266.7)` and it fails `prism3 dark: primary on background
  * 1.19 < 4.5 — BELOW ACCEPTED 4.24` by name: a known pair is held to the ratio the owner accepted, not muted at any ratio.
- * Darken nb's light `muted` and it fails `ref-legacy light: muted-foreground on muted … — BELOW ACCEPTED 3.77` by name.
+ * Darken ref-legacy's light `muted` and it fails `ref-legacy light: muted-foreground on muted … — BELOW ACCEPTED 3.77` by name.
  * Delete the ring rule from `SHADCN_BASE_CSS` (`emit-shadcn.ts`) and it fails `<brand> <mode>: ring/50 <form> on
  * background … < 3` by name, for every form in every brand; drop one form from `SHADCN_RING_FORMS` and it fails that
  * form's rows alone (`prism3 light: ring/50 slider on background 2.81 < 3`). Drop the rule's invalid exclusion and it

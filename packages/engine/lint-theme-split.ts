@@ -41,7 +41,7 @@ const BARREL = 'theme.ts';
  *  `theme-foo2`, `theme-foo-bar`), the repo's module naming, so no orphan escapes REPRESENTED by its name (#3787). */
 const MODULE = /^theme(?:-[a-z0-9]+)+\.ts$/;
 const MODULE_SPEC = String.raw`theme(?:-[a-z0-9]+)+`;
-/** The axis modules at the split (#3698 R5): types, color, dims, motion, type, shadow, layout, gradient, brand, nb. */
+/** The axis modules at the split (#3698 R5): types, color, dims, motion, type, shadow, layout, gradient, brand, ref-legacy. */
 const MODULE_FLOOR = 10;
 
 /** Comments dropped with their line breaks kept, so line numbers still match the file. Only comments that open a

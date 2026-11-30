@@ -13,7 +13,7 @@
  *   · FOREIGN-ADOPT — a same-named collection with no #1581 stamp (and a same-named effect style with a
  *     hand-typed description): reported, not adopted — its modes and variables are exactly as they were.
  *   · IDEMPOTENT — a Prism3-provenance file (the output of a real apply) re-applies with 0 conflicts and 0
- *     created, across every committed example brand and the NB regression theme. This is the arm that says the floor did not break
+ *     created, across every committed example brand and the Ref Legacy regression theme. This is the arm that says the floor did not break
  *     case (a): an engine description the style signature failed to recognize would surface here.
  *   · LEGACY — a Prism3 file from before #1581 (no stamps, persisted brand on the root) is presumed ours;
  *     the same file without the persisted brand is not.

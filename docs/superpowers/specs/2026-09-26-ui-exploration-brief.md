@@ -534,7 +534,7 @@ Full standard: `docs/voice-standard.md`.
 |---|---|
 | **aurora** (studio default) | Action color decoupled from the hero color (violet primary, azure actions); expressive variable display face; tinted shadows; gradients; 6 breakpoints. |
 | **harbor** | The bare-input path: low-chroma teal, warm tinted page (the contrast floor moves), measured status colors, relaxed motion, system font stack. |
-| **nb** | A regression target reproducing a real, hand-built New Balance system. Not offered in the studio. |
+| **ref-legacy** | A regression target reproducing a real, hand-built brand system. Not offered in the studio. |
 
 ## Appendix B: today's structure (for reference only; do not copy)
 

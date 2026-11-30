@@ -15,7 +15,7 @@
  * well-formed promise. What IS well-formed is the INTERSECTION across a corpus chosen to span the
  * ways an input can vary:
  *
- *   nb            — the hand-built legacy system, `refds.*` dialect, rgb() colour format
+ *   ref-legacy            — the hand-built legacy system, `refds.*` dialect, rgb() colour format
  *   aurora        — engine-native brief, extra brand colour, 3:1 icon contrast
  *   harbor        — engine-native brief, a different lever combination
  *   ref-standard        — STANDARD dialect (flat `colors:` map classified into anchors), a different typeface

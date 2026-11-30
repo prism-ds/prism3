@@ -1100,14 +1100,14 @@ const FC = '↳ File Components';
 const twoRootVariables = (): { cols: ShimCol[]; vars: ShimVar[] } => {
   const { cols, vars } = prism3Variables();
   const pds = vars.filter((v) => v.name.startsWith('pds3/'));
-  const nbId = new Map(pds.map((v) => [v.id, v.id.replace('VariableID:', 'VariableID:nb-')]));
+  const refLegacyId = new Map(pds.map((v) => [v.id, v.id.replace('VariableID:', 'VariableID:ref-legacy-')]));
   const nb = pds.map((v) => ({
     ...v,
-    id: nbId.get(v.id)!,
+    id: refLegacyId.get(v.id)!,
     name: v.name.replace(/^pds3\//, 'refds/'),
     valuesByMode: Object.fromEntries(Object.entries(v.valuesByMode).map(([m, x]) => {
       const a = x as { type?: string; id?: string };
-      return [m, a.type === 'VARIABLE_ALIAS' ? { type: 'VARIABLE_ALIAS', id: nbId.get(a.id!) } : x];
+      return [m, a.type === 'VARIABLE_ALIAS' ? { type: 'VARIABLE_ALIAS', id: refLegacyId.get(a.id!) } : x];
     })),
   }));
   return { cols, vars: [...nb, ...vars] };
@@ -1766,8 +1766,8 @@ const main = async (): Promise<void> => {
     const t9 = (title: string): SgTable => p2.tables.find((t) => t.title === title)!;
     ok(t9('Text — refds').key === 'color|VariableCollectionId:color|refds/color/text' && t9('Primary — refds').key === 'color|VariableCollectionId:core|refds/core/palette/primary', '9: keys stay collection ID + full path');
     ok(t9('Text — refds').rows[0].token === 'primary' && t9('Primary — refds').rows[0].token === '025', '9: rows are named inside their group — "primary", "025"');
-    const nbBrand = t9('Foreground — refds').rows.find((r) => r.token === 'brand')!;
-    ok(contrastText(nbBrand.cells[0].contrast) === '6.44:1 — clears the 3:1 floor\non refds/core/palette/neutral/050', "9: an refds role measures against refds's own palette step");
+    const refLegacyBrand = t9('Foreground — refds').rows.find((r) => r.token === 'brand')!;
+    ok(contrastText(refLegacyBrand.cells[0].contrast) === '6.44:1 — clears the 3:1 floor\non refds/core/palette/neutral/050', "9: an refds role measures against refds's own palette step");
 
     const f9 = await fullFile(two);
     const id9 = (name: string): string => f9.vars.find((v) => v.name === name)!.id;
@@ -2188,7 +2188,7 @@ const main = async (): Promise<void> => {
     const w0 = target.width;
     const gw0 = palettes.width;
     const targetCell = cellOf(target);
-    const steps = ['960', '970'].map((step, i) => ({ id: `VariableID:nb-grow:${step}`, name: `refds/core/palette/primary/${step}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: i ? '' : 'W'.repeat(150), valuesByMode: { 'core:0': { r: 0, g: 0, b: 0, a: 1 } } }));
+    const steps = ['960', '970'].map((step, i) => ({ id: `VariableID:ref-legacy-grow:${step}`, name: `refds/core/palette/primary/${step}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: i ? '' : 'W'.repeat(150), valuesByMode: { 'core:0': { r: 0, g: 0, b: 0, a: 1 } } }));
     f13.vars.push(...steps);
     await draw(f13.api, contract, { tables: [PRIMARY] });
     ok(target.width - w0 === WIDEN_PRIMARY, `13: a 150-character description widens ${PRIMARY} by ${WIDEN_PRIMARY}px (got ${target.width - w0})`);
@@ -2204,7 +2204,7 @@ const main = async (): Promise<void> => {
       `13: narrowing back narrows the group by exactly that, and moves nothing (Palettes ${palettes.width}, was ${gw0})`);
     // A FIRST-TIME TABLE FROM A FILTERED RUN joins the END of its group (#2801): one column past the last guide.
     const lastCol = Math.max(...guidesOf(palettes)!.children.map((k) => k.gridCol!));
-    f13.vars.push({ id: 'VariableID:nb-new:0', name: 'refds/core/palette/zest/100', variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: '', valuesByMode: { 'core:0': { r: 0.9, g: 0.8, b: 0.1, a: 1 } } });
+    f13.vars.push({ id: 'VariableID:ref-legacy-new:0', name: 'refds/core/palette/zest/100', variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: '', valuesByMode: { 'core:0': { r: 0.9, g: 0.8, b: 0.1, a: 1 } } });
     const rz = await draw(f13.api, contract, { tables: ['Zest — refds'] });
     const zest = tableFrame(f13.prim, 'Zest — refds');
     ok(rz.tables[0]?.status === 'created' && zest?.parent === guidesOf(palettes) && cellOf(zest) === `0,${lastCol + 1}` && pageMoved().length === 0,
@@ -2612,7 +2612,7 @@ const main = async (): Promise<void> => {
   console.log('21. the review of 4faeb98a: variable kinds, a refused resize, fonts loaded, pinned before bound, superseded phase-2 tables');
   {
     // (1) A FLOAT IS A LENGTH ONLY WHEN ITS SCOPES OR NAME SAY SO. Literal fixtures, one per shape the review found on
-    // the reference/ exports (Prism2, New Balance), plus camelCase names and a FLOAT nothing places.
+    // the reference/ exports (Prism2, Ref Legacy), plus camelCase names and a FLOAT nothing places.
     const kindOf = (name: string, scopes: string[] = [], resolvedType = 'FLOAT'): string | null =>
       varKind({ id: name, name, variableCollectionId: 'c', resolvedType, valuesByMode: {}, scopes });
     const shapes: [string, string[], string, string][] = [
@@ -3171,7 +3171,7 @@ const main = async (): Promise<void> => {
     ok(!last.stopped && last.tables.length === 29, `29: a stop that turns true only after the last table is not a stop (${JSON.stringify(last.stopped)})`);
   }
 
-  console.log('30. the NB master QA (2026-10-06): font-size rows, the palette swatch, the skip count, a filtered run (#2267, #2268, #2261, #2269)');
+  console.log('30. the Ref Legacy master QA (2026-10-06): font-size rows, the palette swatch, the skip count, a filtered run (#2267, #2268, #2261, #2269)');
   {
     // #2267: a font-size specimen at the font's own line height. The text cell's text keeps a fixed 20px line, so a 128px
     // specimen drew a 20px box and spilled over its neighbors (measured live, 2026-10-07: 128px text, a 20px line, a 20px
@@ -3229,7 +3229,7 @@ const main = async (): Promise<void> => {
       `30 #2261: one table skipped for missing cell sets reads "1 table skipped" (${one('no-cells')})`);
 
     // #2269: a filtered run of several palettes on a page that already holds content draws them apart, from each other
-    // and from what was there. (The owner's first NB run limited itself to the primitive palettes.)
+    // and from what was there. (The owner's first Ref Legacy run limited itself to the primitive palettes.)
     const titles = tablesOn(fresh.prim).map((w) => w.name.replace(/^Style guide — /, '')).slice(0, 3);
     const multi = await fullFile();
     const note = new N('FRAME'); note.name = 'designer note'; note.w = 600; note.h = 400; note.x = 0; note.y = 0;
@@ -3239,7 +3239,7 @@ const main = async (): Promise<void> => {
     const hits = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).map((b) => `${a.n} × ${b.n}`));
     ok(titles.length === 3 && tablesOn(multi.prim).length === 3 && boxes.length === 2 && hits.length === 0,
       `30 #2269: three palettes drawn in one filtered run on a page with content overlap nothing (${boxes.map((b) => `${b.n} ${b.x},${b.y} ${b.w}×${b.h}`).join(' | ')}${hits.length ? ` — overlap: ${hits.join(', ')}` : ''})`);
-    // THE OWNER'S CASE, found live on the NB copy (2026-10-07): the run started while the page it draws on is the current
+    // THE OWNER'S CASE, found live on the Ref Legacy copy (2026-10-07): the run started while the page it draws on is the current
     // page, as it is when a designer is looking at it. The host puts each new frame there at 0, 0 before the run places it,
     // so a filtered run of tables in two categories (dimension and font) drew the second category's first table on top of
     // the first row (live: Primary 260,0, and a new category's row at 260,0 too).
@@ -3268,7 +3268,7 @@ const main = async (): Promise<void> => {
       ok(!!INV_GROUND && c?.name === 'Ground' && boundId(c.fills) === INV_GROUND,
         `31: an inverse ${token.split('/')[0]} sample (inverse/${token}) sits on the inverse background (${say(c)}; want ${INV_GROUND})`);
     }
-    // THE OWNER'S FILE has no saved brand, so the run has no contract (the NB copy, 2026-10-08): the ground then comes
+    // THE OWNER'S FILE has no saved brand, so the run has no contract (the Ref Legacy copy, 2026-10-08): the ground then comes
     // from the path below the table's own prefix, `…/inverse`, which no longer says inverse. The detection reads the
     // whole name, so it still lands on the inverse background.
     const bare = await fullFile();

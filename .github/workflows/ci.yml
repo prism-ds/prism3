@@ -138,9 +138,9 @@ jobs:
       - name: MCP conformance + journey
         run: npx tsx packages/engine/mcp-test.ts
 
-      # Reproduces New Balance perceptually from the schema alone; every step within its ΔE00
+      # Reproduces Ref Legacy perceptually from the schema alone; every step within its ΔE00
       # ceiling, plus the contrast contracts. Exits non-zero on any regression.
-      - name: NB regression
+      - name: Ref Legacy regression
         run: npx tsx packages/engine/ref-legacy-regression.ts
 
       # The ONLY gate that reads the COMMITTED artifacts. Every other one runs the engine live and
@@ -380,7 +380,7 @@ jobs:
         run: npx tsx packages/engine/lint-decisions-index.ts
 
       # A leaf that later needs siblings is a MAJOR contract break — we paid one for `border.inverse`
-      # in #891 (a major, two DEPRECATIONS entries, and a new NB_KNOWN_RENAMES mechanism). A group with
+      # in #891 (a major, two DEPRECATIONS entries, and a new REF_LEGACY_KNOWN_RENAMES mechanism). A group with
       # one child is verbosity. Asymmetric costs, so the default is the cheap error and the expensive
       # one is argued for in `LEAF_OK` with a reason (#892).
       - name: A context node is a group unless a stated reason says otherwise
@@ -980,12 +980,12 @@ jobs:
       - name: One version of a published format names one shape (#4458)
         run: npx tsx packages/engine/lint-format-history.ts
 
-      # #4645 phase 1 — a ratchet on client names and fixture ids. Every tracked file's path and contents is matched
-      # against the deny-list in client-ids.ts (patterns, plus SHA-256 hashes for any further name, so the list never
-      # spells one out) and held per file and rule to schema/client-id-baseline.json, written by `--accept` only. A
-      # count that rises, a new file with hits, or a count that falls fails by path and line. History paths are
-      # allowlisted; a planted arm file and six represented surfaces prove the walk sees.
-      - name: No client name or fixture id spreads further (#4645)
+      # #4645 — no client name or fixture id in the tree. Every tracked file's path and contents is matched against
+      # the deny-list in client-ids.ts (patterns, plus SHA-256 hashes for any further name, so the list never spells
+      # one out). Since phase 5 it is absolute: every hit fails by path and line, with no baseline. History paths are
+      # allowlisted, and a few named lines and rule-scoped paths keep a hit on purpose; a planted arm file and six
+      # represented surfaces prove the walk sees.
+      - name: No client name or fixture id outside the allowlist (#4645)
         run: npx tsx packages/engine/lint-client-ids.ts
 
       # #4703 — the hand-built reference trees, read from the files and never through the engine: every JSON parses,
@@ -1605,7 +1605,7 @@ jobs:
       # BYTE-IDENTICAL, and both are the committed out/<id>.tokens.json byte for byte. Drives both built
       # bundles in Chromium through the person's own path (start screen → Export → Download, default
       # settings) over every committed brand a UI can load, discovered from out/*.tokens.json and placed
-      # in both directions (nb, the regression fixture, is excluded with its reason). The expected file
+      # in both directions (ref-legacy, the regression fixture, is excluded with its reason). The expected file
       # is the engine's Node CLI emission, which runs no studio code, so a defect shared by both bundles
       # still fails. AFTER BOTH BUILDS. The browser comes from the verdict step.
       - name: "The web and plugin token exports agree, byte for byte (#2351)"

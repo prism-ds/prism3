@@ -75,7 +75,7 @@ const SHIP_CONFIG = resolve(dirname(fileURLToPath(import.meta.url)), 'sd.ship.mj
 /**
  * The brands to measure, discovered rather than listed — `<brand>.tokens.json` minus the projected
  * artifacts, which are `<brand>.base.` / `<brand>.<mode>.overlay.` and would otherwise read as brands
- * named `nb.base` and so on.
+ * named `ref-legacy.base` and so on.
  */
 const discoverBrands = () =>
   readdirSync(OUT_ROOT)
@@ -269,7 +269,7 @@ for (const [name, why] of Object.entries(PROMISED)) {
 /**
  * Values a stock Style Dictionary cannot serialize — SPLIT IN TWO by #642, and the split is the point.
  *
- * Until #642 this was one number per brand, all of it labelled `[CORRUPT]`: `{nb: 3, aurora: 5,
+ * Until #642 this was one number per brand, all of it labelled `[CORRUPT]`: `{ref-legacy: 3, aurora: 5,
  * harbor: 3, ref-standard: 3}` = 14. That conflated two things wanting OPPOSITE treatment — "we emitted
  * something unreadable" and "a conforming consumer cannot read something correct." One is our defect
  * and should be impossible; the other is not ours and should be remembered.

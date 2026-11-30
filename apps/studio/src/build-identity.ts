@@ -84,8 +84,8 @@ export type BuildIdentity =
 /**
  * TIMESTAMP FIRST, SEPARATED BY THE FIRST SPACE — so the path is the unparsed tail.
  *
- * A path can contain almost anything, including `@`, `|` and spaces (this repo has
- * `reference/New Balance/`), so no separator is safe to search for from the right. An ISO timestamp
+ * A path can contain almost anything, including `@`, `|` and spaces (a checkout can sit under a
+ * folder with a space in its name), so no separator is safe to search for from the right. An ISO timestamp
  * cannot contain a space, so splitting on the FIRST one makes the path's own content irrelevant to the
  * parse. That ordering is the reason this is a total function rather than a best effort.
  *

@@ -88,17 +88,17 @@
  * ── THE OFF TRACK IS A LIGHT SURFACE WITH A DARK THUMB, IN EVERY BRAND (owner, 2026-09-28) ─────────
  *
  * The off track used to borrow the neutral BUTTON fill (`interactive.neutral.fill.*`), which the
- * `neutralEmphasis: 'strong'` lever darkens into a near-black button (NB master theme: #2D2C2C). On a
+ * `neutralEmphasis: 'strong'` lever darkens into a near-black button (Ref Legacy master theme: #2D2C2C). On a
  * brand-neutral action palette the on track is near-black too (#34383D), so off and on read the same —
  * the owner's finding. The off track now reads `background.tertiary`, a surface step no interactive
  * lever moves; it keeps its hairline in `interactive.neutral.border.rest` (the 1.4.11 boundary, 15.98–
  * 21:1 against the page); and the off THUMB is DARK, in the matching selection mark (`interactive.neutral.indicator.rest`,
  * #3346) — Material 3's unselected
  * shape (its handle and track outline share one `outline` role) and Prism 2's (#C6C6C6 track, #6A6A6A
- * handle). Measured over the token-contract corpus, prism3 and the NB master theme, every mode:
+ * handle). Measured over the token-contract corpus, prism3 and the Ref Legacy master theme, every mode:
  *
- *   off thumb on off track   12.36–21:1   (NB master light 14.05:1, prism3 light 14.04:1)
- *   off track vs on track     3.22–14.01:1 (NB master light 14.01:1, prism3 light 5.65:1)
+ *   off thumb on off track   12.36–21:1   (Ref Legacy master light 14.05:1, prism3 light 14.04:1)
+ *   off track vs on track     3.22–14.01:1 (Ref Legacy master light 14.01:1, prism3 light 5.65:1)
  *   off border vs the page   15.98–21:1
  *
  * High-contrast modes flatten every background step to the page, so the off track is page-colored
@@ -113,7 +113,7 @@
  * `disabled.fill` — the disabled TRACK's own role, so it repeats the rest-state "glyph = track" inversion
  * in the muted disabled inks. (It bound `disabled.border` until #2750, which had the track's value until
  * the disabled levers began setting the border's contrast.) Glyph vs thumb measures 3.04–5.49:1 across the
- * token-contract corpus, prism3 and the NB master theme (NB master light 3.07:1, prism3 light 3.06:1).
+ * token-contract corpus, prism3 and the Ref Legacy master theme (Ref Legacy master light 3.07:1, prism3 light 3.06:1).
  * Disabled is contrast-exempt (1.4.3); the number is recorded so the glyph is shown to be visible, not
  * promised to be legible. `disabled.text` was measured and rejected: 1.21–1.79:1 against the thumb.
  *
@@ -500,7 +500,7 @@ export const switchControl: ComponentDef = {
       'THE ATOM IS A SEPARATE COMPONENT rather than kept inline in the row, and the #1354 precondition made it earn that: the split was built ONLY after confirming the switch Row nests it (the composition check), which it does — the switch was already a row containing a control subtree, the shape checkbox had before #1226. The rejected alternative (keep the track inline and let the family diverge) is exactly the per-def duplication #1011 found had shipped the identical fill/border pairing across three defs.',
       'THE THUMB IS AN `indicator` BOX THAT PARENTS A GLYPH, which #910\'s #864 rule refused until this def widened it. The widening is scoped to a `size`+`radius` disc (a deliberately-shaped filled mark), not a blanket permission — the #864 case was an SVG wrapper frame with no radius, where the fill was an incidental square. The rejected alternative was a transparent wrapper box inside the thumb to make the glyph an indirect child: it passes the literal check while reproducing the exact fill-behind-glyph #864 exists to prevent, which is a gate dodge the house discipline forbids (a false positive is narrowed with a reason, not worked around).',
       'THE STATE GLYPH IS ONE FIGMA BOOLEAN (`state icon`, default on) OVER TWO SELECTION-GATED PARTS, not a variant axis (owner, 2026-09-28). A `showStateLabel` boolean VARIANT axis would add a name to the closed `VARIANT_AXES` family vocabulary for one def AND double the member count (24 → 48). The node-visibility boolean does neither: the check and the X are each built at their own `selection` value and each carries the property, so a designer turns the glyph off once, in the panel, and the set stays at 24. The cost is a narrowing of #1331\'s refusal — a boolean may now target parts that are `presentWhen`-gated, but only when they share one axis and cover all its values, so every member still has a node to toggle.',
-      'THE OFF TRACK IS A LIGHT SURFACE STEP (`background.tertiary`) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (NB master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border\'s ink is Material 3\'s unselected shape and Prism 2\'s. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).',
+      'THE OFF TRACK IS A LIGHT SURFACE STEP (`background.tertiary`) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border\'s ink is Material 3\'s unselected shape and Prism 2\'s. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).',
       'OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox and radio at unchecked (owner-decided, 2026-09-28). The off fill holds its rest value — the tier has no surface step darker than `background.tertiary`, and the interactive overlay wash REPLACES a box\'s fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The `off.border.hover`/`.pressed` keys stay bound and resolve to the rest border in this tier. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR.',
       'THE DISABLED GLYPH TAKES `disabled.fill`, not the thumb\'s `disabled.on-fill` (#1764, owner-directed 2026-09-28; `disabled.border` until #2750). Both keys bound `disabled.on-fill` before, so the glyph drew in its own thumb\'s color and could not be seen — and the glyph now defaults on. `disabled.fill` is the disabled track, so the glyph repeats the rest-state inversion, 3.04–5.49:1 against the thumb. `disabled.text` was measured and rejected at 1.21–1.79:1.',
     ],

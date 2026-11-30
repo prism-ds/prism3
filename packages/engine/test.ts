@@ -457,12 +457,12 @@ const loadedRows = <R,>(rows: R[], at: number | string = 1): R[] => rows.filter(
 // the root is configured, and never from `out/figma/**`, which is the side under test. Spelling `refds/`
 // here would still pass for the two corpus brands rooted at `prism` and would hide exactly the defect
 // #1097's read paths were rebuilt to avoid — see `materialization-renames.ts`'s `root` note.
-const NB_ROOT = refLegacyTheme().root;
-/** An nb variable's full emitted name, from its root-relative tail. */
-const nbVar = (tail: string): string => `${NB_ROOT}/${tail}`;
+const REF_LEGACY_ROOT = refLegacyTheme().root;
+/** An ref-legacy variable's full emitted name, from its root-relative tail. */
+const refLegacyVar = (tail: string): string => `${REF_LEGACY_ROOT}/${tail}`;
 /**
  * Each Figma-emitting brand's configured root, keyed by the directory name under `out/figma/`. Same
- * sourcing rule as `NB_ROOT` above: from the THEME, never from the first segment of an emitted name.
+ * sourcing rule as `REF_LEGACY_ROOT` above: from the THEME, never from the first segment of an emitted name.
  *
  * A missing entry THROWS rather than defaulting, and `tsx` not typechecking this file is why that matters:
  * an absent root arrives at a rule's `domain` as `undefined`, `!name.startsWith('undefined/')` is true of
@@ -473,7 +473,7 @@ const nbVar = (tail: string): string => `${NB_ROOT}/${tail}`;
 // it fail or skip instead of crashing on the throw below. The run is already red by name at that point.
 const unloadedRoot = (brand: string): string => `(${brand} did not load)`;
 const BRAND_ROOTS: Record<string, string> = {
-  'ref-legacy': NB_ROOT,
+  'ref-legacy': REF_LEGACY_ROOT,
   prism3: exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))?.root ?? unloadedRoot('prism3'),
   aurora: exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))?.root ?? unloadedRoot('aurora'),
   harbor: exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))?.root ?? unloadedRoot('harbor'),
@@ -493,7 +493,7 @@ const CORE_GROUPS = new Set(['palette', 'dimension', 'font']);
 /**
  * A pre-#1097 fixture variable name mapped to the name the engine emits today.
  *
- * The fixtures under `fixtures/figma/ref-legacy/` are frozen at the shape of the real NB Figma export
+ * The fixtures under `fixtures/figma/ref-legacy/` are frozen at the shape of the real Ref Legacy Figma export
  * (normalised of its `pds/` prefix) and are deliberately NOT rewritten by a rename — their
  * `$collection` fields still read `font`/`font-fluid`, from before #66 renamed those collections. So
  * the transform is stated HERE, by hand, in exactly the two segments #1097/#1102 added: the brand
@@ -503,7 +503,7 @@ const CORE_GROUPS = new Set(['palette', 'dimension', 'font']);
  * name would let an emitter that forgot the `core` tier still match the fixture — a false pass.
  * Building the expected name forwards means a missing root OR a missing tier is a mismatch.
  */
-const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) ? `core/${n}` : n);
+const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.split('/')[0]) ? `core/${n}` : n);
 
 // ---- #1283 RESERVED ROOTS — NO SHIPPED BRAND MAY ROOT AT `prism` OR `pds3` -----------------------
 //
@@ -583,7 +583,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
   //    catalog brand without a brief is a decision, and this arm makes it one.
   const briefless = catalog.filter((id) => !existsSync(resolve(HERE, `./examples/${id}.design.md`)));
   ok(briefless.join(',') === 'ref-legacy',
-    `#1283 exactly one shipped brand has no \`design.md\` brief and it is \`nb\` (got: ${briefless.join(', ') || 'NONE'}) — nb is a hand-built Theme, so the declaration arm below cannot cover it and says so rather than skipping quietly`);
+    `#1283 exactly one shipped brand has no \`design.md\` brief and it is \`ref-legacy\` (got: ${briefless.join(', ') || 'NONE'}) — ref-legacy is a hand-built Theme, so the declaration arm below cannot cover it and says so rather than skipping quietly`);
   for (const id of catalog.filter((b) => !briefless.includes(b))) {
     const raw = readFileSync(resolve(HERE, `./examples/${id}.design.md`), 'utf8');
     // EITHER DIALECT'S DECLARATION SITE, both spelled out. The engine-native brief carries `root:` at
@@ -602,7 +602,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
 // The corpus briefs aurora/harbor (engine-native) and ref-standard (standard) already have
 // byte-exact coverage through regen: emit-dtcg + cli WRITE their artifacts and
 // `regen.ts --check` reads them back. A HELD seed brief like ref-legacy-redesign emits NO
-// committed artifact on purpose (the owner finishes NB by hand, then updates the file),
+// committed artifact on purpose (the owner finishes Ref Legacy by hand, then updates the file),
 // so nothing else in the suite runs it. This block is its regression, and it is written
 // to catch ANY committed brief that stops compiling — glob every examples/*.design.md,
 // route each by dialect exactly as cli.ts does, and drive it through the real pipeline
@@ -705,7 +705,7 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
 
 // ── #1368 — VERBATIM FACE PIN (typography.faces) ──────────────────────────────────────
 // A (category, weight-role) slot may name the exact Figma face { family, style } it binds, OVERRIDING
-// the numeric-weight → style-name derivation, so a WIDTH cut the weight axis can't reach (NB's ITC
+// the numeric-weight → style-name derivation, so a WIDTH cut the weight axis can't reach (Ref Legacy's ITC
 // Garamond Std *Light Condensed*) binds from a brand input. This block is the mechanism's regression.
 // Independence (docs/34): the oracle is the engine's own build — the emitted Figma Text Style and the
 // host-truth write-plan row (exactly what materialise-to-figma feeds `fontName = {family, style}`), not
@@ -760,13 +760,13 @@ const nbFixName = (n: string): string => nbVar(CORE_GROUPS.has(n.split('/')[0]) 
   const titleCut = (styles.find((s) => s.name === 'title/md/subtle')?.properties.fontStyle as any);
   ok(titleCut?.bound === true && /core\/font\/style\/title\/subtle$/.test(titleCut?.variable ?? '') && cutValue(titleCut?.variable) === 'Light',
     `#1485(d): the unpinned title/subtle cut derives 'Light' (its OWN variable, not display's 'Light Condensed'), proving the pin is per-slot (got var=${JSON.stringify(titleCut?.variable)}, value=${JSON.stringify(cutValue(titleCut?.variable))})`);
-  // (e) NB seed EMITS it — the real brand that motivated #1368 now binds the condensed cut engine-side.
+  // (e) Ref Legacy seed EMITS it — the real brand that motivated #1368 now binds the condensed cut engine-side.
   arm: {
     const nb = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
     if (!nb) break arm;
-    const nbRow = buildTextStylePlan(nb).find((r) => /^display\/.+\/subtle$/.test(r.name));
-    ok(nbRow?.fontStyle === 'Light Condensed' && nbRow?.fontFamilyPrimary === 'ITC Garamond Std',
-      `#1368(e): ref-legacy-redesign display/subtle emits ITC Garamond Std / Light Condensed (got {${JSON.stringify(nbRow?.fontFamilyPrimary)}, ${JSON.stringify(nbRow?.fontStyle)}})`);
+    const refLegacyRow = buildTextStylePlan(nb).find((r) => /^display\/.+\/subtle$/.test(r.name));
+    ok(refLegacyRow?.fontStyle === 'Light Condensed' && refLegacyRow?.fontFamilyPrimary === 'ITC Garamond Std',
+      `#1368(e): ref-legacy-redesign display/subtle emits ITC Garamond Std / Light Condensed (got {${JSON.stringify(refLegacyRow?.fontFamilyPrimary)}, ${JSON.stringify(refLegacyRow?.fontStyle)}})`);
   }
   // (f) REFUSALS — each is a NAMED throw with its own mutation (docs/34: mutate the subject, confirm the
   // guard fires by name). Delete a guard and its assertion goes red.
@@ -1298,7 +1298,7 @@ for (const hx of ['#000000', '#333333', '#7f7f7f', '#808080', '#ffffff']) {
 // hex formatting
 ok(hex(WHITE) === '#ffffff', 'hex(white)');
 ok(hex(BLACK) === '#000000', 'hex(black)');
-ok(hex({ r: 207, g: 10, b: 44 }) === '#cf0a2c', 'hex(nb red)');
+ok(hex({ r: 207, g: 10, b: 44 }) === '#cf0a2c', 'hex(ref-legacy red)');
 
 // WCAG contrast: white/black = 21; identical = 1; symmetric
 ok(approx(contrast(WHITE, BLACK), 21, 0.05), `contrast(white,black)=${contrast(WHITE, BLACK)}`);
@@ -1915,7 +1915,7 @@ for (const b of brands) {
 // IT-01 (#1617) — an outline / text control's GLYPH follows its LABEL under a per-mode override. The
 // engine mints `interactive.<c>.icon.<st>` as a value twin of `interactive.<c>.text.<st>` (#1471); the
 // override layer rewrites one role, so an override on the label alone used to leave the icon at the
-// derived value (label near-black, icon grey on the owner's NB file). EXPECTED is authored HERE: the
+// derived value (label near-black, icon grey on the owner's Ref Legacy file). EXPECTED is authored HERE: the
 // palette step the gate pins (its hex read off the brand's own ramp), and the icon's ratio recomputed with
 // the shared `contrast` primitive against the icon's own `against` — no engine override logic imported
 // (docs/34). Four promises: (1) page text override → page icon equals it; (2) inverse text override →
@@ -2491,7 +2491,7 @@ for (const b of brands) {
 }
 
 // INTERACTIVE COLOUR FAMILY (docs/20) — pin the family's intent where the frozen
-// real-NB fixture no longer can: the legacy action.* / foreground.danger.* fills are
+// real-Ref Legacy fixture no longer can: the legacy action.* / foreground.danger.* fills are
 // REMOVED (task #14 — components bind interactive.*), the interactive.<color> family has
 // the full slot/state shape, the historical neutral miss (§12) is a GATED contract that
 // passes in every mode, and the Figma slots carry slot-aware scopes.
@@ -2889,7 +2889,7 @@ for (const b of brands) {
     // inverse ink only, so destructive's danger ink kept dipping to ~2.5:1 on the stepped inverse fills with
     // the lever ON — the setting was silently partial. Here, with the lever ON, every family's on-fill is
     // measured against EVERY state fill, in ALL FOUR modes (hc included), on the inverse ground — primary,
-    // destructive, neutral, and a declared interactive palette (an nb variant carrying `accent`, so the
+    // destructive, neutral, and a declared interactive palette (an ref-legacy variant carrying `accent`, so the
     // declared-palette category is represented, not assumed). Ratios recomputed from emitted hexes.
     //
     // The PAGE ground is measured too, in every mode but `dark`: there the page HOVER / PRESSED fills step
@@ -2904,7 +2904,7 @@ for (const b of brands) {
     let strictCells = 0;
     const STRICT_CORPUS: Array<[string, any]> = [
       ...CORPUS,
-      ['nb+accent', { ...refLegacyTheme(), interactivePalettes: [{ name: 'accent', palette: 'green', anchorStep: 500 }] }],
+      ['ref-legacy+accent', { ...refLegacyTheme(), interactivePalettes: [{ name: 'accent', palette: 'green', anchorStep: 500 }] }],
     ];
     for (const [id, base] of STRICT_CORPUS) {
       const built = buildTree({ ...(base as any), strictInteractiveContrast: true }).tree as any;
@@ -2940,11 +2940,11 @@ for (const b of brands) {
   // tier a `color/appearance/` prefix and the collapse took it away again, so these are `color/<role>`.
   // The prefix is spelled out per call rather than built from a constant: a missing name returns `null`
   // here, so a stale prefix reads as "scopes are null" on all twelve at once — and a prefix derived from
-  // the emitter could not report that at all. The NAMESPACE is added once, by `nbVar`, because it is the
+  // the emitter could not report that at all. The NAMESPACE is added once, by `refLegacyVar`, because it is the
   // one segment that is brand-specific rather than structural: writing `refds/` twelve times would make
   // this block the thing that has to be edited when a brand renames its root, which is the mistake
   // #1097 exists to stop the READ paths making.
-  const scopeOf = (n: string) => JSON.stringify(byName.get(nbVar(n))?.scopes ?? null);
+  const scopeOf = (n: string) => JSON.stringify(byName.get(refLegacyVar(n))?.scopes ?? null);
   const scopeBad: string[] = [];
   if (scopeOf('color/interactive/primary/text/rest') !== JSON.stringify(['TEXT_FILL'])) scopeBad.push('primary/text/rest');
   // Every border STATE must carry the stroke scope, not just the one that used to be the whole slot
@@ -2962,7 +2962,7 @@ for (const b of brands) {
   // (e2) disabled.<slot> is also slot-scoped — surface/on-disabled paint, text=TEXT_FILL,
   //     icon=[FRAME,SHAPE] (#2566), border=STROKE. Before this gate, disabled had no entry
   //     in COLOR_SCOPES so the family fell through to fill scopes and inks miscased —
-  //     the NB fixture doesn't carry disabled/*, so the round-trip test was the only
+  //     the Ref Legacy fixture doesn't carry disabled/*, so the round-trip test was the only
   //     signal. This pins all five slots.
   const disabledScopeBad: string[] = [];
   if (scopeOf('color/disabled/fill') !== JSON.stringify(['FRAME_FILL', 'SHAPE_FILL'])) disabledScopeBad.push('disabled/fill');
@@ -3032,7 +3032,7 @@ for (const b of brands) {
 //      scopes, and the expected set is a hand-written literal — never `colorScopes`/`COLOR_SCOPES`, which is
 //      the subject. The Figma emission is built LIVE here, not read from `out/figma`, so a mutated scope map
 //      fails this block before regen rather than after. Brands are every committed brief in `examples/` plus
-//      the NB fixture, so a brand added there is swept without an edit here. Every failure names brand, mode,
+//      the Ref Legacy fixture, so a brand added there is swept without an edit here. Every failure names brand, mode,
 //      variable and the scopes it carries. A DTCG icon role with no Figma variable is a named failure too, so
 //      the sweep proves each role REPRESENTED, and the floors stop an empty glob or role list passing.
 {
@@ -3282,8 +3282,8 @@ for (const b of brands) {
     // The EXISTING opacity scale, transcribed by hand from the emitted `opacity.*` group (0 is no fill) — not
     // imported from the engine, so a step the engine invents is a step this list does not have.
     const SCALE = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-    const nbRedesign = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
-    const allBrands: Array<[string, any]> = loadedRows([...brands, ['ref-legacy-redesign', nbRedesign]]);
+    const refLegacyRedesign = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
+    const allBrands: Array<[string, any]> = loadedRows([...brands, ['ref-legacy-redesign', refLegacyRedesign]]);
 
     // And the tint must be VISIBLE against its ground, or the hover does nothing — the inert-control class
     // this repo has now hit three times (#288 itself, #305, pre-#297 leading). ΔE00 2.3 is the classic
@@ -3405,7 +3405,7 @@ for (const b of brands) {
       const light = (t: any) => tintRoles(t).find((m) => m.mode === 'light')!.roles;
       // A brand that did not load (#1836) leaves its roles undefined, and `loadedRows` drops its rows.
       const auroraRow = brands.find(([id]) => id === 'aurora');
-      const nbr = nbRedesign && light(nbRedesign);
+      const nbr = refLegacyRedesign && light(refLegacyRedesign);
       const aur = auroraRow && light(auroraRow[1]);
       const HAND: Array<[string, any, string, string, number, string]> = loadedRows([
         // brand, roles, prefix, ground, step, composite
@@ -3524,13 +3524,13 @@ for (const b of brands) {
         const STANDARD = { 'interactive.primary.hover': 20, 'interactive.primary.pressed': 30, 'interactive.primary.selected': 30, 'interactive.neutral.hover': 50, 'interactive.neutral.pressed': 60, 'interactive.neutral.selected': 60, 'interactive.destructive.hover': 20, 'interactive.destructive.pressed': 30, 'interactive.destructive.selected': 30, 'inverse.interactive.primary.hover': 10, 'inverse.interactive.primary.pressed': 30, 'inverse.interactive.primary.selected': 30, 'inverse.interactive.neutral.hover': 20, 'inverse.interactive.neutral.pressed': 30, 'inverse.interactive.neutral.selected': 30, 'inverse.interactive.destructive.hover': 10, 'inverse.interactive.destructive.pressed': 30, 'inverse.interactive.destructive.selected': 30 } as Record<string, number>;
         // `interactive.primary.hover` was 10 until #2817 deepened the primary hover ink, which then clears the
         // standard 20 (the only wash that moved, and the step rule's own answer, not an emitter change).
-        const NB_REDESIGN = { ...STANDARD, 'interactive.neutral.hover': 20, 'interactive.neutral.pressed': 30, 'interactive.neutral.selected': 30, 'inverse.interactive.destructive.hover': 20 } as Record<string, number>;
+        const REF_LEGACY_REDESIGN = { ...STANDARD, 'interactive.neutral.hover': 20, 'interactive.neutral.pressed': 30, 'interactive.neutral.selected': 30, 'inverse.interactive.destructive.hover': 20 } as Record<string, number>;
         const examples: Array<[string, any, Record<string, number>]> = loadedRows([
           ['ref-legacy', refLegacyTheme(), STANDARD],
           ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input)), STANDARD],
           ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input)), STANDARD],
           ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input)), STANDARD],
-          ['ref-legacy-redesign', exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input)), NB_REDESIGN],
+          ['ref-legacy-redesign', exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input)), REF_LEGACY_REDESIGN],
         ]);
         const moved: string[] = [];
         let cells = 0;
@@ -4011,7 +4011,7 @@ for (const b of brands) {
     // ladder nor the space extras nor the icon ladder, at the DEFAULT baseUnit, in every corpus brand.
     //
     // Measured, not reasoned: deleting `c.dot` from the extras feed emits `md: 10px` as a LITERAL in
-    // nb/harbor/ref-standard/minimal and `lg: 10px` in the compact brand (aurora, when this was measured). Note the mechanism is NOT the one #900's two
+    // ref-legacy/harbor/ref-standard/minimal and `lg: 10px` in the compact brand (aurora, when this was measured). Note the mechanism is NOT the one #900's two
     // neighbouring comments predict — the alias does not DANGLE, `controlLeaf` falls back to a literal —
     // so the arm above catches it as an off-grid px and the alias arm in the density loop catches it as
     // `(literal)`, while an alias-resolution check alone would stay green.
@@ -4065,7 +4065,7 @@ for (const b of brands) {
     ok(new Set(Object.values(ladders)).size > 1,
       `#900 control.size.* is NOT brand-invariant — a family equal in every brand is the glyph ladder renamed (${Object.entries(ladders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
     ok(ladders.compact === '12/16/20' && ladders['ref-legacy'] === '16/20/24' && ladders.harbor === ladders['ref-legacy'] && ladders['ref-standard'] === ladders['ref-legacy'],
-      `#900 the compact fixture sits a FULL RUNG below nb/harbor/ref-standard (comfortable) — its \`md\` is their \`sm\` (${Object.entries(ladders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
+      `#900 the compact fixture sits a FULL RUNG below ref-legacy/harbor/ref-standard (comfortable) — its \`md\` is their \`sm\` (${Object.entries(ladders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
     // Stated as the inverse of #324's invariance assertion, so the pair reads as one decision.
     const iconLadder = (t: any) => ICON_SIZES.map((s) => (buildTree(t).tree as any)[Object.keys(buildTree(t).tree)[0]].icon.size[s.name].$extensions.prism3.px).join('/');
     ok(iconLadder(refLegacyTheme()) === iconLadder(compact),
@@ -4081,10 +4081,10 @@ for (const b of brands) {
       .map((n) => (buildTree(t).tree as any)[Object.keys(buildTree(t).tree)[0]].control?.size?.[n]?.dot?.$extensions?.prism3?.px ?? 'x')
       .join('/');
     const dotLadders = { 'ref-legacy': dotLadder(refLegacyTheme()), compact: dotLadder(compact), harbor: dotLadder(harbor), 'ref-standard': dotLadder(refStandard) };
-    // nb is off this comparison since #3086: the reference brand sets a 70% radio dot (12/14/16), so its dot is no
-    // longer the density ladder's half. harbor and ref-standard, at the default, still are; #3086's own gates hold nb's.
+    // ref-legacy is off this comparison since #3086: the reference brand sets a 70% radio dot (12/14/16), so its dot is no
+    // longer the density ladder's half. harbor and ref-standard, at the default, still are; #3086's own gates hold ref-legacy's.
     ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders["ref-standard"] === dotLadders.harbor && dotLadders['ref-legacy'] === '12/14/16',
-      `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/ref-standard 8/10/12, and nb's 70% radio dot is 12/14/16 (#3086) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
+      `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/ref-standard 8/10/12, and ref-legacy's 70% radio dot is 12/14/16 (#3086) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
 
     // ---- AND THE CONSUMER HALF (#910): a def must READ the varying family, not the invariant one ----
     // Everything above is about the token TIER — that `control.size.*` moves with brand density and that
@@ -4155,10 +4155,10 @@ for (const b of brands) {
         if (refs.length === 0) continue;
         if (refs.length !== sizes) shortfall.push(`${def.id}.${field} ${refs.length} of ${sizes} (${refs.map(([k]) => k).join(', ')})`);
         for (const [k, ref] of refs) {
-          const nbPx = pxOf(refLegacyTheme(), ref as string);
+          const refLegacyPx = pxOf(refLegacyTheme(), ref as string);
           const cPx = pxOf(compact, ref as string);
-          if (nbPx === undefined || cPx === undefined || nbPx === cPx)
-            invariant.push(`${def.id}.${k} → ${ref} (nb ${nbPx}, compact fixture ${cPx})`);
+          if (refLegacyPx === undefined || cPx === undefined || refLegacyPx === cPx)
+            invariant.push(`${def.id}.${k} → ${ref} (ref-legacy ${refLegacyPx}, compact fixture ${cPx})`);
         }
       }
     }
@@ -4223,7 +4223,7 @@ for (const b of brands) {
         if (got !== want) wrong.push(`${id} ${c.name}: ${got} ≠ min(${smPx}, snap2(${c.height}÷8)) = ${want}`);
         // The CLAMP direction, asserted separately from the value: `min` is the whole reason four of five
         // brands are byte-identical after this change, so "never larger than the ramp rung it clamps"
-        // has to fail on its own if someone drops the `min` for a bare ratio (nb's 24px `large` would
+        // has to fail on its own if someone drops the `min` for a bare ratio (ref-legacy's 24px `large` would
         // round UP from 2 to 4). A value arm alone would report that as one number being wrong.
         if (got !== undefined && got > smPx) wrong.push(`${id} ${c.name}: ${got} EXCEEDS radius.sm ${smPx} — the clamp is not clamping`);
         if (got !== smPx) moved.push(`${id} ${c.name}`);
@@ -4925,7 +4925,7 @@ for (const b of brands) {
 // generated alias rows directly, so the guarantee doesn't rest solely on a manual round-trip.
 {
   const { modes, rows } = aliasRows('ref-legacy');
-  ok(modes.length === 4, `materialise: nb emits 4 colour modes (${modes.join('/')})`);
+  ok(modes.length === 4, `materialise: ref-legacy emits 4 colour modes (${modes.join('/')})`);
   ok(rows.length > 0 && rows.every(([, t]) => t.length === modes.length), 'materialise: every alias row carries one target per mode');
   ok(rows.some(([, t]) => new Set(t).size > 1), 'materialise: alias rows carry distinct per-mode targets (collapse-proof — not one target repeated)');
   // The probe names the VALUE tier's variable, which #1013 spelled `color/appearance/background/primary` and
@@ -4933,15 +4933,15 @@ for (const b of brands) {
   // ALIAS tier that used to hold the short spelling is gone — so the collision the old note warned about
   // (a probe on the short name selecting the pointer instead of the value, and "distinct per mode" then
   // meaning something else entirely on the two-mode SURFACE axis) cannot happen. One collection, one meaning.
-  // #1097 adds the brand namespace on top of that, and the probe spells it via `nbVar` — these rows are
+  // #1097 adds the brand namespace on top of that, and the probe spells it via `refLegacyVar` — these rows are
   // emitted names, not plan names. A probe left unrooted selects nothing, `!!bg` is false, and the arm goes
   // red rather than quiet, which is the only reason it is safe to write as a `find`.
-  const bg = rows.find(([n]) => n === nbVar('color/background/primary'));
+  const bg = rows.find(([n]) => n === refLegacyVar('color/background/primary'));
   ok(!!bg && new Set(bg![1]).size > 1, 'materialise: background/primary binds a different palette step per mode (the collapse-guard probe)');
   // A brand without `solid-tint` carries ONE tinted wash since 2026-09-29 — the selected primary subtle fill a
   // selectable control binds — so exactly that row gains the opacity element, and no other (#1672).
   const withOpacity = rows.filter((r) => r.length !== 2).map(([n]) => n);
-  ok(JSON.stringify(withOpacity) === JSON.stringify([nbVar('color/interactive/primary/subtle-fill/selected')]),
+  ok(JSON.stringify(withOpacity) === JSON.stringify([refLegacyVar('color/interactive/primary/subtle-fill/selected')]),
     `materialise: an overlay-neutral brand carries alias opacity on exactly one row, the selected primary subtle fill (got ${JSON.stringify(withOpacity)})`);
 }
 
@@ -5126,18 +5126,18 @@ arm: {
 {
   const plan = buildWritePlan(buildFigmaColor(refLegacyTheme()));
   const { modes, create, aliases } = plan.color;
-  ok(modes.length === 4, `write-plan: nb plan carries 4 colour modes (${modes.join('/')})`);
+  ok(modes.length === 4, `write-plan: ref-legacy plan carries 4 colour modes (${modes.join('/')})`);
   ok(plan.palette.length > 0 && plan.palette.every((r) => r.hidden), 'write-plan: every `core` palette primitive is hidden from publishing');
   ok(plan.palette.every((r) => JSON.stringify(r.scopes) === '[]' && r.value && typeof r.value.r === 'number'), 'write-plan: palette rows carry no scope (#2602) + a literal RGBA value');
   ok(create.length > 0 && create.every((r) => r.valuesByMode.length === modes.length), 'write-plan: every colour create-row carries one literal value per mode');
   ok(aliases.length === create.length && aliases.every((r) => r.targetsByMode.length === modes.length), 'write-plan: every colour alias-row carries one target per mode (parallel to create-rows)');
   ok(aliases.some((r) => new Set(r.targetsByMode).size > 1), 'write-plan: alias rows carry distinct per-mode targets (collapse-proof at the plan level)');
-  const bgp = aliases.find((r) => r.name === nbVar('color/background/primary'));
+  const bgp = aliases.find((r) => r.name === refLegacyVar('color/background/primary'));
   ok(!!bgp && new Set(bgp!.targetsByMode).size > 1, 'write-plan: background/primary binds a different palette step per mode (plan-level collapse-guard probe)');
 }
 
 // READ-BACK verify (#109) — the read leg's contract, pure. Build a ReadbackSnapshot that mirrors a
-// faithful read of a freshly-written NB file (straight off the WritePlan) and assert verifyReadback
+// faithful read of a freshly-written Ref Legacy file (straight off the WritePlan) and assert verifyReadback
 // passes every check; then a NEGATIVE test — collapse background/primary to one target per mode —
 // must fail modesDistinct (the collapse guard the live verify pass has always caught).
 {
@@ -5164,7 +5164,7 @@ arm: {
   });
 
   const good = verifyReadback(snapFrom(plan.color.aliases), { skipped: 'not under test in this arm' });
-  ok(good.ok, 'read-back: a faithful NB read passes every contract check' + (good.ok ? '' : ` — ${Object.entries(good.checks).filter(([, v]) => !v).map(([k]) => k).join(',')}`));
+  ok(good.ok, 'read-back: a faithful Ref Legacy read passes every contract check' + (good.ok ? '' : ` — ${Object.entries(good.checks).filter(([, v]) => !v).map(([k]) => k).join(',')}`));
   ok(good.checks.modesDistinct, 'read-back: background/primary distinct per mode (collapse-guard holds)');
   ok(good.checks.aliasesResolve && good.details.danglingAliases.length === 0, 'read-back: every alias target resolves (0 dangling)');
   ok(good.checks.slotScopes && good.checks.fieldFamilyPresent, 'read-back: slot scopes + field family match the contract');
@@ -5181,10 +5181,10 @@ arm: {
   //
   // #1097 is the same trap one segment further out: the plan's rows are ROOTED, so an unrooted name here
   // selects no row, collapses nothing, and the negative arm fails — which is what it did, and which is the
-  // paired design working rather than a new defect. `nbVar` because a mutation that matches nothing is
+  // paired design working rather than a new defect. `refLegacyVar` because a mutation that matches nothing is
   // indistinguishable from a guard that does not bite.
   const collapsed = plan.color.aliases.map((r) =>
-    r.name === nbVar('color/background/primary') ? { ...r, targetsByMode: r.targetsByMode.map(() => r.targetsByMode[0]) } : r,
+    r.name === refLegacyVar('color/background/primary') ? { ...r, targetsByMode: r.targetsByMode.map(() => r.targetsByMode[0]) } : r,
   );
   const bad = verifyReadback(snapFrom(collapsed), { skipped: 'not under test in this arm' });
   ok(!bad.checks.modesDistinct && !bad.ok, 'read-back: collapsed background/primary FAILS modesDistinct (negative — the collapse guard bites)');
@@ -5310,8 +5310,8 @@ arm: {
   const auroraTheme = exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput));
   if (!auroraTheme) break arm;
   const auroraFloat = buildFloatWritePlan(auroraTheme);
-  // Aurora's root — `prism`, where nb's is `refds`. Read off the theme for the reason `NB_ROOT` is, and
-  // used here rather than `NB_ROOT` because this block's plans are aurora's: a cross-brand prefix would
+  // Aurora's root — `prism`, where ref-legacy's is `refds`. Read off the theme for the reason `REF_LEGACY_ROOT` is, and
+  // used here rather than `REF_LEGACY_ROOT` because this block's plans are aurora's: a cross-brand prefix would
   // make every alias arm below vacuous.
   const aRoot = auroraTheme.root;
   const names = auroraFloat.map((c) => c.name);
@@ -5404,14 +5404,14 @@ arm: {
   const radial = gradientTransformFor('GRADIENT_RADIAL', undefined, [0.5, 0.5]);
   ok(radial.every((row) => row.every((n) => Number.isFinite(n))), 'styles: radial gradient transform is finite');
 
-  // NB — 7 shadow steps → 14 effect rows (light + dark), 0 gradients.
-  const nbStyles = buildStylesPlan(refLegacyTheme());
-  const nbLight = nbStyles.effects.filter((e) => e.name.startsWith('shadow/')).length;
-  const nbDark = nbStyles.effects.filter((e) => e.name.startsWith('shadow-dark/')).length;
-  ok(nbLight > 0 && nbLight === nbDark, `styles: NB emits N light + N dark effect rows (${nbLight}L / ${nbDark}D)`);
-  ok(nbStyles.paints.length === 0, 'styles: NB has no gradients → 0 paint rows');
+  // Ref Legacy — 7 shadow steps → 14 effect rows (light + dark), 0 gradients.
+  const refLegacyStyles = buildStylesPlan(refLegacyTheme());
+  const refLegacyLight = refLegacyStyles.effects.filter((e) => e.name.startsWith('shadow/')).length;
+  const refLegacyDark = refLegacyStyles.effects.filter((e) => e.name.startsWith('shadow-dark/')).length;
+  ok(refLegacyLight > 0 && refLegacyLight === refLegacyDark, `styles: Ref Legacy emits N light + N dark effect rows (${refLegacyLight}L / ${refLegacyDark}D)`);
+  ok(refLegacyStyles.paints.length === 0, 'styles: Ref Legacy has no gradients → 0 paint rows');
   // The one non-shadow row is `glass` (#2869), a single background blur; every other row is a shadow step.
-  ok(nbStyles.effects.every((e) => e.effects.length > 0 && (e.name === 'glass'
+  ok(refLegacyStyles.effects.every((e) => e.effects.length > 0 && (e.name === 'glass'
     ? e.effects.length === 1 && e.effects[0].type === 'BACKGROUND_BLUR'
     : e.effects.every((fx) => ['DROP_SHADOW', 'INNER_SHADOW'].includes(fx.type)))), 'styles: every shadow row carries ≥1 drop/inner shadow, and glass one background blur');
 
@@ -5452,16 +5452,16 @@ arm: {
 
   // The `core` font slice mixes STRING (family) + FLOAT (size/weight/weight-role); families are STRING
   // with string values.
-  const familyRows = coreFont.rows.filter((r) => r.name.startsWith(nbVar('core/font/family/')));
+  const familyRows = coreFont.rows.filter((r) => r.name.startsWith(refLegacyVar('core/font/family/')));
   ok(familyRows.length > 0 && familyRows.every((r) => r.resolvedType === 'STRING' && typeof r.valuesByMode[0] === 'string'),
     'font-plan: core/font/family/* rows are STRING with a string face value');
-  ok(coreFont.rows.some((r) => r.name.startsWith(nbVar('core/font/size/')) && r.resolvedType === 'FLOAT'), 'font-plan: core/font/size/* rows are FLOAT');
+  ok(coreFont.rows.some((r) => r.name.startsWith(refLegacyVar('core/font/size/')) && r.resolvedType === 'FLOAT'), 'font-plan: core/font/size/* rows are FLOAT');
 
   // weight-role rows alias font/weight/N (within `core` — resolves against the same collection).
-  const wr = coreFont.rows.filter((r) => r.name.startsWith(nbVar('core/font/weight-role/')));
+  const wr = coreFont.rows.filter((r) => r.name.startsWith(refLegacyVar('core/font/weight-role/')));
   const coreNames = new Set(coreFont.rows.map((r) => r.name));
   const wrDangling = wr.flatMap((r) => r.aliasByMode.filter((a): a is string => !!a)).filter((t) => !coreNames.has(t));
-  ok(wr.length > 0 && wr.every((r) => r.aliasByMode.every((a) => a === null || a.startsWith(nbVar('core/font/weight/')))) && wrDangling.length === 0,
+  ok(wr.length > 0 && wr.every((r) => r.aliasByMode.every((a) => a === null || a.startsWith(refLegacyVar('core/font/weight/')))) && wrDangling.length === 0,
     'font-plan: weight-role rows alias core/font/weight/N, all resolving within the `core` collection');
 
   // type-sets is FLOAT, DESKTOP-first (Figma default mode = first) then mobile (#1520).
@@ -5477,10 +5477,10 @@ arm: {
   ok(ts.length > 0, `font-plan: text-style plan has rows (${ts.length})`);
   const tbad: string[] = [];
   for (const r of ts) {
-    if (!r.fontFamilyVar.startsWith(nbVar('core/font/family/'))) tbad.push(`${r.name}: familyVar`);
+    if (!r.fontFamilyVar.startsWith(refLegacyVar('core/font/family/'))) tbad.push(`${r.name}: familyVar`);
     if (!r.fontFamilyPrimary) tbad.push(`${r.name}: no primary face`);
     if (!(r.fontSizeCollection === 'core' || r.fontSizeCollection === 'type-sets')) tbad.push(`${r.name}: sizeColl`);
-    if (!r.fontStyleVar.startsWith(nbVar('core/font/style/'))) tbad.push(`${r.name}: styleVar`);
+    if (!r.fontStyleVar.startsWith(refLegacyVar('core/font/style/'))) tbad.push(`${r.name}: styleVar`);
     if (!r.fontStyle) tbad.push(`${r.name}: no fontStyle cut`);
     if (typeof r.lineHeightPct !== 'number') tbad.push(`${r.name}: lineHeight`);
   }
@@ -5527,9 +5527,9 @@ arm: {
       }
       return bad;
     };
-    const nbNames = buildFigmaTextStyles(nb).styles.map((s) => s.name);
-    const nbViol = orderViolations(nbNames);
-    ok(nbViol.length === 0, 'font-plan #1476: NB text styles are size-descending within each contiguous group' + (nbViol.length ? ` — ${nbViol.slice(0, 3).join('; ')}` : ''));
+    const refLegacyNames = buildFigmaTextStyles(nb).styles.map((s) => s.name);
+    const refLegacyViol = orderViolations(refLegacyNames);
+    ok(refLegacyViol.length === 0, 'font-plan #1476: Ref Legacy text styles are size-descending within each contiguous group' + (refLegacyViol.length ? ` — ${refLegacyViol.slice(0, 3).join('; ')}` : ''));
     // Prove the gate can FAIL (docs/34 shape 4): a hand-authored ASCENDING fixture, independent of the
     // emitter, must report a violation — otherwise `orderViolations` is vacuous and the pass above is
     // silence. A DESCENDING twin of the same names must come back clean (the detector is not stuck-on).
@@ -5759,7 +5759,7 @@ arm: {
     // for the same reason `surfaceRowsFor` was.
     //
     // WHAT STILL CHECKS THE UNDERLYING THING, and it is not this arm's own machinery: the driver loop
-    // over `componentDefs` calls `validateComponentDef(def, nbTree, nbT.root)` and again for aurora, and
+    // over `componentDefs` calls `validateComponentDef(def, refLegacyTree, refLegacyT.root)` and again for aurora, and
     // that resolves EVERY token binding against the generated tree per brand — a def binding a colour
     // path that resolves nowhere fails there, in two brands, by name. That check is stronger than the
     // one deleted here (it covers every slot, not only `color.*`, and it demands resolution rather than
@@ -6366,7 +6366,7 @@ arm: {
   // Never DARKER than the text link — a looser floor can only relax, never tighten.
   ok(stepOf(on['icon.link.default']) <= stepOf(on['text.link.default']),
     `#352: a looser icon floor never darkens the link (${on['icon.link.default'].path.split('.').pop()} <= ${on['text.link.default'].path.split('.').pop()})`);
-  // nb does NOT move, and that is correct rather than a miss: its action anchor (550) already
+  // ref-legacy does NOT move, and that is correct rather than a miss: its action anchor (550) already
   // clears BOTH bars, and `pickBrand` keeps a passing anchor. The relaxation is only observable
   // where the anchor is actually constrained — aurora, the one example brand that ships the lever.
   const auroraLinks = exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput));
@@ -7492,7 +7492,7 @@ arm: {
   });
   ok(wrongCorner.length === 0,
     `badge corner: every contained status member binds radius/sm, every count and dot member radius/round, and every inline member radius/none${wrongCorner.length ? ` — wrong: ${wrongCorner.map((m) => `${planComponentName(m)} ${m.root.bound?.topLeftRadius}`).join('; ')}` : ''}`);
-  // The token behind radius/sm scales per brand: 2px in nb and prism3, 4px in aurora (the owner's figures).
+  // The token behind radius/sm scales per brand: 2px in ref-legacy and prism3, 4px in aurora (the owner's figures).
   const smPx = (['ref-legacy', 'prism3', 'aurora'] as const).map((b) => {
     const th = b === 'ref-legacy' ? refLegacyTheme() : exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput));
     if (!th) return [b, undefined] as [string, number | undefined];
@@ -7500,7 +7500,7 @@ arm: {
     return [b, (built as any)[Object.keys(built)[0]]?.radius?.sm?.$extensions?.prism3?.px] as [string, number | undefined];
   });
   ok(JSON.stringify(smPx) === JSON.stringify([['ref-legacy', 2], ['prism3', 2], ['aurora', 4]]),
-    `badge corner: radius.sm is 2px in nb and prism3 and 4px in aurora (got ${JSON.stringify(smPx)})`);
+    `badge corner: radius.sm is 2px in ref-legacy and prism3 and 4px in aurora (got ${JSON.stringify(smPx)})`);
   // The dot's size is its own fixed square, not the count's padding around nothing (the brief's ~6–12px dot).
   const dotPart: any = badgeDef.anatomy!.parts['dot'];
   // #3226 (Q3226.1 A): the presence dot has its own size, `space.100`, the inline dot's, not the radio's dot rung.
@@ -8805,10 +8805,10 @@ arm: {
     `#1670 spinner: each member's square binds its own icon rung (${members.map((m) => `${m.size}:${m.root.bound.width}`).join(', ')})`);
   // THE BUTTON FAMILY'S PENDING MEMBERS NEST THE SPINNER, at the slot's own px — every family, every size,
   // every appearance and surface, and with the "One step smaller" lever that moves medium's icon rung.
-  const nbHeights = (ref: string) => ({ 'size.sm.height': 36, 'size.md.height': 44, 'size.lg.height': 56 } as Record<string, number>)[ref];
+  const refLegacyHeights = (ref: string) => ({ 'size.sm.height': 36, 'size.md.height': 44, 'size.lg.height': 56 } as Record<string, number>)[ref];
   for (const [label, layout] of [['default', DEFAULT_BUTTON_LAYOUT], ['smaller', { ...DEFAULT_BUTTON_LAYOUT, content: 'smaller' as const }]] as const) {
     for (const def of [button, buttonDestructive, buttonNeutral]) {
-      const set = figmaAnatomySet(applyButtonLayout(def, layout, nbHeights), { swapTarget: 'FPO-default-icon' });
+      const set = figmaAnatomySet(applyButtonLayout(def, layout, refLegacyHeights), { swapTarget: 'FPO-default-icon' });
       const pend = set.filter((pl) => pl.coord.state === 'pending');
       const wrong: string[] = [];
       for (const pl of pend) {
@@ -8995,9 +8995,9 @@ arm: {
   ok(worstVis >= 2.3,
     `#305 shadow tint at amount 1.0 is perceptible on every hue (worst h${worstHue} = ${worstVis.toFixed(2)} ΔE00, bar 2.3)`);
 
-  // amount 0 is the NB dialect and must stay EXACTLY pure black — NB's committed artifacts depend on it.
+  // amount 0 is the Ref Legacy dialect and must stay EXACTLY pure black — Ref Legacy's committed artifacts depend on it.
   const zero = tintBase(0, 30);
-  ok(zero.r === 0 && zero.g === 0 && zero.b === 0, '#305 tint amount 0 is still exactly pure black (NB dialect)');
+  ok(zero.r === 0 && zero.g === 0 && zero.b === 0, '#305 tint amount 0 is still exactly pure black (Ref Legacy dialect)');
 
   // Monotonic where it matters: once the tint is perceptible at all, more amount must not mean less
   // visible tint. Below ~0.3 everything sits under 1 ΔE00 where 8-bit rounding dominates, so the
@@ -10428,7 +10428,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
         put(live, 'figma/new/added.json', '{}\n', 2_000_000);
         put(live, 'added.json', '{}\n', 2_000_000);
         rmSync(join(live, 'figma/ref-legacy/gone.json'));
-        const liveIno = statSync(live).ino, keepIno = statSync(join(live, 'keep.json')).ino, nbIno = statSync(join(live, 'figma/ref-legacy')).ino;
+        const liveIno = statSync(live).ino, keepIno = statSync(join(live, 'keep.json')).ino, refLegacyIno = statSync(join(live, 'figma/ref-legacy')).ino;
         const changedIno = statSync(join(live, 'changed.json')).ino;
         restoreTree(snap, live);
         const list = (d: string): string[] => readdirSync(d, { recursive: true }).map(String).sort();
@@ -10437,7 +10437,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
         ok(sameTree, `#2029: restoreTree leaves the live tree byte-identical to the snapshot — added files and directories gone, the deleted file back (live ${JSON.stringify(list(live))})`);
         const mtimeOff = list(snap).filter((f) => !statSync(join(snap, f)).isDirectory() && Math.floor(statSync(join(live, f)).mtimeMs) !== Math.floor(statSync(join(snap, f)).mtimeMs));
         ok(mtimeOff.length === 0, `#2029: restoreTree gives every file its snapshot timestamp back (#2067) (off: ${JSON.stringify(mtimeOff)})`);
-        ok(statSync(live).ino === liveIno && statSync(join(live, 'figma/ref-legacy')).ino === nbIno && statSync(join(live, 'keep.json')).ino === keepIno,
+        ok(statSync(live).ino === liveIno && statSync(join(live, 'figma/ref-legacy')).ino === refLegacyIno && statSync(join(live, 'keep.json')).ino === keepIno,
           '#2029: restoreTree never deletes the live directory, a directory it keeps, or a file whose bytes did not change (same inodes)');
         // A file whose bytes differ is written to a hidden sibling and renamed over the original, so a reader sees the old
         // bytes or the new, never a half-written file. A rename gives the file a NEW inode; copying straight over it keeps
@@ -11114,7 +11114,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   for (let i = 1; i < sh.steps.length; i++) { const a = sh.steps[i].light[1], b = sh.steps[i - 1].light[1]; if (a.offsetY < b.offsetY || a.blur < b.blur) mono = false; }
   ok(mono, 'shadow ambient layer offsetY + blur grow monotonically with elevation');
   // dark is REDUCED vs light (lift-primary), never heavier
-  ok(sh.steps.every((s) => s.light.every((l, j) => s.dark[j].alpha <= l.alpha)), 'dark shadow alpha ≤ light (reduced, lift-primary — not NB-heavier)');
+  ok(sh.steps.every((s) => s.light.every((l, j) => s.dark[j].alpha <= l.alpha)), 'dark shadow alpha ≤ light (reduced, lift-primary — not Ref Legacy-heavier)');
   // softness scales blur
   const soft = shBrand('sh-soft', { softness: 2 }).shadow;
   ok(soft.steps[3].light[1].blur > sh.steps[3].light[1].blur, 'higher softness → larger blur');
@@ -11173,7 +11173,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(six.breakpoints[0].name === 'xs' && six.breakpoints.map((b) => b.name).join(',') === 'xs,sm,md,lg,xl,2xl', '6-tier names prepend xs');
   // base column lever
   ok(lyBrand('ly16', { columns: 16 }).layout.grid.some((g) => g.columns === 16), 'columns lever → base 16 reachable');
-  // 2-tier (NB-style minimal): smallest 4, top = base
+  // 2-tier (Ref Legacy-style minimal): smallest 4, top = base
   const two = lyBrand('ly2', { breakpoints: [0, 1024] }).layout;
   ok(two.grid[0].columns === 4 && two.grid[1].columns === two.baseColumns, '2-tier ladder = [4, base]');
   // #2132 — a first breakpoint that isn't 0px is refused (owner decision 2026-10-05, F4 A). EXPECTED is the
@@ -11266,8 +11266,8 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   try { grBrand('gr-dup', [{ name: 'fade', stops: goodStops }, { name: 'fade', stops: goodStops }]); } catch { dupGrad = true; }
   ok(dupGrad, 'L-06: two gradients named the same throw (duplicate gradient name)');
   ok(grBrand('gr-ok-name', [{ name: 'brand-fade', stops: goodStops }]).gradient.gradients.length === 1, 'L-06: a valid slug gradient name still builds');
-  // NB ships no gradients.
-  ok(refLegacyTheme().gradient.gradients.length === 0, 'NB ships no gradients (it had none)');
+  // Ref Legacy ships no gradients.
+  ok(refLegacyTheme().gradient.gradients.length === 0, 'Ref Legacy ships no gradients (it had none)');
 }
 
 // #1883 review: each note the independent review of #1893 found inaccurate, rendered on the branch and
@@ -13635,15 +13635,15 @@ arm: {
 }
 
 // (10b) #63 — CLOSED, by fixing the cause rather than accepting it. History, because the shape of the
-// mistake is the reusable part: nb's semantic text on the `-subtle` tint measured ~4.0–4.2:1 in LIGHT,
+// mistake is the reusable part: ref-legacy's semantic text on the `-subtle` tint measured ~4.0–4.2:1 in LIGHT,
 // under AA 4.5 (the banner/badge pairing; a CR-02 sibling — contracted vs the mode FLOOR but USED on a
-// specific lighter tint). It was accepted as an NB-source divergence on the premise that the engine was
+// specific lighter tint). It was accepted as a Ref Legacy-source divergence on the premise that the engine was
 // already correct, because "engine-GENERATED brands place these to clear 4.5" — which was TRUE of the
 // brands then in the corpus and FALSE of the engine. Both example brands had TINTED pages; a tinted page
 // holds the floor high (neutral.100), the ink stayed dark enough for the tint by luck, and the fault
 // looked like it belonged to the fixture. The moment aurora took a WHITE page the floor dropped to
 // neutral.050, the ink relaxed a rung, and the same shortfall appeared in 4 of the 5 corpus brands
-// (nb, aurora, ref-standard, minimal — every white-page member, incl. the web start screen's default).
+// (ref-legacy, aurora, ref-standard, minimal — every white-page member, incl. the web start screen's default).
 //
 // THE LESSON, which is not about tints: a fixture-shaped waiver is only as good as the corpus that
 // convinced you the generator was fine. Every generated brand shared one property (a tinted page) that
@@ -13651,8 +13651,8 @@ arm: {
 // "no generated brand exercises this path". A waiver justified by corpus agreement needs the corpus to
 // actually VARY on the axis in question — otherwise it records a coincidence as a decision.
 //
-// `semanticInkOn` (modes.ts) now gates these inks against the tint as well as the floor, so NB resolves
-// them one rung darker than it authored (recorded in NB_KNOWN_DIVERGENCES) and every mode is clean.
+// `semanticInkOn` (modes.ts) now gates these inks against the tint as well as the floor, so Ref Legacy resolves
+// them one rung darker than it authored (recorded in REF_LEGACY_KNOWN_DIVERGENCES) and every mode is clean.
 // The gate is inverted accordingly: it asserts the shortfall is GONE, in all four modes, for the
 // fixture that used to own it. It fails if the pairing ever regresses below AA again.
 {
@@ -13667,7 +13667,7 @@ arm: {
   for (const mode of rp.modes) {
     const fails = rp.contracts.filter((c) => c.byMode[mode] && !c.byMode[mode]!.pass);
     const got = fails.map((c) => c.label).sort(), want = [...(DECLARED[mode] ?? [])].sort();
-    ok(JSON.stringify(got) === JSON.stringify(want), `#63 (closed): nb has no preview-contract shortfall in ${mode} — the semantic-text-on-subtle-tint pairing clears AA${want.length ? ` (declared: ${want.join(', ')}, Q-TXT1 A)` : ''}`
+    ok(JSON.stringify(got) === JSON.stringify(want), `#63 (closed): ref-legacy has no preview-contract shortfall in ${mode} — the semantic-text-on-subtle-tint pairing clears AA${want.length ? ` (declared: ${want.join(', ')}, Q-TXT1 A)` : ''}`
       + (JSON.stringify(got) !== JSON.stringify(want) ? ` — GOT: ${fails.map((c) => `${c.label}:${c.byMode[mode]!.ratio}<${c.min}`).join('; ') || 'none'}` : ''));
   }
   // The specific pairing #63 was about, asserted directly rather than only via the preview specs, so
@@ -13677,7 +13677,7 @@ arm: {
     const ink = light.roles[`text.${sem}`], tint = light.roles[`foreground.${sem}-subtle`];
     if (!ink || !tint) continue;
     const r = contrast(hexToRgb(ink.hex), hexToRgb(tint.hex));
-    ok(r >= 4.5, `#63 (closed): nb light text.${sem} clears AA on foreground.${sem}-subtle (${r.toFixed(2)} >= 4.5)`);
+    ok(r >= 4.5, `#63 (closed): ref-legacy light text.${sem} clears AA on foreground.${sem}-subtle (${r.toFixed(2)} >= 4.5)`);
   }
 }
 // (10c) The general form of #63, across the WHOLE corpus and EVERY mode — the assertion whose absence
@@ -13722,7 +13722,7 @@ arm: {
 // regression no contrast assertion can see, because both values would be perfectly accessible.
 // Measured floor at the time of writing: 1.16 worst-case separation, 0 identical-hex collisions.
 // That 1.16 is over EVERYTHING this loop walks — 200 combos, both families, all four modes (worst:
-// harbor + nb hc-dark warning/danger, and aurora/light/icon.*). It is not the 1.45–1.78 the #570 entry
+// harbor + ref-legacy hc-dark warning/danger, and aurora/light/icon.*). It is not the 1.45–1.78 the #570 entry
 // and `modes.ts` quote, which is the 25 LIGHT `text` combos the option table compared. Both are right;
 // a separation figure means nothing without its scope, and the two were briefly read as a conflict
 // (#578). State the scope with the number wherever one of these is quoted.
@@ -13756,7 +13756,7 @@ arm: {
 }
 
 // (10e) #570 — muted ink RESPONDS to the high-contrast bar. The fixed-rung version could not: it
-// emitted the identical value in `light` and `hc-light` (nb measured 3.85 in both), so a user who
+// emitted the identical value in `light` and `hc-light` (ref-legacy measured 3.85 in both), so a user who
 // switched to HC for legibility got no change in the one ink family named for being low-emphasis.
 // A fixed step cannot answer a raised bar, and nothing was asserting that it should.
 //
@@ -14348,49 +14348,49 @@ arm: {
 }
 
 // (11) EMIT-FIGMA COLOUR (docs/10) — buildFigmaColor(refLegacyTheme) must reproduce the frozen
-// #352 item 2 — the enumerated, deliberate divergences from the frozen real-NB export.
+// #352 item 2 — the enumerated, deliberate divergences from the frozen real-Ref Legacy export.
 //
 // The fixture is NOT re-baselined. It is the real Token Press export, and its whole value is being
 // an INDEPENDENT target: overwriting it with engine output would make it self-referential and
-// unable to ever catch a real-NB regression again. So the divergence is recorded here instead,
+// unable to ever catch a real-Ref Legacy regression again. So the divergence is recorded here instead,
 // following the `KNOWN_OUTLIERS` precedent in ref-legacy-regression.ts — listed exactly, with the from→to
 // pair, so a NEW or CHANGED divergence still fails rather than being waved through.
 //
 // Why these move: bold fills now gate against the floor at each mode's NON-TEXT bar (SC 1.4.11)
-// instead of its text bar. NB hand-authored them at the stricter bar, so the engine's fills now sit
-// CLOSER TO THEIR ANCHOR than NB shipped. Owner's call, recorded on #352: "NB fidelity is NB's own
+// instead of its text bar. Ref Legacy hand-authored them at the stricter bar, so the engine's fills now sit
+// CLOSER TO THEIR ANCHOR than Ref Legacy shipped. Owner's call, recorded on #352: "Ref Legacy fidelity is Ref Legacy's own
 // conservatism showing up as a regression target, not a reason to keep the bar."
 //
 // Two groups, both consequences of the relaxed fills rather than independent decisions:
 //   1. `foreground/*` — the relaxed bold fills themselves.
 //   2. `text|icon/on-*` (dark) — the fill moved toward its anchor and got DARKER, so the winning ink
-//      side FLIPS from NB's dark 950 to a light 025 (or to a pure extreme, now permitted on a fill).
+//      side FLIPS from Ref Legacy's dark 950 to a light 025 (or to a pure extreme, now permitted on a fill).
 //      `on-info` is pure WHITE since the owner's dark-family tie rule reached the status inks (#1773,
-//      2026-09-29): on NB's info.500 `#317bb2` black led white by 0.048:1 (4.607 vs 4.559), inside the tie.
+//      2026-09-29): on Ref Legacy's info.500 `#317bb2` black led white by 0.048:1 (4.607 vs 4.559), inside the tie.
 //
 // `border/focus` USED TO BE A THIRD GROUP and is no longer, which is the useful direction to record it
-// in: through 0.67.0 the ring derived from `actionRest` and so diverged from NB in DARK (engine red/550
-// where NB hand-authored red/450). #1336 made the standard-mode ring adapt against its own page at the
-// action bar, and it now lands on NB's own red/450 — the adaptive rule REPRODUCES the lighter-in-dark
-// ring NB shipped by hand, closing the divergence rather than recording one. The HC ring is unchanged
-// (default HC still `actionRest`), so the "reproduces NB exactly in both HC modes" property below still
+// in: through 0.67.0 the ring derived from `actionRest` and so diverged from Ref Legacy in DARK (engine red/550
+// where Ref Legacy hand-authored red/450). #1336 made the standard-mode ring adapt against its own page at the
+// action bar, and it now lands on Ref Legacy's own red/450 — the adaptive rule REPRODUCES the lighter-in-dark
+// ring Ref Legacy shipped by hand, closing the divergence rather than recording one. The HC ring is unchanged
+// (default HC still `actionRest`), so the "reproduces Ref Legacy exactly in both HC modes" property below still
 // holds for it.
 //
 // There are deliberately NO `hc-*` rows. HC is exempt from the relaxation (see `fillFloorMin` in
-// modes.ts) and so still reproduces NB exactly in both HC modes. Routing HC through the non-text bar
+// modes.ts) and so still reproduces Ref Legacy exactly in both HC modes. Routing HC through the non-text bar
 // made hc-light's brand and danger fills resolve identically to STANDARD light, which is the mode
 // ceasing to be high-contrast on that axis; HC keeps its own 7:1 text bar for fills instead.
 // A FOURTH group joined in the semantic-ink-on-tint fix, and it moves the opposite way from group 1:
 // light-mode `text|icon/<sem>` now gate against their own `-subtle` tint as well as the page floor
-// (see `semanticInkOn` in modes.ts), so they resolve one rung DARKER than NB hand-authored — 550→600.
-// This is #63's Option 2 arriving on its own: those NB inks measured 4.02–4.22:1 on the tint they are
+// (see `semanticInkOn` in modes.ts), so they resolve one rung DARKER than Ref Legacy hand-authored — 550→600.
+// This is #63's Option 2 arriving on its own: those Ref Legacy inks measured 4.02–4.22:1 on the tint they are
 // used against, and #63 accepted that only because the engine's own brands looked green (both example
 // brands had TINTED pages, which held the floor high enough to hide it). A white page drops the floor
 // and the miss showed up across 4 of 5 corpus brands. Same owner call as group 1 applies, and more
-// strongly: NB's authored value is a real AA failure in the banner/badge pattern, not conservatism.
-// `warning` is absent because NB already shipped it at 600 — it needed no move, which is a useful
+// strongly: Ref Legacy's authored value is a real AA failure in the banner/badge pattern, not conservatism.
+// `warning` is absent because Ref Legacy already shipped it at 600 — it needed no move, which is a useful
 // independent check that the new gate gives back the authored step whenever the authored step passes.
-const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: string }[] = [
+const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: string }[] = [
   { mode: 'light', name: 'color/foreground/success', nb: 'palette/green/550', engine: 'palette/green/500' },
   { mode: 'light', name: 'color/foreground/warning', nb: 'palette/amber/600', engine: 'palette/amber/500' },
   { mode: 'light', name: 'color/foreground/info', nb: 'palette/info/550', engine: 'palette/info/500' },
@@ -14417,12 +14417,12 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   { mode: 'dark', name: 'color/icon/on-warning', nb: 'palette/neutral/950', engine: 'palette/black' },
   { mode: 'dark', name: 'color/icon/on-danger', nb: 'palette/neutral/950', engine: 'palette/neutral/025' },
   { mode: 'dark', name: 'color/icon/on-info', nb: 'palette/neutral/950', engine: 'palette/white' },
-  // FIFTH group (#570): muted semantic ink in HC-LIGHT only. NB authored muted at a FIXED rung, so
+  // FIFTH group (#570): muted semantic ink in HC-LIGHT only. Ref Legacy authored muted at a FIXED rung, so
   // its hc-light values are byte-identical to its light ones — the high-contrast mode did nothing for
   // the one ink family named for being low-emphasis (measured 3.85 in both, against a 4.5 HC bar).
   // The engine now gates muted on `tertiaryMin`, which escalates in HC, so it resolves one rung
   // darker there. Note what is NOT in this list: the standard `light` and `dark` modes, where the
-  // gate returns NB's authored 450/350 untouched. That absence is the useful part — it shows the
+  // gate returns Ref Legacy's authored 450/350 untouched. That absence is the useful part — it shows the
   // change is an HC fix rather than a broad revaluation, and it is checked, since a stale waiver
   // fails as loudly as a missing one.
   { mode: 'hc-light', name: 'color/text/brand-subtle', nb: 'palette/red/450', engine: 'palette/red/500' },
@@ -14440,18 +14440,18 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   // the mode's body bar on the page, so it runs one rung lighter than authored in light (550 → 500, 5.49 → 4.59:1
   // on white). `dark` is absent: the authored 450 is already the lightest step that clears 4.5:1 on its page, so
   // the fit gives it back. Both HC modes are absent: the page fit is light and dark only (owner Q3212.3 B), so HC
-  // keeps its floor fit. Text and icon move together, NB's `iconContrast` being 'text'.
+  // keeps its floor fit. Text and icon move together, Ref Legacy's `iconContrast` being 'text'.
   { mode: 'light', name: 'color/text/secondary', nb: 'palette/neutral/550', engine: 'palette/neutral/500' },
   { mode: 'light', name: 'color/icon/secondary', nb: 'palette/neutral/550', engine: 'palette/neutral/500' },
-  // SIXTH group (#1486): link INTERACTIVE STATES. NB hand-authored the engaged link states one/two rungs
+  // SIXTH group (#1486): link INTERACTIVE STATES. Ref Legacy hand-authored the engaged link states one/two rungs
   // off the base (hover +1, visited +2) — barely a perceptual step, and imperceptible where a saturated
   // link is pinned near the ramp extreme (the owner's QA). The engine now walks each engaged state to a
   // real perceptual interval (≥ ~ΔL* 8–12 from the state before it), so hover lands +2 and visited +3
-  // qualifying steps out. Same owner stance as groups 1 and 4: "NB fidelity is NB's own conservatism
+  // qualifying steps out. Same owner stance as groups 1 and 4: "Ref Legacy fidelity is Ref Legacy's own conservatism
   // showing up as a regression target, not a reason to keep the bar." `link/default` is UNCHANGED (the
   // base is not walked) and stays byte-checked; only the engaged states move, in every mode, and both the
-  // `text` and `icon` link families move together (NB's `iconContrast` is 'text', so icon == text). The
-  // NEW `link/pressed` leaf is an engine addition NB's export predates — it is not a divergence of an
+  // `text` and `icon` link families move together (Ref Legacy's `iconContrast` is 'text', so icon == text). The
+  // NEW `link/pressed` leaf is an engine addition Ref Legacy's export predates — it is not a divergence of an
   // existing var, so it lives in `ENGINE_ADDED_VARS` below, not here.
   //
   // #2817 (owner Q415 A, narrowed by Q419 A) moved the LIGHT rows one rung further and added the light BASE (`default`,
@@ -14478,10 +14478,10 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   { mode: 'hc-dark', name: 'color/text/link/visited', nb: 'palette/red/200', engine: 'palette/red/025' },
   { mode: 'hc-dark', name: 'color/icon/link/hover', nb: 'palette/red/250', engine: 'palette/red/200' },
   { mode: 'hc-dark', name: 'color/icon/link/visited', nb: 'palette/red/200', engine: 'palette/red/025' },
-  // SEVENTH group (#1782): the three FIELD STATUS borders. NB authored `border.danger|warning|success` at 500
+  // SEVENTH group (#1782): the three FIELD STATUS borders. Ref Legacy authored `border.danger|warning|success` at 500
   // (hc-dark success at 450) against the page alone. A text field / textarea / select with a status draws that
   // border over `background.secondary` and over its own hover wash too, and the engine now also gates those
-  // three roles on those grounds (`alsoClear` in modes.ts), compositing the wash at the alpha NB SHIPS —
+  // three roles on those grounds (`alsoClear` in modes.ts), compositing the wash at the alpha Ref Legacy SHIPS —
   // `rgba(0, 0, 0, 0.1)` / Figma `a: 0.1`, not the hex dialect's 26/255. Each row is here for ONE of three
   // reasons, stated per row because they are not the same claim, and ratios are the authored step's worst
   // ground (the wash composited over `background.secondary`) at alpha 0.1:
@@ -14492,8 +14492,8 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   //   FOCUS — the step the contrast rule alone would pick is `border.focus`'s step, so the engine moves one
   //          further (#1782 decision 2: an errored field must not share its edge color with a focused one).
   // `border.brand` and `border.info` are not field statuses and are ABSENT here — still byte-checked against
-  // NB, which is the check that the move is scoped. So is nb DARK WARNING: amber.500 measures 3.02:1 at the
-  // shipped 0.1 (2.999 only at the hex dialect's 0.102), so it stays NB's authored step.
+  // Ref Legacy, which is the check that the move is scoped. So is ref-legacy DARK WARNING: amber.500 measures 3.02:1 at the
+  // shipped 0.1 (2.999 only at the hex dialect's 0.102), so it stays Ref Legacy's authored step.
   { mode: 'light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/550' },     // WCAG: 500 at 2.96:1
   { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },           // WCAG: 500 at 2.96:1 (450 was border.focus in dark until #4604 moved the ring to info)
   { mode: 'dark', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/450' },      // WCAG: 500 at 2.78:1
@@ -14506,16 +14506,16 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   // THE FOCUS RING OFF THE RED (#4604 decision A, owner 2026-11-26). The reference brand's action color IS its
   // destructive red (0 degrees apart), so its hand-built ring, the brand red, read as a second warning on a safe action
   // beside a red Delete. The engine now draws the ring from the info palette at the same anchor and bar (`focusRingPalette`
-  // in modes.ts), in all four modes. HC moves too: NB's HC ring was the red `actionRest`, the very color the rule exists
+  // in modes.ts), in all four modes. HC moves too: Ref Legacy's HC ring was the red `actionRest`, the very color the rule exists
   // to avoid. Each still clears its bar on the page: 5.53 light, 5.03 dark, 8.14 hc-light, 7.51 hc-dark.
   { mode: 'light', name: 'color/border/focus', nb: 'palette/red/550', engine: 'palette/info/550' },
   { mode: 'dark', name: 'color/border/focus', nb: 'palette/red/450', engine: 'palette/info/450' },
   { mode: 'hc-light', name: 'color/border/focus', nb: 'palette/red/700', engine: 'palette/info/650' },
   { mode: 'hc-dark', name: 'color/border/focus', nb: 'palette/red/300', engine: 'palette/info/350' },
-  // EIGHTH group (#2569, owner Q259 C): `border/secondary` in the STANDARD modes. NB authored the second neutral
+  // EIGHTH group (#2569, owner Q259 C): `border/secondary` in the STANDARD modes. Ref Legacy authored the second neutral
   // rung at ~3:1 (400 light, 500 dark); the owner made it a DECORATIVE ~2:1 rung with no floor, so two
-  // decorative shades come before the accessible one, `border/tertiary` (an engine addition NB predates, not a
-  // divergence). HC is absent: its escalated targets are unchanged and still reproduce NB's authored steps.
+  // decorative shades come before the accessible one, `border/tertiary` (an engine addition Ref Legacy predates, not a
+  // divergence). HC is absent: its escalated targets are unchanged and still reproduce Ref Legacy's authored steps.
   // Dark lands on 650 (~2.4:1), a full 100 from `border/primary`'s 750 (owner Q270.2), not 700.
   { mode: 'light', name: 'color/border/secondary', nb: 'palette/neutral/400', engine: 'palette/neutral/250' },
   { mode: 'dark', name: 'color/border/secondary', nb: 'palette/neutral/500', engine: 'palette/neutral/650' },
@@ -14529,8 +14529,8 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
   { mode: 'hc-dark', name: 'color/scrim/default', nb: 'palette/black-alpha/70', engine: 'palette/black-alpha/90' },
 ];
 
-// Figma SCOPES the engine intentionally emits DIFFERENTLY from the frozen real-NB export (#1484).
-// The hand-built NB Token Press export scoped every `foreground.*` variable FRAME/SHAPE/TEXT, but
+// Figma SCOPES the engine intentionally emits DIFFERENTLY from the frozen real-Ref Legacy export (#1484).
+// The hand-built Ref Legacy Token Press export scoped every `foreground.*` variable FRAME/SHAPE/TEXT, but
 // `foreground.*` are on-color SURFACE/fill colours — the ground painted UNDER on-color content — not
 // ink (that is `text.*`). A `TEXT_FILL` there wrongly offered them in Figma's text-fill picker, so the
 // engine now scopes them like their surface twins `background`/`scrim`/`veil` (FRAME/SHAPE, no Text).
@@ -14539,66 +14539,66 @@ const NB_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: st
 //
 // Recorded here rather than edited into the frozen fixture (docs/34 shape 6: rewriting the fixture to
 // agree with our own change would leave this gate reading a file the change had itself edited — green
-// on any future scope regression, the one thing it exists to catch — the same reason NB_KNOWN_RENAMES
+// on any future scope regression, the one thing it exists to catch — the same reason REF_LEGACY_KNOWN_RENAMES
 // exists above). Keyed by FIXTURE name: the three `foreground/inverse/*` carry their pre-#1140 names
 // because that is how the frozen export spells them, and the scope loop reaches the renamed engine var
-// through NB_KNOWN_RENAMES. Scopes are mode-invariant, so each entry is expected to be hit in all four
-// color modes; the comparison below accepts the divergence ONLY when it is EXACTLY nb→engine (a changed
+// through REF_LEGACY_KNOWN_RENAMES. Scopes are mode-invariant, so each entry is expected to be hit in all four
+// color modes; the comparison below accepts the divergence ONLY when it is EXACTLY ref-legacy→engine (a changed
 // scope is a new finding, not a covered one) and a waiver never hit is stale and fails as loudly as a
 // missing one. Written one name per line, not a `.map` over a slug list, so each stays an INDEPENDENT
 // statement of a var the emitter really moved (docs/34 shape 1), staleness-checked on its own.
-const FG_NB_SCOPES = ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL'];
+const FG_REF_LEGACY_SCOPES = ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL'];
 const FG_ENGINE_SCOPES = ['FRAME_FILL', 'SHAPE_FILL'];
-const ICON_NB_SCOPES = ['FRAME_FILL', 'SHAPE_FILL', 'STROKE_COLOR'];
+const ICON_REF_LEGACY_SCOPES = ['FRAME_FILL', 'SHAPE_FILL', 'STROKE_COLOR'];
 const ICON_ENGINE_SCOPES = ['FRAME_FILL', 'SHAPE_FILL'];
-const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[] }[] = [
-  { name: 'color/foreground/primary', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/secondary', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/tertiary', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/inverse/primary', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/inverse/secondary', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/inverse/tertiary', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/brand', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/success', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/warning', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/info', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/danger', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/brand-subtle', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/success-subtle', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/warning-subtle', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/danger-subtle', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
-  { name: 'color/foreground/info-subtle', nb: FG_NB_SCOPES, engine: FG_ENGINE_SCOPES },
+const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[] }[] = [
+  { name: 'color/foreground/primary', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/secondary', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/tertiary', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/inverse/primary', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/inverse/secondary', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/inverse/tertiary', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/brand', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/success', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/warning', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/info', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/danger', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/brand-subtle', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/success-subtle', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/warning-subtle', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/danger-subtle', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
+  { name: 'color/foreground/info-subtle', nb: FG_REF_LEGACY_SCOPES, engine: FG_ENGINE_SCOPES },
   // #2566 (owner decision): every icon is a fill, never a stroke, so icon roles drop STROKE_COLOR.
-  { name: 'color/icon/primary', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/secondary', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/tertiary', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/brand', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/success', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/warning', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/danger', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/info', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/brand-subtle', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/success-subtle', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/warning-subtle', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/danger-subtle', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/info-subtle', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/on-brand', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/on-success', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/on-warning', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/on-danger', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/on-info', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/on-inverse', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/link/default', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/link/hover', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/link/visited', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
-  { name: 'color/icon/link/focused', nb: ICON_NB_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/primary', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/secondary', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/tertiary', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/brand', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/success', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/warning', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/danger', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/info', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/brand-subtle', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/success-subtle', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/warning-subtle', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/danger-subtle', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/info-subtle', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/on-brand', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/on-success', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/on-warning', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/on-danger', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/on-info', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/on-inverse', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/link/default', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/link/hover', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/link/visited', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
+  { name: 'color/icon/link/focused', nb: ICON_REF_LEGACY_SCOPES, engine: ICON_ENGINE_SCOPES },
 ];
 
 // Token Press export (fixtures/figma/ref-legacy): same variable names per collection/mode, same
 // scopes, and — the load-bearing property — every semantic aliases the SAME palette
 // variable by name in every mode (0 broken/mismatched). Values compared to float32
 // tolerance (Figma stores colour as float32; the importer's rounding differs by ~5e-7).
-// NB (#66, #1097): the byte-repro is on variable NAMES / scopes / aliases / values — NOT the
+// Ref Legacy (#66, #1097): the byte-repro is on variable NAMES / scopes / aliases / values — NOT the
 // `$collection` label. The emitter labels the one primitive collection `core` (#1097 folded #66's
 // three `core-*` collections into it) plus `type-sets`, while the frozen fixture keeps the
 // pre-rename labels; the fixture is the Token Press byte-repro target and stays put until Token
@@ -14611,9 +14611,9 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   const emitted: Record<string, any> = { palette };
   for (const c of color) emitted[`color.${c.$mode}`] = c;
 
-  // NB opts into the default four modes (no wireframe), so `color` here has 4 entries.
+  // Ref Legacy opts into the default four modes (no wireframe), so `color` here has 4 entries.
   // Iterate the modes actually emitted rather than the full COLOR_MODES set — the
-  // wireframe mode is opt-in and has no NB fixture (docs/11 Pillar 1b).
+  // wireframe mode is opt-in and has no Ref Legacy fixture (docs/11 Pillar 1b).
   // Accumulated across every color mode — a scope divergence is mode-invariant, so each waiver should be
   // hit in all four; one never hit anywhere is stale (checked once after the loop).
   const scopeDivHit = new Set<string>();
@@ -14624,7 +14624,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // ── THE #1013 TIER PREFIX IS GONE AGAIN AT #1148, AND THE ARM IT NEEDED INVERTED ────────────────
     //
     // Between #1013 and #1147 the engine spelled the value tier `color/appearance/<role>` while the fixture
-    // — the FROZEN real NB Token Press export — spelled the same role `color/<role>`, so this comparison
+    // — the FROZEN real Ref Legacy Token Press export — spelled the same role `color/<role>`, so this comparison
     // carried a hand-typed de-tiering step plus an arm above it asserting every emitted row really had the
     // prefix (a strip is satisfied by a name that never had it, so the strip alone would let an emitter
     // that dropped the tier match the fixture perfectly).
@@ -14640,7 +14640,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // What has not changed is where the relation is allowed to live. Rewriting 78 names × 4 modes to agree
     // with our own rename would leave this gate reading a file the renaming change had itself edited: green
     // on every future rename, which is the one thing it is here to catch (`docs/34` shape 6, the same reason
-    // `NB_KNOWN_RENAMES` exists below rather than a fixture edit).
+    // `REF_LEGACY_KNOWN_RENAMES` exists below rather than a fixture edit).
     // ── AND #1097/#1102's TWO SEGMENTS ARE STILL PART OF THE SAME TRANSLATION ───────────────────────
     //
     // The emitted name is `refds/color/<role>` and, in the palette file, `refds/core/palette/<step>`. Same
@@ -14651,21 +14651,21 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // means stripping a prefix, and a strip is satisfied by a name that never had it: an emitter that
     // forgot the namespace entirely would emit `color/background/primary`, the strip would be a no-op, and
     // the fixture would match exactly. So each strip has an arm ABOVE it asserting the prefix is REALLY
-    // there on every row of this file, and the strip is only sound because of it. (`nbFixName`, used by the
+    // there on every row of this file, and the strip is only sound because of it. (`refLegacyFixName`, used by the
     // typography blocks, takes the other route and builds the fixture's name FORWARD, which needs no such
     // precondition. Both are used here: forward where the fixture side is simple, checked-then-stripped
     // where the engine side carries three separate translations that would each need their own forward
     // spelling.)
     //
-    // Every prefix below is a LITERAL. Not `NB_ROOT`-plus-`CORE_TIER` imported from `theme.ts`, not
+    // Every prefix below is a LITERAL. Not `REF_LEGACY_ROOT`-plus-`CORE_TIER` imported from `theme.ts`, not
     // `roleOf` from `rename-map.ts`: importing the emission's own segments would put one subject under both
     // sides of the comparison (`docs/34` shape 11), and the arms above would then pass for whatever the
     // emitter currently spells.
-    const rootedRows = out.variables.filter((v: any) => v.name.startsWith(`${NB_ROOT}/`)).length;
+    const rootedRows = out.variables.filter((v: any) => v.name.startsWith(`${REF_LEGACY_ROOT}/`)).length;
     ok(rootedRows === out.variables.length,
-      `figma ${key}: every emitted variable carries the brand namespace \`${NB_ROOT}/\` (#1097) (${rootedRows}/${out.variables.length}) — checked BEFORE it is stripped, because stripping a prefix that is absent is a no-op and an emitter that dropped the namespace would match this fixture perfectly`);
+      `figma ${key}: every emitted variable carries the brand namespace \`${REF_LEGACY_ROOT}/\` (#1097) (${rootedRows}/${out.variables.length}) — checked BEFORE it is stripped, because stripping a prefix that is absent is a no-op and an emitter that dropped the namespace would match this fixture perfectly`);
     if (key === 'palette') {
-      const coreRows = out.variables.filter((v: any) => v.name.startsWith(`${NB_ROOT}/core/palette/`)).length;
+      const coreRows = out.variables.filter((v: any) => v.name.startsWith(`${REF_LEGACY_ROOT}/core/palette/`)).length;
       ok(coreRows === out.variables.length,
         `figma ${key}: every emitted palette variable sits under #1102's \`core\` tier (${coreRows}/${out.variables.length}) — same reason as the namespace arm above: the tier is asserted, then removed`);
     }
@@ -14677,29 +14677,29 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     /** An emitted name (or alias target) in the FIXTURE's space: namespace off, `core` tier off. The colour
      *  value tier needed a third step from #1013 to #1147 and needs none since #1148 — see above. */
     const deTier = (n: string): string => {
-      const t = n.startsWith(`${NB_ROOT}/`) ? n.slice(`${NB_ROOT}/`.length) : n;
+      const t = n.startsWith(`${REF_LEGACY_ROOT}/`) ? n.slice(`${REF_LEGACY_ROOT}/`.length) : n;
       return t.startsWith('core/') ? t.slice('core/'.length) : t;
     };
     const outByName = new Map<string, any>(out.variables.map((v: any) => [deTier(v.name), v]));
     ok(outByName.size === out.variables.length,
       `figma ${key}: de-tiering collides with nothing (${outByName.size} keys from ${out.variables.length} rows) — two rows landing on one key would silently drop one from every check below`);
-    // The fixture is the FROZEN real NB Token Press export. `missing === 0` keeps the
-    // byte-repro guarantee (every real-NB var is still emitted, and the scope/alias/value
-    // checks below verify them). Engine-invented FAMILIES that NB's export predates
+    // The fixture is the FROZEN real Ref Legacy Token Press export. `missing === 0` keeps the
+    // byte-repro guarantee (every real-Ref Legacy var is still emitted, and the scope/alias/value
+    // checks below verify them). Engine-invented FAMILIES that Ref Legacy's export predates
     // (interactive.* — docs/20) are allow-listed out of the `extra` check: they are
     // pinned for shape/scope in the dedicated interactive block below, not here — so this
     // gate still fails on a spurious var inside a REAL family. (Fixture-character decision,
     // 2026-07-06; pairs with #67.)
     // `color/inverse/{text,icon}/` join them in #892 (as `color/{text,icon}/on-inverse/`, relocated by
-    // #1140). NB's export carries ONE leaf at each — a single strongest-neutral ink for a dark band —
-    // and it is renamed rather than dropped (see `NB_KNOWN_RENAMES` below, which keeps it value-checked
+    // #1140). Ref Legacy's export carries ONE leaf at each — a single strongest-neutral ink for a dark band —
+    // and it is renamed rather than dropped (see `REF_LEGACY_KNOWN_RENAMES` below, which keeps it value-checked
     // under its new name). The other sixteen members of each group are engine-invented, exactly like
     // `interactive/`. This is a SUB-family prefix, not `color/text/`: it waives the inverse subtree,
-    // where every member is engine-added by construction, and leaves the rest of a family NB really
+    // where every member is engine-added by construction, and leaves the rest of a family Ref Legacy really
     // defines fully pinned.
     // `color/veil/` (#1030) is waived by PREFIX rather than by exact name, and that is the rule above
-    // applied rather than relaxed: NB's export defines no `veil` var at all, so the prefix waives
-    // nothing real and the gate keeps its whole point — noticing a spurious var in a family NB DOES
+    // applied rather than relaxed: Ref Legacy's export defines no `veil` var at all, so the prefix waives
+    // nothing real and the gate keeps its whole point — noticing a spurious var in a family Ref Legacy DOES
     // define. That is what separates it from `color/inverse/border/focus` one block down.
     //
     // #1140 DOUBLED THREE OF THESE PREFIXES RATHER THAN WIDENING ONE, and that is the whole decision
@@ -14707,38 +14707,38 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // page half stayed at `color/interactive/`, the band half moved to `color/inverse/interactive/` —
     // so a prefix list left untouched would have kept waiving the page half and started reporting
     // every band row as EXTRA. The tempting fix is one `color/inverse/` prefix covering the lot; it is
-    // wrong by the rule stated above, because NB really exports 9 rows that now live under it (the
+    // wrong by the rule stated above, because Ref Legacy really exports 9 rows that now live under it (the
     // three background tiers, the three foreground tiers, and the border / text / icon leaves), and a
-    // waiver spanning them would stop this gate noticing a spurious var beside a row NB does define.
+    // waiver spanning them would stop this gate noticing a spurious var beside a row Ref Legacy does define.
     const ENGINE_ADDED_FAMILIES = [
       'color/interactive/', 'color/inverse/interactive/',
       'color/disabled/', 'color/inverse/disabled/',
       'color/field/', 'color/inverse/field/',
       'color/inverse/text/', 'color/inverse/icon/',
       'color/veil/',
-      // `color/glass/` (#2869) — NB's export defines no glass var, so the prefix waives nothing real, as for veil.
+      // `color/glass/` (#2869) — Ref Legacy's export defines no glass var, so the prefix waives nothing real, as for veil.
       'color/glass/',
     ];
     // Engine-added vars inside a REAL family, allow-listed by EXACT name rather than by prefix.
     // `color/inverse/border/focus` (#573, renamed #891, relocated #1140) is the accessibility fix for a
-    // ring NB never had: NB's export carries one `color/border/focus`, which measured 2.09:1 on
+    // ring Ref Legacy never had: Ref Legacy's export carries one `color/border/focus`, which measured 2.09:1 on
     // hc-light's inverse surface.
     // Deliberately not widened to a `color/inverse/border/` prefix — that would stop this gate noticing
     // a spurious var anywhere in a sub-family the fixture really does define a row in, which is the one
     // thing it is here to do. An exact name costs a line per addition and keeps the rest pinned.
     // `color/inverse/foreground/<sem>-subtle` (#892) join it for the same reason and by the same
-    // rule — EXACT names, not a `color/inverse/foreground/` prefix. `foreground` is a family NB really
+    // rule — EXACT names, not a `color/inverse/foreground/` prefix. `foreground` is a family Ref Legacy really
     // exports, so a prefix waiver would stop this gate noticing a spurious var anywhere in it, which
     // is the one thing it is here to do. Five lines for five additions is the intended cost.
     const ENGINE_ADDED_VARS = [
-      // #3049 — the panel over the scrim, Dialog's own surface. An exact name in `foreground`, a family NB exports.
+      // #3049 — the panel over the scrim, Dialog's own surface. An exact name in `foreground`, a family Ref Legacy exports.
       'color/foreground/raised',
       // #3073 — the reference brand's card glass: alpha steps of its card ground (light neutral.050, dark neutral.900).
-      // Exact names, not a `palette/` prefix: NB exports that family, and only the steps a glass role reads are minted.
+      // Exact names, not a `palette/` prefix: Ref Legacy exports that family, and only the steps a glass role reads are minted.
       'palette/neutral-050-alpha/70', 'palette/neutral-900-alpha/70',
       // #1140 — the third rung of the neutral edge ladder, on both grounds. `border` was the only
       // surface/ink category stopping at secondary. Two exact names rather than any prefix: `border` is
-      // a family NB fully defines, so the whole value of pinning it is that a spurious sibling fails.
+      // a family Ref Legacy fully defines, so the whole value of pinning it is that a spurious sibling fails.
       'color/border/tertiary',
       'color/inverse/border/tertiary',
       'color/inverse/border/focus',
@@ -14749,12 +14749,12 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
       'color/inverse/foreground/warning-subtle',
       // #892 step 5 — the remaining inverse borders and the five bold inverse fills. Still EXACT names
       // rather than a `color/inverse/{border,foreground}/` prefix, and the reason is sharper here than
-      // it was for the subtles: those two groups also contain vars NB really exports (`border/inverse`
+      // it was for the subtles: those two groups also contain vars Ref Legacy really exports (`border/inverse`
       // and `foreground/inverse/{primary,secondary,tertiary}`, all renamed below), so a prefix would
       // waive REAL rows alongside the engine-added ones.
       //
       // `inverse/border/primary` IS NOT ON THIS LIST ANY MORE, and #1140 is why. The list used to carry
-      // both `border/inverse/primary` (engine-added) and a rename of NB's `color/border/inverse` leaf to
+      // both `border/inverse/primary` (engine-added) and a rename of Ref Legacy's `color/border/inverse` leaf to
       // `border/inverse/default` — two names for one measured value, which is exactly the duplicate this
       // PR dropped. `primary` is now the rename TARGET, so it is covered by `renamedTo` and value-checked
       // through the map; leaving it here as well would waive the row that the rename entry is asserting.
@@ -14764,27 +14764,27 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
       'color/inverse/foreground/brand', 'color/inverse/foreground/danger',
       'color/inverse/foreground/info', 'color/inverse/foreground/success',
       'color/inverse/foreground/warning',
-      // #1341 — the alpha-0 `transparent` primitive, an engine addition the hand-built NB export never
+      // #1341 — the alpha-0 `transparent` primitive, an engine addition the hand-built Ref Legacy export never
       // had (the default `color.field.fill` aliases it). A palette var, so it appears only in the palette
       // collection; EXACT name, so a spurious sibling still fails.
       'palette/transparent',
       // #1318 — 0% WHITE, the clear end a light veil fades to (`veil.light.clear`). The white alpha ramp
-      // otherwise starts at 5%, and NB's export has no such step. EXACT name, like `transparent` above.
+      // otherwise starts at 5%, and Ref Legacy's export has no such step. EXACT name, like `transparent` above.
       'palette/white-alpha/0',
-      // #1486 — the new `pressed` link state, on both the text and icon link families. NB's export
+      // #1486 — the new `pressed` link state, on both the text and icon link families. Ref Legacy's export
       // predates a pressed link, so these are engine additions (the changed hover/visited values are
-      // divergences of EXISTING vars, recorded in `NB_KNOWN_DIVERGENCES` above). EXACT names, not a
-      // `color/text/link/` prefix: `link` is a family NB fully exports, so a spurious sibling still fails.
+      // divergences of EXISTING vars, recorded in `REF_LEGACY_KNOWN_DIVERGENCES` above). EXACT names, not a
+      // `color/text/link/` prefix: `link` is a family Ref Legacy fully exports, so a spurious sibling still fails.
       'color/text/link/pressed',
       'color/icon/link/pressed',
     ];
-    // A var NB really exports that the engine still emits under a DIFFERENT NAME.
+    // A var Ref Legacy really exports that the engine still emits under a DIFFERENT NAME.
     //
-    // #1140 TOOK THIS FROM 3 ENTRIES TO 9 — every inverse row NB really exports, because the marker
-    // moved for all of them at once. Six of the nine were previously name-identical to NB's export and
+    // #1140 TOOK THIS FROM 3 ENTRIES TO 9 — every inverse row Ref Legacy really exports, because the marker
+    // moved for all of them at once. Six of the nine were previously name-identical to Ref Legacy's export and
     // needed no entry: `background/inverse/{primary,secondary,tertiary}` and the same three under
     // `foreground/`. They now live one group up, so each is a rename, and each one being HERE rather
-    // than waived is what keeps its value checked against real NB — the point of the whole fixture.
+    // than waived is what keeps its value checked against real Ref Legacy — the point of the whole fixture.
     //
     // The other three were already renames and are re-pointed: #891 promoted `color/border/inverse` from
     // a leaf to a group (`.../default`), and #892 did the same to the `on-inverse` text and icon leaves.
@@ -14793,12 +14793,12 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // other than the relocation, and the value it checks is unchanged in both light and dark.
     //
     // Declared here rather than fixed by editing the fixture, and the distinction is the point: the
-    // fixture is the FROZEN real NB export, so rewriting it to agree with our rename would leave
+    // fixture is the FROZEN real Ref Legacy export, so rewriting it to agree with our rename would leave
     // this gate reading something the renaming change had itself edited — green on any future
     // rename, which is the one thing it exists to catch (`docs/34` shape 6). The VALUE stays
     // checked: the scope / alias / value loop below runs on the renamed var through this map, so a
     // rename that also moved a colour still fails.
-    const NB_KNOWN_RENAMES: Record<string, string> = {
+    const REF_LEGACY_KNOWN_RENAMES: Record<string, string> = {
       'color/border/inverse': 'color/inverse/border/primary',
       // #892 — the two leaves that became groups. The promoted tier keeps the value the leaf had
       // (`pickMostExtreme` against the same ground), so these must stay value-checked, which is what
@@ -14817,24 +14817,24 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
       'color/foreground/inverse/secondary': 'color/inverse/foreground/secondary',
       'color/foreground/inverse/tertiary': 'color/inverse/foreground/tertiary',
     };
-    const renamedTo = new Set(Object.values(NB_KNOWN_RENAMES));
-    const missing = [...fixByName.keys()].filter((n) => !outByName.has(n) && !outByName.has(NB_KNOWN_RENAMES[n] ?? '\0'));
+    const renamedTo = new Set(Object.values(REF_LEGACY_KNOWN_RENAMES));
+    const missing = [...fixByName.keys()].filter((n) => !outByName.has(n) && !outByName.has(REF_LEGACY_KNOWN_RENAMES[n] ?? '\0'));
     const extra = [...outByName.keys()].filter((n) => !fixByName.has(n) && !renamedTo.has(n)
       && !ENGINE_ADDED_FAMILIES.some((p) => n.startsWith(p)) && !ENGINE_ADDED_VARS.includes(n));
     ok(missing.length === 0 && extra.length === 0, `figma ${key}: variable names match fixture (${fix.variables.length})` + (missing.length ? ` — MISSING ${missing.slice(0, 3).join(',')}` : '') + (extra.length ? ` — EXTRA ${extra.slice(0, 3).join(',')}` : ''));
     // A rename entry that no longer applies is the same bug as a stale divergence waiver: it claims
     // the engine moved a name it did not, and would silently absorb a REAL future disappearance of
     // that var. Fail until it is removed.
-    const staleRenames = Object.keys(NB_KNOWN_RENAMES).filter((n) => outByName.has(n));
-    ok(staleRenames.length === 0, `figma ${key}: no stale NB rename declarations` + (staleRenames.length ? ` — ${staleRenames.join(', ')} is emitted under its own name again; remove it` : ''));
+    const staleRenames = Object.keys(REF_LEGACY_KNOWN_RENAMES).filter((n) => outByName.has(n));
+    ok(staleRenames.length === 0, `figma ${key}: no stale Ref Legacy rename declarations` + (staleRenames.length ? ` — ${staleRenames.join(', ')} is emitted under its own name again; remove it` : ''));
 
     const scopeBad: string[] = [], aliasBad: string[] = [], valBad: string[] = [];
     const modeOf = key.startsWith('color.') ? key.slice('color.'.length) : '';
     const hit = new Set<string>();
     for (const [name, fv] of fixByName) {
-      // Follows `NB_KNOWN_RENAMES`, so a renamed var stays scope/alias/value checked rather than
+      // Follows `REF_LEGACY_KNOWN_RENAMES`, so a renamed var stays scope/alias/value checked rather than
       // being skipped by the `continue` — a rename must not become a way to stop being verified.
-      const ov = outByName.get(name) ?? outByName.get(NB_KNOWN_RENAMES[name] ?? '\0'); if (!ov) continue;
+      const ov = outByName.get(name) ?? outByName.get(REF_LEGACY_KNOWN_RENAMES[name] ?? '\0'); if (!ov) continue;
       if (key === 'palette') {
         // #2602 — the palette is the one file whose scopes diverge WHOLESALE, so it is stated once here
         // rather than as 122 waiver rows: the frozen export scopes every step to the four fill/stroke
@@ -14845,17 +14845,17 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
           scopeBad.push(`${name} [#2602 palette scope divergence CHANGED: fixture ${JSON.stringify(fv.scopes)}, engine ${JSON.stringify(ov.scopes)}]`);
       } else if (JSON.stringify([...fv.scopes].sort()) !== JSON.stringify([...ov.scopes].sort())) {
         // A scope the engine intentionally diverges on (#1484: foreground drops TEXT_FILL) is accepted
-        // ONLY when it matches an NB_KNOWN_SCOPE_DIVERGENCES entry EXACTLY (fixture nb → engine). A
+        // ONLY when it matches an REF_LEGACY_KNOWN_SCOPE_DIVERGENCES entry EXACTLY (fixture ref-legacy → engine). A
         // different divergence than recorded is a new finding and still fails.
-        const sd = NB_KNOWN_SCOPE_DIVERGENCES.find((d) => d.name === name);
+        const sd = REF_LEGACY_KNOWN_SCOPE_DIVERGENCES.find((d) => d.name === name);
         if (sd && JSON.stringify([...fv.scopes].sort()) === JSON.stringify([...sd.nb].sort())
               && JSON.stringify([...ov.scopes].sort()) === JSON.stringify([...sd.engine].sort()))
           scopeDivHit.add(name);
         else scopeBad.push(name + (sd ? ' [scope divergence CHANGED]' : ''));
       }
-      // A role may diverge from real NB only if it is enumerated below AND diverges EXACTLY as
+      // A role may diverge from real Ref Legacy only if it is enumerated below AND diverges EXACTLY as
       // recorded. A changed divergence is a new finding, not a covered one, so it still fails.
-      const known = NB_KNOWN_DIVERGENCES.find((d) => d.mode === modeOf && d.name === name);
+      const known = REF_LEGACY_KNOWN_DIVERGENCES.find((d) => d.mode === modeOf && d.name === name);
       if (known) {
         hit.add(`${known.mode}|${known.name}`);
         // The emitted ALIAS TARGET is a variable name too, so it goes through the same translation — the
@@ -14870,8 +14870,8 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // Stale entries are as much a bug as missing ones: a waiver that no longer applies is a claim
     // the engine still diverges where it doesn't, and it would silently cover a REAL future
     // divergence at that role. Fail until it is removed.
-    const stale = NB_KNOWN_DIVERGENCES.filter((d) => d.mode === modeOf && !hit.has(`${d.mode}|${d.name}`)).map((d) => d.name);
-    ok(stale.length === 0, `figma ${key}: no stale NB divergence waivers` + (stale.length ? ` — ${stale.join(', ')} no longer diverge; remove them` : ''));
+    const stale = REF_LEGACY_KNOWN_DIVERGENCES.filter((d) => d.mode === modeOf && !hit.has(`${d.mode}|${d.name}`)).map((d) => d.name);
+    ok(stale.length === 0, `figma ${key}: no stale Ref Legacy divergence waivers` + (stale.length ? ` — ${stale.join(', ')} no longer diverge; remove them` : ''));
     ok(scopeBad.length === 0, `figma ${key}: scopes match fixture` + (scopeBad.length ? ` — ${scopeBad.slice(0, 3).join(',')}` : ''));
     ok(aliasBad.length === 0, `figma ${key}: every alias targets the same palette var as the fixture` + (aliasBad.length ? ` — ${aliasBad.slice(0, 3).join(',')}` : ''));
     ok(valBad.length === 0, `figma ${key}: resolved values match fixture (float32 tol)` + (valBad.length ? ` — ${valBad.slice(0, 3).join(',')}` : ''));
@@ -14879,8 +14879,8 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   // A scope-divergence waiver that no longer applies is as much a bug as a missing one: it claims the
   // engine still diverges where it doesn't, and would silently cover a REAL future scope regression at
   // that var. Fail until it is removed (docs/34, mirrors the alias-divergence staleness above).
-  const staleScopeDiv = NB_KNOWN_SCOPE_DIVERGENCES.filter((d) => !scopeDivHit.has(d.name)).map((d) => d.name);
-  ok(staleScopeDiv.length === 0, 'figma color: no stale NB scope-divergence waivers'
+  const staleScopeDiv = REF_LEGACY_KNOWN_SCOPE_DIVERGENCES.filter((d) => !scopeDivHit.has(d.name)).map((d) => d.name);
+  ok(staleScopeDiv.length === 0, 'figma color: no stale Ref Legacy scope-divergence waivers'
     + (staleScopeDiv.length ? ` — ${staleScopeDiv.join(', ')} no longer diverge; remove them` : ''));
 }
 
@@ -14905,10 +14905,10 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   // half of `fixtures/figma/ref-legacy` is an ENGINE snapshot (the color/palette half is the frozen real
   // export). Here the real-world evidence points the same way — Prism2's own brand-theme binds
   // `pds/font/family/{display,title,body,detail}`, category names, no role tier. `display` and the two
-  // faces NB binds keep their variable IDs; only the four genuinely-new variables get fresh ones.
+  // faces Ref Legacy binds keep their variable IDs; only the four genuinely-new variables get fresh ones.
   const font = buildFigmaFont(theme)[0];
   const fontFix = JSON.parse(readFileSync(resolve(FIXDIR, 'font.json'), 'utf8'));
-  const fontByName = new Map<string, any>(fontFix.variables.map((v: any) => [nbFixName(v.name), v]));
+  const fontByName = new Map<string, any>(fontFix.variables.map((v: any) => [refLegacyFixName(v.name), v]));
   const emitByName = new Map<string, any>(font.variables.map((v: any) => [v.name, v]));
   // #1485 — the STRING cut variables (`font/style/<cat>/<role>[-italic]`) POSTDATE the frozen fixture,
   // so they are not in it. The byte-repro below is on the family/size/weight/weight-role vars the fixture
@@ -14924,12 +14924,12 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   const cutVars = font.variables.filter((v: any) => isCutVar(v.name));
   ok(cutVars.length > 0 && cutVars.every((v: any) => v.resolvedType === 'STRING' && v.scopes.length === 0 && !v.alias && typeof v.value === 'string' && v.value.length > 0),
     `#1485 figma font: STRING cut variables are emitted (unscoped, alias-free, non-empty value) — ${cutVars.length} slot(s)`);
-  // NB derives its cuts from the weight roles (no facePin in the nb fixture), so the values are the
+  // Ref Legacy derives its cuts from the weight roles (no facePin in the ref-legacy fixture), so the values are the
   // named-instance guesses. Independent oracle = a hand-written role→style map, NOT the emitter.
-  const NB_CUT_BY_ROLE: Record<string, string> = { subtle: 'Light', default: 'Regular', emphasis: 'Semi Bold', strong: 'Bold', max: 'Black' };
+  const REF_LEGACY_CUT_BY_ROLE: Record<string, string> = { subtle: 'Light', default: 'Regular', emphasis: 'Semi Bold', strong: 'Bold', max: 'Black' };
   const cutValBad = cutVars.filter((v: any) => {
     const role = /font\/style\/[^/]+\/([^/]+)$/.exec(v.name)?.[1] ?? '';
-    return NB_CUT_BY_ROLE[role] !== undefined && v.value !== NB_CUT_BY_ROLE[role];
+    return REF_LEGACY_CUT_BY_ROLE[role] !== undefined && v.value !== REF_LEGACY_CUT_BY_ROLE[role];
   }).map((v: any) => `${v.name}=${v.value}`);
   ok(cutValBad.length === 0, `#1485 figma font: each derived cut is the role's named-instance style (subtle→Light … strong→Bold)` + (cutValBad.length ? ` — ${cutValBad.slice(0, 3).join(', ')}` : ''));
 
@@ -14947,10 +14947,10 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     const wantFS = /\/font\/family\//.test(name) ? '["FONT_FAMILY"]' : /\/font\/weight-role\//.test(name) ? '["FONT_WEIGHT"]' : '[]';
     if (JSON.stringify(ov.scopes) !== wantFS) badFS.push(`${name}=${JSON.stringify(ov.scopes)} (want ${wantFS})`);
     if (fv.value !== ov.value) badFV.push(name);
-    if ((fv.alias ? nbFixName(fv.alias.name) : null) !== (ov.alias?.name ?? null)) badFA.push(name);
+    if ((fv.alias ? refLegacyFixName(fv.alias.name) : null) !== (ov.alias?.name ?? null)) badFA.push(name);
     // The fixture's line is `stack: A, B, C`; the Figma register names face A, then B, C… in order, as many
     // as fit (#1623 sign-off). So the emitted fallbacks must be a PREFIX of the fixture's, face first.
-    if (name.startsWith(nbVar('core/font/family/'))) {
+    if (name.startsWith(refLegacyVar('core/font/family/'))) {
       const fixture = String(fv.description).replace(/^stack: /, '').split(', ');
       const m = /^[A-Z][a-z]+ font — ([^;]+); falls back to (.+)$/.exec(ov.description);
       const listed = m ? m[2].replace(/, …$/, '').split(', ') : [];
@@ -14968,7 +14968,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   for (const mode of FONT_FLUID_MODES) {
     const emitted = fluid.find((f) => f.$mode === mode)!;
     const fx = JSON.parse(readFileSync(resolve(FIXDIR, `font-fluid.${mode}.json`), 'utf8'));
-    const fxByName = new Map<string, any>(fx.variables.map((v: any) => [nbFixName(v.name), v]));
+    const fxByName = new Map<string, any>(fx.variables.map((v: any) => [refLegacyFixName(v.name), v]));
     const outByName = new Map<string, any>(emitted.variables.map((v: any) => [v.name, v]));
     const missing = [...fxByName.keys()].filter((n) => !outByName.has(n));
     const extra = [...outByName.keys()].filter((n) => !fxByName.has(n));
@@ -14993,19 +14993,19 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   const expectedByCorrectedName = new Map<string, any>(preFix.styles.map((s: any) => [String(s.name).replace(/^text\//, ''), s]));
   const emittedByName = new Map<string, any>(ts.styles.map((s: any) => [s.name, s]));
   const missS = [...expectedByCorrectedName.keys()].filter((n) => !emittedByName.has(n));
-  // Styles the engine adds beyond NB's own file, each named with its reason. NB's export predates body/xs (#2266, owner
+  // Styles the engine adds beyond Ref Legacy's own file, each named with its reason. Ref Legacy's export predates body/xs (#2266, owner
   // Q78 A) and the always-underlined label (#2324, owner Q110), so those styles are the engine's additions, not a fixture
   // mismatch. Named, never a count, and each must still be emitted: a stale entry would silently absorb a real future extra.
-  const NB_ENGINE_ADDED_STYLES = ['body/xs/default', 'body/xs/default-link', 'body/xs/strong', 'body/xs/strong-link',
+  const REF_LEGACY_ENGINE_ADDED_STYLES = ['body/xs/default', 'body/xs/default-link', 'body/xs/strong', 'body/xs/strong-link',
     'label/sm/emphasis-link', 'label/md/emphasis-link', 'label/lg/emphasis-link',
     // Q226 A (2026-10-10): every brand ships the default label weight, for Tabs' unselected label, and its underlined twin.
     'label/sm/default', 'label/md/default', 'label/lg/default', 'label/sm/default-link', 'label/md/default-link', 'label/lg/default-link'];
-  const extraS = [...emittedByName.keys()].filter((n) => !expectedByCorrectedName.has(n) && !NB_ENGINE_ADDED_STYLES.includes(n));
-  const staleAdded = NB_ENGINE_ADDED_STYLES.filter((n) => !emittedByName.has(n) || expectedByCorrectedName.has(n));
+  const extraS = [...emittedByName.keys()].filter((n) => !expectedByCorrectedName.has(n) && !REF_LEGACY_ENGINE_ADDED_STYLES.includes(n));
+  const staleAdded = REF_LEGACY_ENGINE_ADDED_STYLES.filter((n) => !emittedByName.has(n) || expectedByCorrectedName.has(n));
   // The added styles have no fixture twin, so the binding checks below skip them. Each body/xs style is held to its
   // body/sm twin instead: every property identical except the size, which binds the 12px step.
   const addedBad: string[] = [];
-  for (const n of NB_ENGINE_ADDED_STYLES.filter((x) => x.startsWith('body/xs/'))) {
+  for (const n of REF_LEGACY_ENGINE_ADDED_STYLES.filter((x) => x.startsWith('body/xs/'))) {
     const xs: any = emittedByName.get(n), sm: any = emittedByName.get(n.replace('body/xs/', 'body/sm/'));
     if (!xs || !sm) { addedBad.push(`${n}: ${xs ? 'no body/sm twin' : 'not emitted'}`); continue; }
     const { fontSize: xsSize, ...xsRest } = xs.properties, { fontSize: smSize, ...smRest } = sm.properties;
@@ -15013,11 +15013,11 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     if (!xsSize?.bound || xsSize.collection !== smSize?.collection || !/\/font\/size\/12$/.test(String(xsSize.variable))) addedBad.push(`${n}: fontSize ${JSON.stringify(xsSize)}`);
   }
   ok(addedBad.length === 0, `figma text-styles: each body/xs style binds as its body/sm twin does, with the 12px size (#2266)` + (addedBad.length ? ` — ${addedBad.slice(0, 3).join(' | ')}` : ''));
-  ok(missS.length === 0 && extraS.length === 0 && staleAdded.length === 0, `figma text-styles: the fixture's styles, plus the ${NB_ENGINE_ADDED_STYLES.length} named engine additions (body/xs, #2266; label links, #2324) — fix #1 (no \`text/\` wrapper)` + (missS.length ? ` — MISSING ${missS.slice(0, 3).join(',')}` : '') + (extraS.length ? ` — EXTRA ${extraS.slice(0, 3).join(',')}` : '') + (staleAdded.length ? ` — STALE addition ${staleAdded.join(',')}` : ''));
+  ok(missS.length === 0 && extraS.length === 0 && staleAdded.length === 0, `figma text-styles: the fixture's styles, plus the ${REF_LEGACY_ENGINE_ADDED_STYLES.length} named engine additions (body/xs, #2266; label links, #2324) — fix #1 (no \`text/\` wrapper)` + (missS.length ? ` — MISSING ${missS.slice(0, 3).join(',')}` : '') + (extraS.length ? ` — EXTRA ${extraS.slice(0, 3).join(',')}` : '') + (staleAdded.length ? ` — STALE addition ${staleAdded.join(',')}` : ''));
   // Each label link is held to its plain twin (#2324): every property identical, and the underline its only difference.
   const linkBad: string[] = [];
   // The underlined label styles only: since Q226 A the list also carries the plain `label/*/default`, each a link's twin.
-  for (const n of NB_ENGINE_ADDED_STYLES.filter((x) => x.startsWith('label/') && x.endsWith('-link'))) {
+  for (const n of REF_LEGACY_ENGINE_ADDED_STYLES.filter((x) => x.startsWith('label/') && x.endsWith('-link'))) {
     const ln: any = emittedByName.get(n), plain: any = emittedByName.get(n.replace(/-link$/, ''));
     if (!ln || !plain) { linkBad.push(`${n}: ${ln ? 'no plain twin' : 'not emitted'}`); continue; }
     // #2942: the underline's thickness and offset are part of the underline, so they are set aside with it.
@@ -15034,7 +15034,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
 
   // #3077 — the letter spacing, in percent, the owner decided for the reference brand's text types: +1% for
   // display, title, body, label and caption, +2% for eyebrow. Literal, not derived from the pin.
-  const NB_TRACKING_PCT_3077: Record<string, number> = { display: 1, title: 1, body: 1, label: 1, caption: 1, eyebrow: 2 };
+  const REF_LEGACY_TRACKING_PCT_3077: Record<string, number> = { display: 1, title: 1, body: 1, label: 1, caption: 1, eyebrow: 2 };
   const collBad: string[] = [], famBad: string[] = [], sizeBind: string[] = [], weightData: string[] = [];
   const lhWrong: string[] = [], lsWrong: string[] = [], styleWrong: string[] = [], styleBind: string[] = [];
   const upperMismatch: string[] = [], decoMismatch: string[] = [];
@@ -15058,15 +15058,15 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // emit chooses (font-fluid for fluid composites, font for static) — that
     // structure survives the fixes. Verify same binding target.
     // #3077: the reference brand's caption.md is 10px by decision (owner, 2026-10-27), off the fixture's 11.
-    const fxSizeVar = s.name.startsWith('caption/md/') ? nbFixName(fx.properties.fontSize.variable).replace(/\/11$/, '/10') : nbFixName(fx.properties.fontSize.variable);
+    const fxSizeVar = s.name.startsWith('caption/md/') ? refLegacyFixName(fx.properties.fontSize.variable).replace(/\/11$/, '/10') : refLegacyFixName(fx.properties.fontSize.variable);
     if ((p.fontSize as any).variable !== fxSizeVar) sizeBind.push(`${s.name}: ${(p.fontSize as any).variable} ≠ ${fxSizeVar}`);
     // #1485 — fontWeight is PARALLEL DATA on the style: unbound, numeric, matching the fixture's weight
     // value (the fixture bound it as a variable; the DATA it stood for is the numeric weight). The FLOAT
     // weight-role variable itself is still emitted (byte-repro above); it is just no longer bound here.
     if ((p.fontWeight as any).bound !== false || typeof (p.fontWeight as any).value !== 'number') weightData.push(`${s.name}: fontWeight not unbound-numeric (${JSON.stringify(p.fontWeight)})`);
-    if ((p.fontFamily as any).variable !== nbFixName(fx.properties.fontFamily.variable)) famBad.push(`${s.name}: ${(p.fontFamily as any).variable} ≠ ${nbFixName(fx.properties.fontFamily.variable)}`);
+    if ((p.fontFamily as any).variable !== refLegacyFixName(fx.properties.fontFamily.variable)) famBad.push(`${s.name}: ${(p.fontFamily as any).variable} ≠ ${refLegacyFixName(fx.properties.fontFamily.variable)}`);
     // #1485 — the cut the style binds must exist AND its resolved value must equal the fixture's baked
-    // fontStyle (the derived cut, which NB's weights + Inter make e.g. Bold/Regular/Semi Bold). Binding
+    // fontStyle (the derived cut, which Ref Legacy's weights + Inter make e.g. Bold/Regular/Semi Bold). Binding
     // + value together: a mutation that drops the bind, or emits the wrong cut value, fails by name.
     const styleVar = (p.fontStyle as any).variable as string;
     if (!/(?:^|\/)font\/style\/[^/]+\/[^/]+$/.test(styleVar ?? '')) styleBind.push(`${s.name}: styleVar='${styleVar}' is not a cut-variable name`);
@@ -15091,7 +15091,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     // #3077 (owner decisions 2026-10-27): the reference brand's letter spacing moved off the frozen fixture by
     // decision, so the moved text types are held to the decided percent, stated here rather than read from the
     // lever. Code did not move and is still held to the fixture.
-    const decidedLsPct = NB_TRACKING_PCT_3077[s.name.split('/')[0]];
+    const decidedLsPct = REF_LEGACY_TRACKING_PCT_3077[s.name.split('/')[0]];
     const expectedLsPct = decidedLsPct ?? Math.round((fxLsPx / fxDesktopSize) * 10000) / 100;
     if (Math.abs(ls.value - expectedLsPct) > 0.01) lsWrong.push(`${s.name}:${ls.value}%≠${expectedLsPct}% (${decidedLsPct !== undefined ? '#3077 decision' : `fixture ${fxLsPx}px/${fxDesktopSize}px`})`);
 
@@ -15188,7 +15188,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
 
   // (b) Every FLOAT var is resolvedType=FLOAT, and every SEMANTIC one carries a non-empty scope set.
   // radius is now per-mode (Pillar 1b); the Default-mode file is [0], byte-identical
-  // to the pre-1b world for a non-wireframe brand like NB. The `dimension` primitives are the exception
+  // to the pre-1b world for a non-wireframe brand like Ref Legacy. The `dimension` primitives are the exception
   // by design (#2602): they live in `core` and carry NO scope, asserted with the rest of `core` in (14)'s
   // primitive arm; here they are held to the literal `[]` so a rescoped primitive fails in this block too.
   const allDimColls = [dims.dimension, dims.space, dims.radius[0], dims.size, dims.borderWidth, dims.focus, dims.opacity];
@@ -15216,10 +15216,10 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   // resolves perfectly.
   const unrooted: string[] = [];
   for (const c of allDimColls) for (const v of c.variables) {
-    if (!v.name.startsWith(nbVar(''))) unrooted.push(`${c.$collection}:${v.name}`);
-    if (v.alias && !v.alias.name.startsWith(nbVar(''))) unrooted.push(`${c.$collection}:${v.name} → ${v.alias.name}`);
+    if (!v.name.startsWith(refLegacyVar(''))) unrooted.push(`${c.$collection}:${v.name}`);
+    if (v.alias && !v.alias.name.startsWith(refLegacyVar(''))) unrooted.push(`${c.$collection}:${v.name} → ${v.alias.name}`);
   }
-  ok(unrooted.length === 0, `figma dims: every variable name and alias target carries the brand namespace \`${nbVar('')}\` (#1097)` + (unrooted.length ? ` — ${unrooted.slice(0, 3).join(', ')}` : ''));
+  ok(unrooted.length === 0, `figma dims: every variable name and alias target carries the brand namespace \`${refLegacyVar('')}\` (#1097)` + (unrooted.length ? ` — ${unrooted.slice(0, 3).join(', ')}` : ''));
 
   // (d) Scopes narrow correctly per family — the picker in Figma should only
   // show `space/*` under GAP contexts, `radius/*` under CORNER_RADIUS, etc.
@@ -15253,15 +15253,15 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     if (isHeight) {
       if (JSON.stringify(v.scopes) !== JSON.stringify(['WIDTH_HEIGHT'])) sizeBad.push(`${v.name}:scope=${v.scopes.join(',')}`);
       // #1097/#1102: the alias target is the FULL emitted name, so the expected prefix carries the brand
-      // namespace and the `core` tier. `nbVar` supplies the root; `core/` is written out, because this arm
+      // namespace and the `core` tier. `refLegacyVar` supplies the root; `core/` is written out, because this arm
       // is what says the component tier reaches the PRIMITIVE tier and not some other `dimension` group.
-      if (v.alias && !v.alias.name.startsWith(nbVar('core/dimension/'))) sizeBad.push(`${v.name}:alias=${v.alias.name} (want ${nbVar('core/dimension/')}*)`);
+      if (v.alias && !v.alias.name.startsWith(refLegacyVar('core/dimension/'))) sizeBad.push(`${v.name}:alias=${v.alias.name} (want ${refLegacyVar('core/dimension/')}*)`);
     } else if (isPadding) {
       if (JSON.stringify(v.scopes) !== JSON.stringify(['GAP'])) sizeBad.push(`${v.name}:scope=${v.scopes.join(',')}`);
       // `space` is NOT a core group — it stays at the root, one tier up from `dimension`. That asymmetry
-      // is the thing worth pinning: writing `nbVar('core/space/')` here would be wrong and would pass, so
+      // is the thing worth pinning: writing `refLegacyVar('core/space/')` here would be wrong and would pass, so
       // the two branches disagreeing on the tier is deliberate, not a copy-paste slip.
-      if (v.alias && !v.alias.name.startsWith(nbVar('space/'))) sizeBad.push(`${v.name}:alias=${v.alias.name} (want ${nbVar('space/')}*)`);
+      if (v.alias && !v.alias.name.startsWith(refLegacyVar('space/'))) sizeBad.push(`${v.name}:alias=${v.alias.name} (want ${refLegacyVar('space/')}*)`);
     }
   }
   ok(sizeBad.length === 0, 'figma size: heights alias dimension/* (WIDTH_HEIGHT); paddings alias space/* (GAP) — component tier composes shared primitives' + (sizeBad.length ? ` — ${sizeBad.slice(0, 3).join('; ')}` : ''));
@@ -15290,7 +15290,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
   // A NEGATIVE arm compared against a literal name is the one shape #1097 can silently retire: the
   // namespace made `focus/ring/style` a name the emission cannot produce, so `some` was false for the
   // wrong reason and the arm passed without testing anything. Rooted, it can fail again.
-  const hasStrokeStyle = dims.focus.variables.some((v) => v.name === nbVar('focus/ring/style'));
+  const hasStrokeStyle = dims.focus.variables.some((v) => v.name === refLegacyVar('focus/ring/style'));
   ok(!hasStrokeStyle, `figma focus: strokeStyle leaf skipped (no Figma primitive for strokeStyle; the 'solid' literal stays code-side)`);
 
   // (h) Every dims var carries a non-empty description from the DTCG tree — the
@@ -15343,7 +15343,7 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
     const lin = (c: number) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
     const lum = ([r, g, b]: number[]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
     const wcag = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    // Both value spellings the corpus ships: `#rrggbb[aa]` (generated brands) and `rgb[a](r, g, b[, a])` (the NB fixture).
+    // Both value spellings the corpus ships: `#rrggbb[aa]` (generated brands) and `rgb[a](r, g, b[, a])` (the Ref Legacy fixture).
     const rgba = (h: string) => {
       const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(h);
       if (m) { const n = parseInt(m[1], 16); return { rgb: [n >> 16 & 255, n >> 8 & 255, n & 255], a: m[2] ? parseInt(m[2], 16) / 255 : 1 }; }
@@ -15470,23 +15470,23 @@ const NB_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: string[]
 // (opt-in) path emits non-empty gradient styles.
 arm: {
   const nb = refLegacyTheme();
-  const { tree: nbTree } = buildTree(nb);
-  const nbRoot = Object.keys(nbTree)[0];
-  const nbShadowKeys = Object.keys(nbTree[nbRoot].shadow ?? {});
+  const { tree: refLegacyTree } = buildTree(nb);
+  const refLegacyRoot = Object.keys(refLegacyTree)[0];
+  const refLegacyShadowKeys = Object.keys(refLegacyTree[refLegacyRoot].shadow ?? {});
   // The Effect Style list also carries `glass` (#2869), a background blur and no shadow — its own arm below.
   const allEffects = buildFigmaShadow(nb);
   const shadows = { ...allEffects, styles: allEffects.styles.filter((s) => s.name !== 'glass') };
   ok(allEffects.styles.length === shadows.styles.length + 1, `figma shadow: the effect list is the shadow sets plus exactly one glass style`);
 
-  // (a) One style per shadow step, THREE SETS (light + dark + hc-dark, #4131). NB ships 7 steps
+  // (a) One style per shadow step, THREE SETS (light + dark + hc-dark, #4131). Ref Legacy ships 7 steps
   // (xs..2xl + inset) × 3 modes = 21 styles.
-  ok(shadows.styles.length === nbShadowKeys.length * 3, `figma shadow: emits N×3 styles for N shadow steps (light + dark + hc-dark mode sets) — expected ${nbShadowKeys.length * 3}, got ${shadows.styles.length}`);
+  ok(shadows.styles.length === refLegacyShadowKeys.length * 3, `figma shadow: emits N×3 styles for N shadow steps (light + dark + hc-dark mode sets) — expected ${refLegacyShadowKeys.length * 3}, got ${shadows.styles.length}`);
 
   // (b) Names split cleanly by prefix.
   const lightNames = shadows.styles.filter((s) => s.name.startsWith('shadow/')).map((s) => s.name);
   const darkNames = shadows.styles.filter((s) => s.name.startsWith('shadow-dark/')).map((s) => s.name);
   const hcDarkNames = shadows.styles.filter((s) => s.name.startsWith('shadow-hc-dark/')).map((s) => s.name);
-  ok(lightNames.length === nbShadowKeys.length && darkNames.length === nbShadowKeys.length && hcDarkNames.length === nbShadowKeys.length,
+  ok(lightNames.length === refLegacyShadowKeys.length && darkNames.length === refLegacyShadowKeys.length && hcDarkNames.length === refLegacyShadowKeys.length,
     `figma shadow: N light styles ('shadow/*') + N dark styles ('shadow-dark/*') + N hc-dark styles ('shadow-hc-dark/*') — got ${lightNames.length}L / ${darkNames.length}D / ${hcDarkNames.length}HC`);
 
   // (c) Every effect layer has color + offset + radius + spread + type +
@@ -15520,10 +15520,10 @@ arm: {
   const badDesc = shadows.styles.filter((s) => !s.description || (!s.description.includes('light mode') && !s.description.includes('dark mode')));
   ok(badDesc.length === 0, 'figma shadow: every style description names its mode (light/dark)' + (badDesc.length ? ` — ${badDesc.slice(0, 3).map((s) => s.name).join(', ')}` : ''));
 
-  // (g) GRADIENT — NB opts out → 0 styles emitted (empty file, consistent shape).
-  const nbGradient = buildFigmaGradient(nb);
-  ok(nbGradient.styles.length === 0, 'figma gradient: NB has no gradients — emits empty styles[] (consistent shape across brands)');
-  ok(nbGradient.$collection === 'gradient-styles', `figma gradient: collection name 'gradient-styles' even when empty`);
+  // (g) GRADIENT — Ref Legacy opts out → 0 styles emitted (empty file, consistent shape).
+  const refLegacyGradient = buildFigmaGradient(nb);
+  ok(refLegacyGradient.styles.length === 0, 'figma gradient: Ref Legacy has no gradients — emits empty styles[] (consistent shape across brands)');
+  ok(refLegacyGradient.$collection === 'gradient-styles', `figma gradient: collection name 'gradient-styles' even when empty`);
 
   // (h) Aurora opts in → 2 gradients (brand + glow). Every stop's alias
   // resolves to a real palette leaf via the tree.
@@ -15819,7 +15819,7 @@ arm: {
   const layout = buildFigmaLayout(theme);
 
   // (a) one mode file per breakpoint the brand SHIPS (CR-08 — derived from the grid node, not a
-  // hardcoded 5), in ascending order. NB ships the default 5 (sm..2xl == LAYOUT_MODES).
+  // hardcoded 5), in ascending order. Ref Legacy ships the default 5 (sm..2xl == LAYOUT_MODES).
   const gridKeys = Object.keys(brand.grid);
   ok(layout.length === gridKeys.length && layout.length === 5, `figma layout: one mode file per breakpoint (got ${layout.length}, grid has ${gridKeys.length})`);
   const modeSeq = layout.map((l) => l.$mode).join(',');
@@ -15838,7 +15838,7 @@ arm: {
   const badType: string[] = [], badScope: string[] = [], emptyDesc: string[] = [];
   for (const l of layout) for (const v of l.variables) {
     if (v.resolvedType !== 'FLOAT') badType.push(`${l.$mode}:${v.name}`);
-    if (v.name !== nbVar('grid/columns') && (!v.scopes || v.scopes.length === 0)) badScope.push(`${l.$mode}:${v.name}`);
+    if (v.name !== refLegacyVar('grid/columns') && (!v.scopes || v.scopes.length === 0)) badScope.push(`${l.$mode}:${v.name}`);
     if (!v.description || v.description.length === 0) emptyDesc.push(`${l.$mode}:${v.name}`);
   }
   ok(badType.length === 0, 'figma layout: every variable is resolvedType FLOAT' + (badType.length ? ` — ${badType.slice(0, 3).join(', ')}` : ''));
@@ -15855,9 +15855,9 @@ arm: {
   // all ten and so does still go red, but reporting the wrong defect. The three arms further down are
   // the ones that would have gone SILENT.
   const scopeFor = (name: string): string[] => {
-    if (name === nbVar('grid/columns')) return [];
-    if (name === nbVar('grid/gutter') || name === nbVar('grid/margin')) return ['GAP'];
-    if (name.startsWith(nbVar('container/')) || name.startsWith(nbVar('breakpoint/'))) return ['WIDTH_HEIGHT'];
+    if (name === refLegacyVar('grid/columns')) return [];
+    if (name === refLegacyVar('grid/gutter') || name === refLegacyVar('grid/margin')) return ['GAP'];
+    if (name.startsWith(refLegacyVar('container/')) || name.startsWith(refLegacyVar('breakpoint/'))) return ['WIDTH_HEIGHT'];
     return ['<no family matched>'];
   };
   const scopeMismatch: string[] = [];
@@ -15869,27 +15869,27 @@ arm: {
 
   // (e) grid/gutter + grid/margin are ALIASES (per-mode — the point of the mode column is that
   // gutter+margin grow with the breakpoint): into space/* when a spacing step has the value, else into
-  // core/dimension/* (#3052, Q785 A — NB's md margin 44). Every alias must resolve to a real var in the
+  // core/dimension/* (#3052, Q785 A — Ref Legacy's md margin 44). Every alias must resolve to a real var in the
   // emitted dims artifact. Which of the two it SHOULD be is gated in (19g); this arm holds resolution.
   const spaceNames = new Set(dims.space.variables.map((v) => v.name));
   const dimensionNames = new Set(dims.dimension.variables.map((v) => v.name));
   const aliasBad: string[] = [];
   for (const l of layout) for (const v of l.variables) {
-    if (v.name === nbVar('grid/gutter') || v.name === nbVar('grid/margin')) {
+    if (v.name === refLegacyVar('grid/gutter') || v.name === refLegacyVar('grid/margin')) {
       if (!v.alias) { aliasBad.push(`${l.$mode}:${v.name} has no alias`); continue; }
       if (!spaceNames.has(v.alias.name) && !dimensionNames.has(v.alias.name)) aliasBad.push(`${l.$mode}:${v.name} → ${v.alias.name} (in neither the space nor the dimension collection)`);
     }
   }
-  const aliasRowsSeen = layout.flatMap((l) => l.variables.filter((v) => v.name === nbVar('grid/gutter') || v.name === nbVar('grid/margin'))).length;
+  const aliasRowsSeen = layout.flatMap((l) => l.variables.filter((v) => v.name === refLegacyVar('grid/gutter') || v.name === refLegacyVar('grid/margin'))).length;
   ok(aliasBad.length === 0 && aliasRowsSeen === layout.length * 2,
-    `figma layout: grid/gutter + grid/margin alias into ${nbVar('space/')}* or ${nbVar('core/dimension/')}* (per-mode) and every target resolves (${aliasRowsSeen}/${layout.length * 2} rows selected)`
+    `figma layout: grid/gutter + grid/margin alias into ${refLegacyVar('space/')}* or ${refLegacyVar('core/dimension/')}* (per-mode) and every target resolves (${aliasRowsSeen}/${layout.length * 2} rows selected)`
       + (aliasBad.length ? ` — ${aliasBad.slice(0, 3).join('; ')}` : ''));
 
   // (f) grid/columns is a plain FLOAT (no alias — it's a count, not a
   // dimension). columns matches the DTCG's per-breakpoint value.
   const colsBad: string[] = [];
   for (const l of layout) {
-    const cols = l.variables.find((v) => v.name === nbVar('grid/columns'));
+    const cols = l.variables.find((v) => v.name === refLegacyVar('grid/columns'));
     if (!cols) { colsBad.push(`${l.$mode}: no grid/columns`); continue; }
     if (cols.alias !== null) colsBad.push(`${l.$mode}: grid/columns has alias (want plain FLOAT)`);
     const dtcg = brand.grid[l.$mode].columns.$value;
@@ -15904,7 +15904,7 @@ arm: {
   // nothing in any mode, `vals` was five `undefined`s, `distinct.size` was 1, and "invariant across
   // modes" passed on a variable that was not there at all. Absence is now the first thing reported.
   const invariantBad: string[] = [];
-  for (const name of ['container/max', 'container/narrow', 'container/min', 'breakpoint/sm', 'breakpoint/md', 'breakpoint/lg', 'breakpoint/xl', 'breakpoint/2xl'].map(nbVar)) {
+  for (const name of ['container/max', 'container/narrow', 'container/min', 'breakpoint/sm', 'breakpoint/md', 'breakpoint/lg', 'breakpoint/xl', 'breakpoint/2xl'].map(refLegacyVar)) {
     const vals = layout.map((l) => l.variables.find((v) => v.name === name)?.value);
     if (vals.some((x) => x === undefined)) { invariantBad.push(`${name} is absent from ${vals.filter((x) => x === undefined).length}/${layout.length} modes`); continue; }
     const distinct = new Set(vals);
@@ -15916,7 +15916,7 @@ arm: {
   // Literals, not read back from `CONTAINER_MIN_PX`, so a moved constant fails here by value.
   const minBad: string[] = [];
   for (const l of layout) {
-    const v = l.variables.find((x) => x.name === nbVar('container/min'));
+    const v = l.variables.find((x) => x.name === refLegacyVar('container/min'));
     if (!v) { minBad.push(`${l.$mode}: absent`); continue; }
     if (v.value !== 320 || v.alias !== null || JSON.stringify(v.scopes) !== '["WIDTH_HEIGHT"]') minBad.push(`${l.$mode}: ${v.value} alias ${JSON.stringify(v.alias)} scopes ${JSON.stringify(v.scopes)}`);
   }
@@ -15928,7 +15928,7 @@ arm: {
   // (the source) and on the Figma layout (which never carried it), so neither can bring it back alone.
   // Rooted for the same reason as the dims axis's `focus/ring/style` arm: a negative assertion against a
   // name the emission can no longer spell passes without testing the drop.
-  const hasFluid = layout.some((l) => l.variables.some((v) => v.name === nbVar('container/fluid')));
+  const hasFluid = layout.some((l) => l.variables.some((v) => v.name === refLegacyVar('container/fluid')));
   ok(!hasFluid && brand.container?.fluid === undefined && brand.container?.max !== undefined,
     `[#2434] container.fluid (100%) is not in the token layer — absent from the DTCG container group (${Object.keys(brand.container ?? {}).join(', ')}) and from the Figma layout collection`);
 
@@ -15994,8 +15994,8 @@ arm: {
   ok(gridKeys.length === 6 && gridKeys[0] === 'xs', `CR-08: aurora ships 6 breakpoints starting at xs (got [${gridKeys.join(',')}])`);
   ok(layout.length === 6 && layout.map((l) => l.$mode).join(',') === gridKeys.join(','), `CR-08: aurora emits a layout mode per breakpoint incl. the base xs (got [${layout.map((l) => l.$mode).join(',')}])`);
   const xs = layout.find((l) => l.$mode === 'xs');
-  // Rooted at AURORA's own root, read from the theme — not `NB_ROOT`, and not the first segment of an
-  // emitted name. This is the arm the corpus-wide default would hide: aurora and nb sit at different
+  // Rooted at AURORA's own root, read from the theme — not `REF_LEGACY_ROOT`, and not the first segment of an
+  // emitted name. This is the arm the corpus-wide default would hide: aurora and ref-legacy sit at different
   // roots, so a hardcoded `refds/` here would fail while a hardcoded `prism/` would pass, and only one of
   // those two mistakes is visible from this block.
   const xsCols = xs?.variables.find((v) => v.name === `${aurora.root}/grid/columns`);
@@ -16080,7 +16080,7 @@ arm: {
 // variable), so N breakpoints = N separate styles, coexisting with the numeric `layout` collection.
 //
 // INDEPENDENCE (docs/34 shape 1). The expected columns/gutter/margin are HAND-AUTHORED here from the
-// DOCUMENTED layout contract in theme.ts (NB's default floors [0,768,1024,1440,1920] → sm..2xl; the
+// DOCUMENTED layout contract in theme.ts (Ref Legacy's default floors [0,768,1024,1440,1920] → sm..2xl; the
 // `cols` ladder 4/8/…/base at base 12; the `GUTTER_PX`/`MARGIN_PX` ramps), NEVER read back from
 // `theme.layout` or `buildFigmaLayout` — a gate whose expected value is derived from the emitter it
 // checks cannot see the emitter break. It also asserts REPRESENTATION, not a count: every breakpoint
@@ -16101,13 +16101,13 @@ arm: {
   const grid = buildFigmaGridStyles(theme);
   ok(grid.$collection === 'grid-styles', `#1480 grid: file is $collection = 'grid-styles' (got ${grid.$collection})`);
 
-  // Hand-authored from theme.ts's DOCUMENTED contract for NB's default 5-breakpoint layout — NOT read
+  // Hand-authored from theme.ts's DOCUMENTED contract for Ref Legacy's default 5-breakpoint layout — NOT read
   // from `theme.layout`. Each row: the auto breakpoint name, and the column/gutter/margin the layout
   // contract prescribes at that tier.
   type Row = { bp: string; count: number; gutter: number; margin: number };
   const EXPECT: Row[] = [
     { bp: 'sm', count: 4, gutter: 16, margin: 16 },
-    { bp: 'md', count: 8, gutter: 16, margin: 44 },   // #3052: NB's md margin is the brand's 44, not the ladder's 24
+    { bp: 'md', count: 8, gutter: 16, margin: 44 },   // #3052: Ref Legacy's md margin is the brand's 44, not the ladder's 24
     { bp: 'lg', count: 12, gutter: 24, margin: 24 },
     { bp: 'xl', count: 12, gutter: 24, margin: 32 },
     { bp: '2xl', count: 12, gutter: 32, margin: 48 },
@@ -16150,7 +16150,7 @@ arm: {
 // grid stays bounded. The studio Layout readout reads `theme.layout.grid` (the same data this asserts
 // through the emitted Grid Styles), which is why it cannot drift from what ships.
 //
-// INDEPENDENCE (docs/34 shape 1). EXPECTED is HAND-AUTHORED from the DOCUMENTED contract — NB's default
+// INDEPENDENCE (docs/34 shape 1). EXPECTED is HAND-AUTHORED from the DOCUMENTED contract — Ref Legacy's default
 // 5-floor ladder [4,8,12,12,12] (theme.ts `cols` at base 12), with the override rule (a set entry wins,
 // unset keeps the ladder) and the clamp rule (round then clamp to [4,24]) applied BY HAND here — never by
 // calling `buildLayout`/`resolveColumns`. ACTUAL is read from the EMITTED `buildFigmaGridStyles` counts —
@@ -16166,7 +16166,7 @@ arm: {
 //      rounded value. The out-of-range 99 emits as 99 ≠ 24, so the CLAMP arm fails BY NAME.
 {
   const BASE: BrandInput = { id: 'colovr', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
-  // NB's default 5-floor ladder at base 12, hand-authored from theme.ts's `cols` contract.
+  // Ref Legacy's default 5-floor ladder at base 12, hand-authored from theme.ts's `cols` contract.
   const LADDER: Record<string, number> = { sm: 4, md: 8, lg: 12, xl: 12, '2xl': 12 };
   // ACTUAL from the emitted Grid Styles (#1480), keyed by breakpoint — the count a brand's Figma grid ships.
   const emittedCols = (overrides?: Record<string, number>): Record<string, number> => {
@@ -16205,10 +16205,10 @@ arm: {
 // the GUTTER_PX/MARGIN_PX ladder. UNLIKE columns (rounded + clamped), an override must be a SPACING-SCALE
 // STEP: gutter and margin emit as aliases to space/* (grid/gutter·grid/margin, emit-figma-dims + tree.ts's
 // gridSpaceAlias). #1593 REJECTED an off-ladder value by name; #3052 (Q785 A) relaxed that to link-or-flag (19g).
-// The scale reaches space/050 = 4px, so a 4px mobile gutter (the concrete NB case) is reachable rather than
+// The scale reaches space/050 = 4px, so a 4px mobile gutter (the concrete Ref Legacy case) is reachable rather than
 // flooring at the derived 16px.
 //
-// INDEPENDENCE (docs/34 shape 1). EXPECTED is HAND-AUTHORED from the documented contract — NB's default
+// INDEPENDENCE (docs/34 shape 1). EXPECTED is HAND-AUTHORED from the documented contract — Ref Legacy's default
 // 5-floor gutter [16,16,24,24,32] and margin [16,24,24,32,48] (theme.ts GUTTER_PX/MARGIN_PX sliced to 5),
 // the override rule (a set on-ladder step wins, unset keeps the ladder), and the space KEY for 4px read from
 // the SCALE (spaceScale(SPACE_BASE)) — never by calling buildLayout/resolveGap. ACTUAL is read from the
@@ -16224,12 +16224,12 @@ arm: {
 //      so the NO-THROW arm fails BY NAME.
 {
   const BASE: BrandInput = { id: 'gapovr', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
-  // NB's default 5-floor gutter/margin ladders, hand-authored from theme.ts's GUTTER_PX/MARGIN_PX sliced to 5.
+  // Ref Legacy's default 5-floor gutter/margin ladders, hand-authored from theme.ts's GUTTER_PX/MARGIN_PX sliced to 5.
   const GUT_LADDER: Record<string, number> = { sm: 16, md: 16, lg: 24, xl: 24, '2xl': 32 };
   const MAR_LADDER: Record<string, number> = { sm: 16, md: 24, lg: 24, xl: 32, '2xl': 48 };
   // The space key 4px snaps to — read from the SCALE, not asserted as a literal '050'.
   const key4 = spaceScale(SPACE_BASE).find((s) => s.px === 4)?.key;
-  ok(key4 !== undefined, `#1593: 4px is a real spacing step (space/${key4}) — the NB mobile-gutter target`);
+  ok(key4 !== undefined, `#1593: 4px is a real spacing step (space/${key4}) — the Ref Legacy mobile-gutter target`);
 
   // ACTUAL from the emitted Grid Styles, keyed by breakpoint — { bp: {gutter, margin} }.
   const emittedGaps = (layout?: BrandInput['layout']): Record<string, { gutter: number; margin: number }> => {
@@ -16251,7 +16251,7 @@ arm: {
   ok(baseBad.length === 0,
     `#1593: no override → emitted per-breakpoint gutter [${Object.values(GUT_LADDER).join(',')}] + margin [${Object.values(MAR_LADDER).join(',')}]${baseBad.length ? ` — OFF: ${baseBad.join(', ')}` : ''}`);
 
-  // OVERRIDE (M1): pin sm's gutter to 4px (the NB mobile case, below the 16px floor) + lg's margin to 16px.
+  // OVERRIDE (M1): pin sm's gutter to 4px (the Ref Legacy mobile case, below the 16px floor) + lg's margin to 16px.
   const over = emittedGaps({ gutterOverrides: { sm: 4 }, marginOverrides: { lg: 16 } });
   ok(over.sm.gutter === 4, `#1593: a 4px gutter override on sm wins over the 16px ladder in the EMITTED grid (got ${over.sm.gutter})`);
   ok(over.lg.margin === 16, `#1593: a margin override on lg wins over the ${MAR_LADDER.lg}px ladder (got ${over.lg.margin})`);
@@ -16296,7 +16296,7 @@ arm: {
 // MUTATION REGISTER (each applied to the SUBJECT from a `wip:` commit, the suite re-run, the named
 // assertion confirmed among the failures, then reverted):
 //   M1 (G1) `buildFigmaGridStyles` `offset: g.marginPx` → `offset: g.marginPx === 44 ? 24 : g.marginPx`
-//      (the style keeps the ladder value). G1 fails BY NAME for nb md and ref-legacy-redesign md.
+//      (the style keeps the ladder value). G1 fails BY NAME for ref-legacy md and ref-legacy-redesign md.
 //   M2 (G2) `refLegacyThemeFrom`'s `marginOverrides: { md: 44 }` dropped. G2 fails BY NAME (md 24 → space/300).
 //   M3 (G3) `gridGapLink` checks the dimension grid BEFORE the spacing scale (a 24 margin links to
 //      `core/dimension/24`). G3 fails BY NAME for every brand; G4 fails too.
@@ -16434,7 +16434,7 @@ arm: {
 //      (`refLegacyThemeFrom`) and the redesign seed (`examples/ref-legacy-redesign.design.md`) alike.
 //   G2 every brand at the default: its dot is half its box (both px read off the tree), its dot leaf carries the
 //      #910 prose and no `share`/`offScale`, and a build with `radioDot: 50` written out is byte-identical to the
-//      unset build, tree and Figma control collection both. Corpus = the token-contract corpus less nb, plus every
+//      unset build, tree and Figma control collection both. Corpus = the token-contract corpus less ref-legacy, plus every
 //      example brand that leaves the setting unset.
 //   G3 the share reaches EVERY size: synthetic brands at 60/70/80 × compact/comfortable/spacious, each rung's dot
 //      against a table worked by hand (nearest even px of edge × share, capped at edge − 4).
@@ -16447,7 +16447,7 @@ arm: {
 //
 // MUTATION REGISTER (each applied to the SUBJECT from a `wip:` commit, the suite re-run, the named assertion
 // confirmed among the failures, then reverted):
-//   M1 (G1) `refLegacyThemeFrom`'s `buildDims(…, [720], 70)` → `[720]`. G1 fails BY NAME (nb md 10).
+//   M1 (G1) `refLegacyThemeFrom`'s `buildDims(…, [720], 70)` → `[720]`. G1 fails BY NAME (ref-legacy md 10).
 //   M2 (G1) `radioDot: 70` dropped from `examples/ref-legacy-redesign.design.md`. G1 fails BY NAME (ref-legacy-redesign md 10).
 //   M3 (G2) `brandTheme` carries `radioDot` even at the default (`...({ radioDot })`). G2 fails BY NAME on the
 //      #910 prose for every default brand.
@@ -16592,7 +16592,7 @@ arm: {
 // emit-figma's colour axis previously hardcoded all four; a light-only brand's
 // output would silently carry color.dark.json with light values (the alias fallback).
 // The fix reads theme.modes and intersects with the canonical COLOR_MODES ordering.
-// Gates: (a) NB (opts into all four) → four files, byte-identical to the pre-fix world
+// Gates: (a) Ref Legacy (opts into all four) → four files, byte-identical to the pre-fix world
 // (asserted by the existing block 3 golden — this block adds mode-count coverage);
 // (b) light-only → ONE color file, `color.light.json`, no dark/hc-* silently emitted;
 // (c) [light,dark] → TWO files in canonical order; (d) canonical ORDER preserved
@@ -16622,7 +16622,7 @@ arm: {
     ok(loColor.every((f) => f.$mode === 'light'), `emit-figma mode opt-out: NO silent dark/hc-* emission for a light-only brand`);
 
     // Shadow: a light-only brand emits NO shadow-dark/* styles (defensive — block 14 (e)
-    // already asserted the dark extension exists for NB; here we assert the negative).
+    // already asserted the dark extension exists for Ref Legacy; here we assert the negative).
     const loShadow = buildFigmaShadow(lo);
     const loDarkShadows = loShadow.styles.filter((s) => s.name.startsWith('shadow-dark/'));
     ok(loDarkShadows.length === 0, `emit-figma mode opt-out: light-only brand emits NO shadow-dark/* styles (got ${loDarkShadows.length})`);
@@ -16665,7 +16665,7 @@ arm: {
 // design.md, opts INTO gradients, action = accent) and ref-standard (STANDARD-dialect
 // through parseStandard + classifier + brandTheme) and gate every axis. This
 // isn't asserting fixture byte-identity (no fixtures for these brands — §2 only
-// freezes NB colour + typography); the gate is that (a) every axis produces
+// freezes Ref Legacy colour + typography); the gate is that (a) every axis produces
 // output with the right shape, (b) every alias resolves WITHIN each brand's
 // own emitted collections, (c) since #1097 the namespace transform CARRIES the
 // brand's own root (the arms select by each brand's theme, `theme.root`: #3315,
@@ -16685,7 +16685,7 @@ arm: {
   if (!harborTheme || !prism3Theme) break arm;
   // Every corpus brand's root, for (e)'s second-root check (#3575). Five brands, so five distinct roots: a
   // theme that lost its root, or two that collapsed onto one, would shrink the set and fail here first.
-  const corpusRoots = [...new Set([NB_ROOT, auroraTheme.root, harborTheme.root, prism3Theme.root, refStandardTheme.root])];
+  const corpusRoots = [...new Set([REF_LEGACY_ROOT, auroraTheme.root, harborTheme.root, prism3Theme.root, refStandardTheme.root])];
   ok(corpusRoots.length === 5 && corpusRoots.every((r) => typeof r === 'string' && r.length > 0),
     `figma generalise: the five corpus brands carry five distinct roots for the doubled-root check [${corpusRoots.join(', ')}] (#3575)`);
   // The engine's DEFAULT root (what an undeclared `root` resolves to), read off `brandTheme` of an input with its
@@ -16826,7 +16826,7 @@ arm: {
   ok(stopAliasBad.length === 0, `figma generalise (aurora): every gradient stop alias resolves to a colour leaf in aurora's DTCG` + (stopAliasBad.length ? ` — ${stopAliasBad.slice(0, 3).join('; ')}` : ''));
 
   // (g) REF-STANDARD carries no gradients (didn't opt in) — the axis emits an empty
-  // consistent shape, exactly like NB. Documents that opt-in works negatively
+  // consistent shape, exactly like Ref Legacy. Documents that opt-in works negatively
   // on the standard-dialect front door too.
   const refStandardGradient = buildFigmaGradient(refStandardTheme);
   ok(refStandardGradient.styles.length === 0 && refStandardGradient.$collection === 'gradient-styles', `figma generalise (refStandard): no gradients opted in → empty consistent-shape file (collection='gradient-styles')`);
@@ -17043,7 +17043,7 @@ arm: {
   // the pre-M-09 unconditional-alias code would emit off a non-brace value.
   const emptyNamed = dims.space.variables.filter((v) => v.alias && !v.alias.name);
   ok(emptyNamed.length === 0, `M-09: no space var ships an empty-named alias (got ${emptyNamed.length})`);
-  ok(dims.space.variables.every((v) => v.alias && v.alias.name.startsWith(nbVar('core/dimension/'))), 'M-09: every space var aliases a <root>/core/dimension/* primitive');
+  ok(dims.space.variables.every((v) => v.alias && v.alias.name.startsWith(refLegacyVar('core/dimension/'))), 'M-09: every space var aliases a <root>/core/dimension/* primitive');
 
   // The invariant the guard enforces: a space alias is either null or a NON-EMPTY
   // VARIABLE_ALIAS — never the `{ name: '' }` dangling binding. This is the same shape
@@ -17067,7 +17067,7 @@ arm: {
   const EXPECTED_SPACE_ORDER = [
     '0', '025', '050', '075', '100', '150', '200', '250', '300', '400',
     '500', '550', '600', '700', '800', '900', '1000', '1100', '1200',
-  ].map((k) => nbVar(`space/${k}`));
+  ].map((k) => refLegacyVar(`space/${k}`));
   const gotOrder = dims.space.variables.map((v) => v.name);
   const match = JSON.stringify(gotOrder) === JSON.stringify(EXPECTED_SPACE_ORDER);
   ok(match,
@@ -17090,10 +17090,10 @@ arm: {
   const EXPECTED_RED_ORDER = [
     '025', '050', '100', '150', '200', '250', '300', '350', '400', '450', '500',
     '550', '600', '650', '700', '750', '800', '850', '900', '950',
-  ].map((k) => nbVar(`core/palette/red/${k}`));
+  ].map((k) => refLegacyVar(`core/palette/red/${k}`));
   const redOrder = palette.variables
     .map((v) => v.name)
-    .filter((n) => n.startsWith(nbVar('core/palette/red/')));
+    .filter((n) => n.startsWith(refLegacyVar('core/palette/red/')));
   const match = JSON.stringify(redOrder) === JSON.stringify(EXPECTED_RED_ORDER);
   ok(match,
     '#1597: palette ramp steps emit sorted by numeric key (025, 050, 100, …, 950), never with 025/050 trailing 950'
@@ -17626,12 +17626,12 @@ arm: {
     { tag: 'dimension', vars: dims.dimension.variables, expectScopes: [] },
     // Rooted + `core`-tiered since #1097/#1102. A bare `font/family/` prefix would now match nothing
     // and every assertion below it would pass over an EMPTY array — the vacuous-filter shape, not a
-    // failure. `nbVar` derives the root from the theme, so it cannot drift from the emitter.
-    { tag: 'core/font/family', vars: font.variables.filter((v) => v.name.startsWith(nbVar('core/font/family/'))), expectScopes: ['FONT_FAMILY'] },
-    { tag: 'core/font/size', vars: font.variables.filter((v) => v.name.startsWith(nbVar('core/font/size/'))), expectScopes: [] },
-    { tag: 'core/font/weight', vars: font.variables.filter((v) => v.name.startsWith(nbVar('core/font/weight/'))), expectScopes: [] },
-    { tag: 'core/font/weight-role', vars: font.variables.filter((v) => v.name.startsWith(nbVar('core/font/weight-role/'))), expectScopes: ['FONT_WEIGHT'] },
-    { tag: 'core/font/style', vars: font.variables.filter((v) => v.name.startsWith(nbVar('core/font/style/'))), expectScopes: [] },
+    // failure. `refLegacyVar` derives the root from the theme, so it cannot drift from the emitter.
+    { tag: 'core/font/family', vars: font.variables.filter((v) => v.name.startsWith(refLegacyVar('core/font/family/'))), expectScopes: ['FONT_FAMILY'] },
+    { tag: 'core/font/size', vars: font.variables.filter((v) => v.name.startsWith(refLegacyVar('core/font/size/'))), expectScopes: [] },
+    { tag: 'core/font/weight', vars: font.variables.filter((v) => v.name.startsWith(refLegacyVar('core/font/weight/'))), expectScopes: [] },
+    { tag: 'core/font/weight-role', vars: font.variables.filter((v) => v.name.startsWith(refLegacyVar('core/font/weight-role/'))), expectScopes: ['FONT_WEIGHT'] },
+    { tag: 'core/font/style', vars: font.variables.filter((v) => v.name.startsWith(refLegacyVar('core/font/style/'))), expectScopes: [] },
   ];
   // Each group REPRESENTED — an empty filter would pass every assertion below over nothing.
   const emptyGroups = primitiveGroups.filter((g) => g.vars.length === 0).map((g) => g.tag);
@@ -17685,13 +17685,13 @@ arm: {
   const spotChecks: Array<[string, any, string]> = [
     // The label stays the root-relative tail (it is what the message reads); the LOOKUP is by the
     // full emitted name, which now carries the brand root on every variable (#1097).
-    ['core/palette/red/550', tree[R].core.palette.red['550'], palette.variables.find((v) => v.name === nbVar('core/palette/red/550'))!.description],
-    ['color/background/primary', tree[R].color.background.primary, color[0].variables.find((v) => v.name === nbVar('color/background/primary'))!.description],
-    ['space/100', tree[R].space['100'], dims.space.variables.find((v) => v.name === nbVar('space/100'))!.description],
-    ['radius/md', tree[R].radius.md, dims.radius[0].variables.find((v) => v.name === nbVar('radius/md'))!.description],
-    ['opacity/50', tree[R].opacity['50'], dims.opacity.variables.find((v) => v.name === nbVar('opacity/50'))!.description],
-    ['core/font/size/16', tree[R].core.font.size['16'], font.variables.find((v) => v.name === nbVar('core/font/size/16'))!.description],
-    ['core/font/weight/400', tree[R].core.font.weight['400'], font.variables.find((v) => v.name === nbVar('core/font/weight/400'))!.description],
+    ['core/palette/red/550', tree[R].core.palette.red['550'], palette.variables.find((v) => v.name === refLegacyVar('core/palette/red/550'))!.description],
+    ['color/background/primary', tree[R].color.background.primary, color[0].variables.find((v) => v.name === refLegacyVar('color/background/primary'))!.description],
+    ['space/100', tree[R].space['100'], dims.space.variables.find((v) => v.name === refLegacyVar('space/100'))!.description],
+    ['radius/md', tree[R].radius.md, dims.radius[0].variables.find((v) => v.name === refLegacyVar('radius/md'))!.description],
+    ['opacity/50', tree[R].opacity['50'], dims.opacity.variables.find((v) => v.name === refLegacyVar('opacity/50'))!.description],
+    ['core/font/size/16', tree[R].core.font.size['16'], font.variables.find((v) => v.name === refLegacyVar('core/font/size/16'))!.description],
+    ['core/font/weight/400', tree[R].core.font.weight['400'], font.variables.find((v) => v.name === refLegacyVar('core/font/weight/400'))!.description],
   ];
   const expectedLine: Record<string, string> = {
     'core/palette/red/550': 'Brand (red) 550 — the brand color, exact',
@@ -17711,7 +17711,7 @@ arm: {
   // font/family descriptions: the category and face lead, then the fallback stack (fix #4), and the DTCG
   // $description is NOT threaded on — that fusion ran 115–134 characters, past the Figma register.
   const familyFusion: string[] = [];
-  for (const v of font.variables.filter((v) => v.name.startsWith(nbVar('core/font/family/')))) {
+  for (const v of font.variables.filter((v) => v.name.startsWith(refLegacyVar('core/font/family/')))) {
     const role = v.name.split('/').pop()!;
     const leaf = tree[R].core.font.family[role];
     const faceFirst = v.description.startsWith(`${role[0].toUpperCase()}${role.slice(1)} font — ${v.value}; falls back to `);
@@ -17732,9 +17732,9 @@ arm: {
 // no scope, bar the font family and weight-role rows (owner decisions Q292 A and Q334 A: `font/family/*` keeps
 // FONT_FAMILY and `font/weight-role/*` keeps FONT_WEIGHT, so the pickers offer the roles; the numeric
 // `font/weight/*` is unscoped and TokenPress types it by its path, #2616), and NO variable anywhere carries ALL_SCOPES.
-// (23) holds nb's emitter output per group; this arm is the owner's rules stated once over everything that
+// (23) holds ref-legacy's emitter output per group; this arm is the owner's rules stated once over everything that
 // reaches a Figma file:
-//   · the in-memory emission (`figmaArtifacts`) for nb and every committed `examples/*.design.md` brief;
+//   · the in-memory emission (`figmaArtifacts`) for ref-legacy and every committed `examples/*.design.md` brief;
 //   · the plans the plugin executor writes (`buildWritePlan` / `buildFloatWritePlan` / `buildFontVarPlan`,
 //     `apps/plugin/src/write-figma.ts` assigns `row.scopes` and `row.hidden` verbatim);
 //   · the paste payloads the CLI prints (`passPayloads` — palette, dims-create, font-vars), decoded from
@@ -17867,7 +17867,7 @@ arm: {
 // leaf names the one scope its Figma row carries, and an absent field means the row carries none. It ships in
 // every emitted tree, so a stale one tells a consumer a scope no Figma row has: it named FONT_SIZE and
 // FONT_WEIGHT after #2602 and #2616 had unscoped those rows. Two independent writers are compared, the DTCG tree
-// (`tree.ts`) and the Figma emission (`emit-figma-font.ts`, `core` collection, Default mode), by path, in nb and
+// (`tree.ts`) and the Figma emission (`emit-figma-font.ts`, `core` collection, Default mode), by path, in ref-legacy and
 // every committed brief. A leaf with no Figma row (a `typeface` primitive) is not compared. The family, size and
 // numeric weight groups must each be REPRESENTED per brand, so an empty match passes over nothing by name.
 {
@@ -17915,8 +17915,8 @@ arm: {
 // brand-INVARIANT structure bound to a VERIFIED contract (docs/14 §2), not observed values:
 // build the def once, every brand materialises because the bindings resolve through roles.
 {
-  const nbT = refLegacyTheme();
-  const nbTree = buildTree(nbT).tree;
+  const refLegacyT = refLegacyTheme();
+  const refLegacyTree = buildTree(refLegacyT).tree;
   const auroraT = exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input));
   const auroraTree = auroraT && buildTree(auroraT).tree;
 
@@ -17938,10 +17938,10 @@ arm: {
     const name = def.name;
     const s = validateComponentDef(def);
     ok(s.errors.length === 0, `component: ${name} def is structurally valid${s.errors.length ? ' — ' + s.errors.join('; ') : ''}`);
-    const vnb = validateComponentDef(def, nbTree, nbT.root);
+    const vnb = validateComponentDef(def, refLegacyTree, refLegacyT.root);
     // An aurora that did not load (#1836) is already a named failure; this arm then reports it cannot check.
     const vau = auroraT ? validateComponentDef(def, auroraTree, auroraT.root) : { errors: ['aurora did not load'], warnings: [] };
-    ok(vnb.errors.length === 0, `component: every ${name} token binding resolves in nb${vnb.errors.length ? ' — ' + vnb.errors.join('; ') : ''}`);
+    ok(vnb.errors.length === 0, `component: every ${name} token binding resolves in ref-legacy${vnb.errors.length ? ' — ' + vnb.errors.join('; ') : ''}`);
     ok(vau.errors.length === 0, `component: every ${name} token binding resolves in aurora${vau.errors.length ? ' — ' + vau.errors.join('; ') : ''}`);
     ok(vnb.warnings.length === 0 && vau.warnings.length === 0, `component: ${name} binds only semantic roles, no primitive-tier leak${[...vnb.warnings, ...vau.warnings].length ? ' — ' + [...vnb.warnings, ...vau.warnings].join('; ') : ''}`);
   }
@@ -19062,7 +19062,7 @@ arm: {
   //     icon widths, fill vs hug, text alignment), checked against the midpoint of the space between the
   //     icons worked out from the brand's `size.*` and icon numbers;
   //   · the medium offset against the untouched def's own small-size plan.
-  // Five brands: the four example briefs plus the NB fixture. Mutations are recorded in docs/00-progress.md.
+  // Five brands: the four example briefs plus the Ref Legacy fixture. Mutations are recorded in docs/00-progress.md.
   {
     const brief = (f: string): BrandInput => parseDesignMd(readFileSync(resolve(HERE, './examples', f), 'utf8')).input;
     const BL_BRANDS: [string, Theme][] = loadedRows([
@@ -19099,13 +19099,13 @@ arm: {
         ok(got === want, `#1667 min width: ${bid} ${def.id}@${size} ×${m} floors at ${want}px — height ${h} × ${m} = ${+(h * m).toFixed(2)}, rounded up to the 8px grid (got ${got})`);
       }
     }
-    // The owner's worked numbers, pinned literally: nb 36/44/56 → 88/104/128 at 2.25, 96/112/144 at 2.5. Read small to
+    // The owner's worked numbers, pinned literally: ref-legacy 36/44/56 → 88/104/128 at 2.25, 96/112/144 at 2.5. Read small to
     // large by a typed list, not the def's axis order, which leads with medium since #2752 (Q1 B).
     {
       const nb = BL_BRANDS[0][1];
       const floors = (m: number) => ['small', 'medium', 'large'].map((sz) => planOf(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, minWidthMultiplier: m }, heightOf(nb)), sz).root.minWidth).join('/');
-      ok(floors(2.25) === '88/104/128', `#1667 min width: nb at 2.25 is 88/104/128 (got ${floors(2.25)})`);
-      ok(floors(2.5) === '96/112/144', `#1667 min width: nb at 2.5 is 96/112/144 — New Balance's 142 rounded to the grid (got ${floors(2.5)})`);
+      ok(floors(2.25) === '88/104/128', `#1667 min width: ref-legacy at 2.25 is 88/104/128 (got ${floors(2.25)})`);
+      ok(floors(2.5) === '96/112/144', `#1667 min width: ref-legacy at 2.5 is 96/112/144 — Ref Legacy's 142 rounded to the grid (got ${floors(2.5)})`);
     }
 
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's
@@ -22847,14 +22847,14 @@ arm: {
   //     focused field must not share an edge color), in every brand × mode here AND in a wireframe variant of
   //     each, where every chromatic role collapses onto the neutral ramp the focus ring also lands on.
   {
-    // The NB master theme's brand input, COPIED as literal values (the owner's file, 2026-09-28; identical to
-    // the switch block's `NB_MASTER`), so this check does not move when that file does. It opts out of the
+    // The Ref Legacy master theme's brand input, COPIED as literal values (the owner's file, 2026-09-28; identical to
+    // the switch block's `REF_LEGACY_MASTER`), so this check does not move when that file does. It opts out of the
     // overlay wash (`outlineInteraction: solid-tint`), so its hover members measure on the bare ground.
-    const NB_MASTER_1782: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+    const REF_LEGACY_MASTER_1782: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
     const SH_CORPUS: Array<[string, Theme]> = loadedRows([
       ...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
       ['prism3', exampleTheme('prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input))],
-      ['nb-master', brandTheme(NB_MASTER_1782)],
+      ['ref-legacy-master', brandTheme(REF_LEGACY_MASTER_1782)],
     ]);
     const SH_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
     const SH_GROUNDS = ['background.primary', 'background.secondary'];
@@ -23074,7 +23074,7 @@ arm: {
     ok(sfModes > 0 && sfPairs === sfModes * SF_STATUSES.length && ['light', 'dark', 'hc-light', 'hc-dark', 'wireframe'].every((mm) => sfModesSeen.has(mm)) && sfSharedRamp > 0,
       `a11y(#1782) status ≠ focus: compared every status border with border.focus in every brand × mode, wireframe included (${sfPairs} pairs, ${sfSharedRamp} on the focus ring's own ramp)`);
     ok(sfCollide.length === 0,
-      `a11y(#1782) status ≠ focus: no status field border (danger / warning / success) resolves to border.focus's color (owner decision, 2026-09-29: an errored field and a focused field must not share an edge color), every corpus brand × mode + prism3 + the NB master, and each in wireframe — ${sfCollide.length} collisions: ${sfCollide.slice(0, 12).join('; ')}${sfCollide.length > 12 ? '; …' : ''}`);
+      `a11y(#1782) status ≠ focus: no status field border (danger / warning / success) resolves to border.focus's color (owner decision, 2026-09-29: an errored field and a focused field must not share an edge color), every corpus brand × mode + prism3 + the Ref Legacy master, and each in wireframe — ${sfCollide.length} collisions: ${sfCollide.slice(0, 12).join('; ')}${sfCollide.length > 12 ? '; …' : ''}`);
   }
 
   // ---- #1710: THE READ-ONLY FIELD BOUNDARY CLEARS 3:1 (SC 1.4.11) ON ITS FILL AND ITS PAGE GROUND ----
@@ -23104,15 +23104,15 @@ arm: {
   // inside it. With a transparent fill they are one comparison; with an opaque read-only fill they diverge,
   // and whether the outer edge alone may fall below 3:1 is part of #1710's open decision — not assumed here.
   {
-    // The corpus the contract is built over (`corpus()` — nb, aurora, harbor, ref-standard and the minimal-lever
-    // fixtures), plus prism3 and the NB master theme — the brand the owner works in. The master's brand
+    // The corpus the contract is built over (`corpus()` — ref-legacy, aurora, harbor, ref-standard and the minimal-lever
+    // fixtures), plus prism3 and the Ref Legacy master theme — the brand the owner works in. The master's brand
     // input is COPIED here as literal values (the owner's file, 2026-09-28; byte-identical to the #1354
     // block's copy), so this check does not move when that file does.
-    const NB_MASTER_1710: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+    const REF_LEGACY_MASTER_1710: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
     const RO_CORPUS: Array<[string, Theme]> = loadedRows([
       ...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]),
       ['prism3', exampleTheme('prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input))],
-      ['nb-master', brandTheme(NB_MASTER_1710)],
+      ['ref-legacy-master', brandTheme(REF_LEGACY_MASTER_1710)],
     ]);
     const RO_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
     const RO_GROUNDS = ['background.primary', 'background.secondary'];
@@ -23190,7 +23190,7 @@ arm: {
           let f = p.fill ? m.roles[p.fill] : undefined;
           // THE ONE ABSENT FILL THAT IS NOT A FAILURE: a hover WASH (`interactive.*.overlay.*`) in a brand
           // whose `outlineInteraction` lever opts out of overlay tokens (`none`, `solid-tint` — `minimal-levers`
-          // and the NB master theme). The engine emits no wash there by design (modes.ts), so the member paints
+          // and the Ref Legacy master theme). The engine emits no wash there by design (modes.ts), so the member paints
           // no fill and the ground is what sits inside the border. Counted and printed, never silent; any other
           // absent or unresolvable fill is a FAILURE, never a "treat as transparent" (docs/34 question 3).
           if (p.fill && !f && /^interactive\.[a-z0-9-]+\.overlay\./.test(p.fill) && !Object.keys(m.roles).some((k) => /^interactive\.[a-z0-9-]+\.overlay\./.test(k))) {
@@ -23785,11 +23785,11 @@ arm: {
 
       // Q297.1 through `weightIntent` — a brand whose body weights are [default, emphasis] (ref-legacy-redesign's shape) binds
       // its own emphasis role and keeps the underlined twin, rather than the `strong` it does not emit.
-      const nbShape = figmaAnatomySet(applyWeightIntent(linkDef, { ...DEFAULT_WEIGHT_AVAILABILITY, body: ['default', 'emphasis'] }), { swapTarget: 'FPO-default-icon' });
-      const nbAt = (state: string) => nbShape.map((p) => ({ c: p.coord as Record<string, string>, size: String(p.size), style: labelStyle(p.root as unknown as LN) }))
+      const refLegacyShape = figmaAnatomySet(applyWeightIntent(linkDef, { ...DEFAULT_WEIGHT_AVAILABILITY, body: ['default', 'emphasis'] }), { swapTarget: 'FPO-default-icon' });
+      const refLegacyAt = (state: string) => refLegacyShape.map((p) => ({ c: p.coord as Record<string, string>, size: String(p.size), style: labelStyle(p.root as unknown as LN) }))
         .find((r) => r.c.style === 'standalone' && r.c.selection === 'unselected' && r.c.weight === 'emphasis' && r.c.surface === 'default' && r.size === 'medium' && r.c.state === state)?.style;
-      ok(nbShape.length === 192 && nbAt('rest') === 'body/md/emphasis' && nbAt('hover') === 'body/md/emphasis-link',
-        `#2580 link/weight-intent (Q297.1, #1602): in a [default, emphasis] body brand, emphasis binds body/md/emphasis at rest and body/md/emphasis-link at hover (got ${nbShape.length} members, ${nbAt('rest')} / ${nbAt('hover')})`);
+      ok(refLegacyShape.length === 192 && refLegacyAt('rest') === 'body/md/emphasis' && refLegacyAt('hover') === 'body/md/emphasis-link',
+        `#2580 link/weight-intent (Q297.1, #1602): in a [default, emphasis] body brand, emphasis binds body/md/emphasis at rest and body/md/emphasis-link at hover (got ${refLegacyShape.length} members, ${refLegacyAt('rest')} / ${refLegacyAt('hover')})`);
 
       ok(JSON.stringify(linkDef.variants.style) === JSON.stringify(['standalone', 'inline'])
         && JSON.stringify([...new Set(plans.map((p) => (p.coord as Record<string, string>).style))]) === JSON.stringify(['standalone', 'inline']),
@@ -24270,7 +24270,7 @@ arm: {
     //     independent of any def — the rule, not one def's symptom (docs/34 shape 10).
     ok(resolveWeightIntent('regular', ['default', 'emphasis']) === 'default'
       && resolveWeightIntent('bold', ['default', 'emphasis']) === 'emphasis',
-      '#1602 NB body [default, emphasis]: regular→default, bold→emphasis (the heaviest the brand ships — Medium/500, not a strong it never emits)');
+      '#1602 Ref Legacy body [default, emphasis]: regular→default, bold→emphasis (the heaviest the brand ships — Medium/500, not a strong it never emits)');
     ok(resolveWeightIntent('regular', ['default', 'strong']) === 'default'
       && resolveWeightIntent('bold', ['default', 'strong']) === 'strong',
       '#1602 default body [default, strong]: regular→default, bold→strong (700)');
@@ -24290,28 +24290,28 @@ arm: {
     ok(JSON.stringify(applyWeightIntent(fieldLabel, DEFAULT_WEIGHT_AVAILABILITY).tokens) === JSON.stringify(fieldLabel.tokens),
       '#1602 applyWeightIntent under the DEFAULT availability is the identity (field-label already authors its default-brand roles)');
 
-    // (3) NB (the #1599 case): field-label resolves the body BOLD intent to `emphasis`, and NO plan carries
+    // (3) Ref Legacy (the #1599 case): field-label resolves the body BOLD intent to `emphasis`, and NO plan carries
     //     a dangling `body/*/strong`. EXPECTED is the owner rule; ACTUAL is the projected text styles under
     //     ref-legacy-redesign's real availability (`body: [default, emphasis]`), read from the emitted composites —
     //     two independent sides (docs/34).
-    const nbRedesign = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
-    if (!nbRedesign) break arm;
-    const nbAvail = weightAvailability(nbRedesign.typography);
-    const nbEmitted = new Set(nbRedesign.typography.composites.map((c) => figmaTextStyleName(`type.${c.path}`)));
-    const nbStyles = new Set(figmaAnatomySet(applyWeightIntent(fieldLabel, nbAvail)).flatMap((p) => planTextStyles(p.root)));
-    ok([...nbStyles].some((s) => /^body\/.+\/emphasis$/.test(s)) && ![...nbStyles].some((s) => /^body\/.+\/strong$/.test(s)),
-      `#1602 field-label on NB resolves bold→emphasis and carries NO body/*/strong (${[...nbStyles].sort().join(', ')})`);
-    ok([...nbStyles].every((s) => nbEmitted.has(s)),
-      '#1602 every field-label text style on NB is one NB actually EMITS — the #1601 miss (252 discards) is closed');
+    const refLegacyRedesign = exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input));
+    if (!refLegacyRedesign) break arm;
+    const refLegacyAvail = weightAvailability(refLegacyRedesign.typography);
+    const refLegacyEmitted = new Set(refLegacyRedesign.typography.composites.map((c) => figmaTextStyleName(`type.${c.path}`)));
+    const refLegacyStyles = new Set(figmaAnatomySet(applyWeightIntent(fieldLabel, refLegacyAvail)).flatMap((p) => planTextStyles(p.root)));
+    ok([...refLegacyStyles].some((s) => /^body\/.+\/emphasis$/.test(s)) && ![...refLegacyStyles].some((s) => /^body\/.+\/strong$/.test(s)),
+      `#1602 field-label on Ref Legacy resolves bold→emphasis and carries NO body/*/strong (${[...refLegacyStyles].sort().join(', ')})`);
+    ok([...refLegacyStyles].every((s) => refLegacyEmitted.has(s)),
+      '#1602 every field-label text style on Ref Legacy is one Ref Legacy actually EMITS — the #1601 miss (252 discards) is closed');
 
-    // (4) BY-NAME MUTATION (b): revert field-label to the hard `strong` binding (drop weightIntent). The NB
-    //     projection then names `body/*/strong`, which NB does not emit — the #1601 miss fails BY NAME. This
+    // (4) BY-NAME MUTATION (b): revert field-label to the hard `strong` binding (drop weightIntent). The Ref Legacy
+    //     projection then names `body/*/strong`, which Ref Legacy does not emit — the #1601 miss fails BY NAME. This
     //     is the "they land together" pin: the resolution is what makes the gate green.
     const hardStrong = { ...fieldLabel, weightIntent: undefined } as ComponentDef; // tokens already carry strong
-    const hardStyles = new Set(figmaAnatomySet(applyWeightIntent(hardStrong, nbAvail)).flatMap((p) => planTextStyles(p.root)));
-    const hardMiss = [...hardStyles].filter((s) => !nbEmitted.has(s));
+    const hardStyles = new Set(figmaAnatomySet(applyWeightIntent(hardStrong, refLegacyAvail)).flatMap((p) => planTextStyles(p.root)));
+    const hardMiss = [...hardStyles].filter((s) => !refLegacyEmitted.has(s));
     ok(hardMiss.some((s) => /^body\/.+\/strong$/.test(s)),
-      `#1602 MUTATION: reverting field-label to the hard strong binding dangles body/*/strong on NB BY NAME (missing: ${hardMiss.sort().join(', ')})`);
+      `#1602 MUTATION: reverting field-label to the hard strong binding dangles body/*/strong on Ref Legacy BY NAME (missing: ${hardMiss.sort().join(', ')})`);
 
     // (5) AXIS COLLAPSE: a brand shipping ONE body weight drops field-label's weight axis — 24 → 12
     //     members, no `weight` variant property, and the type binding loses its {weight} placeholder.
@@ -24333,7 +24333,7 @@ arm: {
     const stdTheme = (f: string) => exampleTheme(f.replace('.design.md', ''), () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, `./examples/${f}`), 'utf8'))).input));
     const corpus: { id: string; theme: Theme }[] = loadedRows([
       { id: 'ref-legacy-measured', theme: refLegacyTheme() },
-      { id: 'ref-legacy-redesign', theme: nbRedesign },
+      { id: 'ref-legacy-redesign', theme: refLegacyRedesign },
       { id: 'aurora', theme: mdTheme('aurora.design.md') },
       { id: 'ref-standard', theme: stdTheme('ref-standard.design.md') },
       { id: 'harbor', theme: exampleTheme('harbor', () => brandTheme(readExampleBrand('./examples/harbor.design.md'))) },
@@ -24357,7 +24357,7 @@ arm: {
     //     covering assertion that cannot fail (docs/34). Reuses the shipped `planTextStyles` walker.
     const goodPlan = figmaAnatomySet(fieldLabel)[0];
     const bogus: AnatomyPlan = { ...goodPlan, root: { ...goodPlan.root, textStyle: 'body/md/fictional' } };
-    const bogusEmitted = new Set(nbRedesign.typography.composites.map((c) => figmaTextStyleName(`type.${c.path}`)));
+    const bogusEmitted = new Set(refLegacyRedesign.typography.composites.map((c) => figmaTextStyleName(`type.${c.path}`)));
     ok(planTextStyles(bogus.root).includes('body/md/fictional'),
       '#1601 self-check: planTextStyles surfaces the ref the detector filters');
     ok(planTextStyles(bogus.root).some((s) => !bogusEmitted.has(s)),
@@ -24367,7 +24367,7 @@ arm: {
   // ---- #1608: an outline/text hover fill binds the family the brand's `outlineInteraction` EMITS ----
   // `button` (and icon-button, select, text-field) bind `interactive.<c>.overlay.{hover,pressed}`, a wash
   // the engine emits ONLY at `overlay-neutral`. A `solid-tint` / `none` brand built the button with 96
-  // misses (the owner's NB file). `applyOutlineInteraction` materializes the def before projection, off
+  // misses (the owner's Ref Legacy file). `applyOutlineInteraction` materializes the def before projection, off
   // `outlineFillRole`. SUBJECT = every def's projected paint variables, materialized per method; ORACLE =
   // the brand's Figma COLOR EMISSION (`buildFigmaColor`, the files Apply writes), namespace stripped —
   // independent sides (docs/34). No corpus brand sets `solid-tint` (#1112), so the brands are SYNTHETIC:
@@ -24542,7 +24542,7 @@ arm: {
       const at = (layout: Partial<typeof DEFAULT_BUTTON_LAYOUT>) => figmaAnatomySet(applyButtonLayout(tb, { ...DEFAULT_BUTTON_LAYOUT, ...layout }, px));
       const FLOOR: Record<string, number> = { small: 88, medium: 104, large: 128 };
       const floorBad = at({}).filter((m) => m.root.minWidth !== FLOOR[sizeOf(planComponentName(m))]).map((m) => `${planComponentName(m)}: ${m.root.minWidth}`);
-      ok(floorBad.length === 0, `#4353 decision 3 min width toggle-button: on nb at the default multiplier every member floors at Button's 88/104/128, the 104px medium floor (${floorBad.slice(0, 2).join(' | ') || 'all 120'})`);
+      ok(floorBad.length === 0, `#4353 decision 3 min width toggle-button: on ref-legacy at the default multiplier every member floors at Button's 88/104/128, the 104px medium floor (${floorBad.slice(0, 2).join(' | ') || 'all 120'})`);
       const lead = at({ icons: 'edges' }).filter((m) => planComponentName(m).includes('leading icon=true'));
       ok(lead.length === 60 && lead.every((m) => m.root.children.some((c) => c.name === 'leadingVisual' && (c as { pin?: { edge?: string } }).pin?.edge === 'MIN')),
         `#4353 decision 3 icon placement toggle-button: Locked to edges pins the leading icon to the start edge (MIN) on all 60 leading members (${lead.length})`);
@@ -24579,12 +24579,12 @@ arm: {
     // raw button misses outline's 48. The wrap is what makes the gate above green.
     const raw = missesOf({ ...refLegacyTheme(), outlineInteraction: 'solid-tint' }, false).out.filter((m) => m.def === 'button');
     ok(raw.length === 48 && raw.some((m) => m.v === 'color/interactive/primary/overlay/hover'),
-      `#1608 MUTATION: unmaterialized, solid-tint NB button misses color/interactive/primary/overlay/{hover,pressed} — 48, outline's half of the owner's 96 (${raw.length})`);
+      `#1608 MUTATION: unmaterialized, solid-tint Ref Legacy button misses color/interactive/primary/overlay/{hover,pressed} — 48, outline's half of the owner's 96 (${raw.length})`);
   }
 
   // The drift gate bites: a broken def is caught (missing avoid_when + an unresolvable binding).
   const broken = { ...button, ai: { ...button.ai, avoidWhen: '' }, tokens: { ...button.tokens, bogus: 'color.nope.nope' } } as ComponentDef;
-  const vb = validateComponentDef(broken, nbTree, nbT.root);
+  const vb = validateComponentDef(broken, refLegacyTree, refLegacyT.root);
   ok(vb.errors.some((e) => /avoidWhen/.test(e)), 'component: missing ai.avoidWhen fails the gate');
   ok(vb.errors.some((e) => /bogus/.test(e) && /does not resolve/.test(e)), 'component: a broken token binding fails the gate');
 
@@ -25548,7 +25548,7 @@ arm: {
     // of the stroke-weight rungs, used for the literal reserve; read here off the EMITTED tree (`buildTree`, two
     // brands, since the rungs are not a brand lever), so a moved `border-width.*` or `focus.ring.width` rung fails by
     // its ref. A ref the tree does not hold fails too: `pxOf` of nothing reads 0, which `border-width.none` would pass.
-    for (const [label, tr] of [['reference-brand', nbTree], ['aurora', auroraTree]] as const) {
+    for (const [label, tr] of [['reference-brand', refLegacyTree], ['aurora', auroraTree]] as const) {
       if (!tr) continue;
       const root = Object.keys(tr).find((k) => k !== '$extensions')!;
       const off = Object.entries(STROKE_WEIGHT_PX).flatMap(([ref, px]) => {
@@ -25586,14 +25586,14 @@ arm: {
     const withAnatomy = (patch: (a: AnatomyDef) => AnatomyDef): ComponentDef =>
       ({ ...button, anatomy: patch(JSON.parse(JSON.stringify(a))) });
     const broke = (label: string, re: RegExp, patch: (a: AnatomyDef) => AnatomyDef) => {
-      const errs = validateComponentDef(withAnatomy(patch), nbTree, nbT.root).errors;
+      const errs = validateComponentDef(withAnatomy(patch), refLegacyTree, refLegacyT.root).errors;
       ok(errs.some((x) => re.test(x)), `anatomy gate: ${label}${errs.some((x) => re.test(x)) ? '' : ` — got [${errs.join('; ')}]`}`);
     };
     broke('an empty codeOnly list fails (the false claim that Figma holds everything)', /codeOnly/, (x) => ({ ...x, codeOnly: [] }));
     // #2711: a container with no states of its own declares `states: []`, not `['rest']`. Driven on the real
     // Checkbox group so the mutation is the one an author makes: putting `rest` back.
     {
-      const errs = validateComponentDef({ ...checkboxGroup, states: ['rest'] }, nbTree, nbT.root).errors;
+      const errs = validateComponentDef({ ...checkboxGroup, states: ['rest'] }, refLegacyTree, refLegacyT.root).errors;
       ok(errs.some((x) => /^states: \['rest'\] declares no interaction/.test(x)),
         `#2711 states: a def declaring states ['rest'] alone fails — a component with no states of its own declares [] (got [${errs.join('; ')}])`);
       ok(componentDefs.every((d) => !(d.states.length === 1 && d.states[0] === 'rest')),
@@ -25652,7 +25652,7 @@ arm: {
      *  reached (one bad value, whichever name asks), and `varOverrides` is how the two halves of the ring's
      *  coordinate are given DIFFERENT values, which is the only way to tell a sum from a doubling (#801). */
     type StubOpts = { vars?: string[]; styles?: string[]; comps?: string[]; page?: StubPage; insetValue?: unknown; varOverrides?: Record<string, unknown>; varValues?: Record<string, number>; fileNodes?: StubFileNode[]; nestedInstanceParts?: string[]; nestedItems?: Record<string, { name: string; set: string; member: string }[]>; compTexts?: Record<string, Record<string, string>>; effectStyles?: string[]; gradientDiscard?: 'paint' | 'bindings'; textMetrics?: { fontSize: number; lineHeight: { unit: string; value: number } }; setStrokes?: Record<string, unknown>[]; noSlots?: boolean; colors?: Record<string, { r: number; g: number; b: number; a: number }>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; unavailableFonts?: string[]; fontRefusal?: 'error' | 'string'; discardLiteralFills?: string[]; compKeys?: boolean };
-    /** The two halves of a focus ring's coordinate, the real NB values (`focus.ring.offset` /
+    /** The two halves of a focus ring's coordinate, the real Ref Legacy values (`focus.ring.offset` /
      *  `focus.ring.width` — both 2 in every emitted brand). NAMED, and named HERE, because they are the
      *  stub's INPUT and the geometry assertions' EXPECTED at once, and #801 is what that costs when the
      *  two are allowed to drift: the coordinate is their SUM, and an assertion deriving its expectation
@@ -25700,7 +25700,7 @@ arm: {
       // `resolveForConsumer` because `x`/`y` take no binding, so the absolute inset is read as a VALUE and
       // written as a number. Modeled to return one, and deliberately NOT the raw `valuesByMode` entry:
       // `focus/ring/offset` is itself an alias to a dimension primitive, so the raw map hands back a
-      // VARIABLE_ALIAS object and the payload would write `NaN` positions. 2 is the real NB value.
+      // VARIABLE_ALIAS object and the payload would write `NaN` positions. 2 is the real Ref Legacy value.
       // A NUMERIC VALUE per variable, deterministic from the name, and non-zero — which is the half that
       // matters. `width` above is fixed at its bound variable's value, so a stub handing back nothing
       // leaves every node measuring 0 and the ring's `parent + 2 × inset` arithmetic unfalsifiable (see
@@ -25737,7 +25737,7 @@ arm: {
       // PER NAME, not one value for every variable (#801). The ring's coordinate is now the sum of TWO
       // resolved variables — the offset and the ring's own stroke width — and a resolver that answered the
       // same number regardless of name would make `gap + strokeWidth` indistinguishable from `2 × gap`,
-      // so the arithmetic under test would be satisfied by the wrong formula. `RING_*` are the real NB
+      // so the arithmetic under test would be satisfied by the wrong formula. `RING_*` are the real Ref Legacy
       // values, which is what makes the expected coordinate in the geometry assertion a real number rather
       // than a restatement of whatever the stub happens to hand back.
       // `colors` (#2468): what a COLOR variable resolves to for a node, where an arm needs the host's color truth. Off
@@ -27585,13 +27585,13 @@ arm: {
     // #1667 — "Locked to edges", EXECUTED by BOTH executors on the same stub. A medium trailing-only member:
     // the root keeps its bound left padding and writes the right one as the literal reserve, and the trailing
     // icon comes out of flow, constrained MAX/CENTER, at the visual padding from the right edge of the frame
-    // it was built in. Expectations are worked out here from nb's own numbers (docs/34), so an executor that
+    // it was built in. Expectations are worked out here from ref-legacy's own numbers (docs/34), so an executor that
     // drops the constraint, the lift or the reserve fails here by name.
     {
-      const nbSizes = refLegacyTheme().dims.sizes;
-      const md = nbSizes.find((z) => z.name === 'md')!;
+      const refLegacySizes = refLegacyTheme().dims.sizes;
+      const md = refLegacySizes.find((z) => z.name === 'md')!;
       const iconPx = ICON_SIZES.find((q) => `icon.size.${q.name}` === button.tokens['size.medium.icon'])!.px;
-      const edgesDef = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, sizeRefPx(nbSizes));
+      const edgesDef = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, sizeRefPx(refLegacySizes));
       const edgesPlan = figmaAnatomySet(edgesDef, { swapTarget: 'FPO-default-icon' })
         .find((q) => /appearance=filled/.test(planComponentName(q)) && /state=rest/.test(planComponentName(q)) && !/surface=inverse/.test(planComponentName(q))
           && q.size === 'medium' && q.slots.trailing && !q.slots.leading)!;
@@ -27602,7 +27602,7 @@ arm: {
         const c = icon.constraints as { horizontal?: string; vertical?: string } | null;
         return JSON.stringify([root.paddingRight, icon.layoutPositioning, c?.horizontal ?? null, c?.vertical ?? null, (root.width as number) - (icon.x as number) - (icon.width as number)]);
       };
-      // Button's medium spacing, from its spec as written (comfortable, nb's density): 12px on the icon side, 8px gap.
+      // Button's medium spacing, from its spec as written (comfortable, ref-legacy's density): 12px on the icon side, 8px gap.
       const MD_VISUAL = 12, MD_GAP = 8;
       if (!md.height || refLegacyTheme().dims.density !== 'comfortable') throw new Error('#1667 paste leg: the literal spacing is comfortable');
       const WANT = JSON.stringify([MD_VISUAL + iconPx + MD_GAP, 'ABSOLUTE', 'MAX', 'CENTER', MD_VISUAL]);
@@ -31315,7 +31315,7 @@ arm: {
       // turn and the matching assertion here was confirmed to fail BY NAME, not merely to leave the suite
       // red on somebody else's gate.
       const ibBroke = (label: string, re: RegExp, def: ComponentDef) => {
-        const errs = validateComponentDef(def, nbTree, nbT.root).errors;
+        const errs = validateComponentDef(def, refLegacyTree, refLegacyT.root).errors;
         ok(errs.some((x) => re.test(x)), `nesting gate: ${label}${errs.some((x) => re.test(x)) ? '' : ` — got [${errs.join('; ')}]`}`);
       };
       const patched = (def: ComponentDef, part: string, patch: Record<string, unknown>): ComponentDef => {
@@ -31357,7 +31357,7 @@ arm: {
       // expose, expose∩follow) are mutation-proven in the #1330 block further down.
       {
         const exposed = patched(iconButton, 'focusRing', { kind: 'nest', inset: undefined, strokeInset: undefined, when: undefined, nesting: { kind: 'nest-exposed', variant: { surface: 'default' }, expose: ['surface'] } });
-        const errs = validateComponentDef(exposed, nbTree, nbT.root).errors;
+        const errs = validateComponentDef(exposed, refLegacyTree, refLegacyT.root).errors;
         ok(errs.length === 0, `#1330 a \`nest\` declaring \`nest-exposed\` now validates — the #761 reversal, no longer "not built"${errs.length ? ' — ' + errs.join('; ') : ''}`);
       }
       // #1330 the four shape rules, each mutated by name. A nest-exposed carries nest-fixed's `variant`
@@ -31378,7 +31378,7 @@ arm: {
       // it now takes a cell (no `absoluteInset`). This is the whole of PR-A's new projection.
       {
         const inflow = patched(iconButton, 'focusRing', { kind: 'nest', inset: undefined, strokeInset: undefined, when: undefined });
-        const inflowErrs = validateComponentDef(inflow, nbTree, nbT.root).errors;
+        const inflowErrs = validateComponentDef(inflow, refLegacyTree, refLegacyT.root).errors;
         ok(inflowErrs.length === 0, `#1226 an in-flow \`nest\` validates clean${inflowErrs.length ? ' — ' + inflowErrs.join('; ') : ''}`);
         const findNode = (n: { name?: string; children?: unknown[] }, name: string): any => // eslint-disable-line @typescript-eslint/no-explicit-any
           n.name === name ? n : (n.children ?? []).map((c) => findNode(c as { name?: string; children?: unknown[] }, name)).find(Boolean);
@@ -31418,7 +31418,7 @@ arm: {
         const fixed = (followAll.anatomy!.parts.focusRing.nesting as { variant: Record<string, string> }).variant;
         ok(fixed.size === 'medium' && fixed.state === 'rest',
           `#1298 the fixed fallback names size=medium, state=rest — asserted FIRST, because the two checks below are only meaningful if the fallback disagrees with the member they ask about (got ${JSON.stringify(fixed)})`);
-        const followErrs = validateComponentDef(followAll, nbTree, nbT.root).errors;
+        const followErrs = validateComponentDef(followAll, refLegacyTree, refLegacyT.root).errors;
         ok(followErrs.length === 0,
           `#1298 follow: ['surface','size','state'] validates — all three are axes this def PROJECTS (variantAxes plus its stateAxis)${followErrs.length ? ' — ' + followErrs.join('; ') : ''}`);
         const nested = findPart(figmaAnatomyPlan(followAll, 'small', { appearance: 'filled', surface: 'default', state: 'hover' }).root, 'focusRing');
@@ -31439,7 +31439,7 @@ arm: {
       // axis that had always reached the coordinate.
       {
         const stateFollow = patched(button, 'focusRing', { nesting: { kind: 'nest-fixed', variant: { surface: 'default' }, follow: ['surface', 'state'] } });
-        const errs = validateComponentDef(stateFollow, nbTree, nbT.root).errors;
+        const errs = validateComponentDef(stateFollow, refLegacyTree, refLegacyT.root).errors;
         ok(errs.length === 0,
           `#1298 follow: ['state'] validates — the projector puts \`state\` on the coord and \`planComponentName\` writes it, so refusing it was the schema disagreeing with the emitter${errs.length ? ' — ' + errs.join('; ') : ''}`);
       }
@@ -31465,7 +31465,7 @@ arm: {
         const tall = patched(button, 'focusRing', {
           kind: 'nest', inset: undefined, strokeInset: undefined, when: undefined, height: 'size.{size}.height',
         });
-        const tallErrs = validateComponentDef(tall, nbTree, nbT.root).errors;
+        const tallErrs = validateComponentDef(tall, refLegacyTree, refLegacyT.root).errors;
         ok(tallErrs.length === 0,
           `#1299 a \`nest\` binding 'height' validates — which it always did, and that was the defect${tallErrs.length ? ' — ' + tallErrs.join('; ') : ''}`);
         const nestNode = findPart(figmaAnatomyPlan(tall, 'medium', { appearance: 'filled', surface: 'default' }).root, 'focusRing');
@@ -31512,10 +31512,10 @@ arm: {
       // button draws no height refusal. (b) The same slot WITHOUT a `height` draws none either, which pins
       // the arms to the FIELD rather than to the part or the stripped `size`.
       {
-        const boxErrs = validateComponentDef(button, nbTree, nbT.root).errors.filter((x) => /binds 'height'/.test(x));
+        const boxErrs = validateComponentDef(button, refLegacyTree, refLegacyT.root).errors.filter((x) => /binds 'height'/.test(x));
         ok(boxErrs.length === 0, `#1305 negative control: a shipped 'box' (button.container) binding 'height' is NOT refused — the rule excludes the kinds that honor it${boxErrs.length ? ' — ' + boxErrs.join('; ') : ''}`);
         const slotNoH = patched(button, 'leadingVisual', { size: undefined });
-        const slotNoHErrs = validateComponentDef(slotNoH, nbTree, nbT.root).errors.filter((x) => /is kind 'slot' but binds 'height'/.test(x));
+        const slotNoHErrs = validateComponentDef(slotNoH, refLegacyTree, refLegacyT.root).errors.filter((x) => /is kind 'slot' but binds 'height'/.test(x));
         ok(slotNoHErrs.length === 0, `#1305 negative control: the same slot WITHOUT a 'height' draws no height refusal — the arms fire on the field, not the part${slotNoHErrs.length ? ' — ' + slotNoHErrs.join('; ') : ''}`);
       }
 
@@ -31585,7 +31585,7 @@ arm: {
       ibBroke('a `caret` box with a child fails — the bar draws itself', /declares paintSlots 'caret' and has children/, tfPart('caret', { children: ['placeholder'] }));
       // NEGATIVE CONTROL: the shipped text-field (a state-gated caret and two state-gated layers) draws none of these.
       {
-        const tfErrs = validateComponentDef(tf, nbTree, nbT.root).errors.filter((x) => /presence on 'state'|presence on state|projected states|paintSlots 'caret'/.test(x));
+        const tfErrs = validateComponentDef(tf, refLegacyTree, refLegacyT.root).errors.filter((x) => /presence on 'state'|presence on state|projected states|paintSlots 'caret'/.test(x));
         ok(tfErrs.length === 0, `state gate negative control: the shipped text-field draws no state-gate or caret refusal${tfErrs.length ? ' — ' + tfErrs.join('; ') : ''}`);
       }
 
@@ -31669,8 +31669,8 @@ arm: {
       // track may bind a width with nothing positioned inside it.
       ibBroke('a box binding `width` while hugging its main axis fails', /binds 'width' but its main-axis sizing is 'hug'/,
         swPart('track', { layout: { ...switchControl.anatomy!.parts.track.layout!, sizing: { x: 'hug', y: 'fixed' } } }));
-      ok(validateComponentDef(switchControl, nbTree, nbT.root).errors.length === 0,
-        `nesting gate: and the mechanism VALIDATES as authored — a thumb positioned per selection inside a fixed-width track that also holds an absolute focus ring (and carries the state glyph) is clean, which is the whole of what #990 added and #1354 extended (got [${validateComponentDef(switchControl, nbTree, nbT.root).errors.join('; ')}])`);
+      ok(validateComponentDef(switchControl, refLegacyTree, refLegacyT.root).errors.length === 0,
+        `nesting gate: and the mechanism VALIDATES as authored — a thumb positioned per selection inside a fixed-width track that also holds an absolute focus ring (and carries the state glyph) is clean, which is the whole of what #990 added and #1354 extended (got [${validateComponentDef(switchControl, refLegacyTree, refLegacyT.root).errors.join('; ')}])`);
 
       // The STROKE-WIDTH kind rule (#1266; the missing arm was filed as #1275 and this is it). Same shape
       // as `width` above, for a sharper reason: only the `box` branch of the projector reads `strokeWidth`,
@@ -31707,8 +31707,8 @@ arm: {
       // pre-existing "binds both 'size' and 'height'" rule as well, and an assertion that passes on either
       // of two errors is not evidence about the one it names.
       ibBroke('a vector binding `height` fails on EITHER axis alone — a glyph artboard is square', /is kind 'vector' but binds 'height'/, cbPart('checkGlyph', { size: undefined, height: 'size.{size}.control' }));
-      ok(validateComponentDef(checkboxRow, nbTree, nbT.root).errors.length === 0,
-        `nesting gate: and the relaxation is real — a NON-root vector binding 'size' validates clean, which is the whole of what #910 changed here (got [${validateComponentDef(checkboxRow, nbTree, nbT.root).errors.join('; ')}])`);
+      ok(validateComponentDef(checkboxRow, refLegacyTree, refLegacyT.root).errors.length === 0,
+        `nesting gate: and the relaxation is real — a NON-root vector binding 'size' validates clean, which is the whole of what #910 changed here (got [${validateComponentDef(checkboxRow, refLegacyTree, refLegacyT.root).errors.join('; ')}])`);
     }
 
     // ---- can the spike actually RUN? (#342) ---------------------------------------------------
@@ -31721,11 +31721,11 @@ arm: {
     const wanted = [...new Set(button.variants.size.flatMap((s) => planBoundVars(figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root)))];
     // TWO SPACES, ONE COMPARISON (#1097). `wanted` is root-relative — a plan binds `size/md/height` and
     // knows no brand — while the payload creates the name Figma will hold, `refds/core/dimension/0` and
-    // `refds/size/md/height`. `nbFixName` is the fixture's own hand-written translation (root on, `core/` for
+    // `refds/size/md/height`. `refLegacyFixName` is the fixture's own hand-written translation (root on, `core/` for
     // a core group), not something imported from the emitter, so a wrong translation on either side shows
     // up here rather than cancelling out. The QUOTES stay: dropping them to be root-agnostic would let
     // any prefix satisfy the substring test, including a doubled one.
-    const unreachable = wanted.filter((v) => !dimsCreate.includes(`"${nbFixName(v)}"`));
+    const unreachable = wanted.filter((v) => !dimsCreate.includes(`"${refLegacyFixName(v)}"`));
     ok(unreachable.length === 0, `anatomy: every variable the plan binds is in the dims-create payload${unreachable.length ? ` — UNREACHABLE: ${unreachable.join(', ')}` : ` (${wanted.length} vars)`}`);
     ok(passOrder().indexOf('dims-create') < passOrder().indexOf('dims-aliases'), 'materialise: dims-create is pasted before dims-aliases (a target must exist before it can be bound)');
   }
@@ -32525,11 +32525,11 @@ arm: {
   // work: dropping the quotes to make the test root-agnostic would match the rooted name as a substring
   // and pass whatever the prefix turned out to be, including a doubled one.
   // Since the spacing model the size tier holds heights only; a component's spacing binds `space/*`.
-  for (const v of ['size/md/height', 'size/md/min-height', 'space/150', 'icon/size/md', 'radius/md'].map(nbVar))
+  for (const v of ['size/md/height', 'size/md/min-height', 'space/150', 'icon/size/md', 'radius/md'].map(refLegacyVar))
     ok(create.includes(`"${v}"`), `materialise: dims-create carries ${v}`);
 
   // Payload budget: EVERY BRAND since #1786, in the `materialise budget:` arms after this block. This
-  // arm read nb alone. Before #1767 chunked `color-aliases`, prism3's and ref-standard' single payloads were
+  // arm read ref-legacy alone. Before #1767 chunked `color-aliases`, prism3's and ref-standard' single payloads were
   // over the ceiling on main (46,436 and 45,101 B, measured at 7f00078f in #1786) and no arm read them.
 
   // THE CEILING CHUNKING CANNOT MOVE — asserted, so the health number is checked rather than merely
@@ -32585,7 +32585,7 @@ arm: {
   ok(new Set(packedNames).size === packedNames.length,
     `materialise: the packed rows carry ${packedNames.length} DISTINCT names (${new Set(packedNames).size} distinct) — a row duplicated across chunks keeps the row count and loses a variable`);
 
-  // COLOR-ALIASES IS CHUNKED TOO (the #1743 merge of main at 0.199.0): nb's single payload crossed the ceiling
+  // COLOR-ALIASES IS CHUNKED TOO (the #1743 merge of main at 0.199.0): ref-legacy's single payload crossed the ceiling
   // at 45,144 bytes once both sides' new colour variables met. The same three properties as color-create's
   // packer, held the same way: every chunk carries rows and fits, the split path splits at a forced budget, and
   // no row is lost or doubled — EXPECTED from the committed Figma export, not from the packer's input.
@@ -32729,9 +32729,9 @@ arm: {
 // compiled here (the dialect route cli.ts takes) and registered in memory; every pass then runs on them
 // unchanged. Both directions are checked against the directories, so a new brief or a new committed
 // tree that nobody lists here fails by name rather than going unmeasured. That is how prism3 and ref-standard
-// sat over the ceiling on main while this arm read nb alone: their single `color-aliases` payloads were
+// sat over the ceiling on main while this arm read ref-legacy alone: their single `color-aliases` payloads were
 // 46,436 and 45,101 B at 7f00078f, before #1767 chunked the pass (#1786). Unchunked on this PR's base
-// trees they would be 46,740 and 45,396 B, and nb's and aurora's 45,144 and 45,196 B.
+// trees they would be 46,740 and 45,396 B, and ref-legacy's and aurora's 45,144 and 45,196 B.
 //
 // THE CEILING IS WRITTEN HERE, not read off the CLI's `BUDGET` or the packer's `COLOR_CHUNK_BYTES`:
 // a packer budget raised past the transport's limit must fail this arm, not move it.
@@ -32759,14 +32759,14 @@ arm: {
   // execution arms below read their EXPECTED alias targets from these files, never from the write plan.
   // `registerFigmaTree` REFUSES an id with a committed tree, so the suite can never measure an in-memory
   // tree while the CLI prints the one on disk. Asserted by name: nothing else would notice the refusal gone.
-  // The files offered are nb's own committed ones, not `[]`: were the refusal gone, an empty tree would
-  // shadow nb for every later arm and crash the suite before this failure printed; nb's own files keep
-  // every later nb arm reading what it reads today, so this arm is the one that fails.
+  // The files offered are ref-legacy's own committed ones, not `[]`: were the refusal gone, an empty tree would
+  // shadow ref-legacy for every later arm and crash the suite before this failure printed; ref-legacy's own files keep
+  // every later ref-legacy arm reading what it reads today, so this arm is the one that fails.
   {
-    const nbDir = resolve(HERE, './out/figma/ref-legacy');
-    const nbOwn = readdirSync(nbDir).map((f) => ({ path: f, content: readFileSync(resolve(nbDir, f), 'utf8') }));
+    const refLegacyDir = resolve(HERE, './out/figma/ref-legacy');
+    const refLegacyOwn = readdirSync(refLegacyDir).map((f) => ({ path: f, content: readFileSync(resolve(refLegacyDir, f), 'utf8') }));
     let refused = '';
-    try { registerFigmaTree('ref-legacy', nbOwn); } catch (e) { refused = (e as Error).message; }
+    try { registerFigmaTree('ref-legacy', refLegacyOwn); } catch (e) { refused = (e as Error).message; }
     ok(refused.includes("'ref-legacy'") && refused.includes('committed'),
       `materialise budget: registerFigmaTree refuses 'ref-legacy', which has a committed out/figma tree (${refused ? `threw: ${refused}` : 'did NOT throw'})`);
   }
@@ -32972,9 +32972,9 @@ arm: {
     const embeddedPalette: string[] = JSON.parse(paletteMatch[1]);
     const embeddedColor: string[] = JSON.parse(colorMatch[1]);
     ok(JSON.stringify(embeddedPalette) === JSON.stringify(plan.palette.map((r) => r.name)),
-      'materialise: verify pass\'s embedded planned-palette names are IDENTICAL to the real nb plan (no drift between the diff and what actually gets written)');
+      'materialise: verify pass\'s embedded planned-palette names are IDENTICAL to the real ref-legacy plan (no drift between the diff and what actually gets written)');
     ok(JSON.stringify(embeddedColor) === JSON.stringify(plan.color.create.map((r) => r.name)),
-      'materialise: verify pass\'s embedded planned-color names are IDENTICAL to the real nb plan');
+      'materialise: verify pass\'s embedded planned-color names are IDENTICAL to the real ref-legacy plan');
   }
 
   // Never a deletion — the payload must contain no Figma removal call. Same restraint the plugin
@@ -33047,7 +33047,7 @@ arm: {
   // NOTHING here and `fontTargets.size === 5` would be the only thing that noticed.
   for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\]\]/g)) fontTargets.add(m[1]);
   // 60 = 50 pre-#1485 (7 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 10 STRING
-  // cut variables (#1485), one per distinct NB (category, weight-role, italic) slot. The tenth is (label, default),
+  // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot. The tenth is (label, default),
   // which every brand ships since Q226 A (2026-10-10).
   ok(fontCreated.size === 60, `materialise: font-vars creates all 60 typography variables incl. the 10 #1485 cut vars (${fontCreated.size})`);
   ok(fontTargets.size === 5 && [...fontTargets].every((x) => fontCreated.has(x)),
@@ -33091,10 +33091,10 @@ arm: {
     'materialise: styles writes BOTH the light `shadow/*` and dark `shadow-dark/*` Effect Style sets');
   ok(styles.includes('createEffectStyle') && styles.includes('createPaintStyle'),
     'materialise: styles covers both Effect (shadow) and Paint (gradient) styles');
-  // nb ships no gradients; aurora does — so the Paint lane is only actually exercised there.
+  // ref-legacy ships no gradients; aurora does — so the Paint lane is only actually exercised there.
   const aurora = passJs('aurora', 'styles');
   ok(/GRADIENT_LINEAR/.test(aurora) && /GRADIENT_RADIAL/.test(aurora),
-    'materialise: a brand WITH gradients emits both paint types (aurora — nb ships none, so nb alone would not exercise this)');
+    'materialise: a brand WITH gradients emits both paint types (aurora — ref-legacy ships none, so ref-legacy alone would not exercise this)');
   ok(/gradientTransform/.test(aurora), 'materialise: the paint rows carry the computed gradientTransform (Figma positions gradients by an affine transform, not an angle)');
 }
 
@@ -33499,7 +33499,7 @@ arm: {
 // `out/shadcn/**` and `out/tailwind/**`: regen's, written from the handoff on disk and held by `regen --check`. Held to it
 // byte for byte:
 //   · in memory, the path Studio and the plugin call (`webThemeHandoff`, then `shadcnFiles` and `tailwindFiles`), for every
-//     committed brand the engine rebuilds from its input: the example brands, and nb from `refLegacyTheme()`;
+//     committed brand the engine rebuilds from its input: the example brands, and ref-legacy from `refLegacyTheme()`;
 //   · the MCP's `export_theme` with `include: ["shadcn", "tailwind"]`, at the paths it writes;
 //   · the CLI with `--shadcn --tailwind`, on an engine-native brief and on the standard-dialect one.
 // The two browser hosts are `test:export-parity`'s. BY-NAME MUTATION: change the projector (`web-themes.ts`) without
@@ -33849,7 +33849,7 @@ arm: {
 }
 
 // ---- figmaArtifacts: the per-mode FILENAME conventions regen cannot see ------------------------
-// `regen --check` proves this extraction is byte-identical, but only over nb/aurora/ref-standard — and all
+// `regen --check` proves this extraction is byte-identical, but only over ref-legacy/aurora/ref-standard — and all
 // three take the SINGLE-FILE branch of both conditionals. So the byte proof covers half of each `if`,
 // and the per-mode halves (`core.font.<mode>.json`, `radius.<mode>.json`) had no coverage at all.
 //
@@ -33894,8 +33894,8 @@ arm: {
 // EXPECTED is typed here, row by row, from the DTCG motion ramp of each brief (`out/<brand>.tokens.json`,
 // read once by hand) — never from the emitter. A duration row is `[name below the root, SECONDS, alias target]`
 // (Figma's TIMING holds seconds, spike #2403, so 200ms is typed 0.2 here, not computed); a primitive has no
-// alias. NB runs the standard tempo; aurora runs snappy, so its ramp is a different set of numbers, including
-// a 30ms stagger and an 80ms primitive NB does not have. The easing rows are the same in both briefs.
+// alias. Ref Legacy runs the standard tempo; aurora runs snappy, so its ramp is a different set of numbers, including
+// a 30ms stagger and an 80ms primitive Ref Legacy does not have. The easing rows are the same in both briefs.
 {
   type Row = [string, number, string | null];
   const prim = (key: number, sec: number): Row => [`motion/duration-ms/${key}`, sec, null];
@@ -33921,7 +33921,7 @@ arm: {
     ...([['fade', 'fast'], ['reveal', 'moderate'], ['surface', 'normal'], ['settle', 'moderate'], ['pop', 'instant']] as const)
       .flatMap(([p, step]) => slots(`preset/${p}/exit`, step, dur, red)),
   ];
-  const NB_MOTION: Row[] = [
+  const REF_LEGACY_MOTION: Row[] = [
     prim(0, 0), prim(40, 0.04), prim(50, 0.05), prim(100, 0.1), prim(200, 0.2), prim(300, 0.3), prim(400, 0.4), prim(500, 0.5), prim(800, 0.8),
     prim(900, 0.9), prim(1100, 1.1), prim(1300, 1.3), prim(1600, 1.6), prim(2600, 2.6),
     sem('duration/instant', 50, 0.05), sem('duration/fast', 100, 0.1), sem('duration/normal', 200, 0.2), sem('duration/moderate', 300, 0.3),
@@ -34020,17 +34020,17 @@ arm: {
     ok(extra.length === 0 && file.variables.length === all.length,
       `motion (${brand}): exactly the ${all.length} expected variables, no transition among them${extra.length ? ` — extra: ${extra.join(', ')}` : ''}`);
   };
-  check('ref-legacy', refLegacyTheme(), NB_MOTION);
+  check('ref-legacy', refLegacyTheme(), REF_LEGACY_MOTION);
   check('aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput)), AURORA_MOTION);
 
   // "Every DTCG motion token has a Figma form or a stated reason" (#2412 done-when): every family under
   // `<root>.motion` in the DTCG is a key of MOTION_FIGMA_COVERAGE, and the one with no form says why.
-  // NB's families, plus the brand-only group (#2857), which only a brand that sets it emits.
+  // Ref Legacy's families, plus the brand-only group (#2857), which only a brand that sets it emits.
   const brandOnlyFamilies = Object.keys(buildTree(brandTheme({ ...MINIMAL_BRAND, motionPersonality: { brandOnly: { coast: { kind: 'gesture', coastTauMs: 325 } } } } as unknown as BrandInput)).tree.prism.motion);
-  const nbDtcgMotion = [...new Set([...Object.keys(buildTree(refLegacyTheme()).tree[NB_ROOT].motion), ...brandOnlyFamilies])];
-  const uncovered = nbDtcgMotion.filter((f) => !(f in MOTION_FIGMA_COVERAGE));
-  ok(uncovered.length === 0 && nbDtcgMotion.length === Object.keys(MOTION_FIGMA_COVERAGE).length,
-    `motion: every DTCG motion family has a Figma form or a stated reason (${nbDtcgMotion.join(', ')}${uncovered.length ? ` — UNCOVERED: ${uncovered.join(', ')}` : ''})`);
+  const refLegacyDtcgMotion = [...new Set([...Object.keys(buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion), ...brandOnlyFamilies])];
+  const uncovered = refLegacyDtcgMotion.filter((f) => !(f in MOTION_FIGMA_COVERAGE));
+  ok(uncovered.length === 0 && refLegacyDtcgMotion.length === Object.keys(MOTION_FIGMA_COVERAGE).length,
+    `motion: every DTCG motion family has a Figma form or a stated reason (${refLegacyDtcgMotion.join(', ')}${uncovered.length ? ` — UNCOVERED: ${uncovered.join(', ')}` : ''})`);
   // #2857: the presets' slots reach Figma as TIMING and EASING; their composite has no form, and the row says why.
   const presetCover = MOTION_FIGMA_COVERAGE.preset as { figma?: string; note?: string };
   ok(presetCover.figma === 'TIMING+EASING' && /composite/.test(presetCover.note ?? '') && !('transition' in MOTION_FIGMA_COVERAGE),
@@ -34058,7 +34058,7 @@ arm: {
       }
       return worst;
     };
-    const shipped = buildTree(refLegacyTheme()).tree[NB_ROOT].motion.spring as Record<string, { $value: Spring }>;
+    const shipped = buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion.spring as Record<string, { $value: Spring }>;
     const shippedErr = Object.entries(shipped).map(([k, v]) => [k, errorOf(v.$value)] as const);
     // Four since #2857: the effects spring (G1 A, stiffness 1600), sampled finer than 5ms so it keeps the same bound.
     ok(shippedErr.map(([k]) => k).join() === 'snappy,gentle,bouncy,effects' && shippedErr.every(([, e]) => e <= SPRING_EASING_ERROR_BOUND),
@@ -34084,7 +34084,7 @@ arm: {
     ok(threw(() => springSettleMs({ damping: 1.2, stiffness: 700 })) && threw(() => springSettleMs({ damping: 0.5, stiffness: SPRING_MAX_STIFFNESS + 1 })),
       '#3510: a spring outside the argued domain (ζ in (0, 1], k up to the bound) is refused, not approximated');
     // The tree pairs them, by name, with the same settle time the description states.
-    const m = buildTree(refLegacyTheme()).tree[NB_ROOT].motion;
+    const m = buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion;
     const paired = Object.keys(shipped).every((k) => m['spring-duration'][k].$value === `${springSettleMs(shipped[k].$value)}ms`
       && m['spring-duration'][k].$type === 'duration'
       && m['spring-easing'][k].$value === springLinearEasing(shipped[k].$value) && m['spring-easing'][k].$type === 'linearEasing');
@@ -34102,21 +34102,21 @@ arm: {
     // The CSS-only source carries exactly the linearEasing leaves; the projection carries none of them.
     const cssOnly = buildCssOnly(buildTree(refLegacyTheme()).tree) as any;
     const projected = buildOverlaySet(buildTree(refLegacyTheme()).tree).base as any;
-    ok(Object.keys(cssOnly[NB_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[NB_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects'
-      && !('$extensions' in cssOnly[NB_ROOT].motion['spring-easing'].snappy)
-      && !('spring-easing' in projected[NB_ROOT].motion) && Object.keys(projected[NB_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects',
+    ok(Object.keys(cssOnly[REF_LEGACY_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[REF_LEGACY_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects'
+      && !('$extensions' in cssOnly[REF_LEGACY_ROOT].motion['spring-easing'].snappy)
+      && !('spring-easing' in projected[REF_LEGACY_ROOT].motion) && Object.keys(projected[REF_LEGACY_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects',
       '#3510: the CSS-only source holds the four spring-easing curves and nothing else; the projection holds the durations and not the curves');
   }
 
   // Apply Theme writes it: the motion var plan carries the collection, same rows, typed per row.
-  const nbMotionPlan = buildMotionVarPlan(refLegacyTheme()).find((c) => c.name === 'motion');
-  ok(!!nbMotionPlan && nbMotionPlan.modes.join() === 'Default' && nbMotionPlan.rows.length === NB_MOTION.length + EASING.length,
-    `motion: the motion var plan carries the collection, one Default mode, ${NB_MOTION.length + EASING.length} rows (${nbMotionPlan?.rows.length})`);
-  ok(!!nbMotionPlan && nbMotionPlan.rows.find((r) => r.name === `${NB_ROOT}/motion/stagger`)?.aliasByMode[0] === `${NB_ROOT}/motion/duration-ms/40`,
-    'motion: the plan binds nb stagger to the 40ms primitive');
-  ok(!!nbMotionPlan && nbMotionPlan.rows.filter((r) => r.resolvedType === 'TIMING').length === NB_MOTION.length
-    && nbMotionPlan.rows.filter((r) => r.resolvedType === 'EASING').length === EASING.length,
-    `motion: the plan rows carry TIMING ×${NB_MOTION.length} and EASING ×${EASING.length}`);
+  const refLegacyMotionPlan = buildMotionVarPlan(refLegacyTheme()).find((c) => c.name === 'motion');
+  ok(!!refLegacyMotionPlan && refLegacyMotionPlan.modes.join() === 'Default' && refLegacyMotionPlan.rows.length === REF_LEGACY_MOTION.length + EASING.length,
+    `motion: the motion var plan carries the collection, one Default mode, ${REF_LEGACY_MOTION.length + EASING.length} rows (${refLegacyMotionPlan?.rows.length})`);
+  ok(!!refLegacyMotionPlan && refLegacyMotionPlan.rows.find((r) => r.name === `${REF_LEGACY_ROOT}/motion/stagger`)?.aliasByMode[0] === `${REF_LEGACY_ROOT}/motion/duration-ms/40`,
+    'motion: the plan binds ref-legacy stagger to the 40ms primitive');
+  ok(!!refLegacyMotionPlan && refLegacyMotionPlan.rows.filter((r) => r.resolvedType === 'TIMING').length === REF_LEGACY_MOTION.length
+    && refLegacyMotionPlan.rows.filter((r) => r.resolvedType === 'EASING').length === EASING.length,
+    `motion: the plan rows carry TIMING ×${REF_LEGACY_MOTION.length} and EASING ×${EASING.length}`);
 
   // A per-mode tempo (dark runs relaxed, ×1.3) becomes a mode, the radius way: the semantic re-points at the
   // mode's primitive, and the files switch to per-mode names. Relaxed normal is 260ms, stagger 50ms.
@@ -34807,9 +34807,9 @@ arm: {
 // tree and the projector's own behavior — because a claim checked against its own subject is not a
 // check (docs/34).
 {
-  const nbT = refLegacyTheme();
-  const nbTree = buildTree(nbT).tree;
-  const paths = tokenPaths(nbTree, nbT.root);
+  const refLegacyT = refLegacyTheme();
+  const refLegacyTree = buildTree(refLegacyT).tree;
+  const paths = tokenPaths(refLegacyTree, refLegacyT.root);
 
   // ---- icon: the size enum, checked against the EMITTED tree rather than against the def ----
   // The rung names are the contract (principle 5), and the trap this pins is the one-rung offset
@@ -35133,7 +35133,7 @@ arm: {
 
   // ---- focus-ring: the bindings that moved from the FILE into the engine ----
   // This is what the def actually accomplishes. docs/32 measured the hand-authored ring carrying
-  // hardcoded #2D65D4 / #AFC7F3 fills, radius 0, and a stroke weight bound to a REMOTE New Balance
+  // hardcoded #2D65D4 / #AFC7F3 fills, radius 0, and a stroke weight bound to a REMOTE Ref Legacy
   // variable — all placeholders. These four now resolve against the emitted tree for every brand.
   // The inverse ring's path has moved twice and is now `color.inverse.border.focus`. #1013 sent it to the
   // VALUE tier (`color.appearance.border.inverse.focus`) because `color.*` was the pointer tier and carried
@@ -35408,7 +35408,7 @@ arm: {
   // gives every variable a synthetic value, so the number 16 is not checkable there. It is checkable
   // here, and it has to be, because the def's whole argument for `icon.size.xs` is that it is 16 in
   // EVERY brand: it aliases `dimension.16` on the fixed grid rather than riding a density-scaled ladder,
-  // which `control.size.*` does (the compact fixture resolves 12/16/20 against nb's 16/20/24 — see #900 above). A def
+  // which `control.size.*` does (the compact fixture resolves 12/16/20 against ref-legacy's 16/20/24 — see #900 above). A def
   // repointed at `icon.size.sm` would then silently be 20, and 20 in aurora too, so a brand-invariance
   // check alone would not catch it. Read via `tokens['glyph-size']` rather than the literal string, so
   // the assertion follows the def if the ref moves instead of grepping for a name that still matches.
@@ -36017,7 +36017,7 @@ arm: {
 
   // ---- #1611: the cohort compares RUNTIME axes and holds AUTHORING ones ----
   // The owner-found case: field-label's `weight` is picked once per label, so its bold and regular members
-  // are never one instance's before and after, and NB's Medium setting 1px wider than Regular was reported
+  // are never one instance's before and after, and Ref Legacy's Medium setting 1px wider than Regular was reported
   // as four footprint misses. The expectation is written out by hand from the def's axes as the issue states
   // them — held: size, emphasis, weight; compared: state — never read back from `planSetLayout`.
   {
@@ -36086,8 +36086,8 @@ arm: {
     return idx;
   };
   const indexes = new Map(figmaBrands.map((b) => [b, indexFor(b)] as const));
-  const nbIdx = indexes.get('ref-legacy')!;
-  ok(nbIdx.size > 500, `rename-map: the corpus index is populated (${nbIdx.size} nb variables) — an empty index would satisfy every arm below`);
+  const refLegacyIdx = indexes.get('ref-legacy')!;
+  ok(refLegacyIdx.size > 500, `rename-map: the corpus index is populated (${refLegacyIdx.size} ref-legacy variables) — an empty index would satisfy every arm below`);
 
   // ---- (a) the derivation against the corpus ----
   // EVERY ROW IS A COLOUR ROW SINCE #1148, and the split is kept rather than collapsed into one count.
@@ -36281,7 +36281,7 @@ arm: {
   // before the mirror existed and it is the failure mode after — the mirror was a complication in the
   // middle, not the reason to look. If a collection is ever again named something other than its root,
   // this is where the expansion goes back.
-  const emittedCollections = new Set(nbIdx.values());
+  const emittedCollections = new Set(refLegacyIdx.values());
   const notCollections = PROJECTED_ROOTS.filter((r) => !emittedCollections.has(r)).map((r) => `${r} → no collection of that name`);
   ok(PROJECTED_ROOTS.length >= 9 && notCollections.length === 0,
     `rename-map: every projected root IS a genuinely emitted collection name (${PROJECTED_ROOTS.length} roots, floor 9)${notCollections.length ? ` — NOT COLLECTIONS: ${notCollections.join(', ')}` : ''}`);
@@ -36291,10 +36291,10 @@ arm: {
   // one by its OWN predicate rather than counting the union.
   //
   // The arm that used to stand here counted the union, and #1013 is what exposed why that was never a
-  // test: it read `projectionsOf(d).every((p) => !nbIdx.has(p.to))` — "projected, and nothing matched" —
+  // test: it read `projectionsOf(d).every((p) => !refLegacyIdx.has(p.to))` — "projected, and nothing matched" —
   // and reported 3, so it looked like it was checking the derivation against the corpus. It was not.
   // `[].every(...)` is VACUOUSLY TRUE, all 3 of its hits were roots that project nothing at all, and
-  // `nbIdx` never came into it. When #1013 added 114 more non-projecting entries the same predicate
+  // `refLegacyIdx` never came into it. When #1013 added 114 more non-projecting entries the same predicate
   // reported 117 and the arm failed on a number — which is the only reason anyone looked. A derivation
   // that had stopped projecting entirely would have satisfied it with every deprecation in the list.
   //
@@ -36413,9 +36413,9 @@ arm: {
   // the same six Figma rows. 266 + 12 = 278.
   const projecting = DEPRECATIONS.filter((d) => projectionsOf(d).length > 0);
   const multiRow = projecting.filter((d) => projectionsOf(d).length !== 1);
-  const projectedButDead = projecting.filter((d) => projectionsOf(d).some((p) => !nbIdx.has(`${NB_ROOT}/${p.to}`)));
+  const projectedButDead = projecting.filter((d) => projectionsOf(d).some((p) => !refLegacyIdx.has(`${REF_LEGACY_ROOT}/${p.to}`)));
   ok(projecting.length === 278 && multiRow.length === 0 && projectedButDead.length === 0,
-    `rename-map: all ${projecting.length} projecting deprecations reach a live \`nb\` variable (expected 278), each by EXACTLY ONE row since #1148 left one colour collection${multiRow.length ? ` — MULTI-ROW: ${multiRow.slice(0, 3).map((d) => `${d.path} projects ${projectionsOf(d).length}`).join('; ')}` : ''}${projectedButDead.length ? ` — DEAD: ${projectedButDead.slice(0, 3).map((d) => `${d.path} -> ${d.replacedBy}`).join('; ')}` : ''}`);
+    `rename-map: all ${projecting.length} projecting deprecations reach a live \`ref-legacy\` variable (expected 278), each by EXACTLY ONE row since #1148 left one colour collection${multiRow.length ? ` — MULTI-ROW: ${multiRow.slice(0, 3).map((d) => `${d.path} projects ${projectionsOf(d).length}`).join('; ')}` : ''}${projectedButDead.length ? ` — DEAD: ${projectedButDead.slice(0, 3).map((d) => `${d.path} -> ${d.replacedBy}`).join('; ')}` : ''}`);
 
   // THE ERA PROBLEM, and the arm that says the derivation is era-INDEPENDENT.
   //
@@ -37314,12 +37314,12 @@ arm: {
       `#1201 ${def.id}: and the row pairing the control with its label stays top-aligned ('${pairName}' align='${pair?.layout?.align}'; root children [${(rootRow.children ?? []).join(', ')}]) — the centring lives in the box, never on the control-and-label row`);
     // #1226 step 2 / #1354 — THE NESTED CONTROL DOES NOT STRETCH TO THE LINE BOX. A nested instance in an
     // auto-layout cell can be made to FILL the counter axis; the decided shape forbids it. The nest pins
-    // its OWN height to `control.size.*.height` (16/20/24 on nb), strictly SHORTER than the wrapper's
+    // its OWN height to `control.size.*.height` (16/20/24 on ref-legacy), strictly SHORTER than the wrapper's
     // '…control-box' line box (21/24/27) it centres within. checkbox (a SQUARE control) pins via `size`
     // (both axes from one key); switch (a NON-SQUARE track, `width` = 2× the height) pins via `height`
     // alone — a nest cannot bind `width`, and the control's own variant carries its 2:1 width. Either way
     // the bound key is '…control', never '…control-box'; binding the line box instead — the one plausible
-    // mutation that would stretch the control — fails THIS assertion by name, and the nb token check below
+    // mutation that would stretch the control — fails THIS assertion by name, and the ref-legacy token check below
     // proves the two keys resolve to different heights, so `…control ≠ …control-box` is all of "no stretch".
     if (ps[ctrlName!].kind === 'nest') {
       const pin = ps[ctrlName!].size ?? ps[ctrlName!].height ?? '';
@@ -37327,15 +37327,15 @@ arm: {
         `#1201 ${def.id}: the nested control pins its OWN extent via 'size'/'height'→'…control' (the shorter control height), never the wrapper's '…control-box' line box — a nest bound to the line box would stretch the control to fill the taller cell instead of centring within it (got '${pin}')`);
     }
   }
-  // MEASURED (nb): a line-box is strictly TALLER than the control at every rung, so "centre within" is a
+  // MEASURED (ref-legacy): a line-box is strictly TALLER than the control at every rung, so "centre within" is a
   // real inset — the control tracks the first line instead of sitting at cap height. Reads the emitted
   // token rather than restating the arithmetic; the pre-fix world had no `line-box` to read at all.
-  const nbTree = JSON.parse(readFileSync(resolve(HERE, 'out/ref-legacy.tokens.json'), 'utf8'));
-  const nbCtl = nbTree[Object.keys(nbTree).find((k) => !k.startsWith('$'))!].control.size;
+  const refLegacyTree = JSON.parse(readFileSync(resolve(HERE, 'out/ref-legacy.tokens.json'), 'utf8'));
+  const refLegacyCtl = refLegacyTree[Object.keys(refLegacyTree).find((k) => !k.startsWith('$'))!].control.size;
   const pxOf = (leaf: any): number => leaf?.$extensions?.prism3?.px ?? parseFloat(String(leaf?.$value));
   for (const rung of ['sm', 'md', 'lg']) {
-    ok(pxOf(nbCtl[rung]['line-box']) > pxOf(nbCtl[rung].height),
-      `#1201 nb: control.size.${rung}.line-box (${pxOf(nbCtl[rung]['line-box'])}px) is taller than the control (${pxOf(nbCtl[rung].height)}px), so centring within it is a real first-line inset`);
+    ok(pxOf(refLegacyCtl[rung]['line-box']) > pxOf(refLegacyCtl[rung].height),
+      `#1201 ref-legacy: control.size.${rung}.line-box (${pxOf(refLegacyCtl[rung]['line-box'])}px) is taller than the control (${pxOf(refLegacyCtl[rung].height)}px), so centring within it is a real first-line inset`);
   }
 }
 
@@ -37560,7 +37560,7 @@ arm: {
   const rows = componentDefs.filter((d) => ROW_IDS.includes(d.id));
   ok(rows.length === 3, `#2894: the three option rows are present to measure (got ${rows.map((d) => d.id).join(', ')})`);
   // Each world: a brand's emitted tree at one density. Comfortable reads the committed emission of every corpus brand;
-  // compact and spacious BUILD each design.md brand at that density (nb is a measured fixture with no density lever).
+  // compact and spacious BUILD each design.md brand at that density (ref-legacy is a measured fixture with no density lever).
   const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
   const worlds: { brand: string; density: 'compact' | 'comfortable' | 'spacious'; root: any }[] = [];
   const corpus = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
@@ -37833,10 +37833,10 @@ arm: {
     `#1354 MUTATION: the thumb WITHOUT size (radius only) is refused — the exemption keys on size, not radius alone`);
 }
 
-// The NB master theme's brand input, COPIED here as literal values (the owner's file, 2026-09-28) — a
+// The Ref Legacy master theme's brand input, COPIED here as literal values (the owner's file, 2026-09-28) — a
 // fixture, not a path, so the test does not move when that file does. Module scope since #1387's block
 // below reads it too.
-const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
 
 // ---- #2778 (owner, 2026-11-18, Q362 A): THE BUILD RULES SHIP IN THEIR OWN LIST ------------------------------------
 // `docs.implementation` holds the rules a developer acts on and a designer placing the component does not; `docs.do`
@@ -37901,7 +37901,7 @@ const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "mo
 // step, except `interactive.primary.border.rest`, which moves 350 → 400 (Q3336.2 A: `neutral.350` gives 2.81:1 and
 // misses its 3:1 floor); `brandColors` removed (the issue's step 4). The hue shift is accepted (Q3336.1 A).
 //
-// The fixture below is the 2026-09-28 copy (`NB_MASTER`, frozen: it records the file as it was) with that
+// The fixture below is the 2026-09-28 copy (`REF_LEGACY_MASTER`, frozen: it records the file as it was) with that
 // migration applied, written out as a LITERAL so this check does not move when either the file or the old copy
 // does. Every expectation is a literal from the decided mapping (#3336's proposal, §2), never read from the engine;
 // (f) alone compares two builds, both of literal inputs:
@@ -37959,7 +37959,7 @@ const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "mo
   };
   const failed = (b: [string, R][]): string => b.map(([k, r]) => `${k} ${r.ratio.toFixed(2)}<${r.min}`).join(', ');
   const t = exampleTheme('the reference brand on neutral (#3336)', () => brandTheme(REF_NEUTRAL_3336));
-  const was = exampleTheme('the reference brand, 2026-09-28 (#3336 baseline)', () => brandTheme(NB_MASTER));
+  const was = exampleTheme('the reference brand, 2026-09-28 (#3336 baseline)', () => brandTheme(REF_LEGACY_MASTER));
   if (t && was) {
     // (a)
     const pals = t.palettes.map((p) => p.palette);
@@ -38052,7 +38052,7 @@ const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "mo
       `#3146 the reference brand's redesign seed declares and emits the stored input's label weights, default + emphasis (emitted ${labelRoles || 'none'}; declared ${JSON.stringify(declared)})`);
   }
   // (b) The stored brand input (the copy above) with the same patch: what Apply Theme writes into its Figma file.
-  const patched = structuredClone(NB_MASTER) as any;
+  const patched = structuredClone(REF_LEGACY_MASTER) as any;
   Object.assign(patched.typography, {
     titleFloor: 16,
     sizes: { ...patched.typography.sizes, title: { ...patched.typography.sizes.title, '2xs': 20 }, caption: { md: 10 } },
@@ -38094,7 +38094,7 @@ const NB_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "mo
 
 // ---- #1354 (owner, 2026-09-28): THE LIGHT OFF TRACK + THE `state icon` BOOLEAN ------------------------
 //
-// The owner saw the NB master theme's switch draw its off and on tracks as the same near-black: the off
+// The owner saw the Ref Legacy master theme's switch draw its off and on tracks as the same near-black: the off
 // track borrowed the neutral BUTTON fill, which `neutralEmphasis: 'strong'` darkens (#2D2C2C), beside a
 // brand-neutral on track (#34383D). Decided: the off track reads a light surface step the lever does not
 // move, keeps its dark hairline, and its thumb turns dark; and the thumb glyph becomes ONE Figma BOOLEAN,
@@ -38106,11 +38106,11 @@ arm: {
   const role = (key: string) => { const ref = sc.tokens[key]; ok(!!ref && ref.startsWith('color.'), `#1354 switch-control binds '${key}' to a color role (got ${ref})`); return (ref ?? '').replace(/^color\./, ''); };
   const hexAt = (theme: Theme, mode: string, key: string): string => resolveAllModes(theme).find((m) => m.mode === mode)!.roles[role(key)]?.hex ?? '(missing)';
   const ratio = (a: string, b: string) => Number(contrast(hexToRgb(a), hexToRgb(b)).toFixed(2));
-  const master = brandTheme(NB_MASTER);
+  const master = brandTheme(REF_LEGACY_MASTER);
   const prism3 = exampleTheme('prism3', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input));
   if (!prism3) break arm;
 
-  // (1) THE OWNER'S DEFECT, as literals. NB master light: the off track is the light #DCDBDB, the on track
+  // (1) THE OWNER'S DEFECT, as literals. Ref Legacy master light: the off track is the light #DCDBDB, the on track
   // the brand-neutral #0B0E10, and they sit 14.01:1 apart. prism3 light is the control: #DBDBDC / #1E1EFF,
   // 5.65:1. (Before #1626 the on track was `fill.selected`'s own walked step — #34383D at 8.54:1 and
   // #0B008C at 10.90:1; since 2026-09-29 `fill.selected` takes the rest step, so the on track is the brand's
@@ -38118,8 +38118,8 @@ arm: {
   // #2D2C2C, 1.18:1 from the on track, and fails the first arm by name.
   const mOff = hexAt(master, 'light', 'off.fill'), mOn = hexAt(master, 'light', 'on.fill');
   ok(mOff === '#dcdbdb' && mOn === '#0b0e10' && mOff !== mOn,
-    `#1354 NB master light: the off track is the light #dcdbdb and the on track #0b0e10 — two different tracks (off=${mOff}, on=${mOn})`);
-  ok(ratio(mOff, mOn) === 14.01, `#1354 NB master light: off track vs on track is 14.01:1 (got ${ratio(mOff, mOn)}:1)`);
+    `#1354 Ref Legacy master light: the off track is the light #dcdbdb and the on track #0b0e10 — two different tracks (off=${mOff}, on=${mOn})`);
+  ok(ratio(mOff, mOn) === 14.01, `#1354 Ref Legacy master light: off track vs on track is 14.01:1 (got ${ratio(mOff, mOn)}:1)`);
   const pOff = hexAt(prism3, 'light', 'off.fill'), pOn = hexAt(prism3, 'light', 'on.fill');
   ok(pOff === '#dbdbdc' && pOn === '#1e1eff' && ratio(pOff, pOn) === 5.65,
     `#1354 prism3 light: off track #dbdbdc vs on track #1e1eff at 5.65:1 (off=${pOff}, on=${pOn}, ${ratio(pOff, pOn)}:1)`);
@@ -38127,7 +38127,7 @@ arm: {
   // (2) THE LEVER DOES NOT REACH THE OFF TRACK. The same brand at `neutralEmphasis` subtle and strong
   // resolves the off track, its border and its thumb to the SAME hexes — while the neutral BUTTON fill
   // (the old binding) moves, which is what proves the lever was really exercised.
-  for (const [id, input] of [['NB master', NB_MASTER], ['prism3', parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input]] as const) {
+  for (const [id, input] of [['Ref Legacy master', REF_LEGACY_MASTER], ['prism3', parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input]] as const) {
     const subtle = exampleTheme(`${id} (neutralEmphasis subtle)`, () => brandTheme({ ...input, neutralEmphasis: 'subtle' } as BrandInput));
     const strong = exampleTheme(`${id} (neutralEmphasis strong)`, () => brandTheme({ ...input, neutralEmphasis: 'strong' } as BrandInput));
     if (!subtle || !strong) continue;
@@ -38138,19 +38138,19 @@ arm: {
         `#1354 ${id}: '${key}' does not move with neutralEmphasis (subtle ${hexAt(subtle, 'light', key)} vs strong ${hexAt(strong, 'light', key)})`);
   }
 
-  // (3) THE OFF THUMB IS DARK AND ITS GLYPH INK IS LIGHT, in the NB master theme — the brand where the old
+  // (3) THE OFF THUMB IS DARK AND ITS GLYPH INK IS LIGHT, in the Ref Legacy master theme — the brand where the old
   // thumb ink (`neutral.on-fill`) turned WHITE. Literals: thumb #0e0d0d on track #dcdbdb at 14.05:1, and the
   // X in the track's own light ink. Leaving the thumb on `neutral.on-fill` paints it #ffffff and fails here.
   const mThumb = hexAt(master, 'light', 'off.indicator'), mGlyph = hexAt(master, 'light', 'off.icon');
   ok(mThumb === '#0e0d0d' && luminance(hexToRgb(mThumb)) < luminance(hexToRgb(mOff)),
-    `#1354 NB master light: the off thumb is the dark #0e0d0d, darker than its track (thumb=${mThumb}, track=${mOff})`);
-  ok(ratio(mThumb, mOff) === 14.05, `#1354 NB master light: off thumb vs off track is 14.05:1 (got ${ratio(mThumb, mOff)}:1)`);
+    `#1354 Ref Legacy master light: the off thumb is the dark #0e0d0d, darker than its track (thumb=${mThumb}, track=${mOff})`);
+  ok(ratio(mThumb, mOff) === 14.05, `#1354 Ref Legacy master light: off thumb vs off track is 14.05:1 (got ${ratio(mThumb, mOff)}:1)`);
   ok(mGlyph === '#dcdbdb' && luminance(hexToRgb(mGlyph)) > luminance(hexToRgb(mThumb)) && ratio(mGlyph, mThumb) === 14.05,
-    `#1354 NB master light: the off glyph (the X) is the light #dcdbdb on the dark thumb, 14.05:1 (glyph=${mGlyph}, thumb=${mThumb})`);
+    `#1354 Ref Legacy master light: the off glyph (the X) is the light #dcdbdb on the dark thumb, 14.05:1 (glyph=${mGlyph}, thumb=${mThumb})`);
   ok(hexAt(prism3, 'light', 'off.indicator') === '#0d0d0e' && ratio(hexAt(prism3, 'light', 'off.indicator'), pOff) === 14.04,
     `#1354 prism3 light: off thumb #0d0d0e on the off track at 14.04:1 (got ${hexAt(prism3, 'light', 'off.indicator')}, ${ratio(hexAt(prism3, 'light', 'off.indicator'), pOff)}:1)`);
 
-  // (4) THE CONTRAST CONTRACTS, every mode of every corpus brand + prism3 + the NB master, recomputed from
+  // (4) THE CONTRAST CONTRACTS, every mode of every corpus brand + prism3 + the Ref Legacy master, recomputed from
   // resolved hexes. The on-thumb pair is held in EVERY mode, `dark` included. Until #1626/#1763 (owner,
   // 2026-09-29) `dark` was exempt: `on.fill` (`primary.fill.selected`) walked a lighter step than rest and the
   // light `on-fill` measured 2.32–2.62:1 on it, pinned here as `darkOnGap === 10`. `fill.selected` now takes
@@ -38158,7 +38158,7 @@ arm: {
   // on thumb and, through its own def, the checkbox's checked mark (the same role pair, bound independently).
   const misses: string[] = [];
   let rows = 0;
-  for (const { id, theme } of [...corpus(), { id: 'prism3', theme: prism3 }, { id: 'NB master', theme: master }])
+  for (const { id, theme } of [...corpus(), { id: 'prism3', theme: prism3 }, { id: 'Ref Legacy master', theme: master }])
     for (const m of resolveAllModes(theme)) {
       rows++;
       const h = (key: string) => m.roles[role(key)]?.hex ?? '#808080';
@@ -38175,8 +38175,8 @@ arm: {
     `#1354 / #1763 switch contrast: off border, off thumb, off glyph, on track, on thumb and on glyph clear 3:1 in all ${rows} brand×mode rows, dark included — misses: ${misses.join('; ') || 'none'}`);
   // THE DARK LITERALS (#1763). Measured 2026-09-29 once the fix landed; before it these read 2.32–2.62:1
   // everywhere but aurora. One row per corpus palette (the six minimal fixtures share one) plus prism3; the
-  // NB master theme ships light only. Switch: on thumb vs on track. Checkbox: checked mark vs checked box,
-  // read through `checkbox-control`'s own bindings. Re-measured after the tertiary gate (#1773): nb, harbor,
+  // Ref Legacy master theme ships light only. Switch: on thumb vs on track. Checkbox: checked mark vs checked box,
+  // read through `checkbox-control`'s own bindings. Re-measured after the tertiary gate (#1773): ref-legacy, harbor,
   // ref-standard and prism3 moved their dark rest fill one step lighter, and the label escalated to a pure extreme.
   // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565).
   const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.8, minimal: 4.63, prism3: 4.58 };
@@ -38195,7 +38195,7 @@ arm: {
     if (cb !== DARK_ON[short]) darkWrong.push(`${short} checkbox checked mark ${cb}:1 (want ${DARK_ON[short]})`);
   }
   ok(darkSeen === 6 && darkWrong.length === 0,
-    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (nb 4.58, aurora 4.56, harbor 4.58, ref-standard 4.80, minimal 4.63, prism3 4.58:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
+    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.58, ref-standard 4.80, minimal 4.63, prism3 4.58:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
 
   // THE DARK-FAMILY TIE RULE (#1773, owner, 2026-09-29): when pure white and pure black both clear 4.5:1 on a
   // fill and sit within 0.05:1 of each other, a dark-family mode takes WHITE; otherwise the higher ratio wins,
@@ -38257,7 +38257,7 @@ arm: {
       }
     }
     ok(statusSeen === 12 && statusWrong.length === 0,
-      `#1773 tie rule on the status on-colors: dark text.on-/icon.on- take white at the pinned literals (nb info 4.56, aurora brand 4.58, harbor danger 4.57, ref-standard info 4.56, minimal danger 4.56, prism3 success 4.57:1) — seen ${statusSeen}; wrong: ${statusWrong.join('; ') || 'none'}`);
+      `#1773 tie rule on the status on-colors: dark text.on-/icon.on- take white at the pinned literals (ref-legacy info 4.56, aurora brand 4.58, harbor danger 4.57, ref-standard info 4.56, minimal danger 4.56, prism3 success 4.57:1) — seen ${statusSeen}; wrong: ${statusWrong.join('; ') || 'none'}`);
   }
 
   // AN AUTHORED ANCHOR PIN THAT MISSES THE TERTIARY TIER IS REPORTED (review of #1773). A pin is `exact`
@@ -38284,7 +38284,7 @@ arm: {
   // THE SELECTED FILL ON EVERY PAGE TIER (#1773, owner, 2026-09-29). The radio's checked dot, the checkbox's
   // checked box and the switch's on track each read `interactive.primary.fill.selected` (the rest step), and
   // each must clear SC 1.4.11's 3:1 on `background.primary`, `.secondary` AND `.tertiary` in every mode — the
-  // tertiary arm is the owner's option 2 (before it, dark tertiary read 2.71–2.86:1 in nb, harbor, ref-standard and
+  // tertiary arm is the owner's option 2 (before it, dark tertiary read 2.71–2.86:1 in ref-legacy, harbor, ref-standard and
   // prism3). LITERALS per brand × mode, [P, S, T], read through EACH def's own binding, so a rebind of one of
   // the three is measured on its own; removing the tertiary gate in `modes.ts` fails the T column by name.
   const TIER: Record<string, [number, number, number]> = {
@@ -38295,13 +38295,13 @@ arm: {
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [3.91, 3.61, 3.22], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [8.44, 8.44, 8.44],
     'prism3 light': [7.82, 6.44, 5.65], 'prism3 dark': [4.24, 3.91, 3.51], 'prism3 hc-light': [9.38, 9.38, 9.38], 'prism3 hc-dark': [8.88, 8.88, 8.88],
     'prism3 brand-b': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
-    'NB master light': [19.36, 15.95, 14.01],
+    'Ref Legacy master light': [19.36, 15.95, 14.01],
   };
   const tierWrong: string[] = [];
   let tierCells = 0;
   const tierBinds: Array<[string, ComponentDef, string]> = [['radio checked dot', radioControl, 'checked.indicator'], ['checkbox checked box', checkboxControl, 'checked.fill'], ['switch on track', switchControl, 'on.fill']];
-  for (const { id, theme } of [...corpus().filter((b) => ['ref-legacy', 'aurora', 'harbor', 'ref-standard', 'minimal'].includes(b.id.split(' ')[0])), { id: 'prism3', theme: prism3 }, { id: 'NB master', theme: master }]) {
-    const short = id === 'NB master' ? id : id.split(' ')[0];
+  for (const { id, theme } of [...corpus().filter((b) => ['ref-legacy', 'aurora', 'harbor', 'ref-standard', 'minimal'].includes(b.id.split(' ')[0])), { id: 'prism3', theme: prism3 }, { id: 'Ref Legacy master', theme: master }]) {
+    const short = id === 'Ref Legacy master' ? id : id.split(' ')[0];
     for (const m of resolveAllModes(theme)) {
       const want = TIER[`${short} ${m.mode}`];
       if (!want) { tierWrong.push(`${short} ${m.mode}: no literal row`); continue; }
@@ -38320,18 +38320,18 @@ arm: {
 
   // (4b) THE DISABLED GLYPH IS VISIBLE (#1764, owner-directed 2026-09-28). Disabled is contrast-exempt, so
   // the bar is visibility, not legibility: the glyph ink must sit > 1.5:1 from the disabled thumb in every
-  // brand×mode row. Literals for the NB master theme (#c1c1c0 on #6a6868, 3.07:1) and prism3 light
+  // brand×mode row. Literals for the Ref Legacy master theme (#c1c1c0 on #6a6868, 3.07:1) and prism3 light
   // (#c0c1c2 on #67696b, 3.06:1). Rebinding `disabled.icon.on-fill` to the thumb's `disabled.on-fill`
   // puts the glyph at 1.00:1 and fails every arm here by name.
   const disThumb = (t: Theme, mode: string) => hexAt(t, mode, 'disabled.indicator.on-fill');
   const disGlyph = (t: Theme, mode: string) => hexAt(t, mode, 'disabled.icon.on-fill');
   ok(disGlyph(master, 'light') === '#c1c1c0' && disThumb(master, 'light') === '#6a6868' && ratio(disGlyph(master, 'light'), disThumb(master, 'light')) === 3.07,
-    `#1764 NB master light: the disabled glyph #c1c1c0 reads on the disabled thumb #6a6868 at 3.07:1 (glyph=${disGlyph(master, 'light')}, thumb=${disThumb(master, 'light')}, ${ratio(disGlyph(master, 'light'), disThumb(master, 'light'))}:1)`);
+    `#1764 Ref Legacy master light: the disabled glyph #c1c1c0 reads on the disabled thumb #6a6868 at 3.07:1 (glyph=${disGlyph(master, 'light')}, thumb=${disThumb(master, 'light')}, ${ratio(disGlyph(master, 'light'), disThumb(master, 'light'))}:1)`);
   ok(disGlyph(prism3, 'light') === '#c0c1c2' && disThumb(prism3, 'light') === '#67696b' && ratio(disGlyph(prism3, 'light'), disThumb(prism3, 'light')) === 3.06,
     `#1764 prism3 light: the disabled glyph #c0c1c2 reads on the disabled thumb #67696b at 3.06:1 (glyph=${disGlyph(prism3, 'light')}, thumb=${disThumb(prism3, 'light')}, ${ratio(disGlyph(prism3, 'light'), disThumb(prism3, 'light'))}:1)`);
   const disMisses: string[] = [];
   let disRows = 0;
-  for (const { id, theme } of [...corpus(), { id: 'prism3', theme: prism3 }, { id: 'NB master', theme: master }])
+  for (const { id, theme } of [...corpus(), { id: 'prism3', theme: prism3 }, { id: 'Ref Legacy master', theme: master }])
     for (const m of resolveAllModes(theme)) {
       disRows++;
       const r = ratio(m.roles[role('disabled.icon.on-fill')]?.hex ?? '#808080', m.roles[role('disabled.indicator.on-fill')]?.hex ?? '#808080');
@@ -38344,7 +38344,7 @@ arm: {
   // gates `interactive.<c>.on-fill` (and its `inverse.` twin) against `fill.rest` only, so the four engaged
   // fills were never measured against the label painted on them. This arm measures all five, for every
   // on-fill role the engine emits (page and inverse ground, every family), in every mode of every corpus
-  // brand, prism3 and the NB master theme, from RESOLVED hexes — never a role's own `ratio`.
+  // brand, prism3 and the Ref Legacy master theme, from RESOLVED hexes — never a role's own `ratio`.
   //
   // The floor is AUTHORED here: `on-fill` is a TEXT ink (the button label), so 4.5:1 (SC 1.4.3). The same
   // role also paints non-text marks — the switch's on thumb and the checkbox's checked mark, whose 1.4.11
@@ -38373,7 +38373,7 @@ arm: {
     let onRows = 0, onRoles = 0, transientUnder = 0;
     const brandsForOnFill = [
       ...corpus().map(({ id, theme }) => ({ id: id.split(' ')[0], theme })),
-      { id: 'prism3', theme: prism3 }, { id: 'NB-master', theme: master },
+      { id: 'prism3', theme: prism3 }, { id: 'ref-legacy-master', theme: master },
     ];
     for (const { id, theme } of brandsForOnFill)
       for (const m of resolveAllModes(theme)) {
@@ -38532,7 +38532,7 @@ arm: {
 // SUBJECT: every quiet (`outline` / `text` / `ghost`) × `hover` / `pressed` member of the six button families,
 // projected from the def AS THE PLUGIN BUILDS IT: `materializeForBrand`'s chain (`applyControlShape`,
 // `applyWeightIntent`, `applyOutlineInteraction`, `applyButtonLayout`), restated here in its order because the
-// engine must not import a surface (the same restatement `lint-lever-sweep.ts` makes). So the NB master's
+// engine must not import a surface (the same restatement `lint-lever-sweep.ts` makes). So the Ref Legacy master's
 // hairline corners and edge-pinned icons are what is walked. The corpus members' inputs set none of the
 // raw-input levers (`controlShape`, `buttonIcons`, `buttonContentSize`, `buttonMinWidthMultiplier`,
 // `buttonLabelWeight`), so they take the defaults; the theme-derived ones come off each resolved theme.
@@ -38540,7 +38540,7 @@ arm: {
 // of `outlineFillRole`; "emitted" is `buildFigmaColor`, the variables Apply writes; the ink bars are WCAG's
 // (4.5:1 text, 3:1 non-text), stated here; and the ratios come from this block's own luminance and
 // compositing over `resolveAllModes`, not from any `ratio` the solver stored. SCOPE: the full contract corpus
-// plus the owner's NB master theme, each under all three methods, on both surfaces, in every mode the brand
+// plus the owner's Ref Legacy master theme, each under all three methods, on both surfaces, in every mode the brand
 // resolves — so the inverse band and the non-light modes, the two places a literal white showed, are in the
 // walk, and the cells are counted per family × surface × ink kind × state so no family can drop out
 // (shapes 9 and 15).
@@ -38555,7 +38555,7 @@ arm: {
 // rest), and on #1387 the owner chose to KEEP that exemption for the quiet pressed cells below. Every pressed
 // label and glyph below 4.5:1 is pinned per brand, with its exact ratio, in `HELD_PRESSED`: a cell that
 // appears, moves, or starts to pass fails by name. Today they are all `solid-tint` on the inverse band in
-// light mode — primary 3.47–3.82:1, destructive 4.09–4.48:1 and neutral 4.09–4.11:1 across the corpus and the NB
+// light mode — primary 3.47–3.82:1, destructive 4.09–4.48:1 and neutral 4.09–4.11:1 across the corpus and the Ref Legacy
 // master.
 //
 // THE GENERAL RULE (owner Q121, recorded on #2349, 2026-10-08): "Interactive states not needing to pass contrast
@@ -38579,7 +38579,7 @@ arm: {
   // icon-slot fills (96), icon-button ×3 at 2 × 2 × 2 × 3 sizes × 2 shapes (48). Half on each surface.
   const MEMBERS = 3 * 96 + 3 * 48;
   // The measured CELLS (member × mode × ink) per family × surface × ink kind × state, across the 3 methods
-  // that paint a fill (`opaque-fill` joined with #3071). 41 brand-modes: 10 corpus brands × 4 modes, plus the NB
+  // that paint a fill (`opaque-fill` joined with #3071). 41 brand-modes: 10 corpus brands × 4 modes, plus the Ref Legacy
   // master's 1. A button family has 24 quiet members per surface per state, each with one label (24 × 41 × 3 =
   // 2,952 text cells) and, over its 4 icon-slot fills, 24 glyphs between them (2,952 glyph cells). An icon-button
   // family has 12 per surface per state, each one glyph and no label (1,476). Literal, so a family, a surface or an
@@ -38624,10 +38624,10 @@ arm: {
     'ref-legacy solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.12,
     'ref-legacy solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.58,
     'ref-legacy solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.58,
-    'nb-master solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.48,
-    'nb-master solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.48,
-    'nb-master solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.51,
-    'nb-master solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.51,
+    'ref-legacy-master solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.48,
+    'ref-legacy-master solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.48,
+    'ref-legacy-master solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.51,
+    'ref-legacy-master solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.51,
     'ref-standard solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.09,
     'ref-standard solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.09,
     'ref-standard solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.82,
@@ -38653,8 +38653,8 @@ arm: {
     'minimal-weights solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
     'ref-legacy solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
     'ref-legacy solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
-    'nb-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
-    'nb-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
+    'ref-legacy-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
+    'ref-legacy-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
     'ref-standard solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
     'ref-standard solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
   };
@@ -38685,7 +38685,7 @@ arm: {
 
   const brands: { id: string; theme: Theme; input: Partial<BrandInput> }[] = [
     ...corpus().map(({ id, theme }) => ({ id: id.split(' ')[0], theme, input: {} })),
-    { id: 'nb-master', theme: brandTheme(NB_MASTER), input: NB_MASTER },
+    { id: 'ref-legacy-master', theme: brandTheme(REF_LEGACY_MASTER), input: REF_LEGACY_MASTER },
   ];
   const wrongFill: string[] = [];
   const lowHover: string[] = [];
@@ -39406,8 +39406,8 @@ arm: {
   //
   // Vacuous today (the artifact ships empty) and that is the point of the floor above: with zero rules
   // these two arms are true of nothing, so the population count is what says the block is wired up.
-  const nbKeys = emissionOf('ref-legacy');
-  ok(nbKeys.size > 500, `#1039 check 2: the emission index is populated (${nbKeys.size} nb keys) — an empty one satisfies both arms below`);
+  const refLegacyKeys = emissionOf('ref-legacy');
+  ok(refLegacyKeys.size > 500, `#1039 check 2: the emission index is populated (${refLegacyKeys.size} ref-legacy keys) — an empty one satisfies both arms below`);
   const stillEmitted: string[] = [];
   const missingImages: string[] = [];
   for (const brand of brands) {
@@ -39655,12 +39655,12 @@ arm: {
   // and the #1150 block below refuses the same import for the same reason). What reached disk is the
   // independent statement, and a family added to the resolver without anyone thinking about this rule shows
   // up here rather than in `materialize`'s self-map guard at apply time.
-  const nbColorPfx = `${rootOf('ref-legacy')}/color/`;
-  const nbFamilies = [...new Set([...nbKeys]
-    .filter((k) => parseVarKey(k).collection === 'color' && parseVarKey(k).name.startsWith(nbColorPfx))
-    .map((k) => parseVarKey(k).name.slice(nbColorPfx.length).split('/')[0]))].sort();
-  ok(nbFamilies.length > 5 && !nbFamilies.includes('appearance'),
-    `#1148: no colour family in the EMISSION is called \`appearance\`, which is the ONLY reason the de-tier rule is outside its own domain — a group by that name would make \`<root>/color/appearance/…\` both the rule's image and a live role path (${nbFamilies.length} families: ${nbFamilies.join(', ')})`);
+  const refLegacyColorPfx = `${rootOf('ref-legacy')}/color/`;
+  const refLegacyFamilies = [...new Set([...refLegacyKeys]
+    .filter((k) => parseVarKey(k).collection === 'color' && parseVarKey(k).name.startsWith(refLegacyColorPfx))
+    .map((k) => parseVarKey(k).name.slice(refLegacyColorPfx.length).split('/')[0]))].sort();
+  ok(refLegacyFamilies.length > 5 && !refLegacyFamilies.includes('appearance'),
+    `#1148: no colour family in the EMISSION is called \`appearance\`, which is the ONLY reason the de-tier rule is outside its own domain — a group by that name would make \`<root>/color/appearance/…\` both the rule's image and a live role path (${refLegacyFamilies.length} families: ${refLegacyFamilies.join(', ')})`);
 
   // #1097's witnesses. FOUR properties, and the two negative ones are where the single-rule design is
   // load-bearing rather than convenient:
@@ -39721,7 +39721,7 @@ arm: {
   //       rules restricted to the `-1148` id. It carries the one-hop recollection, the drop-one forcing
   //       function, the #1108 fan-in contrast, and the single-step claim.
   //   B — the #1097 hop. Before-set hand-written in the POST-#1013, PRE-#1097 spelling; after-set is
-  //       `nbKeys`, the emitter's real current output. This is the fixture that bridges a hand-written past
+  //       `refLegacyKeys`, the emitter's real current output. This is the fixture that bridges a hand-written past
   //       to a generated present, and it runs BOTH rules — so "only #1097's rule claims here" is a measured
   //       property of the rule set rather than a restriction the fixture imposed.
   {
@@ -39993,10 +39993,10 @@ arm: {
   // would report that as a pass.
   //
   // **THE FIXTURE NAME IS PART OF THE DECLARATION AS OF #1283, AND THE REASON IS NOT CONVENIENCE.** Fixture
-  // B is nb-only and nb has been rooted at `refds` since #1097 — it has never worn a retired root, so
+  // B is ref-legacy-only and ref-legacy has been rooted at `refds` since #1097 — it has never worn a retired root, so
   // `brand-roots-1283`'s domain is empty over every key in it and no honest key could be added there. Two
   // wrong ways out, both rejected: declaring `0` for it in fixture B is the silent pass this arm exists to
-  // refuse, and inventing a `prism/`-rooted nb key would be a fixture asserting a rename that never
+  // refuse, and inventing a `prism/`-rooted ref-legacy key would be a fixture asserting a rename that never
   // happened, checked against an emission that never held either side of it. So the rule brings its OWN
   // brand instead — fixture B2, aurora, whose keys genuinely moved — and the declaration says where. The
   // arm still refuses a rule that owns nothing ANYWHERE, which is the property that was worth keeping.
@@ -40015,9 +40015,9 @@ arm: {
     `#1148/#1283: every shipped rule declares a fixture and a NON-ZERO strand count in it (${MATERIALIZATION_RENAMES.map((r) => r.id).join(', ')} against ${Object.entries(RULE_STRANDS).map(([id, d]) => `${id}→${d.fixture}:${d.strands}`).join(', ')}) — a new rule must state which keys below are its own, rather than joining a loop that would pass by covering none of them`);
 
   {
-    const NB = rootOf('ref-legacy');
+    const REF_LEGACY = rootOf('ref-legacy');
     const before = new Set<VarKey>([
-      varKey('color.appearance', `${NB}/color/appearance/background/primary`),
+      varKey('color.appearance', `${REF_LEGACY}/color/appearance/background/primary`),
       varKey('core-palette', 'palette/white'),
       varKey('core-dimension', 'dimension/0'),
       varKey('core-font', 'font/family/display'),
@@ -40026,7 +40026,7 @@ arm: {
     ]);
     const recollected = recollectAll(before, ACCOUNTING_COLLECTION_MOVES);
     ok([...recollected].sort().join(' | ') === [
-      varKey('color', `${NB}/color/appearance/background/primary`),
+      varKey('color', `${REF_LEGACY}/color/appearance/background/primary`),
       varKey('core', 'palette/white'),
       varKey('core', 'dimension/0'),
       varKey('core', 'font/family/display'),
@@ -40035,9 +40035,9 @@ arm: {
     ].sort().join(' | '),
       `#1097/#1148: the accounting's collection moves merge the three \`core-*\` collections into one and land the colour value tier on \`color\` — ONE HOP each, and \`radius\`/\`type-sets\` are left alone (got ${[...recollected].sort().join(' | ')})`);
 
-    const acct = accountFor(recollected, nbKeys, MATERIALIZATION_RENAMES, parseVarKey, NB);
+    const acct = accountFor(recollected, refLegacyKeys, MATERIALIZATION_RENAMES, parseVarKey, REF_LEGACY);
     ok(isTotal(acct) && acct.claims.length === 6 && acct.removed.length === 6 && acct.multiplyClaimed.length === 0,
-      `#1097/#1148: the rules account for the whole base against the REAL nb emission — 6 hand-written keys, ${acct.claims.length} claims, ${acct.removed.length} removals, ${acct.unaccountedRemovals.length} unaccounted, ${acct.contradictedClaims.length} contradicted, ${acct.multiplyClaimed.length} multiply claimed. The after-set is what the emitter wrote, so a rule that agrees with itself and not with the emission fails here`);
+      `#1097/#1148: the rules account for the whole base against the REAL ref-legacy emission — 6 hand-written keys, ${acct.claims.length} claims, ${acct.removed.length} removals, ${acct.unaccountedRemovals.length} unaccounted, ${acct.contradictedClaims.length} contradicted, ${acct.multiplyClaimed.length} multiply claimed. The after-set is what the emitter wrote, so a rule that agrees with itself and not with the emission fails here`);
 
     // PER-RULE, NOT UNIFORM, and the PARTITION is the assertion. Dropping #1097's rule strands the five
     // pre-#1097 keys; dropping #1148's strands the one colour key; neither drop is a no-op and neither
@@ -40049,7 +40049,7 @@ arm: {
     // its header for why a rule now names WHICH fixture its keys are in.
     for (const dropped of MATERIALIZATION_RENAMES) {
       const kept = MATERIALIZATION_RENAMES.filter((r) => r.id !== dropped.id);
-      const partial = accountFor(recollected, nbKeys, kept, parseVarKey, NB);
+      const partial = accountFor(recollected, refLegacyKeys, kept, parseVarKey, REF_LEGACY);
       const want = strandsHere(dropped.id, 'ref-legacy');
       ok(partial.unaccountedRemovals.length === want && (want === 0 ? isTotal(partial) : !isTotal(partial)),
         `#1148: dropping \`${dropped.id}\` strands ${partial.unaccountedRemovals.length} of the 6 keys (expected ${want}), named individually — ${partial.unaccountedRemovals.join(' · ') || (want === 0 ? 'nothing, as declared — this rule\'s own keys are in fixture B2' : 'NOTHING, which is the silent pass this arm exists to refuse')}`);
@@ -40098,7 +40098,7 @@ arm: {
       `#1148: the only entries this fixture is silent about are the ones whose \`from\` collection it holds no key in (silent: ${Object.entries(MOVE_EXPECT).filter(([, e]) => !e.contradicted && !e.unaccounted).map(([f]) => f).join(', ') || 'NONE'}; held: ${[...beforeColls].sort().join(', ')}) — so a zero row is unreachable-by-construction rather than an entry gone quietly inert`);
     for (const move of ACCOUNTING_COLLECTION_MOVES) {
       const kept = ACCOUNTING_COLLECTION_MOVES.filter((m) => m.from !== move.from);
-      const partial = accountFor(recollectAll(before, kept), nbKeys, MATERIALIZATION_RENAMES, parseVarKey, NB);
+      const partial = accountFor(recollectAll(before, kept), refLegacyKeys, MATERIALIZATION_RENAMES, parseVarKey, REF_LEGACY);
       const want = MOVE_EXPECT[move.from];
       const silent = want.contradicted === 0 && want.unaccounted === 0;
       ok(partial.contradictedClaims.length === want.contradicted
@@ -40347,7 +40347,7 @@ arm: {
   }
   // The doc quotes 846–964 and 463. Asserted as a RANGE over the brands rather than per-brand constants,
   // because the doc's own presentation is inconsistent and the range is the honest form: 846–964 spans
-  // the three brands, while 463 is aurora's single figure where nb is 423 and ref-standard 482.
+  // the three brands, while 463 is aurora's single figure where ref-legacy is 423 and ref-standard 482.
   const unaccountedAll = brands.map((b) => {
     const before = emissionOf(b);
     const r = accountFor(before, renamed(before, () => true), [ruleColorOnly], parseVarKey, rootOf(b));
@@ -42626,7 +42626,7 @@ arm: {
     }
   }
   ok(under.length === 0 && declaredSeen.length === DECLARED.size,
-    `${D3051}: the label ink text.secondary clears 4.5:1 against background.primary and background.secondary in every mode of every example brand and the reference brand, but for its one declared cell (nb light background.secondary, Q3212.6 A)${under.length ? ` — UNDER: ${under.slice(0, 4).join('; ')}` : ''}${declaredSeen.length !== DECLARED.size ? ` — DECLARED NOT SEEN: ${[...DECLARED].filter((d) => !declaredSeen.includes(d)).join(', ')}` : ''}`);
+    `${D3051}: the label ink text.secondary clears 4.5:1 against background.primary and background.secondary in every mode of every example brand and the reference brand, but for its one declared cell (ref-legacy light background.secondary, Q3212.6 A)${under.length ? ` — UNDER: ${under.slice(0, 4).join('; ')}` : ''}${declaredSeen.length !== DECLARED.size ? ` — DECLARED NOT SEEN: ${[...DECLARED].filter((d) => !declaredSeen.includes(d)).join(', ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #3143: the vertical labeled divider
@@ -45784,14 +45784,14 @@ arm: {
   ok(leaked.length === 0 && existsSync(resolve(HERE, './out/figma/aurora/text-styles.json')),
     `#2942 underline: every other brand's committed tokens and text styles are untouched — no underline token, no thickness or offset field (${others.join(', ')}; ${leaked.join(', ') || 'none leaked'})`);
   const committedNb = JSON.parse(readFileSync(resolve(HERE, './out/figma/ref-legacy/text-styles.json'), 'utf8')) as { styles: { name: string; properties: Record<string, any> }[] };
-  const nbFile = committedNb.styles.filter((x) => x.name.endsWith('-link'));
-  ok(nbFile.length === 18 && nbFile.every((x) => JSON.stringify(x.properties.textDecorationThickness) === JSON.stringify({ bindable: false, value: { unit: 'PERCENT', value: 5 } })
+  const refLegacyFile = committedNb.styles.filter((x) => x.name.endsWith('-link'));
+  ok(refLegacyFile.length === 18 && refLegacyFile.every((x) => JSON.stringify(x.properties.textDecorationThickness) === JSON.stringify({ bindable: false, value: { unit: 'PERCENT', value: 5 } })
     && JSON.stringify(x.properties.textDecorationOffset) === JSON.stringify({ bindable: false, value: { unit: 'PERCENT', value: 25 } })),
-    `#2942 underline: the reference brand's committed text-styles.json carries PERCENT 5 / 25 on all 18 -link styles (${nbFile.length})`);
+    `#2942 underline: the reference brand's committed text-styles.json carries PERCENT 5 / 25 on all 18 -link styles (${refLegacyFile.length})`);
   // And on nothing else: a style that is not underlined carries neither field (the reviewer's R1, #3075).
   const plainCarry = committedNb.styles.filter((x) => x.properties.textDecoration?.value !== 'UNDERLINE' && ('textDecorationThickness' in x.properties || 'textDecorationOffset' in x.properties));
-  ok(committedNb.styles.length > nbFile.length && plainCarry.length === 0,
-    `#2942 underline: no style in the reference brand's committed text-styles.json that is not underlined carries a thickness or offset (${committedNb.styles.length - nbFile.length} plain; ${plainCarry.length} carry one${plainCarry.length ? `: ${plainCarry.slice(0, 3).map((x) => x.name).join(', ')}` : ''})`);
+  ok(committedNb.styles.length > refLegacyFile.length && plainCarry.length === 0,
+    `#2942 underline: no style in the reference brand's committed text-styles.json that is not underlined carries a thickness or offset (${committedNb.styles.length - refLegacyFile.length} plain; ${plainCarry.length} carry one${plainCarry.length ? `: ${plainCarry.slice(0, 3).map((x) => x.name).join(', ')}` : ''})`);
 
   // THE PASTE PATH: run its text-styles pass into the file shim and read the styles back.
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ skipped: unknown[] }>;
@@ -45894,20 +45894,20 @@ arm: {
 // ---- #3346 (owner Q1 revised A, E1 A, E3 A; 2026-11-03): THE SELECTION MARK, `interactive.<c>.indicator.*` ----
 // A shape that marks a control as selected or on binds its own role, the bold value: the label's ink as RESOLVED,
 // overrides included. Every expectation below is a literal typed from the decision on #3346, never read off the defs,
-// `modes.ts` or the twin functions (docs/34 shape 1). The reference brand's master input (`NB_MASTER`, light only, and
+// `modes.ts` or the twin functions (docs/34 shape 1). The reference brand's master input (`REF_LEGACY_MASTER`, light only, and
 // the same input with all four modes forced on) carries the label overrides the twins exist for.
 {
   type Roles = Record<string, { hex: string }>;
   const FAMILIES = ['primary', 'neutral', 'destructive'];
   const STATES3 = ['rest', 'hover', 'pressed'];
-  const masterTheme = exampleTheme('#3346 reference master', () => brandTheme(NB_MASTER));
-  const master4 = exampleTheme('#3346 reference master, four modes', () => brandTheme({ ...NB_MASTER, modes: ['light', 'dark', 'hc-light', 'hc-dark'] } as BrandInput));
+  const masterTheme = exampleTheme('#3346 reference master', () => brandTheme(REF_LEGACY_MASTER));
+  const master4 = exampleTheme('#3346 reference master, four modes', () => brandTheme({ ...REF_LEGACY_MASTER, modes: ['light', 'dark', 'hc-light', 'hc-dark'] } as BrandInput));
   const prism3T = exampleTheme('#3346 prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput));
   const cells: { id: string; theme: Theme; input?: BrandInput }[] = [
     ...corpus().map(({ id, theme }) => ({ id: id.split(' ')[0], theme })),
     ...(prism3T ? [{ id: 'prism3', theme: prism3T }] : []),
-    ...(masterTheme ? [{ id: 'reference master', theme: masterTheme, input: NB_MASTER }] : []),
-    ...(master4 ? [{ id: 'reference master (4 modes)', theme: master4, input: NB_MASTER }] : []),
+    ...(masterTheme ? [{ id: 'reference master', theme: masterTheme, input: REF_LEGACY_MASTER }] : []),
+    ...(master4 ? [{ id: 'reference master (4 modes)', theme: master4, input: REF_LEGACY_MASTER }] : []),
   ];
   // (1) THE MARK IS THE LABEL (Q1 revised A, E3 A). In every brand × mode × band × family × state, the indicator's hex
   // is the label's. A border override never reaches it (that is the next arm's literal).
@@ -46842,9 +46842,9 @@ arm: {
 // ------------------------------------------------------------------- #4131: hc-dark takes the reduced dark shadow
 // Owner decision A: every dark-appearance mode follows the shadow model, full in light and reduced in dark. Read through
 // the overlay a consumer installs (base + hc-dark), not the theme, so a seed that never reaches the projection fails too.
-// The regression brand nb is built by refLegacyThemeFrom, not brandTheme, so it is read here too.
+// The regression brand ref-legacy is built by refLegacyThemeFrom, not brandTheme, so it is read here too.
 // Mutation: drop the hc-dark seeding in theme-brand.ts → every example brand's row fails by name; drop it in
-// theme-ref-legacy.ts → `#4131 nb` fails by name.
+// theme-ref-legacy.ts → `#4131 ref-legacy` fails by name.
 {
   const themes: Array<[string, Theme | undefined]> = [
     ...Object.entries(exampleBrands()).map(([id, input]): [string, Theme | undefined] => [id, exampleTheme(`${id} (#4131)`, () => brandTheme(input as BrandInput))]),

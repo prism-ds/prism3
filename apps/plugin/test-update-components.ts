@@ -628,7 +628,7 @@ section('capture — the one-time record for sets built before the baseline');
 /* ── earlier ─────────────────────────────────────────────────────────────────────────────────────────── */
 section('earlier — a captured file built by an earlier plugin reads no changes, with its own line (owner Q91 B, #2282)');
 {
-  // The NB master's case: every member stamped before the executor revision (#1098), no records, then captured.
+  // The Ref Legacy master's case: every member stamped before the executor revision (#1098), no records, then captured.
   const b = await build(TAG);
   for (const m of membersOf(b.set)) {
     const stamp = (m.getSharedPluginData as (ns: string, k: string) => string)(NS, STAMP_KEY);
@@ -692,7 +692,7 @@ section('unstamped — a member Prism3 did not build is skipped, never a drop (#
 /* ── converged ─────────────────────────────────────────────────────────────────────────────────────── */
 section('converged — a set whose only non-current members are not built by Prism3 reads up to date (#2464)');
 {
-  // #2464's reproduction: the NB master's `icon` set, after a full apply, held only current Prism3 members and the
+  // #2464's reproduction: the Ref Legacy master's `icon` set, after a full apply, held only current Prism3 members and the
   // owner's own hand-added icons (unstamped), and the headline still read "Would change 1 of 24". Here: TAG as
   // built (45 current) plus two members Prism3 did not build, off the plan, beside a second set left untouched.
   const b = await build(TAG);
@@ -892,7 +892,7 @@ section('adopt — a set the dry run refuses is refused whole; a held coordinate
 section('differ — a member that differs from its plan is reported by part and field, plan against file (#2295)');
 {
   // #2295's reproduction: Image's (then Image placeholder's) aspect lock reads back as Figma's `{x, y}` Vector. Read as a number,
-  // every member of a fresh build "differs from what Prism3 expects in 1 place", which is what the NB master showed.
+  // every member of a fresh build "differs from what Prism3 expects in 1 place", which is what the Ref Legacy master showed.
   const IMG = 'image';
   const b = await build(IMG);
   for (const m of membersOf(b.set)) (m.setSharedPluginData as (ns: string, k: string, v: string) => void)(NS, BASELINE_KEY, '');
@@ -1017,7 +1017,7 @@ const buildSingle = async (id: string) => {
 /* ── dropped ─────────────────────────────────────────────────────────────────────────────────────────── */
 section('dropped — a fill the plan no longer has is named, plan against file (#2335)');
 {
-  // #2335's reproduction: NB's Button built under "Text button hover: Fill", then planned under the default "Text &
+  // #2335's reproduction: Ref Legacy's Button built under "Text button hover: Fill", then planned under the default "Text &
   // icon only" (#2324), where the text appearance's hover and pressed members have no wash. The executor clears a
   // fill the plan does not ask for, so the update removes the wash; the dry run must say so before it does.
   const nb = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;

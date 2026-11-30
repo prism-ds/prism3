@@ -20,7 +20,7 @@ The current semantic layer has four problems surfaced in review:
    greys constantly, and the model gave only *one* flat grey (`background.subtle`).
    Dark mode "lifts" to greys, light mode doesn't — an inconsistency with no payoff
    for the most common case.
-2. **`foreground` is incoherent.** It means *neutral fill* (NB's quirk), and its
+2. **`foreground` is incoherent.** It means *neutral fill* (Ref Legacy's quirk), and its
    tiers don't form a ladder: `foreground.primary` = 950 (near-black), `secondary`
    = 200 (light grey). "One strong fill + two subtle fills" sharing an
    emphasis-implying name.

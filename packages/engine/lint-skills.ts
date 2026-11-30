@@ -170,7 +170,7 @@ const AI_FIELDS = (() => {
  * fix is to widen `DECL` here with a self-check sample, not to drop the quote.
  *
  * A DECLARATION STARTS A LINE (#1725 review). The first cut matched the keyword anywhere, so prose and
- * payload strings declared names: "the type SET" in a comment, "a var NB really exports", `const PLAN=` inside
+ * payload strings declared names: "the type SET" in a comment, "a var Ref Legacy really exports", `const PLAN=` inside
  * an emitted script's template. That is the dangerous direction, since a word a skill invents passes because
  * a comment happens to say it. So `DECL` requires the keyword to open a line, after indentation and an
  * optional `export`/`declare`/`async`/`abstract`. A comment line opens with `*` or `//`, and a declaration

@@ -2,9 +2,9 @@
  * Prism3 engine — theme building.
  *
  * Two entry points:
- *  - refLegacyTheme()      — the New Balance regression theme: reads measured anchors
+ *  - refLegacyTheme()      — the Ref Legacy regression theme: reads measured anchors
  *                     from the schema, names palettes by hue (red/green/amber),
- *                     emits in NB's dialect (refds.* / rgb; primitives under palette). Used to prove the
+ *                     emits in Ref Legacy's dialect (refds.* / rgb; primitives under palette). Used to prove the
  *                     engine reproduces a real brand.
  *  - brandTheme()   — the white-label path: a brand supplies primary + neutral
  *                     (+ optional status overrides) and the engine SYNTHESISES

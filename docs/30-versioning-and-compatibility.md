@@ -197,7 +197,7 @@ everything.
 
 ### The root namespace: `prism` and `pds3` are RESERVED, and moving one is contract-invisible (#1283)
 
-Every brand roots its tokens at a single segment. New Balance uses `refds`, and each shipped brand
+Every brand roots its tokens at a single segment. Ref Legacy uses `refds`, and each shipped brand
 takes a `<brand>ds` root of its own: **aurora is `ads`, harbor is `hds`, ref-standard is `rsds`**.
 Before #1283, all three sat on `prism` — none of them by choosing it. Aurora and
 harbor inherited the engine default; ref-standard is a *standard-spec* brief, and that dialect had no way to
