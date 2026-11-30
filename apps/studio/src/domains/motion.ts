@@ -254,10 +254,12 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const line = mk('path', { fill: 'none', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round' });
     let b = [...b0];
     const handles = [0, 1].map((i) => {
-      const c = hook(mk('circle', { r: '6', class: 'p3-curve-handle' }) as unknown as HTMLElement, 'curve-handle');
+      // The transparent stroke is the handle's hit area, at least 24 px across (WCAG 2.5.8); it paints nothing, and the
+      // focus ring's stroke (chrome.css) replaces it, so the drawn handle is as before.
+      const c = hook(mk('circle', { r: '6', class: 'p3-curve-handle', stroke: 'transparent', 'stroke-width': '20' }) as unknown as HTMLElement, 'curve-handle');
       c.dataset.curve = name;
       c.dataset.handle = String(i + 1);
-      if (!readOnly) { c.setAttribute('tabindex', '0'); c.setAttribute('role', 'slider'); c.setAttribute('aria-label', C.handle(name, i + 1)); }
+      if (!readOnly) { c.setAttribute('tabindex', '0'); c.setAttribute('role', 'slider'); c.setAttribute('aria-label', C.handle(name, i + 1)); c.setAttribute('aria-valuemin', '0'); c.setAttribute('aria-valuemax', '1'); }
       return c;
     });
     const draw = (): void => {
@@ -268,6 +270,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       handles.forEach((c, i) => {
         c.setAttribute('cx', String(b[i * 2]! * 100));
         c.setAttribute('cy', String(100 - b[i * 2 + 1]! * 100));
+        // A slider's value is one number (ARIA 1.2 requires it): the handle's x, in [0, 1]. The text gives x and y.
+        if (!readOnly) c.setAttribute('aria-valuenow', String(b[i * 2]));
         c.setAttribute('aria-valuetext', `x ${b[i * 2]!.toFixed(2)}, y ${b[i * 2 + 1]!.toFixed(2)}`);
       });
     };
@@ -376,7 +380,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       f.set(addName);
       const go = (): void => {
         const n = addName.trim();
-        const t = n in brandCurves() ? C.taken(n) : curveRefusal(n, theme.motion.easing.standard);
+        const t = Object.prototype.hasOwnProperty.call(brandCurves(), n) ? C.taken(n) : curveRefusal(n, theme.motion.easing.standard);
         if (t !== null) { no.say(t); return; }
         curveNo = null;
         addName = '';

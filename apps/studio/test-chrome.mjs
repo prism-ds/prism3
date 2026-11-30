@@ -10820,13 +10820,16 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 }
 // #4571 PR 6 (Q-ME6 A): brand curves. Theme › Motion's Brand curves block adds, edits and removes the brand's own
 // curves, and every guardrail the engine holds a brand curve to is refused in the UI first, before any write, with the
-// engine's own message. EXPECTED is typed here: each message as the engine words it (`test-motion-input.ts` section 7
+// engine's own message. EXPECTED is typed here: each message as the engine words it (`test-motion-input.ts` section 8
 // holds the same refusals equal to `brandTheme`'s, and holds that every guardrail in the engine has a case), each write
 // as a JSON literal, read back from the persisted brand (web), never from the editor's own state. The drag is a real
 // pointer drag on a handle; "the curve still decelerates" is the curve's progress at half its time, worked out here.
 // Mutations this fails by name: the editor writing before the engine is asked → `#4571 web curves: a handle dragged
 // above the plot is refused with the engine's overshoot message, and nothing moves`; the Dark block left editable →
-// `#4571 … previewing Dark, the curve editor is read-only under one line`.
+// `#4571 … previewing Dark, the curve editor is read-only under one line`; `aria-valuenow` dropped from the handle →
+// `#4571 … each curve handle is a slider whose value is its x`; the hit stroke dropped → `#4571 … each curve handle
+// takes a pointer 12 px from its center`; the keyboard's write dropped → `#4571 web curves: two ArrowRight presses on
+// handle 1 …`; the duplicate-name check back on `in` → `#4571 web: a name only Object.prototype has …`.
 const CURVE_MSG_4571 = {
   name: 'motionPersonality.curves.My Curve: a curve name is lowercase letters, digits and hyphens',
   own: "motionPersonality.curves.calm: 'calm' is one of Prism3's own curves; a brand curve takes a name of its own (have: linear, standard, decelerate, accelerate, expressive, calm)",
@@ -10888,12 +10891,32 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     await addCurve(page, 'brisk');
     await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
     ok(await curveSaid(page, '') === null, `${where}: the add the engine takes clears the refusal`);
+    // S1 (review of #4724): a slider needs a value (ARIA 1.2). The handle's value is its x in [0, 1]; the text gives both.
+    const aria = await page.evaluate(() => [...document.querySelectorAll('[data-p3="curve-handle"][data-curve="brisk"]')].map((c) => ['role', 'aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-valuetext'].map((a) => c.getAttribute(a))));
+    ok(JSON.stringify(aria) === JSON.stringify([['slider', '0.2', '0', '1', 'x 0.20, y 0.00'], ['slider', '0', '0', '1', 'x 0.00, y 1.00']]),
+      `${where}: each curve handle is a slider whose value is its x, in [0, 1], and whose text gives x and y (${JSON.stringify(aria)})`);
+    // N3 (review of #4724): the drawn handle is 6 units across its radius, but it takes a pointer 12 px from its center
+    // in each direction, so its hit area is at least 24 px (WCAG 2.5.8).
+    const hit = await page.evaluate(() => [1, 2].map((i) => {
+      const c = document.querySelector(`[data-p3="curve-handle"][data-curve="brisk"][data-handle="${i}"]`);
+      const svg = c.ownerSVGElement;
+      const p = new DOMPoint(Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))).matrixTransform(svg.getScreenCTM());
+      return { r: c.getAttribute('r'), at: [[11.5, 0], [-11.5, 0], [0, 11.5], [0, -11.5]].map(([dx, dy]) => document.elementFromPoint(p.x + dx, p.y + dy) === c) };
+    }));
+    ok(hit.every((x) => x.r === '6' && x.at.every(Boolean)), `${where}: each curve handle takes a pointer 12 px from its center, its drawn radius unchanged (${JSON.stringify(hit)})`);
     if (host === 'web') {
       await waitPersisted(page, (b) => !!b.motionPersonality?.curves?.brisk);
       const b1 = await persisted(page);
       ok(JSON.stringify(b1?.motionPersonality?.curves) === '{"brisk":[0.2,0,0,1]}', `#4571 web: Add writes motionPersonality.curves.brisk, a copy of standard (${JSON.stringify(b1?.motionPersonality?.curves ?? null)})`);
       await addCurve(page, 'brisk');
       ok(await curveSaid(page, '') === CURVE_MSG_4571.taken, `#4571 web: a name the brand already has is refused, not overwritten (${await curveSaid(page, '')})`);
+      // N1 (review of #4724): the duplicate check is the brand's own curves, not the object's prototype chain. What the
+      // engine says of 'constructor' is #4727's; here it is enough that the editor does not call it the brand's.
+      await addCurve(page, 'constructor');
+      const proto = await curveSaid(page, '');
+      ok(proto !== "The brand already has a curve named 'constructor'.", `#4571 web: a name only Object.prototype has is not "already the brand's" (${proto})`);
+      await page.fill('[data-p3="curve-add-name"]', '');
+      if (proto === null) { await hooks.click(page.locator('[data-p3="curve-remove"][data-curve="constructor"]')); }
       // The numbers: each refusal in the engine's words, the field put back, nothing written.
       await typeCurveNum(page, 'x1', '1.5', CURVE_MSG_4571.x);
       const n1 = await curveSaid(page, 'brisk');
@@ -10912,6 +10935,25 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       const o = await curveSaid(page, 'brisk');
       ok(o === CURVE_MSG_4571.over && JSON.stringify((await persisted(page))?.motionPersonality?.curves) === '{"brisk":[0.3,0,0,1]}',
         `#4571 web curves: a handle dragged above the plot is refused with the engine's overshoot message, and nothing moves (${o})`);
+      // N2 (review of #4724): the keyboard. Each arrow press asks the engine, writes, and keeps focus on the handle across
+      // the repaint; Shift moves a tenth, so Shift+ArrowDown from y 0 is refused in the engine's words, and nothing written.
+      const h1 = '[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]';
+      await page.locator(h1).focus();
+      const kept = [];
+      for (const want of [0.31, 0.32]) {
+        await page.keyboard.press('ArrowRight');
+        await waitPersisted(page, (b, a) => b.motionPersonality?.curves?.brisk?.[0] === a, want).catch(() => {});
+        kept.push(await page.evaluate(() => { const a = document.activeElement; return a?.dataset.p3 === 'curve-handle' ? `${a.dataset.curve}/${a.dataset.handle}` : (a?.dataset.p3 ?? a?.tagName ?? null); }));
+      }
+      const k1 = (await persisted(page))?.motionPersonality?.curves;
+      const now1 = await page.locator(h1).getAttribute('aria-valuenow');
+      ok(JSON.stringify(k1) === '{"brisk":[0.32,0,0,1]}' && JSON.stringify(kept) === '["brisk/1","brisk/1"]' && now1 === '0.32',
+        `#4571 web curves: two ArrowRight presses on handle 1 write [0.32,0,0,1], and focus stays on the handle after each (${JSON.stringify({ curves: k1, focus: kept, now: now1 })})`);
+      await page.keyboard.press('Shift+ArrowDown');
+      await page.waitForFunction((t) => document.querySelector('[data-p3="curve-refusal"][data-curve="brisk"]')?.textContent === t, CURVE_MSG_4571.over, { timeout: 5000 }).catch(() => {});
+      const k2 = await curveSaid(page, 'brisk');
+      ok(k2 === CURVE_MSG_4571.over && JSON.stringify((await persisted(page))?.motionPersonality?.curves) === '{"brisk":[0.32,0,0,1]}' && await page.locator(h1).getAttribute('cy') === '100',
+        `#4571 web curves: Shift+ArrowDown below 0 is refused in the engine's words, and nothing is written or moved (${k2})`);
       // The role guardrail as the handle moves: brisk on enter may not come to accelerate.
       await hooks.click(page.locator('[data-p3="easing-pick"][data-role="enter"]'));
       await hooks.need(page, '[data-p3="value-picker"]');

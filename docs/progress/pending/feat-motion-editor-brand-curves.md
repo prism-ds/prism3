@@ -27,7 +27,7 @@ whether it gets one is the owner's.
 
 ### The gates
 
-- **`test-motion-input.ts` section 7** (17 new assertions, 51/51). Each guardrail is a case that reads three things:
+- **`test-motion-input.ts` section 8** (17 new assertions, 60/60 with `main`'s #4705 section 7 beside it). Each guardrail is a case that reads three things:
   - `brandTheme`'s refusal of the candidate brand, the whole engine, matched against the case's own pattern;
   - the editor's write (`setCurve`), which returns exactly those words;
   - the brand, unchanged.
@@ -50,6 +50,13 @@ whether it gets one is the owner's.
   - Removing a curve the enter role names is refused. With the role back on its default, Remove returns the brand to
     the one loaded.
   - Previewing Dark, the editor is read-only under one line.
+  - Each handle is a slider with a value (ARIA 1.2): `aria-valuenow` is its x, in [0, 1], and its text gives x and y.
+  - Each handle takes a pointer 12 px from its center, so its hit area is at least 24 px (WCAG 2.5.8). A transparent
+    stroke makes it, so the drawn handle doesn't change; the focus ring's stroke replaces it.
+  - The keyboard: two `ArrowRight` presses on a handle write, and focus stays on it after each repaint.
+    `Shift+ArrowDown` below 0 is refused in the engine's words, and nothing is written.
+  - A name only `Object.prototype` has (`constructor`) isn't called the brand's own: the duplicate check is
+    an own-property check. What the engine says of it is #4727.
 
 Mutations, each committed first and restored with `git reset --hard`, each failing by name:
 
@@ -63,8 +70,14 @@ Mutations, each committed first and restored with `git reset --hard`, each faili
   the write …` and `… a handle dragged above the plot is refused with the engine's overshoot message, and nothing
   moves`, and the same for figma;
 - the Dark editor left editable → `#4571 web curves: previewing Dark, the curve editor is read-only under one line`,
-  and the same for figma.
+  and the same for figma;
+- `aria-valuenow` dropped → `#4571 web curves: each curve handle is a slider whose value is its x …`, and the same for
+  figma;
+- the hit stroke dropped → `#4571 web curves: each curve handle takes a pointer 12 px from its center …`, and the same
+  for figma;
+- the arrow keys moving without writing → `#4571 web curves: two ArrowRight presses on handle 1 write [0.32,0,0,1] …`;
+- the duplicate check back on `in` → `#4571 web: a name only Object.prototype has is not "already the brand's"`.
 
-**The plugin size ceiling.** With this PR, release `ui.html` is 2,634,949 B and offline is 2,622,235 B. Main
-(`763f6ee`) measures 2,627,841 B and 2,615,127 B, so each grows by 7,108 B. Both stay under the 2,650,000 B ceilings,
-about 15 KB short, so no raise is asked for.
+**The plugin size ceiling.** With this PR, merged with `main` `c99dd3e6`, release `ui.html` is 2,635,840 B and offline
+is 2,623,126 B. That `main` measures 2,628,528 B and 2,615,814 B, so each grows by 7,312 B. Both stay under the
+2,650,000 B ceilings, about 14 KB short, so no raise is asked for.
