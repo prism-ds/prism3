@@ -10722,7 +10722,8 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // slots …`; the Dark panel left editable → `#4571 … previewing Dark, every track control is disabled …`; the reach
 // counted by exact name → `… a preset change asks this element or everywhere, with fade's reach, its exits included`;
 // the count taken where the preset plays, not what the edit re-times → `#4705 <host>: fade everywhere as move counts …`;
-// the distance read from the Light-only setter → `#4571 web: previewing Dark, the distance shows the brand's …`.
+// the distance read from the Light-only setter → `#4571 web: previewing Dark, the distance shows the brand's …`; the
+// "everywhere" button left enabled at 0 patterns → `#4723 <host>: move everywhere as crossfade re-times 0 patterns …`.
 const TRACK_4571 = { pattern: 'toast/enter', track: 'toast.transform' };
 const openTrack = async (page) => {
   await page.selectOption('[data-p3="motion-stage-preset"]', 'fade');
@@ -10798,6 +10799,28 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       all: document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent }));
     ok(askX.q === 'Change toast · opacity only, or fade exit everywhere it plays?' && askX.only === 'toast · opacity only' && askX.all === 'fade exit everywhere · 4 patterns',
       `${where}: an exit track's question names "fade exit", and its reach is the four exits alone (${JSON.stringify(askX)})`);
+    await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    // #4723 (owner decision B): at 0 patterns the "everywhere" button is disabled, for assistive tech too, label kept.
+    // The real case: on this brand move and crossfade resolve to the same slots (normal, the default role), so move
+    // everywhere as crossfade re-times nothing; as pop it moves the duration in move's five patterns. Both counts are
+    // literals typed here, read off the engine's preset table, never off `everywhereReach`.
+    await page.selectOption('[data-p3="motion-stage-preset"]', 'move');
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="tabs/select"]'));
+    await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'underline · transform' }));
+    await hooks.need(page, '[data-p3="motion-track-panel"][data-motion-track="underline.transform"]');
+    const allOf = async (to) => {
+      await page.selectOption('[data-p3="motion-track-preset"]', to);
+      await hooks.need(page, '[data-p3="motion-track-everywhere"]');
+      const b = page.locator('[data-p3="motion-track-everywhere"]');
+      const t = await b.textContent();
+      return { t, attr: await b.evaluate((x) => x.hasAttribute('disabled')), ax: await page.getByRole('button', { name: t, exact: true, disabled: true }).count() };
+    };
+    const zero = await allOf('crossfade');
+    ok(zero.t === 'move everywhere · 0 patterns' && zero.attr && zero.ax === 1,
+      `#4723 ${host}: move everywhere as crossfade re-times 0 patterns, so its button is disabled, for assistive tech too, its label kept (${JSON.stringify(zero)})`);
+    const five = await allOf('pop');
+    ok(five.t === 'move everywhere · 5 patterns' && !five.attr && five.ax === 0,
+      `#4723 ${host}: move everywhere as pop re-times 5 patterns, so its button is enabled (${JSON.stringify(five)})`);
     await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
     await openTrack(page);
     // Brand-wide: previewing Dark, the panel stays open, every control disabled under one line.

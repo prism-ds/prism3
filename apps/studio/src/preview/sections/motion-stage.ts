@@ -392,9 +392,13 @@ const trackPanel = (side: StageSide, pat: MotionPattern, t: MotionTrack, edits: 
     const reach = edits?.reach(t.preset, v) ?? 0;
     // Named as the timeline names them: the track by its row's label, an exit half as the preset rows title it.
     const label = `${t.element} · ${t.property}`, named = t.preset.replace(/\.exit$/, ' exit');
+    // An edit that re-times no pattern is a no-op, so its button is disabled, for assistive tech too (#4723, owner
+    // decision B): the label is kept as it is.
+    const all = button('motion-track-everywhere', C.everywhere(named, reach), () => edits?.everywhere(t.preset, v));
+    all.disabled = reach === 0;
     ask.append(el('p', 'dm-desc', C.ask(label, named)),
       button('motion-track-only', C.only(label), () => write('preset', v === base.preset ? undefined : `preset.${v}`)),
-      button('motion-track-everywhere', C.everywhere(named, reach), () => edits?.everywhere(t.preset, v)),
+      all,
       button('motion-track-cancel', C.cancel, () => { presetSel.value = t.preset; ask.replaceChildren(); }));
   }));
   box.append(ask);
