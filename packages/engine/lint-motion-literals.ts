@@ -33,6 +33,10 @@
  *      REPRESENTED. Its limit: it reads role names and a handful of deleting words, not the whole sentence, so a
  *      def that names the right role for the wrong track passes; and a row or a group, which describes its
  *      nested control's motion in passing, is not mapped.
+ *      The same defs' `motion.enter` names a `motion.*` token unless it is only "none" (#4554): every recipe binds its
+ *      entrance to one, so an entrance in prose alone ("Fades in.") is a def that dropped it. Its limit: it asks that a
+ *      token is named, not that it is the recipe's; and `motion.exit` is not held, because an exit legitimately runs
+ *      "the same timing" back or leaves with its host.
  *
  * WHY THE LITERAL ORACLE IS A SHAPE AND NOT THE EMITTED VALUES (docs/34, sub-shape 2). The tempting
  * version reads the emitted durations and flags any number that equals one. That oracle is derived from
@@ -59,7 +63,8 @@
  * `cubic-bezier(0.2, 0, 0, 1)` in a recipe → CURVE LITERAL; `motion.easing-role.enter` renamed in the
  * skill → UNRESOLVED PATH; `200ms` in a def's `motion.enter` → DURATION LITERAL naming `def:<id>`; the accordion's reduced form back to `…normal` opening and `…fast` closing →
  * REDUCED EXIT LONGER; the banner's `reduceMotion` back to "appears and goes instantly" → DEF REDUCED DELETES and
- * DEF REDUCED ROLES naming `banner`; `tab-item` dropped from the registry's ids in `RECIPE_DEFS` → REPRESENTED.
+ * DEF REDUCED ROLES naming `banner`; the banner's `motion.enter` back to "Fades in." → DEF ENTER UNNAMED naming
+ * `banner`; `tab-item` dropped from the registry's ids in `RECIPE_DEFS` → REPRESENTED.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -272,6 +277,15 @@ export const scanDefReduced = (recipe: string, para: string, def: Pick<Component
   return bad;
 };
 
+/** Half 4's entrance check (#4554): a governed def's `motion.enter` names a `motion.*` token, or says only "none". */
+const NAMES_TOKEN = /(?<![\w-])motion\.[a-z]/;
+const ONLY_NONE = /^none\b[^.]*\.?$/i;
+export const scanDefEnter = (recipe: string, def: Pick<ComponentDef, 'id' | 'motion'>): string[] => {
+  const enter = def.motion?.enter?.trim() ?? '';
+  if (ONLY_NONE.test(enter) || NAMES_TOKEN.test(enter)) return [];
+  return [`DEF ENTER UNNAMED: ${def.id}'s motion.enter names no motion.* token ("${enter || '(empty)'}"); the "${recipe}" recipe binds its entrance to one`];
+};
+
 // ---- half 1 over the defs (#4174) -------------------------------------------------------------------
 /** A code-only note "names motion" when it says the word, as a token (`motion.duration.fast`), a custom property
  *  (`var(--motion-duration-spin)`) or prose (`reduced motion`). */
@@ -373,6 +387,9 @@ const selfCheck = (): string[] => {
   if (!scanDefReduced('R', para, { id: 'x', motion: {} }).some((b) => b.startsWith('DEF REDUCED MISSING'))) bad.push('DEF REDUCED MISSING no longer fires on a def with no reduced prose');
   const note = { id: 'x', motion: agree.motion, anatomy: { codeOnly: [{ description: 'motion — under prefers-reduced-motion both are instant.' }] } } as unknown as ComponentDef;
   if (!scanDefReduced('R', para, note).some((b) => b.includes('code-only note'))) bad.push('a code-only note that drops the fade under reduced motion passes');
+  if (scanDefEnter('R', { id: 'x', motion: { enter: 'Fades in on motion.preset.fade.' } }).length || scanDefEnter('R', { id: 'x', motion: { enter: 'none (present on mount)' } }).length) bad.push('DEF ENTER UNNAMED fires on an entrance that names a token, or on one that is only "none"');
+  if (!scanDefEnter('R', { id: 'x', motion: { enter: 'Fades in. Its space is reserved.' } }).some((b) => b.startsWith('DEF ENTER UNNAMED'))) bad.push('DEF ENTER UNNAMED no longer fires on an entrance in prose alone');
+  if (!scanDefEnter('R', { id: 'x', motion: {} }).some((b) => b.startsWith('DEF ENTER UNNAMED'))) bad.push('DEF ENTER UNNAMED no longer fires on a def with no entrance');
   if (recipeReduced('### A\n\ntext\n\n**Reduced:** fades on `motion.duration-reduced.fast`.\n\n### B\n\nno reduced form').get('A') !== '**Reduced:** fades on `motion.duration-reduced.fast`.') bad.push('recipeReduced no longer reads a recipe\'s reduced paragraph');
 
   const defFix = { id: 'x', motion: { enter: 'Fades in over `motion.duration.fast`.' }, anatomy: { codeOnly: [{ description: 'motion — the slide is 0ms under reduced motion.' }, { description: 'timing — closes after 6000ms.' }] } } as unknown as ComponentDef;
@@ -438,6 +455,7 @@ let defsRead = 0;
       if (!def) { failures.push(`REPRESENTED: no def "${id}" in the registry, and RECIPE_DEFS maps it to "${recipe}"`); continue; }
       defsRead++;
       failures.push(...scanDefReduced(recipe, para, def));
+      failures.push(...scanDefEnter(recipe, def));
     }
   }
 }
@@ -467,4 +485,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe; ${defTextsRead} def motion text(s) with no literal`);
+console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe and whose entrance names a token; ${defTextsRead} def motion text(s) with no literal`);
