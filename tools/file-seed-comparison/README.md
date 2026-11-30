@@ -87,9 +87,9 @@ For each file (three with local variables, three with none; none of them a Prism
 
 1. **Work on a duplicate of the file only, never the client's original.** A viewer can't run the plugin (its manifest
    is `editorType: ["figma"]`, which needs edit access), so the capture needs a file you can edit, and the plugin as a
-   whole is not write-free there even though `scan-facts` is: the capture runs through the agent link, which writes
-   its mailbox records (link state, claims, results) to the file's root shared plugin data
-   (`apps/plugin/src/agent-link.ts`). The scan itself writes nothing to the file, to plugin data or to `clientStorage`
+   whole is not write-free there even though `scan-facts` is: restoring a minimized panel keeps a file id in the
+   file's root plugin data (`fileId(true)`, `apps/plugin/src/main.ts`, #4720). **Don't minimize the plugin panel during a
+   capture.** The scan itself writes nothing to the file, to plugin data or to `clientStorage`
    (`apps/plugin/test-scan-facts.ts` runs every op under a host that logs any write).
 2. **Run the dev build of the Prism3 plugin in that file, with Agent link on and the bridge connected**
    (`tools/figma-bridge/README.md`, "Use": a development import of `apps/plugin/manifest.json`, freshly built with

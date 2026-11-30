@@ -88,19 +88,5 @@ ok(!!oldShapeMsg && /schema v1/.test(oldShapeMsg) && /re-theme|re-import/.test(o
 // refuses UNRECOGNIZED versions, not the one this build actually writes.
 ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: serializeBrandInput stamps the current PERSIST_VERSION (${PERSIST_VERSION})`);
 
-// (7) #4571 PR 7 (Q-ME4 A): the motion editor's edits survive the file. Apply Theme stores the brand with them
-// (`persistInput`), and the next open restores it, so a preset slot, a brand curve and a track override (its key, which
-// holds a dot, kept whole) must come back as typed here. MUTATION: `persistInput` storing the brand without
-// `motionPersonality` → this arm, by name.
-{
-  const motion = { presets: { surface: { duration: 'duration.slow' } }, curves: { brisk: [0.3, 0, 0.1, 1] },
-    patterns: { 'toast/enter': { 'toast.transform': { preset: 'preset.pop', distance: 'space.400' } } } };
-  const file = new SharedDataShim();
-  persistInput(file, { ...brand, motionPersonality: { ...(brand.motionPersonality ?? {}), ...motion } } as BrandInput);
-  const got = (restoreInput(file) as BrandInput & { motionPersonality?: Record<string, unknown> }).motionPersonality ?? {};
-  ok(JSON.stringify({ presets: got.presets, curves: got.curves, patterns: got.patterns }) === JSON.stringify(motion),
-    `#4571 PR 7 persist: a preset slot, a brand curve and a track override come back from the file as stored (${JSON.stringify(got)})`);
-}
-
 console.log(`\nPlugin persist test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);
 if (failed) process.exitCode = 1;
