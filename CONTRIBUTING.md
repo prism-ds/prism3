@@ -1411,6 +1411,13 @@ npx tsx packages/engine/lint-client-ids.ts          # no client name or fixture 
                                                     # purpose needs a named line or a rule-scoped path in
                                                     # the gate's allowlist. A further client name goes in
                                                     # only as a hash: --hash "<name>".
+npx tsx packages/engine/lint-reference-trees.ts     # the reference trees parse, resolve and link (#4703):
+                                                    # every JSON under reference/ parses, every DTCG alias
+                                                    # resolves per mode, every raw-figma alias id and name
+                                                    # is a real variable, and each DTCG variableId is
+                                                    # unique, names the same variable as its token's path
+                                                    # and aliases what raw-figma aliases. Brands are
+                                                    # discovered; git ls-files proves each was walked.
 npx tsx packages/engine/shadcn-vars.ts --check      # the shadcn map covers the pinned shadcn variable set
                                                     # (#2997): every pinned name mapped, every extra
                                                     # declared, the map version equal to the pin's; only
