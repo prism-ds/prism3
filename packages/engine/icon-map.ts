@@ -28,7 +28,7 @@
  * every entry path passes through.
  */
 import { ICON_NAMES } from './icon-glyphs';
-import { COMPONENT_GLYPHS } from './component-glyphs';
+import { componentGlyph } from './component-glyphs';
 import type { ComponentDef, PartDef } from './component-schema';
 
 /** One brand glyph: a single SVG path on Prism3's `0 0 24 24` artboard, filled. `fillRule` only when it cuts counters. */
@@ -155,6 +155,9 @@ const glyphArtError = (d: unknown): string | undefined => {
 };
 
 const CORE: ReadonlySet<string> = new Set(ICON_NAMES);
+/** A name the brand wrote is one of `o`'s own keys, never an inherited `Object.prototype` name such as `constructor`,
+ *  which `in` would also find (#4727). `hasOwnProperty`, not `Object.hasOwn`: the plugin UI compiles against ES2020. */
+const own = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 
 /** Every rule an `icons` block breaks, each naming the entry. Empty for a valid block or none. */
 export const iconMapErrors = (icons: BrandIcons | undefined): string[] => {
@@ -164,8 +167,8 @@ export const iconMapErrors = (icons: BrandIcons | undefined): string[] => {
   const glyphs = icons.glyphs ?? {};
   for (const [name, g] of Object.entries(glyphs)) {
     if (!ICON_NAME_SHAPE.test(name)) out.push(`icons.glyphs.${name}: '${name}' is not an icon name (lowercase words joined by hyphens)`);
-    if (COMPONENT_GLYPHS[name]) out.push(`icons.glyphs.${name}: '${name}' is a glyph a component draws itself, not an icon`);
-    if (name in map) out.push(`icons.glyphs.${name}: '${name}' is mapped to '${map[name]}', so this art would never be drawn`);
+    if (componentGlyph(name)) out.push(`icons.glyphs.${name}: '${name}' is a glyph a component draws itself, not an icon`);
+    if (own(map, name)) out.push(`icons.glyphs.${name}: '${name}' is mapped to '${map[name]}', so this art would never be drawn`);
     const artError = glyphArtError(g?.path);
     if (artError) out.push(`icons.glyphs.${name}.path: ${artError}`);
     if (g?.fillRule !== undefined && g.fillRule !== 'evenodd') out.push(`icons.glyphs.${name}.fillRule: '${String(g.fillRule)}' — only 'evenodd' is written; leave it out for the default`);
@@ -174,8 +177,8 @@ export const iconMapErrors = (icons: BrandIcons | undefined): string[] => {
     if (!CORE.has(from)) out.push(`icons.map.${from}: '${from}' is not a Prism3 icon, so nothing uses it to map`);
     if (typeof to !== 'string' || (!ICON_NAME_SHAPE.test(to) && !CORE.has(to))) { out.push(`icons.map.${from}: '${String(to)}' is not an icon name (lowercase words joined by hyphens)`); continue; }
     if (to === from) out.push(`icons.map.${from}: maps to itself`);
-    else if (to in map) out.push(`icons.map.${from}: maps to '${to}', which is itself mapped to '${map[to]}' — map '${from}' to '${map[to]}' directly`);
-    else if (!CORE.has(to) && !(to in glyphs)) out.push(`icons.map.${from}: maps to '${to}', which is neither a Prism3 icon nor in icons.glyphs, so it has no art`);
+    else if (own(map, to)) out.push(`icons.map.${from}: maps to '${to}', which is itself mapped to '${map[to]}' — map '${from}' to '${map[to]}' directly`);
+    else if (!CORE.has(to) && !own(glyphs, to)) out.push(`icons.map.${from}: maps to '${to}', which is neither a Prism3 icon nor in icons.glyphs, so it has no art`);
   }
   return out;
 };
@@ -223,7 +226,7 @@ export const applyIconMap = (def: ComponentDef, icons: BrandIcons | undefined): 
   }
   const isIconSet = def.id === 'icon' && !!def.variants?.name;
   // The art rides only where the projector draws or names a brand glyph: the icon set, and a def that names one.
-  const needsArt = Object.keys(glyphs).length > 0 && (isIconSet || named.some((n) => n in glyphs));
+  const needsArt = Object.keys(glyphs).length > 0 && (isIconSet || named.some((n) => own(glyphs, n)));
   if (!moved && !needsArt && !isIconSet) return def;
   const out: ComponentDef = { ...def, ...(a && parts && moved ? { anatomy: { ...a, parts } } : {}) };
   if (needsArt) out.brandGlyphs = { ...glyphs };

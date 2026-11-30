@@ -24,6 +24,7 @@ import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
 import { applyIconMap } from './icon-map';
+import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
 import { parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
 import { classifyColors } from './classify-colors';
@@ -48694,6 +48695,49 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(surface?.layers === 2, `#2853 resumable scan: a local style used on pages 1 and 3 counts 2 layers (got ${surface?.layers})`);
   const typePart = oneLayer.parts.find((p) => p.usage.typography.fontFamilies.some((x) => x.value === 'Noto Sans JP'))!;
   ok(typePart.variables.length === 0 && typePart.collections.length === 0, '#2853 resumable scan: a usage part whose layers bind no variable lists no variable and no collection');
+}
+
+// #4727 — A NAME A BRAND WRITES IS LOOKED UP AMONG A TABLE'S OWN KEYS, never the ones a plain object inherits from
+// Object.prototype. `name in BUILTIN_CURVES` found `constructor`, so a brand curve of that name was refused as one of
+// Prism3's own, and the same `in` let `easing.toString`, `spring.constructor` or `delay.constructor` through as a
+// target that does not exist. EXPECTED is typed from the issue: `constructor` is a valid curve and glyph name, and
+// every inherited name that is not one of the brand's own is refused as unknown.
+{
+  const base = { id: 'own4727', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
+  const withMotion = (mp: Record<string, unknown>) => ({ ...base, motionPersonality: mp }) as unknown as BrandInput;
+  const refusal = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+  const ctor = refusal(() => brandTheme(withMotion({ curves: { constructor: [0.2, 0, 0, 1] } })));
+  ok(ctor === '', `#4727 a brand curve named constructor is accepted, not refused as one of Prism3's own (got ${JSON.stringify(ctor)})`);
+  let used: any = {};
+  try { used = buildTree(brandTheme(withMotion({ curves: { constructor: [0.2, 0, 0, 1] }, easingRoles: { emphasized: 'constructor' }, presets: { fade: { easing: 'easing.constructor' } } }))).tree.prism.motion; } catch { /* the arm above names the refusal */ }
+  const usedCurve = Object.prototype.hasOwnProperty.call(used.easing ?? {}, 'constructor') ? used.easing.constructor.$value : undefined;
+  ok(JSON.stringify(usedCurve) === '[0.2,0,0,1]' && used['easing-role']?.emphasized?.$value === '{prism.motion.easing.constructor}',
+    `#4727 the constructor curve is emitted and a role can use it (${JSON.stringify(usedCurve)}, ${used['easing-role']?.emphasized?.$value})`);
+  // toString is refused, and for its real reason: a curve name is lowercase. Never as a built-in.
+  const toStr = refusal(() => brandTheme(withMotion({ curves: { toString: [0.2, 0, 0, 1] } })));
+  ok(/motionPersonality\.curves\.toString: a curve name is lowercase letters, digits and hyphens/.test(toStr) && !toStr.includes("Prism3's own curves"),
+    `#4727 a brand curve named toString is refused for its case, never as one of Prism3's own (got ${JSON.stringify(toStr)})`);
+  const unknown: Array<[string, Record<string, unknown>, RegExp]> = [
+    ['an easing role on an inherited name', { easingRoles: { emphasized: 'toString' } }, /motionPersonality\.easingRoles\.emphasized: unknown easing curve 'toString'/],
+    ['a preset easing on an inherited name', { presets: { fade: { easing: 'easing.constructor' } } }, /motionPersonality\.presets\.fade\.easing: unknown easing 'easing\.constructor'/],
+    ['a preset spring on an inherited name', { presets: { fade: { easing: 'spring.toString' } } }, /motionPersonality\.presets\.fade\.easing: unknown easing 'spring\.toString'/],
+    ['a preset settle time on an inherited name', { presets: { fade: { duration: 'spring-duration.constructor' } } }, /motionPersonality\.presets\.fade\.duration: unknown duration 'spring-duration\.constructor'/],
+    ['a preset delay on an inherited name', { presets: { fade: { delay: 'delay.constructor' } } }, /motionPersonality\.presets\.fade\.delay: unknown delay 'delay\.constructor'/],
+  ];
+  for (const [what, mp, want] of unknown) {
+    const msg = refusal(() => brandTheme(withMotion(mp)));
+    ok(want.test(msg), `#4727 ${what} is refused as unknown (got ${JSON.stringify(msg)})`);
+  }
+  // The icon block, the other table keyed by names a brand writes.
+  const PATH = 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z';
+  const glyph = refusal(() => brandTheme({ ...base, icons: { glyphs: { constructor: { path: PATH } } } } as unknown as BrandInput));
+  ok(glyph === '', `#4727 a brand glyph named constructor is accepted, not refused as a mapped name (got ${JSON.stringify(glyph)})`);
+  const noArt = refusal(() => brandTheme({ ...base, icons: { map: { check: 'constructor' } } } as unknown as BrandInput));
+  ok(noArt.includes("icons.map.check: maps to 'constructor', which is neither a Prism3 icon nor in icons.glyphs"),
+    `#4727 a map target named constructor with no glyph is refused for having no art (got ${JSON.stringify(noArt)})`);
+  // The projector reads the same registry when it draws: an inherited name is no component-owned glyph.
+  ok(componentGlyph('constructor') === undefined && componentGlyph('toString') === undefined && componentGlyph('spinner') !== undefined,
+    '#4727 componentGlyph finds spinner and no inherited name, so a brand glyph named constructor is instanced from the icon set');
 }
 
 // ------------------------------------------------------------------- report
