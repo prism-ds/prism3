@@ -148,7 +148,7 @@ const ADDED: Record<string, number> = {
   // a prism3 motion preset (it holds `duration-reduced`) keeps its four slots; a true transition group still folds,
   // its curve read through the easing alias chain, where it fell back to linear. It needs both a duration and an
   // easing; delay is optional (owner decision C).
-  'tests/unit/transition-fold-members.test.ts': 9,
+  'tests/unit/transition-fold-members.test.ts': 11,
 };
 
 // ---- the harness checks itself first -------------------------------------------------------
