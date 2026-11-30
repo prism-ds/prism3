@@ -52,7 +52,10 @@ whether it gets one is the owner's.
   - Previewing Dark, the editor is read-only under one line.
   - Each handle is a slider with a value (ARIA 1.2): `aria-valuenow` is its x, in [0, 1], and its text gives x and y.
   - Each handle takes a pointer 12 px from its center, so its hit area is at least 24 px (WCAG 2.5.8). A transparent
-    stroke makes it, so the drawn handle doesn't change; the focus ring's stroke replaces it.
+    circle makes it, so the drawn handle doesn't change. Both hit circles come first and both drawn handles after
+    them, so a drawn handle is on top of the other handle's hit area. With the handles 12.8 units apart
+    (`[0.3,0,0.38,0.1]`), the element under each drawn center is that handle, and a press on handle 1's dot drags
+    handle 1 only.
   - The keyboard: two `ArrowRight` presses on a handle write, and focus stays on it after each repaint.
     `Shift+ArrowDown` below 0 is refused in the engine's words, and nothing is written.
   - A name only `Object.prototype` has (`constructor`) isn't called the brand's own: the duplicate check is
@@ -73,11 +76,14 @@ Mutations, each committed first and restored with `git reset --hard`, each faili
   and the same for figma;
 - `aria-valuenow` dropped → `#4571 web curves: each curve handle is a slider whose value is its x …`, and the same for
   figma;
-- the hit stroke dropped → `#4571 web curves: each curve handle takes a pointer 12 px from its center …`, and the same
+- the hit circles dropped → `#4571 web curves: each curve handle takes a pointer 12 px from its center …`, and the same
   for figma;
+- each hit circle drawn just before its own handle again (the order before the layering) → `#4571 web curves: with the
+  handles 12.8 units apart, the element under each handle's drawn center is that handle` and `… a press on handle 1's
+  dot drags handle 1 only`;
 - the arrow keys moving without writing → `#4571 web curves: two ArrowRight presses on handle 1 write [0.32,0,0,1] …`;
 - the duplicate check back on `in` → `#4571 web: a name only Object.prototype has is not "already the brand's"`.
 
-**The plugin size ceiling.** With this PR, merged with `main` `c99dd3e6`, release `ui.html` is 2,635,840 B and offline
-is 2,623,126 B. That `main` measures 2,628,528 B and 2,615,814 B, so each grows by 7,312 B. Both stay under the
+**The plugin size ceiling.** With this PR, merged with `main` `c99dd3e6`, release `ui.html` is 2,636,160 B and offline
+is 2,623,446 B. That `main` measures 2,628,528 B and 2,615,814 B, so each grows by 7,632 B. Both stay under the
 2,650,000 B ceilings, about 14 KB short, so no raise is asked for.

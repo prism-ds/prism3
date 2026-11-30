@@ -253,10 +253,17 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const arms = [mk('path', { stroke: 'currentColor', 'stroke-width': '1.5' }), mk('path', { stroke: 'currentColor', 'stroke-width': '1.5' })];
     const line = mk('path', { fill: 'none', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round' });
     let b = [...b0];
+    // Each handle's hit area is a transparent circle of radius 16, at least 24 px across (WCAG 2.5.8), and paints
+    // nothing. Both hit areas come first in the DOM and both drawn handles after them, so a drawn handle is always on
+    // top of the other handle's hit area: a press on a handle's own dot takes that handle, however near the two are.
+    const hits = readOnly ? [] : [0, 1].map((i) => {
+      const t = hook(mk('circle', { r: '16', class: 'p3-curve-hit', fill: 'transparent', 'aria-hidden': 'true' }) as unknown as HTMLElement, 'curve-hit');
+      t.dataset.curve = name;
+      t.dataset.handle = String(i + 1);
+      return t;
+    });
     const handles = [0, 1].map((i) => {
-      // The transparent stroke is the handle's hit area, at least 24 px across (WCAG 2.5.8); it paints nothing, and the
-      // focus ring's stroke (chrome.css) replaces it, so the drawn handle is as before.
-      const c = hook(mk('circle', { r: '6', class: 'p3-curve-handle', stroke: 'transparent', 'stroke-width': '20' }) as unknown as HTMLElement, 'curve-handle');
+      const c = hook(mk('circle', { r: '6', class: 'p3-curve-handle' }) as unknown as HTMLElement, 'curve-handle');
       c.dataset.curve = name;
       c.dataset.handle = String(i + 1);
       if (!readOnly) { c.setAttribute('tabindex', '0'); c.setAttribute('role', 'slider'); c.setAttribute('aria-label', C.handle(name, i + 1)); c.setAttribute('aria-valuemin', '0'); c.setAttribute('aria-valuemax', '1'); }
@@ -268,8 +275,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       arms[0]!.setAttribute('d', `M${P(0, 0)} L${P(b[0]!, b[1]!)}`);
       arms[1]!.setAttribute('d', `M${P(1, 1)} L${P(b[2]!, b[3]!)}`);
       handles.forEach((c, i) => {
-        c.setAttribute('cx', String(b[i * 2]! * 100));
-        c.setAttribute('cy', String(100 - b[i * 2 + 1]! * 100));
+        for (const e of [c, hits[i]]) { e?.setAttribute('cx', String(b[i * 2]! * 100)); e?.setAttribute('cy', String(100 - b[i * 2 + 1]! * 100)); }
         // A slider's value is one number (ARIA 1.2 requires it): the handle's x, in [0, 1]. The text gives x and y.
         if (!readOnly) c.setAttribute('aria-valuenow', String(b[i * 2]));
         c.setAttribute('aria-valuetext', `x ${b[i * 2]!.toFixed(2)}, y ${b[i * 2 + 1]!.toFixed(2)}`);
@@ -291,7 +297,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     draw();
     if (readOnly) return svg;
     handles.forEach((c, i) => {
-      c.addEventListener('pointerdown', (e) => {
+      // A press on the drawn handle or on its hit area drags the handle; the handle holds the pointer until release.
+      const press = (e: PointerEvent): void => {
         e.preventDefault();
         c.setPointerCapture(e.pointerId);
         const m = svg.getScreenCTM()?.inverse();
@@ -303,7 +310,9 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
         const up = (): void => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); commit(); };
         c.addEventListener('pointermove', move);
         c.addEventListener('pointerup', up);
-      });
+      };
+      c.addEventListener('pointerdown', press);
+      hits[i]!.addEventListener('pointerdown', press);
       c.addEventListener('keydown', (e) => {
         const step = e.shiftKey ? 0.1 : 0.01;
         const d = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] } as Record<string, number[]>)[e.key];

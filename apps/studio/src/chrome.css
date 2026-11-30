@@ -1612,6 +1612,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-body { display: flex; flex-wrap: wrap; align-items: start; gap: var(--p3-space-200); }
 .p3-curve-edit { display: block; width: calc(var(--p3-swatch-h) * 3); height: calc(var(--p3-swatch-h) * 3); color: var(--p3-text); overflow: visible; }
 .p3-curve-handle { fill: var(--p3-text); cursor: grab; touch-action: none; }
+.p3-curve-hit { cursor: grab; touch-action: none; }
 .p3-curve-handle:focus-visible { outline: none; stroke: var(--p3-focus-ring); stroke-width: var(--p3-focus-width); }
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }

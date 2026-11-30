@@ -10827,8 +10827,10 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // Mutations this fails by name: the editor writing before the engine is asked → `#4571 web curves: a handle dragged
 // above the plot is refused with the engine's overshoot message, and nothing moves`; the Dark block left editable →
 // `#4571 … previewing Dark, the curve editor is read-only under one line`; `aria-valuenow` dropped from the handle →
-// `#4571 … each curve handle is a slider whose value is its x`; the hit stroke dropped → `#4571 … each curve handle
-// takes a pointer 12 px from its center`; the keyboard's write dropped → `#4571 web curves: two ArrowRight presses on
+// `#4571 … each curve handle is a slider whose value is its x`; the hit circles dropped → `#4571 … each curve handle
+// takes a pointer 12 px from its center`; the hit areas and drawn handles interleaved again (S2) → `#4571 web curves:
+// with the handles 12.8 units apart, the element under each handle's drawn center is that handle` and `… a press on
+// handle 1's dot drags handle 1 only`; the keyboard's write dropped → `#4571 web curves: two ArrowRight presses on
 // handle 1 …`; the duplicate-name check back on `in` → `#4571 web: a name only Object.prototype has …`.
 const CURVE_MSG_4571 = {
   name: 'motionPersonality.curves.My Curve: a curve name is lowercase letters, digits and hyphens',
@@ -10896,12 +10898,14 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(JSON.stringify(aria) === JSON.stringify([['slider', '0.2', '0', '1', 'x 0.20, y 0.00'], ['slider', '0', '0', '1', 'x 0.00, y 1.00']]),
       `${where}: each curve handle is a slider whose value is its x, in [0, 1], and whose text gives x and y (${JSON.stringify(aria)})`);
     // N3 (review of #4724): the drawn handle is 6 units across its radius, but it takes a pointer 12 px from its center
-    // in each direction, so its hit area is at least 24 px (WCAG 2.5.8).
+    // in each direction, so its hit area is at least 24 px (WCAG 2.5.8). The hit area is the handle's own (S2), drawn
+    // or not: the element under the pointer names this curve and this handle.
     const hit = await page.evaluate(() => [1, 2].map((i) => {
       const c = document.querySelector(`[data-p3="curve-handle"][data-curve="brisk"][data-handle="${i}"]`);
       const svg = c.ownerSVGElement;
       const p = new DOMPoint(Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))).matrixTransform(svg.getScreenCTM());
-      return { r: c.getAttribute('r'), at: [[11.5, 0], [-11.5, 0], [0, 11.5], [0, -11.5]].map(([dx, dy]) => document.elementFromPoint(p.x + dx, p.y + dy) === c) };
+      const mine = (e) => !!e && (e.dataset.p3 === 'curve-handle' || e.dataset.p3 === 'curve-hit') && e.dataset.curve === 'brisk' && e.dataset.handle === String(i);
+      return { r: c.getAttribute('r'), at: [[11.5, 0], [-11.5, 0], [0, 11.5], [0, -11.5]].map(([dx, dy]) => mine(document.elementFromPoint(p.x + dx, p.y + dy))) };
     }));
     ok(hit.every((x) => x.r === '6' && x.at.every(Boolean)), `${where}: each curve handle takes a pointer 12 px from its center, its drawn radius unchanged (${JSON.stringify(hit)})`);
     if (host === 'web') {
@@ -10983,6 +10987,29 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
         '#4571 web: removing the last curve returns the brand to the one loaded');
       await addCurve(page, 'brisk');
       await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+      // S2 (review of #4724): handles nearer than their hit areas reach. Each drawn handle is on top of the other
+      // handle's hit area, so the element under each drawn center is that handle, and a press on handle 1's own dot
+      // drags handle 1, never handle 2. EXPECTED [0.3,0.6,0.38,0.1]: handle 1 moved to (0.3, 0.6), handle 2 where it was.
+      // Each number is written before the next is typed: a write repaints the row, so a field filled before the
+      // repaint is a field the repaint replaces.
+      for (const [k, v, want] of [['x1', '0.3', '[0.3,0,0,1]'], ['x2', '0.38', '[0.3,0,0.38,1]'], ['y2', '0.1', '[0.3,0,0.38,0.1]']]) {
+        await typeCurveNum(page, k, v, null);
+        await waitPersisted(page, (b, a) => JSON.stringify(b.motionPersonality?.curves?.brisk) === a, want).catch(() => {});
+      }
+      const near = (await persisted(page))?.motionPersonality?.curves?.brisk;
+      const under = await page.evaluate(() => [1, 2].map((i) => {
+        const c = document.querySelector(`[data-p3="curve-handle"][data-curve="brisk"][data-handle="${i}"]`);
+        const p = new DOMPoint(Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))).matrixTransform(c.ownerSVGElement.getScreenCTM());
+        const e = document.elementFromPoint(p.x, p.y);
+        return e === c ? i : `${e?.dataset.p3 ?? e?.tagName ?? null}/${e?.dataset.handle ?? '-'}`;
+      }));
+      ok(JSON.stringify(near) === '[0.3,0,0.38,0.1]' && JSON.stringify(under) === '[1,2]',
+        `#4571 web curves: with the handles 12.8 units apart, the element under each handle's drawn center is that handle (${JSON.stringify({ curve: near, under })})`);
+      await dragHandle(page, 'brisk', 1, [0.3, 0.6]);
+      await waitPersisted(page, (b) => JSON.stringify(b.motionPersonality?.curves?.brisk) !== '[0.3,0,0.38,0.1]').catch(() => {});
+      const dragged = (await persisted(page))?.motionPersonality?.curves?.brisk;
+      ok(JSON.stringify(dragged) === '[0.3,0.6,0.38,0.1]',
+        `#4571 web curves: with the handles 12.8 units apart, a press on handle 1's dot drags handle 1 only (${JSON.stringify(dragged)})`);
     }
     // Brand-wide: previewing Dark, the editor is read-only under one line.
     await chooseMode(page, 'dark');
