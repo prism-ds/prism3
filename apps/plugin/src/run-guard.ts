@@ -55,6 +55,8 @@ export const createRunGuard = () => {
   /** The one write holding the file, with the hold object of its run, so a run's own end never releases a later run's
    *  hold. One slot, not one per operation: that is the whole of #3697 R7. */
   let running: { cmd: WriteCmd; hold: object } | null = null;
+  /** #4720: whether any write has held the file this session, whatever its outcome. */
+  let ran = false;
   return {
     /** Whether ANY write holds the file: the check every write makes before it starts. */
     busy: (): boolean => running !== null,
@@ -62,11 +64,15 @@ export const createRunGuard = () => {
     held: (): WriteCmd | null => running?.cmd ?? null,
     /** Whether `cmd` is the write holding the file — for a Stop or a stale read that belongs to one operation. */
     holding: (cmd: WriteCmd): boolean => running?.cmd === cmd,
+    /** #4720: whether this session has started a write. A session that never has is read-only, and writes nothing to
+     *  the file of its own accord (the strip's file id, `main.ts`). */
+    ran: (): boolean => ran,
     /** Run `fn` holding the file as `cmd`, released however it ends. The caller checks `busy` first, with no await
      *  between, so the check and the hold are one step on the main thread. */
     async run(cmd: WriteCmd, fn: () => Promise<void>): Promise<void> {
       const hold = {};
       running = { cmd, hold };
+      ran = true;
       try { await fn(); } finally { if (running?.hold === hold) running = null; }
     },
     /** #3128: release the file before `cmd`'s run returns, once the run has written its last and posted its verdict.
