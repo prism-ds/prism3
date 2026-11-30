@@ -2750,6 +2750,7 @@ const writeComponentSet = async (
     const absolutes: [FigmaNodePlan, Wr][] = [];
     const centered: [FigmaNodePlan, Wr][] = [];
     const pinned: [FigmaNodePlan, Wr][] = [];
+    const atNext: [FigmaNodePlan, Wr][] = [];
     const insets: [FigmaNodePlan, Wr][] = [];
     // This parent's DIRECT children by part name (#848) — the sibling boxes `absoluteCenterOn` measures
     // against. Sibling-scoped on purpose; see the centering loop for why the wider `parts` map is wrong.
@@ -2815,6 +2816,9 @@ const writeComponentSet = async (
       // A PINNED child (#1667) leaves the flow the moment it is appended, so it never counts in the hug and
       // the width it is placed against below is final. See the pinned pass.
       if (c.pin) { kid.layoutPositioning = 'ABSOLUTE'; pinned.push([c, kid]); }
+      // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): out of the flow the moment it is appended, like a pin,
+      // so the sibling after it sits where it sits without it. Placed in the pass after the pins.
+      if (c.atNextStart) { kid.layoutPositioning = 'ABSOLUTE'; atNext.push([c, kid]); }
       if (c.glyphInset) insets.push([c, kid]);
       // Written straight rather than bound: a brand does not get to theme a label under a spinner to
       // half-visible. `visible:false` would yield the cell and collapse the button.
@@ -3073,6 +3077,23 @@ const writeComponentSet = async (
       const held = kid.constraints as { horizontal?: string } | undefined;
       if (kid.layoutPositioning !== 'ABSOLUTE' || held?.horizontal !== edge)
         misses.push(`${c.name}.pin -> DISCARDED (reads ${String(kid.layoutPositioning)} / ${JSON.stringify(kid.constraints)}; the icon would not hold the ${edge} edge)`);
+    }
+    // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): at the next in-flow sibling's live x, MIN/MIN, so the
+    // caret is drawn at the placeholder's start and the placeholder sits where it sits at rest. On the cross axis it
+    // follows the row's own alignment, as it did in the flow: centered on the sibling in a CENTER row (Text field's
+    // `entry`), at the sibling's top otherwise (Textarea's top-aligned control row). So the caret is where it was before
+    // it left the flow without leaning on its height equalling the placeholder's line box. Beside the pins, after
+    // every pass that moves the flow. The next sibling is the next built child the plan does not lift out of the flow.
+    // Lockstep with the paste executor's `PAYLOAD_NEXT`, miss wording included.
+    for (const [c, kid] of atNext) {
+      const sibs = n.children;
+      const nc = sibs.slice(sibs.indexOf(c) + 1).find((q) => byPart.has(q.name) && !q.atNextStart && !q.pin && !q.absoluteInset && !q.absoluteCenter && !q.cornerInset && !q.footPin);
+      const nx = nc && byPart.get(nc.name);
+      if (!nx) { misses.push(`${c.name}.atNextStart -> NO NEXT SIBLING (nothing in the flow after it to start at)`); continue; }
+      kid.x = nx.x ?? 0;
+      kid.y = (nx.y ?? 0) + (node.layoutMode === 'HORIZONTAL' && node.counterAxisAlignItems === 'CENTER' ? ((nx.height ?? 0) - (kid.height ?? 0)) / 2 : 0);
+      kid.constraints = { horizontal: 'MIN', vertical: 'MIN' };
+      if (kid.layoutPositioning !== 'ABSOLUTE') misses.push(`${c.name}.atNextStart -> DISCARDED (reads ${String(kid.layoutPositioning)}; the caret takes a cell)`);
     }
     // #865, AND IT HAS TO BE LAST. Every write above declares something; this one declares that nothing
     // else was declared. Placed after the child loop rather than beside `createFrame()` so that a value

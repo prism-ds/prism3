@@ -402,6 +402,14 @@ export type FigmaNodePlan = {
    *  variable: the share is a brand setting the materializer writes, and `x`/`y`/width take no binding anyway.
    *  Carried ONLY on such a bar, so a full-width bar's plan is byte-identical to before. */
   footShare?: number;
+  /** For a `FRAME` drawn over the START OF ITS NEXT IN-FLOW SIBLING (`PartDef.atNextStart`, #4706, the focus caret):
+   *  lifted out of the auto-layout flow as it is appended, so it takes no cell and the sibling sits where it sits on a
+   *  member without it, then placed at that sibling's `x` after the flow pass (on the cross axis centered on it in a
+   *  `CENTER` row, at its top otherwise) and constrained `MIN`/`MIN`. A FIFTH
+   *  out-of-flow placement: the ring is sized from its parent, the spinner centered, the grip in a corner, the bar
+   *  across the foot, and this at a sibling. A boolean: the position is the live sibling's, nothing to carry. Carried
+   *  ONLY on such a box, so every other plan is byte-identical. */
+  atNextStart?: true;
   /** Rendered at zero opacity — in the flow and in the accessibility tree, but not visible.
    *
    *  The only node property here that exists to preserve GEOMETRY rather than to express a design
@@ -2541,6 +2549,8 @@ export const figmaAnatomyPlan = (
       ...(p.kind === 'box' && p.foot ? { footPin: true } : {}),
       // A PARTIAL foot bar (#3345): its share of the parent's width. Only on such a bar.
       ...(p.kind === 'box' && p.foot && p.footShare !== undefined ? { footShare: p.footShare } : {}),
+      // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): out of the flow, over its sibling. Only on such a box.
+      ...(p.kind === 'box' && p.atNextStart ? { atNextStart: true as const } : {}),
       // A GLYPH THAT SCALES WITH ITS ASPECT-LOCKED PARENT (#2345, `PartDef.scaleWithParent`): lifted and
       // centered by the overlay's own path, then constrained SCALE/SCALE. Only on such a vector, so every
       // other plan is byte-identical.
@@ -4764,6 +4774,27 @@ const PAYLOAD_PIN = `  for(const c of n.children){
   }`;
 const hasPin = (n: FigmaNodePlan): boolean => n.pin !== undefined || n.children.some(hasPin);
 /**
+ * AT THE START OF THE NEXT SIBLING (#4706, the focus caret), in two splices, ONLY for a payload whose plans carry
+ * `atNextStart`, the corner pin's budget reason (#1798). LIFTED as it is appended (`NEXT_LIFT_SLOT`, in the child loop),
+ * so it never counts in the hug and the sibling after it sits where it sits without it; PLACED last (`NEXT_SLOT`, beside
+ * the pins), at that sibling's live `x`, `MIN`/`MIN`; on the cross axis centered on the sibling in a `CENTER` row, at its top
+ * otherwise, as the row placed it in the flow. The next sibling is the next built child the plan does not lift out of the
+ * flow. Lockstep with the plugin executor (`write-components.ts`), miss wording included.
+ */
+const NEXT_LIFT_SLOT = '__NEXT_LIFT__';
+const PAYLOAD_NEXT_LIFT = `    if(c.atNextStart){const P='ABSOLUTE';kid.layoutPositioning=P;}`;
+const NEXT_SLOT = '__NEXT__';
+const PAYLOAD_NEXT = `  n.children.forEach((c,i)=>{
+    const kid=c.atNextStart&&boxes.get(c.name);if(!kid)return;
+    const nc=n.children.slice(i+1).find((q)=>boxes.get(q.name)&&!q.atNextStart&&!q.pin&&!q.absoluteInset&&!q.absoluteCenter&&!q.cornerInset&&!q.footPin);
+    const nx=nc&&boxes.get(nc.name);
+    if(!nx){misses.push(c.name+'.atNextStart -> NO NEXT SIBLING (nothing in the flow after it to start at)');return;}
+    kid.x=nx.x;kid.y=nx.y+(node.layoutMode==='HORIZONTAL'&&node.counterAxisAlignItems==='CENTER'?(nx.height-kid.height)/2:0);
+    kid.constraints={horizontal:'MIN',vertical:'MIN'};
+    if(kid.layoutPositioning!=='ABSOLUTE')misses.push(c.name+'.atNextStart -> DISCARDED (reads '+kid.layoutPositioning+'; the caret takes a cell)');
+  });`;
+const hasNext = (n: FigmaNodePlan): boolean => n.atNextStart === true || n.children.some(hasNext);
+/**
  * THE CORNER PIN (textarea's resize grip), spliced after the flow pass ONLY for a payload whose plans carry
  * `cornerInset` — the reserved-lines slot's budget reason, unchanged: an unconditional addition to
  * `PAYLOAD_BUILD` ships in every chunk of every set and eats the indivisible-unit headroom (#1798). After
@@ -4987,6 +5018,8 @@ const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
   PAYLOAD_BUILD.replace('/*__SLOTS__*/', roots.some(hasContentSlot) ? PAYLOAD_SLOTS : PAYLOAD_NO_SLOTS).replace(MIN_LINES_SLOT, roots.some(hasMinLines) ? PAYLOAD_MIN_LINES : '')
     .replace(PIN_LIFT_SLOT, roots.some(hasPin) ? PAYLOAD_PIN_LIFT : '')
     .replace(PIN_SLOT, roots.some(hasPin) ? PAYLOAD_PIN : '')
+    .replace(NEXT_LIFT_SLOT, roots.some(hasNext) ? PAYLOAD_NEXT_LIFT : '')
+    .replace(NEXT_SLOT, roots.some(hasNext) ? PAYLOAD_NEXT : '')
     .replace(CORNER_SLOT, roots.some(hasCorner) ? PAYLOAD_CORNER : '')
     .replace(FIRST_LINE_SLOT, roots.some(hasFirstLine) ? PAYLOAD_FIRST_LINE : '')
     .replace(FOOT_SLOT, roots.some(hasFoot) ? PAYLOAD_FOOT : '')
@@ -5385,7 +5418,7 @@ ${LITERAL_READBACK_SLOT}
     // stay one chunk; #1798 replaced that rule with the indivisible-unit headroom and a tested split.)
     if(c.layoutAlign)kid.layoutAlign=c.layoutAlign;if(c.layoutGrow)kid.layoutGrow=c.layoutGrow;Object.assign(kid,c.instanceSizing);
 ${MIN_LINES_SLOT}${MAX_WIDTH_SLOT}
-${PIN_LIFT_SLOT}
+${PIN_LIFT_SLOT}${NEXT_LIFT_SLOT}
   }
   // A CENTERED absolute child (#612's pending spinner with no visual cell to take). Applied by the
   // parent for the same reason the inset ones are — \`layoutPositioning\` only means anything inside an
@@ -5488,7 +5521,7 @@ ${CORNER_SLOT}${FIRST_LINE_SLOT}${FOOT_SLOT}  // Applied by the PARENT, because 
     if(kid.layoutPositioning!=='ABSOLUTE')misses.push(c.name+'.layoutPositioning -> DISCARDED (reads '+kid.layoutPositioning+'; the ring takes a cell)');
   }
 ${FOOT_PLACE_SLOT}  // #1393 — AND IT HAS TO BE LAST: every write above declares something; this declares nothing else was.
-${PIN_SLOT}${INSET_SLOT}
+${PIN_SLOT}${NEXT_SLOT}${INSET_SLOT}
   claimDefaults(node,n,'created');
   // RE-APPLY THE TEXT STYLE, because \`claimDefaults\`' \`paragraphSpacing\`/\`leadingTrim\` just detached it
   // (#1567, host-measured). No \`loadFontAsync\`: the style's font was loaded above, in this same run.

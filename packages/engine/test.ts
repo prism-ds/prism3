@@ -26040,7 +26040,9 @@ arm: {
           get y() {
             const p = node.parent as Record<string, unknown> | null;
             if (node._absolute || !p || !p.layoutMode) return node._y as number;
-            if (p.counterAxisAlignItems !== 'CENTER') return ((p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? 0) + borderOf(p, 'strokeTopWeight');
+            // A LITERAL top padding counts where no variable is bound (#4706: a focused textarea's reserve, Q2 A of #4599), in
+            // lockstep with `component-shim.ts`, which has read it since #3360.
+            if (p.counterAxisAlignItems !== 'CENTER') return ((p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? (typeof p.paddingTop === 'number' ? p.paddingTop : 0)) + borderOf(p, 'strokeTopWeight');
             return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + (borderOf(p, 'strokeTopWeight') - borderOf(p, 'strokeBottomWeight')) / 2;
           },
           set y(v: number) { node._y = v; },
@@ -27335,6 +27337,66 @@ arm: {
       const plugged = await applyComponentPlan([cur], makeFigmaStub({ ...lOpts, page: plugPage }) as any);
       ok(barFacts(plugPage) === WANT_BAR && plugged.misses.length === 0,
         `#2872 plugin leg: Link's current-page bar is ${WANT_BAR} (got '${barFacts(plugPage)}'; misses ${JSON.stringify(plugged.misses)})`);
+    }
+
+    // ---- #4706: the FOCUS CARET is built OUT OF FLOW where it sat in the flow, MIN/MIN, on BOTH legs ----
+    // The plan-level field is `atNextStart`; this proves each EXECUTOR writes it. On the medium Text field and the medium
+    // Textarea, the focus-visible member and its rest sibling built side by side: the caret is ABSOLUTE with the literal
+    // MIN/MIN typed here, the placeholder's offset from the member is the rest member's, and the caret's offset is the one
+    // it had IN THE FLOW, before the fix: the same focus member built by the same leg from a plan with `atNextStart`
+    // stripped (main's plan), so the stub's own flow pass places the reference, not the placement under test (docs/34).
+    // That is centered in Text field's `entry` row and at the top of Textarea's. Offsets are summed down from the
+    // member, as the stub lays each frame out. Mutation: the paste executor's lift splice dropped → `#4706 paste leg`.
+    {
+      const caretFacts = (page: StubPage, focus: AnatomyPlan, rest: AnatomyPlan, flowPage: StubPage): string => {
+        const all = page.children.flatMap((c) => [c, ...(((c as Record<string, unknown>).children as Record<string, unknown>[] | undefined) ?? [])]) as Record<string, unknown>[];
+        const find = (n: Record<string, unknown>, name: string, x = 0, y = 0): { n: Record<string, unknown>; x: number; y: number } | undefined => {
+          for (const k of ((n.children as Record<string, unknown>[] | undefined) ?? [])) {
+            const kx = x + ((k.x as number) || 0), ky = y + ((k.y as number) || 0);
+            if (k.name === name) return { n: k, x: kx, y: ky };
+            const deep = find(k, name, kx, ky);
+            if (deep) return deep;
+          }
+          return undefined;
+        };
+        const flowAll = flowPage.children.flatMap((c) => [c, ...(((c as Record<string, unknown>).children as Record<string, unknown>[] | undefined) ?? [])]) as Record<string, unknown>[];
+        const fm = all.find((c) => c.name === planComponentName(focus)), rm = all.find((c) => c.name === planComponentName(rest));
+        const flm = flowAll.find((c) => c.name === planComponentName(focus));
+        if (!fm || !rm || !flm) return 'no member on the page';
+        const caret = find(fm, 'caret'), ph = find(fm, 'placeholder'), rph = find(rm, 'placeholder'), was = find(flm, 'caret');
+        if (!caret || !ph || !rph || !was) return `no ${!caret || !was ? 'caret' : 'placeholder'}`;
+        const c = caret.n.constraints as { horizontal?: string; vertical?: string } | null;
+        const at = caret.x === was.x && caret.y === was.y && ph.x === rph.x && ph.y === rph.y;
+        return `${String(caret.n.layoutPositioning)} ${c?.horizontal}/${c?.vertical} ${at ? 'where it sat in the flow, the placeholder at rest' : `off (caret ${caret.x},${caret.y}; in the flow ${was.x},${was.y}; placeholder ${ph.x},${ph.y}; at rest ${rph.x},${rph.y})`}`;
+      };
+      const WANT_CARET = 'ABSOLUTE MIN/MIN where it sat in the flow, the placeholder at rest';
+      for (const id of ['text-field', 'textarea']) {
+        const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'FPO-default-icon' });
+        const pick = (state: string) => plans.find((q) => q.size === 'medium' && q.coord.state === state && Object.entries(q.coord).every(([k, v]) => k === 'state' || k === 'size' || v === 'default'))!;
+        const focus = pick('focus-visible'), rest = pick('rest');
+        const both = [rest, focus];
+        // main's plan: the caret back in the flow, the reference position.
+        const inFlow = structuredClone(focus);
+        const strip = (n: FigmaNodePlan): void => { delete n.atNextStart; n.children.forEach(strip); };
+        strip(inFlow.root);
+        const cOpts: StubOpts = { vars: both.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]), styles: both.flatMap((q) => planTextStyles(q.root)), comps: ['FPO-default-icon', 'focus-ring'] };
+        const pastePage: StubPage = { children: [] };
+        // Only the caret's own misses: the nested label, message and grip are other components this stub file does not hold.
+        const own = (ms: string[]) => ms.filter((m) => m.startsWith('caret') || m.includes('atNextStart'));
+        const pasted = { misses: [] as string[] };
+        for (const q of both) pasted.misses.push(...own((await runPayload(planToPluginJs(q), { ...cOpts, page: pastePage })).misses));
+        const pasteFlow: StubPage = { children: [] };
+        await runPayload(planToPluginJs(inFlow), { ...cOpts, page: pasteFlow });
+        ok(caretFacts(pastePage, focus, rest, pasteFlow) === WANT_CARET && pasted.misses.length === 0,
+          `#4706 paste leg: ${id}'s focus caret is ${WANT_CARET} (got '${caretFacts(pastePage, focus, rest, pasteFlow)}'; misses ${JSON.stringify(pasted.misses)})`);
+        const plugPage: StubPage = { children: [] }, plugFlow: StubPage = { children: [] };
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the stub satisfies ComponentsApi
+        const plugged = await applyComponentPlan(both, makeFigmaStub({ ...cOpts, page: plugPage }) as any);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the stub satisfies ComponentsApi
+        await applyComponentPlan([inFlow], makeFigmaStub({ ...cOpts, page: plugFlow }) as any);
+        ok(caretFacts(plugPage, focus, rest, plugFlow) === WANT_CARET && own(plugged.misses).length === 0,
+          `#4706 plugin leg: ${id}'s focus caret is ${WANT_CARET} (got '${caretFacts(plugPage, focus, rest, plugFlow)}'; misses ${JSON.stringify(own(plugged.misses))})`);
+      }
     }
 
     // ---- #3345: PAGE NAVIGATION — a <nav> of links, never a tablist; the current page's 2px bar, Full or Partial ----
