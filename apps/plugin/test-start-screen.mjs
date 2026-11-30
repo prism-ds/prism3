@@ -50,7 +50,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -272,7 +272,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
       await range.press(atTop ? 'ArrowLeft' : 'ArrowRight', { timeout: 5000 });
       const moved = await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SHAPE_SLIDER, v0], { timeout: 5000 }).then(() => true, () => false);
       return { v0, v1: await range.inputValue({ timeout: 5000 }), moved };
-    } catch (e) { return { v0: null, v1: null, moved: false, err: String(e?.message ?? e).split('\n')[0] }; }
+    } catch (e) { return { v0: null, v1: null, moved: false, err: firstLineAndWhy(e) }; }
   };
   // Early: nothing done yet, so the file's brand loads and nothing is offered.
   {
