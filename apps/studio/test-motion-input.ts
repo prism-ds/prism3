@@ -19,7 +19,8 @@
  * `#4571 an exit slot writes under .exit`; the spring clear dropped → `#4571 a spring easing over a step clears the
  * duration, and the engine takes it`; the "everywhere" count taken where the preset plays (`patternsReachedBy`) →
  * `#4705 fade everywhere as move changes only the easing …`; the exit default read from the engine's step, not the
- * entrance as resolved → `#4705 an exit half's duration default is the step under its entrance as resolved …`.
+ * entrance as resolved → `#4705 an exit half's duration default is the step under its entrance as resolved …`; the
+refusal fallback returning no pattern → `#4723 a brand the engine refuses counts every pattern fade plays in …`.
  */
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
@@ -231,6 +232,23 @@ console.log('\n#4705 7. The "everywhere" count: the patterns this edit actually 
   ok(JSON.stringify(resolved('fade').exit?.duration) === '{"step":"normal"}', "#4705 the engine plays fade's exit at normal, one step under its moderate entrance");
   M.resetPreset('fade');
   store.rebuild();
+
+  // #4723: the 0 case the button is disabled at. Move and crossfade resolve to the same slots on this brand, so the
+  // edit re-times nothing; pop moves move's duration in its five patterns.
+  ok(reach('move', 'crossfade') === '[]', `#4723 move everywhere as crossfade re-times no pattern (${reach('move', 'crossfade')})`);
+  ok(reach('move', 'pop') === '["accordion/expand","accordion/collapse","tabs/select","switch/toggle","segmented/select"]',
+    `#4723 move everywhere as pop re-times move's five patterns (${reach('move', 'pop')})`);
+
+  // #4723: the refusal fallback. A brand the engine refuses (an invalid tempo, written past the store) cannot be
+  // resolved either side, so the count falls back to every pattern the preset plays in, the safe side: fade as move,
+  // four entrances when the brand compiles, counts all eight here. The brand is put back as it was, refusal and all.
+  (store.brandState as BrandInput & Record<string, unknown>).motionPersonality = { tempo: 'bogus' };
+  const refused = JSON.stringify(store.brandState);
+  ok(compiles() !== '', `#4723 the engine refuses the brand the fallback is driven with (${compiles()})`);
+  ok(reach('fade', 'move') === both,
+    `#4723 a brand the engine refuses counts every pattern fade plays in, its exits included (${reach('fade', 'move')})`);
+  ok(JSON.stringify(store.brandState) === refused, '#4723 counting a refused brand puts it back byte for byte');
+  load('prism3');
 }
 
 console.log('\n#4571 8. Brand curves, the engine\'s guardrails before the write (PR 6, Q-ME6 A)');
