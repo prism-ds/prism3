@@ -13,6 +13,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/16"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-height)"
       }
     },
     {
@@ -26,6 +29,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/48"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-width)"
       }
     },
     {
@@ -39,6 +45,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/12"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-dot)"
       }
     },
     {
@@ -49,7 +58,10 @@
       ],
       "description": "Label line height (body sm, 21px) — the control centers on the label's first line.",
       "value": 21,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-line-box)"
+      }
     },
     {
       "name": "refds/control/size/sm/inset",
@@ -62,6 +74,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/3"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-inset)"
       }
     },
     {
@@ -75,6 +90,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-radius)"
       }
     },
     {
@@ -88,6 +106,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/24"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-track)"
       }
     },
     {
@@ -101,6 +122,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/18"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-thumb)"
       }
     },
     {
@@ -111,7 +135,10 @@
       ],
       "description": "Option row label inset — 0px, so the label's first line centers on the 16px box.",
       "value": 0,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-sm-label-inset)"
+      }
     },
     {
       "name": "refds/control/size/md/height",
@@ -124,6 +151,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-height)"
       }
     },
     {
@@ -137,6 +167,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/64"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-width)"
       }
     },
     {
@@ -147,7 +180,10 @@
       ],
       "description": "Radio dot — 14px (0.7 × the 20px box, on the 2px grid)",
       "value": 14,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-dot)"
+      }
     },
     {
       "name": "refds/control/size/md/line-box",
@@ -157,7 +193,10 @@
       ],
       "description": "Label line height (body md, 24px) — the control centers on the label's first line.",
       "value": 24,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-line-box)"
+      }
     },
     {
       "name": "refds/control/size/md/inset",
@@ -170,6 +209,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/4"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-inset)"
       }
     },
     {
@@ -183,6 +225,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-radius)"
       }
     },
     {
@@ -196,6 +241,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/32"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-track)"
       }
     },
     {
@@ -209,6 +257,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/24"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-thumb)"
       }
     },
     {
@@ -219,7 +270,10 @@
       ],
       "description": "Option row label inset — 0px, so the label's first line centers on the 20px box.",
       "value": 0,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-md-label-inset)"
+      }
     },
     {
       "name": "refds/control/size/lg/height",
@@ -232,6 +286,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/24"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-height)"
       }
     },
     {
@@ -245,6 +302,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/80"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-width)"
       }
     },
     {
@@ -258,6 +318,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/16"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-dot)"
       }
     },
     {
@@ -268,7 +331,10 @@
       ],
       "description": "Label line height (body lg, 27px) — the control centers on the label's first line.",
       "value": 27,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-line-box)"
+      }
     },
     {
       "name": "refds/control/size/lg/inset",
@@ -281,6 +347,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/5"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-inset)"
       }
     },
     {
@@ -294,6 +363,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-radius)"
       }
     },
     {
@@ -307,6 +379,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-track)"
       }
     },
     {
@@ -320,6 +395,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/dimension/30"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-thumb)"
       }
     },
     {
@@ -330,7 +408,10 @@
       ],
       "description": "Option row label inset — 0px, so the label's first line centers on the 24px box.",
       "value": 0,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-control-size-lg-label-inset)"
+      }
     },
     {
       "name": "refds/type/label/sm/line-box",
@@ -340,7 +421,10 @@
       ],
       "description": "Title line height (label sm, 14px) — a glyph centers on the title's first line.",
       "value": 14,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-label-sm-line-box)"
+      }
     },
     {
       "name": "refds/type/label/md/line-box",
@@ -350,7 +434,10 @@
       ],
       "description": "Title line height (label md, 16px) — a glyph centers on the title's first line.",
       "value": 16,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-label-md-line-box)"
+      }
     },
     {
       "name": "refds/type/label/lg/line-box",
@@ -360,7 +447,10 @@
       ],
       "description": "Title line height (label lg, 21px) — a glyph centers on the title's first line.",
       "value": 21,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-label-lg-line-box)"
+      }
     },
     {
       "name": "refds/type/body/xs/line-box",
@@ -370,7 +460,10 @@
       ],
       "description": "Label line height (body xs, 18px) — an option row's control stays on the label's first line.",
       "value": 18,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-body-xs-line-box)"
+      }
     },
     {
       "name": "refds/type/body/sm/line-box",
@@ -380,7 +473,10 @@
       ],
       "description": "Label line height (body sm, 21px) — an option row's control stays on the label's first line.",
       "value": 21,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-body-sm-line-box)"
+      }
     },
     {
       "name": "refds/type/body/md/line-box",
@@ -390,7 +486,10 @@
       ],
       "description": "Label line height (body md, 24px) — an option row's control stays on the label's first line.",
       "value": 24,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-body-md-line-box)"
+      }
     },
     {
       "name": "refds/type/body/lg/line-box",
@@ -400,7 +499,10 @@
       ],
       "description": "Label line height (body lg, 27px) — an option row's control stays on the label's first line.",
       "value": 27,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-body-lg-line-box)"
+      }
     },
     {
       "name": "refds/type/caption/md/line-box",
@@ -410,7 +512,10 @@
       ],
       "description": "Caption line height (caption md, 14px) — a mark centers on the caption's first line.",
       "value": 14,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-caption-md-line-box)"
+      }
     },
     {
       "name": "refds/type/caption/lg/line-box",
@@ -420,7 +525,10 @@
       ],
       "description": "Caption line height (caption lg, 17px) — a mark centers on the caption's first line.",
       "value": 17,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-type-caption-lg-line-box)"
+      }
     }
   ]
 }

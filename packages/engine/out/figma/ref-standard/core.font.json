@@ -11,7 +11,10 @@
       "description": "Display font — wendysFresh; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "wendysFresh",
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-family-display)"
+      }
     },
     {
       "name": "rsds/core/font/family/title",
@@ -22,7 +25,10 @@
       "description": "Title font — wendysFresh; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "wendysFresh",
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-family-title)"
+      }
     },
     {
       "name": "rsds/core/font/family/body",
@@ -33,7 +39,10 @@
       "description": "Body font — Roboto; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Roboto",
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-family-body)"
+      }
     },
     {
       "name": "rsds/core/font/family/label",
@@ -44,7 +53,10 @@
       "description": "Label font — wendysFresh; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "wendysFresh",
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-family-label)"
+      }
     },
     {
       "name": "rsds/core/font/family/caption",
@@ -55,7 +67,10 @@
       "description": "Caption font — Roboto; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Roboto",
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-family-caption)"
+      }
     },
     {
       "name": "rsds/core/font/family/eyebrow",
@@ -66,7 +81,10 @@
       "description": "Eyebrow font — wendysFresh; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "wendysFresh",
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-family-eyebrow)"
+      }
     },
     {
       "name": "rsds/core/font/family/code",
@@ -77,7 +95,10 @@
       "description": "Code font — JetBrains Mono; falls back to ui-monospace, SFMono-Regular, Menlo, Consolas, …",
       "value": "JetBrains Mono",
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-family-code)"
+      }
     },
     {
       "name": "rsds/core/font/size/10",
@@ -86,7 +107,10 @@
       "description": "10px (0.625rem) font size",
       "value": 10,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-10)"
+      }
     },
     {
       "name": "rsds/core/font/size/11",
@@ -95,7 +119,10 @@
       "description": "11px (0.6875rem) font size",
       "value": 11,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-11)"
+      }
     },
     {
       "name": "rsds/core/font/size/12",
@@ -104,7 +131,10 @@
       "description": "12px (0.75rem) font size",
       "value": 12,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-12)"
+      }
     },
     {
       "name": "rsds/core/font/size/14",
@@ -113,7 +143,10 @@
       "description": "14px (0.875rem) font size",
       "value": 14,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-14)"
+      }
     },
     {
       "name": "rsds/core/font/size/16",
@@ -122,7 +155,10 @@
       "description": "16px (1rem) font size",
       "value": 16,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-16)"
+      }
     },
     {
       "name": "rsds/core/font/size/18",
@@ -131,7 +167,10 @@
       "description": "18px (1.125rem) font size",
       "value": 18,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-18)"
+      }
     },
     {
       "name": "rsds/core/font/size/20",
@@ -140,7 +179,10 @@
       "description": "20px (1.25rem) font size",
       "value": 20,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-20)"
+      }
     },
     {
       "name": "rsds/core/font/size/24",
@@ -149,7 +191,10 @@
       "description": "24px (1.5rem) font size",
       "value": 24,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-24)"
+      }
     },
     {
       "name": "rsds/core/font/size/28",
@@ -158,7 +203,10 @@
       "description": "28px (1.75rem) font size",
       "value": 28,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-28)"
+      }
     },
     {
       "name": "rsds/core/font/size/32",
@@ -167,7 +215,10 @@
       "description": "32px (2rem) font size",
       "value": 32,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-32)"
+      }
     },
     {
       "name": "rsds/core/font/size/36",
@@ -176,7 +227,10 @@
       "description": "36px (2.25rem) font size",
       "value": 36,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-36)"
+      }
     },
     {
       "name": "rsds/core/font/size/40",
@@ -185,7 +239,10 @@
       "description": "40px (2.5rem) font size",
       "value": 40,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-40)"
+      }
     },
     {
       "name": "rsds/core/font/size/48",
@@ -194,7 +251,10 @@
       "description": "48px (3rem) font size",
       "value": 48,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-48)"
+      }
     },
     {
       "name": "rsds/core/font/size/56",
@@ -203,7 +263,10 @@
       "description": "56px (3.5rem) font size",
       "value": 56,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-56)"
+      }
     },
     {
       "name": "rsds/core/font/size/64",
@@ -212,7 +275,10 @@
       "description": "64px (4rem) font size",
       "value": 64,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-64)"
+      }
     },
     {
       "name": "rsds/core/font/size/72",
@@ -221,7 +287,10 @@
       "description": "72px (4.5rem) font size",
       "value": 72,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-72)"
+      }
     },
     {
       "name": "rsds/core/font/size/80",
@@ -230,7 +299,10 @@
       "description": "80px (5rem) font size",
       "value": 80,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-80)"
+      }
     },
     {
       "name": "rsds/core/font/size/96",
@@ -239,7 +311,10 @@
       "description": "96px (6rem) font size",
       "value": 96,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-96)"
+      }
     },
     {
       "name": "rsds/core/font/size/112",
@@ -248,7 +323,10 @@
       "description": "112px (7rem) font size",
       "value": 112,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-112)"
+      }
     },
     {
       "name": "rsds/core/font/size/128",
@@ -257,7 +335,10 @@
       "description": "128px (8rem) font size",
       "value": 128,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-128)"
+      }
     },
     {
       "name": "rsds/core/font/size/144",
@@ -266,7 +347,10 @@
       "description": "144px (9rem) font size",
       "value": 144,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-144)"
+      }
     },
     {
       "name": "rsds/core/font/size/160",
@@ -275,7 +359,10 @@
       "description": "160px (10rem) font size",
       "value": 160,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-size-160)"
+      }
     },
     {
       "name": "rsds/core/font/weight/300",
@@ -284,7 +371,10 @@
       "description": "Font weight 300",
       "value": 300,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-300)"
+      }
     },
     {
       "name": "rsds/core/font/weight/400",
@@ -293,7 +383,10 @@
       "description": "Font weight 400",
       "value": 400,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-400)"
+      }
     },
     {
       "name": "rsds/core/font/weight/600",
@@ -302,7 +395,10 @@
       "description": "Font weight 600",
       "value": 600,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-600)"
+      }
     },
     {
       "name": "rsds/core/font/weight/700",
@@ -311,7 +407,10 @@
       "description": "Font weight 700",
       "value": 700,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-700)"
+      }
     },
     {
       "name": "rsds/core/font/weight/900",
@@ -320,7 +419,10 @@
       "description": "Font weight 900",
       "value": 900,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-900)"
+      }
     },
     {
       "name": "rsds/core/font/weight-role/subtle",
@@ -334,7 +436,10 @@
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/font/weight/300"
       },
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-role-subtle)"
+      }
     },
     {
       "name": "rsds/core/font/weight-role/default",
@@ -348,7 +453,10 @@
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/font/weight/400"
       },
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-role-default)"
+      }
     },
     {
       "name": "rsds/core/font/weight-role/emphasis",
@@ -362,7 +470,10 @@
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/font/weight/600"
       },
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-role-emphasis)"
+      }
     },
     {
       "name": "rsds/core/font/weight-role/strong",
@@ -376,7 +487,10 @@
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/font/weight/700"
       },
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-role-strong)"
+      }
     },
     {
       "name": "rsds/core/font/weight-role/max",
@@ -390,7 +504,10 @@
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/font/weight/900"
       },
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-core-font-weight-role-max)"
+      }
     },
     {
       "name": "rsds/core/font/style/display/strong",

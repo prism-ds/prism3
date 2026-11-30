@@ -15,6 +15,7 @@ import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, 
 import { generateRamp, autoPlaceStep, STEP_NUMS } from './ramp';
 import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX, STROKE_WEIGHT_PX } from './scale';
 import { codeOnlyText } from './code-only-register';
+import { codeSyntaxFor, shippedPaths } from './code-syntax';
 import { at, deref, pxOf, buildTree, familyOf, aliasFaults, type AliasFault } from './tree';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
@@ -35,7 +36,7 @@ import { resolvePreview } from './resolve-preview';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
 import { exportComponentDefs } from './component-defs-export';
 import { buildIdentity } from './build-identity';
-import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
+import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
 import { buildAnimationStylesPlan } from './figma-animation-styles';
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
@@ -2931,6 +2932,33 @@ for (const b of brands) {
     ok(strictDips.length === 0,
       `strict lever (every category): with strictInteractiveContrast ON, every destructive (and primary, neutral, declared-palette) state fill keeps its on-fill label at ${FLOOR}:1 or more in every mode — a lever that swaps primary's ink but not destructive's fails HERE`
       + (strictDips.length ? ` — DIPS: ${strictDips.slice(0, 6).join('; ')}${strictDips.length > 6 ? ` (+${strictDips.length - 6})` : ''}` : ''));
+  }
+
+  // #4667: every emitted variable whose token the shippable CSS declares carries that property as its WEB code syntax,
+  // under the brand's own root, the same in every mode; one whose token is not shipped carries none. The CSS itself is
+  // `packages/tokens/check-code-syntax.mjs`'s to compare against; this holds the engine's stamp to its own rule.
+  {
+    const th = refLegacyTheme();
+    const shipped = new Set(['refds.color.text.primary']);
+    ok(JSON.stringify(codeSyntaxFor('refds/color/text/primary', shipped)) === '{"WEB":"var(--refds-color-text-primary)"}',
+      'code syntax (#4667): a shipped path names its property, `/` joined as `-`, wrapped in var()');
+    ok(codeSyntaxFor('refds/color/text/secondary', shipped) === null, 'code syntax (#4667): a path the CSS does not ship names nothing');
+    const files = [...Object.values(buildFigmaDims(th)).flat(), ...buildFigmaLayout(th), ...buildFigmaMotion(th),
+      ...buildFigmaFont(th), ...buildFigmaFontFluid(th), buildFigmaColor(th).palette, ...buildFigmaColor(th).color] as any[];
+    const paths = shippedPaths(buildTree(th).tree);
+    const byName = new Map<string, Set<string>>();
+    for (const f of files) for (const v of f.variables) byName.set(v.name, (byName.get(v.name) ?? new Set()).add(JSON.stringify(v.codeSyntax ?? null)));
+    const off = [...byName].filter(([name, seen]) => {
+      const want = paths.has(name.split('/').join('.')) ? JSON.stringify({ WEB: `var(--${name.split('/').join('-')})` }) : 'null';
+      return seen.size !== 1 || !seen.has(want);
+    }).map(([n, seen]) => `${n}: ${[...seen].join(' / ')}`);
+    ok(off.length === 0, `code syntax (#4667): each of ${byName.size} ref-legacy variables carries its shipped property in every mode file, or none when it has no shipped token${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''}`);
+    const cs = (n: string) => [...(byName.get(n) ?? [])].join();
+    ok(cs('refds/color/background/primary') === '{"WEB":"var(--refds-color-background-primary)"}' && cs('refds/space/100').includes('var(--refds-space-100)')
+      && cs('refds/core/palette/white').includes('var(--refds-core-palette-white)'),
+      'code syntax (#4667): a semantic color, a space step and a palette primitive each name their property under the brand root');
+    ok(cs('refds/grid/columns') === 'null' && cs('refds/motion/spring/snappy') === 'null',
+      'code syntax (#4667): the layout grid (spelled per breakpoint in CSS) and a spring (split in two in CSS) carry none');
   }
 
   // (e) Figma slots are scoped by SLOT (fill→paint, text→TEXT_FILL, border→STROKE_COLOR).

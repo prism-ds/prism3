@@ -288,10 +288,12 @@ await section('slicing', async () => {
   // 30,000 since #1909: the color executor's `names` argument grew its one-item script past 29,500 less the numbering
   // slack, where it had about 100 characters to spare. 30,000 still cuts the aliases into six scripts, so the arm below
   // keeps its point, and sits about 500 over the largest one-item script. 31,000 since #1904: the binding-target index
-  // grew the bundle every script carries, and the largest one-item script with it, past 30,000 less the slack.
-  const scripts = number(themeScripts(input, { sliceCeiling: 31_000 })).filter((s) => s.phase === 'preflight' || s.phase === 'theme');
+  // grew the bundle every script carries, and the largest one-item script with it, past 30,000 less the slack. 31,500
+  // since #4667: the code syntax write and its transport column grew the bundle again, the largest one-item script (a
+  // color create row) to 30,992, past 31,000 less the slack.
+  const scripts = number(themeScripts(input, { sliceCeiling: 31_500 })).filter((s) => s.phase === 'preflight' || s.phase === 'theme');
   const floatAliasScripts = scripts.filter((s) => s.label.startsWith('float aliases')).length;
-  ok(floatAliasScripts >= 3, `slicing/${id}: a 31,000-character slice ceiling cuts the float aliases into ${floatAliasScripts} scripts (${scripts.length} in all)`);
+  ok(floatAliasScripts >= 3, `slicing/${id}: a 31,500-character slice ceiling cuts the float aliases into ${floatAliasScripts} scripts (${scripts.length} in all)`);
   const res = await runAll(scripts, B);
   ok(res.every((r) => r.ok), `slicing/${id}: every step of the finely-cut run is ok${res.filter((r) => !r.ok).slice(0, 2).map((r) => ` — ${r.label}: ${r.threw ?? J(r.misses).slice(0, 120)}`).join('')}`);
   for (const [name, pass, why] of arms(snapshot(A), snapshot(B), themePlans(input))) ok(pass, `slicing/${id}: ${name}${why}`);

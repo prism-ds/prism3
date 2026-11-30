@@ -125,6 +125,12 @@ class FileShim {
     const v = {
       id: this.id('v'), name, variableCollectionId: collection.id, resolvedType, scopes: [] as string[], description: '',
       hiddenFromPublishing: false, valuesByMode: {} as Record<string, unknown>,
+      // #4667: a write like any other, so the unguarded control counts it.
+      codeSyntax: {} as Record<string, string>,
+      setVariableCodeSyntax(platform: string, value: string): void {
+        shim.writes.push(`setVariableCodeSyntax ${this.name}`);
+        this.codeSyntax = { ...this.codeSyntax, [platform]: value };
+      },
       setValueForMode(modeId: string, value: any): void {
         shim.writes.push(`setValueForMode ${this.name}`);
         // Figma's own check: the value must match the variable's type (an alias is accepted here — the

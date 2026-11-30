@@ -13,6 +13,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/16"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-icon-size-xs)"
       }
     },
     {
@@ -26,6 +29,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-icon-size-sm)"
       }
     },
     {
@@ -39,6 +45,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/24"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-icon-size-md)"
       }
     },
     {
@@ -52,6 +61,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/32"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-icon-size-lg)"
       }
     },
     {
@@ -65,6 +77,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-icon-size-xl)"
       }
     },
     {
@@ -78,6 +93,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/64"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-icon-size-2xl)"
       }
     }
   ]

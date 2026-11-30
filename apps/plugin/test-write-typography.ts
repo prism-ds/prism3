@@ -111,6 +111,10 @@ class ShimVar {
   session?: FontSession;
   constructor(public id: string, public name: string, public variableCollectionId: string, public resolvedType: 'COLOR' | 'FLOAT' | 'STRING' = 'COLOR') {}
   setValueForMode(modeId: string, value: Val): void { this.session?.guard(this.name); this.valuesByMode[modeId] = value; }
+  /** #4667: readonly on the host, written through `setVariableCodeSyntax` only. */
+  private syntax: Record<string, string> = {};
+  get codeSyntax(): Record<string, string> { return { ...this.syntax }; }
+  setVariableCodeSyntax(platform: string, value: string): void { this.syntax[platform] = value; }
 }
 class ShimCollection {
   modes: { modeId: string; name: string }[];

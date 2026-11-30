@@ -102,7 +102,21 @@ export interface Variable {
   // them via setValueForMode (which takes the narrow Rgba | VariableAlias the writer produces).
   valuesByMode: Record<string, ReadVarValue>;
   setValueForMode(modeId: string, value: Rgba | VariableAlias | number | string | FigmaEasing): void;
+  /** The name code knows this variable by, per platform (#4667). The real `Variable`'s is readonly and written through
+   *  `setVariableCodeSyntax`; Figma's own MCP hands it to an agent in place of the variable's path. */
+  readonly codeSyntax: { WEB?: string; ANDROID?: string; iOS?: string };
+  setVariableCodeSyntax(platform: 'WEB' | 'ANDROID' | 'iOS', value: string): void;
 }
+
+/**
+ * Write a row's shipped CSS name as the variable's WEB code syntax (#4667, `code-syntax.ts`), when the row has one and the
+ * variable does not already hold it. A row without one leaves the variable's alone: a code syntax a designer set on a
+ * token Prism3 ships no name for is theirs, and removing it is not this write's to decide.
+ */
+const writeCodeSyntax = (v: Variable, row: { codeSyntax?: { WEB: string } | null }): void => {
+  const web = row.codeSyntax?.WEB;
+  if (web && v.codeSyntax?.WEB !== web) v.setVariableCodeSyntax('WEB', web);
+};
 
 /** What the executor did — surfaced to the UI + asserted by the harness. */
 export type ApplyResult = {
@@ -632,6 +646,7 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
     v.scopes = row.scopes;
     v.description = row.description;
     v.hiddenFromPublishing = row.hidden;
+    writeCodeSyntax(v, row);
     v.setValueForMode(palModeId, row.value);
     writeExtraModes(v, pal.collection, { first: palModeId }, row.value);   // a primitive is one value in every `core` mode (#1729)
     await tick?.();
@@ -654,6 +669,7 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
     if (!v) { v = vars.createVariable(row.name, col.collection, 'COLOR'); col.byName.set(row.name, v); colorCreated++; }
     v.scopes = row.scopes;
     v.description = row.description;
+    writeCodeSyntax(v, row);
     modes.forEach((m, i) => v!.setValueForMode(modeIds[m], row.valuesByMode[i]));
     await tick?.();
   }
@@ -791,6 +807,7 @@ export const applyFloatPlan = async (
       v.scopes = row.scopes;
       v.description = row.description;
       v.hiddenFromPublishing = row.hidden;
+      writeCodeSyntax(v, row);
       p.modes.forEach((m, i) => v!.setValueForMode(modeIds[m], row.valuesByMode[i]));
       // A one-mode plan into a collection with more modes (`core` beside a per-mode font, #1729): every mode holds it.
       if (p.modes.length === 1 && row.valuesByMode[0] !== undefined) writeExtraModes(v, collection, modeIds, row.valuesByMode[0]);
@@ -946,6 +963,7 @@ export const applyVarCollectionPlan = async (
       if (!UNSCOPED_TYPES.includes(row.resolvedType)) v.scopes = row.scopes;
       v.description = row.description;
       v.hiddenFromPublishing = row.hidden;
+      writeCodeSyntax(v, row);
       p.modes.forEach((m, i) => setSurviving(v!, modeIds[m], m, row.valuesByMode[i], refused));
       await tick?.();
     }

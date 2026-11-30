@@ -11,7 +11,10 @@
       "description": "0ms — duration primitive",
       "value": 0,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-0)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/40",
@@ -22,7 +25,10 @@
       "description": "40ms — duration primitive",
       "value": 0.04,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-40)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/50",
@@ -33,7 +39,10 @@
       "description": "50ms — duration primitive",
       "value": 0.05,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-50)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/100",
@@ -44,7 +53,10 @@
       "description": "100ms — duration primitive",
       "value": 0.1,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-100)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/200",
@@ -55,7 +67,10 @@
       "description": "200ms — duration primitive",
       "value": 0.2,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-200)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/300",
@@ -66,7 +81,10 @@
       "description": "300ms — duration primitive",
       "value": 0.3,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-300)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/400",
@@ -77,7 +95,10 @@
       "description": "400ms — duration primitive",
       "value": 0.4,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-400)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/500",
@@ -88,7 +109,10 @@
       "description": "500ms — duration primitive",
       "value": 0.5,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-500)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/800",
@@ -99,7 +123,10 @@
       "description": "800ms — duration primitive",
       "value": 0.8,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-800)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/900",
@@ -110,7 +137,10 @@
       "description": "900ms — duration primitive",
       "value": 0.9,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-900)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/1100",
@@ -121,7 +151,10 @@
       "description": "1100ms — duration primitive",
       "value": 1.1,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-1100)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/1300",
@@ -132,7 +165,10 @@
       "description": "1300ms — duration primitive",
       "value": 1.3,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-1300)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/1600",
@@ -143,7 +179,10 @@
       "description": "1600ms — duration primitive",
       "value": 1.6,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-1600)"
+      }
     },
     {
       "name": "refds/motion/duration-ms/2600",
@@ -154,7 +193,10 @@
       "description": "2600ms — duration primitive",
       "value": 2.6,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-ms-2600)"
+      }
     },
     {
       "name": "refds/motion/duration/instant",
@@ -167,6 +209,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/50"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-instant)"
       }
     },
     {
@@ -180,6 +225,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-fast)"
       }
     },
     {
@@ -193,6 +241,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-normal)"
       }
     },
     {
@@ -206,6 +257,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-moderate)"
       }
     },
     {
@@ -219,6 +273,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-slow)"
       }
     },
     {
@@ -232,6 +289,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-slower)"
       }
     },
     {
@@ -245,6 +305,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-long)"
       }
     },
     {
@@ -258,6 +321,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/1100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-longer)"
       }
     },
     {
@@ -271,6 +337,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/1300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-longest)"
       }
     },
     {
@@ -284,6 +353,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-spin)"
       }
     },
     {
@@ -297,6 +369,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/1600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-sweep)"
       }
     },
     {
@@ -310,6 +385,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/50"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-instant)"
       }
     },
     {
@@ -323,6 +401,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-fast)"
       }
     },
     {
@@ -336,6 +417,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-normal)"
       }
     },
     {
@@ -349,6 +433,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-moderate)"
       }
     },
     {
@@ -362,6 +449,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-slow)"
       }
     },
     {
@@ -375,6 +465,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-slower)"
       }
     },
     {
@@ -388,6 +481,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-long)"
       }
     },
     {
@@ -401,6 +497,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-longer)"
       }
     },
     {
@@ -414,6 +513,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-longest)"
       }
     },
     {
@@ -427,6 +529,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/2600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-spin)"
       }
     },
     {
@@ -440,6 +545,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/2600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-duration-reduced-sweep)"
       }
     },
     {
@@ -453,6 +561,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/400"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-delay-show)"
       }
     },
     {
@@ -466,6 +577,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-delay-min-show)"
       }
     },
     {
@@ -479,6 +593,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-delay-hide)"
       }
     },
     {
@@ -492,6 +609,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-delay-skip)"
       }
     },
     {
@@ -505,6 +625,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-stagger)"
       }
     },
     {
@@ -524,7 +647,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-linear)"
+      }
     },
     {
       "name": "refds/motion/easing/standard",
@@ -543,7 +669,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-standard)"
+      }
     },
     {
       "name": "refds/motion/easing/decelerate",
@@ -562,7 +691,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-decelerate)"
+      }
     },
     {
       "name": "refds/motion/easing/accelerate",
@@ -581,7 +713,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-accelerate)"
+      }
     },
     {
       "name": "refds/motion/easing/expressive",
@@ -600,7 +735,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-expressive)"
+      }
     },
     {
       "name": "refds/motion/easing/calm",
@@ -619,7 +757,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-calm)"
+      }
     },
     {
       "name": "refds/motion/easing-role/default",
@@ -640,6 +781,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing/standard"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-role-default)"
       }
     },
     {
@@ -661,6 +805,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing/decelerate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-role-enter)"
       }
     },
     {
@@ -682,6 +829,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing/accelerate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-role-exit)"
       }
     },
     {
@@ -703,6 +853,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing/expressive"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-easing-role-emphasized)"
       }
     },
     {
@@ -778,7 +931,10 @@
       "description": "317ms — the snappy spring's settle time",
       "value": 0.317,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-spring-duration-snappy)"
+      }
     },
     {
       "name": "refds/motion/spring-duration/gentle",
@@ -789,7 +945,10 @@
       "description": "435ms — the gentle spring's settle time",
       "value": 0.435,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-spring-duration-gentle)"
+      }
     },
     {
       "name": "refds/motion/spring-duration/bouncy",
@@ -800,7 +959,10 @@
       "description": "360ms — the bouncy spring's settle time",
       "value": 0.36,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-spring-duration-bouncy)"
+      }
     },
     {
       "name": "refds/motion/spring-duration/effects",
@@ -811,7 +973,10 @@
       "description": "231ms — the effects spring's settle time",
       "value": 0.231,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-spring-duration-effects)"
+      }
     },
     {
       "name": "refds/motion/preset/state/duration",
@@ -824,6 +989,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-state-duration)"
       }
     },
     {
@@ -845,6 +1013,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-state-easing)"
       }
     },
     {
@@ -858,6 +1029,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-state-delay)"
       }
     },
     {
@@ -871,6 +1045,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-state-duration-reduced)"
       }
     },
     {
@@ -884,6 +1061,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-fade-duration)"
       }
     },
     {
@@ -905,6 +1085,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-fade-easing)"
       }
     },
     {
@@ -918,6 +1101,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-fade-delay)"
       }
     },
     {
@@ -931,6 +1117,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-fade-duration-reduced)"
       }
     },
     {
@@ -944,6 +1133,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-fade-exit-duration)"
       }
     },
     {
@@ -965,6 +1157,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-fade-exit-easing)"
       }
     },
     {
@@ -978,6 +1173,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-fade-exit-delay)"
       }
     },
     {
@@ -991,6 +1189,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-fade-exit-duration-reduced)"
       }
     },
     {
@@ -1004,6 +1205,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-crossfade-duration)"
       }
     },
     {
@@ -1025,6 +1229,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-crossfade-easing)"
       }
     },
     {
@@ -1038,6 +1245,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-crossfade-delay)"
       }
     },
     {
@@ -1051,6 +1261,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-crossfade-duration-reduced)"
       }
     },
     {
@@ -1064,6 +1277,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-move-duration)"
       }
     },
     {
@@ -1085,6 +1301,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-move-easing)"
       }
     },
     {
@@ -1098,6 +1317,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-move-delay)"
       }
     },
     {
@@ -1111,6 +1333,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-move-duration-reduced)"
       }
     },
     {
@@ -1124,6 +1349,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-reveal-duration)"
       }
     },
     {
@@ -1145,6 +1373,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-reveal-easing)"
       }
     },
     {
@@ -1158,6 +1389,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-reveal-delay)"
       }
     },
     {
@@ -1171,6 +1405,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-reveal-duration-reduced)"
       }
     },
     {
@@ -1184,6 +1421,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-reveal-exit-duration)"
       }
     },
     {
@@ -1205,6 +1445,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-reveal-exit-easing)"
       }
     },
     {
@@ -1218,6 +1461,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-reveal-exit-delay)"
       }
     },
     {
@@ -1231,6 +1477,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-reveal-exit-duration-reduced)"
       }
     },
     {
@@ -1244,6 +1493,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-draw-duration)"
       }
     },
     {
@@ -1265,6 +1517,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-draw-easing)"
       }
     },
     {
@@ -1278,6 +1533,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-draw-delay)"
       }
     },
     {
@@ -1291,6 +1549,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-draw-duration-reduced)"
       }
     },
     {
@@ -1304,6 +1565,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-surface-duration)"
       }
     },
     {
@@ -1325,6 +1589,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-surface-easing)"
       }
     },
     {
@@ -1338,6 +1605,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-surface-delay)"
       }
     },
     {
@@ -1351,6 +1621,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-surface-duration-reduced)"
       }
     },
     {
@@ -1364,6 +1637,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-surface-exit-duration)"
       }
     },
     {
@@ -1385,6 +1661,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-surface-exit-easing)"
       }
     },
     {
@@ -1398,6 +1677,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-surface-exit-delay)"
       }
     },
     {
@@ -1411,6 +1693,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-surface-exit-duration-reduced)"
       }
     },
     {
@@ -1424,6 +1709,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-expand-duration)"
       }
     },
     {
@@ -1445,6 +1733,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-expand-easing)"
       }
     },
     {
@@ -1458,6 +1749,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-expand-delay)"
       }
     },
     {
@@ -1471,6 +1765,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-expand-duration-reduced)"
       }
     },
     {
@@ -1484,6 +1781,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-step-duration)"
       }
     },
     {
@@ -1505,6 +1805,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-step-easing)"
       }
     },
     {
@@ -1518,6 +1821,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-step-delay)"
       }
     },
     {
@@ -1531,6 +1837,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-step-duration-reduced)"
       }
     },
     {
@@ -1544,6 +1853,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-settle-duration)"
       }
     },
     {
@@ -1565,6 +1877,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-settle-easing)"
       }
     },
     {
@@ -1578,6 +1893,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-settle-delay)"
       }
     },
     {
@@ -1591,6 +1909,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-settle-duration-reduced)"
       }
     },
     {
@@ -1604,6 +1925,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-settle-exit-duration)"
       }
     },
     {
@@ -1625,6 +1949,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-settle-exit-easing)"
       }
     },
     {
@@ -1638,6 +1965,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-settle-exit-delay)"
       }
     },
     {
@@ -1651,6 +1981,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-settle-exit-duration-reduced)"
       }
     },
     {
@@ -1664,6 +1997,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-pop-duration)"
       }
     },
     {
@@ -1685,6 +2021,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-pop-easing)"
       }
     },
     {
@@ -1698,6 +2037,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-pop-delay)"
       }
     },
     {
@@ -1711,6 +2053,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-pop-duration-reduced)"
       }
     },
     {
@@ -1724,6 +2069,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/instant"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-pop-exit-duration)"
       }
     },
     {
@@ -1745,6 +2093,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-pop-exit-easing)"
       }
     },
     {
@@ -1758,6 +2109,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-pop-exit-delay)"
       }
     },
     {
@@ -1771,6 +2125,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/instant"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-pop-exit-duration-reduced)"
       }
     },
     {
@@ -1784,6 +2141,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration/instant"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-press-duration)"
       }
     },
     {
@@ -1805,6 +2165,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-press-easing)"
       }
     },
     {
@@ -1818,6 +2181,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-press-delay)"
       }
     },
     {
@@ -1831,6 +2197,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/motion/duration-reduced/instant"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-motion-preset-press-duration-reduced)"
       }
     }
   ]

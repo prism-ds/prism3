@@ -1833,7 +1833,12 @@ npm run check:package -w @prism3/tokens       # #3408 S1, docs/35 §9.3: the SHI
                                           # (#3563): each name holds the engine's value for its
                                           # mode, read from out/prism3.tokens.json, which the
                                           # build never reads. [OWN FILE] (#3877): each per-mode
-                                          # file (prism3/<mode>.css) runs the same arms itself
+                                          # file (prism3/<mode>.css) runs the same arms itself.
+                                          # Then check-code-syntax.mjs (#4667): every Figma
+                                          # variable in out/figma/prism3 whose property that CSS
+                                          # declares carries it as its WEB code syntax, every code
+                                          # syntax names a declared property, and every variable
+                                          # without one is on the owner's UNSHIPPED list
 npm run check:shadcn -w @prism3/tokens        # #2997 gate 5: the engine's Tailwind v4 theme, compiled
                                           # by the stock Tailwind CLI pinned in this package against
                                           # a typed fixture (bg-primary, text-muted-foreground,

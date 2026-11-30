@@ -13,6 +13,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-none)"
       }
     },
     {
@@ -26,6 +29,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-sm)"
       }
     },
     {
@@ -39,6 +45,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/4"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-md)"
       }
     },
     {
@@ -52,6 +61,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/6"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-lg)"
       }
     },
     {
@@ -65,6 +77,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/8"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-xl)"
       }
     },
     {
@@ -78,6 +93,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/12"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-2xl)"
       }
     },
     {
@@ -91,6 +109,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/16"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-3xl)"
       }
     },
     {
@@ -104,6 +125,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/128"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-round)"
       }
     },
     {
@@ -114,7 +138,10 @@
       ],
       "description": "999px corner radius",
       "value": 999,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-capsule)"
+      }
     },
     {
       "name": "rsds/radius/hairline",
@@ -127,6 +154,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/1"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-radius-hairline)"
       }
     }
   ]
