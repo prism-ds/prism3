@@ -484,6 +484,17 @@ for (const brand of GATED) {
     // #4667: the agreement above passes two exports that both lack every code syntax, so the shim's must carry some.
     const withWeb = [...actual.values()].filter((l) => l.$extensions?.figma?.codeSyntax?.WEB).length;
     ok(withWeb > 0, `${brand} code syntax (#4667): Apply Theme's file exports ${withWeb} leaves with a WEB code syntax`);
+    // #4667, the owner decision of 2026-11-30: the code name goes in the code syntax field, never into the description.
+    // DESCRIPTION above holds the file to the emission, so an engine that appended the name and regenerated moves both
+    // sides together; this reads only what Apply Theme left in the file, each variable against its own name, spelled
+    // here (`--<path with ->`) and as the code syntax the file holds. The emission side is `check-code-syntax.mjs`'s
+    // [DESCRIPTION]. MUTATION: `writeCodeSyntax` appending the name to `v.description` → this arm, by name.
+    const codeNamed = file.vars.filter((v: any) => {
+      const d = String(v.description ?? '');
+      return d.includes(`--${String(v.name).split('/').join('-')}`) || (!!v.codeSyntax?.WEB && d.includes(v.codeSyntax.WEB));
+    }).map((v: any) => `${v.name}: ${J(v.description)}`);
+    ok(file.vars.length > 0 && codeNamed.length === 0,
+      `${brand} description (#4667): none of Apply Theme's ${file.vars.length} variable descriptions carries the variable's own code name${codeNamed.length ? ` — ${codeNamed.length} do: ${codeNamed.slice(0, 3).join('; ')}` : ''}`);
 
     // #3399 (Q22 A, Q22.1 A): WHAT THE FOCUS EDGE BINDS, AS APPLY THEME WRITES IT. A focused field's edge is its own stroke,
     // weighted by `focus/ring/width` and painted in `color/border/focus` or its status role, at the field's

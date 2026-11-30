@@ -65,6 +65,8 @@ class FileShim {
   collections: any[] = [];
   vars: any[] = [];
   styles: Record<'effect' | 'paint' | 'grid' | 'text', any[]> = { effect: [], paint: [], grid: [], text: [] };
+  /** #4667: the variable type whose `setVariableCodeSyntax` this host refuses, or none (every write accepted). */
+  refuseCodeSyntaxOn: VarType | null = null;
   private seq = 0;
   private rootData = new Map<string, string>();
   root = {
@@ -129,6 +131,8 @@ class FileShim {
       codeSyntax: {} as Record<string, string>,
       setVariableCodeSyntax(platform: string, value: string): void {
         shim.writes.push(`setVariableCodeSyntax ${this.name}`);
+        // A stand-in host refusal (#4667): the real host's handling on TIMING and EASING is unmeasured off a real file.
+        if (shim.refuseCodeSyntaxOn === this.resolvedType) throw new Error(`in setVariableCodeSyntax: refused on ${this.resolvedType} (stand-in)`);
         this.codeSyntax = { ...this.codeSyntax, [platform]: value };
       },
       setValueForMode(modeId: string, value: any): void {
@@ -896,6 +900,33 @@ for (const c of ['skip', 'rename'] as const) {
   const g = await run(f);
   ok(g.ok && createdOf(g) === 0,
     `#1908 pre-mark gradient: a file applied before the mark, with a -45° and a 1e-7° gradient, re-applies with 0 conflicts${g.ok ? '' : ` — ${'threw' in g ? `threw: ${g.threw}` : conflictSummary(g.conflicts, 3)}`}`);
+}
+
+// ── CODE SYNTAX REFUSED (#4667, the #680 posture): a host that refuses `setVariableCodeSyntax` on EASING ─────────────
+// A code syntax is metadata, so a refused one is recorded in the run's misses, named, and Apply Theme writes every other
+// token. MUTATION: `writeCodeSyntax` without its try/catch → the apply throws and every arm here fails, by name.
+{
+  const f = new FileShim();
+  f.refuseCodeSyntaxOn = 'EASING';
+  const g = await apply(f);
+  ok(g.ok, `code syntax refused on EASING (#4667): Apply Theme completes${g.ok ? '' : ` — ${'threw' in g ? `threw: ${g.threw}` : conflictSummary(g.conflicts, 3)}`}`);
+  const pp = plansFor(brandTheme(PRISM3));
+  const motion = pp.motion.flatMap((p) => p.rows);
+  // prism3's literal (#4667 review): 27 EASING variables carry a code syntax; the 4 springs carry none, so are never written.
+  const easing = motion.filter((r) => r.resolvedType === 'EASING' && r.codeSyntax?.WEB).map((r) => r.name);
+  const missed = g.ok ? [...g.result.r.misses, ...g.result.f.misses, ...g.result.tv.misses, ...g.result.mv.misses].filter((m) => m.startsWith('code syntax ')) : [];
+  ok(easing.length === 27 && missed.length === easing.length && easing.every((n) => missed.includes(`code syntax ${n}`)),
+    `code syntax refused on EASING (#4667): each of the ${easing.length} refusals is named in the run's misses (${missed.length} named${missed[0] ? `, e.g. ${missed[0]}` : ''})`);
+  const byName = new Map(f.vars.map((v) => [v.name, v]));
+  const motionCol = f.collections.find((c) => c.name === 'motion');
+  const easingHeld = easing.filter((n) => { const v = byName.get(n); return v && motionCol && motionCol.modes.every((m: any) => v.valuesByMode[m.modeId] !== undefined) && !v.codeSyntax.WEB; });
+  ok(easingHeld.length === easing.length,
+    `code syntax refused on EASING (#4667): every refused EASING variable is still created with a value in every mode, and no code syntax (${easingHeld.length} of ${easing.length})`);
+  const all = [...pp.color.palette, ...pp.color.color.create, ...pp.float.flatMap((p) => p.create), ...pp.font.flatMap((p) => p.rows), ...motion]
+    .filter((r) => r.codeSyntax?.WEB && !easing.includes(r.name));
+  const stamped = all.filter((r) => byName.get(r.name)?.codeSyntax.WEB === r.codeSyntax!.WEB);
+  ok(all.length > 0 && all.some((r) => motion.includes(r as any)) && stamped.length === all.length,
+    `code syntax refused on EASING (#4667): every other variable, TIMING included, still carries its code syntax (${stamped.length} of ${all.length})`);
 }
 
 console.log(`${failed ? `\n✗ ${failed} check(s) failed` : '\n✓ apply pre-flight: all checks passed'} — ${executed} assertions executed`);

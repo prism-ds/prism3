@@ -112,10 +112,19 @@ export interface Variable {
  * Write a row's shipped CSS name as the variable's WEB code syntax (#4667, `code-syntax.ts`), when the row has one and the
  * variable does not already hold it. A row without one leaves the variable's alone: a code syntax a designer set on a
  * token Prism3 ships no name for is theirs, and removing it is not this write's to decide.
+ *
+ * A HOST REFUSAL IS RECORDED, NEVER THROWN (the #680 posture, `setSurviving`). A code syntax is metadata: the variable,
+ * its value and every binding to it stand without one, so one refused write must not stop Apply Theme and cost the brand
+ * every token after it. Unlike `setSurviving` this guards every executor, because the risk is the variable's TYPE, not a
+ * font: the real host's handling of `setVariableCodeSyntax` on TIMING and EASING is unmeasured off a real file. The
+ * refusal goes in the executor's `misses`, by the variable's name, so the run's tally counts it and `ok` flips:
+ * a variable left without the name its code ships is a hole the designer is told about.
  */
-const writeCodeSyntax = (v: Variable, row: { codeSyntax?: { WEB: string } | null }): void => {
+const writeCodeSyntax = (v: Variable, row: { codeSyntax?: { WEB: string } | null }, misses: string[]): void => {
   const web = row.codeSyntax?.WEB;
-  if (web && v.codeSyntax?.WEB !== web) v.setVariableCodeSyntax('WEB', web);
+  // Terse on purpose, and the name without the host's message: this runs inside the MCP paste path's motion script,
+  // which sits within a few characters of its 45,000 ceiling (`mcp-paste.ts`), and the message cost 14 more.
+  if (web && v.codeSyntax?.WEB !== web) try { v.setVariableCodeSyntax('WEB', web); } catch { misses.push(`code syntax ${v.name}`); }
 };
 
 /** What the executor did — surfaced to the UI + asserted by the harness. */
@@ -638,6 +647,8 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
   // planned name and is no longer drift. `orphans` keeps meaning "what we could not explain";
   // `Migration.outcomes` is "what we moved". Overlapping the two would double-report every rename.
   const palPreExisting = pal ? [...pal.byName.keys()] : [];   // snapshot before creates
+  // Unresolved bindings (pass 3) and refused code-syntax writes (passes 1 and 2, #4667): every one is named here.
+  const misses: string[] = [];
   let paletteCreated = 0;
   if (pal) for (const row of plan.palette) {
     const palModeId = pal.collection.modes[0].modeId;
@@ -646,7 +657,7 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
     v.scopes = row.scopes;
     v.description = row.description;
     v.hiddenFromPublishing = row.hidden;
-    writeCodeSyntax(v, row);
+    writeCodeSyntax(v, row, misses);
     v.setValueForMode(palModeId, row.value);
     writeExtraModes(v, pal.collection, { first: palModeId }, row.value);   // a primitive is one value in every `core` mode (#1729)
     await tick?.();
@@ -669,7 +680,7 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
     if (!v) { v = vars.createVariable(row.name, col.collection, 'COLOR'); col.byName.set(row.name, v); colorCreated++; }
     v.scopes = row.scopes;
     v.description = row.description;
-    writeCodeSyntax(v, row);
+    writeCodeSyntax(v, row, misses);
     modes.forEach((m, i) => v!.setValueForMode(modeIds[m], row.valuesByMode[i]));
     await tick?.();
   }
@@ -686,7 +697,6 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
     ? await bindingTargets(vars, bindIn)
     : new Map<string, Variable>();
   let bound = 0;
-  const misses: string[] = [];
   if (col) for (const row of aliases) {
     const v = col.byName.get(row.name);
     if (!v) { misses.push(`var:${row.name}`); continue; }
@@ -790,6 +800,8 @@ export const applyFloatPlan = async (
   // Per-collection modeId maps, kept for pass B; and the global name→Variable map across all axes.
   const modeIdsByCollection = new Map<string, Record<string, string>>();
   const byNameGlobal = new Map<string, Variable>();
+  // Unresolved bindings (pass B) and refused code-syntax writes (pass A, #4667).
+  const misses: string[] = [];
 
   // ---- pass A: create/update every FLOAT var in every collection (literal per-mode values) ----
   for (const p of plans) {
@@ -807,7 +819,7 @@ export const applyFloatPlan = async (
       v.scopes = row.scopes;
       v.description = row.description;
       v.hiddenFromPublishing = row.hidden;
-      writeCodeSyntax(v, row);
+      writeCodeSyntax(v, row, misses);
       p.modes.forEach((m, i) => v!.setValueForMode(modeIds[m], row.valuesByMode[i]));
       // A one-mode plan into a collection with more modes (`core` beside a per-mode font, #1729): every mode holds it.
       if (p.modes.length === 1 && row.valuesByMode[0] !== undefined) writeExtraModes(v, collection, modeIds, row.valuesByMode[0]);
@@ -821,7 +833,6 @@ export const applyFloatPlan = async (
 
   // ---- pass B: bind aliases PER MODE against the global name map (targets exist after pass A) ----
   let bound = 0;
-  const misses: string[] = [];
   for (const p of plans) {
     const modeIds = modeIdsByCollection.get(p.name)!;
     for (const row of p.aliases) {
@@ -930,6 +941,8 @@ export const applyVarCollectionPlan = async (
   // Host refusals (#680) — collected across both passes, reported rather than thrown.
   const refused: VarCollectionApplyResult['refused'] = [];
   const replaced: string[] = [];
+  // Unresolved bindings (pass B) and refused code-syntax writes (pass A, #4667).
+  const misses: string[] = [];
 
   // ---- pass A: create/update every var (STRING or FLOAT) with its literal per-mode value ----
   for (const p of plans) {
@@ -963,7 +976,7 @@ export const applyVarCollectionPlan = async (
       if (!UNSCOPED_TYPES.includes(row.resolvedType)) v.scopes = row.scopes;
       v.description = row.description;
       v.hiddenFromPublishing = row.hidden;
-      writeCodeSyntax(v, row);
+      writeCodeSyntax(v, row, misses);
       p.modes.forEach((m, i) => setSurviving(v!, modeIds[m], m, row.valuesByMode[i], refused));
       await tick?.();
     }
@@ -974,7 +987,6 @@ export const applyVarCollectionPlan = async (
 
   // ---- pass B: bind the per-row aliases PER MODE against the global name map ----
   let bound = 0;
-  const misses: string[] = [];
   for (const p of plans) {
     const modeIds = modeIdsByCollection.get(p.name)!;
     for (const row of p.rows) {

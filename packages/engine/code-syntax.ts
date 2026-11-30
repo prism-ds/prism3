@@ -18,7 +18,7 @@
  * moded collection the CSS spells per breakpoint, a spring the CSS splits in two) gets NO code syntax: the name it
  * would need is not shipped, and inventing one is the owner's call (#4667).
  *
- * The join here is the engine's own; Style Dictionary's kebab transform is the other side. `lint-code-syntax.ts`
+ * The join here is the engine's own; Style Dictionary's kebab transform is the other side. `packages/tokens/check-code-syntax.mjs`
  * reads the built CSS and compares, so the two are never derived from one another (docs/34).
  *
  * PURE — no `node:*`, no `figma.*`, no I/O. Bundles into the plugin main thread.

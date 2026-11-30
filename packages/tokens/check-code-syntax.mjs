@@ -32,6 +32,20 @@
  *                 An entry that matches no emitted variable fails too, so the list cannot outlive its subject.
  *   [ONE VALUE]   a variable emitted in several mode files carries the same code syntax in each.
  *   [FLOOR]       the emission carries a code syntax at all, so two empty sides cannot agree.
+ *   [DESCRIPTION] no emitted variable's description, in ANY brand's emission, carries that variable's own code
+ *                 name: its property spelled out here (`--<path with ->`) or the code syntax stamped on it. The owner
+ *                 decision on #4667 (2026-11-30): the name goes in the code syntax field and never into the
+ *                 description, which stays exactly as it was. Every brand directory under `out/figma/` must be read
+ *                 and hold variables, so a brand that drops out of the scan fails here rather than passing empty.
+ *
+ * WHY [DESCRIPTION] IS A PROPERTY AND NOT A DIFF (docs/34). The owner asked that descriptions stay byte-identical to
+ * what main writes. A diff against the merge base answers that once, for the PR that adds the stamp, and then
+ * compares main with itself; a committed pin of every description would have to be re-accepted by every PR that
+ * rewords one, so it would stop guarding this and start guarding wording. What the decision forbids is narrower and
+ * lasts: a code name inside a description. This arm reads only the description text and the variable's name, so the
+ * stamp cannot move it: an engine that appended the name to the description and regenerated would move the emission
+ * and readback parity's two sides together (both green), and fail here. The Apply Theme side of the same rule is
+ * `apps/plugin/test-readback-parity.ts`'s `description (#4667)` arm, over the file the executor leaves.
  *
  * WHERE THE COVERAGE STOPS (docs/34 shape 17). Both sides descend from the engine's one token tree: a token renamed in
  * the tree renames the variable and the property together, and this gate passes, which is the point (they cannot
@@ -123,6 +137,29 @@ ok(wrongUnshipped.length === 0, `[UNSHIPPED] no variable without a shipped prope
 ok(unlisted.length === 0, `[UNSHIPPED] every variable without a shipped property is on the owner's list (${UNSHIPPED.length} entries) — ${unlisted.length} unlisted`, unlisted);
 ok(stale.length === 0, `[UNSHIPPED] every list entry still matches an emitted variable — ${stale.length} stale`, stale);
 ok(split.length === 0, `[ONE VALUE] each variable carries one code syntax across its mode files — ${split.length} split`, split);
+// ── [DESCRIPTION]: every brand's emission, every variable (the owner decision on #4667, 2026-11-30) ──
+const FIGMA_ROOT = resolve(here, '../engine/out/figma');
+const brandDirs = readdirSync(FIGMA_ROOT, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+const namedInDescription = [], emptyBrands = [];
+let scanned = 0;
+for (const b of brandDirs) {
+  let inBrand = 0;
+  for (const f of readdirSync(join(FIGMA_ROOT, b)).filter((x) => x.endsWith('.json')).sort()) {
+    const j = JSON.parse(readFileSync(join(FIGMA_ROOT, b, f), 'utf8'));
+    for (const v of j.variables ?? []) {
+      inBrand++;
+      const d = String(v.description ?? '');
+      const own = [propertyOf(v.name), v.codeSyntax?.WEB].filter(Boolean).find((n) => d.includes(n));
+      if (own) namedInDescription.push(`${b}/${f} ${v.name}: the description carries ${own} — ${JSON.stringify(d.slice(0, 120))}`);
+    }
+  }
+  if (inBrand === 0) emptyBrands.push(b);
+  scanned += inBrand;
+}
+ok(brandDirs.includes(BRAND) && brandDirs.length > 1 && emptyBrands.length === 0,
+  `[DESCRIPTION] every brand's emission is read and holds variables (${brandDirs.join(', ')})${emptyBrands.length ? ` — empty: ${emptyBrands.join(', ')}` : ''}`);
+ok(namedInDescription.length === 0,
+  `[DESCRIPTION] no description carries its variable's own code name, across ${scanned} emitted variables in ${brandDirs.length} brands — ${namedInDescription.length} do`, namedInDescription);
 ok(carrying > 0, `[FLOOR] ${carrying} of ${emitted.size} variables carry a code syntax; ${[...entryHits.values()].reduce((a, b) => a + b, 0)} have no shipped property`);
 console.log(`  coverage stops at the engine's token tree, which names both sides, and at the house brand, the one that ships CSS`);
 
