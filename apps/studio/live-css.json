@@ -2,9 +2,9 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 406,
+  "web|light": 407,
   "web|dark": 137,
-  "figma|light": 356,
+  "figma|light": 362,
   "figma|dark": 152
  },
  "live": {
@@ -2031,10 +2031,10 @@
     "top"
    ],
    "seen": {
-    "suite": "test:chrome",
-    "host": "figma",
+    "suite": "test:smoke",
+    "host": "web",
     "scheme": "light",
-    "url": "/plugin?figma=light"
+    "url": "/index.html"
    }
   },
   ".mo-panel #1": {
@@ -2056,10 +2056,10 @@
     "width"
    ],
    "seen": {
-    "suite": "test:chrome",
-    "host": "figma",
+    "suite": "test:smoke",
+    "host": "web",
     "scheme": "light",
-    "url": "/plugin?figma=light"
+    "url": "/index.html"
    }
   },
   ".mo-content #1": {
@@ -2073,10 +2073,10 @@
     "row-gap"
    ],
    "seen": {
-    "suite": "test:chrome",
-    "host": "figma",
+    "suite": "test:smoke",
+    "host": "web",
     "scheme": "light",
-    "url": "/plugin?figma=light"
+    "url": "/index.html"
    }
   },
   ".mo-bar #1": {
@@ -2291,10 +2291,10 @@
     "row-gap"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-side #1": {
@@ -2304,10 +2304,10 @@
     "min-width"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-side .mo-timeline #1": {
@@ -2317,10 +2317,10 @@
     "grid-template-columns"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-side .mo-tl-ms #1": {
@@ -2331,10 +2331,10 @@
     "white-space-collapse"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-side .mo-tl-name #1": {
@@ -2345,7 +2345,124 @@
     "white-space-collapse"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
+    "host": "figma",
+    "scheme": "light",
+    "url": "/plugin?figma=light"
+   }
+  },
+  ".mo-stage-wrap #1": {
+   "sel": ".mo-stage-wrap",
+   "conds": [],
+   "props": [
+    "container-type"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-side #2": {
+   "sel": ".mo-side",
+   "conds": [],
+   "props": [
+    "container-type"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "figma",
+    "scheme": "light",
+    "url": "/plugin?figma=light"
+   }
+  },
+  "@container (max-width: 260px) » .mo-timeline #1": {
+   "sel": ".mo-timeline",
+   "conds": [
+    [
+     "container",
+     "(max-width: 260px)"
+    ]
+   ],
+   "props": [
+    "grid-template-columns",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container (max-width: 260px) » .mo-side .mo-timeline #1": {
+   "sel": ".mo-side .mo-timeline",
+   "conds": [
+    [
+     "container",
+     "(max-width: 260px)"
+    ]
+   ],
+   "props": [
+    "grid-template-columns",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "figma",
+    "scheme": "light",
+    "url": "/plugin?figma=light"
+   }
+  },
+  "@container (max-width: 260px) » .mo-tl-row #1": {
+   "sel": ".mo-tl-row",
+   "conds": [
+    [
+     "container",
+     "(max-width: 260px)"
+    ]
+   ],
+   "props": [
+    "margin-bottom"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container (max-width: 260px) » .mo-tl-ms #1": {
+   "sel": ".mo-tl-ms",
+   "conds": [
+    [
+     "container",
+     "(max-width: 260px)"
+    ]
+   ],
+   "props": [
+    "text-align",
+    "text-wrap-mode",
+    "white-space-collapse"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-track .mo-slowmo #1": {
+   "sel": ".mo-track .mo-slowmo",
+   "conds": [],
+   "props": [
+    "flex-wrap",
+    "max-width",
+    "min-width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2365,9 +2482,48 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
+   }
+  },
+  ".mo-tl-changed #1": {
+   "sel": ".mo-tl-changed",
+   "conds": [],
+   "props": [
+    "border-bottom-color",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-top-color",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-top-style",
+    "border-top-width",
+    "color",
+    "font-size",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top"
+   ],
+   "seen": {
+    "suite": "test:start",
+    "host": "figma",
+    "scheme": "light",
+    "url": "/"
    }
   },
   ".mo-tl-edit #1": {
@@ -7229,7 +7385,10 @@
   ".mo-cardwin #1",
   ".mo-cards #1",
   ".mo-card #1",
-  ".mo-tl-changed #1",
+  "@container (max-width: 260px) » .mo-tl-row > .mo-tl-lane #1",
+  "@container (max-width: 260px) » .mo-track > .mo-slowmo #1",
+  "@container (max-width: 260px) » .mo-track-ask > .p3-btn #1",
+  ".mo-track .mo-slowmo > select.p3-select #1",
   ".mo-track > .mo-side-cap #1",
   ".mo-track > .dm-desc #1",
   ".cset-last #1",
