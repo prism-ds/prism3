@@ -120,6 +120,18 @@ so that path would paste the whole scan into every call. The steps, the limits i
 `tools/file-seed-comparison/README.md`, "Capture, on the Mac mini, through the desktop bridge". A plugin closed or
 reloaded loses the run. A release build answers it `unknown-command`, like `run-code`.
 
+**What a bridge session leaves in the file** (#4735). Results come back over the socket and are never stored in the
+file. The plugin's one record is the agent link's `link` key in the root's shared plugin data (namespace
+`prism3agent`). It is written when the link is switched on, when the bridge connects or drops, and after each
+command. Switching the link off, or closing the plugin, removes it. A command still running at that moment does
+not write it back. So once the link is off, a session of read-only commands, such as a `scan-facts` capture,
+leaves no Agent-link key behind (`apps/plugin/test-agent-link.ts`, `bridge-read-only`). Each write while the link
+is on is still a change to the file. One exception: if the file's mailbox inbox already holds commands when the
+link is switched on, the plugin answers each one `stale` and keeps those answers for the mailbox agent
+(`tools/figma-mcp/README.md` §5). If the plugin is force-quit or crashes instead of closing, the host never runs
+its close handler, so the record stays, still reading `on: true`, and a mailbox agent reads the link as listening. A
+relaunch starts with the link off and doesn't touch it. Switching the link on and then off clears it.
+
 One command runs at a time. `figma_run` fails as a tool error (`isError`) only when no result can
 come back: no plugin connected, a timeout (default 600 s), or the plugin not coming back after a
 mid-run disconnect. A result whose `ok` is false is the action's own verdict and arrives as a normal

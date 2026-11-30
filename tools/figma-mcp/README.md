@@ -157,8 +157,9 @@ npx tsx tools/figma-mcp/agent-link.ts read <id> --path result.data.apply.misses
 
 The loop:
 
-1. Run the `link` script. `link.on: true` means the plugin is listening; `on: false` or `null` means
-   ask the owner to switch the link on.
+1. Run the `link` script. `link.on: true` means the plugin is listening; `null` (or `on: false` from a
+   build before #4735) means ask the owner to switch the link on. The plugin removes its `link` record
+   when the link is switched off or the plugin closes.
 2. Send `status` first and read it back. It confirms the round trip and reports the engine version,
    the plugin build (#836), the file's themed state and the commands this build answers.
 3. Send one command, then run its `read` script until it returns a result rather than
@@ -215,7 +216,9 @@ Rules:
 
 The keys live under the `prism3agent` namespace of the file's root shared plugin data: `inbox` (yours),
 and `claimed`, `result:<id>`, `results` and `link` (the plugin's). Each key has one writer, so the two
-sides never overwrite each other.
+sides never overwrite each other. `link` exists only while the link is on. The results, their claims and
+`results` stay after the link goes off, because a `read` writes nothing and the plugin can't tell which
+results you have read.
 
 **On the owner's machine, use the desktop bridge instead** (`tools/figma-bridge/README.md`). It runs the
 same commands over a localhost WebSocket, with no round trip through the file.

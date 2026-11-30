@@ -106,7 +106,18 @@
  *     inspect/cap, keys/fixture, audit/each-count/<count>, audit/clean, audit/legacy-lists, snapshot/scale and
  *     refuse/<case>. (mutations: `readOne` assigning `n.name = n.name` → `no-write/inspect`; `locked` dropped from its
  *     entry → `envelope/inspect`, each by name)
- *   · switch-off: with the link off again, nothing new is run
+ *   · switch-off: with the link off again, nothing new is run; switch-off/no-link: the link record is removed (#4735);
+ *     switch-off/result-kept: a mailbox result stored while on is still stored, listed in `results` and readable after
+ *     switch-off, read back from the root's own store against hand-typed keys (mutation: switch-off also clearing every
+ *     stored result → switch-off/result-kept, by name)
+ *   · bridge-read-only (#4735): a fresh launch into an empty file, its root keeping and logging every plugin-data write
+ *     in any namespace: link on, bridge connected, a whole `scan-facts` capture over transport B, bridge disconnected,
+ *     link off. /ran: the capture joins; /only-link: while on, the link record is the one key written or held, so no
+ *     result is stored in the file; /no-residue: once off, the root holds no key at all (read back from its store);
+ *     /late-result: a command still running at switch-off answers and writes no record after it; /close: closing the
+ *     plugin with the link on removes the record. (mutations: `setOn(false)` writing `on: false` instead of removing
+ *     the record → switch-off/no-link, bridge-read-only/no-residue, /late-result and /close; `publish` writing while
+ *     off → bridge-read-only/late-result, each by name)
  *   · state: the panel receives the link state and the last command's headline
  *   · snippets: every agent-side script is short
  */
@@ -1856,15 +1867,31 @@ section('set-override — color overrides: a preview that writes nothing, refusa
 /* ── switch-off ─────────────────────────────────────────────────────────────────────────────────────── */
 section('switch-off');
 {
+  // A mailbox result stored while the link is on outlives the switch-off (#4735): the plugin cannot tell whether the
+  // agent has read it, so switch-off removes only the link record. Read back from the root's own store, against
+  // hand-typed keys, not the mailbox's code (docs/34). (mutation: switch-off also clearing every stored result →
+  // switch-off/result-kept, by name)
+  const keptId = 'kept-at-switch-off';
+  await send('status', {}, keptId);
+  await tick();
+  const storedOn = store.get(`prism3agent\u0000result:${keptId}`) ?? '';
   await toUi({ type: 'agent-link', on: false });
+  const storedOff = store.get(`prism3agent\u0000result:${keptId}`) ?? '';
+  let listed: unknown = null;
+  try { listed = JSON.parse(store.get('prism3agent\u0000results') ?? 'null'); } catch { /* reported below */ }
+  const keptRead = await read(keptId);
+  ok(storedOn !== '' && storedOff === storedOn && Array.isArray(listed) && listed.includes(keptId)
+    && keptRead?.id === keptId && keptRead?.ok === true && keptRead?.pending !== true,
+    `switch-off/result-kept: a mailbox result stored while on is still stored, listed in results, and readable after switch-off, #4735 (${JSON.stringify({ on: storedOn.length, off: storedOff.length, listed: Array.isArray(listed) && listed.includes(keptId), read: { id: keptRead?.id, ok: keptRead?.ok, pending: keptRead?.pending } })})`);
   ok(timers.size === 0, 'switching off stops the poll loop');
   pluginWrites = [];
   calls.length = 0;
   const { id } = await send('readback');
   await main.agentLink.poll();
   ok(calls.length === 0 && (await read(id)).pending === true && pluginWrites.length === 0, 'a command sent while off is not run and nothing is written');
-  const link = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
-  ok(link.on === false, 'the link record says off');
+  // #4735: the record is removed at switch-off, not rewritten as off; an agent reads a missing record as off.
+  ok(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link) === '' && !mailboxKeys().includes(MAILBOX.link),
+    `switch-off/no-link: the link record is gone (${JSON.stringify(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)).slice(0, 80)})`);
 }
 
 /* ── snippets ───────────────────────────────────────────────────────────────────────────────────────── */
@@ -2190,6 +2217,109 @@ section('mode limit — a file whose Figma plan allows fewer modes than Apply Th
     for (const key of Object.keys(host)) if (!(key in saved)) delete host[key];
     Object.assign(host, saved);
   }
+}
+
+/* ── bridge-read-only (#4735) ────────────────────────────────────────────────────────────────────────── */
+// A read-only bridge session leaves nothing in the file. A fresh launch into a file whose root holds nothing, with a root
+// that keeps what is written to it and logs every plugin-data write in any namespace from launch on: the link switched
+// on, the bridge connected, a whole `scan-facts` capture (start, every batch, every slice, clear) sent the way the panel
+// relays transport B, the bridge disconnected, the link switched off. The root's own store is read back at the end, not
+// the calls (docs/34): no key may remain. Then a command still running when the link goes off, and a close with the
+// link on. (mutations, each failing by name: `setOn(false)` writing `on: false` again instead of removing the record →
+// bridge-read-only/no-residue and /close; `publish` writing while off → /late-result.)
+section('bridge-read-only — a read-only bridge session leaves no Agent-link record in the file (#4735)');
+{
+  const writes: string[] = [];
+  const brStore = new Map<string, string>();
+  const handlers: Record<string, () => void> = {};
+  const toPanel: any[] = [];
+  let onmessage: null | ((m: unknown) => void) = null;
+  const layer = (id: string, type: string, children?: unknown[]) => ({ id, type, name: `${type} ${id}`, visible: true, x: 0, y: 0, width: 100, height: 40, fills: [], strokes: [], effects: [], ...(children ? { children } : {}) });
+  const page = { ...layer('0:1', 'PAGE', [layer('1:1', 'FRAME', [layer('1:2', 'RECTANGLE'), layer('1:3', 'FRAME', [])])]), loadAsync: async () => undefined, selection: [] };
+  const brRoot = {
+    name: 'bridge read-only file', type: 'DOCUMENT', children: [page], findAllWithCriteria: () => [],
+    getPluginData: (key: string) => brStore.get(`private ${key}`) ?? '',
+    getSharedPluginData: (ns: string, key: string) => brStore.get(`${ns} ${key}`) ?? '',
+    getPluginDataKeys: () => [...brStore.keys()].filter((x) => x.startsWith('private ')).map((x) => x.slice(8)),
+    getSharedPluginDataKeys: (ns: string) => [...brStore.keys()].filter((x) => x.startsWith(`${ns} `)).map((x) => x.slice(ns.length + 1)),
+    setPluginData: (key: string, v: string) => { writes.push(`private ${key}`); if (v === '') brStore.delete(`private ${key}`); else brStore.set(`private ${key}`, v); },
+    setSharedPluginData: (ns: string, key: string, v: string) => { writes.push(`${ns} ${key}`); if (v === '') brStore.delete(`${ns} ${key}`); else brStore.set(`${ns} ${key}`, v); },
+  };
+  const launch4: Record<string, unknown> = {
+    ...host,
+    on: (ev: string, fn: () => void) => { handlers[ev] = fn; },
+    ui: {
+      postMessage: (m: unknown) => { toPanel.push(m); },
+      get onmessage() { return onmessage; },
+      set onmessage(f: null | ((m: unknown) => void)) { onmessage = f; },
+      resize: () => undefined,
+    },
+    root: brRoot,
+    currentPage: page,
+    variables: { getLocalVariableCollectionsAsync: empty, getLocalVariablesAsync: empty, getVariableByIdAsync: async () => null, getVariableCollectionByIdAsync: async () => null },
+    getStyleByIdAsync: async () => null,
+  };
+  g.figma = launch4;
+  await import('./src/main?bridge-read-only');
+  const msg = async (m: unknown) => { (onmessage as unknown as (m: unknown) => void)(m); for (let i = 0; i < 20; i++) await settle(); };
+  let n = 0;
+  /** One command over transport B, as the panel relays it; resolves to the result the panel is sent back. */
+  const bridge = async (cmd: string, args: unknown = {}): Promise<AgentResult> => {
+    const id = `br-${++n}`;
+    await msg({ type: 'agent-command', command: envelope(cmd, args, id) });
+    for (let i = 0; i < 2000 && !toPanel.some((m) => m.type === 'agent-result' && m.result?.id === id); i++) await settle();
+    return toPanel.find((m) => m.type === 'agent-result' && m.result?.id === id)?.result as AgentResult;
+  };
+  const keysLeft = () => [...brStore.keys()];
+  await msg({ type: 'ui-ready' });
+  await msg({ type: 'agent-link', on: true });
+  await msg({ type: 'agent-bridge', connected: true });
+  const data = (r: AgentResult | undefined) => (r?.result?.data ?? {}) as Record<string, any>;
+  const steps: AgentResult[] = [];
+  const start = await bridge('scan-facts', { op: 'start', scope: 'file' });
+  steps.push(start);
+  const run = data(start).run as string;
+  let next = data(start).next as string;
+  for (let i = 0; next === 'batch' && i < 200; i++) { const b = await bridge('scan-facts', { op: 'batch', run }); steps.push(b); next = data(b).next as string; }
+  let text = '';
+  const first = await bridge('scan-facts', { op: 'slice', run, k: 0 });
+  steps.push(first);
+  text += String(data(first).text ?? '');
+  for (let k2 = 1; k2 < Number(data(first).slices ?? 0); k2++) { const sl = await bridge('scan-facts', { op: 'slice', run, k: k2 }); steps.push(sl); text += String(data(sl).text ?? ''); }
+  const clear = await bridge('scan-facts', { op: 'clear' });
+  steps.push(clear);
+  let report: { coverage?: { pages?: number } } | null = null;
+  try { report = JSON.parse(text); } catch { /* reported below */ }
+  ok(steps.every((r) => r?.ok === true && r.transport === 'bridge') && next === 'slice' && report?.coverage?.pages === 1,
+    `bridge-read-only/ran: the capture ran over the bridge, start to clear, and its slices join into the report (${steps.map((r) => `${data(r).op ?? '?'}:${r?.ok}`).join(' ')}; ${text.slice(0, 80)})`);
+  // While the link is on, the one record the session writes is the link's own (#4735's PR body lists when).
+  const during = [...new Set(writes)];
+  ok(JSON.stringify(during) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]) && JSON.stringify(keysLeft()) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]),
+    `bridge-read-only/only-link: while the link is on, the session writes the link record and nothing else, and no result is stored in the file (${JSON.stringify({ during, held: keysLeft() })})`);
+  await msg({ type: 'agent-bridge', connected: false });
+  await msg({ type: 'agent-link', on: false });
+  ok(keysLeft().length === 0 && brRoot.getSharedPluginDataKeys(MAILBOX.ns).length === 0,
+    `bridge-read-only/no-residue: with the link off, the file's root holds no plugin data at all, no Agent-link key among it (${JSON.stringify(keysLeft())})`);
+  // A command still running when the link goes off finishes afterwards: its result reaches the panel, and the link
+  // record is not written back.
+  writes.length = 0;
+  await msg({ type: 'agent-link', on: true });
+  const lateId = 'br-late';
+  (onmessage as unknown as (m: unknown) => void)({ type: 'agent-command', command: envelope('status', {}, lateId) });
+  (onmessage as unknown as (m: unknown) => void)({ type: 'agent-link', on: false });
+  for (let i = 0; i < 2000 && !toPanel.some((m) => m.type === 'agent-result' && m.result?.id === lateId); i++) await settle();
+  for (let i = 0; i < 20; i++) await settle();
+  const late = toPanel.find((m) => m.type === 'agent-result' && m.result?.id === lateId)?.result as AgentResult | undefined;
+  ok(late?.ok === true && keysLeft().length === 0,
+    `bridge-read-only/late-result: a command running when the link goes off still answers, and writes no record after the switch-off (${JSON.stringify({ ok: late?.ok, held: keysLeft(), writes })})`);
+  // Closing the plugin with the link on removes the record too.
+  await msg({ type: 'agent-link', on: true });
+  await bridge('status');
+  const heldOn = keysLeft();
+  handlers.close?.();
+  ok(JSON.stringify(heldOn) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]) && keysLeft().length === 0,
+    `bridge-read-only/close: closing the plugin with the link on removes the link record (on: ${JSON.stringify(heldOn)}; after close: ${JSON.stringify(keysLeft())})`);
+  g.figma = host;
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);

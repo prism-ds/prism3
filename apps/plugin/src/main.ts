@@ -2684,7 +2684,7 @@ export const agentLink = createAgentLink({
     try { figma.notify(done.message, { timeout: done.timeout }); } catch { /* a notice; see above */ }
   },
 });
-// Closing the plugin ends the session, so the link record says so — an agent reading `link` then knows
+// Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
 // nobody is listening rather than waiting on a poll that will never come.
 figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } });
 

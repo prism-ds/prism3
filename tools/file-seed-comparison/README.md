@@ -86,11 +86,13 @@ counts both, the worst default envelope is about 35,500 characters (still under 
 For each file (three with local variables, three with none; none of them a Prism3 file):
 
 1. **Work on a duplicate of the file only, never the client's original.** A viewer can't run the plugin (its manifest
-   is `editorType: ["figma"]`, which needs edit access), so the capture needs a file you can edit, and the plugin as a
-   whole is not write-free there even though `scan-facts` is: the capture runs through the agent link, which writes
-   its mailbox records (link state, claims, results) to the file's root shared plugin data
-   (`apps/plugin/src/agent-link.ts`). The scan itself writes nothing to the file, to plugin data or to `clientStorage`
-   (`apps/plugin/test-scan-facts.ts` runs every op under a host that logs any write).
+   is `editorType: ["figma"]`, which needs edit access), so the capture needs a file you can edit. The scan itself
+   writes nothing to the file, to plugin data or to `clientStorage` (`apps/plugin/test-scan-facts.ts` runs every op
+   under a host that logs any write). The session isn't write-free while it runs: with the link on, the agent link
+   writes its `link` record to the file's root shared plugin data (`apps/plugin/src/agent-link.ts`), and each write is
+   a change to the file. The bridge has never stored a result in the file (it comes back over the socket). Since #4735
+   switching the link off (or closing the plugin) removes the record, so a finished capture leaves no Agent-link key behind
+   (`apps/plugin/test-agent-link.ts`, `bridge-read-only`). Switch the link off when the capture is done.
 2. **Run the dev build of the Prism3 plugin in that file, with Agent link on and the bridge connected**
    (`tools/figma-bridge/README.md`, "Use": a development import of `apps/plugin/manifest.json`, freshly built with
    `npm run -w @prism3/plugin build`). `figma_status` reads `connected: true`, and `figma_run {cmd: "status"}` lists

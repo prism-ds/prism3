@@ -21,6 +21,14 @@
  *      in `results`, and clears results older than the last `MAILBOX.keep`;
  *   6. rewrites `link` with the last command's headline.
  *
+ * THE LINK RECORD EXISTS ONLY WHILE THE LINK IS ON (#4735). Switching the link off, or closing the plugin, removes
+ * `link` rather than writing `on: false` (an agent reads a missing record as off: `tools/figma-mcp/README.md` §5), and
+ * nothing writes it again until the next switch-on, not even a command that was still running at switch-off. The
+ * desktop bridge (transport B) carries its results over the socket and never stores one in the file, so a bridge
+ * session's only record is `link`: once the link is off, a read-only bridge session (a `scan-facts` capture) leaves
+ * no `prism3agent` key behind. Mailbox results, their claims and the `results` index stay: the plugin cannot tell
+ * whether an agent has read one yet (a `read` writes nothing), so it keeps each until retention drops it.
+ *
  * POLLING, NOT A `documentchange` LISTENER. Whether — and how fast — a write made by `use_figma` reaches
  * an open plugin session through multiplayer is untested (it is the first thing to verify live). A poll
  * reads the current value whatever route delivered it; a change listener would additionally depend on
@@ -120,9 +128,9 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
 
   const publish = (patch: Partial<AgentLinkState>, write = true): void => {
     state = { ...state, ...patch, fileName: fileName() };
-    // `link` is written on switch on/off and after each command — not on every poll, which would make a
-    // document change (and an undo step) every second while the link idles.
-    if (write) { try { root.setSharedPluginData(MAILBOX.ns, MAILBOX.link, JSON.stringify(state)); } catch { /* reported by status */ } }
+    // `link` is written on switch-on and after each command — not on every poll, which would make a
+    // document change (and an undo step) every second while the link idles — and only while the link is on (#4735).
+    if (write && state.on) { try { root.setSharedPluginData(MAILBOX.ns, MAILBOX.link, JSON.stringify(state)); } catch { /* reported by status */ } }
     deps.onState?.(state);
   };
 
@@ -201,7 +209,12 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   const setOn = (on: boolean): void => {
     if (on === state.on) { deps.onState?.(state); return; }
     if (timer !== null) { deps.cancel(timer); timer = null; }
-    if (!on) { publish({ on: false, since: null, transports: { mailbox: false, bridge: false } }); return; }
+    if (!on) {
+      publish({ on: false, since: null, transports: { mailbox: false, bridge: false } });
+      // Removed, not rewritten as off (#4735): clearing a key is a write too, so only one that holds a record.
+      try { if (root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) root.setSharedPluginData(MAILBOX.ns, MAILBOX.link, ''); } catch { /* closing, or a host that refuses; the record then says on */ }
+      return;
+    }
     publish({ on: true, since: now().toISOString(), transports: { mailbox: true, bridge: state.transports.bridge } });
     retireStale();
     timer = deps.schedule(loop, MAILBOX.pollMs);

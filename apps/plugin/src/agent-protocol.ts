@@ -445,7 +445,8 @@ export const failedResult = (
  *   · `result:<id>`       — PLUGIN writes: the result envelope, or a chunk manifest when it is too big.
  *   · `result:<id>:<n>`   — PLUGIN writes: chunk n of an oversized result.
  *   · `results`           — PLUGIN writes: the ids that have a stored result, oldest first (retention).
- *   · `link`              — PLUGIN writes: an `AgentLinkState`, on switch on/off and after each command.
+ *   · `link`              — PLUGIN writes: an `AgentLinkState`, on switch-on and after each command; removed at
+ *                           switch-off and close, so it exists only while the link is on (#4735).
  */
 export const MAILBOX = {
   ns: 'prism3agent',
