@@ -2389,6 +2389,56 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   });
   ok(flagOn.off.length > 0 && flagOn.off.some((m) => m.startsWith('text-field ')),
     `#4599 focus MUTATION: the flag left on at focus fails the focus check by name (${flagOn.off.length} off — ${flagOn.off[0] ?? 'none'})`);
+
+  // #4706 CARET: the focus caret takes no layout space. In every member at state=focus-visible of each def that draws a
+  // caret before a placeholder, the placeholder sits where it sits at state=rest (x and y, from the member's origin, as
+  // the shim lays it out), and the caret sits at that same point, where it was drawn before the fix. The scope is read
+  // from the paint, not from the placement under test: every def with a part painting the `caret` slot and a
+  // `placeholder` part, which must be the five text-entry defs (docs/34: a scope derived from `atNextStart` would shrink
+  // with the defect).
+  const CARET_DEFS = componentDefs.filter((d) => {
+    const parts = Object.values(d.anatomy?.parts ?? {}) as { paintSlots?: string[] }[];
+    return parts.some((q) => q.paintSlots?.includes('caret')) && !!d.anatomy?.parts.placeholder;
+  }).map((d) => d.id).sort();
+  const caretOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
+    const off: string[] = [];
+    let n = 0;
+    for (const id of CARET_DEFS) {
+      const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }).map((p) => structuredClone(p));
+      if (mutate) plans.forEach(mutate);
+      const page: Page = { children: [] };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
+      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+      const members = (page.children[0]?.children ?? []) as N[];
+      const coordOf = (m: N) => Object.fromEntries(String(m.name).split(', ').map((kv) => kv.split('=') as [string, string]));
+      // A node's offset from its member's origin: the sum of the x/y the host reports up the parent chain.
+      const at = (m: N, name: string): [number, number] | null => {
+        const k = walkN(m).find((x) => x.name === name);
+        if (!k) return null;
+        let x = 0, y = 0;
+        for (let q: N | null = k; q && q !== m; q = (q.parent as N | null) ?? null) { x += (q.x as number) || 0; y += (q.y as number) || 0; }
+        return [x, y];
+      };
+      for (const m of members) {
+        const c = coordOf(m);
+        if (c.state !== 'focus-visible') continue;
+        n++;
+        const rest = members.find((x) => JSON.stringify({ ...coordOf(x), state: '' }) === JSON.stringify({ ...c, state: '' }) && coordOf(x).state === 'rest');
+        const ph = at(m, 'placeholder'), rph = rest && at(rest, 'placeholder'), caret = at(m, 'caret');
+        if (!ph || !rph || !caret) { off.push(`${id} ${String(m.name)}: no ${!rest ? 'rest sibling' : !ph || !rph ? 'placeholder' : 'caret'}`); continue; }
+        if (ph.join() !== rph.join()) off.push(`${id} ${String(m.name)}: placeholder at ${ph.join(',')}, at rest ${rph.join(',')}`);
+        else if (caret.join() !== rph.join()) off.push(`${id} ${String(m.name)}: caret at ${caret.join(',')}, not at the placeholder's start ${rph.join(',')}`);
+      }
+    }
+    return { n, off };
+  };
+  const caret = await caretOf();
+  ok(CARET_DEFS.join() === 'card-number-field,password-field,search-field,text-field,textarea' && caret.n > 0 && caret.off.length === 0,
+    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 5 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret at its start${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
+  // MUTATION: the caret back in the flow. It takes its hairline of width and the placeholder moves right of its rest x.
+  const inFlow = await caretOf((p) => { for (const q of walkP(p.root)) delete q.atNextStart; });
+  ok(inFlow.off.some((m) => m.startsWith('text-field ') && m.includes('placeholder at')) && inFlow.off.some((m) => m.startsWith('textarea ')),
+    `#4706 caret MUTATION: the caret left in the flow fails the caret check by name (${inFlow.off.length} off — ${inFlow.off[0] ?? 'none'})`);
 }
 
 

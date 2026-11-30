@@ -628,6 +628,18 @@ export const FIELDS: Record<string, FieldCheck> = {
   // A PARTIAL foot bar (#3345): its share decides the constraint, read by `footPin` above. The width and the centering
   // are geometry against the parent's live size, gated by `#3345 page-nav indicator` in `packages/engine/test.ts`.
   footShare: { reason: 'a modifier on `footPin`: it picks the SCALE constraint `footPin` reads back, and sets the bar\'s width and x, which are geometry gated in `packages/engine/test.ts` (#3345)' },
+  // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): out of the flow AND anchored top-left. Both halves are plain
+  // properties the host echoes: a caret left in the flow reads `AUTO` and pushes the placeholder 1px. Its x/y are
+  // geometry against the sibling's live position, gated by `#4706 caret` in `apps/plugin/test-roundtrip.ts`.
+  atNextStart: {
+    show: () => 'ABSOLUTE, constraints MIN/MIN',
+    check: (_p, n) => {
+      const c = n.constraints as { horizontal?: unknown; vertical?: unknown } | undefined;
+      return n.layoutPositioning === 'ABSOLUTE' && c?.horizontal === 'MIN' && c?.vertical === 'MIN'
+        ? null
+        : `${str(n.layoutPositioning)}, constraints ${str(c)}`;
+    },
+  },
   absoluteStrokeInset: { reason: 'a modifier on `absoluteInset`\'s arithmetic, not a property the host holds separately' },
   absoluteCenterOn: { reason: 'names the node to center ON; the resulting coordinates are geometry, which `docs/40` §7 step 6 checks visually' },
 

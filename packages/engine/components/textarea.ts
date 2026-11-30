@@ -366,8 +366,9 @@ export const textarea: ComponentDef = {
         children: ['caret', 'placeholder', 'value', 'gripGlyph'],
       },
       // THE FOCUS CARET (owner decision, 2026-09-26) — text-field's part: present only at focus-visible, a
-      // childless bar in its own `caret` slot, one hairline wide and one value line tall. The control's row
-      // has no gap, so it sits immediately before the placeholder, at the top with the first line.
+      // childless bar in its own `caret` slot, one hairline wide and one value line tall. Out of the flow at the
+      // placeholder's start (`atNextStart`, #4706), at the top with the first line, so the placeholder sits where
+      // it sits at rest rather than 1px right of it.
       caret: {
         kind: 'box',
         role: 'presentation',
@@ -375,6 +376,7 @@ export const textarea: ComponentDef = {
         width: 'caret-width',
         height: 'size.{size}.caret-height',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
+        atNextStart: true,
         // Not on the focused field that holds a value (#2318, owner Q166 C): the value fills the box and wraps, so nothing
         // can follow its last character, and the owner chose no caret there over one at its start.
         presentWhen: { state: ['focus-visible'] },
