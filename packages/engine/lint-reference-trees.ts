@@ -42,6 +42,12 @@
  *                   by value, so `…/delay` and `…/Delay`, or `…/01` and `…/1`, are one name held twice. Without it
  *                   a second part variable under a composite, or a part renamed onto a sibling's name, would
  *                   collapse into one part.
+ *   RAW MODE        a raw-figma file's `$collection` + `$mode` is not, exactly, a collection `name` + `mode` some DTCG
+ *                   file of the brand declares in `$extensions.figma`, or a DTCG file declares a pair no raw-figma
+ *                   file carries; or either side leaves one of the two unstated. Exact strings, no case-folding or
+ *                   trimming: every mode-scoped arm (RAW NAME DUP, COMPOSITE PARTS, ALIAS AGREE) keys on the exact
+ *                   mode, so a raw file in `Light` or `light ` was compared by none of them and passed (#4726). DTCG
+ *                   files with no `$extensions.figma` (the style files) declare no pair and are not counted.
  *   RAW ALIAS ID    a raw-figma `alias.id` is not a `VariableID` in that brand.
  *   RAW ALIAS NAME  a raw-figma `alias.name` is not the name of the variable its `alias.id` points to.
  *   DTCG ALIAS      a DTCG `{...}` alias does not land on a token (a node with `$value`). It resolves from the root
@@ -74,7 +80,8 @@
  *                   file's `$mode` against the DTCG file's `$extensions.figma.mode`; a DTCG token with no raw
  *                   variable in its mode fails here too (MODE PAIR).
  *   UNREPRESENTED   a brand the walk did not reach, a tracked file it did not parse, or a brand that yielded no
- *                   raw-figma variable, no DTCG token, no linked `variableId` or no checked alias in either tree.
+ *                   raw-figma variable, no DTCG token, no linked `variableId`, no checked alias in either tree, or no
+ *                   raw-figma collection/mode paired with a DTCG one.
  *                   The expectation is `git ls-files reference/`, enumerated apart from the walk, so a walk that
  *                   skips a brand fails here instead of passing on fewer files (docs/34 "did it look?").
  *
@@ -155,6 +162,7 @@ interface BrandReport {
   styled: number;
   composites: number;
   parts: number;
+  modePairs: number;
   otherFiles: number;
 }
 
@@ -174,6 +182,7 @@ function checkBrand(brand: string): BrandReport {
   const rawEntries: { file: string; mode: string; id: string; name: string; alias: Record<string, Json> | undefined }[] = [];
   // `${$collection}|${$mode}` → normalized name → every (file, id, name) holding it, across all of the brand's raw files
   const holders = new Map<string, Map<string, { file: string; id: string; name: string }[]>>();
+  const rawPairs = new Map<string, string[]>(); // `${$collection}|${$mode}` → the raw files carrying it
   for (const f of rawFiles) {
     const j = readJson(f);
     if (j === undefined) continue;
@@ -181,8 +190,11 @@ function checkBrand(brand: string): BrandReport {
       fail('SHAPE', `${f}: no \`variables\` array`);
       continue;
     }
+    if (typeof j.$collection !== 'string' || typeof j.$mode !== 'string')
+      fail('RAW MODE', `${f}: \`$collection\` and \`$mode\` must both be strings (${JSON.stringify(j.$collection)}, ${JSON.stringify(j.$mode)})`);
     const mode = String(j.$mode);
     const cm = `${String(j.$collection)}|${mode}`;
+    rawPairs.set(cm, [...(rawPairs.get(cm) ?? []), f]);
     if (!holders.has(cm)) holders.set(cm, new Map());
     const byName = holders.get(cm)!;
     for (const v of j.variables) {
@@ -223,6 +235,7 @@ function checkBrand(brand: string): BrandReport {
   // ── DTCG ──
   const tokens: Token[] = [];
   const pathsByMode = new Map<string, Set<string>>();
+  const dtcgPairs = new Map<string, string[]>(); // `${figma.collection.name}|${figma.mode}` → the DTCG files declaring it
   let wrapper: string | undefined;
   for (const f of dtcgFiles) {
     const mode = path.relative(dtcgDir, f).split(path.sep)[0];
@@ -238,6 +251,12 @@ function checkBrand(brand: string): BrandReport {
     else if (wrapper !== keys[0]) fail('SHAPE', `${f}: wrapper key "${keys[0]}", the rest of ${brand} uses "${wrapper}"`);
     const ext = isObj(j.$extensions) && isObj(j.$extensions.figma) ? j.$extensions.figma : {};
     const figmaMode = typeof ext.mode === 'string' ? ext.mode : undefined;
+    if (isObj(j.$extensions) && 'figma' in j.$extensions) {
+      const collection = isObj(ext.collection) && typeof ext.collection.name === 'string' ? ext.collection.name : undefined;
+      if (collection === undefined || figmaMode === undefined)
+        fail('RAW MODE', `${f}: \`$extensions.figma\` declares no string \`collection.name\` and \`mode\` to pair with a raw-figma file`);
+      else dtcgPairs.set(`${collection}|${figmaMode}`, [...(dtcgPairs.get(`${collection}|${figmaMode}`) ?? []), f]);
+    }
     const visit = (n: Json, p: string[]) => {
       if (!isObj(n)) return;
       if ('$value' in n) {
@@ -248,6 +267,27 @@ function checkBrand(brand: string): BrandReport {
       for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) visit(v, [...p, k]);
     };
     visit(j, []);
+  }
+
+  // every raw-figma (collection, mode) is one a DTCG file declares, and every declared one has a raw-figma file:
+  // exact strings, so `Light` or `light ` is a mode no mode-scoped arm would ever compare (#4726)
+  let modePairs = 0;
+  const declared = (pairs: Map<string, string[]>, collection: string) =>
+    [...pairs.keys()].filter((k) => k.split('|')[0] === collection).map((k) => JSON.stringify(k.slice(collection.length + 1))).sort(localeFreeCompare);
+  for (const [cm, files] of [...rawPairs].sort(([a], [b]) => localeFreeCompare(a, b))) {
+    const [collection] = cm.split('|');
+    const mode = cm.slice(collection.length + 1);
+    if (dtcgPairs.has(cm)) modePairs++;
+    else
+      fail('RAW MODE', `${files.join(', ')}: collection "${collection}", mode ${JSON.stringify(mode)} is declared by no DTCG file ` +
+        `(DTCG modes for "${collection}": ${declared(dtcgPairs, collection).join(', ') || 'none'})`);
+  }
+  for (const [cm, files] of [...dtcgPairs].sort(([a], [b]) => localeFreeCompare(a, b))) {
+    const [collection] = cm.split('|');
+    const mode = cm.slice(collection.length + 1);
+    if (!rawPairs.has(cm))
+      fail('RAW MODE', `${files.join(', ')}: collection "${collection}", mode ${JSON.stringify(mode)} has no raw-figma file ` +
+        `(raw-figma modes for "${collection}": ${declared(rawPairs, collection).join(', ') || 'none'})`);
   }
 
   const modes = [...pathsByMode.keys()].sort(localeFreeCompare);
@@ -399,6 +439,7 @@ function checkBrand(brand: string): BrandReport {
     styled,
     composites,
     parts,
+    modePairs,
     otherFiles: other.length,
   };
   const empty = (
@@ -408,6 +449,7 @@ function checkBrand(brand: string): BrandReport {
       ['DTCG token', report.tokens],
       ['DTCG alias', report.dtcgAliases],
       ['linked variableId', report.linked],
+      ['raw-figma collection/mode paired with DTCG', report.modePairs],
     ] as const
   ).filter(([, n]) => n === 0);
   for (const [what] of empty) fail('UNREPRESENTED', `${brand}: no ${what} checked (looked in ${rawDir} and ${dtcgDir})`);
@@ -443,6 +485,7 @@ for (const r of reports) {
       `${r.dtcgFiles} DTCG files over ${r.modes.length} modes (${r.modes.join(', ')}), ${r.tokens} tokens, ${r.dtcgAliases} aliases resolved; ` +
       `${r.linked} variableIds linked by name, ${r.agreed} alias pairs agreeing; ` +
       `${r.styled} style tokens (styleId), ${r.composites} composite tokens over ${r.parts} raw part variables; ` +
+      `${r.modePairs} collection/mode pairs matched; ` +
       `${r.otherFiles} other files parsed`,
   );
 }
