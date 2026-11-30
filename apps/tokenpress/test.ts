@@ -144,6 +144,11 @@ const ADDED: Record<string, number> = {
   // prism3 #4366 — a composite sub-property bound to a team-library variable is its resolved value, with an
   // externalAlias marker per sub-property (#4490's fields).
   'tests/unit/composite-external-alias.test.ts': 8,
+  // prism3 #4593 — a group folds into a `transition` only when its token children are the members by exact name, so
+  // a prism3 motion preset (it holds `duration-reduced`) keeps its four slots; a true transition group still folds,
+  // its curve read through the easing alias chain, where it fell back to linear. It needs both a duration and an
+  // easing; delay is optional (owner decision C).
+  'tests/unit/transition-fold-members.test.ts': 11,
 };
 
 // ---- the harness checks itself first -------------------------------------------------------
