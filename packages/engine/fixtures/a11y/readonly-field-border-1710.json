@@ -21,7 +21,7 @@
         "minimal-compact/light",
         "minimal-weight-swap/light",
         "prism3/light",
-        "nb-master/light"
+        "ref-legacy-master/light"
       ]
     },
     "A": {
@@ -75,7 +75,7 @@
         "minimal-weight-swap/dark",
         "prism3/light",
         "prism3/dark",
-        "nb-master/light"
+        "ref-legacy-master/light"
       ]
     }
   },
@@ -2281,7 +2281,7 @@
       }
     },
     {
-      "brand": "nb-master",
+      "brand": "ref-legacy-master",
       "mode": "light",
       "background.primary": "#ffffff",
       "background.secondary": "#e9e9e9",

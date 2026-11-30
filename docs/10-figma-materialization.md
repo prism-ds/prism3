@@ -5,7 +5,7 @@
 >
 > **Every Figma VARIABLE name now carries the brand root as its first segment** — `refds/core/palette/red/550`,
 > `prism/color/text/primary`, `prism/font-fluid/display/sm`. The root is `theme.root` (`prism` by default,
-> `refds` for NB), so it is brand-specific: **no read path spells it.** `packages/engine/figma-names.ts` reads
+> `refds` for Ref Legacy), so it is brand-specific: **no read path spells it.** `packages/engine/figma-names.ts` reads
 > names POSITIONALLY (`rootOf`/`tailOf`/`coreGroupOf`/`inAxis`) and the plan layer stays root-RELATIVE, the
 > root entering at exactly three plan-meets-file boundaries, all keyed by TAIL. The #66 banner's claim that
 > "the Figma **variable names** … are unchanged" was true of #66 and is **no longer true of the emission** —
@@ -70,11 +70,11 @@ directly usable — an agent hand-translated DTCG → Figma variables/styles wit
 "an agent re-derives the mapping each run" is the drift trap `09` is built to avoid. **`emit-figma`
 owns that translation once**: DTCG (`out/*.tokens.json`) + the per-leaf directives → a Figma-ready
 artifact every consumer replays. This doc is its spec; the fixtures are its regression target
-(**reproduce NB exactly, then generalize** — the same discipline as the token engine's NB regression).
+(**reproduce Ref Legacy exactly, then generalize** — the same discipline as the token engine's Ref Legacy regression).
 
 ## 2. Regression fixtures (the frozen target)
 
-`packages/engine/fixtures/figma/ref-legacy/` — the real NB import. Colour + font/font-fluid are raw Figma
+`packages/engine/fixtures/figma/ref-legacy/` — the real Ref Legacy import. Colour + font/font-fluid are raw Figma
 variable JSON from **Token Press**; `text-styles.json` is a Plugin-API dump (Token Press doesn't
 export styles). Two fixture classes:
 
@@ -235,7 +235,7 @@ Figma-target rendering (role→scopes, name transform, per-mode alias) lives in 
   materialiser's two-pass (palette first, then colour) resolves them.
 - **Typography — ✅ BUILT (2026-07-02).** `engine/emit-figma.ts` → `out/figma/ref-legacy/{font,`
   `font-fluid.{desktop,mobile},text-styles}.json`. `font` (38 vars) and `font-fluid.{d,m}`
-  (10 vars each) byte-reproduce the NB fixtures exactly (names/scopes/values, weight-role
+  (10 vars each) byte-reproduce the Ref Legacy fixtures exactly (names/scopes/values, weight-role
   aliases target the same numeric weight, family descriptions carry the full fallback stack).
   36 text styles apply the six §4 fixes: (1) no `text/` wrapper; (2) prescribed collection
   names (`font`, `font-fluid`); (3a) lineHeight baked as PERCENT (unitless × 100); (3b)
@@ -284,13 +284,13 @@ Figma-target rendering (role→scopes, name transform, per-mode alias) lives in 
   16 new gates → **400/400 total**. Default four-mode `out/figma/*` verified
   byte-identical.
 - **Shadow + gradient — ✅ BUILT (2026-07-02).** `engine/emit-figma.ts` → `out/figma/ref-legacy/`
-  `shadow-styles.json` (14 Effect Style specs) + `gradient-styles.json` (0 for NB — opt-in).
+  `shadow-styles.json` (14 Effect Style specs) + `gradient-styles.json` (0 for Ref Legacy — opt-in).
   Shadow emits TWO style sets per step (`shadow/xs..2xl + shadow/inset` for light-mode
   canonical; `shadow-dark/xs..2xl + shadow-dark/inset` for the reduced-alpha dark surface-lift
   pattern) because Figma Effect Styles don't support modes — a plugin/component swaps the
   pair at mode transition. Every effect layer parsed to Figma primitives: `type` (INNER_SHADOW
   for `inset`, DROP_SHADOW for the ramp), `{r,g,b,a}` float32 colour, `offset {x,y}`, `radius`,
-  `spread`, `visible: true`, `blendMode: 'NORMAL'`. Gradient is opt-in: NB has none (empty
+  `spread`, `visible: true`, `blendMode: 'NORMAL'`. Gradient is opt-in: Ref Legacy has none (empty
   styles[], consistent shape); aurora emits 2 Paint Styles (brand + glow) each with 2 canonical
   stops + 5 `sampledStops` (sRGB pre-sample of the OKLCH curve — Figma interpolates in sRGB
   only, so plugins can lay down denser stops for OKLCH-authored gradients) + a11y worst-on-
@@ -397,8 +397,8 @@ border-width). The **4** uncovered — `motion`, `breakpoint`, `grid`, `containe
 3. **Shadow → Effect Style + gradient → Paint Style — ✅ DONE (2026-07-02, #35).** Styles,
    not variables (§08 §5 variable-type ceiling). Shadow emits **two style sets** per step
    because Figma Effect Styles don't support modes: `shadow/xs..2xl + shadow/inset` (light) +
-   `shadow-dark/*` (dark, reduced-alpha surface-lift). NB → 14 Effect Styles. Gradient is
-   opt-in per brand: NB emits empty (consistent shape), aurora emits 2 Paint Styles (brand +
+   `shadow-dark/*` (dark, reduced-alpha surface-lift). Ref Legacy → 14 Effect Styles. Gradient is
+   opt-in per brand: Ref Legacy emits empty (consistent shape), aurora emits 2 Paint Styles (brand +
    glow) with 2 canonical stops + 5 `sampledStops` (sRGB pre-sample of the OKLCH curve;
    Figma interpolates in sRGB only) + a11y worst-on-white/black ratios per style. 14 new
    gates. Materialised via MCP: 14 Effect Styles on a two-row (light/dark) specimen; 2 Paint
@@ -511,7 +511,7 @@ border-width). The **4** uncovered — `motion`, `breakpoint`, `grid`, `containe
 6. **✅ DONE (2026-07-04, #50) — Generalise** — emit aurora + ref-standard too (prove brand-agnostic).
    No fixtures for those, so gated on structural validity (every axis emits the right shape;
    every colour/dims/layout alias resolves *within each brand*; no namespace leakage — `figName`
-   strips whichever root the brand carries). All three brands (nb fixture / aurora engine-native /
+   strips whichever root the brand carries). All three brands (ref-legacy fixture / aurora engine-native /
    ref-standard STANDARD-dialect) compile through the same shell with no new adapter code. **The
    alias-driven aurora gradient Paint Style now lands** — `gradient/brand → palette/primary/600` +
    `palette/accent/500`, `gradient/glow → accent/400` + `accent/700`, every stop resolving to a
@@ -611,7 +611,7 @@ npx tsx packages/engine/materialise-to-figma.ts <brand> --pass verify       # 4
    `{ color: <alias>, opacity: <alias> }`. That variable is written by `dims-create`, so
    `dims-create` is pasted **before** this pass (#1672); the manifest prints the full order.
 
-   **CHUNKED as well**, packed to the same 42,000 bytes: nb's single payload crossed the ceiling
+   **CHUNKED as well**, packed to the same 42,000 bytes: ref-legacy's single payload crossed the ceiling
    once main and the #1743 branch both added colour variables. Rows are independent and every
    chunk carries the same lookup preamble, so the chunks are order-free among themselves; paste
    every one after pass 2 and `dims-create`, and before `verify`.

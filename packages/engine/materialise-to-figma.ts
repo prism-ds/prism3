@@ -649,7 +649,7 @@ return {bound,expected:A.length*MODES.length,misses};
 /**
  * `color-aliases` -> N payloads, packed by BYTES — `colorCreateChunks`' rule, for the same transport.
  *
- * WHY (the #1743 merge of main at 0.199.0). The pass was one payload, and nb's measured 44,813 bytes on
+ * WHY (the #1743 merge of main at 0.199.0). The pass was one payload, and ref-legacy's measured 44,813 bytes on
  * this branch and 44,840 on main, each under the 45,000 ceiling on its own; merged, 45,144, over it. Both
  * sides added colour variables, and the pass had no way to grow except past the wall — the exact shape
  * #906 fixed for `color-create`. Each row is independent (one variable, its per-mode targets), and every

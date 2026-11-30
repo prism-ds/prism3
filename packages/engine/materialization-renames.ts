@@ -106,7 +106,7 @@ export const varKey = (collection: string, name: string): VarKey => `${collectio
  * ── `root` IS A PARAMETER AND NOT A CONSTANT, AND THAT IS THE #1097 DEFECT CLASS (`docs/44` §7) ────
  *
  * Since #1097 every emitted variable name begins with the brand's own `theme.root` — `prism` by default,
- * `refds` for New Balance, whatever a client picks. **A rule may therefore not spell the first segment**,
+ * `refds` for Ref Legacy, whatever a client picks. **A rule may therefore not spell the first segment**,
  * for the same reason no read path may: Prism2 hardcoded `pds/` and the bug was invisible in testing,
  * because you test with the brand whose prefix you hardcoded. Two of this corpus's three Figma-emitting
  * brands root at `prism`, so a hardcoded `prism/` would be caught by one brand in three.

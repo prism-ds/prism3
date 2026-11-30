@@ -1339,6 +1339,48 @@
           }
         ],
         "devOnly": true
+      },
+      {
+        "name": "scan-facts",
+        "args": "{ op: 'start'; scope: 'file' | 'selection' | string[]; budgetMs?: number; sliceBytes?: number } | { op: 'batch'; run: string } | { op: 'slice'; run: string; k: number } | { op: 'clear'; run?: string }",
+        "description": "Dev builds only: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload.",
+        "source": "apps/plugin/src/scan-facts.ts#parseScanFacts",
+        "writes": "Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin's memory until clear or a reload; pages are loaded, never switched to. Dev builds only; a release build answers unknown-command.",
+        "refuses": [
+          {
+            "message": "scan-facts start needs args.scope: 'file', 'selection', or a non-empty array of page or layer ids",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts takes args.budgetMs: a whole number from 100 to 20000",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts takes args.sliceBytes: a whole number from 1000 to 40000",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts batch needs args.run: the run id its start returned",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts slice needs args.run: the run id its start returned",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts slice needs args.k: a slice number from 0",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts clear takes args.run: the run id its start returned, or none for any run",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts needs args.op: 'start', 'batch', 'slice' or 'clear'",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          }
+        ],
+        "devOnly": true
       }
     ]
   },

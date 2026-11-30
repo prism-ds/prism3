@@ -227,7 +227,7 @@ git status --short Prism3/engine/out/
 git status --short
 ```
 
-Expected: typecheck exits 0; `Prism3/engine/out/` reports **nothing**; `git status --short` shows only `web/build-site.mjs`, `web/package.json`, `.gitignore` as changes, plus the pre-existing untracked noise (`.handoff-prompt.md`, `.playwright-mcp/`, `Prism3/docs/nb-text-styles.json`, `Prism3/engine/out/Untitled`, `docs/`). `web/public/` must **not** appear — if it does, Step 6 didn't take.
+Expected: typecheck exits 0; `Prism3/engine/out/` reports **nothing**; `git status --short` shows only `web/build-site.mjs`, `web/package.json`, `.gitignore` as changes, plus the pre-existing untracked noise (`.handoff-prompt.md`, `.playwright-mcp/`, `Prism3/docs/ref-legacy-text-styles.json`, `Prism3/engine/out/Untitled`, `docs/`). `web/public/` must **not** appear — if it does, Step 6 didn't take.
 
 - [ ] **Step 10: Run the engine gate**
 

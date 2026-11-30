@@ -6,7 +6,7 @@ Audit-first, per #1475: measure and report, change no engine code, def, gate, or
 
 ## What was measured, and how
 
-For every projected def (`componentDefs.filter(d => d.figmaProperties)`), the harness calls `figmaAnatomySet(def, { swapTarget })`, applies the plan through the real `applyComponentPlan` against `component-shim.ts`, then walks each built member and reads the auto-layout Figma actually holds: `layoutMode`, `primaryAxisAlignItems` / `counterAxisAlignItems`, `primaryAxisSizingMode` / `counterAxisSizingMode`, `layoutGrow`, `layoutAlign`, and the bound `itemSpacing` / padding variable **names**. Each bound name is resolved to its nb pixel value against the emitted `packages/engine/out/figma/ref-legacy/*.json` (e.g. `space/075 = 6`), so a "gap" is a real token bound to a real number, not the shim's synthetic placeholder.
+For every projected def (`componentDefs.filter(d => d.figmaProperties)`), the harness calls `figmaAnatomySet(def, { swapTarget })`, applies the plan through the real `applyComponentPlan` against `component-shim.ts`, then walks each built member and reads the auto-layout Figma actually holds: `layoutMode`, `primaryAxisAlignItems` / `counterAxisAlignItems`, `primaryAxisSizingMode` / `counterAxisSizingMode`, `layoutGrow`, `layoutAlign`, and the bound `itemSpacing` / padding variable **names**. Each bound name is resolved to its ref-legacy pixel value against the emitted `packages/engine/out/figma/ref-legacy/*.json` (e.g. `space/075 = 6`), so a "gap" is a real token bound to a real number, not the shim's synthetic placeholder.
 
 Auto-layout is structural — it does not vary across the state/appearance grid — so a member is read as representative, and the harness asserts every member agrees on the root `layoutMode` before trusting it.
 
@@ -77,7 +77,7 @@ The block/inline padding and the vertical hug match Prism 2 exactly. The two div
 
 ## Item 3 — `image-placeholder` footprint "misses"
 
-Not an auto-layout defect. `image-placeholder` binds **one** nominal dimension — `width → container.narrow`, resolved `720` in nb (`out/figma/ref-legacy/layout.md.json`, `out/ref-legacy.tokens.json`) — and declares `aspectRatio: 'ratio'` (`components/image-placeholder.ts:124`). The lock derives the other side, so the three ratio members measure, by design:
+Not an auto-layout defect. `image-placeholder` binds **one** nominal dimension — `width → container.narrow`, resolved `720` in ref-legacy (`out/figma/ref-legacy/layout.md.json`, `out/ref-legacy.tokens.json`) — and declares `aspectRatio: 'ratio'` (`components/image-placeholder.ts:124`). The lock derives the other side, so the three ratio members measure, by design:
 
 | ratio | `targetAspectRatio` read back | footprint |
 |---|---|---|
@@ -154,20 +154,20 @@ import type { Page, ShimOpts } from './component-shim';
 const SWAP_TARGET = 'FPO-default-icon';
 const PROJECTED = componentDefs.filter((d) => d.figmaProperties);
 
-// nb px resolver: name→value from the emitted figma variable files, keyed on the tail past the namespace.
-const nbPx = new Map<string, number>();
-const FIGMA_NB = 'packages/engine/out/figma/ref-legacy';
-for (const fn of readdirSync(FIGMA_NB).filter((n) => n.endsWith('.json'))) {
-  const j = JSON.parse(readFileSync(`${FIGMA_NB}/${fn}`, 'utf8')) as { variables?: { name: string; value?: unknown; valuesByMode?: Record<string, unknown> }[] };
+// ref-legacy px resolver: name→value from the emitted figma variable files, keyed on the tail past the namespace.
+const refLegacyPx = new Map<string, number>();
+const FIGMA_REF_LEGACY = 'packages/engine/out/figma/ref-legacy';
+for (const fn of readdirSync(FIGMA_REF_LEGACY).filter((n) => n.endsWith('.json'))) {
+  const j = JSON.parse(readFileSync(`${FIGMA_REF_LEGACY}/${fn}`, 'utf8')) as { variables?: { name: string; value?: unknown; valuesByMode?: Record<string, unknown> }[] };
   for (const v of j.variables ?? []) {
     const val = v.value ?? (v.valuesByMode ? Object.values(v.valuesByMode)[0] : undefined);
-    if (typeof val === 'number') nbPx.set(v.name.split('/').slice(1).join('/'), val);
+    if (typeof val === 'number') refLegacyPx.set(v.name.split('/').slice(1).join('/'), val);
   }
 }
 const stem = (name: string): string => name.split('/').slice(1).join('/');
 const px = (name?: string): string => {
   if (!name) return '—';
-  const hit = nbPx.get(stem(name));
+  const hit = refLegacyPx.get(stem(name));
   return hit === undefined ? `${stem(name)}=?` : `${stem(name)}=${hit}`;
 };
 

@@ -1,7 +1,7 @@
 /**
- * ref-legacy-fixture — the I/O shell for the NB regression fixture.
+ * ref-legacy-fixture — the I/O shell for the Ref Legacy regression fixture.
  *
- * The engine core (theme.ts) is pure: it takes the *parsed* NB measurement data
+ * The engine core (theme.ts) is pure: it takes the *parsed* Ref Legacy measurement data
  * as an argument (refLegacySpecsFrom / refLegacyThemeFrom) and never touches the filesystem, so
  * it can run anywhere the pure core can — a Figma plugin sandbox, the browser, an
  * MCP server, a CLI. This module is the one place that reads ref-legacy-measured.json off
@@ -17,13 +17,13 @@ import { RefLegacyMeasured, RampSpec, Theme, refLegacySpecsFrom, refLegacyThemeF
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** Path to the NB *measurement* fixture (reverse-engineered NB anchors). */
+/** Path to the Ref Legacy *measurement* fixture (reverse-engineered Ref Legacy anchors). */
 export const REF_LEGACY_MEASURED = resolve(here, './schema/ref-legacy-measured.json');
 
 const readMeasured = (): RefLegacyMeasured => JSON.parse(readFileSync(REF_LEGACY_MEASURED, 'utf8'));
 
-/** NB regression specs (reads the fixture, then defers to the pure core). */
+/** Ref Legacy regression specs (reads the fixture, then defers to the pure core). */
 export const loadSpecs = (): RampSpec[] => refLegacySpecsFrom(readMeasured());
 
-/** The NB regression theme (reads the fixture, then defers to the pure core). */
+/** The Ref Legacy regression theme (reads the fixture, then defers to the pure core). */
 export const refLegacyTheme = (): Theme => refLegacyThemeFrom(readMeasured());

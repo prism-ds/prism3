@@ -93,6 +93,24 @@ const DEV_ONLY: readonly Marker[] = [
     negative: 'pending = (0, evaluate)(wrapped);',
     what: "the dev-only command's evaluation (`dev-commands.ts`): no eval of any kind ships in a release",
   },
+  {
+    // #2853: the dev-only file facts scan (`scan-facts.ts`, `file-facts-run.ts`), its command name and the report
+    // format it assembles. The release build's agent link answers it `unknown-command` and carries none of the scan.
+    name: 'dev-command-scan-facts',
+    re: /\bscan-facts\b/,
+    in: ['main.js'],
+    positive: 'var SCAN_FACTS = "scan-facts";',
+    negative: 'var SCAN_FACTS = "scan-factsheet";',
+    what: 'the dev-only `scan-facts` command (`scan-facts.ts`), its name, parse and messages',
+  },
+  {
+    name: 'dev-facts-format',
+    re: /prism3-file-facts\//,
+    in: ['main.js'],
+    positive: 'var FILE_FACTS_FORMAT = "prism3-file-facts/0.2";',
+    negative: 'var FILE_FACTS_FORMAT = "prism3-file-fact/0.2";',
+    what: 'the file facts scan the dev-only `scan-facts` runs (`file-facts.ts` through `file-facts-run.ts`): no scan ships in a release',
+  },
 ];
 
 /** THE NETWORK-ONLY CODE (#3147, the owner's Q3147.1 A and Q3147.5 A): the desktop bridge relay left dev-only and ships in

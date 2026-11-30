@@ -16,7 +16,7 @@
  *     removed paths the contract called guaranteed. #895 retired the lever; #957 demoted the 30 paths to
  *     `brandDependent` via the `minimal-levers` corpus member (docs/30, the two `Decided` headings).
  *   · COMPONENTS (#1608): `outlineInteraction: 'solid-tint' | 'none'` stops emitting the overlay wash
- *     that `button` and three other defs bound by name — 96 misses on the owner's NB file, found by
+ *     that `button` and three other defs bound by name — 96 misses on the owner's Ref Legacy file, found by
  *     building a button, not by any gate. #1601 added a `type.*` cross-check over the corpus at its own
  *     settings; this generalizes both to EVERY toggle and enum option.
  *
@@ -29,7 +29,7 @@
  *   · `minimal`     — `MINIMAL_BRAND`, the sparsest input (every lever at its default). A contract corpus member.
  *   · `harbor`      — an engine-native brief with its own lever choices (compact type scale, relaxed
  *                     tempo). A contract corpus member.
- *   · `ref-legacy-redesign` — the owner's NB shape: `body: [default, emphasis]` weights (the #1601 case), a
+ *   · `ref-legacy-redesign` — the owner's Ref Legacy shape: `body: [default, emphasis]` weights (the #1601 case), a
  *                     strong neutral emphasis. Not a corpus member, but its weight sets are: the contract's
  *                     `minimal-weights` carries them, so its declined `strong` roles are brand-dependent (#1632).
  *

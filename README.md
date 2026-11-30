@@ -18,7 +18,7 @@ re-resolve.
 |---|---|
 | [`packages/engine/`](packages/engine/) | The **generation engine** — a brand is a small validated input that expands into a full token tree, AI metadata, and platform outputs (DTCG + Figma). Buildless and dependency-free; consumed by name as `@prism3/engine`. Start here for engine work. See [`packages/engine/README.md`](packages/engine/README.md). |
 | [`docs/`](docs/) | The **design record** — the numbered design docs (the architecture spec, the decisions log, the open questions) plus `superpowers/` working notes. |
-| [`reference/`](reference/) | The **legacy hand-built tokens** — Prism2 (`refds.pds.*`) and New Balance, in two parallel formats (Figma variable export + DTCG). The engine's regression target, not a build output. |
+| [`reference/`](reference/) | The **legacy hand-built tokens** — Prism2 (`refds.pds.*`) and Ref Legacy, in two parallel formats (Figma variable export + DTCG). The engine's regression target, not a build output. |
 | [`apps/studio/`](apps/studio/) | **Studio** — the browser host over the engine's shared lever/preview contracts, deployed at the link above. See [`apps/studio/README.md`](apps/studio/README.md). |
 | [`apps/plugin/`](apps/plugin/) | The **Figma plugin** — the write host over the same engine core, split across Figma's two isolated contexts (main thread + UI iframe) with a typed message bridge between them. See [`apps/plugin/README.md`](apps/plugin/README.md). |
 | [`apps/tokenpress/`](apps/tokenpress/) | **TokenPress** — the Figma plugin that exports a Figma file's variables, text styles, effect styles and gradient paint styles *out* to DTCG. It runs the opposite direction from the engine, and it ships publicly in the Figma Community. Ported in whole rather than rewritten; it still has its own emitter and shares no code with `packages/engine/`. See [`apps/tokenpress/README.md`](apps/tokenpress/README.md). |
@@ -33,7 +33,7 @@ no dependencies of its own (CI runs it on Node 22):
 
 ```bash
 npx tsx packages/engine/test.ts            # unit tests — color math + extreme-brand contracts + design.md/CLI
-npx tsx packages/engine/ref-legacy-regression.ts   # regression: generated tokens vs the real New Balance set
+npx tsx packages/engine/ref-legacy-regression.ts   # regression: generated tokens vs the real Ref Legacy set
 npx tsx packages/engine/emit-dtcg.ts       # emit the DTCG token tree; validate every alias + mode contrast contract
 npx tsx packages/engine/emit-figma.ts      # emit the Figma import artifact (out/figma/<brand>/)
 ```
@@ -61,7 +61,7 @@ Validation here isn't a linter — it's a set of contracts every change must kee
 merge. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) is the authority on the full list and
 runs every one of them on each PR; what follows is a summary of what they cover, not the checklist:
 
-- **The engine** — the unit suite, the MCP surface driven over real stdio, and the New Balance regression (exits non-zero on a new divergence; reports aggregate ΔE00).
+- **The engine** — the unit suite, the MCP surface driven over real stdio, and the Ref Legacy regression (exits non-zero on a new divergence; reports aggregate ΔE00).
 - **The emitted tokens** — every DTCG `{…}` alias resolves and every per-mode contrast contract passes; committed `out/*` has not drifted; the token-**name** contract has not broken.
 - **Consumability** — a stock Style Dictionary over the emitted DTCG, run with a naive config on purpose, since that's the only configuration that answers whether a stranger could consume it.
 - **The surfaces** — `studio` and `plugin` typecheck and build (esbuild does not typecheck), the plugin's Figma-API shim tests, and the studio chrome held to its own contrast floors and class-name rules.

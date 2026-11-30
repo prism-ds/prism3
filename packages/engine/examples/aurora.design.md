@@ -48,7 +48,7 @@ density: comfortable
 # lighter than the matching text.
 iconContrast: "3:1"
 
-# A snappy tempo compresses the duration ramp vs NB's standard.
+# A snappy tempo compresses the duration ramp vs Ref Legacy's standard.
 motionPersonality: { tempo: snappy }
 
 # A distinct variable display face on the heading categories, a remapped emphasis weight (500, not

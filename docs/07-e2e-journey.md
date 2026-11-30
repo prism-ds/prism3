@@ -83,7 +83,7 @@ It is a **pure, dependency-free core** that is bundled into whichever surface ne
 **Evidence it's portable today.** The theming brain — `color.ts`, `ramp.ts`, `scale.ts`,
 `modes.ts`, and the `build*` functions in the `theme-*.ts` modules — is pure computation with no Node
 dependencies. Only two things touch `node:fs`: the **emit layer** (writing DTCG/HTML files)
-and **two NB-regression fixture loaders**. Neither is on the theming path. So making the
+and **two Ref Legacy-regression fixture loaders**. Neither is on the theming path. So making the
 core runnable inside a browser/Figma-plugin sandbox is a **bounded refactor** (split pure
 core from I/O shell), not a rewrite.
 
@@ -102,7 +102,7 @@ have all the engine's options" problem — the plugin *is* the engine, wearing a
 ### The design principle to hold from here on
 **Pure core / I/O shell separation.** No file reads, no `node:*`, no environment
 assumptions inside the theming core. Every surface (plugin, CLI, MCP, API) is a thin
-adapter that feeds the core an input and does something with the output. Keep the NB
+adapter that feeds the core an input and does something with the output. Keep the Ref Legacy
 regression's fixture-loading in the CLI shell, not in `theme.ts`.
 
 ---
@@ -345,7 +345,7 @@ spec-conformant so the pipeline is portable, not bespoke. Verified against a rea
 the anchor-level values (primary, neutral hue, brand + status colours, families), generates
 its *complete* verified system (light/dark/HC modes, contrast contracts, `on-*` pairs,
 gradients, motion — everything extraction can't produce), pins the exact brand anchor, and
-reports where its generated ramp diverges from the provided values (the NB-regression pattern —
+reports where its generated ramp diverges from the provided values (the Ref Legacy-regression pattern —
 nothing changes silently).
 
 **The "one generator" principle does NOT strip `brand-skills`.** It stays a *complete

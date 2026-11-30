@@ -155,7 +155,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * of quietly falling back to the in-memory emission (docs/34 shape 9).
  */
 const COMMITTED_TREES = ['ref-legacy', 'aurora', 'harbor', 'ref-standard'];
-/** An emitted colour `$value` as `#rrggbb`. The corpus emits two formats: hex, and `rgb(r, g, b)` (nb's
+/** An emitted colour `$value` as `#rrggbb`. The corpus emits two formats: hex, and `rgb(r, g, b)` (ref-legacy's
  *  `colorFormat`). Anything else is `undefined`, and the caller fails the step by name. */
 const emittedHex = (v: unknown): string | undefined => {
   if (typeof v !== 'string') return undefined;

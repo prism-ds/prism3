@@ -125,7 +125,7 @@ the live ledger (all-correct → MATCH; one wrong → one WRONG-TOKEN; one blank
 → one UNKNOWN-NODE) — a self-check the author runs, NOT wired into `ci.yml`, so it adds no gate.
 
 **#1523 closed three REACH limits** the reconciler had against a live file (all correct-by-hand in the
-NB run — instrument limits, not file defects), each with its own by-name selftest arm: (1) glyph-container
+Ref Legacy run — instrument limits, not file defects), each with its own by-name selftest arm: (1) glyph-container
 ink the export snippet reports on a non-`INSTANCE` child shape now FOLDS onto the ledger's container
 coordinate (`foldDescendantInk`) instead of being skipped; (2) loose `icon/<name>` components (a
 standalone `COMPONENT`, no variantProperties) now MAP onto the ledger's `icon`/`name=<name>` coordinate
@@ -362,10 +362,13 @@ half (`score-code.ts`) is a separate lane and shares no module with this one.
 #2075 part 2 (Q-FS1 A): turns one file facts report into a starting brand two ways and scores both against
 `answer-key.json`, which is written by hand from the sources each value cites. The engine path, `file-seed.ts`, runs
 live. The agent path is `agent/<row>.design.md`, recorded by a fresh agent that saw only the report and the
-`prism3-theme` skill, so the comparison re-runs without an agent. `scan-script.ts` is the external rows' capture: a
-run of short `use_figma` steps (`start`, `next`, `join`) that runs part 1's own adapter and the engine's resumable scan
-in the open file, page by page within the host's execution deadline, returns each step's text in slices under the
-measured 48,000-byte return cap, and pastes the bundle once where the host keeps state (#2853). `selftest` runs whole
+`prism3-theme` skill, so the comparison re-runs without an agent. The external rows are captured through the desktop
+bridge: the plugin's dev build answers `scan-facts` (`apps/plugin/src/scan-facts.ts`), which runs part 1's own adapter
+and the engine's resumable scan page by page, keeps the run in the plugin's memory, and returns the report in
+byte-bounded slices that `scan-script.ts bridge-join` joins (#2853). Its gate is `apps/plugin/test-scan-facts.ts`, an
+arm of the plugin's `test` step. `scan-script.ts`'s printed `use_figma` steps (`start`, `next`, `join`) stay as a
+reference: the real host keeps no state between `use_figma` calls (no global, no `clientStorage`), so each would carry
+the whole bundle, and repeated pastes that size got the agent's turn stopped. `selftest` runs whole
 captures against a shim under each cache the probe can pick and checks that the joined report equals the one-pass
 `scanOpenFile`, byte for byte; the merge it relies on is gated in `test.ts`'s `#2853 resumable scan` arms. **The rule its tests keep:** a byte-cap arm measures with Node's encoder, never with the
 script's own counter or guard, or a mis-count would pass its own check. **No gate sibling, and the

@@ -495,15 +495,15 @@ const builtPages: Page[] = [];
 // tinted-wash variable (`interactive.<c>.subtle-fill.<state>`, #1646) where the default binds the neutral
 // overlay, so these rows are the ones that read a wash binding back off the host.
 const TINTED = PROJECTED.flatMap((d) => { const m = applyOutlineInteraction(d, 'solid-tint'); return m === d ? [] : [{ ...m, id: `${d.id}@solid-tint` }]; });
-// …and every def the BUTTON levers materialize (#1667), against nb's heights: the derived floor (`minWidth`,
+// …and every def the BUTTON levers materialize (#1667), against ref-legacy's heights: the derived floor (`minWidth`,
 // per size), "Locked to edges" (the pinned icons' `pin` — ABSOLUTE, constrained MIN/MAX, at the inset — and
 // the root's reserved `paddingPx`) and "One step smaller". No default def carries the edges fields, so without
 // these rows their predicates compare nothing.
-const nbPx = sizeRefPx(refLegacyTheme().dims.sizes);
+const refLegacyPx = sizeRefPx(refLegacyTheme().dims.sizes);
 const BUTTON_LAID = PROJECTED.flatMap((d) => ([
   ['edges', { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }],
   ['smaller', { ...DEFAULT_BUTTON_LAYOUT, content: 'smaller' }],
-] as const).flatMap(([tag, layout]) => { const m = applyButtonLayout(d, layout, nbPx); return m === d ? [] : [{ ...m, id: `${d.id}@${tag}` }]; }));
+] as const).flatMap(([tag, layout]) => { const m = applyButtonLayout(d, layout, refLegacyPx); return m === d ? [] : [{ ...m, id: `${d.id}@${tag}` }]; }));
 // …and every def the `currentIndicator` lever materializes at Partial (#3345, #3380 review). Partial is the engine
 // default (Q10 B), yet `footShare` reaches a def only through `applyCurrentIndicator`, so without these rows every foot
 // bar this gate builds is full-width and `footPin`'s SCALE branch, the one a brand that sets nothing draws, compares
@@ -3121,11 +3121,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   if (counterDef) {
     const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const page: Page = { children: [] };
-    // THE BUTTONS' OWN SIZES AT NB'S PX (#4599): since the shim resolves `space/*` at its real px, the gaps no longer pad
+    // THE BUTTONS' OWN SIZES AT Ref Legacy'S PX (#4599): since the shim resolves `space/*` at its real px, the gaps no longer pad
     // the distance with hashed values, so the buttons' sizes (`size/<rung>/height`, `icon/size/<rung>`) are given their
-    // real px too, the same `nbPx` the corner arm reads. The claim is about real hit areas, so it is measured on real ones.
+    // real px too, the same `refLegacyPx` the corner arm reads. The claim is about real hit areas, so it is measured on real ones.
     const sizePx = Object.fromEntries([...new Set(all.flatMap((p) => planBoundVars(p.root)))]
-      .filter((v) => /^(size\/[^/]+\/height|icon\/size\/[^/]+)$/.test(v)).map((v) => [v, nbPx(v.replace(/\//g, '.'))] as const)
+      .filter((v) => /^(size\/[^/]+\/height|icon\/size\/[^/]+)$/.test(v)).map((v) => [v, refLegacyPx(v.replace(/\//g, '.'))] as const)
       .filter((e): e is readonly [string, number] => typeof e[1] === 'number'));
     const shim = makeShim({ ...fullFor(all), comps: [SWAP_TARGET], liveRoot: true, page, layoutModel: true, identities: true, varPx: sizePx });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi

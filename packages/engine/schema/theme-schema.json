@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://prism3.dev/schema/theme-schema.json",
   "title": "Prism3 BrandInput",
-  "description": "The white-label brand-input contract: the small, validated input set the engine expands into a complete token layer. This schema is the canonical, faithful description of the engine's `BrandInput` type (engine/theme.ts) — it is validated against on every emit. The New Balance REGRESSION uses a different, richer measurement fixture (schema/ref-legacy-measured.json), not this contract.",
+  "description": "The white-label brand-input contract: the small, validated input set the engine expands into a complete token layer. This schema is the canonical, faithful description of the engine's `BrandInput` type (engine/theme.ts) — it is validated against on every emit. The Ref Legacy REGRESSION uses a different, richer measurement fixture (schema/ref-legacy-measured.json), not this contract.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "primary", "neutral"],

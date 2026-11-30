@@ -41,7 +41,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Focus ring colour on light foregrounds (NB Red).",
+      "description": "Focus ring colour on light foregrounds (Ref Legacy Red).",
       "value": {
         "r": 0.8117647171020508,
         "g": 0.03921568766236305,

@@ -2056,7 +2056,7 @@ export type ComponentDef = {
    *  cohort (`planSetLayout`) COMPARES members across runtime axes and HOLDS authoring axes fixed. Two
    *  members that differ only in an authoring choice never sit side by side as one instance's before and
    *  after, so a width difference between them is not a layout jump anyone sees (#1611: field-label's
-   *  `weight`, NB's Medium setting 1px wider than Regular at `small`). The owner's direction on the case
+   *  `weight`, Ref Legacy's Medium setting 1px wider than Regular at `small`). The owner's direction on the case
    *  that looks like weight but is not: *"there are going to be instances where something goes bold when
    *  selected. That's fairly common."* — so weight is not exempt as a kind of axis; an axis is exempt only
    *  by being authoring, and a runtime axis that changes weight must reserve the bold width.
@@ -2555,7 +2555,7 @@ export const validateComponentDef = (
 
   // WEIGHT INTENT (#1602). Optional; when present it names an axis whose values the brand resolves. The
   // checks are RELATIONAL — the axis must be declared, its values must be known intents, and every type
-  // token keyed under it must sit in the declared category — so a def that hard-binds a role NB never
+  // token keyed under it must sit in the declared category — so a def that hard-binds a role Ref Legacy never
   // emits (the #1601 shape) is caught here rather than resolving to nothing at paste time.
   if (def.typeWeight) {
     const { group, intent } = def.typeWeight;

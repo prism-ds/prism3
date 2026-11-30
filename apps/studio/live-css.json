@@ -487,7 +487,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -502,7 +502,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -519,7 +519,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -561,7 +561,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -575,7 +575,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -592,7 +592,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -608,7 +608,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -623,7 +623,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -783,7 +783,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -796,7 +796,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -813,7 +813,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -840,7 +840,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -854,7 +854,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -1679,7 +1679,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -1700,7 +1700,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -1716,7 +1716,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -1729,7 +1729,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -1747,7 +1747,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -1760,7 +1760,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -1773,7 +1773,7 @@
    "seen": {
     "suite": "test:chrome",
     "host": "web",
-    "scheme": "dark",
+    "scheme": "light",
     "url": "/index.html"
    }
   },
@@ -2031,10 +2031,10 @@
     "top"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-panel #1": {
@@ -2056,10 +2056,10 @@
     "width"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-content #1": {
@@ -2073,10 +2073,10 @@
     "row-gap"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-bar #1": {
@@ -2291,7 +2291,7 @@
     "row-gap"
    ],
    "seen": {
-    "suite": "test:chrome",
+    "suite": "test:smoke",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2304,7 +2304,7 @@
     "min-width"
    ],
    "seen": {
-    "suite": "test:chrome",
+    "suite": "test:smoke",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2317,7 +2317,7 @@
     "grid-template-columns"
    ],
    "seen": {
-    "suite": "test:chrome",
+    "suite": "test:smoke",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2331,7 +2331,7 @@
     "white-space-collapse"
    ],
    "seen": {
-    "suite": "test:chrome",
+    "suite": "test:smoke",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2345,7 +2345,7 @@
     "white-space-collapse"
    ],
    "seen": {
-    "suite": "test:chrome",
+    "suite": "test:smoke",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -3199,8 +3199,8 @@
     "url": "/index.html"
    }
   },
-  ":is(.seg-b, .pvseg-b, .pv-tscroll, .mo-replay, .mo-slowmo-sel, .select):focus-visible #1": {
-   "sel": ":is(.seg-b, .pvseg-b, .pv-tscroll, .mo-replay, .mo-slowmo-sel, .select):focus-visible",
+  ":is(.pvseg-b, .pv-tscroll):focus-visible #1": {
+   "sel": ":is(.pvseg-b, .pv-tscroll):focus-visible",
    "conds": [],
    "props": [
     "outline-color",
@@ -3954,7 +3954,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".sg-failpill .sg-fx #1": {
@@ -3973,7 +3973,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".ctable #1": {
@@ -5189,7 +5189,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".sg-fx #1": {
@@ -5204,7 +5204,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".sg-tcg #1": {
@@ -7015,7 +7015,7 @@
     "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/index.html?p3-test-hooks"
    }
   },
   ".sg-ratio-mk #1": {
@@ -7184,12 +7184,6 @@
   ".start-go #1",
   ".start-go:hover #1",
   ".chrome #1",
-  ".barbtn #1",
-  ".barbtn.open #1",
-  ".barbtn:hover #1",
-  ".barbtn .caret #1",
-  ".barbtn.primary #1",
-  ".barbtn.primary:hover #1",
   ".start-file #1",
   ".start-upload #1",
   ".pfield.r #1",
@@ -7200,10 +7194,6 @@
   ".pfield.slider .psl-range #1",
   ".pfield.slider.ro #1",
   ".panel #1",
-  ".seg #1",
-  ".seg-b #1",
-  ".seg-b:hover #1",
-  ".seg-b.on #1",
   ".rx #1",
   ".rx:hover #1",
   ".band #1",
@@ -7213,19 +7203,9 @@
   ".sw.is-anchor::after #1",
   ".lab #1",
   "@container (max-width: 512px) » .lab #1",
-  ".select #1",
-  ".select:disabled #1",
-  ".select.sm #1",
-  ".select.fill #1",
-  ".select.cap #1",
   ".chips #1",
   ".pv-tally.no #1",
   ".mo-ramp td:nth-child(4) #1",
-  ".mo-slowmo-sel #1",
-  ".mo-coldesc #1",
-  ".mo-replay #1",
-  ".mo-replay:hover #1",
-  ".dm-block .mo-replay #1",
   ".mo-usedby-none #1",
   ".mo-panel-bottom #1",
   ".mo-panel-end #1",
@@ -7252,24 +7232,15 @@
   ".mo-tl-changed #1",
   ".mo-track > .mo-side-cap #1",
   ".mo-track > .dm-desc #1",
-  ".dm-block .mo-coldesc #1",
-  ".cset #1",
-  "label.cset-head #1",
-  ".cset-radio #1",
   ".cset-last #1",
   ".cset-last #2",
-  ".cset-radio ~ .cset-name #1",
   ".cset-reason #1",
   ".cset-off .cset-name #1",
   ".cset-reason #2",
-  ".cset-radio:focus-visible #1",
   ".pair-path #1",
   ".pair-sub #1",
   ".tok-empty #1",
-  ".errbar #1",
   ".sg-floor-lab + .sub-lab #1",
-  ".mtbl-mode .select #1",
-  ".mtbl-mode .select.set #1",
   ".mtbl-mode .tpill #1",
   ".tpw-mark.unknown #1",
   "@media (max-width: 900px) » .pfield.r #1",

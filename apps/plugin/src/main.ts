@@ -890,7 +890,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // plugin knows the brand — by materializing the def BEFORE projection, which is what keeps
     // `figmaAnatomySet` itself brand-agnostic (`materializeForBrand`, `brand-def.ts`). Both come from the SAME
     // persisted `BrandInput` the knobs rehydrate from (`restoreInput`), read ONCE, so a pill-built button and
-    // an NB-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
+    // a Ref Legacy-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
     // `null` — the identity on both levers, so a themeless file builds byte-identically to before.
     let brandInput: BrandInput | null = null;
     try { brandInput = restoreInput(figma.root); } catch { /* untrusted/absent → defaults */ }
@@ -2603,6 +2603,8 @@ const dispatch = createDispatcher({
   census: () => componentCensus(figma as unknown as Parameters<typeof componentCensus>[0], ENGINE_VERSION),
   // #3147 Phase 2a: what the read-only node commands read. They only read it (`agent-reads.ts`).
   host: () => figma as unknown as ReadHost,
+  // #2853, dev builds only: what `scan-facts` reads. It only reads it (`scan-facts.ts`); a release build never asks.
+  factsHost: () => figma,
   // #3300 B: the read-only `context` command's facts. Each read is caught on its own, so one that fails leaves the rest.
   contextFacts: async (): Promise<ContextFacts> => {
     let input: BrandInput | null = null;
@@ -2639,7 +2641,7 @@ const dispatch = createDispatcher({
         themed: colorVars > 0,
       },
       sets,
-      commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code'] : [...AGENT_COMMANDS],
+      commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS],
     };
   },
   status: async () => {
@@ -2654,7 +2656,7 @@ const dispatch = createDispatcher({
         file: { name: figma.root.name, currentPage: figma.currentPage.name, brandInput: brand, colorVars, themed: (colorVars ?? 0) > 0 },
         link: agentLink.state(),
         // #2530: a dev build answers its dev command too; a release build's list has none.
-        commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code'] : [...AGENT_COMMANDS],
+        commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS],
       },
     };
   },

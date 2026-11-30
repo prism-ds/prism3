@@ -13,7 +13,7 @@
  */
 import { OKLCH, RGB, maxChroma, oklchToRgb, hex, luminance, dualContrastWindow } from './color';
 
-/** The 20-step scale (Univers/NB density), excluding pure white(000)/black(999). */
+/** The 20-step scale (Univers/Ref Legacy density), excluding pure white(000)/black(999). */
 export const STEP_NUMS = [
   25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950,
 ];

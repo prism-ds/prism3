@@ -40,7 +40,7 @@ import { outlineFillRole } from './modes';
 import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-glyphs';
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS, PROVIDER_LOGO_NAMES } from './provider-logo-glyphs';
 // Geometry a component owns and the icon set deliberately does not hold — the spinner (#1670).
-import { COMPONENT_GLYPHS } from './component-glyphs';
+import { componentGlyph } from './component-glyphs';
 // The catalogue, read only to name the member an overlay swaps in (`nestedSwapTarget`, #1670).
 import { componentDefs } from './components';
 // #1318 — the CSS angle → Figma matrix conversion the brand gradient Paint Styles already use (via
@@ -959,7 +959,7 @@ const glyphSvgFor = (defId: string, part: string, glyph: string | undefined, bra
   // in the icon set (the spinner), composed of several filled layers, each carrying its own layer opacity.
   // Same artboard, same `fill="currentColor"` convention, one `<path>` per layer in drawing order; `id`
   // names the layer the importer builds.
-  const layers = glyph ? COMPONENT_GLYPHS[glyph] : undefined;
+  const layers = glyph ? componentGlyph(glyph) : undefined;
   if (layers) {
     const ab = glyphArtboard();
     return `<svg width="${ab.dims[0]}" height="${ab.dims[1]}" viewBox="${ab.viewBox}" fill="none" xmlns="http://www.w3.org/2000/svg">` +
@@ -2321,7 +2321,7 @@ export const figmaAnatomyPlan = (
     // is deliberately not in the icon set, and the `icon` def's own glyph, which IS the component instanced
     // here. `glyphPath` runs first so a name outside the vocabulary still throws with its own message.
     const glyphName = p.kind === 'vector' ? resolveGlyph(def.id, name, p.glyph, paintCoord) : undefined;
-    const iconTarget = glyphName !== undefined && !COMPONENT_GLYPHS[glyphName] && def.id !== ICON_DEF_ID && def.id !== PROVIDER_LOGO_DEF_ID
+    const iconTarget = glyphName !== undefined && !componentGlyph(glyphName) && def.id !== ICON_DEF_ID && def.id !== PROVIDER_LOGO_DEF_ID
       ? (glyphPath(def.id, name, glyphName, def.brandGlyphs), iconComponentName(glyphName))
       : undefined;
     // The provider-logo def's own glyph is drawn inline from the MARK vocabulary, on the mark's own artboard (#2343).
@@ -3124,7 +3124,7 @@ const appearanceKeyPrefixes = (def: ComponentDef): string[] => ['', ...(def.vari
 const borderWeightKeys = (def: ComponentDef): string[] => appearanceKeyPrefixes(def).map((p) => `${p}${BORDER_WEIGHT_KEY}`);
 
 /** "One step smaller" (#1667): the ONE size whose content moves, and the size it borrows from. Medium only,
- *  and deliberately: New Balance's 44px button (our `size.md.height`) carries a 12px label and a 16px icon,
+ *  and deliberately: Ref Legacy's 44px button (our `size.md.height`) carries a 12px label and a 16px icon,
  *  which is small's content at medium's height. Small is excluded because one step below it would be a 10px
  *  label; large keeps its own. `keys` are the two content bindings — the label's type and the icon artboard
  *  (the spinner reads the icon key too, so it shrinks with the icon it stands in for). */
@@ -3172,7 +3172,7 @@ export const TEXT_FILL_STATES = ['hover', 'pressed'] as const;
  *      from its edge, constraints `MIN` (the slot before the label) or `MAX` (after it). The side it sits
  *      on reserves `inset + icon + gap` as literal padding, so the label never runs under it. The label is
  *      untouched — HUG text in a `justify: center` row — so it centers in the space BESIDE the icons at
- *      every width: with only a trailing icon it sits left of the button's center (New Balance's layout).
+ *      every width: with only a trailing icon it sits left of the button's center (Ref Legacy's layout).
  *      `attached` leaves the icons in flow, exactly as authored.
  *   3. "One step smaller" (`content: 'smaller'`). Medium's label type and icon bind small's
  *      (`CONTENT_OFFSET`). Height, padding, gap and the other two sizes are untouched, and no token moves —
@@ -3341,8 +3341,8 @@ export const applyMinWidthRatio = (def: ComponentDef, px: (ref: string) => numbe
 // what that intent resolves to, exactly as `controlShape` above lets the brand decide a corner. Two
 // surfaces split here (research in #1599/#1601): the numeric `font.weight-role.*` primitives are a
 // guaranteed 5-role core, but the TEXT STYLES a category ships are brand-configurable via
-// `typography.weights`. NB ships `body: [default, emphasis]` — its heaviest body cut is Medium/500, a
-// deliberate choice — so a def that hard-bound `type.body.*.strong` named a style NB never emits and
+// `typography.weights`. Ref Legacy ships `body: [default, emphasis]` — its heaviest body cut is Medium/500, a
+// deliberate choice — so a def that hard-bound `type.body.*.strong` named a style Ref Legacy never emits and
 // resolved to nothing at paste time (#1601, the 252 discards). Resolving by intent instead of by role
 // name is what stops Prism3 fabricating a weight a brand does not want.
 
@@ -3364,7 +3364,7 @@ export const DEFAULT_WEIGHT_AVAILABILITY: WeightAvailability = TYPE_WEIGHTS_DEFA
  *
  *   · `regular` → the brand's `default` body role (the reading weight).
  *   · `bold`    → the brand's HEAVIEST available role AT OR ABOVE `default` — "the boldest the brand
- *                 offers", not "one step above default". NB `[default, emphasis]` → `emphasis`; a
+ *                 offers", not "one step above default". Ref Legacy `[default, emphasis]` → `emphasis`; a
  *                 default brand `[default, strong]` → `strong`.
  *
  * Falls back to the lightest available role when `default` itself is not shipped (a category that omits
@@ -3496,7 +3496,7 @@ export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailabil
 // neither. Button and Icon button bind the wash by name (the fields bound it too until #2926 removed
 // every field wash: a field hovers by its border alone, whatever this lever says), which is right
 // for the default and names a variable that does not exist for the other two methods — the owner's
-// NB file, at `solid-tint` or `none`, built `button` with 96 misses on `container.fills`.
+// Ref Legacy file, at `solid-tint` or `none`, built `button` with 96 misses on `container.fills`.
 
 /** The page-ground wash ref a def binds: `color.interactive.<color>.overlay.<state>`. Deliberately
  *  anchored — `color.inverse.interactive.*` is never AUTHORED (the projector's surface rewrite
@@ -3537,7 +3537,7 @@ const OUTLINE_SUBTLE_REF = /^color\.interactive\.([^.]+)\.subtle-fill\.([^.]+)$/
  * `color.inverse.…` twin on a `surface=inverse` member, which carries the band's own step. The paint is OPAQUE:
  * until the tint moved into the variable it was the fill variable at a PAINT opacity, and the host resets a
  * bound paint's opacity whenever Apply Theme rewrites the variable it is bound to, so one re-apply turned every
- * tinted hover into the solid fill (288 paints on the owner's NB file, 2026-09-25).
+ * tinted hover into the solid fill (288 paints on the owner's Ref Legacy file, 2026-09-25).
  */
 /*
  * The defs whose outline/text hover takes the OPAQUE fill under `opaque-fill` (#3071, owner Q3071.3 A, Q3071.4 A) say so

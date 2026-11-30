@@ -4,7 +4,7 @@
  *
  *   npx tsx apps/plugin/test-readback.ts
  *
- * The write→read round-trip is the whole point: `applyWritePlan(plan)` materialises the NB colour
+ * The write→read round-trip is the whole point: `applyWritePlan(plan)` materialises the Ref Legacy colour
  * variables into the shim, then `readFigmaVariables(shim)` reads them back into a `ReadbackSnapshot`,
  * and `verifyReadback(snap, declared)` checks the materialisation contract holds on what was actually written.
  * Asserts the snapshot round-trips (colour var count + alias targets match the plan) and every
@@ -147,7 +147,7 @@ const auroraTheme = brandTheme(exampleBrands['aurora'] as unknown as BrandInput)
 // One FILE, one variable table (#236): the gradient stops bind to `palette/*` variables, so the styles
 // shim's `variables` slice must be the SAME shim the colour executor wrote into — otherwise the stop
 // bindings would resolve against an empty table and the round-trip would prove nothing. So write
-// aurora's COLOUR plan first (its own shim, keeping the NB read above untouched), then its styles.
+// aurora's COLOUR plan first (its own shim, keeping the Ref Legacy read above untouched), then its styles.
 const auroraVars = new VariablesShim();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const auroraApi = auroraVars as any;

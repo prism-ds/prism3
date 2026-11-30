@@ -512,7 +512,7 @@ const onInverseGround = (d: Described, pageKey: string, known: (role: string) =>
 // ---- primitive tier (simplified) -------------------------------------------
 type AiPrimitive = { $description: string; meaning: string; intent?: string; tier: 'primitive'; consume: string; aliased_by?: string[] };
 
-// The contrast-role intent of each ramp band (the Univers/NB placement method:
+// The contrast-role intent of each ramp band (the Univers/Ref Legacy placement method:
 // steps are placed at the luminance their role needs, not on an even-L curve).
 const BAND_INTENT: Record<string, string> = {
   Highlights: 'Lightest tints — app / subtle backgrounds, hover & selected fills',

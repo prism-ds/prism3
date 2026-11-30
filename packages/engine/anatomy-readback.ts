@@ -356,7 +356,7 @@ export const FIELDS: Record<string, FieldCheck> = {
   // `test-roundtrip.ts`'s focused aspect-lock block, authored there rather than derived from the def.
   //
   // A VECTOR, NOT A NUMBER (#2295). Figma types it `targetAspectRatio: Vector | null`, an `{x, y}` pair whose
-  // ratio is `x / y` (the NB master reads `{x: 1.3333334, y: 1}` on its 4:3 frame, float32). This check read
+  // ratio is `x / y` (the Ref Legacy master reads `{x: 1.3333334, y: 1}` on its 4:3 frame, float32). This check read
   // a number, as both offline shims modeled one, so on the real host it failed on every locked frame: all
   // three image-placeholder members read "differs from the plan in 1 place" with nothing edited. A number is
   // refused rather than tolerated, because no host returns one and a reader that accepts it can only be

@@ -675,7 +675,7 @@ checks the two sides' `$type`, so it can only falsify a `reason` whose error *ch
 font-fluid's did, by luck rather than by design. Probed on the shipped rule: making
 `grid.<bp>.gutter` claim correspondence with `grid.margin` fails, but only through the **unpaired** arm,
 because it orphans the real `grid.gutter`; `paired types` stays 0. And **swapping** `gutter`↔`margin`,
-which orphans nothing and keeps both sides `dimension`, passes **fully green** — while nb's two values
+which orphans nothing and keeps both sides `dimension`, passes **fully green** — while ref-legacy's two values
 genuinely differ at 3 of its 5 breakpoints. So the honest statement of what shipped is: **the arm
 verifies that a rule's two sides agree on TYPE, not that the rule paired the right two things.** The
 remaining hole is real, narrower than the one closed, and named rather than implied. Closing it needs a

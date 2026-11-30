@@ -501,7 +501,7 @@ Product detail pages are bespoke per brand and genuinely vary — but they share
 title/price/rating, variant selection, quantity and add-to-cart, delivery promise, specification accordions,
 reviews, recommendations, and the sticky mobile buy bar), which is exactly the condition that makes a block
 family worth deriving rather than hand-building each time. Worth stating that **the engine's own reference
-brand is a commerce brand**: New Balance is a shoe PDP, so the corpus we regress against is already the case
+brand is a commerce brand**: Ref Legacy is a shoe PDP, so the corpus we regress against is already the case
 this library does not serve. Filed as scope on #693 and as a practice-side note in KB `09` §1.36.
 
 **Status: nothing committed.** Field note plus a filed axis-derivation run (#693); the axis work is next, and

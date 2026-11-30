@@ -131,7 +131,7 @@ export type ButtonBorderWeight = 'hairline' | 'thick';
 export const DEFAULT_MIN_WIDTH_MULTIPLIER = 2.25;
 /** A button's derived minimum width (#1667): `height × multiplier`, rounded UP to the 8px spacing grid.
  *  Up, never to nearest — the floor exists so a short label cannot make a stubby button, and rounding
- *  down would put it under the ratio it promises. nb's 36/44/56 → 88/104/128 at 2.25. The epsilon keeps a
+ *  down would put it under the ratio it promises. ref-legacy's 36/44/56 → 88/104/128 at 2.25. The epsilon keeps a
  *  product that is already on the grid (36 × 2 = 72) from rounding a whole step up on float noise. */
 export const buttonMinWidth = (height: number, multiplier: number): number =>
   Math.ceil((height * multiplier) / SPACE_BASE - 1e-9) * SPACE_BASE;
@@ -388,7 +388,7 @@ export const iconSizes = (): IconSizeStep[] => ICON_SIZES.map((s) => ({ ...s }))
 // ---------------------------------------------------------------------------
 // CONTROL SIZES (#900). The dimension of a SMALL CONTROL'S OWN BOX — a checkbox's square, a radio's
 // circle, a switch's track. A different quantity from either neighbour, and one with no token at
-// all until now: `size.<t>.height` is the ROW a control sits in (36/44/56 on nb) and `icon.size.*`
+// all until now: `size.<t>.height` is the ROW a control sits in (36/44/56 on ref-legacy) and `icon.size.*`
 // is the glyph ARTBOARD ladder. Three defs in a row (`checkbox`, `radio`, `switch`) left their
 // control's edge unbound rather than reach for `icon.size.*`, whose values are exactly right and
 // whose meaning is not — the #708 shape, where a binding resolves, typechecks, passes every gate
@@ -436,7 +436,7 @@ export const iconSizes = (): IconSizeStep[] => ICON_SIZES.map((s) => ({ ...s }))
 // confused: the window here is the SAME `DENSITY_START` `componentSizes` uses, so a compact brand's
 // ladder sits one rung below a comfortable brand's. That is the observable difference and the thing
 // to check when reading this tier: a compact brand (the test-only `minimal-compact` corpus member since
-// aurora moved to comfortable, #1215) emits 12/16/20 where nb, harbor and ref-standard emit 16/20/24. A control family that came out EQUAL in all four brands would be the glyph ladder under
+// aurora moved to comfortable, #1215) emits 12/16/20 where ref-legacy, harbor and ref-standard emit 16/20/24. A control family that came out EQUAL in all four brands would be the glyph ladder under
 // a new name, whatever its description claimed.
 //
 // THE NUMBERS, and what they are and are not grounded in. The corpus holds exactly one brief-supplied
@@ -601,7 +601,7 @@ export const controlSizes = (density: Density, dotShare: RadioDotShare = RADIO_D
   });
 
 // Radius base ramp (px at scale=1) — a small bounded, genuinely-semantic set, so
-// t-shirt naming holds (both NB and Prism2 name it this way).
+// t-shirt naming holds (both Ref Legacy and Prism2 name it this way).
 //
 // THE CONTAINER RUNGS `xl` / `2xl` / `3xl` (#1852). `none`…`lg` stop at 6px, which is a control/field
 // corner; a card, panel, sheet or dialog wanting 8–16px had to reach for a `core.dimension.*` primitive,
@@ -635,7 +635,7 @@ const snap2 = (v: number) => Math.round(v / 2) * 2; // radius rides a 2px sub-gr
  *
  *  THE `hairline` SENTINEL (#1362, owner Option A; ALWAYS present since #2053). The scaled ladder rides an even 2px sub-grid
  *  (`snap2` → `Math.round(v / 2) * 2`), so 1px / 3px / 5px are unreachable from ANY `radiusScale` /
- *  `baseMd` — every non-`none` rung is even by construction. A brand can need 1px (New Balance's
+ *  `baseMd` — every non-`none` rung is even by construction. A brand can need 1px (Ref Legacy's
  *  redesign uses it as its dominant corner, a deliberate near-sharp look, not a rounding artifact). So
  *  `hairline` is a FIXED 1px rung, unscaled: it is pushed the same way the pills are — AFTER the
  *  scaled-ladder computation and its monotonicity guard, so it perturbs neither. It was opt-in until #2053
@@ -686,7 +686,7 @@ export const radiusScale = (scale: number, baseMd = 4, pill = 128, capsule = 999
  * exactly.
  *
  * `min` IS WHAT MAKES IT NON-DESTRUCTIVE, and it is the reason this is a clamp rather than a formula.
- * `snap2(24 ÷ 8)` is 4, so a bare ratio would ROUND UP nb's `large` corner from 2 to 4 — a value change
+ * `snap2(24 ÷ 8)` is 4, so a bare ratio would ROUND UP ref-legacy's `large` corner from 2 to 4 — a value change
  * on four of five brands out of a fix aimed at one. Clamped, the ramp stays the ceiling: a brand that
  * dials radius DOWN keeps its softer intent (`radiusScale: 0` → sharp, since `radius.sm` is 0), and a
  * brand that dials it up stops at what the box can carry. Four of five corpus brands are unchanged to

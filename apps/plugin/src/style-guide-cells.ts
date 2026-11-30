@@ -339,7 +339,7 @@ const buildSpacingCells = (api: FileComponentsApi, page: CellsPage): CellNode =>
     // ITS REST WIDTH IS 0 (owner decision, live QA of 0.210.0, 2026-09-30): a layer inside an instance never hugs
     // narrower than its main component's own width, so an 8px rest width left every value of 8 or less at 8. The frame
     // is drawn at 8 with its bars, then resized to 0.01, the least the host draws, and only then set to HUG: a hugging
-    // frame with nothing to hug keeps its last width. The owner's cells in the NB test file were set the same way.
+    // frame with nothing to hug keeps its last width. The owner's cells in the Ref Legacy test file were set the same way.
     const h = display === 'filled' ? 20 : 16;
     const bar = box(api, `spacing-${display}-example`, 8, h);
     bar.layoutMode = 'HORIZONTAL';

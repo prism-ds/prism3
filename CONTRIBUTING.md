@@ -259,7 +259,7 @@ No build, no `npm install` for the engine — it's self-contained TypeScript run
 ```bash
 npx tsx packages/engine/test.ts                     # unit tests — report the N/N
 npx tsx packages/engine/mcp-test.ts                 # the MCP surface over real stdio — report the N/N
-npx tsx packages/engine/ref-legacy-regression.ts     # must exit 0 (the New Balance reproduction)
+npx tsx packages/engine/ref-legacy-regression.ts     # must exit 0 (the Ref Legacy reproduction)
 npx tsx packages/engine/emit-dtcg.ts                # every alias resolves + every mode contrast contract passes
 npx tsx packages/engine/emit-figma.ts               # the Figma import artifact
 npx tsx packages/engine/regen.ts --check            # no committed artifact has drifted (#281) — the only gate reading the committed tree
@@ -1404,13 +1404,20 @@ npx tsx packages/engine/lint-format-history.ts      # one version of a published
                                                     # conflict on the record; kept both, DUPLICATE; kept
                                                     # one, SHAPE. A raise: bump the constant and the $id,
                                                     # then --accept --note "<what it adds>" (appends).
-npx tsx packages/engine/lint-client-ids.ts          # no client name or fixture id spreads further (#4645):
-                                                    # every tracked path and file is matched against the
-                                                    # deny-list in client-ids.ts and held, per file and
-                                                    # rule, to schema/client-id-baseline.json. A rise or a
-                                                    # new file fails by path:line; a fall fails until
-                                                    # --accept lowers the baseline. A further client name
-                                                    # goes in only as a hash: --hash "<name>".
+npx tsx packages/engine/lint-client-ids.ts          # no client name or fixture id outside the allowlist
+                                                    # (#4645): every tracked path and file is matched
+                                                    # against the deny-list in client-ids.ts, and every hit
+                                                    # fails by path:line. No baseline: a name kept on
+                                                    # purpose needs a named line or a rule-scoped path in
+                                                    # the gate's allowlist. A further client name goes in
+                                                    # only as a hash: --hash "<name>".
+npx tsx packages/engine/lint-reference-trees.ts     # the reference trees parse, resolve and link (#4703):
+                                                    # every JSON under reference/ parses, every DTCG alias
+                                                    # resolves per mode, every raw-figma alias id and name
+                                                    # is a real variable, and each DTCG variableId is
+                                                    # unique, names the same variable as its token's path
+                                                    # and aliases what raw-figma aliases. Brands are
+                                                    # discovered; git ls-files proves each was walked.
 npx tsx packages/engine/shadcn-vars.ts --check      # the shadcn map covers the pinned shadcn variable set
                                                     # (#2997): every pinned name mapped, every extra
                                                     # declared, the map version equal to the pin's; only
@@ -1785,7 +1792,7 @@ npx tsx tools/exporter-comparison/gate.ts # the two DTCG exporters agree where a
                                           # the 0: the arm compares `$type`, so it falsifies a rule's
                                           # `reason` only when the error CHANGES A TYPE. Swapping the
                                           # grid rule's gutter<->margin orphans nothing, keeps both
-                                          # sides `dimension`, and passes FULLY GREEN — while nb's two
+                                          # sides `dimension`, and passes FULLY GREEN — while ref-legacy's two
                                           # values differ at 3 of its 5 breakpoints. A green
                                           # `paired types` means the two sides agree on type, NOT that
                                           # the pairing is right
@@ -2084,7 +2091,7 @@ natively — they sort together in the picker, and they keep the axes from readi
 
 | Lane | Covers | Gated by |
 |---|---|---|
-| `lane:engine` | The pure core **and `emit-figma`** | Engine tests, NB regression, byte-repro fixture, `out/*` discipline |
+| `lane:engine` | The pure core **and `emit-figma`** | Engine tests, Ref Legacy regression, byte-repro fixture, `out/*` discipline |
 | `lane:studio` | The dashboard / theme studio (`apps/studio`, `@prism3/studio`) | `tsc` + build, headless drive |
 | `lane:plugin` | The Figma plugin workspace | Two-context typecheck, shim tests, 0 `node:` builtins, live drive |
 | `lane:figma` | **Canvas craft** — building components *in Figma*, canvas docs, library structure, Code Connect authoring | Design review; no code gates |

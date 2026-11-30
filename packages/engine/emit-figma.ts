@@ -14,7 +14,7 @@
  * `<root>/color/text/primary`, `<root>/font-fluid/display/sm`. #66's claim that variable names were
  * unchanged is no longer true of the current emission, and it is the sentence most likely to mislead
  * someone reading the old paragraph, so it is called out here rather than quietly dropped. The root is
- * `theme.root` (`prism` by default, `refds` for NB) — brand-specific, which is why no read path spells
+ * `theme.root` (`prism` by default, `refds` for Ref Legacy) — brand-specific, which is why no read path spells
  * it and `figma-names.ts` reads names POSITIONALLY instead.
  *
  * STYLES ARE THE EXCEPTION, deliberately: a text/effect/paint STYLE name carries neither the root nor
@@ -69,7 +69,7 @@
  *     §5 variable-type ceiling). Shadow emits TWO style sets per step (light in
  *     `shadow/*`, dark in `shadow-dark/*`) because Figma Effect Styles don't
  *     support modes — a plugin/component swaps the pair by mode. Gradient emits
- *     Paint Styles for brands that opt in (empty for NB, populated for Aurora).
+ *     Paint Styles for brands that opt in (empty for Ref Legacy, populated for Aurora).
  *     Only stop COLOURS bind to palette variables; kind/angle/positions bake
  *     into the style. `sampledStops` (5-point sRGB pre-sample of the OKLCH
  *     curve) rides alongside so plugins can approximate OKLCH interpolation
@@ -269,7 +269,7 @@ const compileStandard = (file: string): Theme =>
   brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(here, `./examples/${file}`), 'utf8'))).input);
 
 if (isMain) {
-  // Generalise (docs/10 §7 item 6). NB is the byte-fixture regression target;
+  // Generalise (docs/10 §7 item 6). Ref Legacy is the byte-fixture regression target;
   // PRISM3 is the canonical default theme the studio and plugin open with (#1296), so
   // its Figma materialization is committed and gated like the others — and it is the
   // one brand whose headings are italic by default and whose 600 lands on two family

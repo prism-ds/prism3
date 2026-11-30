@@ -787,7 +787,7 @@ const MIN_MAX_SIZE = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const
  *
  * #1568 retried ONCE after a `setTimeout(0)`. Measured live on 2026-09-25 (Button, 432 members, through the
  * agent link #1660) that is not long enough: a contiguous run of members refused every reference for a
- * window — members 169–212 on the NB MCP testing file, 44 members wired in 0.8 s, 90 misses; 302–355 on the
+ * window — members 169–212 on the Ref Legacy MCP testing file, 44 members wired in 0.8 s, 90 misses; 302–355 on the
  * owner's file, 110 — the one deferred pass ran ~6 s after the window and repaired 0, and the SAME write on
  * one of those members succeeded a few MINUTES later. So the refusal is per member and time-limited, and it
  * lasts longer than one yield and at least as long as ~6 s. No identity moved (`setReresolved: 0`), so this
@@ -2286,7 +2286,7 @@ const writeComponentSet = async (
         // AT THE FRAME'S OWN SIZE (#2379). The import arrives at its artboard (24); the frame the file holds is at its
         // host's size (16), and its vectors were scaled there when its size was bound. Scaled here first, by the same
         // SCALE constraints, so the two compare like for like and a replacement lands at the size the frame draws it.
-        // Unscaled, every in-place glyph read as changed and took 24px vectors into a 16px frame: 1.5× on the NB master.
+        // Unscaled, every in-place glyph read as changed and took 24px vectors into a 16px frame: 1.5× on the Ref Legacy master.
         const fw = Number(fresh.width ?? 0), fh = Number(fresh.height ?? 0);
         for (const v of (fresh.findAll?.((x) => x.type === 'VECTOR') ?? [])) wr(v as CompNode).constraints = { horizontal: 'SCALE', vertical: 'SCALE' };
         // THE ARTBOARD READ-BACK (below) asks what the IMPORT measured, so in place it reads the fresh import: the
@@ -2577,7 +2577,7 @@ const writeComponentSet = async (
         if (!v) { misses.push(`${n.name}.${where} -> ${varName}`); return null; }
         // THE BASE IS THE VARIABLE'S OWN COLOR for this node, never black (#2379). The host DRAWS the paint's stored
         // color; a fresh build ends re-resolved, but in place the host kept the black base on every paint it rewrote,
-        // and the NB master's 16 sets drew solid black over every binding. Black only where nothing resolves.
+        // and the Ref Legacy master's 16 sets drew solid black over every binding. Black only where nothing resolves.
         // A WASH VARIABLE'S ALPHA IS THE PAINT'S OPACITY, as the host itself sets it on a fresh build and on every Apply
         // Theme (#1614's reset): the tint still lives in the variable, and this is only what the host would draw from
         // it. Left at 1 in place, a 10% overlay wash drew solid black.
@@ -2636,7 +2636,7 @@ const writeComponentSet = async (
       // variable the file lacks leaves the node CLEAR rather than half a gradient in placeholder black — #1387's rule for
       // an unresolvable fill. The miss strings are the paste payload's, byte for byte (the parity gate).
       // EACH STOP'S BASE IS ITS VARIABLE'S OWN COLOR for this node, alpha included (#2391, #2379's method for the solid
-      // paint): the host draws a stop's STORED color, and in place it kept the placeholder, so the NB master's directional
+      // paint): the host draws a stop's STORED color, and in place it kept the placeholder, so the Ref Legacy master's directional
       // veils drew solid black under intact bindings. A stop carries its alpha in its color, not as a paint opacity.
       // The placeholder only where nothing resolves.
       const stopBase = (name: string | null): Rgba => {

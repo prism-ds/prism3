@@ -117,7 +117,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
-import { hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const UI = join(ROOT, 'dist/ui.html');
@@ -370,7 +370,7 @@ const runSets = async (page, ids, label = 'build') => {
     await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
     return true;
   } catch (e) {
-    ok(false, `${label}: Update file's checklist could not be driven — ${String(e).split('\n')[0]}`);
+    ok(false, `${label}: Update file's checklist could not be driven — ${firstLineAndWhy(e)}`);
     return false;
   }
 };

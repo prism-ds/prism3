@@ -29,7 +29,7 @@
  *
  * INDEPENDENCE (docs/34). The expected values below are literals, never read from `out/` at run time.
  * They are snapshots of the engine's output, verified by hand, and the colors' native forms were
- * checked by hand arithmetic (0x3d / 255 = 0.239). They are not the engine's input, and the NB red is
+ * checked by hand arithmetic (0x3d / 255 = 0.239). They are not the engine's input, and the Ref Legacy red is
  * not the hand-built reference's value: the engine emits `#d53d44` for core-color red 500, while
  * `reference/` carries `#d83c43` for the same step. The outputs are read by parsing the
  * written files, never by asking Style Dictionary. A literal that moves because the engine moved a

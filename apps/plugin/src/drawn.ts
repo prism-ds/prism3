@@ -1,7 +1,7 @@
 /**
  * WHAT THE HOST DRAWS (#2379) — one check, read off live nodes, for the dry run and the apply's verify alike.
  *
- * The host draws a bound paint's STORED color, not its variable: on the NB master an in-place update left every
+ * The host draws a bound paint's STORED color, not its variable: on the Ref Legacy master an in-place update left every
  * rewritten paint storing black under an intact binding, and the sets drew solid black. And a glyph's vectors are
  * drawn where they sit, so 24px vectors in a 16px frame drew 1.5× too large. Neither shows in `diffAnatomy`, which
  * reads which variable a paint binds and the fields a plan declares.
@@ -55,7 +55,7 @@ export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, s
         if (!same) out.push({ part, field, file: `stored ${hex(got)} at ${pct(gotA)}`, want: `${tail(v.name)}, which resolves to ${hex(want)} at ${pct(wantA)}` });
       }
       // A GRADIENT'S STOPS (#2391): each bound stop stores the color its variable resolves to, its alpha in the stop's
-      // own color. The host draws the stored stop as it draws a solid's, and on the NB master an in-place update left
+      // own color. The host draws the stored stop as it draws a solid's, and on the Ref Legacy master an in-place update left
       // every directional veil's stops storing black under their bindings.
       for (const p of ps as { type?: string; gradientStops?: unknown }[]) {
         if (!/^GRADIENT_/.test(String(p?.type)) || !Array.isArray(p.gradientStops)) continue;

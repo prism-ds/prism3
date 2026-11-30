@@ -50,7 +50,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -165,7 +165,7 @@ const settleStart = (page, open) =>
       && getComputedStyle(scrim).opacity === '1' && scrim.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
   }, open, { timeout: 5000 }).then(() => true, () => false);
 
-const NB_BRAND = { id: 'restored-brand', root: 'rb', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } };
+const REF_LEGACY_BRAND = { id: 'restored-brand', root: 'rb', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } };
 
 console.log('Plugin start moment (#1197)\n');
 
@@ -189,7 +189,7 @@ console.log('1. a file with NO stored brand surfaces the start screen');
 console.log('\n2. a file WITH a persisted brand hydrates, and shows NO start screen (#1184 flow)');
 {
   const { page, errors } = await openPanel();
-  await post(page, { type: 'restore-input', input: NB_BRAND });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   ok(await waitStart(page, false), 'restore-input does NOT put the panel on the start screen');
   const s = await readStart(page);
   // POSITIVE, not merely "no start screen": a blank page satisfies the negative form.
@@ -272,12 +272,12 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
       await range.press(atTop ? 'ArrowLeft' : 'ArrowRight', { timeout: 5000 });
       const moved = await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SHAPE_SLIDER, v0], { timeout: 5000 }).then(() => true, () => false);
       return { v0, v1: await range.inputValue({ timeout: 5000 }), moved };
-    } catch (e) { return { v0: null, v1: null, moved: false, err: String(e?.message ?? e).split('\n')[0] }; }
+    } catch (e) { return { v0: null, v1: null, moved: false, err: firstLineAndWhy(e) }; }
   };
   // Early: nothing done yet, so the file's brand loads and nothing is offered.
   {
     const { page, errors } = await openPanel();
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await waitStart(page, false);
     await page.waitForTimeout(150);
     const s = await readStart(page);
@@ -296,7 +296,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(pick);
     await page.waitForTimeout(150);
     const chosen = (await readStart(page)).brandSel ?? '';
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const s = await readStart(page);
     const bar = await strip(page);
@@ -320,7 +320,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     const before = (await readStart(page)).brandSel ?? '';
     await hooks.click(page.locator('[data-p3="tab-shape"]'));
     const { v0, v1, moved } = await nudge(page);
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const s = await readStart(page);
     const bar = await strip(page);
@@ -353,7 +353,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(page.locator('[data-p3="tab-shape"]'));
     const range = page.locator(SHAPE_SLIDER).first();
     const { v0, v1, moved } = await nudge(page);
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const held = await strip(page);
     await hooks.click(page.locator('[data-p3="error-fix"]'));
@@ -411,7 +411,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
     await page.waitForTimeout(150);
     const chosen = (await readStart(page)).brandSel ?? '';
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const held = await strip(page);
     await post(page, { type: 'apply-result', ok: true, headline: '✓ 42 roles written', summary: '42 roles written' });
@@ -432,7 +432,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(page.locator('[data-p3="start-example"]').first());
     await waitStart(page, false);
     await page.waitForTimeout(150);
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const s = await readStart(page);
     const bar = await strip(page);
@@ -447,7 +447,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
 console.log('\n4. "+ New brand" surfaces the start screen (it used to load a neutral default in place)');
 {
   const { page, errors } = await openPanel();
-  await post(page, { type: 'restore-input', input: NB_BRAND });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   await waitStart(page, false);
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, '[data-p3="brand-menu"]');
@@ -489,7 +489,7 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
   await waitStart(page, true);
-  await post(page, { type: 'restore-input', input: NB_BRAND });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   ok(await waitStart(page, false), 'a file with a brand then loads it, and the start closes');
   ok(((await readStart(page)).brandSel ?? '').includes('restored-brand'), 'the file\'s brand is the working brand');
   await page.close();
@@ -569,7 +569,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   };
   const booted = async () => {
     const { page, errors } = await openPanel();
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await waitStart(page, false);
     await hold(page);
     return { page, errors };
@@ -1572,7 +1572,7 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
 {
   // A brand file never sees a home: the §2 guard, once more with the library message in play.
   const { page } = await openPanel();
-  await post(page, { type: 'restore-input', input: NB_BRAND });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   await page.waitForTimeout(200);
   const r = await readHome(page);
   ok(r.layout !== 'home' && r.editorTabs > 0 && (r.brandSel ?? '').includes('restored-brand'), `a file with a saved brand opens to the editor, no home — ${JSON.stringify(r)}`);

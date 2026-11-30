@@ -2,7 +2,7 @@
  * Prism3 engine — DTCG emit.
  *
  * Emits a W3C Design Tokens tree per theme, in that theme's dialect:
- *  - NB regression  -> refds.* / rgb()  (byte-comparable to the real NB tokens)
+ *  - Ref Legacy regression  -> refds.* / rgb()  (byte-comparable to the real Ref Legacy tokens)
  *  - Prism product  -> prism.* / hex    (DTCG-aligned, Style-Dictionary-ingestible)
  *
  * Every $type in the CANONICAL tree is a standard DTCG type EXCEPT `spring` and
@@ -264,7 +264,7 @@ export const readExampleBrand = (relPath: string): BrandInput =>
 
 // ---------------------------------------------------------------------------
 // Regression runner — runs ONLY when this module is executed directly, so
-// importing it for its exports (cli.ts) has no side effects. Emits the NB
+// importing it for its exports (cli.ts) has no side effects. Emits the Ref Legacy
 // regression theme plus the three committed example brands — Prism3 (the canonical
 // default theme, #1296), Aurora and Harbor — each compiled FROM its design.md
 // (examples/*.design.md). Those files are the

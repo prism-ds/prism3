@@ -36,7 +36,7 @@
           "default": {
             "$type": "color",
             "$value": "{refds.color.red.550}",
-            "$description": "Focus ring colour on light foregrounds (NB Red).",
+            "$description": "Focus ring colour on light foregrounds (Ref Legacy Red).",
             "$extensions": {
               "figma": {
                 "variableId": "VariableID:17032:4",
