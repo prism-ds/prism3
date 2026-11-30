@@ -89,7 +89,9 @@ export const presetUsedBy = (patterns: readonly MotionPattern[], presets?: reado
   for (const p of patterns) for (const tr of p.tracks) (out[tr.preset] ??= []).push({ pattern: p.name, track: trackKey(tr) });
   return out;
 };
-/** The patterns a preset reaches, both halves together, each once, in pattern order: what one edit to it re-times. */
+/** The patterns a preset plays in, both halves together, each once, in pattern order: where the preset plays, as a
+ *  "Used by" row lists it. Not what one edit to it re-times: an exit half follows its entrance only for its duration,
+ *  so an edit that leaves the entrance's duration alone re-times none of its exits (#4705). */
 export const patternsReachedBy = (patterns: readonly MotionPattern[], preset: string): string[] =>
   patterns.filter((p) => p.tracks.some((tr) => tr.preset === preset || tr.preset === `${preset}.exit`)).map((p) => p.name);
 

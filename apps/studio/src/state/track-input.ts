@@ -14,7 +14,7 @@
  * never edited. A value the engine refuses (R7: every track of a pattern off) comes back as the engine's own message,
  * through Studio's last-good rule.
  */
-import { MOTION_PRESET_DEFAULTS, exitStepOf, slotPathsOf, type Theme } from '@prism3/engine';
+import { MOTION_PRESET_DEFAULTS, brandTheme, exitStepOf, patternsReachedBy, slotPathsOf, type BrandInput, type MotionPattern, type Theme } from '@prism3/engine';
 import { brandState, setPath } from './store';
 import { setPresetSlot } from './motion-input';
 
@@ -61,4 +61,35 @@ export const presetEverywhere = (mo: Theme['motion'], from: string, to: string):
   setPresetSlot(name, half, 'easing', s.easing === dflt.easing ? undefined : s.easing);
   if (!s.duration.startsWith('spring-duration.')) setPresetSlot(name, half, 'duration', s.duration === dflt.duration ? undefined : s.duration);
   setPresetSlot(name, half, 'delay', s.delay ?? undefined);
+};
+
+/** One pattern's timeline as the engine resolved it: each track, with the preset half it plays (its duration, easing,
+ *  delay and reduced duration). An entering half is read without its exit half, so an exit's change is not its own. */
+const timelineOf = (mo: Theme['motion'], p: MotionPattern): string => JSON.stringify(p.tracks.map((t) => {
+  const exit = t.preset.endsWith('.exit');
+  const pr = mo.presets.find((x) => x.preset === (exit ? t.preset.slice(0, -5) : t.preset));
+  const { exit: x, ...own } = pr ?? { exit: undefined };
+  return [t, exit ? x : own];
+}));
+
+/** The patterns the lever change `presetEverywhere(mo, from, to)` actually re-times (#4705, owner decision A), for the
+ *  "everywhere" button's count. The engine resolves the brand without the edit and with it, and a pattern counts when
+ *  its timeline differs, so an exit that follows its entrance (only its duration does, `exitStepOf`) counts only when
+ *  the edit moves what it follows. The follow rule is the engine's, never restated here. The brand is put back as it
+ *  was, byte for byte, and nothing is rebuilt. A brand the engine refuses either way counts where the preset plays
+ *  (`patternsReachedBy`), the safe side. */
+export const everywhereReach = (mo: Theme['motion'], from: string, to: string): string[] => {
+  const b = brandState as BrandInput & Record<string, unknown>;
+  const had = 'motionPersonality' in b, saved = structuredClone(b.motionPersonality);
+  try {
+    const before = brandTheme(structuredClone(b) as BrandInput).motion;
+    presetEverywhere(mo, from, to);
+    const after = brandTheme(structuredClone(b) as BrandInput).motion;
+    const was = new Map((before.patterns ?? []).map((p) => [p.name, timelineOf(before, p)]));
+    return (after.patterns ?? []).filter((p) => was.get(p.name) !== timelineOf(after, p)).map((p) => p.name);
+  } catch {
+    return patternsReachedBy(mo.patterns ?? [], from);
+  } finally {
+    if (had) b.motionPersonality = saved; else delete b.motionPersonality;
+  }
 };

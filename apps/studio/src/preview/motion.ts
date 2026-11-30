@@ -22,7 +22,7 @@
  */
 import { currentMode, lastGoodInput, rebuild, rp, subscribe, theme } from '../state/store';
 import { motionDefaultInput } from '../state/motion-default';
-import { presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
+import { everywhereReach, presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
 import { isDerived, resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { DOMAINS, type PageData } from '../shell/pages';
@@ -202,6 +202,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
           set: trackSet,
           field: (p, k, f, v) => { setTrackField(p, k, f, v); rebuild(); },
           everywhere: (from, to) => { presetEverywhere(mo, from, to); rebuild(); },
+          reach: (from, to) => everywhereReach(mo, from, to).length,
           reset: (p, k) => { resetTrack(p, k); rebuild(); },
         } : null,
       }, C.stage);
