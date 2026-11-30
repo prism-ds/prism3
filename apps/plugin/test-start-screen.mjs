@@ -1651,6 +1651,137 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await page.close();
 }
 
+// ── §10 — the motion editor in the panel (#4571 PR 7, Q-ME4 A: the plugin on the same UI) ───────────────────────
+// Two plugin-only facts about the motion editor that no web suite reaches. (1) A brand comes into the panel from the
+// file (`restore-input`, the host's read of what Apply Theme stored), never from localStorage, so the motion edits a
+// file holds (a preset slot, a brand curve, a track override) must come back on Theme › Motion. (2) The panel is
+// smaller than a browser: 1280×900 by default, resizable to 380×420 (`MIN_SIZE`), and between those the levers pane is
+// snug (under 480 wide) and below 560 the frame is narrow (Settings or Preview). At each size every motion control is
+// measured where a designer would use it: no page scroll sideways, every preset and easing picker showing its token
+// and value whole, every timeline row inside the stage, Compare's sides inside it, and the track panel's controls inside
+// the panel with its "this element or everywhere" question asked.
+//
+// Independence (docs/34): EXPECTED is typed here: the edits the file holds, and what a designer reads for them
+// ("duration.slow · 500ms" at standard tempo, the curve's four numbers, "pop · 100ms"). ACTUAL is the built bundle's
+// DOM. Nothing reads the panel's state or calls the engine.
+//
+// MUTATIONS, each failing here by name: the snug rule for the preset and easing rows dropped (chrome.css) → `#4571 PR 7
+// 760×900: every preset and easing picker shows its token and value whole`; the timeline's container rule dropped
+// (styles.css) → `#4571 PR 7 380×640: every timeline row sits inside the stage`; Compare's column floor back at a bare
+// 240px → `#4571 PR 7 380×640: with Compare on, both sides sit inside the stage`.
+console.log('\n10. the motion editor: a file\'s motion edits come back, and every motion control holds at panel sizes (#4571)');
+{
+  const MOTION_BRAND = { ...REF_LEGACY_BRAND, motionPersonality: {
+    presets: { surface: { duration: 'duration.slow' } },
+    curves: { brisk: [0.3, 0, 0.1, 1] },
+    patterns: { 'toast/enter': { 'toast.transform': { preset: 'preset.pop' } } },
+  } };
+  const pickerWhole = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="preset-pick"], [data-p3="easing-pick"]')]
+    .filter((b) => b.getClientRects().length > 0)
+    .map((b) => { const l = b.querySelector('.p3-btn-label') ?? b; return { text: l.textContent, cut: l.scrollWidth > l.clientWidth + 1 }; }));
+  /** Every element under `root` whose box runs past `box` (each a selector, the first match), or past the viewport. */
+  const outside = (page, root, box) => page.evaluate(([r, b]) => {
+    const B = document.querySelector(b)?.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    if (!B) return null;
+    return [...document.querySelectorAll(r)].filter((e) => e.getClientRects().length > 0).flatMap((e) => {
+      const x = e.getBoundingClientRect();
+      return x.right > Math.min(B.right, vw) + 1 || x.left < Math.max(B.left, 0) - 1 ? [`${e.dataset.p3 ?? e.className} ${Math.round(x.left)}–${Math.round(x.right)} in ${Math.round(B.left)}–${Math.round(Math.min(B.right, vw))}`] : [];
+    });
+  }, [root, box]);
+  const hOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  for (const vp of [{ width: 1280, height: 900 }, { width: 760, height: 900 }, { width: 380, height: 640 }]) {
+    const at = `#4571 PR 7 ${vp.width}×${vp.height}`;
+    const { page, errors } = await openPanel(vp);
+    await post(page, { type: 'restore-input', input: MOTION_BRAND });
+    ok(await waitStart(page, false), `${at}: a file holding motion edits opens in the editor`);
+    const narrow = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow');
+    ok(narrow === (vp.width < 560), `${at}: the frame is at the ${vp.width < 560 ? 'narrow' : 'wide'} tier`);
+    if (narrow) await page.locator('[data-p3="tab-select"]').selectOption('motion');
+    else await hooks.click(page.locator('[data-p3="tab-motion"]'));
+    await hooks.need(page, '[data-p3="motion-levers"]');
+    // (1) the file's edits, as the levers draw them.
+    const levers = await page.evaluate(() => {
+      const row = document.querySelector('[data-p3="preset-row"][data-preset="surface"]');
+      const curve = document.querySelector('[data-p3="curve-row"]');
+      return {
+        duration: row?.querySelector('[data-p3="preset-pick"][data-half="own"][data-slot="duration"] .p3-btn-label')?.textContent ?? null,
+        reset: !!row?.querySelector('[data-p3="preset-reset"]'),
+        // The curve's name as a designer reads it: its token, `motion.easing.<name>`, in its heading.
+        curve: curve ? [curve.querySelector('.p3-preset-head')?.textContent?.match(/motion\.easing\.([a-z0-9-]+)/)?.[1] ?? null,
+          ...[...curve.querySelectorAll('[data-p3="curve-num"]')].map((i) => i.value)] : null,
+      };
+    });
+    ok(levers.duration === 'duration.slow · 500ms' && levers.reset, `${at}: the file's surface duration is the preset's, with its Reset — ${JSON.stringify(levers)}`);
+    ok(JSON.stringify(levers.curve) === '["brisk","0.3","0","0.1","1"]', `${at}: the file's brand curve, by name and its four numbers — ${JSON.stringify(levers.curve)}`);
+    // The curve editor at this size: a real pointer drag of handle 1 to (0.5, 0) on its plot writes that point.
+    await hooks.scrollIntoView(page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]'));
+    const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
+    const end = await page.evaluate(() => {
+      const p = new DOMPoint(50, 100).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM());
+      return { x: p.x, y: p.y };
+    });
+    await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')?.value === '0.5', null, { timeout: 5000 }).catch(() => {});
+    const dragged = await page.evaluate(() => [...document.querySelectorAll('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')].map((i) => i.value));
+    ok(JSON.stringify(dragged) === '["0.5","0","0.1","1"]', `${at}: dragging the curve's first handle to (0.5, 0) writes it — ${JSON.stringify(dragged)}`);
+    // (2) the levers at this size.
+    const picks = await pickerWhole(page);
+    ok(picks.length >= 40 && picks.every((p) => !p.cut), `${at}: every preset and easing picker shows its token and value whole (${picks.length} pickers; cut: ${JSON.stringify(picks.filter((p) => p.cut).map((p) => p.text))})`);
+    ok((await hOverflow(page)) <= 0, `${at}: the levers scroll no page sideways (${await hOverflow(page)}px)`);
+    // The preview: the stage on toast enter, whose transform the file plays on pop.
+    if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await hooks.need(page, '[data-p3="motion-stage-preset"]');
+    await page.locator('[data-p3="motion-stage-preset"]').selectOption('pop');
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
+    const said = await page.evaluate(() => document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms')?.textContent ?? null);
+    ok(said === 'pop · 100ms', `${at}: the file's track override plays: toast · transform on pop — read ${JSON.stringify(said)}`);
+    const rows = await outside(page, '[data-p3="motion-timeline-row"], [data-p3="motion-timeline-row"] > *', '[data-p3="motion-stage-block"]');
+    ok(Array.isArray(rows) && rows.length === 0, `${at}: every timeline row sits inside the stage (${JSON.stringify(rows)})`);
+    await hooks.click(page.locator('[data-p3="motion-stage-compare"]'));
+    await hooks.need(page, '[data-p3="motion-compare"]');
+    const sides = await outside(page, '[data-p3="motion-compare"] > *, [data-p3="motion-scene"], [data-p3="motion-timeline-row"]', '[data-p3="motion-stage-block"]');
+    const nSides = await page.locator('[data-p3="motion-side-cap"]').count();
+    ok(nSides === 2 && Array.isArray(sides) && sides.length === 0, `${at}: with Compare on, both sides sit inside the stage (${nSides} sides; ${JSON.stringify(sides)})`);
+    await hooks.click(page.locator('[data-p3="motion-stage-compare"]'));
+    // The track panel, and its question.
+    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.opacity"] [data-p3="motion-timeline-edit"]'));
+    await hooks.need(page, '[data-p3="motion-track-panel"]');
+    await page.locator('[data-p3="motion-track-preset"]').selectOption('pop');
+    await hooks.need(page, '[data-p3="motion-track-everywhere"]');
+    const ask = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-only"], [data-p3="motion-track-everywhere"], [data-p3="motion-track-cancel"]')].map((b) => b.textContent));
+    ok(JSON.stringify(ask) === '["toast · opacity only","fade everywhere · 8 patterns","Cancel"]', `${at}: the track panel asks this element or everywhere, in the approved words — ${JSON.stringify(ask)}`);
+    const panel = await outside(page, '[data-p3="motion-track-panel"] :is(button, select, input, p)', '[data-p3="motion-track-panel"]');
+    ok(Array.isArray(panel) && panel.length === 0, `${at}: every control and line of the track panel sits inside it, the question asked (${JSON.stringify(panel)})`);
+    // The transform track's panel, which also holds a Distance (the file's track plays on pop).
+    await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+    await hooks.need(page, '[data-p3="motion-track-distance"]');
+    // Each of the panel's selects shows its choice whole, or, where the choice is longer than the panel is wide, takes the
+    // panel's whole width (Q-ME7.3: the Distance select at the narrowest sizes). A select squeezed by its label fails.
+    const selects = await page.evaluate(() => {
+      const box = document.querySelector('[data-p3="motion-track-panel"]');
+      const bs = getComputedStyle(box);
+      const inner = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+      const ctx = document.createElement('canvas').getContext('2d');
+      return [...box.querySelectorAll('select')].map((x) => {
+        const cs = getComputedStyle(x);
+        ctx.font = cs.font;
+        const need = Math.ceil(ctx.measureText(x.options[x.selectedIndex]?.text ?? '').width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+        return { p3: x.dataset.p3, need, has: x.offsetWidth, inner: Math.floor(inner), ok: x.offsetWidth + 1 >= need || x.offsetWidth + 1 >= inner };
+      });
+    });
+    ok(selects.length === 3 && selects.every((x) => x.ok), `${at}: each of the track panel's selects shows its choice whole, or takes the panel's width (${JSON.stringify(selects)})`);
+    ok((await hOverflow(page)) <= 0, `${at}: the preview scrolls no page sideways (${await hOverflow(page)}px)`);
+    ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+}
+
 await browser.close();
 server.close();
 

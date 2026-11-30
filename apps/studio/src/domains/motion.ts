@@ -201,7 +201,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const ov = light() ? undefined : easingOverride(mode, r.role);
       const cur = ov ?? brandCurve;
       const id = `p3-easing-${r.role}`;
-      const row = hook(h('div', 'p3-tweight'), 'easing-row');
+      const row = hook(h('div', 'p3-tweight p3-easing-row'), 'easing-row');
       row.dataset.role = r.role;
       const now = !light() && ov === undefined ? MOTION_COPY.autoLight(brandCurve) : cur;
       const btn = pickButton(r.role, 'easing-pick', id, now, `${MOTION_COPY.easingRow(r.role)}, ${modeLabel(mode)}: ${now}. Pick a value`, ov !== undefined);

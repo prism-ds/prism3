@@ -155,7 +155,7 @@ export const motionStageSection = (
 ): { node: HTMLElement; play: () => void } => {
   const mo = brand.mo;
   const patterns = mo.patterns ?? [];
-  const wrap = hook(el('div', 'dm-block'), 'motion-stage-block');
+  const wrap = hook(el('div', 'dm-block mo-stage-wrap'), 'motion-stage-block');
   wrap.dataset.sgSection = 'motion-stage';
   wrap.append(subHead(copy.title), el('p', 'dm-desc', copy.desc));
 
