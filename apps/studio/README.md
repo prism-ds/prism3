@@ -222,6 +222,10 @@ classes in your copy of the component.
 `--font-mono`, but don't load them. Load each face yourself, with `@font-face` or from a font service, under the exact
 family name the variable starts with. Until a face loads, text falls back to the generic family at the end of the value.
 
+**Motion.** The registry item and the Tailwind theme carry the brand's motion presets as `@theme` keys, so each
+preset is a pair of utilities: `duration-<preset>` and `ease-<preset>`, such as `duration-fade ease-fade`. They hold
+the preset's duration and curve. They don't carry its reduced duration, its delay or its exit timing.
+
 The registry item carries two rules beyond the theme variables, both for focus. Stock shadcn/ui draws the focus outline
 (`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at 50%, which is 2.0–2.8:1 against the page. The
 ring takes several forms: `focus-visible:` (Button, Input, Select, Checkbox, Switch, Badge, Tabs, Textarea and others),

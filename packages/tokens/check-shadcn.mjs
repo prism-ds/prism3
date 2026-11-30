@@ -24,7 +24,22 @@
  *                 otherwise have the shipped `[data-theme="dark"]` rule override the theme's value (owner decision
  *                 on #4309, B: the shadow variables are `--shadow-<rung>-value`, not `--pds3-shadow-<rung>`).
  *
+ *   [MOTION]      #4628: every preset under `motion.preset` in the brand's full tree (listed from the tree, never from
+ *                 the map, so a preset the engine adds is covered with no edit here) has its two `@theme` keys,
+ *                 `--transition-duration-<preset>` and `--ease-<preset>`, in the theme file's `@theme inline` block and
+ *                 in the registry item's `cssVars.theme`, each at the preset's own `duration` and `easing`, read from
+ *                 the tree with this file's alias walk and compared as numbers (ms; the four control points, or a
+ *                 spring's `linear()` curve as written).
+ *   [MOTION-UTILITY] the stock CLI compiles `duration-<preset>` to `transition-duration` and `ease-<preset>` to
+ *                 `transition-timing-function`, each at the brand's value. A Tailwind that stops reading either
+ *                 namespace fails here by name (owner decision 2026-11-30 on #4628: v4 documents `--ease-*` but not
+ *                 `--transition-duration-*`, which 4.3.3's `duration` utility reads).
+ *
  * MUTATION: drop `--color-ring` from the emitter's `@theme` and this fails `outline-ring utility unresolved` by name.
+ * MUTATIONS (#4628): drop a preset from `TAILWIND_MOTION_PRESETS` → `[MOTION] <brand>: … --transition-duration-<p> is
+ * missing` and `[MOTION-UTILITY] <brand>: duration-<p> utility unresolved`; point a preset's easing row at another
+ * curve → `[MOTION] … --ease-<p> is cubic-bezier(…), not motion.preset.<p>.easing (…)`; key the durations
+ * `--duration-<p>` → `[MOTION-UTILITY] <brand>: duration-<p> utility unresolved` for every preset.
  * MUTATION: name the shadow variables `--pds3-shadow-<rung>` again (`shadowModeVar`) and this fails
  * `[COLLIDE] … --pds3-shadow-md is also written by the shipped token CSS` by name.
  */
@@ -72,6 +87,8 @@ const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-tailwind-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const gen = spawnSync('npx', ['tsx', 'packages/engine/emit-tailwind.ts', '--out', tmp], { cwd: repo, encoding: 'utf8' });
 if (gen.status !== 0) { console.error(`✗ emit-tailwind.ts --out exited ${gen.status}: ${(gen.stderr || gen.stdout).trim()}`); process.exit(1); }
+const genShadcn = spawnSync('npx', ['tsx', 'packages/engine/emit-shadcn.ts', '--out', tmp], { cwd: repo, encoding: 'utf8' });
+if (genShadcn.status !== 0) { console.error(`✗ emit-shadcn.ts --out exited ${genShadcn.status}: ${(genShadcn.stderr || genShadcn.stdout).trim()}`); process.exit(1); }
 
 /** A role's `$value` in the brand's full tree, aliases followed. */
 const roleValue = (tree, root, role) => {
@@ -98,6 +115,31 @@ const px = (v) => {
   return p ? Number(p[1]) : NaN;
 };
 
+/** A CSS time (`160ms`, `0.16s`) or a DTCG duration (that string, or `{ value, unit }`), in ms; NaN otherwise. */
+const ms = (v) => {
+  if (v && typeof v === 'object') return v.unit === 'ms' ? Number(v.value) : v.unit === 's' ? Number(v.value) * 1000 : NaN;
+  const m = /^([\d.]+)(ms|s)$/.exec(String(v ?? '').trim());
+  return m ? Number(m[1]) * (m[2] === 's' ? 1000 : 1) : NaN;
+};
+/** A CSS `cubic-bezier(a, b, c, d)` as its four numbers, or undefined. */
+const bezier = (v) => {
+  const m = /^cubic-bezier\(([^)]*)\)$/.exec(String(v ?? '').trim());
+  const n = m ? m[1].split(',').map((x) => Number(x.trim())) : [];
+  return n.length === 4 && n.every(Number.isFinite) ? n : undefined;
+};
+const sameCurve = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 4 && b.length === 4 && a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
+/** A CSS easing against the tree's: a DTCG cubicBezier as four numbers, or a spring's `linear()` string, spacing aside. */
+const sameEase = (css, want) => (typeof want === 'string'
+  ? String(css ?? '').replace(/\s+/g, '') === want.replace(/\s+/g, '')
+  : sameCurve(bezier(css), want));
+
+/** Each preset's [duration ms, curve], listed from the brand's full tree. */
+const presetsOf = (tree, root) => Object.keys(tree.motion?.preset ?? {}).sort().map((p) => ({
+  p,
+  ms: ms(roleValue(tree, root, `motion.preset.${p}.duration`)),
+  curve: roleValue(tree, root, `motion.preset.${p}.easing`),
+}));
+
 // [COLLIDE] — every custom property the shipped token CSS declares, from its own stock build (gitignored `dist/`).
 const ship = spawnSync(process.execPath, [join(here, 'sd.ship.mjs')], { cwd: here, encoding: 'utf8' });
 if (ship.status !== 0) { console.error(`✗ sd.ship.mjs exited ${ship.status}: ${(ship.stderr || ship.stdout).trim()}`); process.exit(1); }
@@ -111,11 +153,16 @@ const cli = require.resolve('@tailwindcss/cli/package.json').replace(/package\.j
 const twIndex = require.resolve('tailwindcss/index.css');
 const files = readdirSync(join(tmp, 'tailwind')).filter((f) => f.endsWith('.theme.css')).sort();
 if (!files.length) fail('[UTILITY] the emitter wrote no theme file');
-let held = 0;
+let held = 0, motionHeld = 0;
 for (const f of files) {
   const brand = f.slice(0, -'.theme.css'.length);
+  const full = JSON.parse(readFileSync(join(engineOut, `${brand}.tokens.json`), 'utf8'));
+  const root = Object.keys(full)[0];
+  const presets = presetsOf(full[root], root);
+  if (!presets.length) fail(`[MOTION] premise: ${brand}.tokens.json has no motion.preset`);
+  const motionUtils = presets.flatMap(({ p }) => [`duration-${p}`, `ease-${p}`]);
   const input = join(tmp, `${brand}.in.css`), output = join(tmp, `${brand}.out.css`);
-  writeFileSync(input, `@import "${twIndex}" source(none);\n@import "${join(tmp, 'tailwind', f)}";\n@source inline("${FIXTURE.map(([u]) => u).join(' ')}");\n`);
+  writeFileSync(input, `@import "${twIndex}" source(none);\n@import "${join(tmp, 'tailwind', f)}";\n@source inline("${[...FIXTURE.map(([u]) => u), ...motionUtils].join(' ')}");\n`);
   const bin = JSON.parse(readFileSync(join(cli, 'package.json'), 'utf8')).bin;
   const r = spawnSync(process.execPath, [join(cli, typeof bin === 'string' ? bin : bin.tailwindcss), '-i', input, '-o', output], { cwd: here, encoding: 'utf8' });
   if (r.status !== 0) { fail(`${brand}: the Tailwind CLI exited ${r.status}: ${(r.stderr || '').trim().split('\n').slice(-2).join(' / ')}`); continue; }
@@ -126,8 +173,30 @@ for (const f of files) {
       if (shipped.has(name)) fail(`[COLLIDE] ${brand}: the theme sets ${name} in ${sel}, and ${name} is also written by the shipped token CSS`);
     }
   }
-  const full = JSON.parse(readFileSync(join(engineOut, `${brand}.tokens.json`), 'utf8'));
-  const root = Object.keys(full)[0];
+  // [MOTION] the theme file's `@theme inline` block and the registry item's `cssVars.theme`, against the tree.
+  const themeBlock = ruleBody(theme, '@theme inline');
+  let item;
+  try { item = JSON.parse(readFileSync(join(tmp, 'shadcn', `${brand}.registry-item.json`), 'utf8')); } catch (e) { fail(`[MOTION] ${brand}: no registry item to read (${e.message})`); }
+  const itemTheme = item?.cssVars?.theme ?? {};
+  for (const { p, ms: wantMs, curve } of presets) {
+    if (!Number.isFinite(wantMs)) fail(`[MOTION] ${brand}: motion.preset.${p}.duration does not resolve to a duration in the tree`);
+    if (!(Array.isArray(curve) && curve.length === 4) && !/^linear\(/.test(String(curve))) fail(`[MOTION] ${brand}: motion.preset.${p}.easing does not resolve to a cubicBezier or a linear() curve in the tree`);
+    for (const [where, read] of [['the Tailwind theme', (k) => decl(themeBlock, `--${k}`)], ['the registry item', (k) => itemTheme[k]]]) {
+      const d = read(`transition-duration-${p}`), e = read(`ease-${p}`);
+      if (d === undefined) fail(`[MOTION] ${brand}: ${where} — --transition-duration-${p} is missing`);
+      else if (ms(d) !== wantMs) fail(`[MOTION] ${brand}: ${where} — --transition-duration-${p} is ${d}, not motion.preset.${p}.duration (${wantMs}ms)`);
+      if (e === undefined) fail(`[MOTION] ${brand}: ${where} — --ease-${p} is missing`);
+      else if (!sameEase(e, curve)) fail(`[MOTION] ${brand}: ${where} — --ease-${p} is ${e}, not motion.preset.${p}.easing (${JSON.stringify(curve)})`);
+    }
+    // [MOTION-UTILITY] what the stock CLI compiled.
+    const dur = decl(ruleBody(css, `.duration-${p}`), 'transition-duration');
+    const ease = decl(ruleBody(css, `.ease-${p}`), 'transition-timing-function');
+    if (dur === undefined) fail(`[MOTION-UTILITY] ${brand}: duration-${p} utility unresolved (no transition-duration in a .duration-${p} rule)`);
+    else if (ms(dur) !== wantMs) fail(`[MOTION-UTILITY] ${brand}: duration-${p} computes ${dur}, not motion.preset.${p}.duration (${wantMs}ms)`);
+    if (ease === undefined) fail(`[MOTION-UTILITY] ${brand}: ease-${p} utility unresolved (no transition-timing-function in a .ease-${p} rule)`);
+    else if (!sameEase(ease, curve)) fail(`[MOTION-UTILITY] ${brand}: ease-${p} computes ${ease}, not motion.preset.${p}.easing (${JSON.stringify(curve)})`);
+    motionHeld++;
+  }
   for (const [util, prop, want] of FIXTURE) {
     const got = decl(ruleBody(css, `.${util.replace(/[.]/g, '\\.')}`), prop);
     if (got === undefined) { fail(`${brand}: ${util} utility unresolved (no ${prop} in a .${util} rule)`); continue; }
@@ -152,4 +221,5 @@ if (failures.length) {
 }
 console.log(`✓ check:shadcn — ${files.length} brand themes compiled by stock Tailwind ${pinned.tailwindcss}; ${held} utilities ` +
   `(${FIXTURE.length} each) compiled; dimensions and fonts at the brand's value, every color and shadow variable set in :root and .dark; ` +
-  `no per-mode name among the shipped token CSS's ${shipped.size}.`);
+  `no per-mode name among the shipped token CSS's ${shipped.size}; ${motionHeld} motion presets, each at the brand's duration and ` +
+  `curve in the theme, the registry item and the compiled duration-* and ease-* utilities.`);

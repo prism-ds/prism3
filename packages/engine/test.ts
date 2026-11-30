@@ -46335,7 +46335,8 @@ arm: {
   const { shadcnCss, dimensionValue, toOklchCss, readHandoff, handoffBrands, shadcnRegistryItem } = await import('./emit-shadcn');
   const { tailwindThemeCss, shadowCss } = await import('./emit-tailwind');
   const { SHADCN_COLOR_VARS, SHADCN_DIMENSION_VARS, SHADCN_THEME_VARS } = await import('./projections/shadcn');
-  const { TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_SHADOWS } = await import('./projections/tailwind');
+  const { TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MOTION, TAILWIND_SHADOWS } = await import('./projections/tailwind');
+  const { durationCss, cubicBezierCss, motionValue } = await import('./web-themes');
   const put = (tree: Record<string, any>, path: string, tok: unknown) => {
     const ks = path.split('.'); let n = tree;
     for (const k of ks.slice(0, -1)) n = (n[k] ??= {});
@@ -46349,8 +46350,10 @@ arm: {
     put(base, 'z.ink', { $type: 'color', $value: opaque });
     put(base, 'z.veil', { $type: 'color', $value: translucent });
     Object.values(SHADCN_COLOR_VARS).forEach((role, i) => put(base, role, { $type: 'color', $value: i % 3 === 0 ? '{q.z.ink}' : i % 3 === 1 ? translucent : opaque }));
-    for (const role of [...Object.values(SHADCN_DIMENSION_VARS), ...Object.values(TAILWIND_DIMENSIONS), ...Object.entries(SHADCN_THEME_VARS).filter(([k]) => !k.startsWith('font-')).map(([, r]) => r)])
+    for (const role of [...Object.values(SHADCN_DIMENSION_VARS), ...Object.values(TAILWIND_DIMENSIONS), ...Object.entries(SHADCN_THEME_VARS).filter(([k]) => !k.startsWith('font-') && !(k in TAILWIND_MOTION)).map(([, r]) => r)])
       put(base, role, { $type: 'dimension', $value: dim(0.5, 'rem') });
+    for (const role of Object.values(TAILWIND_MOTION))
+      put(base, role, role.endsWith('.duration') ? { $type: 'duration', $value: objects ? { value: 160, unit: 'ms' } : '160ms' } : { $type: 'cubicBezier', $value: [0.2, 0, 0, 1] });
     for (const role of [...Object.values(TAILWIND_FONTS), ...Object.entries(SHADCN_THEME_VARS).filter(([k]) => k.startsWith('font-')).map(([, r]) => r)])
       put(base, role, { $type: 'fontFamily', $value: 'Inter' });
     for (const role of Object.values(TAILWIND_SHADOWS))
@@ -46358,7 +46361,7 @@ arm: {
         { color: translucent, offsetX: dim(0, 'px'), offsetY: dim(1, 'px'), blur: dim(2, 'px'), spread: dim(-1, 'px') },
         { color: '{q.z.veil}', offsetX: dim(0, 'px'), offsetY: dim(4, 'px'), blur: dim(6, 'px'), spread: dim(0, 'px'), inset: true },
       ] });
-    return { brand: 'q', root: 'q', base, overlays: { dark: {} } } as any;
+    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {} } as any;
   };
   const obj = handoff(true), str = handoff(false);
   const shadowRole = Object.values(TAILWIND_SHADOWS)[0]!;
@@ -46371,6 +46374,29 @@ arm: {
   ok(dimGot === '0.5rem', `#4123 a { value, unit } dimension projects as its CSS length (got ${JSON.stringify(dimGot)})`);
   ok(shadowGot === `0px 1px 2px -1px ${toOklchCss('rgba(255, 128, 0, 0.5)')}, inset 0px 4px 6px 0px ${toOklchCss('rgba(255, 128, 0, 0.5)')}`,
     `#4123 a shadow layer's color object and { value, unit } lengths project as a CSS box-shadow (got ${JSON.stringify(shadowGot)})`);
+  // #4628: the motion readers. Expected literals typed here.
+  ok(durationCss('160ms') === '160ms' && durationCss({ value: 0.2, unit: 's' }) === '0.2s' && cubicBezierCss([0.4, 0.14, 0.3, 1]) === 'cubic-bezier(0.4, 0.14, 0.3, 1)',
+    `#4628 a duration projects as a CSS time and a cubicBezier as cubic-bezier() (${durationCss('160ms')}, ${cubicBezierCss([0.4, 0.14, 0.3, 1])})`);
+  const refused = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+  ok(/not an emitted duration/.test(refused(() => durationCss('160'))) && /not an emitted duration/.test(refused(() => durationCss({ value: 1, unit: 'px' })))
+    && /not an emitted cubicBezier/.test(refused(() => cubicBezierCss([1.2, 0, 0, 1]))) && /not an emitted cubicBezier/.test(refused(() => cubicBezierCss('ease'))),
+    '#4628 a unitless or non-time duration, and a curve with an x outside [0, 1] or not four numbers, are refused by name');
+  ok(motionValue(obj, 'motion.preset.fade.duration') === '160ms' && motionValue(obj, 'motion.preset.fade.easing') === 'cubic-bezier(0.2, 0, 0, 1)'
+    && /is not a duration, a cubicBezier or a linearEasing/.test(refused(() => motionValue(obj, 'radius.lg'))),
+    `#4628 a preset's duration and easing project by their $type, and a dimension is refused (${refused(() => motionValue(obj, 'radius.lg'))})`);
+  // #4628: a preset a brand plays on a spring keeps its `--ease-<preset>` row, as the spring's CSS `linear()` curve, which
+  // only the CSS-only source carries. Expected: the spring-easing leaf of the brand's own canonical tree.
+  {
+    const { webThemeHandoff } = await import('./web-themes');
+    const sprung = readExampleBrand('./examples/prism3.design.md') as BrandInput;
+    const th = brandTheme({ ...sprung, motionPersonality: { ...(sprung.motionPersonality ?? {}), presets: { press: { easing: 'spring.snappy' } } } } as BrandInput);
+    const tree = buildTree(th).tree as any;
+    const want = tree[Object.keys(tree)[0]!].motion['spring-easing'].snappy.$value as string;
+    let css = '', item: any = {};
+    const e = refused(() => { const hh = webThemeHandoff(tree, th.id); css = tailwindThemeCss(hh); item = shadcnRegistryItem(hh); });
+    ok(!e && /^linear\(/.test(want) && css.includes(`  --ease-press: ${want};\n`) && item.cssVars?.theme?.['ease-press'] === want,
+      `#4628 a spring-eased preset projects its easing as the spring's linear() curve, in the Tailwind theme and the registry item (${e || (css.includes('--ease-press:') ? 'value differs' : 'row missing')})`);
+  }
   let p3 = '';
   try { toOklchCss({ colorSpace: 'display-p3', components: [1, 0, 0], hex: '#ff0000' }); } catch (e) { p3 = (e as Error).message; }
   ok(/display-p3/.test(p3), `#4123 a color object outside srgb is refused by name, not read as srgb (got ${JSON.stringify(p3)})`);
@@ -48561,8 +48587,16 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     };
     for (const o of set.overlays) parts[`${o.mode}.overlay.tokens.json`] = JSON.stringify(stripTree(o.tree));
     for (const a of figmaArtifacts(th).artifacts) if (!/^motion(\.[^/]+)?\.json$/.test(a.path)) parts[`figma/${a.path}`] = JSON.stringify(a.content);
-    for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) parts[f.path] = f.text;
-    const motion = [motionOfTree(tree), ...set.overlays.map((o) => motionOfTree(o.tree)), JSON.stringify(ai.motion_patterns), JSON.stringify(ai.motion_presets),
+    // #4628: the web themes carry each preset's duration and easing rows. Those lines are motion; the rest of each file
+    // stays a non-motion part, held byte for byte.
+    const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease)-[a-z0-9-]+"?\s*:/;
+    const themeMotion: string[] = [];
+    for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) {
+      const lines = f.text.split('\n');
+      parts[f.path] = lines.filter((l) => !MOTION_ROW.test(l)).join('\n');
+      themeMotion.push(...lines.filter((l) => MOTION_ROW.test(l)));
+    }
+    const motion = [themeMotion.join('\n'), motionOfTree(tree), ...set.overlays.map((o) => motionOfTree(o.tree)), JSON.stringify(ai.motion_patterns), JSON.stringify(ai.motion_presets),
       JSON.stringify(figmaArtifacts(th).artifacts.filter((a) => /^motion(\.[^/]+)?\.json$/.test(a.path)).map((a) => a.content))].join('\n');
     return { parts, motion };
   };
