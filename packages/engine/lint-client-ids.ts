@@ -94,7 +94,9 @@
  * lower-case suffix (`FOOs` → `fo` + `os`) is missed. Runs are rejoined across at most `MAX_RUN` parts of one token,
  * so a name cut into more case parts than that is missed. So type each name in its brand casing when running `--hash`:
  * each capital inside the name becomes a word boundary, and the entry then matches the brand's spelling phrase by
- * phrase instead of relying on a rejoin.
+ * phrase instead of relying on a rejoin. A line exemption keeps every hit of its rules on its one line, not a
+ * count of them, so a second hit added to an exempted line passes: the summary's "on N exempted lines" total rises,
+ * and nothing fails.
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -183,8 +185,9 @@ const ALLOWED_TERMS: { re: RegExp; why: string }[] = [
   { re: /\bwendys[-\s]?fresh\b|\bwendy['\u2019]s fresh\b/gi, why: "the ref-standard fixture's typeface family and its display name, kept as the brand's type (Q5 A, Q-P2.2 A)" },
 ];
 
-/** Every hit in a text, overlaps collapsed to the first rule in list order (patterns, then hashes). */
-export const hitsOf = (input: string): Hit[] => {
+/** Every hit in a text, overlaps collapsed to the first rule in list order (patterns, then hashes). A caller that
+ *  passes `masked` gets the number of hits dropped for lying wholly inside an `ALLOWED_TERMS` match added to it. */
+export const hitsOf = (input: string, masked?: { n: number }): Hit[] => {
   const txt = input.replace(DATA_URI, (m) => ' '.repeat(m.length));
   const raw: (Hit & { rank: number })[] = [];
   PATTERNS.forEach(({ rule, re }, rank) => {
@@ -225,7 +228,9 @@ export const hitsOf = (input: string): Hit[] => {
     kept.push(h);
   }
   const terms = ALLOWED_TERMS.flatMap(({ re }) => [...txt.matchAll(re)].map((m) => [m.index!, m.index! + m[0].length] as const));
-  return kept.filter((h) => !terms.some(([a, b]) => h.index >= a && h.end <= b)).map(({ rule, index, end }) => ({ rule, index, end }));
+  const out = kept.filter((h) => !terms.some(([a, b]) => h.index >= a && h.end <= b));
+  if (masked) masked.n += kept.length - out.length;
+  return out.map(({ rule, index, end }) => ({ rule, index, end }));
 };
 
 // ---- the self-check: does `hitsOf` see what it claims to? ---------------------------------------------------
@@ -447,7 +452,8 @@ for (const path of tracked) {
     if (skip.has(rule)) { exemptedRules++; return; }
     fh.counts[rule] = (fh.counts[rule] ?? 0) + 1; (fh.lines[rule] ??= []).push(line);
   };
-  for (const h of hitsOf(path)) add(h.rule, 'path');
+  const masked = { n: 0 };
+  for (const h of hitsOf(path, masked)) add(h.rule, 'path');
   if (!isBinary) {
     const txt = buf.toString('utf8');
     const lineOf = lineFinder(txt);
@@ -458,8 +464,7 @@ for (const path of tracked) {
       if (at.length !== 1) fail(`STALE EXEMPTION  ${path} ("${x.line}") matches ${at.length} lines, not exactly one — fix the exemption's text`);
       return { ...x, at: at.length === 1 ? at[0] : -1, used: false };
     });
-    const hits = hitsOf(txt);
-    maskedTerms += ALLOWED_TERMS.reduce((n, { re }) => n + [...txt.matchAll(re)].length, 0);
+    const hits = hitsOf(txt, masked);
     for (const h of hits) {
       const line = lineOf(h.index);
       const x = ex.find((e) => e.at === line && e.rules.includes(h.rule));
@@ -468,6 +473,7 @@ for (const path of tracked) {
     }
     for (const x of ex) if (x.at !== -1 && !x.used) fail(`STALE EXEMPTION  ${path}:${x.at} ("${x.line}") no longer carries a hit of ${x.rules.join(' or ')} — remove the exemption`);
   }
+  maskedTerms += masked.n;
   if (path === PLANTED_ARM) { plantedSeen = Object.entries(fh.lines).flatMap(([r, ls]) => ls.map((l) => ({ r, l }))).sort((a, b) => (a.l === 'path' ? 0 : a.l) - (b.l === 'path' ? 0 : b.l)).map(({ r, l }) => `${r}@${l}`); continue; }
   if (Object.keys(fh.counts).length) actual.set(path, fh);
 }
@@ -490,7 +496,7 @@ for (const fh of actual.values()) {
 }
 
 const totalHits = [...actual.values()].reduce((n, f) => n + Object.values(f.counts).reduce((a, b) => a + b, 0), 0);
-const summary = `${tracked.length} tracked paths, ${scanned} text files read, ${binary} binary (path only), ${tracked.length - scanned - binary - foldInputs - foldBinary} allowlisted by ${ALLOWLIST.filter((a) => !a.rules).length} entries, ${foldInputs} fold inputs read for names and hashes only (${foldBinary} binary, path only); ${totalHits} hits in ${actual.size} files; kept on purpose: ${exemptedRules} by rule-scoped entries, ${exemptedLines} on ${LINE_EXEMPTIONS.length} exempted lines, ${maskedTerms} allowed terms; ${HASHES.length - PLANTED_COUNT} hashed names + ${PLANTED_COUNT} planted hashes; ${CLIENT_ID_SELF_CHECK.length} self-check samples; ${SURFACES.length} surfaces represented`;
+const summary = `${tracked.length} tracked paths, ${scanned} text files read, ${binary} binary (path only), ${tracked.length - scanned - binary - foldInputs - foldBinary} allowlisted by ${ALLOWLIST.filter((a) => !a.rules && !a.scope).length} entries, ${foldInputs} fold inputs read for names and hashes only by ${ALLOWLIST.filter((a) => a.scope === 'ids').length} fold-input entries (${foldBinary} binary, path only); ${totalHits} hits in ${actual.size} files; kept on purpose: ${exemptedRules} by rule-scoped entries, ${exemptedLines} on ${LINE_EXEMPTIONS.length} exempted lines, ${maskedTerms} hits inside allowed terms; ${HASHES.length - PLANTED_COUNT} hashed names + ${PLANTED_COUNT} planted hashes; ${CLIENT_ID_SELF_CHECK.length} self-check samples; ${SURFACES.length} surfaces represented`;
 if (failures.length) {
   console.error(`❌ ${TAG}: ${failures.length} failure(s)\n`);
   for (const f of failures) console.error(`  ✗ ${f}`);

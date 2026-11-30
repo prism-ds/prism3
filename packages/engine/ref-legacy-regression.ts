@@ -176,9 +176,9 @@ p('');
 // t-shirt ramp — so SPACE validates against Prism2; RADIUS (which both systems
 // name the same way) still validates against Ref Legacy.
 const PRISM2SPACE = resolve(repo, 'reference/Prism2/tokens/tokens/shared/space-size.json');
-const NBRAD = resolve(repo, 'reference/ref-legacy/tokens/tokens/shared/radius.json');
+const REF_LEGACY_RAD = resolve(repo, 'reference/ref-legacy/tokens/tokens/shared/radius.json');
 const p2Space = JSON.parse(readFileSync(PRISM2SPACE, 'utf8')).refds.pds.space as Record<string, any>;
-const refLegacyRad = JSON.parse(readFileSync(NBRAD, 'utf8')).refds.radius as Record<string, any>;
+const refLegacyRad = JSON.parse(readFileSync(REF_LEGACY_RAD, 'utf8')).refds.radius as Record<string, any>;
 const aliasPx = (v: string) => Number(v.match(/dimension\.(\d+)/)![1]);
 const dims = refLegacyTheme().dims;
 
