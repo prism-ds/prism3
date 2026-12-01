@@ -31,7 +31,7 @@
  * itself and compares every file byte for byte, #4661 review. MUTATIONS: consistency-audit.js served stale →
  * `skills/files: skill://prism3-rebind/consistency-audit.js is …`; it dropped from the served set → `skills/files: skills/get
  * lists exactly the files in skills/prism3-rebind/`; the -32002 recode dropped from `bridgeTransport` → `skills/unknown`.
- * prism3-bridge, Q3 A of 2026-11-28: one word of its SKILL.md body changed → `skills/bridge-note`; prism3-bridge dropped from
+ * prism3-bridge, Q3 A of 2026-11-28: one word of its SKILL.md body changed, or its save line (#4754 decision 3) dropped → `skills/bridge-note`; prism3-bridge dropped from
  * `BRIDGE_SKILLS` → `skills/list`, `skills/bridge-description`) ·
  * figma_result/working · figma_result/late · figma_result/once · figma_result/unknown · arm/<n>-tasks · handshake/<asked> (#4646 step 1: figma_run as a
  * task against a fake slow plugin, a reconnect mid-task resuming the same task, and a run kept past its caller's timeout)
@@ -1968,18 +1968,22 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
     }
   }
   // skills/bridge-note (Q3 A, 2026-11-28): the prism3-bridge skill's body is the approved note verbatim, then the long-run
-  // line figma_run's description carries. Each side is read on its own (docs/34): the body from the file on disk, the
-  // note from what initialize serves, the line from what tools/list serves. A word changed on either side fails here.
+  // line figma_run's description carries, then the save line (#4754 owner decision 3, 2026-11-30). Each side is read on its
+  // own (docs/34): the body from the file on disk, the note from what initialize serves, the long-run line from what
+  // tools/list serves, the save line written here by hand. A word changed on any side fails here.
   const bridgeFile = readFileSync(resolve(HERE, '../../skills/prism3-bridge/SKILL.md'), 'utf8');
   const bridgeBody = bridgeFile.replace(/^---\n[\s\S]*?\n---\n\n/, '');
   const servedNote = String(init.result?.instructions ?? '');
   const runDesc: string = ((await rpc('tools/list')).result?.tools ?? []).find((t: { name: string }) => t.name === 'figma_run')?.description ?? '';
   // The approved long-run line (Q3 A), written here by hand: the skill's line must be exactly this, and figma_run must carry it.
   const LONG_RUN = "A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands.";
-  const longRun = bridgeBody.startsWith(`${servedNote}\n`) ? bridgeBody.slice(servedNote.length + 1).replace(/\n$/, '') : '';
-  ok(servedNote.length > 0 && bridgeBody !== bridgeFile && bridgeBody === `${servedNote}\n${longRun}\n` && longRun.length > 0 && !longRun.includes('\n')
-    && longRun === LONG_RUN && runDesc.includes(longRun),
-    `skills/bridge-note: skills/prism3-bridge/SKILL.md's body is the served note verbatim, then the approved long-run line, which figma_run's description carries word for word (${longRun ? `line ${longRun === LONG_RUN ? 'is' : 'is not'} the approved one; in figma_run: ${runDesc.includes(longRun)}` : 'the body does not start with the note'})`);
+  // The approved save line (#4754 owner decision 3), written here by hand: the skill's last line must be exactly this.
+  const SAVE_LINE = "Save each `scan-facts` slice with figma_run's `saveTo`, to a file under the bridge's `--save-root`, instead of copying it out of the reply.";
+  const tail = bridgeBody.startsWith(`${servedNote}\n`) ? bridgeBody.slice(servedNote.length + 1).replace(/\n$/, '').split('\n') : [];
+  const [longRun = '', saveLine = ''] = tail;
+  ok(servedNote.length > 0 && bridgeBody !== bridgeFile && bridgeBody === `${servedNote}\n${longRun}\n${saveLine}\n` && tail.length === 2
+    && longRun === LONG_RUN && runDesc.includes(longRun) && saveLine === SAVE_LINE,
+    `skills/bridge-note: skills/prism3-bridge/SKILL.md's body is the served note verbatim, then the approved long-run line, which figma_run's description carries word for word, then the approved save line (${tail.length ? `${tail.length} lines after the note; long-run line ${longRun === LONG_RUN ? 'is' : 'is not'} the approved one; in figma_run: ${runDesc.includes(longRun)}; save line ${saveLine === SAVE_LINE ? 'is' : 'is not'} the approved one` : 'the body does not start with the note'})`);
   const bridgeSkill = (await rpc('skills/get', { uri: 'skill://prism3-bridge/SKILL.md' })).result?.skill;
   ok(bridgeSkill?.frontmatter?.name === 'prism3-bridge'
     && bridgeSkill?.frontmatter?.description === "How to work in a Figma file through the Prism3 bridge: the rules that keep the file safe, which command to run first, and how to get a long command's result without sending it again.",
