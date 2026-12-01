@@ -29,7 +29,7 @@
  * Compiled under `tsconfig.main.json`. The `AnimationStylesApi` port is the slice of `figma` this touches, so it runs
  * against the in-memory shim in `test-write-animation-styles.ts`; the real `figma` satisfies it structurally.
  */
-import type { AnimationEntryKind, AnimationStylesPlan } from '@prism3/engine/figma';
+import type { AnimationEntryKind, AnimationEntryRow, AnimationStylesPlan } from '@prism3/engine/figma';
 import { bindingTargets } from './binding-targets';
 import { failureDetail } from './host-detail';
 import { markOwned, type Markable } from './provenance';
@@ -39,11 +39,23 @@ import { markOwned, type Markable } from './provenance';
 export const FIGMA_ENTRY_KINDS: Record<AnimationEntryKind, string | null> = {
   opacity: 'Opacity', scale: 'Scale', slide: 'Position', travel: 'Position', turn: 'Rotation', size: 'Size', color: null,
 };
-/** The property each value is written under on an entry. `null` is a value this build does not write: a preset's delay
- *  (0 for every default preset; a delayed preset plays at once in Figma until its property is named), and the edge a
- *  self-sized slide comes from (`Dialog / bottom`, `Dialog / end`). */
-export const FIGMA_ENTRY_PROPS: { duration: string; easing: string; delay: string | null; distance: string; from: string | null } = {
-  duration: 'duration', easing: 'easing', delay: null, distance: 'distance', from: null,
+/** The property each value is written under on an entry. The 2026-11-29 Mac check on #4694 (issue comment 7260597183)
+ *  read `delay` on all seven animations and `direction` on `Position` (#4707). A delay binds the preset's delay variable
+ *  (`<root>/motion/preset/<name>[/exit]/delay`, TIMING in seconds, as duration is); a file without it gets the value, in
+ *  seconds (the Mac probe on #4694, comment 7283831907: `delay: number // default: 0 (s)`). A slide's edge is written
+ *  under `direction`, as `FIGMA_SLIDE_DIRECTIONS` maps it. */
+export const FIGMA_ENTRY_PROPS = {
+  duration: 'duration', easing: 'easing', delay: 'delay', distance: 'distance', from: 'direction',
+} as const;
+/** The `direction` a slide's edge is written as on Figma's `Position` (#4707). The host's default is `left`, so an
+ *  entry written without it slid in from the left (the 2026-11-29 Mac check). Recorded on the real host, RESULT 112,
+ *  2026-12-01 (#4758 comment 7328674251): `direction` takes `left, right, top, bottom, top_left, top_right, bottom_left,
+ *  bottom_right`, and names the side the element slides from or to. `bottom` is the sheet's edge; `below` is the toast's
+ *  nudge up from under its rest, which plays as a slide from the bottom. `end` is `null` by owner decision Q-4707-1 C
+ *  (2026-12-01, #4758 comment 7301245923): an inline end is the right in a left-to-right product and the left in a
+ *  right-to-left one, and a Figma style holds one direction, so an `end` slide's edge stays a named not-carried miss. */
+export const FIGMA_SLIDE_DIRECTIONS: Record<NonNullable<AnimationEntryRow['from']>, string | null> = {
+  bottom: 'bottom', below: 'bottom', end: null,
 };
 /** How a scale is written on Figma's `Scale` animation (#4690). It has no `scale` property: the 2026-11-29 Mac check on
  *  #4694 (issue comment 7260597183) read its props as `type, axis, amount, wStartWithDivider, wEndWithoutDivider,
@@ -73,7 +85,7 @@ export const FIGMA_OPACITY_PROPS = { type: 'type', fadeIn: 'fadeIn', fadeOut: 'f
 const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 
 /** What a style doesn't carry, in the plain words the style guide's row says them in (DRAFT copy, #2857). */
-export const NOT_CARRIED = { delay: 'its delay', edge: 'the edge it slides from', distance: 'its own-size distance' } as const;
+export const NOT_CARRIED = { edge: 'the edge it slides from', distance: 'its own-size distance' } as const;
 /** Where the list rides on the style: Prism3's shared plugin data, as the ownership mark does. */
 export const NOT_CARRIED_NS = 'prism3';
 export const NOT_CARRIED_KEY = 'animation-not-carried';
@@ -177,15 +189,23 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       };
       bind(FIGMA_ENTRY_PROPS.duration, entry.duration);
       bind(FIGMA_ENTRY_PROPS.easing, entry.easing);
-      // A delay of 0 plays the same unwritten; any other is a miss until the host names a delay property.
-      if (FIGMA_ENTRY_PROPS.delay) bind(FIGMA_ENTRY_PROPS.delay, entry.delay);
-      else if (entry.delayMs > 0) unwritten(NOT_CARRIED.delay, `its ${entry.delayMs}ms delay (${entry.delay})`);
+      // The delay binds its preset's variable, zero or not, so a brand that re-points a preset's delay re-times every style
+      // on it with none rewritten (#4707). A file without the variable gets the value, in seconds, rather than a miss.
+      if (takes(FIGMA_ENTRY_PROPS.delay)) {
+        const v = varByName.get(entry.delay);
+        if (v) { props[FIGMA_ENTRY_PROPS.delay] = api.variables.createVariableAlias(v); bound++; }
+        else props[FIGMA_ENTRY_PROPS.delay] = entry.delayMs / 1000;
+      }
       // A distance is written as its px (no motion distance variable exists in Figma yet, #4589). A self-sized slide has
       // no px: it is a miss until the host names how a slide takes its own size.
       if (entry.distance && 'px' in entry.distance && takes(FIGMA_ENTRY_PROPS.distance)) props[FIGMA_ENTRY_PROPS.distance] = entry.distance.px;
       if (entry.distance && 'self' in entry.distance) unwritten(NOT_CARRIED.distance, 'its own-size distance');
-      if (entry.from && FIGMA_ENTRY_PROPS.from && takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = entry.from;
-      else if (entry.from && !FIGMA_ENTRY_PROPS.from) unwritten(NOT_CARRIED.edge, `the edge it slides from (${entry.from})`);
+      // The edge, as Figma's `direction` (#4707). An edge with no mapping (`end`, owner decision Q-4707-1 C) is a miss, as before.
+      if (entry.from) {
+        const direction = FIGMA_SLIDE_DIRECTIONS[entry.from];
+        if (!direction) unwritten(NOT_CARRIED.edge, `the edge it slides from (${entry.from})`);
+        else if (takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = direction;
+      }
       if (entry.scale !== undefined) {
         // In on an enter, out on an exit (a `change` half has no scale entry today: hover and press are style-guide only).
         const away = percentOf(entry.scale), out = row.half === 'exit';
@@ -212,7 +232,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       }
       entries++;
     }
-    // In one stated order, delay, edge, distance, whatever order the entries met them in.
+    // In one stated order, edge then distance, whatever order the entries met them in.
     const said = Object.values(NOT_CARRIED).filter((w) => notCarried.has(w));
     try { s.setSharedPluginData?.(NOT_CARRIED_NS, NOT_CARRIED_KEY, said.length ? JSON.stringify(said) : ''); } catch { /* best-effort, as the ownership mark is */ }
     await tick?.();
