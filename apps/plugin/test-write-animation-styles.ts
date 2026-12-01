@@ -71,13 +71,13 @@ const HOST_PROPS: Record<string, string[]> = {
     'pathEndStartWithDivider', 'pathEndEndFrame', 'delay', 'duration', 'easing'],
 };
 /** The values an animation's enum prop takes, where a host check recorded them, typed: Opacity's `type` (the 2026-11-30 Mac
- *  probe on #4694, comment 7283831907). A value outside it is refused, as a host refuses a bad write. */
+ *  probe on #4694, comment 7283831907) and Position's `direction` (#4707). A value outside it is refused, as a host
+ *  refuses a bad write. */
 const HOST_ENUMS: Record<string, Record<string, readonly string[]>> = {
   Opacity: { type: ['fadeIn', 'fadeOut', 'custom'] },
-  // ASSUMED (#4707), NOT RECORDED: the 2026-11-29 Mac check read Position's `direction` prop and its default, `left`,
-  // but not the values it accepts. These four are a guess, to be replaced by the host's own list, read from
-  // `figma.motion.figmaAnimationStyles()` → `Position.props.direction` on the Mac check, before the PR leaves draft.
-  Position: { direction: ['left', 'right', 'top', 'bottom'] },
+  // Recorded on the real host, RESULT 112, 2026-12-01 (#4758 comment 7328674251): `figma.motion.figmaAnimationStyles()`
+  // → `Position.props.direction`, default `left`, described as the side the element slides from or to.
+  Position: { direction: ['left', 'right', 'top', 'bottom', 'top_left', 'top_right', 'bottom_left', 'bottom_right'] },
 };
 let nextId = 0;
 class ShimAnimationStyle {
@@ -348,8 +348,8 @@ const depthOff = written.filter((n) => {
 ok(depthOff.length === 0, `a single-element pattern is <Pattern> / <half> / default|reduced, and a multi-element one adds its element (off: ${depthOff.join(', ') || 'none'})`);
 
 console.log('\nnothing the plan carries is dropped silently (#4608 review, finding 3)');
-// What is not written yet (#2857): a self-sized slide's distance (no property for it is named), and the `end` edge, held
-// for the owner (#4707). Each one the executor drops must be a named miss, and must ride on the style. Typed for the
+// What is not written yet (#2857): a self-sized slide's distance (no property for it is named), and the `end` edge, not
+// carried by owner decision Q-4707-1 C (2026-12-01, #4758 comment 7301245923). Each one the executor drops must be a named miss, and must ride on the style. Typed for the
 // default brand: the four self-sized panel slides carry their own-size distance, and the two end panels their edge too.
 // The bottom sheet's and the toast's edges are written now (#4707), so they are not here.
 const NOT_CARRIED_WANT: Record<string, string[]> = {
@@ -415,7 +415,8 @@ ok(JSON.stringify(panelDelay) === JSON.stringify([0.4, 0.4]) && JSON.stringify(t
 
 console.log('\n#4707: a slide carries the edge it comes from, as Figma\'s direction');
 // Which patterns slide from which edge, and the Figma direction each plays as, TYPED (Q-PT16 A's starter set; the
-// Position default `left` from the 2026-11-29 Mac check). The end panels are HELD for the owner: no direction.
+// Position default `left` from the 2026-11-29 Mac check). The end panels write no direction, by owner decision
+// Q-4707-1 C (2026-12-01, #4758 comment 7301245923).
 const DIRECTION_OF: Record<string, string> = { 'dialog/bottom/enter': 'bottom', 'dialog/bottom/exit': 'bottom', 'toast/enter': 'bottom' };
 const HELD_EDGE = ['dialog/end/enter', 'dialog/end/exit'];
 // Counted from the plan's slide entries on those patterns, never from `from`, which is what the executor reads.
@@ -430,7 +431,7 @@ const heldWant = slidesIn(HELD_EDGE);
 const heldGot = positions.filter((p) => HELD_EDGE.includes(p.pattern));
 const heldDir = heldGot.filter((p) => p.direction !== undefined).map((p) => `${p.style}=${String(p.direction)}`);
 ok(heldWant > 0 && heldGot.length === heldWant && heldDir.length === 0,
-  `#4707: HELD owner decision: an end panel's slide writes no direction until the owner says which side 'end' is (${heldGot.length} of ${heldWant}; written: ${heldDir.join(', ') || 'none'})`);
+  `#4707: owner decision Q-4707-1 C: an end panel's slide writes no direction, 'end' stays not carried (${heldGot.length} of ${heldWant}; written: ${heldDir.join(', ') || 'none'})`);
 const strayDir = positions.filter((p) => !(p.pattern in DIRECTION_OF) && !HELD_EDGE.includes(p.pattern) && p.direction !== undefined).map((p) => `${p.style}=${String(p.direction)}`);
 ok(strayDir.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
   `#4707: no other slide writes a direction, and the host refuses none (stray: ${strayDir.join(', ') || 'none'})`);
