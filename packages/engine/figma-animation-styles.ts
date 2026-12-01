@@ -30,7 +30,7 @@
 import type { Theme } from './theme';
 import { at, buildTree, deref } from './tree';
 import { nsName } from './emit-figma-color';
-import { MOTION_PATTERNS, motionPlainWords, reducedKindOf, type MotionPattern, type MotionTrack, type SlideFrom } from './motion-patterns';
+import { MOTION_PATTERNS, motionPlainWords, reducedKindOf, type MotionPattern, type MotionTrack, type PatternHalf, type SlideFrom } from './motion-patterns';
 
 export const ANIMATION_STYLE_SWITCHES: {
   /** Can a Figma animation style carry a fill color? No: the 2026-11-26 check found no entry kind that animates a fill. So
@@ -76,6 +76,9 @@ export type AnimationStyleRow = {
   name: string;
   description: string;
   pattern: string;
+  /** The pattern's half (`enter`, `exit`, `change`), which way its entries play: a scale entry scales in on an enter
+   *  and out on an exit (#4690). */
+  half: PatternHalf;
   /** The element it moves, or null for a style holding a whole pattern. */
   element: string | null;
   reduced: boolean;
@@ -170,13 +173,13 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
       const usable = g.tracks.filter((tr) => sw.colorEntries || tr.property !== 'color');
       const full = usable.map((tr) => entryOf(tr, entryKind(tr), 'duration'));
       if (!full.length) continue;
-      styles.push({ name: animationStyleName(p.name, g.element, false), description: say(g.element, false), pattern: p.name, element: g.element, reduced: false, entries: full });
+      styles.push({ name: animationStyleName(p.name, g.element, false), description: say(g.element, false), pattern: p.name, half: p.half, element: g.element, reduced: false, entries: full });
       wrote++;
       const reduced = usable.flatMap((tr): AnimationEntryRow[] => {
         const k = reducedKindOf(tr, p);
         return k === 'off' ? [] : [entryOf(tr, k === 'fade' ? 'opacity' : entryKind(tr), 'duration-reduced')];
       });
-      if (reduced.length) { styles.push({ name: animationStyleName(p.name, g.element, true), description: say(g.element, true), pattern: p.name, element: g.element, reduced: true, entries: reduced }); wroteReduced++; }
+      if (reduced.length) { styles.push({ name: animationStyleName(p.name, g.element, true), description: say(g.element, true), pattern: p.name, half: p.half, element: g.element, reduced: true, entries: reduced }); wroteReduced++; }
     }
     const why = 'its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)';
     if (!wrote) guideOnly.push({ pattern: p.name, reduced: false, why });
