@@ -14,7 +14,7 @@
  * `TAILWIND_MAP_VERSION` follows `SHADCN_MAP_VERSION`'s rule (#2997 §9): MAJOR when an emitted Tailwind name is
  * dropped, MINOR when one is added; a remap is an engine change, not a version.
  */
-export const TAILWIND_MAP_VERSION = '1.0.0';
+export const TAILWIND_MAP_VERSION = '1.1.0';
 
 /** Mode-independent `@theme` rows, written as literals. */
 export const TAILWIND_DIMENSIONS: Readonly<Record<string, string>> = {
@@ -46,3 +46,21 @@ export const TAILWIND_SHADOWS: Readonly<Record<string, string>> = {
 
 /** The per-mode variable a shadow row reads. */
 export const shadowModeVar = (key: string): string => `${key}-value`;
+
+/**
+ * #4628 (owner decisions of 2026-11-30, Q-ME8 A): each motion preset as two `@theme` keys, mode-independent, written as
+ * literals. `--transition-duration-<preset>` gives the `duration-<preset>` utility: Tailwind v4 has no `--duration-*`
+ * namespace, and 4.3.3's `duration` utility reads `--transition-duration-*` (decision 1 A). `--ease-<preset>` is the
+ * documented namespace `ease-<preset>` reads. The preset's reduced duration (filed as #4752), its delay (no Tailwind
+ * namespace) and its exit half stay out. The list is the engine's twelve presets; `check:shadcn` enumerates the presets
+ * from each brand's emitted tree instead, so a preset the engine adds without a row here fails there by name.
+ */
+export const TAILWIND_MOTION_PRESETS: readonly string[] = [
+  'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press',
+];
+
+/** The motion rows, `--transition-duration-<preset>` and `--ease-<preset>` per preset, in preset order. */
+export const TAILWIND_MOTION: Readonly<Record<string, string>> = Object.fromEntries(TAILWIND_MOTION_PRESETS.flatMap((p) => [
+  [`transition-duration-${p}`, `motion.preset.${p}.duration`],
+  [`ease-${p}`, `motion.preset.${p}.easing`],
+]));

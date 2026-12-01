@@ -51,7 +51,8 @@ export const handoffBrands = (dir = OUT_DIR): string[] =>
     .map((f) => f.slice(0, -'.base.tokens.json'.length))
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-/** A committed brand's handoff, read from `dir`: its base file and the overlay of each mode shadcn needs. */
+/** A committed brand's handoff, read from `dir`: its base file, the overlay of each mode shadcn needs, and its CSS-only
+ *  source (`<brand>.css-only.json`, #4628), which holds a spring-eased preset's curve. */
 export const readHandoff = (brand: string, dir = OUT_DIR): Handoff => {
   const read = (f: string): Tree => JSON.parse(readFileSync(join(dir, f), 'utf8')) as Tree;
   const overlays: Array<{ mode: string; tree: unknown }> = [];
@@ -61,7 +62,8 @@ export const readHandoff = (brand: string, dir = OUT_DIR): Handoff => {
     if (!existsSync(join(dir, f))) throw new Error(`${brand}: no ${f} in the handoff`);
     overlays.push({ mode: m, tree: read(f) });
   }
-  return handoffOf(brand, read(`${brand}.base.tokens.json`), overlays);
+  const cssOnly = `${brand}.css-only.json`;
+  return handoffOf(brand, read(`${brand}.base.tokens.json`), overlays, existsSync(join(dir, cssOnly)) ? read(cssOnly) : {});
 };
 
 /** Writes `<out>/shadcn/<brand>.css` and `<brand>.registry-item.json` for every brand in `handoffDir`. */
