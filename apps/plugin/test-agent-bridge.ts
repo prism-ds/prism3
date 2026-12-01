@@ -69,7 +69,8 @@
  * `save/traversal`, `save/traversal-inside`; the directory's real path not checked → `save/symlink`; the exists check
  * dropped → `save/exists`; the whole result answered → `save/small`; the file written as Latin-1 → `save/bridge-join`;
  * bridge-join's hash check off → `save/bridge-join-hash`. #4754: short strings copied into `fields` again →
- * `save/no-slice-text`; containment as a string prefix → `save/sibling-prefix`; the write-time re-check dropped →
+ * `save/no-slice-text`; nested objects and arrays, or number-like strings, copied into `fields` → `save/no-slice-text` and
+ * `save/no-number-string` (S1′); `error.code` copied whole → `save/error-code` (N1); containment as a string prefix → `save/sibling-prefix`; the write-time re-check dropped →
  * `save/recheck`; a relative saveTo read from the cwd → `save/bytes`; the trailing-slash check dropped →
  * `save/trailing-slash`; the hard-link check dropped → `save/hard-link`; no chmod on overwrite → `save/overwrite-mode`.
  *
@@ -860,7 +861,7 @@ section('save — figma_run saveTo writes the result to a file under the save ro
   // FNV-1a, and the joined report is checked by running the real `scan-script.ts bridge-join` as a child process.
   const pc = await openClient();
   await pc.hello();
-  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'save: a plugin is connected for the save arms');
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'save (#4753): a plugin is connected for the save arms');
   const commands = () => pc.texts().filter((m) => m.type === 'command').map((m) => m.command);
   /** figma_run with these arguments; the plugin answers the command it is sent with `data`. Returns the MCP reply's raw result. */
   const runWith = async (args: Record<string, unknown>, data: unknown, ok_ = true) => {
@@ -878,7 +879,7 @@ section('save — figma_run saveTo writes the result to a file under the save ro
       } as AgentResult;
       pc.sendJson({ type: 'result', result: sent });
     }
-    if (!(await until(() => replies.has(id), 20000))) throw new Error('save: no reply');
+    if (!(await until(() => replies.has(id), 20000))) throw new Error('save (#4753): no reply');
     const r = replies.get(id).result;
     return { r, sent, sentCommand: !!cmd, text: r?.content?.[0]?.text as string, value: r?.structuredContent };
   };
@@ -889,24 +890,24 @@ section('save — figma_run saveTo writes the result to a file under the save ro
 
   // save/bytes: the plain call's text, then the same envelope saved; the file is that text with the run's id swapped.
   const plain = await runWith({}, data);
-  ok(!plain.r.isError && plain.text === JSON.stringify(plain.sent, null, 2), 'save/plain: a plain call answers the envelope as 2-space JSON text (the form a saved file must match)');
+  ok(!plain.r.isError && plain.text === JSON.stringify(plain.sent, null, 2), 'save/plain (#4753): a plain call answers the envelope as 2-space JSON text (the form a saved file must match)');
   mkdirSync(join(SAVE_ROOT, 'row'), { recursive: true });
   const saved = await runWith({ saveTo: 'row/slice-000.json' }, data);
   const file = join(SAVE_ROOT_REAL, 'row', 'slice-000.json');
   const onDisk = existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
   // #4754 N6: a refused save sends no command, so `saved.sent` is null; the arms below then fail by name, not by a TypeError.
   const want = Buffer.from(saved.sent ? plain.text.split(plain.sent!.id).join(saved.sent.id) : '(no command was sent)', 'utf8');
-  ok(!saved.r.isError && saved.sent !== null && onDisk.equals(want), `save/bytes: the saved file is byte-identical to a plain call's text of the same envelope (${onDisk.length} bytes on disk, ${want.length} expected${saved.r.isError ? `; refused: ${String(saved.value?.error).slice(0, 120)}` : ''})`);
+  ok(!saved.r.isError && saved.sent !== null && onDisk.equals(want), `save/bytes (#4753): the saved file is byte-identical to a plain call's text of the same envelope (${onDisk.length} bytes on disk, ${want.length} expected${saved.r.isError ? `; refused: ${String(saved.value?.error).slice(0, 120)}` : ''})`);
   ok(saved.value?.savedTo === file && saved.value?.bytes === want.length && saved.value?.fnv === fnv1a(want.toString('utf8')) && saved.value?.id === saved.sent?.id && saved.value?.ok === true,
-    `save/envelope: the answer names the file, its UTF-8 bytes and its FNV-1a hash, and the run (${JSON.stringify({ ...saved.value, fields: undefined })})`);
+    `save/envelope (#4753): the answer names the file, its UTF-8 bytes and its FNV-1a hash, and the run (${JSON.stringify({ ...saved.value, fields: undefined })})`);
   const modeOf = (f: string) => existsSync(f) ? statSync(f).mode & 0o777 : -1;
-  ok(modeOf(file) >= 0 && (modeOf(file) & 0o077) === 0, `save/mode: the saved file is readable by its owner only (mode ${modeOf(file).toString(8)})`);
+  ok(modeOf(file) >= 0 && (modeOf(file) & 0o077) === 0, `save/mode (#4753): the saved file is readable by its owner only (mode ${modeOf(file).toString(8)})`);
   // save/small: the answer is short however long the result is. 1,024 characters is this test's own ceiling.
   ok(saved.text.length <= 1024 && !saved.text.includes('漢字') && saved.value?.fields?.slices === 3 && saved.value?.fields?.slice === 0 && saved.value?.fields?.text === undefined,
-    `save/small: the answer is ${saved.text.length} characters (ceiling 1024) for a ${want.length}-byte result, carries the slice's short fields and none of its text`);
+    `save/small (#4753): the answer is ${saved.text.length} characters (ceiling 1024) for a ${want.length}-byte result, carries the slice's short fields and none of its text`);
   const failed = await runWith({ saveTo: 'row/failed.json' }, null, false);
   ok(!failed.r.isError && failed.value?.ok === false && failed.value?.error?.code === 'handler-threw' && existsSync(join(SAVE_ROOT_REAL, 'row', 'failed.json')),
-    'save/not-ok: a result whose ok is false is saved too, and the answer says ok false with the error\'s code');
+    'save/not-ok (#4753): a result whose ok is false is saved too, and the answer says ok false with the error\'s code');
 
   // The refusals: each named, each before anything is sent to the plugin, each leaving the disk as it was.
   const refused = async (label: string, args: Record<string, unknown>, re: RegExp, path: string | null) => {
@@ -914,48 +915,55 @@ section('save — figma_run saveTo writes the result to a file under the save ro
     const err = String(r.value?.error ?? '');
     ok(r.r.isError && re.test(err) && !r.sentCommand && (path === null || !existsSync(path)), `${label} (${err.slice(0, 110)})`);
   };
-  await refused('save/outside: a path outside the save root is refused by name, and nothing runs', { saveTo: join(TMP, 'outside.json') }, /is outside the save root/, join(TMP, 'outside.json'));
-  await refused('save/traversal: a ".." segment is refused by name, and nothing runs', { saveTo: 'row/../../outside-2.json' }, /traversal \('\.\.'\)/, join(TMP, 'outside-2.json'));
-  await refused('save/traversal-inside: a ".." that would stay inside the root is refused too', { saveTo: 'row/../row/again.json' }, /traversal \('\.\.'\)/, join(SAVE_ROOT_REAL, 'row', 'again.json'));
+  await refused('save/outside (#4753): a path outside the save root is refused by name, and nothing runs', { saveTo: join(TMP, 'outside.json') }, /is outside the save root/, join(TMP, 'outside.json'));
+  await refused('save/traversal (#4753): a ".." segment is refused by name, and nothing runs', { saveTo: 'row/../../outside-2.json' }, /traversal \('\.\.'\)/, join(TMP, 'outside-2.json'));
+  await refused('save/traversal-inside (#4753): a ".." that would stay inside the root is refused too', { saveTo: 'row/../row/again.json' }, /traversal \('\.\.'\)/, join(SAVE_ROOT_REAL, 'row', 'again.json'));
   mkdirSync(join(TMP, 'elsewhere'), { recursive: true });
   symlinkSync(join(TMP, 'elsewhere'), join(SAVE_ROOT_REAL, 'esc'));
-  await refused('save/symlink: a directory that leads out of the root through a link is refused by name, and nothing runs', { saveTo: 'esc/slice-000.json' }, /through a symbolic link/, join(TMP, 'elsewhere', 'slice-000.json'));
+  await refused('save/symlink (#4753): a directory that leads out of the root through a link is refused by name, and nothing runs', { saveTo: 'esc/slice-000.json' }, /through a symbolic link/, join(TMP, 'elsewhere', 'slice-000.json'));
   writeFileSync(join(TMP, 'victim.json'), 'keep me');
   symlinkSync(join(TMP, 'victim.json'), join(SAVE_ROOT_REAL, 'row', 'link.json'));
-  await refused('save/symlink-file: a file that is a link is refused by name, even with overwrite', { saveTo: 'row/link.json', overwrite: true }, /is a symbolic link/, null);
-  ok(readFileSync(join(TMP, 'victim.json'), 'utf8') === 'keep me', 'save/symlink-file: the link\'s target is unchanged');
-  await refused('save/exists: an existing file is refused by name without overwrite, and nothing runs', { saveTo: 'row/slice-000.json' }, /already exists: pass overwrite: true/, null);
-  ok(existsSync(file) && readFileSync(file).equals(want), 'save/exists: the existing file is unchanged');
-  await refused('save/no-dir: a directory that does not exist is refused by name', { saveTo: 'nowhere/slice-000.json' }, /does not exist: make it first/, join(SAVE_ROOT_REAL, 'nowhere'));
-  await refused('save/overwrite-alone: overwrite without saveTo is refused by name', { overwrite: true }, /overwrite goes with saveTo/, null);
+  await refused('save/symlink-file (#4753): a file that is a link is refused by name, even with overwrite', { saveTo: 'row/link.json', overwrite: true }, /is a symbolic link/, null);
+  ok(readFileSync(join(TMP, 'victim.json'), 'utf8') === 'keep me', 'save/symlink-file (#4753): the link\'s target is unchanged');
+  await refused('save/exists (#4753): an existing file is refused by name without overwrite, and nothing runs', { saveTo: 'row/slice-000.json' }, /already exists: pass overwrite: true/, null);
+  ok(existsSync(file) && readFileSync(file).equals(want), 'save/exists (#4753): the existing file is unchanged');
+  await refused('save/no-dir (#4753): a directory that does not exist is refused by name', { saveTo: 'nowhere/slice-000.json' }, /does not exist: make it first/, join(SAVE_ROOT_REAL, 'nowhere'));
+  await refused('save/overwrite-alone (#4753): overwrite without saveTo is refused by name', { overwrite: true }, /overwrite goes with saveTo/, null);
   // #4754 S2: a sibling whose name starts with the root's (`<root>-evil`) is outside it. A containment test written as a
   // string prefix would let it through.
   const EVIL = `${SAVE_ROOT_REAL}-evil`;
   mkdirSync(EVIL);
-  await refused('save/sibling-prefix: a sibling directory named <root>-evil is outside the root, refused by name', { saveTo: join(EVIL, 'x.json') }, /is outside the save root/, join(EVIL, 'x.json'));
+  await refused('save/sibling-prefix (#4753): a sibling directory named <root>-evil is outside the root, refused by name', { saveTo: join(EVIL, 'x.json') }, /is outside the save root/, join(EVIL, 'x.json'));
   // #4754 N2: a path ending in a slash names a directory; it is refused, not written as a file of that name.
-  await refused('save/trailing-slash: a path ending in a slash is refused by name, and no file is made', { saveTo: 'newdir/' }, /ends in a slash: name a file, not a directory/, join(SAVE_ROOT_REAL, 'newdir'));
+  await refused('save/trailing-slash (#4753): a path ending in a slash is refused by name, and no file is made', { saveTo: 'newdir/' }, /ends in a slash: name a file, not a directory/, join(SAVE_ROOT_REAL, 'newdir'));
   // #4754 N1: a file in the root that is a hard link to one outside it; overwriting it would rewrite the outside file.
   writeFileSync(join(TMP, 'hard-victim.json'), 'keep me too');
   linkSync(join(TMP, 'hard-victim.json'), join(SAVE_ROOT_REAL, 'row', 'hard.json'));
-  await refused('save/hard-link: a file with another hard link is refused by name, even with overwrite', { saveTo: 'row/hard.json', overwrite: true }, /has another hard link/, null);
-  ok(readFileSync(join(TMP, 'hard-victim.json'), 'utf8') === 'keep me too', 'save/hard-link: the other link\'s file is unchanged');
+  await refused('save/hard-link (#4753): a file with another hard link is refused by name, even with overwrite', { saveTo: 'row/hard.json', overwrite: true }, /has another hard link/, null);
+  ok(readFileSync(join(TMP, 'hard-victim.json'), 'utf8') === 'keep me too', 'save/hard-link (#4753): the other link\'s file is unchanged');
   // #4754 N4: an overwritten file is owner-only too, whatever its mode was.
   if (existsSync(file)) chmodSync(file, 0o644);
   const replaced = await runWith({ saveTo: 'row/slice-000.json', overwrite: true }, { ...data, text: 'short' });
-  ok(!replaced.r.isError && existsSync(file) && readFileSync(file, 'utf8') === JSON.stringify(replaced.sent, null, 2), 'save/overwrite: overwrite: true replaces the existing file with the new result');
-  ok(modeOf(file) >= 0 && (modeOf(file) & 0o077) === 0, `save/overwrite-mode: an overwritten file that was mode 644 is owner-only after (mode ${modeOf(file).toString(8)})`);
+  ok(!replaced.r.isError && existsSync(file) && readFileSync(file, 'utf8') === JSON.stringify(replaced.sent, null, 2), 'save/overwrite (#4753): overwrite: true replaces the existing file with the new result');
+  ok(modeOf(file) >= 0 && (modeOf(file) & 0o077) === 0, `save/overwrite-mode (#4753): an overwritten file that was mode 644 is owner-only after (mode ${modeOf(file).toString(8)})`);
 
   // #4754 S1: the last slice is whatever is left of the report, so it can be a few characters long. Its text, and every
   // other string of the result, stays out of the answer. The secret is this test's own literal; the answer is searched
   // whole, as the client receives it.
   const SECRET = 'SECRET-LAYER-NAME';
   const lastText = `"name":"${SECRET}"}]}`;
-  const last = await runWith({ saveTo: 'row/slice-002.json' }, { op: 'slice', run: 'r-save', length: 123456, fnv: '0badf00d', slices: 3, slice: 2, text: lastText });
+  // #4754 S1′: the secret also sits in a nested object and inside an array, and a number-like string rides along
+  // (`count: '3'`, as a layer named `2024` would). Copying objects into `fields`, or strings that read as numbers,
+  // fails this arm by name.
+  const last = await runWith({ saveTo: 'row/slice-002.json' },
+    { op: 'slice', run: 'r-save', length: 123456, fnv: '0badf00d', slices: 3, slice: 2, text: lastText, meta: { name: SECRET }, ids: [SECRET], count: '3' });
   const answer = JSON.stringify(last.r ?? null);
+  const lastFields = (last.value?.fields ?? { none: 'no fields' }) as Record<string, unknown>;
   ok(!last.r?.isError && !answer.includes(SECRET) && !answer.includes('0badf00d') && last.value?.fields?.slices === 3 && last.value?.fields?.slice === 2
-    && Object.values(last.value?.fields ?? { none: 'no fields' }).every((v) => typeof v !== 'string'),
-    `save/no-slice-text: a ${lastText.length}-character last slice is saved and its text is nowhere in the answer, nor any string of the result (fields ${JSON.stringify(last.value?.fields)})`);
+    && Object.values(lastFields).every((v) => typeof v !== 'string' && (v === null || typeof v !== 'object')),
+    `save/no-slice-text (#4753): a ${lastText.length}-character last slice is saved and its text is nowhere in the answer, nor any string of the result, top-level, nested or in an array (fields ${JSON.stringify(last.value?.fields)})`);
+  ok(!last.r?.isError && !('count' in lastFields) && !('meta' in lastFields) && !('ids' in lastFields),
+    `save/no-number-string (#4753): a number-like string, a nested object and an array are not copied into fields (fields ${JSON.stringify(last.value?.fields)})`);
 
   // save/bridge-join: a report cut into slices, each saved by the bridge, joined by the real scan-script.ts.
   const report = { format: 'prism3-file-facts/0.2', scope: { kind: 'file' }, longName: `"${'漢'.repeat(20000)}\\"\\\\`, note: HEAVY.slice(0, 5000) };
@@ -965,21 +973,21 @@ section('save — figma_run saveTo writes the result to a file under the save ro
   for (let k = 0; k < 3; k++) {
     const r = await runWith({ saveTo: `join/slice-${String(k).padStart(3, '0')}.json` },
       { op: 'slice', run: 'r-join', length: reportText.length, fnv: fnv1a(reportText), slices: 3, slice: k, text: reportText.slice(cuts[k], cuts[k + 1]) });
-    ok(!r.r.isError && r.value?.fields?.slices === 3, `save/bridge-join: slice ${k} saved by the bridge`);
+    ok(!r.r.isError && r.value?.fields?.slices === 3, `save/bridge-join (#4753): slice ${k} saved by the bridge`);
   }
   const SCAN = resolve(HERE, '../../tools/file-seed-comparison/scan-script.ts');
   const joined = spawnSync('npx', ['tsx', SCAN, 'bridge-join', join(SAVE_ROOT, 'join'), '--out', join(TMP, 'joined.json')], { encoding: 'utf8' });
   const back = existsSync(join(TMP, 'joined.json')) ? readFileSync(join(TMP, 'joined.json'), 'utf8') : '';
   ok(joined.status === 0 && back !== '' && JSON.stringify(JSON.parse(back)) === reportText,
-    `save/bridge-join: bridge-join over the saved files exits 0 and gives back the report (exit ${joined.status}${joined.stderr ? `, ${joined.stderr.trim().slice(0, 120)}` : ''})`);
+    `save/bridge-join (#4753): bridge-join over the saved files exits 0 and gives back the report (exit ${joined.status}${joined.stderr ? `, ${joined.stderr.trim().slice(0, 120)}` : ''})`);
   // Its hash check still applies to saved files: one character of a saved slice changed, the join is refused.
   const s1 = join(SAVE_ROOT_REAL, 'join', 'slice-001.json');
   if (existsSync(s1)) writeFileSync(s1, readFileSync(s1, 'utf8').replace('漢', '字')); // absent only when a save was refused, which the arms above name
   const tampered = spawnSync('npx', ['tsx', SCAN, 'bridge-join', join(SAVE_ROOT, 'join'), '--out', join(TMP, 'joined-2.json')], { encoding: 'utf8' });
-  ok(tampered.status === 1 && /do not match their stated length and hash/.test(tampered.stderr), `save/bridge-join-hash: a saved slice changed by one character is refused by bridge-join's hash check (exit ${tampered.status})`);
+  ok(tampered.status === 1 && /do not match their stated length and hash/.test(tampered.stderr), `save/bridge-join-hash (#4753): a saved slice changed by one character is refused by bridge-join's hash check (exit ${tampered.status})`);
 
   pc.sock.destroy();
-  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === false), 'save: the save arms\' plugin is gone');
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === false), 'save (#4753): the save arms\' plugin is gone');
 
   // #4754 S3: the write-time re-check, through the exported functions. A directory that passed the check is swapped for a
   // link to outside the root before the write; `O_NOFOLLOW` covers only the file itself, so the re-check is what refuses it.
@@ -994,7 +1002,27 @@ section('save — figma_run saveTo writes the result to a file under the save ro
   let thrown = '';
   try { if (first && 'target' in first && !('error' in root3)) saveResult(root3, first.target, env3, 'd/x.json'); else thrown = '(the first check did not pass)'; } catch (e) { thrown = (e as Error).message; }
   ok(first !== null && 'target' in first && /leads outside the save root through a symbolic link/.test(thrown) && !existsSync(join(TMP, 'recheck-outside', 'x.json')),
-    `save/recheck: a directory swapped for a link after the check is refused at the write by name, and nothing lands outside (${thrown.slice(0, 110) || 'no refusal'})`);
+    `save/recheck (#4753): a directory swapped for a link after the check is refused at the write by name, and nothing lands outside (${thrown.slice(0, 110) || 'no refusal'})`);
+
+  // #4754 N1: a failed result's `error.code` comes back only as a string, cut to 64 characters. An object code holding a
+  // secret is dropped, and a long code is cut. Through the exported functions, on a root of its own.
+  const R4 = join(TMP, 'code-root');
+  mkdirSync(R4);
+  const root4 = openSaveRoot(R4);
+  const saveErr = (name: string, code: unknown): string => {
+    if ('error' in root4) return `(no root: ${root4.error})`;
+    const c = checkSaveTarget(root4, name, undefined);
+    if (!c || !('target' in c)) return '(the check did not pass)';
+    const env = { v: 1, id: 'r-code', cmd: 'status', ok: false, startedAt: '2026-11-30T00:00:00.000Z', finishedAt: '2026-11-30T00:00:01.000Z', engineVersion: ENGINE_VERSION, transport: 'bridge', error: { code, message: 'boom' } } as unknown as AgentResult;
+    return JSON.stringify(saveResult(root4, c.target, env, name));
+  };
+  const objCode = saveErr('obj.json', { name: SECRET });
+  const longCode = saveErr('long.json', 'c'.repeat(500));
+  const longBack = (() => { try { return (JSON.parse(longCode) as { error?: { code?: unknown } }).error?.code; } catch { return undefined; } })();
+  ok(objCode.startsWith('{') && !objCode.includes(SECRET) && !/"code":\{/.test(objCode),
+    `save/error-code (#4753): an object error code holding a secret is dropped from the answer (${objCode.slice(0, 160)})`);
+  ok(longBack === 'c'.repeat(64),
+    `save/error-code (#4753): a 500-character error code comes back cut to 64 characters (got ${typeof longBack === 'string' ? longBack.length : typeof longBack})`);
 }
 
 section('reconnect — a newer plugin connection replaces the older one');
@@ -2124,14 +2152,14 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
     await plainArm.ask('initialize', { protocolVersion: '2025-11-25' });
     const nr = await plainArm.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'status', saveTo: 'slice-000.json' } });
     ok(nr.result?.isError === true && /started without a save root \(--save-root <dir> or PRISM3_BRIDGE_SAVE_ROOT\)/.test(nr.result?.structuredContent?.error ?? ''),
-      `save/no-root: a bridge started without a save root refuses saveTo by name (${String(nr.result?.structuredContent?.error ?? '').slice(0, 90)})`);
+      `save/no-root (#4753): a bridge started without a save root refuses saveTo by name (${String(nr.result?.structuredContent?.error ?? '').slice(0, 90)})`);
     await plainArm.stop();
-  } else ok(false, `save/no-root: the bridge did not start (${plainArm.stderr().trim()})`);
+  } else ok(false, `save/no-root (#4753): the bridge did not start (${plainArm.stderr().trim()})`);
   const badRoot = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', '0', '--config', CONFIG, '--save-root', join(TMP, 'no-such-dir')], { stdio: ['pipe', 'pipe', 'pipe'] });
   let badRootErr = '';
   badRoot.stderr.setEncoding('utf8'); badRoot.stderr.on('data', (d) => { badRootErr += d; });
   await until(() => badRoot.exitCode !== null, 60000);
-  ok(badRoot.exitCode === 2 && /does not exist: give an existing directory to --save-root/.test(badRootErr), `save/bad-root: a save root that does not exist stops the bridge at start (exit ${badRoot.exitCode})`);
+  ok(badRoot.exitCode === 2 && /does not exist: give an existing directory to --save-root/.test(badRootErr), `save/bad-root (#4753): a save root that does not exist stops the bridge at start (exit ${badRoot.exitCode})`);
   if (badRoot.exitCode === null) badRoot.kill();
 }
 

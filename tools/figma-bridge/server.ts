@@ -483,7 +483,8 @@ export const fnvHex = (s: string): string => {
  * null fields of `result.data` (at most `SAVE_FIELDS_MAX`), so the caller can read a slice's `slices` and `slice` without
  * reading the file. `fields` never holds a string: a string in a result can be a layer's name, and a `scan-facts` slice's
  * `text` can be as short as one character (the last slice is whatever is left), so no length limit keeps it out (#4754 S1).
- * A failed result is saved too, with its error's code and the start of its message. Throws, with the reason, when the
+ * A failed result is saved too, with its error's code (a string, cut to 64 characters; dropped otherwise, #4754 N1) and
+ * the first 200 characters of its message. Throws, with the reason, when the
  * file can't be written.
  */
 export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResult, saveTo: string) => {
@@ -511,7 +512,7 @@ export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResu
   return {
     id: result.id, cmd: result.cmd, ok: result.ok,
     savedTo: again.target.path, bytes: bytes.length, fnv: fnvHex(body), fields,
-    ...(result.ok === false && err ? { error: { code: err.code, message: typeof err.message === 'string' ? err.message.slice(0, 200) : undefined } } : {}),
+    ...(result.ok === false && err ? { error: { code: typeof err.code === 'string' ? err.code.slice(0, 64) : undefined, message: typeof err.message === 'string' ? err.message.slice(0, 200) : undefined } } : {}),
   };
 };
 

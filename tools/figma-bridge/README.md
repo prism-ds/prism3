@@ -93,7 +93,8 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    UTF-8 length), `fnv` (its FNV-1a hash, the hash `scan-facts` reports for a text), and `fields` (the number, boolean
    and null fields of `result.data`, such as a slice's `slices`, `slice` and `length`). `fields` never holds a
    string, however short: a slice's `text`, a layer name or any other string of the result stays in the file. A failed
-   result is saved too, and the envelope says `ok: false` with the error's code. Use it for any result you only need
+   result is saved too, and the envelope says `ok: false` with the error's code (a string, cut to 64 characters;
+   any other value is dropped) and the first 200 characters of its message. Use it for any result you only need
    on disk, such as each `scan-facts` slice: the agent never re-emits it.
    - **Where it may write.** Only under the save root the bridge was started with (`--save-root`). A relative path is
      read from that root. The directory must exist: the bridge makes none.
