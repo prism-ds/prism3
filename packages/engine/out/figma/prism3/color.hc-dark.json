@@ -19,6 +19,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-background-primary)"
       }
     },
     {
@@ -38,6 +41,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-background-secondary)"
       }
     },
     {
@@ -57,6 +63,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-background-tertiary)"
       }
     },
     {
@@ -76,6 +85,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-primary)"
       }
     },
     {
@@ -95,6 +107,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-secondary)"
       }
     },
     {
@@ -114,6 +129,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-tertiary)"
       }
     },
     {
@@ -133,6 +151,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-raised)"
       }
     },
     {
@@ -152,6 +173,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-brand)"
       }
     },
     {
@@ -171,6 +195,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-success)"
       }
     },
     {
@@ -190,6 +217,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-warning)"
       }
     },
     {
@@ -209,6 +239,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-danger)"
       }
     },
     {
@@ -228,6 +261,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-info)"
       }
     },
     {
@@ -247,6 +283,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-brand-subtle)"
       }
     },
     {
@@ -266,6 +305,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-success-subtle)"
       }
     },
     {
@@ -285,6 +327,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-warning-subtle)"
       }
     },
     {
@@ -304,6 +349,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-danger-subtle)"
       }
     },
     {
@@ -323,6 +371,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-info-subtle)"
       }
     },
     {
@@ -341,6 +392,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-primary)"
       }
     },
     {
@@ -359,6 +413,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-secondary)"
       }
     },
     {
@@ -377,6 +434,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-tertiary)"
       }
     },
     {
@@ -395,6 +455,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-brand)"
       }
     },
     {
@@ -413,6 +476,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-success)"
       }
     },
     {
@@ -431,6 +497,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-warning)"
       }
     },
     {
@@ -449,6 +518,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-danger)"
       }
     },
     {
@@ -467,6 +539,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-info)"
       }
     },
     {
@@ -485,6 +560,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-brand-subtle)"
       }
     },
     {
@@ -503,6 +581,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-success-subtle)"
       }
     },
     {
@@ -521,6 +602,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-warning-subtle)"
       }
     },
     {
@@ -539,6 +623,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-danger-subtle)"
       }
     },
     {
@@ -557,6 +644,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-info-subtle)"
       }
     },
     {
@@ -575,6 +665,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-on-brand)"
       }
     },
     {
@@ -593,6 +686,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-on-success)"
       }
     },
     {
@@ -611,6 +707,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-on-warning)"
       }
     },
     {
@@ -629,6 +728,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-on-danger)"
       }
     },
     {
@@ -647,6 +749,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-on-info)"
       }
     },
     {
@@ -665,6 +770,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-link-default)"
       }
     },
     {
@@ -683,6 +791,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-link-hover)"
       }
     },
     {
@@ -701,6 +812,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-link-visited)"
       }
     },
     {
@@ -719,6 +833,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-link-focused)"
       }
     },
     {
@@ -737,6 +854,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-text-link-pressed)"
       }
     },
     {
@@ -755,6 +875,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-primary)"
       }
     },
     {
@@ -773,6 +896,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-secondary)"
       }
     },
     {
@@ -791,6 +917,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-tertiary)"
       }
     },
     {
@@ -809,6 +938,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-brand)"
       }
     },
     {
@@ -827,6 +959,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-success)"
       }
     },
     {
@@ -845,6 +980,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-warning)"
       }
     },
     {
@@ -863,6 +1001,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-danger)"
       }
     },
     {
@@ -881,6 +1022,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-info)"
       }
     },
     {
@@ -899,6 +1043,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-focus)"
       }
     },
     {
@@ -918,6 +1065,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-primary)"
       }
     },
     {
@@ -937,6 +1087,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-secondary)"
       }
     },
     {
@@ -956,6 +1109,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-tertiary)"
       }
     },
     {
@@ -975,6 +1131,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-brand)"
       }
     },
     {
@@ -994,6 +1153,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-success)"
       }
     },
     {
@@ -1013,6 +1175,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-warning)"
       }
     },
     {
@@ -1032,6 +1197,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-danger)"
       }
     },
     {
@@ -1051,6 +1219,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-info)"
       }
     },
     {
@@ -1070,6 +1241,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-brand-subtle)"
       }
     },
     {
@@ -1089,6 +1263,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-success-subtle)"
       }
     },
     {
@@ -1108,6 +1285,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-warning-subtle)"
       }
     },
     {
@@ -1127,6 +1307,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-danger-subtle)"
       }
     },
     {
@@ -1146,6 +1329,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-info-subtle)"
       }
     },
     {
@@ -1165,6 +1351,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-on-brand)"
       }
     },
     {
@@ -1184,6 +1373,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-on-success)"
       }
     },
     {
@@ -1203,6 +1395,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-on-warning)"
       }
     },
     {
@@ -1222,6 +1417,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-on-danger)"
       }
     },
     {
@@ -1241,6 +1439,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-on-info)"
       }
     },
     {
@@ -1260,6 +1461,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-link-default)"
       }
     },
     {
@@ -1279,6 +1483,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-link-hover)"
       }
     },
     {
@@ -1298,6 +1505,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-link-visited)"
       }
     },
     {
@@ -1317,6 +1527,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-link-focused)"
       }
     },
     {
@@ -1336,6 +1549,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-icon-link-pressed)"
       }
     },
     {
@@ -1355,6 +1571,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-fill-rest)"
       }
     },
     {
@@ -1374,6 +1593,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-fill-hover)"
       }
     },
     {
@@ -1393,6 +1615,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-fill-pressed)"
       }
     },
     {
@@ -1412,6 +1637,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-fill-focused)"
       }
     },
     {
@@ -1431,6 +1659,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-fill-selected)"
       }
     },
     {
@@ -1451,6 +1682,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-on-fill)"
       }
     },
     {
@@ -1469,6 +1703,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-text-rest)"
       }
     },
     {
@@ -1487,6 +1724,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-text-hover)"
       }
     },
     {
@@ -1505,6 +1745,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-text-pressed)"
       }
     },
     {
@@ -1524,6 +1767,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-icon-rest)"
       }
     },
     {
@@ -1543,6 +1789,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-icon-hover)"
       }
     },
     {
@@ -1562,6 +1811,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-icon-pressed)"
       }
     },
     {
@@ -1580,6 +1832,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-border-rest)"
       }
     },
     {
@@ -1598,6 +1853,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-border-hover)"
       }
     },
     {
@@ -1616,6 +1874,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-border-pressed)"
       }
     },
     {
@@ -1636,6 +1897,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-indicator-rest)"
       }
     },
     {
@@ -1656,6 +1920,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-indicator-hover)"
       }
     },
     {
@@ -1676,6 +1943,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-indicator-pressed)"
       }
     },
     {
@@ -1695,6 +1965,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-fill-rest)"
       }
     },
     {
@@ -1714,6 +1987,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-fill-hover)"
       }
     },
     {
@@ -1733,6 +2009,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-fill-pressed)"
       }
     },
     {
@@ -1752,6 +2031,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-fill-focused)"
       }
     },
     {
@@ -1771,6 +2053,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-fill-selected)"
       }
     },
     {
@@ -1791,6 +2076,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-on-fill)"
       }
     },
     {
@@ -1809,6 +2097,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-text-rest)"
       }
     },
     {
@@ -1827,6 +2118,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-text-hover)"
       }
     },
     {
@@ -1845,6 +2139,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-text-pressed)"
       }
     },
     {
@@ -1864,6 +2161,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-icon-rest)"
       }
     },
     {
@@ -1883,6 +2183,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-icon-hover)"
       }
     },
     {
@@ -1902,6 +2205,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-icon-pressed)"
       }
     },
     {
@@ -1920,6 +2226,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-border-rest)"
       }
     },
     {
@@ -1938,6 +2247,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-border-hover)"
       }
     },
     {
@@ -1956,6 +2268,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-border-pressed)"
       }
     },
     {
@@ -1976,6 +2291,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-indicator-rest)"
       }
     },
     {
@@ -1996,6 +2314,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-indicator-hover)"
       }
     },
     {
@@ -2016,6 +2337,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-indicator-pressed)"
       }
     },
     {
@@ -2035,6 +2359,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-fill-rest)"
       }
     },
     {
@@ -2054,6 +2381,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-fill-hover)"
       }
     },
     {
@@ -2073,6 +2403,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-fill-pressed)"
       }
     },
     {
@@ -2092,6 +2425,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-fill-focused)"
       }
     },
     {
@@ -2111,6 +2447,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-fill-selected)"
       }
     },
     {
@@ -2131,6 +2470,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-on-fill)"
       }
     },
     {
@@ -2149,6 +2491,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-text-rest)"
       }
     },
     {
@@ -2167,6 +2512,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-text-hover)"
       }
     },
     {
@@ -2185,6 +2533,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-text-pressed)"
       }
     },
     {
@@ -2204,6 +2555,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-icon-rest)"
       }
     },
     {
@@ -2223,6 +2577,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-icon-hover)"
       }
     },
     {
@@ -2242,6 +2599,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-icon-pressed)"
       }
     },
     {
@@ -2260,6 +2620,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-border-rest)"
       }
     },
     {
@@ -2278,6 +2641,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-border-hover)"
       }
     },
     {
@@ -2296,6 +2662,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-border-pressed)"
       }
     },
     {
@@ -2316,6 +2685,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-indicator-rest)"
       }
     },
     {
@@ -2336,6 +2708,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-indicator-hover)"
       }
     },
     {
@@ -2356,6 +2731,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-indicator-pressed)"
       }
     },
     {
@@ -2375,6 +2753,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-disabled-fill)"
       }
     },
     {
@@ -2395,6 +2776,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-disabled-on-fill)"
       }
     },
     {
@@ -2413,6 +2797,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-disabled-text)"
       }
     },
     {
@@ -2432,6 +2819,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-disabled-icon)"
       }
     },
     {
@@ -2450,6 +2840,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-disabled-border)"
       }
     },
     {
@@ -2469,6 +2862,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black-alpha/70"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-scrim-default)"
       }
     },
     {
@@ -2488,6 +2884,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black-alpha/90"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-glass-surface)"
       }
     },
     {
@@ -2507,6 +2906,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black-alpha/50"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-veil-dark-subtle)"
       }
     },
     {
@@ -2526,6 +2928,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black-alpha/60"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-veil-dark-medium)"
       }
     },
     {
@@ -2545,6 +2950,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black-alpha/70"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-veil-dark-strong)"
       }
     },
     {
@@ -2564,6 +2972,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-veil-dark-clear)"
       }
     },
     {
@@ -2583,6 +2994,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white-alpha/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-veil-light-subtle)"
       }
     },
     {
@@ -2602,6 +3016,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white-alpha/50"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-veil-light-medium)"
       }
     },
     {
@@ -2621,6 +3038,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white-alpha/60"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-veil-light-strong)"
       }
     },
     {
@@ -2640,6 +3060,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white-alpha/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-veil-light-clear)"
       }
     },
     {
@@ -2659,6 +3082,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-field-fill)"
       }
     },
     {
@@ -2677,6 +3103,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-field-border-rest)"
       }
     },
     {
@@ -2695,6 +3124,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-field-border-hover)"
       }
     },
     {
@@ -2713,6 +3145,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-field-placeholder)"
       }
     },
     {
@@ -2732,6 +3167,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-background-primary)"
       }
     },
     {
@@ -2751,6 +3189,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-background-secondary)"
       }
     },
     {
@@ -2770,6 +3211,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-background-tertiary)"
       }
     },
     {
@@ -2789,6 +3233,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-primary)"
       }
     },
     {
@@ -2808,6 +3255,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-secondary)"
       }
     },
     {
@@ -2827,6 +3277,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-tertiary)"
       }
     },
     {
@@ -2846,6 +3299,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-brand)"
       }
     },
     {
@@ -2865,6 +3321,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-success)"
       }
     },
     {
@@ -2884,6 +3343,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-warning)"
       }
     },
     {
@@ -2903,6 +3365,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-danger)"
       }
     },
     {
@@ -2922,6 +3387,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-info)"
       }
     },
     {
@@ -2941,6 +3409,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-brand-subtle)"
       }
     },
     {
@@ -2960,6 +3431,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-success-subtle)"
       }
     },
     {
@@ -2979,6 +3453,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-warning-subtle)"
       }
     },
     {
@@ -2998,6 +3475,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-danger-subtle)"
       }
     },
     {
@@ -3017,6 +3497,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-foreground-info-subtle)"
       }
     },
     {
@@ -3035,6 +3518,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-primary)"
       }
     },
     {
@@ -3053,6 +3539,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-secondary)"
       }
     },
     {
@@ -3071,6 +3560,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-tertiary)"
       }
     },
     {
@@ -3089,6 +3581,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-brand)"
       }
     },
     {
@@ -3107,6 +3602,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-success)"
       }
     },
     {
@@ -3125,6 +3623,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-warning)"
       }
     },
     {
@@ -3143,6 +3644,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-danger)"
       }
     },
     {
@@ -3161,6 +3665,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-info)"
       }
     },
     {
@@ -3179,6 +3686,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-brand-subtle)"
       }
     },
     {
@@ -3197,6 +3707,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-success-subtle)"
       }
     },
     {
@@ -3215,6 +3728,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-warning-subtle)"
       }
     },
     {
@@ -3233,6 +3749,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-danger-subtle)"
       }
     },
     {
@@ -3251,6 +3770,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-info-subtle)"
       }
     },
     {
@@ -3269,6 +3791,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-link-default)"
       }
     },
     {
@@ -3287,6 +3812,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-link-hover)"
       }
     },
     {
@@ -3305,6 +3833,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-link-visited)"
       }
     },
     {
@@ -3323,6 +3854,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-link-focused)"
       }
     },
     {
@@ -3341,6 +3875,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-text-link-pressed)"
       }
     },
     {
@@ -3359,6 +3896,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-primary)"
       }
     },
     {
@@ -3377,6 +3917,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-secondary)"
       }
     },
     {
@@ -3395,6 +3938,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/950"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-tertiary)"
       }
     },
     {
@@ -3413,6 +3959,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-brand)"
       }
     },
     {
@@ -3431,6 +3980,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-success)"
       }
     },
     {
@@ -3449,6 +4001,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-warning)"
       }
     },
     {
@@ -3467,6 +4022,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-danger)"
       }
     },
     {
@@ -3485,6 +4043,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-info)"
       }
     },
     {
@@ -3503,6 +4064,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-border-focus)"
       }
     },
     {
@@ -3522,6 +4086,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-primary)"
       }
     },
     {
@@ -3541,6 +4108,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-secondary)"
       }
     },
     {
@@ -3560,6 +4130,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-tertiary)"
       }
     },
     {
@@ -3579,6 +4152,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-brand)"
       }
     },
     {
@@ -3598,6 +4174,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-success)"
       }
     },
     {
@@ -3617,6 +4196,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-warning)"
       }
     },
     {
@@ -3636,6 +4218,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-danger)"
       }
     },
     {
@@ -3655,6 +4240,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-info)"
       }
     },
     {
@@ -3674,6 +4262,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-brand-subtle)"
       }
     },
     {
@@ -3693,6 +4284,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/success/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-success-subtle)"
       }
     },
     {
@@ -3712,6 +4306,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/warning/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-warning-subtle)"
       }
     },
     {
@@ -3731,6 +4328,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-danger-subtle)"
       }
     },
     {
@@ -3750,6 +4350,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/info/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-info-subtle)"
       }
     },
     {
@@ -3769,6 +4372,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-link-default)"
       }
     },
     {
@@ -3788,6 +4394,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-link-hover)"
       }
     },
     {
@@ -3807,6 +4416,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-link-visited)"
       }
     },
     {
@@ -3826,6 +4438,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-link-focused)"
       }
     },
     {
@@ -3845,6 +4460,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-icon-link-pressed)"
       }
     },
     {
@@ -3864,6 +4482,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-fill-rest)"
       }
     },
     {
@@ -3883,6 +4504,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-fill-hover)"
       }
     },
     {
@@ -3902,6 +4526,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-fill-pressed)"
       }
     },
     {
@@ -3921,6 +4548,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-fill-focused)"
       }
     },
     {
@@ -3940,6 +4570,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-fill-selected)"
       }
     },
     {
@@ -3960,6 +4593,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-on-fill)"
       }
     },
     {
@@ -3978,6 +4614,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-text-rest)"
       }
     },
     {
@@ -3996,6 +4635,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-text-hover)"
       }
     },
     {
@@ -4014,6 +4656,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-text-pressed)"
       }
     },
     {
@@ -4033,6 +4678,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-icon-rest)"
       }
     },
     {
@@ -4052,6 +4700,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-icon-hover)"
       }
     },
     {
@@ -4071,6 +4722,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-icon-pressed)"
       }
     },
     {
@@ -4089,6 +4743,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-border-rest)"
       }
     },
     {
@@ -4107,6 +4764,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-border-hover)"
       }
     },
     {
@@ -4125,6 +4785,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-border-pressed)"
       }
     },
     {
@@ -4145,6 +4808,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-rest)"
       }
     },
     {
@@ -4165,6 +4831,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-hover)"
       }
     },
     {
@@ -4185,6 +4854,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-pressed)"
       }
     },
     {
@@ -4204,6 +4876,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-rest)"
       }
     },
     {
@@ -4223,6 +4898,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-hover)"
       }
     },
     {
@@ -4242,6 +4920,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-pressed)"
       }
     },
     {
@@ -4261,6 +4942,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-focused)"
       }
     },
     {
@@ -4280,6 +4964,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-selected)"
       }
     },
     {
@@ -4300,6 +4987,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-on-fill)"
       }
     },
     {
@@ -4318,6 +5008,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-text-rest)"
       }
     },
     {
@@ -4336,6 +5029,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-text-hover)"
       }
     },
     {
@@ -4354,6 +5050,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-text-pressed)"
       }
     },
     {
@@ -4373,6 +5072,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-icon-rest)"
       }
     },
     {
@@ -4392,6 +5094,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-icon-hover)"
       }
     },
     {
@@ -4411,6 +5116,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-icon-pressed)"
       }
     },
     {
@@ -4429,6 +5137,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-border-rest)"
       }
     },
     {
@@ -4447,6 +5158,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-border-hover)"
       }
     },
     {
@@ -4465,6 +5179,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-border-pressed)"
       }
     },
     {
@@ -4485,6 +5202,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-indicator-rest)"
       }
     },
     {
@@ -4505,6 +5225,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-indicator-hover)"
       }
     },
     {
@@ -4525,6 +5248,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/danger/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-indicator-pressed)"
       }
     },
     {
@@ -4544,6 +5270,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-rest)"
       }
     },
     {
@@ -4563,6 +5292,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-hover)"
       }
     },
     {
@@ -4582,6 +5314,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-pressed)"
       }
     },
     {
@@ -4601,6 +5336,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-focused)"
       }
     },
     {
@@ -4620,6 +5358,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-selected)"
       }
     },
     {
@@ -4640,6 +5381,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-on-fill)"
       }
     },
     {
@@ -4658,6 +5402,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-text-rest)"
       }
     },
     {
@@ -4676,6 +5423,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-text-hover)"
       }
     },
     {
@@ -4694,6 +5444,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-text-pressed)"
       }
     },
     {
@@ -4713,6 +5466,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-icon-rest)"
       }
     },
     {
@@ -4732,6 +5488,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-icon-hover)"
       }
     },
     {
@@ -4751,6 +5510,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-icon-pressed)"
       }
     },
     {
@@ -4769,6 +5531,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-border-rest)"
       }
     },
     {
@@ -4787,6 +5552,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-border-hover)"
       }
     },
     {
@@ -4805,6 +5573,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-border-pressed)"
       }
     },
     {
@@ -4825,6 +5596,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-rest)"
       }
     },
     {
@@ -4845,6 +5619,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-hover)"
       }
     },
     {
@@ -4865,6 +5642,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-pressed)"
       }
     },
     {
@@ -4884,6 +5664,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-disabled-fill)"
       }
     },
     {
@@ -4904,6 +5687,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-disabled-on-fill)"
       }
     },
     {
@@ -4922,6 +5708,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-disabled-text)"
       }
     },
     {
@@ -4941,6 +5730,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-disabled-icon)"
       }
     },
     {
@@ -4959,6 +5751,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-disabled-border)"
       }
     },
     {
@@ -4978,6 +5773,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-field-fill)"
       }
     },
     {
@@ -4996,6 +5794,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-field-border-rest)"
       }
     },
     {
@@ -5014,6 +5815,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-field-border-hover)"
       }
     },
     {
@@ -5032,6 +5836,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-field-placeholder)"
       }
     }
   ]

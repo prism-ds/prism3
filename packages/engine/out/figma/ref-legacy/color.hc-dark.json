@@ -19,6 +19,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-background-primary)"
       }
     },
     {
@@ -38,6 +41,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-background-secondary)"
       }
     },
     {
@@ -57,6 +63,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-background-tertiary)"
       }
     },
     {
@@ -76,6 +85,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-primary)"
       }
     },
     {
@@ -95,6 +107,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-secondary)"
       }
     },
     {
@@ -114,6 +129,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-tertiary)"
       }
     },
     {
@@ -133,6 +151,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-raised)"
       }
     },
     {
@@ -152,6 +173,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-brand)"
       }
     },
     {
@@ -171,6 +195,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-success)"
       }
     },
     {
@@ -190,6 +217,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-warning)"
       }
     },
     {
@@ -209,6 +239,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-danger)"
       }
     },
     {
@@ -228,6 +261,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-info)"
       }
     },
     {
@@ -247,6 +283,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-brand-subtle)"
       }
     },
     {
@@ -266,6 +305,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-success-subtle)"
       }
     },
     {
@@ -285,6 +327,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-warning-subtle)"
       }
     },
     {
@@ -304,6 +349,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-danger-subtle)"
       }
     },
     {
@@ -323,6 +371,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-info-subtle)"
       }
     },
     {
@@ -341,6 +392,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-primary)"
       }
     },
     {
@@ -359,6 +413,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-secondary)"
       }
     },
     {
@@ -377,6 +434,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-tertiary)"
       }
     },
     {
@@ -395,6 +455,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-brand)"
       }
     },
     {
@@ -413,6 +476,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-success)"
       }
     },
     {
@@ -431,6 +497,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-warning)"
       }
     },
     {
@@ -449,6 +518,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-danger)"
       }
     },
     {
@@ -467,6 +539,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-info)"
       }
     },
     {
@@ -485,6 +560,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-brand-subtle)"
       }
     },
     {
@@ -503,6 +581,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-success-subtle)"
       }
     },
     {
@@ -521,6 +602,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-warning-subtle)"
       }
     },
     {
@@ -539,6 +623,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-danger-subtle)"
       }
     },
     {
@@ -557,6 +644,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-info-subtle)"
       }
     },
     {
@@ -575,6 +665,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-on-brand)"
       }
     },
     {
@@ -593,6 +686,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-on-success)"
       }
     },
     {
@@ -611,6 +707,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-on-warning)"
       }
     },
     {
@@ -629,6 +728,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-on-danger)"
       }
     },
     {
@@ -647,6 +749,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-on-info)"
       }
     },
     {
@@ -665,6 +770,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-link-default)"
       }
     },
     {
@@ -683,6 +791,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-link-hover)"
       }
     },
     {
@@ -701,6 +812,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-link-visited)"
       }
     },
     {
@@ -719,6 +833,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-link-focused)"
       }
     },
     {
@@ -737,6 +854,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-text-link-pressed)"
       }
     },
     {
@@ -755,6 +875,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-primary)"
       }
     },
     {
@@ -773,6 +896,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-secondary)"
       }
     },
     {
@@ -791,6 +917,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-tertiary)"
       }
     },
     {
@@ -809,6 +938,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-brand)"
       }
     },
     {
@@ -827,6 +959,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/400"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-success)"
       }
     },
     {
@@ -845,6 +980,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-warning)"
       }
     },
     {
@@ -863,6 +1001,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-danger)"
       }
     },
     {
@@ -881,6 +1022,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-info)"
       }
     },
     {
@@ -899,6 +1043,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-border-focus)"
       }
     },
     {
@@ -918,6 +1065,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-primary)"
       }
     },
     {
@@ -937,6 +1087,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-secondary)"
       }
     },
     {
@@ -956,6 +1109,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-tertiary)"
       }
     },
     {
@@ -975,6 +1131,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-brand)"
       }
     },
     {
@@ -994,6 +1153,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-success)"
       }
     },
     {
@@ -1013,6 +1175,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-warning)"
       }
     },
     {
@@ -1032,6 +1197,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-danger)"
       }
     },
     {
@@ -1051,6 +1219,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-info)"
       }
     },
     {
@@ -1070,6 +1241,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-brand-subtle)"
       }
     },
     {
@@ -1089,6 +1263,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-success-subtle)"
       }
     },
     {
@@ -1108,6 +1285,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-warning-subtle)"
       }
     },
     {
@@ -1127,6 +1307,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-danger-subtle)"
       }
     },
     {
@@ -1146,6 +1329,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-info-subtle)"
       }
     },
     {
@@ -1165,6 +1351,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-on-brand)"
       }
     },
     {
@@ -1184,6 +1373,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-on-success)"
       }
     },
     {
@@ -1203,6 +1395,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-on-warning)"
       }
     },
     {
@@ -1222,6 +1417,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-on-danger)"
       }
     },
     {
@@ -1241,6 +1439,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-on-info)"
       }
     },
     {
@@ -1260,6 +1461,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-link-default)"
       }
     },
     {
@@ -1279,6 +1483,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-link-hover)"
       }
     },
     {
@@ -1298,6 +1505,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-link-visited)"
       }
     },
     {
@@ -1317,6 +1527,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-link-focused)"
       }
     },
     {
@@ -1336,6 +1549,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-icon-link-pressed)"
       }
     },
     {
@@ -1355,6 +1571,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-fill-rest)"
       }
     },
     {
@@ -1374,6 +1593,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-fill-hover)"
       }
     },
     {
@@ -1393,6 +1615,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-fill-pressed)"
       }
     },
     {
@@ -1412,6 +1637,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-fill-focused)"
       }
     },
     {
@@ -1431,6 +1659,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-fill-selected)"
       }
     },
     {
@@ -1451,6 +1682,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-on-fill)"
       }
     },
     {
@@ -1469,6 +1703,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-text-rest)"
       }
     },
     {
@@ -1487,6 +1724,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-text-hover)"
       }
     },
     {
@@ -1505,6 +1745,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-text-pressed)"
       }
     },
     {
@@ -1524,6 +1767,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-icon-rest)"
       }
     },
     {
@@ -1543,6 +1789,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-icon-hover)"
       }
     },
     {
@@ -1562,6 +1811,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-icon-pressed)"
       }
     },
     {
@@ -1580,6 +1832,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-border-rest)"
       }
     },
     {
@@ -1598,6 +1853,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-border-hover)"
       }
     },
     {
@@ -1616,6 +1874,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-border-pressed)"
       }
     },
     {
@@ -1636,6 +1897,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-indicator-rest)"
       }
     },
     {
@@ -1656,6 +1920,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-indicator-hover)"
       }
     },
     {
@@ -1676,6 +1943,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-indicator-pressed)"
       }
     },
     {
@@ -1695,6 +1965,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-overlay-hover)"
       }
     },
     {
@@ -1714,6 +1987,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-overlay-pressed)"
       }
     },
     {
@@ -1733,6 +2009,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-overlay-selected)"
       }
     },
     {
@@ -1752,6 +2031,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-hover-fill-hover)"
       }
     },
     {
@@ -1771,6 +2053,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-hover-fill-pressed)"
       }
     },
     {
@@ -1794,6 +2079,9 @@
       "aliasOpacity": {
         "value": 30,
         "name": "refds/opacity/30"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-primary-subtle-fill-selected)"
       }
     },
     {
@@ -1813,6 +2101,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-fill-rest)"
       }
     },
     {
@@ -1832,6 +2123,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-fill-hover)"
       }
     },
     {
@@ -1851,6 +2145,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-fill-pressed)"
       }
     },
     {
@@ -1870,6 +2167,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-fill-focused)"
       }
     },
     {
@@ -1889,6 +2189,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-fill-selected)"
       }
     },
     {
@@ -1909,6 +2212,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-on-fill)"
       }
     },
     {
@@ -1927,6 +2233,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-text-rest)"
       }
     },
     {
@@ -1945,6 +2254,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-text-hover)"
       }
     },
     {
@@ -1963,6 +2275,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-text-pressed)"
       }
     },
     {
@@ -1982,6 +2297,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-icon-rest)"
       }
     },
     {
@@ -2001,6 +2319,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-icon-hover)"
       }
     },
     {
@@ -2020,6 +2341,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-icon-pressed)"
       }
     },
     {
@@ -2038,6 +2362,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-border-rest)"
       }
     },
     {
@@ -2056,6 +2383,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-border-hover)"
       }
     },
     {
@@ -2074,6 +2404,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-border-pressed)"
       }
     },
     {
@@ -2094,6 +2427,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-indicator-rest)"
       }
     },
     {
@@ -2114,6 +2450,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-indicator-hover)"
       }
     },
     {
@@ -2134,6 +2473,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-indicator-pressed)"
       }
     },
     {
@@ -2153,6 +2495,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-overlay-hover)"
       }
     },
     {
@@ -2172,6 +2517,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-overlay-pressed)"
       }
     },
     {
@@ -2191,6 +2539,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-overlay-selected)"
       }
     },
     {
@@ -2210,6 +2561,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-hover-fill-hover)"
       }
     },
     {
@@ -2229,6 +2583,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-destructive-hover-fill-pressed)"
       }
     },
     {
@@ -2248,6 +2605,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-fill-rest)"
       }
     },
     {
@@ -2267,6 +2627,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-fill-hover)"
       }
     },
     {
@@ -2286,6 +2649,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-fill-pressed)"
       }
     },
     {
@@ -2305,6 +2671,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-fill-focused)"
       }
     },
     {
@@ -2324,6 +2693,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-fill-selected)"
       }
     },
     {
@@ -2344,6 +2716,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-on-fill)"
       }
     },
     {
@@ -2362,6 +2737,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-text-rest)"
       }
     },
     {
@@ -2380,6 +2758,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-text-hover)"
       }
     },
     {
@@ -2398,6 +2779,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-text-pressed)"
       }
     },
     {
@@ -2417,6 +2801,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-icon-rest)"
       }
     },
     {
@@ -2436,6 +2823,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-icon-hover)"
       }
     },
     {
@@ -2455,6 +2845,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-icon-pressed)"
       }
     },
     {
@@ -2473,6 +2866,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-border-rest)"
       }
     },
     {
@@ -2491,6 +2887,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-border-hover)"
       }
     },
     {
@@ -2509,6 +2908,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-border-pressed)"
       }
     },
     {
@@ -2529,6 +2931,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-indicator-rest)"
       }
     },
     {
@@ -2549,6 +2954,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-indicator-hover)"
       }
     },
     {
@@ -2569,6 +2977,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-indicator-pressed)"
       }
     },
     {
@@ -2588,6 +2999,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-overlay-hover)"
       }
     },
     {
@@ -2607,6 +3021,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-overlay-pressed)"
       }
     },
     {
@@ -2626,6 +3043,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-overlay-selected)"
       }
     },
     {
@@ -2645,6 +3065,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-hover-fill-hover)"
       }
     },
     {
@@ -2664,6 +3087,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-hover-fill-pressed)"
       }
     },
     {
@@ -2683,6 +3109,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-disabled-fill)"
       }
     },
     {
@@ -2703,6 +3132,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-disabled-on-fill)"
       }
     },
     {
@@ -2721,6 +3153,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-disabled-text)"
       }
     },
     {
@@ -2740,6 +3175,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-disabled-icon)"
       }
     },
     {
@@ -2758,6 +3196,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/450"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-disabled-border)"
       }
     },
     {
@@ -2777,6 +3218,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/90"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-scrim-default)"
       }
     },
     {
@@ -2796,6 +3240,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/90"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-glass-surface)"
       }
     },
     {
@@ -2815,6 +3262,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/70"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-glass-card)"
       }
     },
     {
@@ -2834,6 +3284,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/50"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-veil-dark-subtle)"
       }
     },
     {
@@ -2853,6 +3306,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/60"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-veil-dark-medium)"
       }
     },
     {
@@ -2872,6 +3328,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/70"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-veil-dark-strong)"
       }
     },
     {
@@ -2891,6 +3350,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-veil-dark-clear)"
       }
     },
     {
@@ -2910,6 +3372,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-veil-light-subtle)"
       }
     },
     {
@@ -2929,6 +3394,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/50"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-veil-light-medium)"
       }
     },
     {
@@ -2948,6 +3416,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/60"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-veil-light-strong)"
       }
     },
     {
@@ -2967,6 +3438,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white-alpha/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-veil-light-clear)"
       }
     },
     {
@@ -2986,6 +3460,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-field-fill)"
       }
     },
     {
@@ -3004,6 +3481,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-field-border-rest)"
       }
     },
     {
@@ -3022,6 +3502,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-field-border-hover)"
       }
     },
     {
@@ -3040,6 +3523,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-field-placeholder)"
       }
     },
     {
@@ -3059,6 +3545,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-background-primary)"
       }
     },
     {
@@ -3078,6 +3567,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-background-secondary)"
       }
     },
     {
@@ -3097,6 +3589,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-background-tertiary)"
       }
     },
     {
@@ -3116,6 +3611,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-primary)"
       }
     },
     {
@@ -3135,6 +3633,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-secondary)"
       }
     },
     {
@@ -3154,6 +3655,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-tertiary)"
       }
     },
     {
@@ -3173,6 +3677,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-brand)"
       }
     },
     {
@@ -3192,6 +3699,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-success)"
       }
     },
     {
@@ -3211,6 +3721,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-warning)"
       }
     },
     {
@@ -3230,6 +3743,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-danger)"
       }
     },
     {
@@ -3249,6 +3765,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-info)"
       }
     },
     {
@@ -3268,6 +3787,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-brand-subtle)"
       }
     },
     {
@@ -3287,6 +3809,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-success-subtle)"
       }
     },
     {
@@ -3306,6 +3831,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-warning-subtle)"
       }
     },
     {
@@ -3325,6 +3853,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-danger-subtle)"
       }
     },
     {
@@ -3344,6 +3875,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-foreground-info-subtle)"
       }
     },
     {
@@ -3362,6 +3896,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-primary)"
       }
     },
     {
@@ -3380,6 +3917,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-secondary)"
       }
     },
     {
@@ -3398,6 +3938,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-tertiary)"
       }
     },
     {
@@ -3416,6 +3959,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-brand)"
       }
     },
     {
@@ -3434,6 +3980,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-success)"
       }
     },
     {
@@ -3452,6 +4001,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-warning)"
       }
     },
     {
@@ -3470,6 +4022,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-danger)"
       }
     },
     {
@@ -3488,6 +4043,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-info)"
       }
     },
     {
@@ -3506,6 +4064,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-brand-subtle)"
       }
     },
     {
@@ -3524,6 +4085,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-success-subtle)"
       }
     },
     {
@@ -3542,6 +4106,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-warning-subtle)"
       }
     },
     {
@@ -3560,6 +4127,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-danger-subtle)"
       }
     },
     {
@@ -3578,6 +4148,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-info-subtle)"
       }
     },
     {
@@ -3596,6 +4169,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-link-default)"
       }
     },
     {
@@ -3614,6 +4190,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-link-hover)"
       }
     },
     {
@@ -3632,6 +4211,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/950"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-link-visited)"
       }
     },
     {
@@ -3650,6 +4232,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-link-focused)"
       }
     },
     {
@@ -3668,6 +4253,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-text-link-pressed)"
       }
     },
     {
@@ -3686,6 +4274,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-primary)"
       }
     },
     {
@@ -3704,6 +4295,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-secondary)"
       }
     },
     {
@@ -3722,6 +4316,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/950"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-tertiary)"
       }
     },
     {
@@ -3740,6 +4337,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-brand)"
       }
     },
     {
@@ -3758,6 +4358,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-success)"
       }
     },
     {
@@ -3776,6 +4379,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-warning)"
       }
     },
     {
@@ -3794,6 +4400,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-danger)"
       }
     },
     {
@@ -3812,6 +4421,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-info)"
       }
     },
     {
@@ -3830,6 +4442,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-border-focus)"
       }
     },
     {
@@ -3849,6 +4464,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-primary)"
       }
     },
     {
@@ -3868,6 +4486,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-secondary)"
       }
     },
     {
@@ -3887,6 +4508,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-tertiary)"
       }
     },
     {
@@ -3906,6 +4530,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-brand)"
       }
     },
     {
@@ -3925,6 +4552,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-success)"
       }
     },
     {
@@ -3944,6 +4574,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-warning)"
       }
     },
     {
@@ -3963,6 +4596,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-danger)"
       }
     },
     {
@@ -3982,6 +4618,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-info)"
       }
     },
     {
@@ -4001,6 +4640,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-brand-subtle)"
       }
     },
     {
@@ -4020,6 +4662,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/green/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-success-subtle)"
       }
     },
     {
@@ -4039,6 +4684,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/amber/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-warning-subtle)"
       }
     },
     {
@@ -4058,6 +4706,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-danger-subtle)"
       }
     },
     {
@@ -4077,6 +4728,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/info/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-info-subtle)"
       }
     },
     {
@@ -4096,6 +4750,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-link-default)"
       }
     },
     {
@@ -4115,6 +4772,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-link-hover)"
       }
     },
     {
@@ -4134,6 +4794,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/950"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-link-visited)"
       }
     },
     {
@@ -4153,6 +4816,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-link-focused)"
       }
     },
     {
@@ -4172,6 +4838,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-icon-link-pressed)"
       }
     },
     {
@@ -4191,6 +4860,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-fill-rest)"
       }
     },
     {
@@ -4210,6 +4882,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-fill-hover)"
       }
     },
     {
@@ -4229,6 +4904,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-fill-pressed)"
       }
     },
     {
@@ -4248,6 +4926,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-fill-focused)"
       }
     },
     {
@@ -4267,6 +4948,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-fill-selected)"
       }
     },
     {
@@ -4287,6 +4971,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-on-fill)"
       }
     },
     {
@@ -4305,6 +4992,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-text-rest)"
       }
     },
     {
@@ -4323,6 +5013,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-text-hover)"
       }
     },
     {
@@ -4341,6 +5034,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-text-pressed)"
       }
     },
     {
@@ -4360,6 +5056,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-icon-rest)"
       }
     },
     {
@@ -4379,6 +5078,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-icon-hover)"
       }
     },
     {
@@ -4398,6 +5100,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-icon-pressed)"
       }
     },
     {
@@ -4416,6 +5121,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-border-rest)"
       }
     },
     {
@@ -4434,6 +5142,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-border-hover)"
       }
     },
     {
@@ -4452,6 +5163,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-border-pressed)"
       }
     },
     {
@@ -4472,6 +5186,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-indicator-rest)"
       }
     },
     {
@@ -4492,6 +5209,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-indicator-hover)"
       }
     },
     {
@@ -4512,6 +5232,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-indicator-pressed)"
       }
     },
     {
@@ -4531,6 +5254,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-overlay-hover)"
       }
     },
     {
@@ -4550,6 +5276,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-overlay-pressed)"
       }
     },
     {
@@ -4569,6 +5298,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-overlay-selected)"
       }
     },
     {
@@ -4588,6 +5320,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/050"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-hover-fill-hover)"
       }
     },
     {
@@ -4607,6 +5342,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-primary-hover-fill-pressed)"
       }
     },
     {
@@ -4626,6 +5364,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-fill-rest)"
       }
     },
     {
@@ -4645,6 +5386,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-fill-hover)"
       }
     },
     {
@@ -4664,6 +5408,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-fill-pressed)"
       }
     },
     {
@@ -4683,6 +5430,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-fill-focused)"
       }
     },
     {
@@ -4702,6 +5452,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-fill-selected)"
       }
     },
     {
@@ -4722,6 +5475,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-on-fill)"
       }
     },
     {
@@ -4740,6 +5496,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-text-rest)"
       }
     },
     {
@@ -4758,6 +5517,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-text-hover)"
       }
     },
     {
@@ -4776,6 +5538,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-text-pressed)"
       }
     },
     {
@@ -4795,6 +5560,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-icon-rest)"
       }
     },
     {
@@ -4814,6 +5582,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-icon-hover)"
       }
     },
     {
@@ -4833,6 +5604,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-icon-pressed)"
       }
     },
     {
@@ -4851,6 +5625,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-border-rest)"
       }
     },
     {
@@ -4869,6 +5646,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-border-hover)"
       }
     },
     {
@@ -4887,6 +5667,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-border-pressed)"
       }
     },
     {
@@ -4907,6 +5690,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-indicator-rest)"
       }
     },
     {
@@ -4927,6 +5713,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-indicator-hover)"
       }
     },
     {
@@ -4947,6 +5736,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/red/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-indicator-pressed)"
       }
     },
     {
@@ -4966,6 +5758,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-overlay-hover)"
       }
     },
     {
@@ -4985,6 +5780,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-overlay-pressed)"
       }
     },
     {
@@ -5004,6 +5802,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-overlay-selected)"
       }
     },
     {
@@ -5023,6 +5824,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/050"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-hover-fill-hover)"
       }
     },
     {
@@ -5042,6 +5846,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-destructive-hover-fill-pressed)"
       }
     },
     {
@@ -5061,6 +5868,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-fill-rest)"
       }
     },
     {
@@ -5080,6 +5890,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-fill-hover)"
       }
     },
     {
@@ -5099,6 +5912,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-fill-pressed)"
       }
     },
     {
@@ -5118,6 +5934,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-fill-focused)"
       }
     },
     {
@@ -5137,6 +5956,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-fill-selected)"
       }
     },
     {
@@ -5157,6 +5979,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-on-fill)"
       }
     },
     {
@@ -5175,6 +6000,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-text-rest)"
       }
     },
     {
@@ -5193,6 +6021,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-text-hover)"
       }
     },
     {
@@ -5211,6 +6042,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-text-pressed)"
       }
     },
     {
@@ -5230,6 +6064,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-icon-rest)"
       }
     },
     {
@@ -5249,6 +6086,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-icon-hover)"
       }
     },
     {
@@ -5268,6 +6108,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-icon-pressed)"
       }
     },
     {
@@ -5286,6 +6129,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-border-rest)"
       }
     },
     {
@@ -5304,6 +6150,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-border-hover)"
       }
     },
     {
@@ -5322,6 +6171,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-border-pressed)"
       }
     },
     {
@@ -5342,6 +6194,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-indicator-rest)"
       }
     },
     {
@@ -5362,6 +6217,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/850"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-indicator-hover)"
       }
     },
     {
@@ -5382,6 +6240,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-indicator-pressed)"
       }
     },
     {
@@ -5401,6 +6262,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-overlay-hover)"
       }
     },
     {
@@ -5420,6 +6284,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-overlay-pressed)"
       }
     },
     {
@@ -5439,6 +6306,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/black-alpha/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-overlay-selected)"
       }
     },
     {
@@ -5458,6 +6328,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/050"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-hover-fill-hover)"
       }
     },
     {
@@ -5477,6 +6350,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-interactive-neutral-hover-fill-pressed)"
       }
     },
     {
@@ -5496,6 +6372,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-disabled-fill)"
       }
     },
     {
@@ -5516,6 +6395,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-disabled-on-fill)"
       }
     },
     {
@@ -5534,6 +6416,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-disabled-text)"
       }
     },
     {
@@ -5553,6 +6438,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-disabled-icon)"
       }
     },
     {
@@ -5571,6 +6459,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-disabled-border)"
       }
     },
     {
@@ -5590,6 +6481,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-field-fill)"
       }
     },
     {
@@ -5608,6 +6502,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-field-border-rest)"
       }
     },
     {
@@ -5626,6 +6523,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/700"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-field-border-hover)"
       }
     },
     {
@@ -5644,6 +6544,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/core/palette/neutral/650"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-inverse-field-placeholder)"
       }
     }
   ]

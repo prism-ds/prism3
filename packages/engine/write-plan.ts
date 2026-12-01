@@ -25,6 +25,7 @@
  */
 import type { FigmaCollectionFile, FigmaColor, FigmaVar, FigmaEasing } from './emit-figma-color';
 import { CORE_COLLECTION } from './emit-figma-color';
+import type { CodeSyntax } from './code-syntax';
 import type { Theme } from './theme';
 import { buildFigmaDims, buildFigmaLayout, buildFigmaMotion } from './emit-figma-dims';
 import { buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles } from './emit-figma-styles';
@@ -42,6 +43,9 @@ export type PaletteRow = {
   description: string;
   value: Rgba;
   hidden: boolean;
+  /** The token's shipped CSS name (#4667, `code-syntax.ts`): the executor writes it with `setVariableCodeSyntax`.
+   *  `null` when the token has none. Optional so a plan built before #4667 (a stored or hand-built one) still types. */
+  codeSyntax?: CodeSyntax | null;
 };
 
 /** One `color` variable's literal fallback values — one RGBA per mode, in `modes` order
@@ -51,6 +55,9 @@ export type ColorCreateRow = {
   scopes: string[];
   description: string;
   valuesByMode: Rgba[];
+  /** The token's shipped CSS name (#4667, `code-syntax.ts`): the executor writes it with `setVariableCodeSyntax`.
+   *  `null` when the token has none. Optional so a plan built before #4667 (a stored or hand-built one) still types. */
+  codeSyntax?: CodeSyntax | null;
 };
 
 /** One `color` variable's alias targets — one target var-name per mode, in `modes` order
@@ -79,6 +86,10 @@ export type WritePlan = {
 // is byte-stable across the CLI-embed path and the live executor.
 const round = (n: number): number => Math.round(n * 1e5) / 1e5;
 const rgba = (v: FigmaColor): Rgba => ({ r: round(v.r), g: round(v.g), b: round(v.b), a: round(v.a) });
+/** A row's code syntax (#4667), `null` when its token has no shipped name. A code syntax is per variable, not per mode,
+ *  so the first mode's file carries it for all. Every row carries the key, so the rows of one plan share one key list:
+ *  the MCP paste path's columnar packing (`apps/plugin/src/mcp-steps.ts`) compacts only rows that do. */
+const codeSyntaxOf = (v: FigmaVar): { codeSyntax: CodeSyntax | null } => ({ codeSyntax: v.codeSyntax ?? null });
 
 /**
  * Reshape the resolved colour collection files into the host-neutral write plan.
@@ -101,6 +112,7 @@ export const buildWritePlan = (
     description: v.description,
     value: rgba(v.value as FigmaColor),
     hidden: !!v.hiddenFromPublishing,
+    ...codeSyntaxOf(v),
   }));
 
   const modes = color.map((f) => f.$mode);
@@ -110,6 +122,7 @@ export const buildWritePlan = (
     scopes: v.scopes,
     description: v.description,
     valuesByMode: color.map((f) => rgba(f.variables[i].value as FigmaColor)),
+    ...codeSyntaxOf(v),
   }));
   const aliases: ColorAliasRow[] = base.map((v, i) => {
     const opacityByMode = color.map((f) => f.variables[i].aliasOpacity ?? null);
@@ -161,6 +174,9 @@ export type FloatCreateRow = {
   description: string;
   hidden: boolean;
   valuesByMode: number[];
+  /** The token's shipped CSS name (#4667, `code-syntax.ts`): the executor writes it with `setVariableCodeSyntax`.
+   *  `null` when the token has none. Optional so a plan built before #4667 (a stored or hand-built one) still types. */
+  codeSyntax?: CodeSyntax | null;
 };
 
 /** One FLOAT variable's alias targets — one target var-name per mode, in `modes` order (pass B;
@@ -194,6 +210,7 @@ export const floatPlanFor = (name: string, files: FigmaCollectionFile[]): FloatC
     description: v.description,
     hidden: !!v.hiddenFromPublishing,
     valuesByMode: files.map((f) => roundFloat(f.variables[i].value as number)),
+    ...codeSyntaxOf(v),
   }));
   const aliases: FloatAliasRow[] = base.map((v, i) => ({
     name: v.name,
@@ -354,6 +371,9 @@ export type VarRow = {
   hidden: boolean;
   valuesByMode: (number | string | FigmaEasing)[];
   aliasByMode: (string | null)[];
+  /** The token's shipped CSS name (#4667, `code-syntax.ts`): the executor writes it with `setVariableCodeSyntax`.
+   *  `null` when the token has none. Optional so a plan built before #4667 (a stored or hand-built one) still types. */
+  codeSyntax?: CodeSyntax | null;
 };
 /** One variable collection's plan (a `core-font` per-mode or `type-sets` mobile/desktop collection). */
 export type VarCollectionPlan = { name: string; modes: string[]; rows: VarRow[] };
@@ -376,6 +396,7 @@ const varPlanFor = (name: string, files: FigmaCollectionFile[]): VarCollectionPl
       return typeof val === 'number' ? roundFloat(val) : String(val);
     }),
     aliasByMode: files.map((f) => (f.variables[i] as FigmaVar).alias?.name ?? null),
+    ...codeSyntaxOf(v),
   }));
   return { name, modes, rows };
 };

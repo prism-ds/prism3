@@ -279,7 +279,9 @@ jobs:
       # brand's token CSS with the same stock Style Dictionary, the tarball is installed into a temp
       # folder outside the repo, and the installed CSS must define every guaranteed name from
       # token-contract.json under `--pds3-` in `:root` and every `[data-theme]` block. The contract,
-      # the prefix and the mode list are the oracle; none is read off the build.
+      # the prefix and the mode list are the oracle; none is read off the build. Then check-code-syntax.mjs (#4667): every
+      # Figma variable the house brand emits names that CSS's property for its token as its WEB code syntax, or has none
+      # and is on the owner's UNSHIPPED list.
       - name: Token package gate (the packed @prism3/tokens installs and defines the contract's names)
         run: npm run -w @prism3/tokens check:package
 

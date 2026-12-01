@@ -36,9 +36,13 @@
  *   REMOVED    in the emission's export, not the shim's;
  *   RETYPED    the same key, a different `$type`;
  *   VALUE      the same key and type, a different `$value` beyond the tolerance below;
- *   DESCRIPTION the same key, a different `$description`.
- * Every count is asserted at 0. `$extensions` is not compared: it carries the host's variable ids, which differ
- * between any two files by construction.
+ *   DESCRIPTION the same key, a different `$description`;
+ *   CODE SYNTAX the same key, a different `$extensions.figma.codeSyntax` (#4667) — the name code knows the variable
+ *               by, which Apply Theme writes with `setVariableCodeSyntax` and the emission states per variable.
+ * Every count is asserted at 0. The rest of `$extensions` is not compared: it carries the host's variable ids, which
+ * differ between any two files by construction. An empty code syntax and none are the same: the real host reads `{}`
+ * on a variable that has none. And because two exports that both lack every code syntax would agree, the shim's
+ * export must also carry at least one.
  *
  * THE TOLERANCE, the only one: a number inside a COLOR (a `components` entry or an `alpha`) may differ by up to
  * HALF AN 8-BIT STEP, 0.5/255. The emission stores a channel as the float32 Figma returns (0.1725490242242813), the
@@ -149,7 +153,7 @@ const COLOR_TOL = 0.5 / 255;
 const SHOW = 12;
 
 // ── the comparison ──────────────────────────────────────────────────────────────────────────────────
-type Leaf = { $type?: string; $value: unknown; $description?: string };
+type Leaf = { $type?: string; $value: unknown; $description?: string; $extensions?: { figma?: { codeSyntax?: Record<string, string> } } };
 
 /** Every token leaf in the export, keyed `<zip file>#<dotted path>`. */
 const leavesOf = (files: Map<string, unknown>): Map<string, Leaf> => {
@@ -175,7 +179,9 @@ const same = (a: unknown, b: unknown, inColor: boolean): boolean => {
   return a === b;
 };
 
-type Diff = { kind: 'ADDED' | 'REMOVED' | 'RETYPED' | 'VALUE' | 'DESCRIPTION'; key: string; detail: string };
+type Diff = { kind: 'ADDED' | 'REMOVED' | 'RETYPED' | 'VALUE' | 'DESCRIPTION' | 'CODE SYNTAX'; key: string; detail: string };
+/** A leaf's exported code syntax (#4667), `{}` for none, keys sorted, so the two sides compare as text. */
+const codeSyntaxOf = (l: Leaf): string => { const c = l.$extensions?.figma?.codeSyntax ?? {}; return JSON.stringify(Object.fromEntries(Object.entries(c).sort())); };
 const J = (x: unknown): string => { const s = JSON.stringify(x); return s && s.length > 140 ? `${s.slice(0, 140)}…` : String(s); };
 
 const diffExports = (actual: Map<string, Leaf>, expected: Map<string, Leaf>): Diff[] => {
@@ -187,6 +193,7 @@ const diffExports = (actual: Map<string, Leaf>, expected: Map<string, Leaf>): Di
     if (a.$type !== e.$type) { out.push({ kind: 'RETYPED', key: k, detail: `shim ${a.$type}, emission ${e.$type}` }); continue; }
     if (!same(a.$value, e.$value, a.$type === 'color')) out.push({ kind: 'VALUE', key: k, detail: `shim ${J(a.$value)}, emission ${J(e.$value)}` });
     if ((a.$description ?? '') !== (e.$description ?? '')) out.push({ kind: 'DESCRIPTION', key: k, detail: `shim ${J(a.$description)}, emission ${J(e.$description)}` });
+    if (codeSyntaxOf(a) !== codeSyntaxOf(e)) out.push({ kind: 'CODE SYNTAX', key: k, detail: `shim ${codeSyntaxOf(a)}, emission ${codeSyntaxOf(e)}` });
   }
   return out;
 };
@@ -445,7 +452,21 @@ for (const brand of GATED) {
       if (!val || nameOf(val.color) !== w.color || nameOf(val.opacity) !== w.opacity) wrong.push(`${w.name} @${w.mode}: file ${J(val && { color: nameOf(val.color), opacity: nameOf(val.opacity) })}, emission ${J({ color: w.color, opacity: w.opacity })}`);
     }
     ok(wrong.length === 0, `${brand} washes (#2365): each of the ${washes.length} is written as its color alias at its opacity alias, as the emission plans${wrong.length ? ` — ${wrong.slice(0, 4).join('; ')}` : ''}`);
-    report(`${brand} export`, diffs, ['ADDED', 'REMOVED', 'RETYPED', 'VALUE', 'DESCRIPTION']);
+    report(`${brand} export`, diffs, ['ADDED', 'REMOVED', 'RETYPED', 'VALUE', 'DESCRIPTION', 'CODE SYNTAX']);
+    // #4667: the agreement above passes two exports that both lack every code syntax, so the shim's must carry some.
+    const withWeb = [...actual.values()].filter((l) => l.$extensions?.figma?.codeSyntax?.WEB).length;
+    ok(withWeb > 0, `${brand} code syntax (#4667): Apply Theme's file exports ${withWeb} leaves with a WEB code syntax`);
+    // #4667, the owner decision of 2026-11-30: the code name goes in the code syntax field, never into the description.
+    // DESCRIPTION above holds the file to the emission, so an engine that appended the name and regenerated moves both
+    // sides together; this reads only what Apply Theme left in the file, each variable against its own name, spelled
+    // here (`--<path with ->`) and as the code syntax the file holds. The emission side is `check-code-syntax.mjs`'s
+    // [DESCRIPTION]. MUTATION: `writeCodeSyntax` appending the name to `v.description` → this arm, by name.
+    const codeNamed = file.vars.filter((v: any) => {
+      const d = String(v.description ?? '');
+      return d.includes(`--${String(v.name).split('/').join('-')}`) || (!!v.codeSyntax?.WEB && d.includes(v.codeSyntax.WEB));
+    }).map((v: any) => `${v.name}: ${J(v.description)}`);
+    ok(file.vars.length > 0 && codeNamed.length === 0,
+      `${brand} description (#4667): none of Apply Theme's ${file.vars.length} variable descriptions carries the variable's own code name${codeNamed.length ? ` — ${codeNamed.length} do: ${codeNamed.slice(0, 3).join('; ')}` : ''}`);
 
     // #3399 (Q22 A, Q22.1 A): WHAT THE FOCUS EDGE BINDS, AS APPLY THEME WRITES IT. A focused field's edge is its own stroke,
     // weighted by `focus/ring/width` and painted in `color/border/focus` or its status role, at the field's

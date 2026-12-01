@@ -103,6 +103,7 @@ export class FileShim {
     const shim = this;
     const motion = resolvedType === 'TIMING' || resolvedType === 'EASING';
     let scopes: string[] = ['ALL_SCOPES'];
+    const codeSyntax: Record<string, string> = {};
     const v: any = deadOnRemove({
       id: this.id('VariableID'), name, variableCollectionId: collection.id, resolvedType, description: '',
       get scopes(): string[] { return scopes; },
@@ -111,6 +112,15 @@ export class FileShim {
         scopes = next;
       },
       hiddenFromPublishing: false, valuesByMode: {} as Record<string, unknown>,
+      // #4667: the host's `codeSyntax` is READONLY, written only through `setVariableCodeSyntax`, which takes one of the
+      // three platforms the typings name. The getter hands out a copy, so a write to the object itself changes nothing,
+      // and an assignment to the property throws, as the host's does.
+      get codeSyntax(): Record<string, string> { return { ...codeSyntax }; },
+      setVariableCodeSyntax(platform: string, value: unknown) {
+        if (!['WEB', 'ANDROID', 'iOS'].includes(platform)) throw new Error(`in setVariableCodeSyntax: Invalid platform "${platform}"`);
+        if (typeof value !== 'string') throw new Error('in setVariableCodeSyntax: Expected a string');
+        codeSyntax[platform] = value;
+      },
       setValueForMode(modeId: string, value: any) {
         const alias = value && typeof value === 'object' && value.type === 'VARIABLE_ALIAS';
         if (alias) {

@@ -13,6 +13,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-focus-ring-width)"
       }
     },
     {
@@ -26,6 +29,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-focus-ring-offset)"
       }
     },
     {
@@ -39,6 +45,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/core/dimension/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-focus-ring-offset-field)"
       }
     }
   ]

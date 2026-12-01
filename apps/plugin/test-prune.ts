@@ -742,6 +742,10 @@ class ShrinkVar {
     if (this.removed) throw dead('variable', this.id, 'setValueForMode');
     this.valuesByMode[modeId] = value;
   }
+  /** #4667: readonly on the host, written through `setVariableCodeSyntax` only. */
+  private syntax: Record<string, string> = {};
+  get codeSyntax(): Record<string, string> { if (this.removed) throw dead('variable', this.id, 'codeSyntax'); return { ...this.syntax }; }
+  setVariableCodeSyntax(platform: string, value: string): void { if (this.removed) throw dead('variable', this.id, 'setVariableCodeSyntax'); this.syntax[platform] = value; }
   remove(): void { removeOnce(this, 'variable'); }
 }
 /** One shim satisfying BOTH ports — `VariablesApi` for the write, `PruneApi` for the delete. Deliberately

@@ -10,7 +10,10 @@
       ],
       "description": "0% opacity",
       "value": 0,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-0)"
+      }
     },
     {
       "name": "refds/opacity/5",
@@ -20,7 +23,10 @@
       ],
       "description": "5% opacity",
       "value": 5,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-5)"
+      }
     },
     {
       "name": "refds/opacity/10",
@@ -30,7 +36,10 @@
       ],
       "description": "10% opacity",
       "value": 10,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-10)"
+      }
     },
     {
       "name": "refds/opacity/20",
@@ -40,7 +49,10 @@
       ],
       "description": "20% opacity",
       "value": 20,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-20)"
+      }
     },
     {
       "name": "refds/opacity/30",
@@ -50,7 +62,10 @@
       ],
       "description": "30% opacity",
       "value": 30,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-30)"
+      }
     },
     {
       "name": "refds/opacity/40",
@@ -60,7 +75,10 @@
       ],
       "description": "40% opacity",
       "value": 40,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-40)"
+      }
     },
     {
       "name": "refds/opacity/50",
@@ -70,7 +88,10 @@
       ],
       "description": "50% opacity",
       "value": 50,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-50)"
+      }
     },
     {
       "name": "refds/opacity/60",
@@ -80,7 +101,10 @@
       ],
       "description": "60% opacity",
       "value": 60,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-60)"
+      }
     },
     {
       "name": "refds/opacity/70",
@@ -90,7 +114,10 @@
       ],
       "description": "70% opacity",
       "value": 70,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-70)"
+      }
     },
     {
       "name": "refds/opacity/80",
@@ -100,7 +127,10 @@
       ],
       "description": "80% opacity",
       "value": 80,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-80)"
+      }
     },
     {
       "name": "refds/opacity/90",
@@ -110,7 +140,10 @@
       ],
       "description": "90% opacity",
       "value": 90,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-90)"
+      }
     },
     {
       "name": "refds/opacity/100",
@@ -120,7 +153,10 @@
       ],
       "description": "100% opacity",
       "value": 100,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-100)"
+      }
     }
   ]
 }

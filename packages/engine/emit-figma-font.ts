@@ -18,6 +18,7 @@
  * PURE — no `node:*`, no `figma.*`, no I/O. Depends only on the pure `theme`/`tree` core + the shared
  * helpers/types in the (also pure) `emit-figma-color`.
  */
+import { withCodeSyntax } from './code-syntax';
 import { Theme } from './theme';
 import { buildTree, subNode, deref } from './tree';
 import {
@@ -281,7 +282,7 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
   return [
     { $collection: CORE_COLLECTION, $mode: 'Default', variables: varsFor('Default') },
     ...fontModes.map((mode) => ({ $collection: CORE_COLLECTION, $mode: mode, variables: varsFor(mode) })),
-  ];
+  ].map((f) => withCodeSyntax(tree, f)); // #4667
 };
 
 // Fluid composites — walk the type tree and pick composites whose responsive
@@ -333,7 +334,7 @@ export const buildFigmaFontFluid = (theme: Theme): FigmaCollectionFile[] => {
       value: mode === 'mobile' ? r.mobile : r.desktop,
       alias: null,
     })),
-  }));
+  })).map((f) => withCodeSyntax(tree, f)); // #4667
 };
 
 // ---- text styles (six §4 fixes) --------------------------------------------

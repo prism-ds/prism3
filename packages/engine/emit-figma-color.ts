@@ -15,6 +15,8 @@
  *
  * PURE — no `node:*`, no `figma.*`, no I/O. Depends only on the pure `theme`/`tree` core.
  */
+import { withCodeSyntax } from './code-syntax';
+import type { CodeSyntax } from './code-syntax';
 import { Theme, CORE_TIER } from './theme';
 import { buildTree, at } from './tree';
 import { contrast } from './color';
@@ -59,6 +61,9 @@ export type FigmaVar = {
    *  module-level PRIMITIVE marker comment). Omitted on
    *  semantic-tier vars → JSON stays free of the noise field. */
   hiddenFromPublishing?: boolean;
+  /** The custom property the shippable token CSS defines for this variable's token (#4667, `code-syntax.ts`), as
+   *  Figma's `codeSyntax` holds it. Absent when the token has no shipped name. */
+  codeSyntax?: CodeSyntax;
 };
 export type FigmaCollectionFile = { $collection: string; $mode: string; variables: FigmaVar[] };
 
@@ -476,5 +481,6 @@ export const buildFigmaColor = (theme: Theme): { palette: FigmaCollectionFile; c
     }),
   }));
 
-  return { palette, color };
+  // #4667: each variable's shipped CSS name, where it has one.
+  return { palette: withCodeSyntax(tree, palette), color: color.map((f) => withCodeSyntax(tree, f)) };
 };
