@@ -974,7 +974,7 @@ section('save — figma_run saveTo writes the result to a file under the save ro
     `save/bridge-join: bridge-join over the saved files exits 0 and gives back the report (exit ${joined.status}${joined.stderr ? `, ${joined.stderr.trim().slice(0, 120)}` : ''})`);
   // Its hash check still applies to saved files: one character of a saved slice changed, the join is refused.
   const s1 = join(SAVE_ROOT_REAL, 'join', 'slice-001.json');
-  writeFileSync(s1, readFileSync(s1, 'utf8').replace('漢', '字'));
+  if (existsSync(s1)) writeFileSync(s1, readFileSync(s1, 'utf8').replace('漢', '字')); // absent only when a save was refused, which the arms above name
   const tampered = spawnSync('npx', ['tsx', SCAN, 'bridge-join', join(SAVE_ROOT, 'join'), '--out', join(TMP, 'joined-2.json')], { encoding: 'utf8' });
   ok(tampered.status === 1 && /do not match their stated length and hash/.test(tampered.stderr), `save/bridge-join-hash: a saved slice changed by one character is refused by bridge-join's hash check (exit ${tampered.status})`);
 
