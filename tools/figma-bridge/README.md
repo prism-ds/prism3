@@ -90,17 +90,23 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    **To save a result instead of reading it back** (#4753), add `saveTo` (and `overwrite: true` to replace a file
    that exists). The bridge writes the result envelope to that file, byte for byte the text a plain call returns,
    and answers with a short envelope: the run's `id`, `cmd` and `ok`, `savedTo` (the file's real path), `bytes` (its
-   UTF-8 length), `fnv` (its FNV-1a hash, the hash `scan-facts` reports for a text), and `fields` (the short scalar
-   fields of `result.data`, such as a slice's `slices`, `slice`, `length` and `fnv`; never a long string). A failed
+   UTF-8 length), `fnv` (its FNV-1a hash, the hash `scan-facts` reports for a text), and `fields` (the number, boolean
+   and null fields of `result.data`, such as a slice's `slices`, `slice` and `length`). `fields` never holds a
+   string, however short: a slice's `text`, a layer name or any other string of the result stays in the file. A failed
    result is saved too, and the envelope says `ok: false` with the error's code. Use it for any result you only need
    on disk, such as each `scan-facts` slice: the agent never re-emits it.
    - **Where it may write.** Only under the save root the bridge was started with (`--save-root`). A relative path is
      read from that root. The directory must exist: the bridge makes none.
    - **Refused by name, before the command runs:** no save root; a `..` segment anywhere in the path; a path outside
      the root; a directory that leads out of the root through a symbolic link; a file that is a symbolic link (even
-     with `overwrite`); a directory that doesn't exist; and a file that already exists, unless `overwrite: true`.
-   - **The file** is created owner-only (mode 0600). The write opens it with `O_NOFOLLOW`, and with `O_EXCL` unless
-     overwriting, so a link put in place after the check is refused rather than followed.
+     with `overwrite`); a directory that doesn't exist; a path that ends in a slash; a file that already exists,
+     unless `overwrite: true`; and, with `overwrite`, a file that has another hard link.
+   - **The file** is owner-only (mode 0600), an overwritten one too. The checks run again just before the write, and
+     the write opens the file with `O_NOFOLLOW`, and with `O_EXCL` unless overwriting. `O_NOFOLLOW` covers only the
+     last part of the path: a file put in place as a link after the check is refused rather than followed, but a
+     parent directory swapped for a link between the second check and the open is followed. The bridge is a local
+     tool that writes the disk of the person who runs it, so that window is noted, not closed. Windows has no
+     `O_NOFOLLOW`, so there only the checks refuse a link.
    - **A timeout** keeps the run, as below, and its result is still saved to the file when it lands.
    - **No network and no dependency:** the bridge writes the local file with `node:fs`, and nothing else.
 5. `figma_logs { since }` — the console and progress lines streamed during runs. Pass the `last` value

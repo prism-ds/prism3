@@ -71,7 +71,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { appendFileSync, chmodSync, closeSync, constants as fsConstants, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, writeSync } from 'node:fs';
+import { appendFileSync, chmodSync, closeSync, fchmodSync, constants as fsConstants, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -413,16 +413,17 @@ export type RpcOptions = { arm?: BridgeArm; record?: Recorder; elicitTimeoutMs?:
  *   · a directory that does not exist (the bridge makes no directories: make it first);
  *   · a directory that leads outside the root through a symbolic link, or a file that is a symbolic link (`symlink`),
  *     with or without `overwrite`;
- *   · a file that already exists, unless `overwrite: true` (`exists`).
- * The checks run again just before the write, which opens the file with `O_NOFOLLOW` (and `O_EXCL` unless overwriting), so
- * a link put in place in between is refused by the system rather than followed. The file is created mode 0600.
+ *   · a file that already exists, unless `overwrite: true` (`exists`), and, with it, a file with another hard link;
+ *   · a path that ends in a slash (it names a directory, not a file).
+ * The checks run again just before the write, which opens the file with `O_NOFOLLOW` (and `O_EXCL` unless overwriting).
+ * `O_NOFOLLOW` covers the last path component only: a file put in place as a link in between is refused by the system,
+ * but a parent directory swapped for a link between the re-check and the open is not. The file is left mode 0600, an
+ * overwritten one too.
  *
  * Writes only the local file: no new network reach, no new dependency (`node:fs` only).
  */
 export const SAVE_ROOT_ENV = 'PRISM3_BRIDGE_SAVE_ROOT';
-/** The longest string field of `result.data` the short envelope repeats; a longer one is left out. */
-export const SAVE_FIELD_CHARS = 120;
-/** At most this many of `result.data`'s scalar fields go in the short envelope. */
+/** At most this many of `result.data`'s number, boolean and null fields go in the short envelope. */
 export const SAVE_FIELDS_MAX = 24;
 export type SaveTarget = { path: string; overwrite: boolean };
 /** The save root as the bridge holds it: as given, and with every link resolved. */
@@ -449,6 +450,7 @@ export const checkSaveTarget = (root: SaveRoot | undefined, saveTo: unknown, ove
   if (typeof saveTo !== 'string' || saveTo === '' || saveTo.includes('\0')) return { refusal: 'saveTo must be a file path under the save root' };
   if (overwrite !== undefined && typeof overwrite !== 'boolean') return { refusal: 'overwrite must be true or false' };
   if (!root) return { refusal: `saveTo: this bridge was started without a save root (--save-root <dir> or ${SAVE_ROOT_ENV}), so it saves nothing; nothing was run` };
+  if (/[\\/]$/.test(saveTo)) return { refusal: `saveTo: ${saveTo} ends in a slash: name a file, not a directory` };
   if (saveTo.split(/[\\/]+/).includes('..')) return { refusal: `saveTo: traversal ('..') is refused: name a path inside the save root ${root.given}` };
   const asked = isAbsolute(saveTo) ? resolve(saveTo) : resolve(root.real, saveTo);
   if (!within(root.given, asked) && !within(root.real, asked)) return { refusal: `saveTo: ${asked} is outside the save root ${root.given}` };
@@ -464,6 +466,7 @@ export const checkSaveTarget = (root: SaveRoot | undefined, saveTo: unknown, ove
   if (st?.isSymbolicLink()) return { refusal: `saveTo: ${asked} is a symbolic link: refused, with or without overwrite` };
   if (st && !st.isFile()) return { refusal: `saveTo: ${asked} exists and is not a file` };
   if (st && overwrite !== true) return { refusal: `saveTo: ${asked} already exists: pass overwrite: true to replace it` };
+  if (st && st.nlink > 1) return { refusal: `saveTo: ${asked} has another hard link: refused, since replacing it would change the file it shares` };
   return { target: { path, overwrite: overwrite === true } };
 };
 
@@ -476,10 +479,12 @@ export const fnvHex = (s: string): string => {
 
 /**
  * Writes one result envelope to its target (the checks again first) and returns the short envelope figma_run answers with:
- * the run's id, command and `ok`, the file's path, its UTF-8 byte length and FNV hash, and `fields`, the scalar fields of
- * `result.data` (a number, boolean, null or a string up to `SAVE_FIELD_CHARS`; at most `SAVE_FIELDS_MAX`), so the caller
- * can read a slice's `slices` or a batch's `next` without the long fields. A failed result is saved too, with its error's
- * code and the start of its message. Throws, with the reason, when the file can't be written.
+ * the run's id, command and `ok`, the file's path, its UTF-8 byte length and FNV hash, and `fields`: the number, boolean and
+ * null fields of `result.data` (at most `SAVE_FIELDS_MAX`), so the caller can read a slice's `slices` and `slice` without
+ * reading the file. `fields` never holds a string: a string in a result can be a layer's name, and a `scan-facts` slice's
+ * `text` can be as short as one character (the last slice is whatever is left), so no length limit keeps it out (#4754 S1).
+ * A failed result is saved too, with its error's code and the start of its message. Throws, with the reason, when the
+ * file can't be written.
  */
 export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResult, saveTo: string) => {
   const again = checkSaveTarget(root, saveTo, target.overwrite || undefined);
@@ -489,14 +494,17 @@ export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResu
   const NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0;
   const flags = fsConstants.O_WRONLY | fsConstants.O_CREAT | NOFOLLOW | (target.overwrite ? fsConstants.O_TRUNC : fsConstants.O_EXCL);
   const fd = openSync(again.target.path, flags, 0o600);
-  try { writeSync(fd, bytes, 0, bytes.length, 0); } finally { closeSync(fd); }
+  try {
+    if (target.overwrite) fchmodSync(fd, 0o600); // the create mode applies only to a new file
+    writeSync(fd, bytes, 0, bytes.length, 0);
+  } finally { closeSync(fd); }
   const data = (result as { result?: { data?: unknown } }).result?.data;
-  const fields: Record<string, string | number | boolean | null> = {};
+  const fields: Record<string, number | boolean | null> = {};
   if (data && typeof data === 'object' && !Array.isArray(data)) {
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
       if (Object.keys(fields).length >= SAVE_FIELDS_MAX) break;
       if (k.length > 64) continue;
-      if (v === null || typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v.length <= SAVE_FIELD_CHARS)) fields[k] = v as string | number | boolean | null;
+      if (v === null || typeof v === 'number' || typeof v === 'boolean') fields[k] = v;
     }
   }
   const err = (result as { error?: { code?: unknown; message?: unknown } }).error;
@@ -1081,7 +1089,7 @@ export const TOOLS = [
         cmd: { type: 'string', enum: [...AGENT_COMMANDS] },
         args: { type: 'object', description: argsDescription(AGENT_COMMANDS) },
         timeoutMs: { type: 'number', description: 'Default 600000 (a full catalog build takes minutes).' },
-        saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's short scalar fields). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, and a file that exists." },
+        saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists." },
         overwrite: { type: 'boolean', description: 'With saveTo: replace a file that already exists. Default false.' },
       },
       required: ['cmd'],

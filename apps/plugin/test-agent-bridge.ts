@@ -62,12 +62,16 @@
  *
  * #4753 (the owner's B on #4718 Q3): save/plain · save/bytes · save/envelope · save/mode · save/small · save/not-ok ·
  * save/outside · save/traversal · save/traversal-inside · save/symlink · save/symlink-file · save/exists · save/no-dir ·
- * save/overwrite-alone · save/overwrite · save/bridge-join · save/bridge-join-hash · save/no-root · save/bad-root: figma_run's
+ * save/overwrite-alone · save/sibling-prefix · save/trailing-slash · save/hard-link · save/overwrite · save/overwrite-mode ·
+ * save/no-slice-text · save/bridge-join · save/bridge-join-hash · save/recheck · save/no-root · save/bad-root: figma_run's
  * saveTo writes the result under the bridge's --save-root and answers with a short envelope. MUTATIONS, each failing by
  * name: the file saved as compact JSON → `save/bytes`; the root check dropped → `save/outside`; the `..` check dropped →
  * `save/traversal`, `save/traversal-inside`; the directory's real path not checked → `save/symlink`; the exists check
  * dropped → `save/exists`; the whole result answered → `save/small`; the file written as Latin-1 → `save/bridge-join`;
- * bridge-join's hash check off → `save/bridge-join-hash`.
+ * bridge-join's hash check off → `save/bridge-join-hash`. #4754: short strings copied into `fields` again →
+ * `save/no-slice-text`; containment as a string prefix → `save/sibling-prefix`; the write-time re-check dropped →
+ * `save/recheck`; a relative saveTo read from the cwd → `save/bytes`; the trailing-slash check dropped →
+ * `save/trailing-slash`; the hard-link check dropped → `save/hard-link`; no chmod on overwrite → `save/overwrite-mode`.
  *
  * #3147 Phase 2a: each read-only node command (inspect, component-keys, audit-frames, snapshot) through figma_run, against
  * the same `NodeShim` fixture and literal expectations as `test-agent-link.ts`; its shim write log must stay empty
@@ -144,7 +148,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { connect, createServer } from 'node:net';
 import type { Socket } from 'node:net';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { mkdtempSync, writeFileSync, statSync, readFileSync, readdirSync, chmodSync, realpathSync, mkdirSync, existsSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, statSync, readFileSync, readdirSync, chmodSync, realpathSync, mkdirSync, existsSync, symlinkSync, linkSync, renameSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -156,7 +160,7 @@ import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { createBridgeRelay, BRIDGE_PORT, BRIDGE_URL } from './src/agent-bridge-relay';
 import type { WsLike } from './src/agent-bridge-relay';
 import { pairPromptText } from './src/agent-link-ui';
-import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES } from '../../tools/figma-bridge/server';
+import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult } from '../../tools/figma-bridge/server';
 import { HANDSHAKE_PROBES, SERVER_INFO as ENGINE_SERVER } from '@prism3/engine/harness';
 import { READ_COMMANDS, AGENT_COMMANDS } from './src/agent-protocol';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, contextExpected } from './agent-read-fixture';
@@ -890,11 +894,13 @@ section('save — figma_run saveTo writes the result to a file under the save ro
   const saved = await runWith({ saveTo: 'row/slice-000.json' }, data);
   const file = join(SAVE_ROOT_REAL, 'row', 'slice-000.json');
   const onDisk = existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
-  const want = Buffer.from(plain.text.split(plain.sent!.id).join(saved.sent!.id), 'utf8');
-  ok(!saved.r.isError && onDisk.equals(want), `save/bytes: the saved file is byte-identical to a plain call's text of the same envelope (${onDisk.length} bytes on disk, ${want.length} expected)`);
-  ok(saved.value?.savedTo === file && saved.value?.bytes === want.length && saved.value?.fnv === fnv1a(want.toString('utf8')) && saved.value?.id === saved.sent!.id && saved.value?.ok === true,
+  // #4754 N6: a refused save sends no command, so `saved.sent` is null; the arms below then fail by name, not by a TypeError.
+  const want = Buffer.from(saved.sent ? plain.text.split(plain.sent!.id).join(saved.sent.id) : '(no command was sent)', 'utf8');
+  ok(!saved.r.isError && saved.sent !== null && onDisk.equals(want), `save/bytes: the saved file is byte-identical to a plain call's text of the same envelope (${onDisk.length} bytes on disk, ${want.length} expected${saved.r.isError ? `; refused: ${String(saved.value?.error).slice(0, 120)}` : ''})`);
+  ok(saved.value?.savedTo === file && saved.value?.bytes === want.length && saved.value?.fnv === fnv1a(want.toString('utf8')) && saved.value?.id === saved.sent?.id && saved.value?.ok === true,
     `save/envelope: the answer names the file, its UTF-8 bytes and its FNV-1a hash, and the run (${JSON.stringify({ ...saved.value, fields: undefined })})`);
-  ok((statSync(file).mode & 0o077) === 0, `save/mode: the saved file is readable by its owner only (mode ${(statSync(file).mode & 0o777).toString(8)})`);
+  const modeOf = (f: string) => existsSync(f) ? statSync(f).mode & 0o777 : -1;
+  ok(modeOf(file) >= 0 && (modeOf(file) & 0o077) === 0, `save/mode: the saved file is readable by its owner only (mode ${modeOf(file).toString(8)})`);
   // save/small: the answer is short however long the result is. 1,024 characters is this test's own ceiling.
   ok(saved.text.length <= 1024 && !saved.text.includes('漢字') && saved.value?.fields?.slices === 3 && saved.value?.fields?.slice === 0 && saved.value?.fields?.text === undefined,
     `save/small: the answer is ${saved.text.length} characters (ceiling 1024) for a ${want.length}-byte result, carries the slice's short fields and none of its text`);
@@ -919,11 +925,37 @@ section('save — figma_run saveTo writes the result to a file under the save ro
   await refused('save/symlink-file: a file that is a link is refused by name, even with overwrite', { saveTo: 'row/link.json', overwrite: true }, /is a symbolic link/, null);
   ok(readFileSync(join(TMP, 'victim.json'), 'utf8') === 'keep me', 'save/symlink-file: the link\'s target is unchanged');
   await refused('save/exists: an existing file is refused by name without overwrite, and nothing runs', { saveTo: 'row/slice-000.json' }, /already exists: pass overwrite: true/, null);
-  ok(readFileSync(file).equals(want), 'save/exists: the existing file is unchanged');
+  ok(existsSync(file) && readFileSync(file).equals(want), 'save/exists: the existing file is unchanged');
   await refused('save/no-dir: a directory that does not exist is refused by name', { saveTo: 'nowhere/slice-000.json' }, /does not exist: make it first/, join(SAVE_ROOT_REAL, 'nowhere'));
   await refused('save/overwrite-alone: overwrite without saveTo is refused by name', { overwrite: true }, /overwrite goes with saveTo/, null);
+  // #4754 S2: a sibling whose name starts with the root's (`<root>-evil`) is outside it. A containment test written as a
+  // string prefix would let it through.
+  const EVIL = `${SAVE_ROOT_REAL}-evil`;
+  mkdirSync(EVIL);
+  await refused('save/sibling-prefix: a sibling directory named <root>-evil is outside the root, refused by name', { saveTo: join(EVIL, 'x.json') }, /is outside the save root/, join(EVIL, 'x.json'));
+  // #4754 N2: a path ending in a slash names a directory; it is refused, not written as a file of that name.
+  await refused('save/trailing-slash: a path ending in a slash is refused by name, and no file is made', { saveTo: 'newdir/' }, /ends in a slash: name a file, not a directory/, join(SAVE_ROOT_REAL, 'newdir'));
+  // #4754 N1: a file in the root that is a hard link to one outside it; overwriting it would rewrite the outside file.
+  writeFileSync(join(TMP, 'hard-victim.json'), 'keep me too');
+  linkSync(join(TMP, 'hard-victim.json'), join(SAVE_ROOT_REAL, 'row', 'hard.json'));
+  await refused('save/hard-link: a file with another hard link is refused by name, even with overwrite', { saveTo: 'row/hard.json', overwrite: true }, /has another hard link/, null);
+  ok(readFileSync(join(TMP, 'hard-victim.json'), 'utf8') === 'keep me too', 'save/hard-link: the other link\'s file is unchanged');
+  // #4754 N4: an overwritten file is owner-only too, whatever its mode was.
+  if (existsSync(file)) chmodSync(file, 0o644);
   const replaced = await runWith({ saveTo: 'row/slice-000.json', overwrite: true }, { ...data, text: 'short' });
-  ok(!replaced.r.isError && readFileSync(file, 'utf8') === JSON.stringify(replaced.sent, null, 2), 'save/overwrite: overwrite: true replaces the existing file with the new result');
+  ok(!replaced.r.isError && existsSync(file) && readFileSync(file, 'utf8') === JSON.stringify(replaced.sent, null, 2), 'save/overwrite: overwrite: true replaces the existing file with the new result');
+  ok(modeOf(file) >= 0 && (modeOf(file) & 0o077) === 0, `save/overwrite-mode: an overwritten file that was mode 644 is owner-only after (mode ${modeOf(file).toString(8)})`);
+
+  // #4754 S1: the last slice is whatever is left of the report, so it can be a few characters long. Its text, and every
+  // other string of the result, stays out of the answer. The secret is this test's own literal; the answer is searched
+  // whole, as the client receives it.
+  const SECRET = 'SECRET-LAYER-NAME';
+  const lastText = `"name":"${SECRET}"}]}`;
+  const last = await runWith({ saveTo: 'row/slice-002.json' }, { op: 'slice', run: 'r-save', length: 123456, fnv: '0badf00d', slices: 3, slice: 2, text: lastText });
+  const answer = JSON.stringify(last.r ?? null);
+  ok(!last.r?.isError && !answer.includes(SECRET) && !answer.includes('0badf00d') && last.value?.fields?.slices === 3 && last.value?.fields?.slice === 2
+    && Object.values(last.value?.fields ?? { none: 'no fields' }).every((v) => typeof v !== 'string'),
+    `save/no-slice-text: a ${lastText.length}-character last slice is saved and its text is nowhere in the answer, nor any string of the result (fields ${JSON.stringify(last.value?.fields)})`);
 
   // save/bridge-join: a report cut into slices, each saved by the bridge, joined by the real scan-script.ts.
   const report = { format: 'prism3-file-facts/0.2', scope: { kind: 'file' }, longName: `"${'漢'.repeat(20000)}\\"\\\\`, note: HEAVY.slice(0, 5000) };
@@ -948,6 +980,21 @@ section('save — figma_run saveTo writes the result to a file under the save ro
 
   pc.sock.destroy();
   ok(await untilAsync(async () => (await call('figma_status')).value?.connected === false), 'save: the save arms\' plugin is gone');
+
+  // #4754 S3: the write-time re-check, through the exported functions. A directory that passed the check is swapped for a
+  // link to outside the root before the write; `O_NOFOLLOW` covers only the file itself, so the re-check is what refuses it.
+  const R3 = join(TMP, 'recheck-root');
+  mkdirSync(join(R3, 'd'), { recursive: true });
+  mkdirSync(join(TMP, 'recheck-outside'));
+  const root3 = openSaveRoot(R3);
+  const first = 'error' in root3 ? null : checkSaveTarget(root3, 'd/x.json', undefined);
+  const env3 = { v: 1, id: 'r-recheck', cmd: 'status', ok: true, startedAt: '2026-11-30T00:00:00.000Z', finishedAt: '2026-11-30T00:00:01.000Z', engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } as AgentResult;
+  renameSync(join(R3, 'd'), join(R3, 'd-was'));
+  symlinkSync(join(TMP, 'recheck-outside'), join(R3, 'd'));
+  let thrown = '';
+  try { if (first && 'target' in first && !('error' in root3)) saveResult(root3, first.target, env3, 'd/x.json'); else thrown = '(the first check did not pass)'; } catch (e) { thrown = (e as Error).message; }
+  ok(first !== null && 'target' in first && /leads outside the save root through a symbolic link/.test(thrown) && !existsSync(join(TMP, 'recheck-outside', 'x.json')),
+    `save/recheck: a directory swapped for a link after the check is refused at the write by name, and nothing lands outside (${thrown.slice(0, 110) || 'no refusal'})`);
 }
 
 section('reconnect — a newer plugin connection replaces the older one');
