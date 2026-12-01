@@ -12,3 +12,4 @@ Prism3 bridge. Each command runs in the Prism3 plugin, in the Figma file the own
 - Save a named version before a write. Never delete a page.
 Start with figma_status, then figma_run `context`. Full rules: prism3://skills/prism3-rebind and prism3://skills/prism3-build-ui. Each command, with what it writes and refuses: prism3://commands.
 A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands.
+Save each `scan-facts` slice with figma_run's `saveTo`, to a file under the bridge's `--save-root`, instead of copying it out of the reply.

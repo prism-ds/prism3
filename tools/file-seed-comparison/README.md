@@ -93,12 +93,17 @@ For each file (three with local variables, three with none; none of them a Prism
    a change to the file. The bridge has never stored a result in the file (it comes back over the socket). Since #4735
    switching the link off (or closing the plugin) removes the record, so a finished capture leaves no Agent-link key behind
    (`apps/plugin/test-agent-link.ts`, `bridge-read-only`). Switch the link off when the capture is done.
-2. **Run the dev build of the Prism3 plugin in that file, with Agent link on and the bridge connected**
+2. **Start the bridge with a save root** (#4753): a private directory `<out>` on the Mac that already exists, given as
+   `--save-root <out>` when the bridge is registered (`tools/figma-bridge/README.md`, "Set up"), or as
+   `PRISM3_BRIDGE_SAVE_ROOT`. The bridge writes each slice there itself, so the agent never re-emits one. Before
+   #4753 the agent saved each slice by writing it out: about 20,000 to 34,000 characters a slice, about 1.5 minutes
+   each, and repetitive escaped text (a long CJK name with quotes and backslashes) couldn't be copied reliably.
+3. **Run the dev build of the Prism3 plugin in that file, with Agent link on and the bridge connected**
    (`tools/figma-bridge/README.md`, "Use": a development import of `apps/plugin/manifest.json`, freshly built with
    `npm run -w @prism3/plugin build`). `figma_status` reads `connected: true`, and `figma_run {cmd: "status"}` lists
    `scan-facts` among its commands. A release build answers `scan-facts` with `unknown-command`.
-3. In a new, empty, private directory `<out>/<row>`, run the loop, each step one `figma_run` call with
-   `cmd: "scan-facts"`:
+4. Make a new, empty directory `<out>/<row>` under the save root, then run the loop, each step one `figma_run` call
+   with `cmd: "scan-facts"`:
    - `args: {op: "start", scope: <scope>}`. `scope` is `"file"` (every page), `"selection"` (the selected layers on
      the current page, or the current page when nothing is selected), or an array of Figma ids (`["12:345"]`): page
      ids, or frame and section ids, not both. It returns `result.data.run` (keep it) and `next`. Optional:
@@ -106,17 +111,20 @@ For each file (three with local variables, three with none; none of them a Prism
      hold fails the call by name.
    - While `next` is `batch`: `args: {op: "batch", run}`. Each result names the page (`page` of `pages`, by number),
      the layers walked (`from`, `to` of `total`) and its `ms`.
-   - When `next` is `slice`: `args: {op: "slice", run, k: 0}`, then `k: 1, 2, …` up to `result.data.slices - 1`.
-     Save each slice result, unedited, as `<out>/<row>/slice-000.json`, `slice-001.json`, ….
+   - When `next` is `slice`: `args: {op: "slice", run, k: 0}` with `saveTo: "<row>/slice-000.json"` (beside `cmd`
+     and `args`, not inside `args`), then `k: 1, 2, …` with `slice-001.json`, `slice-002.json`, …, up to
+     `fields.slices - 1`. Each call answers only the short envelope: check `ok` is true and `fields.slice` is `k`. A
+     call refused because the file exists means the directory isn't new: start again in a new one. Don't pass
+     `overwrite`.
    - Last: `args: {op: "clear", run}`.
    **Don't edit the file, and don't close or reload the plugin, between the calls of one run.** A page whose
    top-level layers changed between two of its batches is refused, and a plugin closed or reloaded loses the run
    (the next call says there is no run with that id): start again in a new directory.
-4. `npx tsx tools/file-seed-comparison/scan-script.ts bridge-join <out>/<row> --out <out>/<row>.report.json`. It checks
+5. `npx tsx tools/file-seed-comparison/scan-script.ts bridge-join <out>/<row> --out <out>/<row>.report.json`. It checks
    that the slices are one run's, none missing or repeated, and that the joined text matches its stated length and
    hash, and refuses (exit 1) otherwise. The joined text is the one-pass `scanOpenFile` report of the same file, byte
-   for byte.
-5. Note, per row, whether the file has local variables, and the report's `scope` and `coverage` lines. The report
+   for byte. It reads the files the bridge saved exactly as it read slices saved by hand.
+6. Note, per row, whether the file has local variables, and the report's `scope` and `coverage` lines. The report
    carries `inventory` (one row per top-level frame, section or component set in scope), so no separate inventory
    call is needed. Return the `<row>.report.json` files over a private channel, never a commit, a PR, an issue or a
    comment.

@@ -834,6 +834,14 @@
               "timeoutMs": {
                 "type": "number",
                 "description": "Default 600000 (a full catalog build takes minutes)."
+              },
+              "saveTo": {
+                "type": "string",
+                "description": "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists."
+              },
+              "overwrite": {
+                "type": "boolean",
+                "description": "With saveTo: replace a file that already exists. Default false."
               }
             },
             "required": [
@@ -1680,7 +1688,7 @@
       "summary": "figma-bridge — the agent link's TRANSPORT B: a local MCP server that drives the RUNNING Prism3 plugin in the owner's Figma desktop app over a localhost WebSocket.",
       "usage": [
         {
-          "text": "npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG)",
+          "text": "npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000] [--save-root <dir>]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG, PRISM3_BRIDGE_SAVE_ROOT)",
           "source": "tools/figma-bridge/server.ts#header"
         }
       ],
@@ -1711,6 +1719,10 @@
         },
         {
           "flag": "--rotate",
+          "source": "tools/figma-bridge/server.ts#argv"
+        },
+        {
+          "flag": "--save-root",
           "source": "tools/figma-bridge/server.ts#argv"
         }
       ]
