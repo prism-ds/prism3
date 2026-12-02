@@ -33,7 +33,7 @@
  * `test-deploy-freshness.ts` beside this file.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,4 +117,11 @@ const main = async () => {
   console.log(verdict.message);
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+/** #4583: is this file the one node was started with? Real paths on both sides, so a run through a symlinked path
+ *  (macOS's /var and /tmp, a symlinked checkout) cannot read as an import, skip the check and exit 0. The engine's
+ *  `isEntry` (entry-point.ts), inline for plain node, as in `packages/tokens/sd.ship.mjs`. */
+const isEntry = () => {
+  try { return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+};
+
+if (isEntry()) await main();

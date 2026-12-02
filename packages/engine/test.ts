@@ -10595,9 +10595,11 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     } finally { rmSync(root, { recursive: true, force: true }); }
 
     // THE SCAN: no copy of the old guard and no unresolved temp root comes back. Over every script git tracks under
-    // packages/, apps/, tools/ and verify.ts (`.claude/hooks/`, `docs/superpowers/` and shell scripts are not engine
-    // checks, and are left out by name).
-    const tracked = spawnSync('git', ['ls-files', 'packages', 'apps', 'tools', 'verify.ts'], { cwd: repo4583, encoding: 'utf8' }).stdout
+    // packages/, apps/, tools/, .github/ and verify.ts (`.claude/hooks/`, `docs/superpowers/` and shell scripts are not
+    // engine checks, and are left out by name). `.github/` joined in #4583's follow-up: its two daily monitors
+    // (`deploy-freshness.mjs`, `registry-served.mjs`) landed after the sweep with the old guard, outside the scan. It
+    // joins the guard rule only: its temp folders are handed to git, never compared with a path the runtime reports.
+    const tracked = spawnSync('git', ['ls-files', 'packages', 'apps', 'tools', '.github', 'verify.ts'], { cwd: repo4583, encoding: 'utf8' }).stdout
       .split('\n').filter((f) => /\.(ts|mts|mjs|js|cjs)$/.test(f) && !/(^|\/)(node_modules|dist|release|release-offline)\//.test(f));
     // THE GUARD RULE (#4602 review). A `.ts` entry point decides by `isEntry` alone, so outside `entry-point.ts` a `.ts`
     // line that reads `process.argv[1]` is its own guard, whatever its shape: the old comparison, the same comparison
@@ -10619,7 +10621,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
         const argv = [...line.matchAll(/process\.argv\[1\]/g)].filter((m) => !inString(line, m.index!));
         if (argv.length && f !== 'packages/engine/entry-point.ts' && f !== 'packages/engine/test.ts'
           && (ts || !/realpathSync\(process\.argv\[1\]\)[^;]*===[^;]*realpathSync\(|realpathSync\([^;]*===[^;]*realpathSync\(process\.argv\[1\]\)/.test(line))) out.badGuards.push(`${f}:${i + 1}`);
-        for (const m of line.matchAll(/(?<![\w$'"`.])(?:[A-Za-z_$][\w$]*\.)?tmpdir\(\)/g)) {
+        if (!f.startsWith('.github/')) for (const m of line.matchAll(/(?<![\w$'"`.])(?:[A-Za-z_$][\w$]*\.)?tmpdir\(\)/g)) {
           if (inString(line, m.index!)) continue;
           if (line.slice(Math.max(0, m.index! - 'realpathSync('.length), m.index) === 'realpathSync(') out.roots++;
           else out.badTmp.push(`${f}:${i + 1}`);
@@ -10657,6 +10659,11 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       `#4583: every entry guard compares real paths (isEntry, or realpathSync on both sides), none the typed argv[1] with the loaded URL${badGuards.length ? ` — ${badGuards.slice(0, 6).join(', ')}${badGuards.length > 6 ? ` and ${badGuards.length - 6} more` : ''}` : ''}`);
     ok(badTmp.length === 0,
       `#4586: every temp root is resolved, realpathSync(tmpdir()), never the root as the environment spells it${badTmp.length ? ` — ${badTmp.slice(0, 6).join(', ')}${badTmp.length > 6 ? ` and ${badTmp.length - 6} more` : ''}` : ''}`);
+    // Represented, not counted (docs/34): the two monitors the first sweep missed are in the scan's corpus by name.
+    const monitors = ['.github/scripts/deploy-freshness.mjs', '.github/scripts/registry-served.mjs'];
+    const unread = monitors.filter((m) => !tracked.includes(m));
+    ok(unread.length === 0,
+      `#4583: the guard scan reads .github/'s two daily monitors, deploy-freshness.mjs and registry-served.mjs${unread.length ? ` — not read: ${unread.join(', ')}` : ''}`);
     // Floors (docs/34 shape 9): the scan reads the corpus it was written against.
     ok(tracked.length >= 500 && guards >= 30 && roots >= 50,
       `#4583/#4586: the scan reads ${tracked.length} scripts, ${guards} isEntry guards and ${roots} resolved temp roots (floors 500, 30, 50)`);
