@@ -469,7 +469,9 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
   const tables: StyleGuideCatalogTable[] = (o.tables as unknown[]).flatMap((t) => {
     const x = (t ?? {}) as Record<string, unknown>;
     return str(x.key) && str(x.title) && str(x.page) && KINDS.includes(x.kind as StyleGuideKind) && count(x.rows) !== null
-      ? [{ key: x.key, title: x.title, kind: x.kind as StyleGuideKind, page: x.page, rows: count(x.rows)! }] : [];
+      ? [{ key: x.key, title: x.title, kind: x.kind as StyleGuideKind, page: x.page, rows: count(x.rows)!,
+        // #4762: how the file holds the table; any other value reads as not drawn, so Update file never offers on it.
+        ...(x.drawn === 'current' || x.drawn === 'changed' ? { drawn: x.drawn } : {}) }] : [];
   });
   const collections: StyleGuideCatalogCollection[] = (o.collections as unknown[]).flatMap((col) => {
     const x = (col ?? {}) as Record<string, unknown>;

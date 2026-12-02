@@ -306,6 +306,10 @@ export interface StyleGuideCatalogTable {
   /** The page it is drawn on, without the taxonomy's leading "↳ ": "Primitive tokens", "Semantic tokens". */
   page: string;
   rows: number;
+  /** #4762 (owner decision B, 2026-12-02): the table as the file holds it now. Absent while the file holds no table Prism3
+   *  drew under this key; `current` when the rows it holds are the rows a run would draw; `changed` when a run would
+   *  redraw them (`diffRows` over its `ROWS_KEY` record). Update file offers Style guides only from these. */
+  drawn?: 'current' | 'changed';
 }
 /** One variable, or one text style, as the page's tree lists it. */
 export interface StyleGuideCatalogItem {

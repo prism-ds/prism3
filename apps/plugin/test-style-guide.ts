@@ -3054,6 +3054,12 @@ const main = async (): Promise<void> => {
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'
       && item('pds3/core/palette/white')?.value === '#FFFFFF' && item('pds3/color/background/secondary')?.value === '#E9E9E9' && item('pds3/core/palette/transparent')?.value === '#000000 · 0%',
       `26: a variable names the table it is drawn in, and its value in the default mode (text/primary in ${cat.tables[item('pds3/color/text/primary')!.table]?.title}; white ${item('pds3/core/palette/white')?.value})`);
+    // #4762 (owner decision B, 2026-12-02): before any draw, no table reads as drawn, so Update file offers no style guides.
+    // (mutation: `drawnOf` answering `current` for a key the file does not hold → `26 #4762 undrawn`)
+    const pages25 = f25.api.root.children as unknown as Parameters<typeof catalogFor>[3];
+    const before = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(before.tables.length === 30 && before.tables.every((t) => t.drawn === undefined),
+      `26 #4762 undrawn: on a file that holds no style guide, no table reads as drawn (${before.tables.filter((t) => t.drawn).map((t) => t.title).join(', ')})`);
     // THE TREE AGREES WITH THE RUN: draw the file, then read each drawn table's rows back off the frame's own record
     // (the variable IDs the executor wrote), never off the plan. Every variable sits under the table that drew it.
     await draw(f25.api, contract);
@@ -3068,6 +3074,48 @@ const main = async (): Promise<void> => {
     }
     ok(wrong.length === 0 && cat.collections.flatMap((c) => c.items).every((i) => i.table >= 0),
       `26: every drawn row's variable is listed under the table that drew it (${wrong.length} not: ${wrong.slice(0, 3).join(', ')})`);
+    // #4762: drawn just now, every table holds the rows a run would draw: all current. A table whose record no longer
+    // matches (one row dropped from it, as a variable added since would) reads as changed, that table alone. Literals.
+    // (mutation: `catalogFor` reading every drawn table as current → `26 #4762 changed`, alone)
+    const after = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(after.tables.length === 30 && after.tables.every((t) => t.drawn === 'current'),
+      `26 #4762 current: just drawn, every table reads as current (${after.tables.filter((t) => t.drawn !== 'current').map((t) => `${t.title}:${t.drawn}`).join(', ')})`);
+    const textTable = tablesOn(f25.sem).find((w) => w.name === 'Style guide — Text')!;
+    const textRows = textTable.pluginData['prism3-style-guide-rows'];
+    const rec = JSON.parse(textTable.pluginData['prism3-style-guide-rows']) as Record<string, unknown>;
+    delete rec[Object.keys(rec)[0]];
+    textTable.pluginData['prism3-style-guide-rows'] = JSON.stringify(rec);
+    const stale = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(JSON.stringify(stale.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text'])
+      && stale.tables.filter((t) => t.drawn === 'current').length === 29,
+      `26 #4762 changed: a table whose rows a run would redraw reads as changed, and only it (${stale.tables.filter((t) => t.drawn === 'changed').map((t) => t.title).join(', ')})`);
+    // #4762 (review nit 2): a table stale only because a variable was renamed, its values the same, reads as changed too:
+    // the record's name for one row differs from the plan's. The record the run wrote is put back first, so only the rename differs.
+    // (mutation: `catalogFor`'s `drawn` ignoring `renamed` → `26 #4762 renamed`, alone)
+    textTable.pluginData['prism3-style-guide-rows'] = textRows;
+    const restored = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    const renamedRec = JSON.parse(textTable.pluginData['prism3-style-guide-rows']) as Record<string, { name: string; values: Record<string, string> }>;
+    const firstId = Object.keys(renamedRec)[0];
+    renamedRec[firstId] = { ...renamedRec[firstId], name: 'pds3/color/text/was-renamed' };
+    textTable.pluginData['prism3-style-guide-rows'] = JSON.stringify(renamedRec);
+    const renamed = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(restored.tables.every((t) => t.drawn === 'current')
+      && JSON.stringify(renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text']) && renamed.tables.filter((t) => t.drawn === 'current').length === 29,
+      `26 #4762 renamed: a table whose only difference is a renamed variable reads as changed, and only it (${renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title).join(', ')}; restored ${restored.tables.filter((t) => t.drawn !== 'current').length} not current)`);
+    // A designer's copy on a token page carries the record, but its mark names the table it was copied from: not the
+    // table. A frame marked as its own on a page no table is drawn on is not one either.
+    const copyOn = (pageName: string, ownMark: boolean): readonly { name: string; drawn?: string }[] => {
+      const pg = page(pageName);
+      const copy = new N('FRAME');
+      copy.pluginData = { ...textTable.pluginData };
+      if (ownMark) copy.pluginData['prism3-style-guide-mark'] = `${pg.id}|${copy.id}`;
+      pg.appendChild(copy);
+      return catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, [pg] as unknown as Parameters<typeof catalogFor>[3]).tables.map((t) => ({ name: t.title, drawn: t.drawn }));
+    };
+    const copied = copyOn(SEM, false);
+    const offPage = copyOn('Scratch', true);
+    ok(copyOn(SEM, true).filter((t) => t.drawn).length === 1 && copied.every((t) => t.drawn === undefined) && offPage.every((t) => t.drawn === undefined),
+      `26 #4762 copy: a copy that does not name itself, or a table on another page, is not the table (${copied.filter((t) => t.drawn).map((t) => t.name)}; ${offPage.filter((t) => t.drawn).map((t) => t.name)})`);
     ok(cat.setUp === true, '26: the file with both cell sets and both token pages is set up');
     const bare = makeShim([page('Cover'), page(PRIM), page(SEM)], [], []);
     const fc25 = page(FC);
