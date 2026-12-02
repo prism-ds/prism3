@@ -1,0 +1,7 @@
+## (2026-12-02) — The Figma bridge serves prism3-motion and prism3-theme as MCP skills (#4646)
+
+**What changed.** `prism3-motion` and `prism3-theme` join `BRIDGE_SKILLS` in `tools/figma-bridge/server.ts`, per the owner decision of 2026-12-02 on #4646: `prism3-build-screens` (#4793) tells the agent to use both, and the #4793 review found that an agent connected only through the bridge could not read them. A client that speaks the MCP Skills extension now finds six skills with `skills/list`. Like the other four they are served at arm 2 only. `docs/public/reference/commands.json` lists them, and the bridge README and `tools/CLAUDE.md` count six skills.
+
+**Skills only, not resources.** Neither gets a `prism3://skills/…` resource: `resources/list` stays the five owner-approved resources (Q3300.3 A), and adding one is the owner's call. So each `skills/read` arm checks a hand-written sentinel in the skill read alone ("every timing is a `motion.*` token", "briefing a brand into a compiling `design.md`"). Both files sit under `skills/`, one of the two public roots, and carry no client name, Figma file key or model identifier.
+
+**Mutations, each failing by name.** `prism3-motion` dropped from `BRIDGE_SKILLS` → `skills/list` and `skills/read: skill://prism3-motion/SKILL.md …`. A sentinel's source text changed in `skills/prism3-theme/SKILL.md` → `skills/read: skill://prism3-theme/SKILL.md …`.
