@@ -8635,7 +8635,8 @@ for (const host of ['web', 'figma']) {
 // test-build-verdict, test-style-guides-page, test-agent-bridge) must install `boundEvaluates` on it before any page,
 // and pass every rule above. Which files launch a browser is read off the repo's code, not off the list, so a new suite
 // is caught by name until it is listed, or exempted with its reason. Since #4657 a file the bound cannot reach because of
-// a package boundary (the engine's `shadcn-browser.ts`) is held instead to a bound of its own (OWN_BOUND, below).
+// a package boundary (the engine's `shadcn-browser.ts`) is held instead to a bound of its own (OWN_BOUND, below), and
+// a package that may import the engine but not apps/ (the tokens package's `qa/render-qa.mjs`) imports that same bound.
 {
   const RULES = [
     ['a CDP Runtime evaluate (unbounded: use page.evaluate)', new RegExp(['Runtime', '(evaluate|callFunctionOn|awaitPromise)\\b'].join('\\.'))],
@@ -8671,14 +8672,16 @@ for (const host of ['web', 'figma']) {
   const EXEMPT = {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
     'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
-    'packages/tokens/qa/render-qa.mjs': 'a manual QA render, not run by CI (#4657)',
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
-  // definition and nowhere else, and that definition racing its evaluate against `bound(`.
-  const OWN_BOUND = ['packages/engine/shadcn-browser.ts'];
+  // definition and nowhere else, and that definition racing its evaluate against `bound(`. A file that imports
+  // `boundedEvaluate` from `@prism3/engine/shadcn-browser` instead of defining it (the tokens package's render QA,
+  // #4657) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
+  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs'];
+  const BORROW_RE = /^import \{[^}]*\bboundedEvaluate\b[^}]*\} from '@prism3\/engine\/shadcn-browser';$/;
   const EVAL_RE = new RegExp(['\\.(evaluate', 'evaluateAll', 'evaluateHandle', '\\$eval', '\\$\\$eval)\\('].join('|'));
   const lintOwn = (src) => {
     const lines = codeOf(src);
@@ -8686,8 +8689,8 @@ for (const host of ['web', 'figma']) {
     lines.forEach((l, i) => { for (const [what, re] of RULES) if (re.test(l)) out.push(`line ${i + 1}: ${what}`); });
     const defAt = lines.findIndex((l) => /^export const boundedEvaluate = /.test(l));
     const defEnd = defAt < 0 ? -1 : lines.findIndex((l, i) => i >= defAt && /;\s*$/.test(l));
-    if (defAt < 0) out.push('boundedEvaluate is not defined');
-    else if (!lines.slice(defAt, defEnd + 1).some((l) => /\bbound\(/.test(l) && EVAL_RE.test(l))) out.push(`line ${defAt + 1}: boundedEvaluate does not race its evaluate against bound()`);
+    if (defAt < 0 && !lines.some((l) => BORROW_RE.test(l))) out.push('boundedEvaluate is neither defined nor imported from @prism3/engine/shadcn-browser');
+    else if (defAt >= 0 && !lines.slice(defAt, defEnd + 1).some((l) => /\bbound\(/.test(l) && EVAL_RE.test(l))) out.push(`line ${defAt + 1}: boundedEvaluate does not race its evaluate against bound()`);
     lines.forEach((l, i) => { if (EVAL_RE.test(l) && !(i >= defAt && i <= defEnd)) out.push(`line ${i + 1}: an evaluate outside boundedEvaluate (unbounded)`); });
     return out;
   };
@@ -8713,7 +8716,7 @@ for (const host of ['web', 'figma']) {
   }
   for (const f of OWN_BOUND) {
     const got = f in FILES ? lintOwn(FILES[f]) : ['the file is missing'];
-    ok(got.length === 0, `#4657 lint-chrome-bounds: ${f} sends every evaluate through its own boundedEvaluate, which races it against bound()${got.length ? ` — ${got.slice(0, 4).join('; ')}` : ''}`);
+    ok(got.length === 0, `#4657 lint-chrome-bounds: ${f} sends every evaluate through boundedEvaluate, which races it against bound()${got.length ? ` — ${got.slice(0, 4).join('; ')}` : ''}`);
   }
   // #4657, planted: a raw evaluate added to the engine file, and its bound dropped from boundedEvaluate, each fail by name.
   {
@@ -8726,6 +8729,15 @@ for (const host of ['web', 'figma']) {
     const dropped = lintOwn(unraced);
     ok(unraced !== own && dropped.some((f) => f.endsWith(': boundedEvaluate does not race its evaluate against bound()')),
       `#4657 lint-chrome-bounds: shadcn-browser.ts with boundedEvaluate's bound dropped fails it by name (${dropped.slice(-1)[0] ?? 'nothing found'})`);
+    // The render QA borrows the bound: a raw evaluate there, and the import dropped, each fail by name.
+    const qa = FILES['packages/tokens/qa/render-qa.mjs'] ?? '';
+    const qaRaw = lintOwn(`${qa}\nawait pg.${'eval' + 'uate'}('1');`);
+    ok(qaRaw.some((f) => f === `line ${qa.split('\n').length + 1}: an evaluate outside boundedEvaluate (unbounded)`),
+      `#4657 lint-chrome-bounds: a planted raw evaluate in render-qa.mjs fails it by name (${qaRaw.slice(-1)[0] ?? 'nothing found'})`);
+    const unborrowed = qa.replace(/^import \{ boundedEvaluate \} from '@prism3\/engine\/shadcn-browser';$/m, '');
+    const qaDropped = lintOwn(unborrowed);
+    ok(unborrowed !== qa && qaDropped.includes('boundedEvaluate is neither defined nor imported from @prism3/engine/shadcn-browser'),
+      `#4657 lint-chrome-bounds: render-qa.mjs with its boundedEvaluate import dropped fails it by name (${qaDropped.slice(-1)[0] ?? 'nothing found'})`);
   }
   const PLANTS = [
     ['a CDP Runtime evaluate', `await cdp.send('${['Runtime', 'evaluate'].join('.')}', { expression: '1' });`],

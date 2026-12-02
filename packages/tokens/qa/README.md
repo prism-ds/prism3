@@ -24,5 +24,6 @@ It exits 1 when a rendered value differs from the handoff. Contrast and font obs
 | `tailwind-utilities.html` | Plain Tailwind v4 utilities: color, `rounded-*`, `shadow-*`, `font-*`, spacing. |
 | `render-qa.mjs` | Builds the pages with the pinned Tailwind CLI, measures them with Playwright, and writes the report. Its header says why the oracle is independent of the CSS it checks (docs/34). |
 | `handoff-values.mjs` | The oracle's readers for the handoff's value forms (DTCG 2025.10 color objects and `{ value, unit }` dimensions, plus the older strings). `npm run -w @prism3/tokens qa:test` pins them without a browser. |
+| `check-bound-loads.mjs` | The one part that runs in CI, as its own gate `check:bound-loads`: it loads `@prism3/engine/shadcn-browser` under plain node, the way `render-qa.mjs` does, and fails by name when that load breaks (#4657). |
 
 Only the hosted brands are rendered: the house brand and the engine's made-up example brands (#4373).
