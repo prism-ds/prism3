@@ -19,7 +19,9 @@
  * resources/list · resources/resolve · resources/public-only · served/no-file-keys (#3300) · pair/on-demand · no-plugin · origin/refused · pair/secret-file · pair/expiry · pair/cap · pair/challenge · pair/wrong-code · pair/replay · pair/limit · pair/no-request · pair/no-evict ·
  * handshake · fragmented · ping · run · stream · progress · big-frame · timeout · unmasked · disconnect · reconnect ·
  * resend/hand · server-proof/<arm> · forget-code/<arm> · pair/relay · pair/not-in-file · pair/refused · e2e/routes · e2e/parity · resend/e2e · resend/running ·
- * mcp/args (#2639; mutation: the hand-typed args line back → `mcp/args`) · e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
+ * mcp/args (#2639; mutation: the hand-typed args line back → `mcp/args`) · mcp/build-claim (#4690; mutation: the old timeoutMs text back → `mcp/build-claim`) ·
+ * status/commands-none · status/commands-dev · status/commands-release · status/accepted-dev · status/accepted-release (#4690; mutation: run-code dropped
+ * from the dev build's list → `status/commands-dev`) · e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
  * arm/0-starts · arm/1-starts · arm/<n>-context · arm/<n>-resources · arm/no-leak · arm/1-note · record/calls · record/args · arm/bad-value (#3440;
  * mutation: one sentence of the note leaked into arm 0's figma_status description → `arm/no-leak: arm 0's tools/list …`;
  * one appended to the context refusal's message → `arm/no-leak: arm 0's context refusal …`)
@@ -360,8 +362,16 @@ const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) =>
 
 const state = (on = true): AgentLinkState => ({
   v: 1, on, since: new Date().toISOString(), engineVersion: ENGINE_VERSION, build: 'test', pollMs: 1000,
-  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null,
+  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null, commands: [],
 });
+
+/** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
+ *  from `AGENT_COMMANDS` or `main.ts` (docs/34 shape 1). A release build answers the stable ones; a dev build adds
+ *  `run-code` and `scan-facts` after them. Moving a command means editing this list, which is the point. */
+const RELEASE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components',
+  'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
+  'context', 'set-override'];
+const DEV_BUILD_COMMANDS = [...RELEASE_COMMANDS, 'run-code', 'scan-facts'];
 
 /* ── mcp ────────────────────────────────────────────────────────────────────────────────────────────── */
 section('mcp — the stdio loop');
@@ -385,6 +395,17 @@ section('mcp — the stdio loop');
   ok(unnamed.length === 0 && argsDesc.includes('update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }')
     && argsDesc.includes('style-guide: StyleGuideOptions') && argsDesc.includes('adopt-members: { def?: string }') && argsDesc.includes('snapshot: { id: string; scale?: number }'),
     `mcp/args: figma_run's args description names every command with its args (${AGENT_COMMANDS.length - unnamed.length}/${AGENT_COMMANDS.length}${unnamed.length ? `, missing ${unnamed.join(', ')}` : ''})`);
+  // #4690 item 1 (owner decision: reword): build-components builds one set, so no agent-facing text promises a full
+  // catalog build. The pattern is written here; it reads every tool's text and the served reference and README.
+  const promise = /catalog build|full catalog|full-catalog|full `?build-components/i;
+  const toolsText = JSON.stringify(list.result?.tools ?? []);
+  const refText = readFileSync(resolve(HERE, '../../docs/public/reference/commands.json'), 'utf8');
+  const readmeText = readFileSync(resolve(HERE, '../../tools/figma-bridge/README.md'), 'utf8');
+  const promised = ([['tools/list', toolsText], ['commands.json', refText], ['tools/figma-bridge/README.md', readmeText]] as const)
+    .filter(([, t]) => promise.test(t)).map(([w, t]) => `${w}: "${promise.exec(t)?.[0]}"`);
+  const timeoutDesc: string = list.result?.tools?.find((t: { name: string }) => t.name === 'figma_run')?.inputSchema?.properties?.timeoutMs?.description ?? '';
+  ok(promised.length === 0 && timeoutDesc.includes('build-components builds one set: the def named in args.def, or Button with no def.'),
+    `#4690 mcp/build-claim: no agent-facing text promises a full catalog build, and figma_run's timeoutMs says build-components builds one set (${promised.length ? promised.join('; ') : JSON.stringify(timeoutDesc)})`);
   const bad = await rpc('tools/call', { name: 'figma_paint' });
   ok(bad.error?.code === -32602, 'an unknown tool is a protocol error');
   // #4652: the SDK says a bare "Method not found"; the bridge's -32601 names the method, as before the SDK. Written here.
@@ -440,6 +461,8 @@ section('no-plugin');
 {
   const s = await call('figma_status');
   ok(s.value?.connected === false, 'figma_status: not connected');
+  ok(JSON.stringify(s.value?.commands) === JSON.stringify(RELEASE_COMMANDS),
+    `#4690 status/commands-none: with no plugin connected, figma_status lists the commands every build answers (${JSON.stringify(s.value?.commands)})`);
   const r = await call('figma_run', { cmd: 'status' });
   ok(r.isError && /no plugin is connected/.test(r.value?.error), `figma_run with no plugin → isError (${r.value?.error?.slice(0, 40)})`);
 }
@@ -1208,6 +1231,31 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
   const rce = await call('figma_run', { cmd: 'run-code', args: { code: 'return missingName;' }, timeoutMs: 8000 });
   ok((rce.value as AgentResult).ok === false && (rce.value as AgentResult).error?.code === 'handler-threw' && /missingName/.test((rce.value as AgentResult).error?.message ?? ''),
     `e2e/run-code: a throw comes back over the bridge as handler-threw with its message (${JSON.stringify((rce.value as AgentResult).error)})`);
+
+  // #4690 item 2: figma_status lists what the connected build answers. A dev build's run-code ran through figma_run and was
+  // missing from that list. EXPECTED is the hand-typed list per build; ACTUAL twice: figma_status's `commands`, and the
+  // names the build accepts. Each name goes out with args that are not an object: a command the build accepts answers
+  // bad-args and one it lacks unknown-command, so nothing runs. `PRISM3_DEV` is read at call time, as in test-agent-link.ts.
+  {
+    const probe = [...DEV_BUILD_COMMANDS, 'paint-it-blue'];
+    for (const [build, dev, want] of [['dev', true, DEV_BUILD_COMMANDS], ['release', false, RELEASE_COMMANDS]] as const) {
+      g.PRISM3_DEV = dev;
+      await call('figma_run', { cmd: 'status', timeoutMs: 8000 });   // the link publishes its state after each command
+      let listed: unknown = null;
+      for (let n = 0; n < 50; n++) { listed = (await call('figma_status')).value?.commands; if (JSON.stringify(listed) === JSON.stringify(want)) break; await sleep(20); }
+      const accepted: string[] = [];
+      for (const c of probe) {
+        const e = ((await call('figma_run', { cmd: c, args: 'not-an-object', timeoutMs: 8000 })).value as AgentResult).error?.code;
+        if (e === 'bad-args') accepted.push(c); else if (e !== 'unknown-command') accepted.push(`${c} (${e ?? 'ran'})`);
+      }
+      ok(JSON.stringify(listed) === JSON.stringify(want),
+        `#4690 status/commands-${build}: with a ${build} build connected, figma_status lists ${want.length} commands${dev ? ', run-code and scan-facts last' : ', no dev command'} (${JSON.stringify(listed)})`);
+      ok(JSON.stringify(accepted) === JSON.stringify(want),
+        `#4690 status/accepted-${build}: and those are exactly the commands the ${build} build accepts (${JSON.stringify(accepted)})`);
+    }
+    g.PRISM3_DEV = true;
+    await call('figma_run', { cmd: 'status', timeoutMs: 8000 });
+  }
 
   // #2853: the dev build's scan-facts, through the real server (its figma_run takes any cmd) and the real relay into the
   // real main.ts, over this suite's own file. EXPECTED: the one-pass scan of the same host, and the bridge's own text

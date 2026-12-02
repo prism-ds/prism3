@@ -951,7 +951,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     },
     status: () => ({
       connected: !!plugin, connectedAt: plugin?.connectedAt ?? null, plugin: pluginState, pairingCode: plugin ? pairing.code() : pairing.request(),
-      running: [...pending.keys()], awaitingReconnect: orphans(), bridge: SERVER_INFO, protocol: AGENT_PROTOCOL_VERSION, commands: [...AGENT_COMMANDS],
+      running: [...pending.keys()], awaitingReconnect: orphans(), bridge: SERVER_INFO, protocol: AGENT_PROTOCOL_VERSION, commands: commandsOf(plugin ? pluginState : null),
     }),
     logs: (since = 0, limit = 200) => {
       const out = logs.filter((l) => l.seq > since);
@@ -960,6 +960,17 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   };
 };
 export type Bridge = ReturnType<typeof createBridge>;
+
+/**
+ * #4690: the commands `figma_status` lists. Only the plugin knows its build, so the list is the one the connected plugin
+ * publishes in its link state (`AgentLinkState.commands`): a dev build adds `run-code` and `scan-facts`, which a release
+ * build refuses. With no plugin connected, or one from before the field, it is `AGENT_COMMANDS`, which every build answers.
+ * It was `AGENT_COMMANDS` always, so a dev build's `run-code` ran through figma_run and was missing here.
+ */
+export const commandsOf = (state: { commands?: unknown } | null): string[] => {
+  const c = state?.commands;
+  return Array.isArray(c) && c.length > 0 && c.every((x) => typeof x === 'string') ? [...c] : [...AGENT_COMMANDS];
+};
 
 /* ── the WebSocket listener ─────────────────────────────────────────────────────────────────────────── */
 
@@ -1077,7 +1088,7 @@ export const argsDescription = (cmds: readonly string[]): string =>
 export const TOOLS = [
   {
     name: 'figma_status',
-    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run.',
+    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. `commands` lists the commands the connected plugin\'s build answers: a dev build adds run-code and scan-facts, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -1090,7 +1101,7 @@ export const TOOLS = [
       properties: {
         cmd: { type: 'string', enum: [...AGENT_COMMANDS] },
         args: { type: 'object', description: argsDescription(AGENT_COMMANDS) },
-        timeoutMs: { type: 'number', description: 'Default 600000 (a full catalog build takes minutes).' },
+        timeoutMs: { type: 'number', description: 'Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds one set: the def named in args.def, or Button with no def.' },
         saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists." },
         overwrite: { type: 'boolean', description: 'With saveTo: replace a file that already exists. Default false.' },
       },
