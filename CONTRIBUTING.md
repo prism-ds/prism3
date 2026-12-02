@@ -1845,6 +1845,9 @@ npm run check:shadcn -w @prism3/tokens        # #2997 gate 5: the engine's Tailw
                                           # outline-ring, shadow-md, rounded-lg, p-2, font-sans);
                                           # each utility resolves to the brand's own value, and
                                           # each color and shadow is set in :root and .dark.
+npm run check:bound-loads -w @prism3/tokens   # #4657: loads @prism3/engine/shadcn-browser under plain
+                                          # node, the way qa/render-qa.mjs does, and fails by name
+                                          # when the load breaks (exports entry, extensionless import).
 npx tsx packages/engine/lint-us-english.ts # run AFTER the web AND plugin builds — its scope is both
                                           # built bundles: apps/studio/dist/*.js and, since #937,
                                           # apps/plugin/dist (main.js + ui.html), where the component

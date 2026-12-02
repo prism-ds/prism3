@@ -47,6 +47,7 @@
     "./read-back": "./read-back.ts",
     "./resolve-preview": "./resolve-preview.ts",
     "./scale": "./scale.ts",
+    "./shadcn-browser": "./shadcn-browser.ts",
     "./standard-design-md": "./standard-design-md.ts",
     "./style-guide-groups": "./style-guide-groups.ts",
     "./theme": "./theme.ts",
