@@ -32534,8 +32534,10 @@ arm: {
   ok(JSON.stringify(motionCollections('ref-legacy')) === JSON.stringify(pluginMotion.map((p) => p.name)) && !floatCollections('ref-legacy').includes('motion'),
     `materialise: the paste path writes motion in its own pass, as the plugin does (${motionCollections('ref-legacy')}; float: ${floatCollections('ref-legacy').includes('motion') ? 'motion still there' : 'no motion'})`);
   const mv = passJs('ref-legacy', 'motion-vars');
-  const rows = JSON.parse(/const M=(.*);\n/.exec(mv)?.[1] ?? '[]') as [string, string[], [string, string, string, number, unknown[], (string | null)[]][]][];
-  const planRows = pluginMotion.flatMap((p) => p.rows.map((r) => [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode]));
+  // #4741: a row ends with its WEB code syntax (0, 1 or the string, `webOf`), held by `apps/plugin/test-paste-code-syntax.ts`.
+  const rows = JSON.parse(/const M=(.*);\n/.exec(mv)?.[1] ?? '[]') as [string, string[], [string, string, string, number, unknown[], (string | null)[], unknown][]][];
+  const planRows = pluginMotion.flatMap((p) => p.rows.map((r) => [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode,
+    r.codeSyntax?.WEB ? (r.codeSyntax.WEB === `var(--${r.name.split('/').join('-')})` ? 1 : r.codeSyntax.WEB) : 0]));
   ok(rows.length === 1 && JSON.stringify(rows[0][2]) === JSON.stringify(planRows),
     `materialise: motion-vars carries the plugin's ${planRows.length} motion rows, typed and valued alike`);
   ok(rows.length === 1 && rows[0][2].some((r) => r[1] === 'TIMING') && rows[0][2].some((r) => r[1] === 'EASING') && rows[0][2].every((r) => r[1] === 'TIMING' || r[1] === 'EASING'),
@@ -33139,7 +33141,8 @@ arm: {
   // Rooted + `core`-tiered since #1097/#1102 — the leading `[a-z0-9/\-.]*` is the brand root, which is
   // a lever, so the pattern must not spell one. A pattern anchored at `font/weight/` would match
   // NOTHING here and `fontTargets.size === 5` would be the only thing that noticed.
-  for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\]\]/g)) fontTargets.add(m[1]);
+  // #4741: the alias list is followed by the row's code syntax field (0, 1 or a string), then the row closes.
+  for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\],(?:0|1|"[^"]*")\]/g)) fontTargets.add(m[1]);
   // 60 = 50 pre-#1485 (7 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 10 STRING
   // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot. The tenth is (label, default),
   // which every brand ships since Q226 A (2026-10-10).
