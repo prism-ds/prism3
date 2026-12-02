@@ -503,7 +503,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
       ['the contrast note', `The saved brand did not resolve (${fd(e)}), so the contrast column reads "—"`],
       ['the restore', `Saved brand not restored — ${fd(e)}`],
       // #4690 review: an animation entry the host refused, in the shape `write-animation-styles.ts` pushes it.
-      ['an animation entry', `Animation styles: 59 (+59); 1 value not written: Dialog / enter / panel / default: the scale entry ('Scale') was not added, Figma refused the write (${fd(e)})`],
+      ['an animation entry', `Animation styles: 59 (+59); 1 value not written: Dialog/enter/panel/default: the scale entry ('Scale') was not added, Figma refused the write (${fd(e)})`],
       // The style guide's failed table posts `<title>: <reason>`, a title of the brand's choosing in front, so no
       // head is known; `DETAIL`'s class rule cuts it, for a class named …Error or …Exception, as Figma's are.
       ...(cls === 'Refusal' ? [] : [['a failed style-guide table', `Colors: ${fd(e)}`] as [string, string]]),

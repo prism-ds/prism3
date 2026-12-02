@@ -15,9 +15,12 @@
  * does not move.
  *
  * NAMES (Q-PT17, Q-PT19 A; Q-PT20 as revised 2026-11-26). Every pattern is a folder holding its `default` and `reduced`
- * styles, with nothing loose beside it: "Dialog / enter / default", "Dialog / enter / reduced". The component is capitalized
- * and the rest of the pattern path follows as written; a state change sits under "State /". Where a pattern moves several
- * elements, each element is a folder of its own inside the pattern's ("Dialog / enter / panel / default").
+ * styles, with nothing loose beside it: "Dialog/enter/default", "Dialog/enter/reduced". The component is capitalized
+ * and the rest of the pattern path follows as written; a state change sits under "State/". Where a pattern moves several
+ * elements, each element is a folder of its own inside the pattern's ("Dialog/enter/panel/default"). The segments are
+ * joined by a plain slash (owner decision B, 2026-12-01, #4764), as every other Prism3 variable and style is named; they
+ * were joined by " / " before, and `formerAnimationStyleName` gives that old name, so a file holding it is renamed in
+ * place rather than given a second style.
  *
  * DECIDED BY THE 2026-11-26 CHECKS ON #2857: no animation entry carries a fill color, so a color track has no entry, and
  * hover and press (whose cue is color) are style-guide rows only (Q-PT18 A's condition, not met). The entry kinds' names
@@ -41,7 +44,7 @@ export const ANIMATION_STYLE_SWITCHES: {
   grain: 'element' | 'pattern';
 } = { colorEntries: false, grain: 'element' };
 
-/** The patterns under "State /" in the picker (Q-PT19 A): changes of a control's state, not a component arriving. Typed:
+/** The patterns under "State/" in the picker (Q-PT19 A): changes of a control's state, not a component arriving. Typed:
  *  a new state pattern is named here on purpose. */
 export const STATE_PATTERNS: readonly string[] = ['hover', 'pressed', 'pressed/release'];
 /** Why a state pattern has no style (Q-PT18 A; the 2026-11-26 check on #2857). */
@@ -98,16 +101,24 @@ const entryKind = (tr: MotionTrack): AnimationEntryKind =>
 export const presetVariable = (root: string, preset: string, slot: 'duration' | 'easing' | 'delay' | 'duration-reduced'): string =>
   nsName(root, `motion/preset/${preset.split('.').join('/')}/${slot}`);
 
-/** A pattern's folder (Q-PT17, Q-PT19 A): its component capitalized and the rest of its path as written, under "State /"
- *  for a state change, then the element where the pattern moves several. "Dialog / enter", "State / hover",
- *  "Dialog / enter / panel". */
+/** What joins a style name's segments: a plain slash (owner decision B, 2026-12-01, #4764). */
+export const ANIMATION_STYLE_SEPARATOR = '/';
+/** What joined them before #4764. Read only to find a style a file already holds under its old name. */
+export const FORMER_ANIMATION_STYLE_SEPARATOR = ' / ';
+/** A pattern's folder (Q-PT17, Q-PT19 A): its component capitalized and the rest of its path as written, under "State/"
+ *  for a state change, then the element where the pattern moves several. "Dialog/enter", "State/hover",
+ *  "Dialog/enter/panel". */
 export const animationStyleFolder = (pattern: string, element: string | null): string => {
   const path = [...(STATE_PATTERNS.includes(pattern) ? ['state'] : []), ...pattern.split('/'), ...(element ? [element] : [])];
-  return path.map((seg, i) => (i === 0 ? `${seg.charAt(0).toUpperCase()}${seg.slice(1)}` : seg)).join(' / ');
+  return path.map((seg, i) => (i === 0 ? `${seg.charAt(0).toUpperCase()}${seg.slice(1)}` : seg)).join(ANIMATION_STYLE_SEPARATOR);
 };
 /** A style's name: its folder, then `default` or `reduced` (Q-PT20 as revised 2026-11-26). */
 export const animationStyleName = (pattern: string, element: string | null, reduced: boolean): string =>
-  `${animationStyleFolder(pattern, element)} / ${reduced ? 'reduced' : 'default'}`;
+  `${animationStyleFolder(pattern, element)}${ANIMATION_STYLE_SEPARATOR}${reduced ? 'reduced' : 'default'}`;
+/** The name a style had before #4764 ("Toast / enter / default" for "Toast/enter/default"), so Apply Theme can find a
+ *  style a file already holds and rename it in place, keeping its id and every layer that plays it. */
+export const formerAnimationStyleName = (name: string): string =>
+  name.split(ANIMATION_STYLE_SEPARATOR).join(FORMER_ANIMATION_STYLE_SEPARATOR);
 
 const msOf = (v: unknown): number | undefined => {
   const m = typeof v === 'string' ? /^(\d+(?:\.\d+)?)ms$/.exec(v) : null;

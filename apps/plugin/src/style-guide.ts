@@ -38,7 +38,7 @@
  * numerically.
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
-import { STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
+import { ANIMATION_STYLE_SEPARATOR, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
@@ -1142,8 +1142,10 @@ const planGradientStyles = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
 
 /** The pseudo-collection the animation table's key names (#2857 motion phase 3): styles belong to no collection. */
 export const ANIMATION_STYLES_ID = 'animation-styles';
-/** Every pattern is a folder holding its `default` and `reduced` styles (Q-PT20 as revised 2026-11-26). */
-const DEFAULT_LEAF = / \/ default$/;
+/** Every pattern is a folder holding its `default` and `reduced` styles (Q-PT20 as revised 2026-11-26), its segments
+ *  joined by a plain slash (#4764, owner decision B). */
+const ANIM_SEP = ANIMATION_STYLE_SEPARATOR;
+const DEFAULT_LEAF = new RegExp(`${ANIM_SEP.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}default$`);
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /**
@@ -1158,12 +1160,12 @@ const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): Sg
   const byName = new Map(all.map((s) => [s.name, s] as const));
   // A row is a folder: its default style is the specimen, and its reduced sibling's words sit in the same row.
   const styles = all.filter((s) => DEFAULT_LEAF.test(s.name)).map((s) => ({ ...s, folder: s.name.replace(DEFAULT_LEAF, '') }));
-  const guide = animationGuideOnlyRows().filter((g) => !byName.has(`${g.name} / default`));
-  const prefix = commonPrefix([...styles.map((s) => s.folder), ...guide.map((g) => g.name)].map((n) => n.split(' / ').slice(0, -1)));
+  const guide = animationGuideOnlyRows().filter((g) => !byName.has(`${g.name}${ANIM_SEP}default`));
+  const prefix = commonPrefix([...styles.map((s) => s.folder), ...guide.map((g) => g.name)].map((n) => n.split(ANIM_SEP).slice(0, -1)));
   const row = (id: string, name: string, plays: string, reduced: string, description: string): SgRow => {
-    const token = name.split(' / ').slice(prefix.length).join(' / ');
+    const token = name.split(ANIM_SEP).slice(prefix.length).join(ANIM_SEP);
     return {
-      variableId: id, name, token, tokenCell: tokenCellOf(options, name, token), label: humanizeName(name.split(' / ').slice(prefix.length), prefix[prefix.length - 1]),
+      variableId: id, name, token, tokenCell: tokenCellOf(options, name, token), label: humanizeName(name.split(ANIM_SEP).slice(prefix.length), prefix[prefix.length - 1]),
       description, display: 'default', specimen: { kind: 'animation' },
       cells: [{ modeId: STYLE_SPECIMEN.modeId, modeName: STYLE_SPECIMEN.name, value: plays, alias: null, raw: JSON.stringify([id, plays]), groundId: null, contrast: null }],
       extra: [{ value: plays, alias: null, always: true }, { value: reduced, alias: null, always: true }],
@@ -1174,14 +1176,14 @@ const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): Sg
     // says what reduced motion does to its element (the owner's decision of 2026-11-26 on #4608). DRAFT copy.
     ...styles.map((s) => {
       const plays = `${s.entries.join(' · ') || '—'}${s.notCarried?.length ? ` (not carried yet: ${listOf(s.notCarried)})` : ''}`;
-      const reduced = byName.get(`${s.folder} / reduced`)?.description || animationReducedWords(s.folder) || '—';
+      const reduced = byName.get(`${s.folder}${ANIM_SEP}reduced`)?.description || animationReducedWords(s.folder) || '—';
       return row(s.id, s.folder, plays, reduced, s.description ?? '');
     }),
     ...guide.map((g) => row('', g.name, 'Style guide only', g.reduced, g.description)),
   ];
   const n = styles.length;
   return [{
-    key: `animation|${ANIMATION_STYLES_ID}|${prefix.join(' / ')}`,
+    key: `animation|${ANIMATION_STYLES_ID}|${prefix.join(ANIM_SEP)}`,
     type: 'animation',
     kind: 'semantic',
     page: SEMANTIC_PAGE,
