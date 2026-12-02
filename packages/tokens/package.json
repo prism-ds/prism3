@@ -20,7 +20,8 @@
     "build": "node sd.ship.mjs",
     "prepack": "node sd.ship.mjs",
     "build:consumer": "node sd.consumer.mjs",
-    "check:shadcn": "node check-shadcn.mjs && node qa/check-bound-loads.mjs",
+    "check:shadcn": "node check-shadcn.mjs",
+    "check:bound-loads": "node qa/check-bound-loads.mjs",
     "qa:render": "node qa/render-qa.mjs",
     "qa:test": "node --test qa/handoff-values.test.mjs"
   },

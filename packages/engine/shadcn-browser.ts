@@ -20,7 +20,7 @@
  * `@prism3/engine/shadcn-browser` and runs under plain `node` (type stripping), not `tsx`. So this file keeps its
  * `./shadcn-browser` entry in the package's `exports`, has no extensionless relative import (write `./x.ts`), and uses
  * no TypeScript syntax that only runs after a compile (enums, namespaces, parameter properties).
- * `packages/tokens/qa/check-bound-loads.mjs` (in `check:shadcn`) loads it the same way and fails by name when it no
+ * `packages/tokens/qa/check-bound-loads.mjs` (the `check:bound-loads` gate) loads it the same way and fails by name when it no
  * longer loads.
  */
 export type Rgba = [number, number, number, number];

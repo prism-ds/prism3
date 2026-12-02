@@ -5,8 +5,8 @@
  * stripping, no `tsx`). `qa:render` is kept out of CI, so two ordinary engine edits broke it with every gate green: the
  * `./shadcn-browser` entry dropped from the engine's `exports` (ERR_PACKAGE_PATH_NOT_EXPORTED), and an extensionless
  * relative import added to `shadcn-browser.ts`, the engine's house style (ERR_MODULE_NOT_FOUND). This loads the module
- * by the same name, the same way, and fails by name when it no longer does. It runs inside `check:shadcn`, which CI and
- * `verify.ts` already run.
+ * by the same name, the same way, and fails by name when it no longer does. It is its own gate, `check:bound-loads`, with
+ * its own ci.yml step and `verify.ts` entry, so `lint-doc-gates` names it by name if any of them drops it.
  *
  * It lives here, not in `apps/studio/test-chrome.mjs`: apps import only the engine's public entries
  * (`lint-engine-facade`), and this deep subpath is not one. This package is not a surface, so the facade does not reach it.
