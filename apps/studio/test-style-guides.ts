@@ -191,6 +191,14 @@ console.log('#4762 style guides in Update file');
     `#4762 queued: each queued table the file lacks is listed (${JSON.stringify([...guidesRunOf(NONE, queued)])})`);
   ok(same(guidesDrawOptions(NONE, queued).tables, ['color|C:core|pds3/core/palette', 'color|C:color|pds3/color/text']) && guidesDrawOptions(NONE, queued).rem === true,
     '#4762 queued: the step draws the queued tables by key, in catalog order, with Docs\' saved options');
+  // #4815 WITH #4762: the Animation styles entry is added like any other table. With it in view, the add queues its key;
+  // Update file lists it until drawn, draws it by key, and lists it again once it is stale.
+  const AN = (d?: Drawn): StyleGuideCatalog => ({ ...CAT4815, tables: CAT4815.tables.map((t, i) => (i === 6 && d ? { ...t, drawn: d } : { ...t })) });
+  const anAdded = addedWith(AN(), new Set([6]), 'animation-styles');
+  const anQueued = { ...SETTINGS_ONLY, added: anAdded };
+  ok(same(anAdded, ['animation|animation-styles|']) && same([...guidesRunOf(AN(), anQueued)], [6]) && same(guidesDrawOptions(AN(), anQueued).tables, ['animation|animation-styles|'])
+    && same([...guidesRunOf(AN('current'), { ...anQueued, added: addedAfter(anQueued, ['animation|animation-styles|']) })], []) && same([...guidesRunOf(AN('changed'), null)], [6]),
+    `#4815 add then update: adding Animation styles queues its key, Update file draws it by key, a drawn current table leaves the run, and a stale one returns (${JSON.stringify(anAdded)})`);
   ok(guidesRunOf(CURRENT, null).size === 0 && guidesRunOf(CURRENT, SETTINGS_ONLY).size === 0, '#4762 all current: every table drawn and current offers none while nothing is queued');
   // Re-review finding 1 a (owner, 2026-12-02): THE ADD MEANS "DRAW THESE". A queued table the file holds, current, runs
   // with Docs' options as they are now, so a changed option reaches tables already drawn.

@@ -5215,6 +5215,15 @@ const main = async (): Promise<void> => {
     ok(!!anCol && anCol.animationStyles === true && anCol.items.length === 35 && anTable >= 0 && cat45.tables[anTable].kind === 'animation' && cat45.tables[anTable].rows === 35
       && anCol.items.every((it) => it.table === anTable) && JSON.stringify(anCol.items.map((it) => it.name).sort()) === JSON.stringify(ROWS),
       `45 #4815 catalog: an Animation styles entry with 35 items, one per row, each under the Animation styles table of kind animation (${anCol ? `${anCol.items.length} items → ${[...new Set(anCol.items.map((it) => cat45.tables[it.table]?.title))].join(', ')}` : 'no entry'}; table ${anTable >= 0 ? `${cat45.tables[anTable].kind}, ${cat45.tables[anTable].rows} rows` : 'none'})`);
+    // WITH #4782's ADD MODEL: Update file posts the queued table by key, with no type filter. Drawn so, the table is
+    // redrawn whole, and the catalog then reads it as drawn and current, so it leaves Update file until it is stale.
+    const byKey = await draw(af.api, contract, { tables: ['animation|animation-styles|'] });
+    const gKey = gridOf(tableFrame(af.sem, 'Animation styles'));
+    const cat45b = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, true, af.pages as unknown as Parameters<typeof catalogFor>[3]);
+    const anDrawn = cat45b.tables.find((t) => t.title === 'Animation styles')?.drawn;
+    ok(JSON.stringify(byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`)) === JSON.stringify(['animation|animation-styles|:updated:35']) && gKey.gridRowCount === 36 && gKey.gridColumnCount === 5
+      && gKey.children.length === 180 && anDrawn === 'current',
+      `45 #4815 by key: drawn by its key, as Update file posts it, the table is redrawn whole and then reads as drawn and current (${byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`).join(', ')}; ${gKey.gridRowCount} × ${gKey.gridColumnCount}; drawn ${String(anDrawn)})`);
     ok(cat45.collections[cat45.collections.length - 1]?.name === 'Animation styles',
       `45 #4815 catalog: the entry comes last, after the other style entries (${cat45.collections.map((c) => c.name).join(', ')})`);
   }
