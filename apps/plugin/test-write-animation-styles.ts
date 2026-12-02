@@ -71,13 +71,17 @@ const HOST_PROPS: Record<string, string[]> = {
     'pathEndStartWithDivider', 'pathEndEndFrame', 'delay', 'duration', 'easing'],
 };
 /** The values an animation's enum prop takes, where a host check recorded them, typed: Opacity's `type` (the 2026-11-30 Mac
- *  probe on #4694, comment 7283831907) and Position's `direction` (#4707). A value outside it is refused, as a host
+ *  probe on #4694, comment 7283831907), Position's `direction` (#4707) and Position's `type` (#4755). A value outside it is refused, as a host
  *  refuses a bad write. */
 const HOST_ENUMS: Record<string, Record<string, readonly string[]>> = {
   Opacity: { type: ['fadeIn', 'fadeOut', 'custom'] },
   // Recorded on the real host, RESULT 112, 2026-12-01 (#4758 comment 7328674251): `figma.motion.figmaAnimationStyles()`
   // → `Position.props.direction`, default `left`, described as the side the element slides from or to.
-  Position: { direction: ['left', 'right', 'top', 'bottom', 'top_left', 'top_right', 'bottom_left', 'bottom_right'] },
+  // `type` likewise, RESULT 112, 2026-12-01 (#4755): `Position.props.type`, default `slide_in`.
+  Position: {
+    direction: ['left', 'right', 'top', 'bottom', 'top_left', 'top_right', 'bottom_left', 'bottom_right'],
+    type: ['slide_in', 'slide_out', 'custom'],
+  },
 };
 let nextId = 0;
 class ShimAnimationStyle {
@@ -435,6 +439,34 @@ ok(heldWant > 0 && heldGot.length === heldWant && heldDir.length === 0,
 const strayDir = positions.filter((p) => !(p.pattern in DIRECTION_OF) && !HELD_EDGE.includes(p.pattern) && p.direction !== undefined).map((p) => `${p.style}=${String(p.direction)}`);
 ok(strayDir.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
   `#4707: no other slide writes a direction, and the host refuses none (stray: ${strayDir.join(', ') || 'none'})`);
+
+console.log('\n#4755: a slide plays in on an enter and out on an exit, as Figma\'s Position type');
+// RESULT 112 (2026-12-01, #4755): `Dialog / bottom / exit / panel` read Position `type: slide_in`, the host's default, so
+// the exit slid in. Typed: the bottom panel's two halves, by hand.
+const positionTypeOf = (name: string) => host.styles.find((st) => st.name === name)?.animationEntries.find((x) => x.styleId === 'Position')?.props.type;
+const SLIDE_TYPE_WANT: Record<string, string> = {
+  'Dialog / bottom / enter / panel / default': 'slide_in',
+  'Dialog / bottom / exit / panel / default': 'slide_out',
+};
+const slideTypeOff = Object.entries(SLIDE_TYPE_WANT).filter(([n, w]) => positionTypeOf(n) !== w).map(([n]) => `${n}=${String(positionTypeOf(n))}`);
+ok(slideTypeOff.length === 0,
+  `#4755: the bottom panel's exit slides out (Position slide_out) and its enter slides in (slide_in) (off: ${slideTypeOff.join('; ') || 'none'})`);
+// Every exit's and enter's slides, counted from the plan's slide entries on the patterns TYPED above (EXIT_PATTERNS,
+// ENTER_PATTERNS), never from `half`, which is what the executor reads.
+const slideTypes = (pats: string[]) => host.styles.filter((st) => pats.includes(patternOf(st.name))).flatMap((st) => st.animationEntries.filter((e) => e.styleId === 'Position').map((e) => `${st.name}=${String(e.props.type)}`));
+const exitSlides = slideTypes(EXIT_PATTERNS), enterSlides = slideTypes(ENTER_PATTERNS);
+const exitSlideWant = slidesIn(EXIT_PATTERNS), enterSlideWant = slidesIn(ENTER_PATTERNS);
+const exitSlideOff = exitSlides.filter((t) => !t.endsWith('=slide_out')), enterSlideOff = enterSlides.filter((t) => !t.endsWith('=slide_in'));
+ok(exitSlideWant > 0 && exitSlides.length === exitSlideWant && exitSlideOff.length === 0,
+  `#4755: every exit's slide plays out (${exitSlides.length - exitSlideOff.length} slide_out of ${exitSlideWant} exit slides in the plan; off: ${exitSlideOff.slice(0, 3).join(', ') || 'none'})`);
+ok(enterSlideWant > 0 && enterSlides.length === enterSlideWant && enterSlideOff.length === 0,
+  `#4755: every enter's slide plays in (${enterSlides.length - enterSlideOff.length} slide_in of ${enterSlideWant} enter slides in the plan; off: ${enterSlideOff.slice(0, 3).join(', ') || 'none'})`);
+// RAISED, not guessed (#4765): a `change` half's travel (the Tabs underline, the Switch thumb, the Segmented pill) also lands on
+// Position, and which `type` it plays is not settled. Until it is, it writes none. Typed by hand, never read from `half`.
+const TRAVEL_STYLES = ['Tabs / select / underline / default', 'Switch / toggle / thumb / default', 'Segmented / select / pill / default'];
+const travelOff = TRAVEL_STYLES.filter((n) => !host.styles.find((st) => st.name === n)?.animationEntries.some((e) => e.styleId === 'Position') || positionTypeOf(n) !== undefined).map((n) => `${n}=${String(positionTypeOf(n))}`);
+ok(travelOff.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
+  `#4755: HELD: a change half's travel writes no Position type until it is settled, and the host refuses none (off: ${travelOff.join('; ') || 'none'})`);
 
 console.log('\nthe style guide: one row per pattern, its reduced sibling in the same row (Q-PT22 A)');
 // The catalog is built from what landed in the shim, as `readCatalog` reads a file: each style's name, description and
