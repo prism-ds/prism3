@@ -417,13 +417,25 @@ export const SELF: { name: string; check: () => string | null }[] = [
           const refs = scanFile(join(to, dest, f), copy, repo, DELIVERED.source, to, `${dest}/${f}`).a;
           if (refs.length) bad.push(`${dest}/${f}: the copy still points into the repo: ${refs.map((x) => `line ${x.line}: ${x.kind} (${x.text})`).join('; ')}`);
           if (/GENERATED|do not edit/i.test(head)) bad.push(`${dest}/${f}: its header still says GENERATED or "do not edit": ${head.split('\n')[0]}`);
-          // What follows the header is byte for byte its source, except a line the counter flags in the source (#4494:
-          // the README pointer), and the copy's version of that line is already held to no reference above.
-          const flagged = new Set(scanFile(join(to, dest, f), src, repo, DELIVERED.source, to, `${dest}/${f}`).a.map((x) => x.line - 1));
+          // What follows the header is byte for byte its source, except where the counter flags the package's own
+          // README path (#4494) in a source line: there, only that span may change, to the package-README phrase, and
+          // the text before and after it stays byte for byte. The span comes from the counter, the path from the
+          // package's directory, never from the copy script.
+          const readme = `${dir}/README.md`;
+          const phrase = `the ${pj.name} README`;
+          const flagged = new Map<number, string[]>();
+          for (const x of scanFile(join(to, dest, f), src, repo, DELIVERED.source, to, `${dest}/${f}`).a) flagged.set(x.line - 1, [...(flagged.get(x.line - 1) ?? []), x.text]);
           const tail = srcLines.slice(end + 1);
           const copyTail = copyLines.slice(copyLines.length - tail.length);
           if (copyLines.length !== 1 + tail.length) bad.push(`${dest}/${f}: the copy has ${copyLines.length} lines, not the provenance line plus the source's ${tail.length} after its header`);
-          else tail.forEach((l, i) => { if (copyTail[i] !== l && !flagged.has(end + 1 + i)) bad.push(`${dest}/${f}: line ${i + 2} is not byte for byte its source, and the counter flags nothing there`); });
+          else tail.forEach((l, i) => {
+            const spans = flagged.get(end + 1 + i) ?? [];
+            const at = l.indexOf(readme);
+            if (spans.length === 1 && spans[0] === readme && at >= 0 && l.indexOf(readme, at + 1) < 0) {
+              const want = l.slice(0, at) + phrase + l.slice(at + readme.length);
+              if (copyTail[i] !== want) bad.push(`${dest}/${f}: line ${i + 2} changes more than its README path (${readme} to "${phrase}"): want ${JSON.stringify(want)}, got ${JSON.stringify(copyTail[i])}`);
+            } else if (copyTail[i] !== l) bad.push(`${dest}/${f}: line ${i + 2} is not byte for byte its source, and the counter flags no README path there`);
+          });
         }
       }
       // Represented, not counted: the real packages carry the header, so a run that met none checked nothing.
