@@ -14,6 +14,18 @@
 > is still a vocabulary to argue with: three of the five witnesses are layout-only or names-only for
 > every family, and §11
 > lists the screenshots that would close each open axis. Do not build a gate against any count here.
+>
+> **Third pass, 2026-12-02 (§13).** Three public witnesses read for the axes §7 marked thin: Adobe's
+> Commerce storefront on Edge Delivery (the second commerce witness, independent of Relume), shadcn/ui
+> blocks (a second open-markup witness for sign-up and log-in) and more of daisyUI. §2–§12 stay as
+> written; §13 records what moved, and the empty cells it closes point to it.
+>
+> **Fourth pass, 2026-12-02 (§14).** A read-only block capture of three files, 209 structure records:
+> the practice's template library (the §11 layouts, so Relume again), Relume's own kit (its ecommerce,
+> mega-menu and level-3 navbars), and a second commercial block kit (S), a new independent witness.
+> Names, file keys and screenshots stay out of this repo (#693, 2026-11-25); counts and structure are
+> recorded. §14 records what moved, §7's empty cells point to it, and §14.8 lists what §11 still asks
+> for. The same day the owner put the AEM Core Component blocks inside this work (§10).
 
 ---
 
@@ -252,7 +264,12 @@ Initium LP Navbars 1–10; daisyUI Navbar (10 examples), Megamenu and Drawer (5)
 the main bar) in any readable witness; the cart and account tools appear only in daisyUI's example 6.
 **Commerce navigation is the thinnest cell in the readable corpus**: Relume's Navbar facets have no
 search or cart element, Initium is marketing-only, and Tailwind Plus's store navigation set is behind
-its login.
+its login. **Moved 2026-12-02 (§13.2):** Adobe's Commerce storefront header ships search, account,
+wishlist and cart tools in running source, so the cart and account tools now have two vendors.
+**Moved again 2026-12-02 (§14.2):** the capture gives depth 3 no layout in Relume or S, puts
+Relume's promo strip (R) inside an open mega panel rather than above the bar, and gives S's cart and
+account tools a bottom dock. Logo end and the two-tier bar are still empty, and search is in
+neither captured kit.
 
 **Open state is a state, not a variant.** The practice library (from Relume) draws an open mega menu as its own
 900-high set. Treat open and closed as states of one recipe, the way a component carries hover, or
@@ -278,7 +295,12 @@ block (source). **Demand:** the practice kept 11 of Relume's 17.
 and every daisyUI footer has either link columns or a copyright line.
 
 **Empty cells, and they are commerce cells:** no readable witness ships a language or region selector,
-payment-method marks, or app-store badges. On a store footer those are ordinary content.
+payment-method marks, or app-store badges. On a store footer those are ordinary content. **Moved
+2026-12-02 (§13.3):** the region selector has one witness now, Adobe's store switcher, a footer button
+that opens a modal. Payment marks and app-store badges are still empty. **Moved again 2026-12-02
+(§14.3):** app-store badges have one witness (S, 1 of 13). Payment marks are still empty, and so is
+a region selector in either captured kit. **Corrected the same day:** the legal row is not an
+invariant; S has it on 11 of 13.
 
 ### 7.3 CTA
 
@@ -303,7 +325,9 @@ built from Relume, files *"banner bands"* inside CTA: that is the practice's own
 witness disagreeing. A recipe has to pick one; the scale axis is how the practice already expresses it.
 
 **Empty cells:** no CTA with a price, a product or a countdown in any readable witness; Tailwind Plus's
-ecommerce *Promo sections* group is the likely source and is behind its login.
+ecommerce *Promo sections* group is the likely source and is behind its login. **Still empty
+2026-12-02 (§14.4):** neither captured kit has one. The capture also finds that every CTA form in
+Relume's layouts (27 of 27) is a single email field; S has none, so this rests on one witness.
 
 ### 7.4 Sign-up and log-in
 
@@ -327,7 +351,11 @@ and, for the form alone, daisyUI.
 
 **Empty cells:** no mobile variant in the practice library (desktop only, the one family it kept
 without `Breakpoint = Mobile`); no passwordless or one-time-code variant in any readable witness, though
-daisyUI ships an OTP component.
+daisyUI ships an OTP component. **Moved 2026-12-02 (§13.5):** shadcn/ui ships an email-only log-in
+and sign-up, and Adobe's Commerce storefront ships five auth purposes, not two. **Moved again
+2026-12-02 (§14.5):** the practice's templates are read; the slider is a testimonial carousel, every
+template has provider buttons, and no captured template is a modal. The one-time-code cell is still
+empty.
 
 ### 7.5 Commerce
 
@@ -349,7 +377,11 @@ categories, it suggests:
 
 **None of this is enough to build from.** Every row rests on one vendor's facet list, which is the
 exact trap §2 records: a single witness's absences read as the genre's grammar. Commerce needs the
-§11 screenshots before any axis here is treated as real.
+§11 screenshots before any axis here is treated as real. **Moved 2026-12-02 (§13.6):** a second,
+independent witness is now read — Adobe's Commerce storefront, from its public docs, configuration
+and running header and footer source. Its layouts are still unread. **Moved again 2026-12-02
+(§14.6):** Relume's 27 ecommerce entries are read at desktop, so the rows above have layouts, and S
+adds a second layout witness for the product list only.
 
 ## 8. Landmark structure and content model, where markup allows
 
@@ -509,6 +541,26 @@ newsletter form; CTA needs a form row; commerce needs a gallery, variant selecto
 None of these is briefed today. That list is input to the component tier's own priority, not part of
 this decision.
 
+**Inputs updated 2026-12-02**, twice: §13.7 after the third pass, §14.7 after the block capture. The order
+above is the owner's and stands; §14.7 says which input now points elsewhere.
+
+### The AEM Core Component blocks join this work (owner, 2026-12-02)
+
+**Decided 2026-12-02:** the owner decided that the AEM Core Component blocks belong to this block work, not to a
+separate track (#693, comments 7353807411 and 7353940676). They follow #693's 2026-11-25 decision: a
+block is a recipe with no component contract, built only from Prism3 components.
+
+- **Order:** the family order above. First the AEM blocks that match navigation, footer and CTA:
+  Navigation, Breadcrumb, Language Navigation, and Teaser as the CTA. Then the ones a designer composes:
+  Carousel, Accordion, Tabs, List, Search and the form parts. Data-only and structural components are
+  skipped. `48` §3 maps all 31 Core Components to Prism3 components and blocks.
+- **Where and how:** Figma blocks only for now, in a separate working Blocks file that uses the Prism3
+  library. A few are built by hand from Prism3 instances, never detached, to settle the look, and stay
+  out of the generated library until the recipe format exists; then they move to the plugin as recipe
+  data. The block capture (§14) feeds their axes.
+- **Code is deferred.** Anything on the development side waits for the development lead: `48` §8's
+  questions stay open.
+
 ## 11. Screenshots that would settle the open axes
 
 A screenshot answers layout and nothing else (§4), so each request below names the question it closes.
@@ -520,25 +572,29 @@ count as Relume, not as a second witness:
 1. **Navigation:** the shortest desktop set (72 high) and the tallest (900), plus one desktop set from
    each distinct height in between. This settles depth, disclosure kind and the tools group. Also the
    Mobile variant of every set with a drawer state, which settles whether mobile disclosure is its
-   own axis or a collapse of desktop.
+   own axis or a collapse of desktop. **Answered 2026-12-02 (§14.2)**, with one caveat: 8 of the 22
+   Mobile variants were viewed and 14 inferred from their desktop pairs.
 2. **CTA:** the shortest (320) and tallest (1442) desktop sets; every set with a form field; every set
    with a background image or video; and the Mobile variant of the tallest. This settles scale, action
-   kind, background media and the banner boundary.
+   kind, background media and the banner boundary. **Answered 2026-12-02 (§14.4).**
 3. **Footer:** all 11 desktop sets (they are short), and one Mobile. This settles link columns, brand
-   block, newsletter, social, bands, and whether any has a region selector.
+   block, newsletter, social, bands, and whether any has a region selector. **Answered 2026-12-02
+   (§14.3):** none has one.
 4. **Sign-up and log-in:** one sign-up and one log-in template with media beside the form (if any),
    one without, and the assembled log-in page. This settles arrangement and media kind for Relume's
-   auth templates (§7.4).
+   auth templates (§7.4). **Answered 2026-12-02 (§14.5).**
 
 **From Relume (a session-holding human):** all 27 ecommerce entries — Product Header 1–9, Product 1–12,
 Filters 1–6 — at desktop and mobile. That moves §7.5 from facets to layouts. Also the mega-menu and
-level-3 Navbars, found with the *Mega Menu* and *Navigation Level 3* filters.
+level-3 Navbars, found with the *Mega Menu* and *Navigation Level 3* filters. **Answered at desktop
+2026-12-02 (§14.6, §14.2).** Mobile was mostly inferred from thumbnails, so the mobile half is still
+open.
 
 **From Tailwind Plus (an account holder): names, not screenshots.** The vendor names its variants, so
 the variant-name lists are enough, and names are facts rather than markup. Wanted: Ecommerce *Store
 Navigation*, *Product Overviews*, *Product Lists*, *Category Filters*, *Shopping Carts* and *Promo
 Sections*; Marketing *Headers*, *Footers*, *CTA Sections* and *Newsletter Sections*; Application UI
-*Sign-in and Registration*.
+*Sign-in and Registration*. **Still open 2026-12-02.**
 
 **From Initium:** none. The registry index gives the facets, and its markup is licensed.
 
@@ -556,6 +612,400 @@ Sections*; Marketing *Headers*, *Footers*, *CTA Sections* and *Newsletter Sectio
 - **No family here has a content model beyond what AEM's source shows.** Initium, Relume and Tailwind
   Plus markup is gated, so the content model for CTA, auth and commerce is open.
 
+## 13. The third pass: three public witnesses, read for the thin axes (2026-12-02)
+
+Read in the §10 order (navigation, footer, CTA, commerce, sign-up and log-in; hero last and not read
+this pass). Public sources only, all read 2026-12-02, each listed at the end of this file. The method is
+§5's: names, slots, arrangements and landmarks; no layout, markup or artwork is copied here.
+
+### 13.1 What each new witness can answer
+
+| Source | What it gave this pass | What it cannot give |
+|---|---|---|
+| **Adobe Commerce storefront** on Edge Delivery: the Commerce boilerplate and its drop-ins | 34 commerce blocks in Adobe's blocks overview table, and the PDP and product-discovery drop-ins described as **containers** with stated configuration and **slots**. Running source for the boilerplate's `header` and `footer` blocks, read from the boilerplate's published site | **Layouts.** The PDP page says *"Code controls the layout and what appears in each region"*; no screenshot was taken. It is **not independent of AEM for navigation and footer**: its header reads the same `brand` / `sections` / `tools` nav document as the AEM boilerplate (§8). For commerce it **is** independent of Relume |
+| **shadcn/ui blocks**, from the public registry index (`ui.shadcn.com/r/styles/new-york-v4/registry.json`) | 97 blocks: 10 authentication (log-in 1–5, sign-up 1–5), 16 sidebars and one dashboard, 70 charts. Each block's **full markup** from its registry item, with a one-line description | **Marketing and commerce sections.** It ships no navigation bar, footer, CTA, hero or commerce block. A reader expecting a section library finds an app-UI library |
+| **daisyUI** (free), four more component pages: Filter, Hover Gallery, Rating, Countdown; and Megamenu re-read | Component-tier evidence for commerce cells (a filter chip row with reset, a product image that changes on hover, a rating, a countdown) and a stated responsive rule for mega menus | Sections. As in §6, it is a component library |
+| **AEM Core Components (CIF)**, names only, from Adobe's public component library index | Commerce component names: product, product list, product teaser, product carousel, category carousel, featured category list, related products, search | Independence from the Commerce storefront: same vendor. Not counted as a third commerce witness. Markup not read beyond class names |
+
+### 13.2 Navigation (adds to §7.1)
+
+The Commerce header fills the `tools` section with four tools, each a `button` in running source:
+
+| Tool | What it opens | Accessibility, as written in source |
+|---|---|---|
+| Search | a panel holding a search form and results | `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls` |
+| Account | a menu panel: the sign-in form signed out, a list of account links signed in | the button's label changes to a greeting once signed in |
+| Wishlist | the wishlist page | `aria-label` |
+| Cart | the mini cart panel; the count rides on the button | `aria-haspopup="dialog"`, `aria-expanded`; a separate `role="status"` `aria-live="polite"` element announces *"Cart updated, N items in cart"* |
+
+- **The cart and account tools now have two vendors** (daisyUI example 6, Adobe). §7.1's "thinnest cell" is no
+  longer one witness.
+- **A new axis value: tool target.** A tool goes to a page (wishlist) or opens a panel (search, account,
+  cart). The panel loads on first open; Adobe's guidance is to keep the cart badge and search button in
+  the header and load their panels only when opened.
+- **A new state: signed in or signed out.** The account tool changes label and panel with it. Like
+  open and closed (§7.1), it is a state of one recipe, not a variant.
+- **Mobile disclosure is its own axis — a second witness states it as a rule.** daisyUI's Megamenu page:
+  on small screens the whole menu is hidden by default and is vertical when shown.
+- **Two-tier bar: still empty.** The Commerce header inserts a banner at the top of the page only during
+  an assisted-buying session. That is a conditional session notice, not a utility or promo strip.
+
+### 13.3 Footer (adds to §7.2)
+
+- **Region selector: one witness.** The Commerce footer renders a store-switcher button when the site has
+  more than one store; it opens a modal listing the stores by language, loaded from a fragment. So the
+  selector is a footer **tool**, not a link column, and its list is authored content.
+- **AEM Core Components ship Language Navigation**, a list of the same page in other languages (`48` §3).
+  Same vendor as the store switcher, so it does not make the cell two witnesses.
+- **Payment marks and app-store badges: still empty.**
+
+### 13.4 CTA (adds to §7.3)
+
+- **A countdown exists at the component tier** (daisyUI Countdown, seven examples), but no readable
+  witness places one in a CTA. The cell stays empty for blocks.
+- **A product in a CTA has one vendor's guidance, and it points away.** Adobe's PDP page offers *"Feature a
+  product on a campaign page"* when purchasing controls are needed on a marketing page, and adds *"Prefer
+  linking to the existing product page when that meets your needs."* AEM's CIF set names a Product
+  Teaser. Neither was read for layout.
+
+### 13.5 Sign-up and log-in (adds to §7.4)
+
+shadcn/ui ships each layout twice, once per purpose (log-in *n* and sign-up *n* share an arrangement),
+which confirms purpose as an axis over the same arrangement. Read from markup:
+
+| Axis | Values | Source |
+|---|---|---|
+| Container | card · bare | shadcn 1, 3, 4 use a card; 2 and 5 do not |
+| Arrangement | form alone · two columns with a cover image · form and image in one card | shadcn 2 (*"two column … with a cover image"*), 4 (*"form and image"*) |
+| Surface | shared axis | shadcn 3 (*"muted background color"*) |
+| Credential | email and password · email only | shadcn 5 (*"email-only"*): no password field. What the flow does next is not in the markup |
+| Providers | 0–3 provider buttons, with an *"Or continue with"* divider | shadcn 2 (one), 3 and 5 (two), 4 (three) |
+| Legal line | none · terms and privacy line | shadcn 3, 4, 5 |
+| Purpose | log in · sign up · confirm account · forgot password · create password | Adobe's Commerce blocks: Login, Create Account, Confirm Account, Forgot Password, Create Password |
+
+- **Purpose has five values, not two.** Relume and shadcn split log-in from sign-up; Adobe ships the three
+  recovery and confirmation pages as blocks of their own.
+- **Witnesses: three independent** (Relume, shadcn/ui, Adobe), plus daisyUI's form.
+- **Landmarks: none.** No shadcn auth page uses `main`, `header`, `nav` or `section`: the page is generic
+  containers around a `form`. Every label is tied to its input (`htmlFor`), unlike daisyUI's (§8). That fits §8's proposal: the page slot
+  owns landmarks.
+- **Prism3 already has most of the parts.** `PasswordField`, `SignInButton`, `ProviderLogo`, `Divider`
+  (with a centered label), `TextField`, `CodeInput.Cell` and `Link` cover every slot above except the
+  card container: Prism3 has no `Card`.
+- **Passwordless: half open.** An email-only form exists; no readable witness ships a one-time-code block.
+
+### 13.6 Commerce (adds to §7.5)
+
+**Adobe's Commerce storefront is the second witness §10 waited for.** It is open, documented and
+independent of Relume. It splits the PDP and the product list into **containers**, finer than a block:
+
+| Family | Adobe's parts | Axes and values stated in its configuration |
+|---|---|---|
+| Product header | Gallery; Header (name and SKU); Price; Short Description; Options (swatches); Customizable Options; Downloadable Options; Gift Card Options; Quantity; Description; Attributes. **Add to cart and wishlist belong to the block, not the drop-in**, *"so they can be rearranged or restyled in the block code"* | Gallery controls: thumbnail row · thumbnail column · dots · none. Arrows: on · off, and on the main image with thumbnails. Loop. Peek (configured as `peak`). Zoom: off · on · on with a close button. Video: off · before images · after images |
+| Product list | SearchResults (slots: Header, Footer, ProductActions); Facets; SortBy; Pagination | Filters present or not; sort; pagination; quick search is the same results container in a pop-over scope |
+| Category filters | Facets, with a selected-facets list and *"Clear all"* | Placement is not stated (code controls it). daisyUI adds a filter chip row with a reset |
+| Mini cart | MiniCart (slots: ProductList, ProductListFooter, Thumbnail) | Heading shown or hidden; all items or a capped list; product editing in a mini-PDP modal; undo on remove |
+
+- **Gallery kind is two axes, not one.** Relume's facet list read as one axis (multiple images · slider ·
+  image lightbox · video lightbox). Adobe states controls, zoom and video placement separately. Whether
+  Relume's image lightbox is Adobe's zoom is a layout question; the §11 screenshots would settle it.
+- **Details disclosure is still open.** Relume suggests tabs or accordion; Adobe renders Description and
+  Attributes as separate containers and states no disclosure.
+- **Commerce is a family of recipes over shared parts.** One vendor composes about a dozen parts into a
+  PDP; the same Header, Price and Options parts serve quick view, comparison and related products
+  (*"multiple independent PDP instances … on the same page"*). §9 called commerce three families; it is
+  better read as three recipes that share one parts list.
+- **Prism3 component reach.** `Counter` (quantity), `Tag.Group` and `Checkbox.Group` (facets), `Select`
+  (sort), `Pagination`, `Image`, `Dialog` (mini-PDP, filter sheet), `WalletButton` (express checkout).
+  Missing: a gallery, a swatch selector, a price, a product card. §10's component backlog already names
+  the gallery and the variant selector.
+
+### 13.7 Inputs to §10, updated
+
+The owner's order (option A) stands; this table only updates its inputs.
+
+| Family | Independent witnesses, 2026-11-28 | 2026-12-02 | What moved |
+|---|---|---|---|
+| Navigation | 4 | 4 | Commerce tools now have two vendors (Adobe is not new as a vendor) |
+| Footer | 4 | 4 | Region selector has one witness |
+| CTA | 2 | 2 | Nothing new for sections |
+| Sign-up and log-in | 1, plus daisyUI's form | 3, plus daisyUI's form | shadcn/ui and Adobe |
+| Commerce | 1, layout-only | 2: Relume layout-only, Adobe parts and configuration | Adobe |
+| Hero | 4 | 4 | Not read |
+
+**The condition §10 set for commerce is half met.** A sets commerce after CTA *"once the §11 screenshots and
+Tailwind Plus's names exist, so its axes come from two witnesses."* Two witnesses now exist without them,
+but neither gives layouts: Relume's are session-gated and Adobe's are left to code. Whether that is
+enough to start is the owner's call; this pass does not reorder §10.
+
+### 13.8 What this pass corrected
+
+- **Auth purpose has five values** (§13.5), not the two §7.4 recorded.
+- **The commerce sources were three, not two.** §3 and #693 named Relume and Tailwind Plus as *"the two known
+  sources"*. Adobe's Commerce storefront is a third, and the only one fully readable.
+- **Gallery kind splits** into controls, zoom and video placement (§13.6).
+- **The empty cart and region cells were vendor gaps, not genre gaps**, the same lesson as §2's background
+  media: a commerce vendor fills both.
+- **shadcn/ui is not a section witness.** Its blocks are app UI and auth; reading it for navigation, footer or
+  CTA finds nothing, and the absence says nothing about those families.
+
+### 13.9 Gaps in this pass
+
+- **No layouts were read.** No screenshots; the §11 requests stand.
+- **Tailwind Plus and Relume were not re-tested.** Their §4 rows are from 2026-11-28.
+- **`github.com` returned 403 through this session's network proxy**, so Adobe source was read from the
+  boilerplate's published site, as in the second pass. Source repositories were not read.
+- **The KB dual-agent run is still owed** (§12).
+- **Hero was not read.**
+
+## 14. The fourth pass: a block capture of three files (2026-12-02)
+
+Captured read-only on 2026-12-02: 209 structure records across three files, read from layer structure
+and screenshots. This is the layout half §11 asked for. No markup was read, so landmarks and the content
+model stay where §8 left them. Names, file keys, screenshots and copied text stay out of this repo
+(#693, 2026-11-25); only counts and structure are recorded here.
+
+### 14.1 The three files, and what each counts as
+
+| File | What it holds | Counts as |
+|---|---|---|
+| **P**, the practice's template library | Navigation 22 desktop sets (32 records), CTA 58 sets (36 records), footer 11 desktop sets and 1 mobile, sign-up and log-in 17 templates and one assembled log-in page (6 records) | **Relume**, not a new witness: it was built from Relume's kit (§6). These are the §11 screenshots |
+| **R**, Relume's kit itself | Product headers 1–9, product lists 1–12 and filters 1–6, all read at desktop; 6 mega-menu sets and 7 full-screen overlay menus; the level-3 navbars | **Relume**, the same witness as P |
+| **S**, a second commercial block kit | 50+ families. The largest: Feature 240 frames, Hero 89, Gallery 19, Testimonials 17, Pricing 16, Footer 13, CTA 12 (10 labeled), Navbar 7, Sign-up 6, Log-in 4. Commerce is one product list | **A new independent witness** |
+
+S's depth is in Feature and Hero, the families §5 says not to order by: it says what that vendor sells,
+not what the practice builds. Its commerce is one product list, with no product header, filters, cart
+or checkout.
+
+**One shared axis gains standing: container.** §13.5 found a card or bare container on shadcn/ui's auth
+forms. The capture finds the same choice on other families: a boxed or inset container on 18 of P's 58
+CTAs, 4 of its 11 footers and on its auth templates; a floating bar on P's navigation; a floating pill
+and a bottom dock on S's navigation. Like surface, it can be declared once for every family: full
+width · boxed or inset · floating · docked.
+
+**Two slots need splitting** wherever they appear:
+
+- **Social:** an icon row, or a labeled column of links.
+- **Form fields:** bare inputs, or inputs with visible labels.
+
+### 14.2 Navigation (adds to §7.1 and §13.2)
+
+**P (Relume's layouts), 22 desktop sets:**
+
+- **Heights:** 10 distinct, from 72 to 900. By frame height, 9 are closed bars (72, 73 or 96 high) and 13
+  are open states. By what they show, 7 are closed (6 bars with inline links and chevrons, 1 desktop
+  hamburger) and 15 open (6 mega panels, 2 dropdowns, 7 full-screen overlays). The two readings
+  differ because some open frames are bar-high with a panel overflowing them (§14.10).
+- **Mobile:** every set has a drawer state (22 of 22), and every Mobile variant is an open drawer. 8
+  were viewed and 14 inferred from their desktop pairs.
+- **Tools:** cart, account, search, locale, notifications and command palette in 0 of 22. Brand in 21,
+  social links in 7, contact details in 7, featured media in 4.
+- **Actions:** 2 in 16 sets, 1 in 5, 3 in 1.
+- **Logo position:** start 19, center 1, none 2. **Link alignment:** start 11, end 5, center 1.
+
+**R (Relume's kit):** 6 mega-menu sets (grouped link panels 4, a featured-article aside 2, a promo strip
+1; the values overlap, since one set can hold more than one kind) and 7 full-screen overlay menus. **No level-3 navbar:** the deepest has 2 interactive levels; group
+headings inside a panel give a third visual tier, not a third level.
+
+**S, 7 sets:** logo at the start in 5 and never centered or at the end. Disclosure: dropdown 3, mega 1,
+desktop hamburger or drawer 1. Cart 1 and account 1, both in a bottom dock; search 0; two-tier bar 0.
+Two new container shapes: a floating pill and a bottom dock.
+
+**What moves in §7.1:**
+
+| Axis | Change | Witnesses |
+|---|---|---|
+| Depth | **1 · 2**, with group headings as a visual third tier. No layout in Relume or S has a third interactive level | Relume, S. §7.1's level 3 came from a Relume filter name |
+| Disclosure | adds **full-screen overlay** (7 of P's 22, and 7 menus in R) | Relume only |
+| Mobile disclosure | a drawer in every P set, whatever the desktop disclosure is. That supports §13.2: it is set apart from the desktop kind, here with one value | Relume, daisyUI's stated rule |
+| Mega panel content | grouped links · featured aside · promo strip | Relume |
+| Actions | 1–3; the tools group's "0–2 actions" becomes 0–3 | Relume |
+| Logo position | adds **none** (2 in P). Start leads in both kits | Relume, S |
+| Container | full width · floating bar · floating pill · bottom dock | Relume (floating bar), S (pill, dock) |
+
+**The two-tier bar is still empty, and the one promo strip is not one.** Relume's promo strip sits
+inside an open mega panel, not as a bar above the main bar. S has no two-tier bar.
+
+**The commerce tools stay thin.** Relume's navbars carry none of them. S puts cart and account in a
+bottom dock, a placement §13.2 does not have. Search, locale and the command palette are in neither kit.
+
+### 14.3 Footer (adds to §7.2 and §13.3)
+
+| Slot or axis | P, 11 sets (Relume) | S, 13 sets |
+|---|---|---|
+| Link columns | 2 in 2, 3 in 3, 5 in 1, 6 in 1; ungrouped link lists in 5, overlapping (a set can carry both) | 0 in 1, 2 in 3, 3 in 5, 4 in 3, 5 in 1 |
+| Brand block | 11 | not counted |
+| Newsletter | 8 | 5 |
+| Social links | 8 | 9 |
+| Contact details | 2 | 4 |
+| Legal row | 11 | **11 of 13** |
+| App-store badges | 0 | **1** |
+| Region selector, payment marks | 0 | 0 |
+| Boxed container | 4 | not counted |
+| Giant wordmark | — | 3 |
+| A CTA inside the footer | — | 1 |
+
+- **Link columns** gains 2 and 6, and an ungrouped list as a separate arrangement. Three columns is the
+  most common count in both kits.
+- **New slots:** a decorative giant wordmark, and a CTA inside the footer. One witness each.
+- **The legal row is not an invariant** (§14.9). It is common, not universal.
+- **App-store badges have one witness** (S). Payment marks are still empty in every witness. The region
+  selector still has only Adobe's store switcher (§13.3).
+
+### 14.4 CTA (adds to §7.3 and §13.4)
+
+| Axis | P, 58 sets (Relume) | S, 12 frames |
+|---|---|---|
+| Action kind | form 27, each a single email field; buttons 31 | buttons 12, form 0 |
+| Media | background image 14, image beside 5, image below 6, video 0 | image beside 3, decorative pattern 4, photo or video background 0 |
+| Surface | dark 14, read from average screenshot color | not counted |
+| Container | boxed or inset 18 | not counted |
+| Content | centered about 17, two-column about 14, band about 12 | start-aligned 8, centered 4 |
+| Scale | 320 to 1442 high | band 9, full section 3 |
+| Price, product or countdown | 0 | 0 |
+
+**What moves in §7.3:**
+
+- **Action kind:** a narrower form value, on one witness. Every CTA form in Relume's layouts (27 of 27)
+  is a single email field; S has none. With one witness this is a finding about Relume, not a rule for
+  the genre (§2).
+- **Media:** adds **image below**, and splits the background into a **decorative pattern** and a **real
+  image**. They are different slots: a pattern is surface treatment, an image is content an author
+  supplies. Background video, which Relume names as a filter, is in none of P's 58.
+- **Scale:** adds a **slim one-line strip** below the band. That is the shape nearest the Banners family
+  Relume and Initium keep apart, so the banner boundary (§7.3) is still the recipe's to draw.
+- **Extras:** adds a **checklist**, the same supporting list §2 found on hero.
+- **Content alignment:** start-aligned leads in S, centered in P. Both values are common.
+
+**Still empty:** a price, a product or a countdown in a CTA. Neither kit has one.
+
+### 14.5 Sign-up and log-in (adds to §7.4 and §13.5)
+
+**P (Relume's layouts), 9 sign-up and 8 log-in templates, plus the assembled log-in page:** media
+beside the form on 4 sign-up and 4 log-in, each split 2 slider and 2 image. The slider is a
+**testimonial carousel**, not an image slider. Provider buttons on all 17. Modals 0. A sign-up and
+sign-in tab pair on 1.
+
+**S, 4 log-in and 6 sign-up:** all 10 are pages, none a modal. Form alone 8, media beside 2. Logo
+centered on 9. Provider buttons on 5, a link to switch between log-in and sign-up on 8, an *"or"*
+divider on 3.
+
+**What moves in §7.4:**
+
+- **Slots:** provider buttons, the *"or"* divider, the switch link and the terms line are slots of the
+  form, each present or not. §13.5 found providers, divider and terms line in shadcn/ui; the **switch
+  link** is new.
+- **Arrangement:** adds **tabs**, sign-up and sign-in in one container (1 in P).
+- **Media kind:** image · testimonial carousel (§14.9).
+- **Logo position:** centered in 9 of S's 10.
+- **Witnesses:** four independent (Relume, shadcn/ui, Adobe, S), plus daisyUI's form.
+
+**Still empty:** no auth modal in any captured layout (Relume names a modals category, which was not
+captured), and no one-time-code variant.
+
+### 14.6 Commerce (adds to §7.5 and §13.6)
+
+All from R, Relume's kit, read at desktop; mobile mostly inferred from thumbnails.
+
+**Product header, 9:**
+
+| Axis | Values, with counts | Note |
+|---|---|---|
+| Gallery layout | main image with a thumbnail strip or rail 3 · mosaic or grid, or stack 4 · slider 1 · video 1 | Adds **main image with thumbnails**, the most common, and splits *multiple images* into **mosaic** and **stack**. The thumbnail strip or rail matches Adobe's thumbnail row or column (§13.6) |
+| Lightbox | only implied, by a button that opens every photo | Whether it is Adobe's zoom is still a layout question |
+| Purchase | variant picker and quantity 8; add to cart and buy now 8 | The one without them is a digital product |
+| Details | tabs 4 · accordion 4 · static sections 1 | Adds **static sections**. §13.6's open question is answered for Relume |
+| Breadcrumbs, rating, price | 9 of 9 | Present in every one, in one witness. Not called invariant (§14.9) |
+
+**Product list, 12:** grid 8, carousel 4. Add to cart on each card in 6. Filters, quick view and rating
+in 0. So **arrangement** is a new axis (grid · carousel), and so is **card action** (add to cart or
+none). §7.5's facet reading expected filters and quick view on the list; Relume's own lists have neither.
+Its filters are a family of their own, and Adobe's are a container beside the results. S's one product
+list is the second layout witness for this family.
+
+**Category filters, 6:**
+
+| Axis | Values, with counts |
+|---|---|
+| Placement | permanent sidebar 2 · toolbar button 2 · inline row 1 · search with a popover 1 |
+| Desktop overlay | drawer 1 · centered modal 1 · popover 1 |
+| Mobile | a filter sheet in 5 of 6 |
+| Always present | sort, active filter chips and a results count, 6 of 6 |
+
+- The overlay needs **modal** and **popover** as disclosure values, beside §7.1's dropdown, mega menu
+  and drawer.
+- Active chips now have two witnesses: Relume's 6, and Adobe's selected-facets list with *"Clear all"*.
+
+**Witnesses after this pass:** product header 2 (Relume layouts, Adobe parts); product list 3 (Relume
+and S layouts, Adobe parts); category filters 2 (Relume layouts, Adobe parts). Only the product list
+has layouts from two witnesses. S adds nothing for the header or the filters.
+
+### 14.7 Inputs to §10, updated
+
+The owner's order (option A) stands; this table only updates its inputs.
+
+| Family | Independent witnesses, §13.7 | After the capture | What moved |
+|---|---|---|---|
+| Navigation | 4 | 5 | S. Relume's layouts read (P, R) |
+| Footer | 4 | 5 | S. Relume's layouts read (P) |
+| CTA | 2 | 3 | S. Relume's layouts read (P) |
+| Sign-up and log-in | 3, plus daisyUI's form | 4, plus daisyUI's form | S. Relume's layouts read (P) |
+| Commerce | 2 | product header 2, product list 3, filters 2 | Relume's layouts read (R); S for the product list only |
+| Hero | 4 | 4, and S ships 89 frames, unread | Not read |
+
+**Does anything in the §10 order point elsewhere?** One input does. §10 kept sign-up and log-in after
+commerce in part because it had one witness (*"Sign-up and log-in, at one, was already placed after
+commerce"*). It now has four, more than CTA's three or any commerce family's two or three, and the
+practice kept all 17 of its templates. By breadth and by share kept, it would come before commerce.
+Commerce's own condition is closer but not met: Relume's layouts now exist, Tailwind Plus's names still
+do not, and only the product list has two layout witnesses. Navigation and footer still lead on every
+input, and hero stays last on demand. **This pass does not reorder §10; that is the owner's call.**
+
+### 14.8 What §11 still asks for, and what is still empty
+
+**Answered by this capture:** §11 items 1 to 4 (the practice's navigation, CTA, footer, and sign-up and
+log-in), and the Relume ecommerce, mega-menu and level-3 request at desktop.
+
+**Still open from §11:**
+
+- Relume's 27 ecommerce entries **at mobile**: they were inferred from thumbnails.
+- The 14 navigation Mobile variants that were inferred, not viewed.
+- **Tailwind Plus's names**, all eleven groups §11 lists. Still behind its login.
+
+**Cells still empty after four passes:**
+
+- **Navigation:** search, locale and command palette in either captured kit; logo at the end; a
+  two-tier bar.
+- **Footer:** a region selector in either captured kit (Adobe's store switcher is the one witness);
+  payment marks anywhere.
+- **CTA:** a price, a product or a countdown.
+- **Sign-up and log-in:** a modal in any captured layout; a one-time-code variant.
+
+### 14.9 What this pass corrected
+
+- **Depth 3 has no layout.** Relume's navbars and S's go two interactive levels deep; Relume's third
+  tier is group headings (§14.2). §7.1's depth row rested on a filter name.
+- **The legal row is not an invariant.** S has it on 11 of 13 footers. §7.2 called it one on Initium's
+  and daisyUI's evidence: the trap §2 records, where the witnesses read so far stand in for the genre.
+- **The two-tier promo strip is inside R's open mega panels**, not a bar above the main bar (§14.2).
+- **App-store badges are no longer an empty cell** (one in S).
+- **The auth slider is a testimonial carousel**, not a generic image slider.
+- **§7.5's product-list reading was wrong on two facets.** Relume's own lists have no filters and no
+  quick view (§14.6).
+
+### 14.10 Method notes and gaps
+
+- **Record a navigation's height as its rendered extent**, not its frame height. Four of P's navigation
+  frames are 73 high and render about 487, because a dropdown overflows the frame.
+- **Sticky behavior and open or closed state cannot be read from metadata.** §7.1's behavior axis gets
+  nothing from this capture, and open or closed was read from what each frame shows.
+- **Surface came from average screenshot color**, so the dark counts are approximate. So are the CTA
+  content counts marked "about".
+- **No markup.** Landmarks and the content model for every family stay where §8 and §12 left them.
+- **S's other families** (Feature, Hero, Gallery, Testimonials, Pricing) were counted, not read.
+- **The KB dual-agent run is still owed** (§12).
+- **Hero was not read** from any file.
+
 ---
 
 *Sources: Initium hero set (22 variants, screenshots, 2026-08-10); Relume category index
@@ -569,4 +1019,18 @@ daisyUI and Cloudscape figures via `36` §2. Second pass, all read 2026-11-28: I
 `main--aem-block-collection--adobe.aem.live` (`blocks/{header,footer,hero,cards,columns,carousel}`,
 `scripts/aem.js`, `scripts/scripts.js`); Tailwind Plus `tailwindcss.com/plus/ui-blocks` (login page
 only); the practice's legacy template library, built from Relume's kit, as summarized by the owner (origin stated by the owner, 2026-11-28). Cross-refs: `13` §8, `14`, `27` Idea 2, `28`, `35`,
-`36` §2 row 6, KB `09` §1.36, KB `components/section.md`, #693.*
+`36` §2 row 6, KB `09` §1.36, KB `components/section.md`, #693. Third pass, all read 2026-12-02: Adobe
+Commerce storefront `experienceleague.adobe.com/en/tools/commerce-storefront/` — `blocks/`,
+`merchants/blocks/{product-details,product-list-page,commerce-mini-cart,commerce-login,commerce-create-account}/`,
+`dropins/product-details/` and `/containers/` (with `product-gallery/` and `product-options/`),
+`dropins/product-discovery/` and `/containers/` (with `facets/` and `search-results/`),
+`dropins/cart/containers/mini-cart/`, `setup/configuration/multistore-setup/` and
+`boilerplate/universal-editor/`; source from `main--aem-boilerplate-commerce--hlxsites.aem.live`
+(`blocks/header/header.js`, `blocks/footer/footer.js`); shadcn/ui `ui.shadcn.com/blocks`,
+`ui.shadcn.com/r/styles/new-york-v4/registry.json` and the ten `login-0n` / `signup-0n` registry items;
+daisyUI `daisyui.com/components/` and `/{filter,hover-gallery,rating,countdown,megamenu,card}/`; AEM
+`aem.live/developer/block-collection` (re-read; membership unchanged) and the Core Components library index
+`aemcomponents.dev` (CIF names only). Fourth pass, 2026-12-02: a read-only block capture of the practice's
+template library, of Relume's kit and of a second commercial block kit (S), 209 structure records; names,
+file keys and screenshots are kept out of this repo (#693, 2026-11-25). Owner decisions: #693 comments
+7353807411 and 7353940676; `48` §3 and §8.*
