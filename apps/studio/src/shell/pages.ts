@@ -5,7 +5,7 @@
  * THIS IS CONCEPT V6'S `HOMES` BLOCK (`concept-v6.src.html`, the `p3-homes` script), ported as a typed
  * constant: the views a page can call home, the views behind Inspect, and the domains (IA-1: Brand · Color
  * · Type · Shape · Depth & motion · Layout · Components, with Color's sub-pages Palettes · Surfaces & fills ·
- * Interactive) with their sections, rows and lever keys. The IA is locked here, as data, before any domain
+ * Interactive; since #4571 and #4812 the middle tabs are Shape & depth · Motion) with their sections, rows and lever keys. The IA is locked here, as data, before any domain
  * moves (§3.7). `test-pages.ts` checks it against the engine's lever manifest and emitted color roles, the
  * way `build-v6.mjs` checks 1–3 did.
  *
@@ -108,7 +108,8 @@ export const RADIO_DESC = 'How big the dot in a selected radio is.';
 // #3345: the owner's copy (Q3 A on #3345), in Radio's pattern.
 export const PAGE_NAV_DESC = 'How wide the line under the current page is.';
 // #2909 Q2909.4 A: DRAFT for the owner (Q2909.10 A), after the round-4 wireframe's block.
-export const SHARED_DESC = 'Settings every component family follows. Density is set in Theme › Shape › Density.';
+// #4812: the tab's name in it follows the merge ("Shape & depth"), DRAFT.
+export const SHARED_DESC = 'Settings every component family follows. Density is set in Theme › Shape & depth › Density.';
 export const SETS_DESC = 'Every component set the engine defines, with what each contains and its spacing at your density.';
 
 /** Which host a legacy page list applies to. Components mapped to a different legacy page per host until S8.2 (§4). */
@@ -117,7 +118,8 @@ export type Host = 'web' | 'figma';
 /** The views a page can call home, with their titles (the preview header shows the title). */
 export const VIEWS = [
   ['guide', 'Brand overview'], ['palettes', 'Palettes'], ['surfaces', 'Surfaces & fills'], ['interactive', 'Interactive'],  // #4184 decision 8 A: "Brand overview" (DRAFT), so "Style guide" names only the token tables Docs draws into Figma.
-  ['type', 'Type'], ['shape', 'Shape'], ['depth', 'Depth'], ['motion', 'Motion'], ['layout', 'Layout'], ['comps', 'Components'],  // #4571 Q-ME3 A: Depth and Motion split (both DRAFT)
+  // #4571 Q-ME3 A: Depth and Motion split (both DRAFT); #4812: Shape and Depth merged, "Shape & depth" (the owner's label).
+  ['type', 'Type'], ['shape', 'Shape & depth'], ['motion', 'Motion'], ['layout', 'Layout'], ['comps', 'Components'],
 ] as const;
 /** The views behind Inspect (F1). They open over any page's preview and are never a page's home. The Decisions log, the
  *  third, was cut (#2909 Q2909.7 A). */
@@ -331,35 +333,28 @@ export const DOMAINS = [
   },
   {
     // S7: the owner's names (E2, 2026-10-04: "Radius" in names and headings, overriding D16's swap to "corner"); the
-    // intro, Density's and Radius' descriptions are APPROVED, Base radius' is DRAFT. `radiusHairline` has no row: the
+    // Density and Radius descriptions are APPROVED, Base radius' is DRAFT. `radiusHairline` has no row: the
     // engine retired it (#2053, `Lever.deprecated` in the manifest), and `test-pages.ts` holds that a deprecated
     // lever has no home rather than reading a hand list. Field style (#2695) is not here: it is a component setting, and
     // its home is Components › Field (owner decision Q578, #2905), with no line pointing to it. Tag style (#2887) left
     // the same way, for Components › Tag (Q578 part 2, A on #2931's wireframe), and Search field style (#2888) for
     // Components › Search, its Search options block (#2905 Q5 A, #2952).
-    id: 'shape', label: 'Shape', home: 'shape', intro: 'Control heights and corners. Padding is set per component.',
+    // #4812 (owner decisions, 2026-12-02): Shape and Depth are one tab, "Shape & depth" (the owner's label), and every
+    // setting on it is shown: Base radius and Shadow tint left the Show advanced fold, so no section here is `advanced`
+    // (`test-pages.ts` holds the page FIRST_CLASS). The Elevation and Shadow tint copy is APPROVED (owner, 2026-10-04);
+    // the intro is DRAFT. The id stays `shape`, so the levers are `domains/shape.ts` (the shadow's from
+    // `domains/depth.ts`) and the preview `preview/shape.ts` (Elevation from `preview/depth.ts`).
+    id: 'shape', label: 'Shape & depth', home: 'shape', intro: 'Control heights, corners and shadows. Padding is set per component.',
     sections: [
       { title: 'Density', desc: DENSITY_DESC, rows: [{ ctl: 'chips', keys: ['density'], drive: 'size' }] },
       // #2909 Q2909.4 A: Control shape writes no token, only component geometry, so its one home is Components' shared
       // block; here it is a read-only line under Radius whose link opens it.
       { title: 'Radius', desc: RADIUS_DESC, rows: [{ ctl: 'slider', keys: ['radiusScale'], drive: 'radius' }, { ctl: 'controlShapeLink' }] },
-      { title: 'Base radius', desc: BASE_RADIUS_DESC, advanced: true, rows: [{ ctl: 'valuePicker', keys: ['baseMd'], drive: 'radius' }] },
-    ],
-    // S7: moved. Its levers are `domains/shape.ts`, its preview `preview/shape.ts`.
-    status: 'new',
-  },
-  {
-    // S9.2: moved. #4571 (owner decision Q-ME3 A): Depth & motion split in two, Depth and Motion, so the motion editor
-    // has a preview of its own. The Elevation and Shadow tint copy is APPROVED (owner, 2026-10-04); the tab names and
-    // this intro are DRAFT. Shadow tint stays its own advanced section here, the manifest's tier, but the levers draw
-    // it INSIDE Elevation behind its own Show advanced (owner decision D8 A), so its edits reveal the preview's
-    // Elevation, the lever section they are made in (QA-B9).
-    id: 'depth', label: 'Depth', home: 'depth', intro: 'Shadow character: how soft the shadows are, and their color.',
-    sections: [
+      { title: 'Base radius', desc: BASE_RADIUS_DESC, rows: [{ ctl: 'valuePicker', keys: ['baseMd'], drive: 'radius' }] },
       { title: 'Elevation', desc: ELEVATION_DESC, rows: [{ ctl: 'slider', keys: ['shadow.softness'], drive: 'elev' }] },
-      { title: 'Shadow tint', desc: SHADOW_TINT_DESC, advanced: true, rows: [{ ctl: 'tint', keys: ['shadow.tint'], drive: 'elev' }] },
+      { title: 'Shadow tint', desc: SHADOW_TINT_DESC, rows: [{ ctl: 'tint', keys: ['shadow.tint'], drive: 'elev' }] },
     ],
-    // Its levers are `domains/depth.ts`, its preview `preview/depth.ts`.
+    // S7: moved; S9.2's Depth joined it in #4812.
     status: 'new',
   },
   {
@@ -397,7 +392,7 @@ export const DOMAINS = [
     id: 'components', label: 'Components', home: 'comps', intro: 'The component sets the engine defines, in families.',
     sections: [
       // #2909 Q2909.4 A (v2's lever-home table): the shared block, first. Control shape's one home; Density shows as its
-      // read-only line, its home Theme › Shape (`domains/shared-options.ts`).
+      // read-only line, its home Theme › Shape & depth (`domains/shared-options.ts`).
       { title: 'Shared by every component', desc: SHARED_DESC, rows: [{ ctl: 'densityLink' }, { ctl: 'chips', keys: ['controlShape'], drive: 'shape' }] },
       {
         title: 'Button', desc: BUTTON_DESC, rows: [
