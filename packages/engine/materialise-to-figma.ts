@@ -449,7 +449,7 @@ const PRELUDE = `const SC={f:'FRAME_FILL',s:'SHAPE_FILL',t:'TEXT_FILL',k:'STROKE
 const decode=(c)=>[...c].map(x=>SC[x]);
 const cols=async()=>figma.variables.getLocalVariableCollectionsAsync();
 const findCol=async(n)=>(await cols()).find(c=>c.name===n);
-const stampCS=(v,c,m)=>{if(!c)return 0;const w=c===1?'var(--'+v.name.split('/').join('-')+')':c;if((v.codeSyntax||{}).WEB!==w)try{v.setVariableCodeSyntax('WEB',w);}catch(e){m.push('code syntax '+v.name);}return 1;};`;
+const stampCS=(v,c,m)=>{if(!c)return 0;const w=c===1?'var(--'+v.name.split('/').join('-')+')':c;if((v.codeSyntax||{}).WEB===w)return 0;try{v.setVariableCodeSyntax('WEB',w);return 1;}catch(e){m.push('code syntax '+v.name);return 0;}};`;
 
 /**
  * A plan row's WEB code syntax (#4741, the #4667 rule), as the payload carries it: `0` for a row with none, `1` for a
@@ -465,7 +465,9 @@ const stampCS=(v,c,m)=>{if(!c)return 0;const w=c===1?'var(--'+v.name.split('/').
  * `stampCS` (PRELUDE) is `writeCodeSyntax`'s rule restated as payload JS, as every pass here restates its rule: write
  * only when the row has one and the variable does not already hold it, never clear one (a designer's code syntax on a
  * token Prism3 ships no name for is theirs), never touch the description, and record a host refusal in `misses` by
- * the variable's name rather than throw, so one refused write costs one name, not the rest of the pass.
+ * the variable's name rather than throw, so one refused write costs one name, not the rest of the pass. It returns 1
+ * only for a write the host took, so each pass's `codeSyntax` count is the number of writes (#4784): a row already
+ * holding its value, a refused write and a row with no shipped name each count 0.
  */
 const webOf = (r: { name: string; codeSyntax?: { WEB: string } | null }): string | 0 | 1 => {
   const web = r.codeSyntax?.WEB;
