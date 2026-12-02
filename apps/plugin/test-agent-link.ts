@@ -120,6 +120,11 @@
  *     off → bridge-read-only/late-result, each by name)
  *   · state: the panel receives the link state and the last command's headline
  *   · snippets: every agent-side script is short
+ *   · #4656 update/progress, update/not-verdicts, update/streamed: an agent's update readings stream through the
+ *     dispatcher as progress, phase `update`, never as verdicts; #4656 set-override/progress, set-override/not-verdicts:
+ *     a set-override's Theme write passes its stage readings on as progress (mutations: the dispatcher streaming
+ *     `apply-theme` readings only → `update/progress`, `update/not-verdicts`; `setOverride`'s inner sink keeping
+ *     `run-progress` → `set-override/progress`, each by name)
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 /** Code-unit order, which no host locale moves (#3701). */
@@ -946,6 +951,43 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
   ];
   ok(PAIRS.length === Object.keys(TITLE).length && PAIRS.every(([w, o]) => TITLE[w] === OP_TITLE[o]),
     `busy/titles: run-guard.ts's TITLE matches the drawer's OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);
+}
+
+/* ── #4656 update progress ──────────────────────────────────────────────────────────────────────────── */
+section('#4656 update progress — an agent\'s update readings stream as progress, phase update, never as verdicts');
+{
+  // The handler posts what `main.ts`'s `agentReadings(sink, 'update')` posts (that it does is `test-run-progress.ts`'s
+  // `apply/agent`): two check readings, one work reading, then its verdict. EXPECTED is typed here, not read from the
+  // dispatcher. MUTATION: the dispatcher streaming `run-progress` for `apply-theme` only → `#4656 update/progress` and
+  // `#4656 update/not-verdicts` fail by name.
+  const noop = async () => undefined;
+  const VERDICT = { type: 'component-update-result', ok: true, headline: 'Checked', summary: 'checked', lines: [] };
+  const streamed: { id: string; phase: string; done: number; total: number }[] = [];
+  const d = createDispatcher({
+    actions: {
+      updateComponents: async (_def: unknown, _hash: unknown, _choices: unknown, _input: unknown, sink: { post(m: unknown): void }) => {
+        sink.post({ type: 'run-progress', run: 'update', phase: 'check', item: 'tag', done: 1, total: 2 });
+        sink.post({ type: 'run-progress', run: 'update', phase: 'check', item: 'chip', done: 2, total: 2 });
+        sink.post({ type: 'run-progress', run: 'update', phase: 'work', item: 'chip', done: 0, total: 2 });
+        sink.post(VERDICT);
+      },
+      applyTheme: noop, buildComponents: noop, fileSetup: noop, styleGuide: noop, prune: noop, seedFromFile: noop, captureBaseline: noop, adoptMembers: noop, drawSpecs: noop, panelsClean: noop,
+    } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}),
+    census: async () => null,
+    onProgress: (id: string, p: { phase: string; done: number; total: number }) => { streamed.push({ id, phase: p.phase, done: p.done, total: p.total }); },
+  });
+  const r = await d(envelope('update-components', {}), 'bridge');
+  const got = (r.progress ?? []).map((p) => ({ phase: p.phase, done: p.done, total: p.total }));
+  ok(r.ok === true && JSON.stringify(got) === JSON.stringify([{ phase: 'update', done: 1, total: 2 }, { phase: 'update', done: 2, total: 2 }, { phase: 'update', done: 0, total: 2 }]),
+    `#4656 update/progress: an agent's update-components streams its three readings as progress, phase update (${JSON.stringify(got)})`);
+  const verdict = r.result?.verdict as { type?: string } | null;
+  const earlier = (r.result?.data as { earlierVerdicts?: { type?: string }[] } | undefined)?.earlierVerdicts ?? [];
+  ok(verdict?.type === 'component-update-result' && earlier.length === 0 && ![verdict, ...earlier].some((v) => v?.type === 'run-progress'),
+    `#4656 update/not-verdicts: no run-progress among the verdicts; the one verdict is component-update-result (${verdict?.type}, ${earlier.map((v) => v.type).join(', ') || 'no earlier'})`);
+  const U = (done: number) => ({ id: r.id, phase: 'update', done, total: 2 });
+  ok(JSON.stringify(streamed) === JSON.stringify([U(1), U(2), U(0)]),
+    `#4656 update/streamed: each reading reaches onProgress, the hook the bridge streams from, as it arrives (${JSON.stringify(streamed)})`);
 }
 
 /* ── order ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -1814,6 +1856,14 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   const runRow = (await activityRuns()).find((x: any) => x.op === 'override' && x.verdict?.ok === true);
   ok(runRow?.by === 'agent' && runRow?.cmd === 'set-override' && JSON.stringify(runRow?.lines) === JSON.stringify(['Light · interactive.primary.border.rest: neutral 600 → neutral 400 (6.64:1 → 3.26:1)']),
     `set-override/activity: one run, the agent's, its line before → after (${JSON.stringify(runRow?.lines)})`);
+  // #4656: the Theme write's readings go on to the agent's sink, so the bridge hears the run is alive while it writes. EXPECTED,
+  // typed here: Apply Theme's seven stage readings, each a boundary (so none is throttled), as phase apply-theme, and none
+  // among the verdicts. MUTATION: `setOverride`'s inner sink keeping `run-progress` to itself → `#4656 set-override/progress`.
+  const goStages = (go.progress ?? []).filter((p) => (p.phase as string) === 'apply-theme').map((p) => `${p.done}/${p.total}`);
+  ok(JSON.stringify([...new Set(goStages)]) === JSON.stringify(['0/7', '1/7', '2/7', '3/7', '4/7', '5/7', '6/7']),
+    `#4656 set-override/progress: the Theme write's stage readings reach the agent as progress, phase apply-theme (${JSON.stringify(goStages)})`);
+  const goVerdicts = [verdictOf(go), ...((dataOf(go).earlierVerdicts ?? []) as { type?: string }[])];
+  ok(!goVerdicts.some((x) => x?.type === 'run-progress'), `#4656 set-override/not-verdicts: no run-progress among its verdicts (${goVerdicts.map((x) => x?.type).join(', ')})`);
   ok(OP_TITLE.override === 'Color override', `set-override/row: the drawer names the row "Color override" (${OP_TITLE.override})`);
 
   // The designer edits Theme while the agent's write runs: the panel keeps the edit, and is not sent the stored brand.
