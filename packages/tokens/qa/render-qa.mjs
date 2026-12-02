@@ -48,6 +48,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { boundedEvaluate } from '@prism3/engine/shadcn-browser';
 import { parseColor, px } from './handoff-values.mjs';
+import { cssText } from './registry-css.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
@@ -165,9 +166,6 @@ const SKELETON_THEME = {
     'sidebar-border', 'sidebar-ring'].map((k) => [`color-${k}`, `var(--${k})`])),
 };
 const block = (sel, vars) => `${sel} {\n${Object.entries(vars).map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}\n`;
-/** A registry item's `css` object as CSS text (nested rules, `@apply` keys with empty bodies). */
-const cssText = (o, ind = '') => Object.entries(o).map(([k, v]) => (isObj(v) && Object.keys(v).length
-  ? `${ind}${k} {\n${cssText(v, `${ind}  `)}${ind}}\n` : `${ind}${k};\n`)).join('');
 const shadcnInput = (brand, fragment) => {
   const item = JSON.parse(readFileSync(join(engineOut, 'shadcn', `${brand}.registry-item.json`), 'utf8'));
   return [
