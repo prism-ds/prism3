@@ -113,7 +113,8 @@ export interface SgCounts { tables: number; variables: number; textStyles: numbe
  *  selection draws, counted. */
 export const countsOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>): SgCounts => {
   let variables = 0, textStyles = 0, effectStyles = 0, gradientStyles = 0, gridStyles = 0;
-  for (const col of cat.collections) for (const it of col.items) if (it.table >= 0 && sel.has(it.table)) {
+  // An animation row (#4815) is a pattern, not a variable, and the summary has no words for it yet: it counts as a table.
+  for (const col of cat.collections) if (!col.animationStyles) for (const it of col.items) if (it.table >= 0 && sel.has(it.table)) {
     if (col.textStyles) textStyles++; else if (col.effectStyles) effectStyles++; else if (col.gradientStyles) gradientStyles++; else if (col.gridStyles) gridStyles++; else variables++;
   }
   return { tables: sel.size, variables, textStyles, effectStyles, gradientStyles, gridStyles };

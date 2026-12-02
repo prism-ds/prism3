@@ -101,7 +101,16 @@ const CAT2A: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
 ok(same(countsOf(CAT2A, new Set([5, 6, 7])), { tables: 3, variables: 0, textStyles: 2, effectStyles: 3, gradientStyles: 1, gridStyles: 0 })
   && same(summaryText(countsOf(CAT2A, new Set([5, 6, 7]))), { lead: '3 tables', rest: '2 text styles, 3 effect styles, 1 gradient style' }),
   `summary: effect and gradient styles are counted as such, never as variables or text styles (${JSON.stringify(summaryText(countsOf(CAT2A, new Set([5, 6, 7]))))})`);
-ok(drawLabel(32) === 'Draw 32 tables' && drawLabel(1) === 'Draw 1 table' && drawLabel(0) === 'Draw', `draw: "Draw 32 tables", "Draw 1 table", "Draw" (${drawLabel(32)})`);
+// #4815: the Animation styles entry puts its table in view, so the page counts and picks it; its rows are patterns, so
+// the summary counts the table and no variable.
+const CAT4815: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
+  { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 6, value: '' }, { name: 'Toast/exit', table: 6, value: '' }, { name: 'State/hover', table: 6, value: '' }] }],
+  tables: [...CAT.tables, { key: 'animation|animation-styles|', title: 'Animation styles', kind: 'animation', page: 'Semantic tokens', rows: 3 }] };
+ok(tablesInView(CAT4815, treesOf(CAT4815), null).includes(6) && same(tablesInView(CAT4815, treesOf(CAT4815), 'animation-styles'), [6])
+  && same(countsOf(CAT4815, new Set([6])), { tables: 1, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0 })
+  && same(summaryText(countsOf(CAT4815, new Set([6]))), { lead: '1 table', rest: '' }),
+  `#4815 animation: the Animation styles table is in view and pickable, and its rows count as no variable (${JSON.stringify(countsOf(CAT4815, new Set([6])))})`);
+ok(drawLabel(32) === 'Draw 32 tables' && drawLabel(1) === 'Draw 1 table' && drawLabel(0) === 'Draw',`draw: "Draw 32 tables", "Draw 1 table", "Draw" (${drawLabel(32)})`);
 ok(same([...kindsOf(CAT, new Set([0, 3]))], ['color']) && !hasLengths(kindsOf(CAT, new Set([0, 3]))) && hasLengths(kindsOf(CAT, new Set([2]))) && hasLengths(kindsOf(CAT, new Set([5]))),
   'kinds: a color-only selection holds no length kind, so no REM (H1, H6); a dimension or a text style does');
 ok(same(tablesInView(CAT, trees, null), [0, 1, 2, 3, 4, 5]) && same(tablesInView(CAT, trees, 'C:color'), [3, 4]) && same(tablesInView(CAT, trees, 'C:opacity'), []),

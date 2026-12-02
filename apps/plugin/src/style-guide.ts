@@ -1174,8 +1174,10 @@ const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): Sg
     return {
       variableId: id, name, token, tokenCell: tokenCellOf(options, name, token), label: humanizeName(name.split(ANIM_SEP).slice(prefix.length), prefix[prefix.length - 1]),
       description, display: 'default', specimen: { kind: 'animation' },
+      // The cell's value is the Plays column, printed after the specimen; `extra` holds the columns after it, Reduced
+      // alone. Plays was in `extra` too, one cell past the grid's columns, which the host refused (#4814).
       cells: [{ modeId: STYLE_SPECIMEN.modeId, modeName: STYLE_SPECIMEN.name, value: plays, alias: null, raw: JSON.stringify([id, plays]), groundId: null, contrast: null }],
-      extra: [{ value: plays, alias: null, always: true }, { value: reduced, alias: null, always: true }],
+      extra: [{ value: reduced, alias: null, always: true }],
     };
   };
   const rows: SgRow[] = [
@@ -4018,6 +4020,11 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
   // The grid styles (#3171), one more entry after them.
   const grids = catalog.gridStyles ?? [];
   if (grids.length) collections.push({ id: GRID_STYLES_ID, name: 'Grid styles', modes: [], gridStyles: true, items: grids.map((st) => ({ name: st.name, table: tableOf.get(st.id) ?? -1, value: '' })) });
+  // The animation styles (#4815), one more entry after them: an item per row the table draws, a pattern folder each,
+  // so the page counts and picks the table like any other. A row is a folder, not a style (its default and reduced
+  // styles share it), and a style-guide-only pattern has a row and no style, so the items are the table's rows.
+  const animation = plan.tables.findIndex((t) => t.type === 'animation');
+  if (animation >= 0) collections.push({ id: ANIMATION_STYLES_ID, name: 'Animation styles', modes: [], animationStyles: true, items: plan.tables[animation].rows.map((r) => ({ name: r.name, table: animation, value: '' })) });
   return {
     setUp,
     collections,

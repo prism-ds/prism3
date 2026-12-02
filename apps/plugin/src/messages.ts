@@ -330,6 +330,8 @@ export interface StyleGuideCatalogCollection {
   gradientStyles?: true;
   /** #3171: the file's grid styles, as one more entry. */
   gridStyles?: true;
+  /** #4815: the file's animation styles, as one more entry: an item per row of the table, a pattern folder each. */
+  animationStyles?: true;
 }
 /** What the Build style guides page shows before a run (S11.2). */
 export interface StyleGuideCatalog {
