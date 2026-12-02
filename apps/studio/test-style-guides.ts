@@ -13,7 +13,7 @@
  * `tree: below the table level nothing carries a box`; REM on by default → `draw: the defaults (H4–H9) …`; the
  * selection always sent as keys → `draw: every table selected sends no tables filter …`.
  */
-import { savedOf, readSaved, selectionOf, savedDrawOptions, savedDrawCount, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, byTitles, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
+import { guidesDueOf, savedOf, readSaved, selectionOf, savedDrawOptions, savedDrawCount, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, byTitles, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
 let failed = 0;
@@ -156,6 +156,34 @@ ok(same([...keepSelection(CAT, new Set([0, 3]), newer)], [0]), 'selection: a new
   const allCore = readSaved({ tables: null, view: 'C:core', titles: '', opt: {} });
   ok(same(savedDrawOptions(CAT, allCore).tables, [CAT.tables[0].key, CAT.tables[1].key, CAT.tables[2].key]) && savedDrawCount(CAT, allCore) === 3,
     '#4480 Q1 A: every table selected with core in view draws core\'s three tables, and the row counts 3');
+}
+
+// ── #4762 (owner decision B, 2026-12-02): Style guides in Update file, as the usage panels ─────────────────────────────
+// Each catalog below is CAT with `drawn` typed by hand per table; every count is a literal. The row is listed only while
+// `guidesDueOf` is above zero: never on a first run (nothing saved, nothing drawn); once Docs has saved a choice, while a
+// chosen table is missing or would be redrawn; with nothing saved, only while a table the file holds would be redrawn.
+// Mutations that fail here by name: counting a missing table with nothing saved → `#4762 first run` and `#4762 not
+// chosen`; counting `current` tables → `#4762 all current`; ignoring the selection → `#4762 outside the choice`.
+console.log('#4762 style guides in Update file');
+{
+  type Drawn = 'current' | 'changed' | undefined;
+  const withDrawn = (d: readonly Drawn[]): StyleGuideCatalog => ({ ...CAT, tables: CAT.tables.map((t, i) => (d[i] ? { ...t, drawn: d[i] } : { ...t })) });
+  const NONE = withDrawn([undefined, undefined, undefined, undefined, undefined, undefined]);
+  const CURRENT = withDrawn(['current', 'current', 'current', 'current', 'current', 'current']);
+  const ONE_STALE = withDrawn(['current', 'current', 'current', 'changed', 'current', 'current']);
+  const TEXT_ONLY = { tables: ['color|C:color|pds3/color/text'], view: null, titles: '', opt: DEFAULT_OPTIONS };
+  const ALL = { tables: null, view: null, titles: '', opt: DEFAULT_OPTIONS };
+  ok(guidesDueOf(NONE, null) === 0, '#4762 first run: a file with no style guide drawn and nothing saved in Docs offers none');
+  ok(guidesDueOf(NONE, ALL) === 6 && guidesDueOf(NONE, TEXT_ONLY) === 1,
+    `#4762 chosen, never drawn: once Docs saved a choice, each chosen table the file lacks is due (${guidesDueOf(NONE, ALL)}, ${guidesDueOf(NONE, TEXT_ONLY)})`);
+  ok(guidesDueOf(CURRENT, null) === 0 && guidesDueOf(CURRENT, ALL) === 0, '#4762 all current: every drawn table current offers none');
+  ok(guidesDueOf(ONE_STALE, null) === 1 && guidesDueOf(ONE_STALE, ALL) === 1 && guidesDueOf(ONE_STALE, TEXT_ONLY) === 1,
+    `#4762 needs an update: one drawn table a run would redraw offers the row, counted once (${guidesDueOf(ONE_STALE, null)}, ${guidesDueOf(ONE_STALE, ALL)}, ${guidesDueOf(ONE_STALE, TEXT_ONLY)})`);
+  const PRIMARY_STALE = withDrawn(['current', 'changed', 'current', 'current', undefined, undefined]);
+  ok(guidesDueOf(PRIMARY_STALE, TEXT_ONLY) === 0, '#4762 outside the choice: a changed table the saved choice does not draw offers none');
+  const SOME = withDrawn(['current', 'current', 'current', 'current', undefined, undefined]);
+  ok(guidesDueOf(SOME, null) === 0, '#4762 not chosen: with nothing saved, a table the file never drew is not due (drawn by an agent, a partial run)');
+  ok(guidesDueOf(SOME, ALL) === 2, `#4762 chosen, not drawn yet: once Docs saved every table, the two the file lacks are due (${guidesDueOf(SOME, ALL)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

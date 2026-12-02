@@ -21,8 +21,7 @@
  * checks never recorded, so it is never matched: matching it wrote 59 empty styles on a real host (#4690). None animates a fill, so a color track has
  * no entry (`FIGMA_ENTRY_KINDS.color` is null, and the engine's plan writes none). Each value is written under the
  * property `FIGMA_ENTRY_PROPS` names, a scale under `FIGMA_SCALE_PROPS`'s (#4690: Figma's `Scale` has no `scale`), and a
- * fade's direction under `FIGMA_OPACITY_PROPS`'s (#4690: an exit left at the host's default faded in), and a slide's
- * under `FIGMA_POSITION_PROPS`'s (#4755: an exit left at the host's default slid in);
+ * fade's direction under `FIGMA_OPACITY_PROPS`'s (#4690: an exit left at the host's default faded in);
  * the 2026-11-24 check bound an entry's distance, duration and easing. The executor
  * reads each animation's own property list from `figma.motion.figmaAnimationStyles()` and names a property the
  * animation does not have as a miss, rather than write it blind. A kind this Figma does not list is a miss too.
@@ -82,14 +81,6 @@ export const FIGMA_SCALE_PROPS = {
  *  and `endFrame` are read only by `custom`, which this build never writes. A `change` half (a cross-fade) writes no
  *  `type`, so it still plays the host's default: which way it should play is the owner's call, not this build's. */
 export const FIGMA_OPACITY_PROPS = { type: 'type', fadeIn: 'fadeIn', fadeOut: 'fadeOut' } as const;
-/** How a slide's direction of play is written on Figma's `Position` animation (#4755). Recorded on the real host, RESULT
- *  112, 2026-12-01 (#4755): `Position.props.type` is `slide_in`, `slide_out` or `custom`, default `slide_in`, and
- *  `Dialog / bottom / exit / panel` read `slide_in`, so an exit written without it slid IN, as a fade did before #4690.
- *  So a slide on an enter writes `slide_in` and one on an exit `slide_out`. `custom` (which reads `startX`…`endY`) is
- *  never written. Only a `slide` entry takes it: a `travel` entry (the Tabs underline, the Switch thumb, the Segmented
- *  pill) is a `change` half that also lands on `Position`, and which `type` it plays is not settled, so it writes none
- *  and plays the host's default, as the Tabs cross-fade does (raised, not guessed: #4765). */
-export const FIGMA_POSITION_PROPS = { type: 'type', slideIn: 'slide_in', slideOut: 'slide_out' } as const;
 /** A fraction as Figma's percent, to a tenth (0.96 → 96). */
 const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 
@@ -223,11 +214,6 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
         if (takes(P.amount)) props[P.amount] = away;
         for (const k of P.start) if (takes(k)) props[k] = out ? 100 : away;
         for (const k of P.end) if (takes(k)) props[k] = out ? away : 100;
-      }
-      if (entry.kind === 'slide' && row.half !== 'change') {
-        // In on an enter, out on an exit (#4755, RESULT 112: an exit left at the host's default slid in).
-        const P = FIGMA_POSITION_PROPS;
-        if (takes(P.type)) props[P.type] = row.half === 'exit' ? P.slideOut : P.slideIn;
       }
       if (entry.kind === 'opacity' && row.half !== 'change') {
         // In on an enter, out on an exit (#4690, the 2026-11-30 replay). A `change` half is left at the host's default.

@@ -236,3 +236,14 @@ export const savedDrawOptions = (cat: StyleGuideCatalog, rec: SavedStyleGuide | 
  *  owner decision Q2 A: Update file's Style guides row says it before the run). */
 export const savedDrawCount = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): number =>
   savedDrawOptions(cat, rec).tables?.length ?? cat.tables.length;
+
+/** #4762 (owner decision B, 2026-12-02): STYLE GUIDES IN UPDATE FILE, AS USAGE PANELS. How many of the tables Update
+ *  file's step would draw (`savedDrawOptions`' selection) need it. Once Docs has saved a choice (the file has chosen to
+ *  emit them), each chosen table the file does not hold yet and each it holds that a run would redraw (`drawn: 'changed'`).
+ *  With nothing saved, only a table the file holds that a run would redraw: a file drawn before Docs kept its choices, or by
+ *  an agent. So a first run, with nothing saved and nothing drawn, never offers style guides, and Update file shows the row
+ *  only while this is above zero. Docs is settings-only in the plugin, so a saved choice is how a file chooses them. */
+export const guidesDueOf = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): number => {
+  const run = drawnOf(cat, selectionOf(cat, rec), rec?.view ?? null);
+  return [...run].filter((i) => cat.tables[i]?.drawn === 'changed' || (!cat.tables[i]?.drawn && rec !== null)).length;
+};

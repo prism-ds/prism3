@@ -20,8 +20,11 @@
  *     file and has no live panel (`panelSetsOf`), less the Due sets and the queue, whose own runs draw the panel. One tick
  *     for the group, on by default. The panels ride the in-place update, scoped to these sets: the step's defs are the
  *     ticked Due sets and these (`updateDefsOf`), so the scoped check reads them and the page re-spaces to make room;
- *   · Style guides: drawn with Documentation's saved settings (Q2909.23 A), ticked on a file that is not set up. Its chip
- *     counts the tables the step will draw (#4480 Q2 A), once the host has listed the file's tables.
+ *   · Style guides: drawn with Documentation's saved settings (Q2909.23 A). #4762 (owner decision B, 2026-12-02): as the
+ *     usage panels, listed only once the file has chosen them (a saved Docs choice, or tables already drawn) and one of
+ *     the tables the step draws needs drawing (`guidesDueOf` in `style-guides.ts`); never ticked by default, a first run's
+ *     included. Its chip
+ *     counts the tables the step will draw (#4480 Q2 A).
  * The cover is not an item of its own: it follows Documentation's switch, drawn by Set up file. Nor is a panel a set gains
  * by being added or updated: its build or update draws it.
  * A run that sets the file up and writes its theme ends with one more step, `cover` (#3308, Q3308.4 A): Set up file,
@@ -179,11 +182,12 @@ export const DUE_DEBOUNCE_MS = 250;
 
 /** The ticks the checklist opens with (Q2909.2 A, Q2909.8 A, Q3129.10 A): every due set, keeping hand edits; the theme
  *  only when the file's variables differ from the brand (#3422 Q44 A, `themeDueOf`, which supersedes Q2909.2 A's
- *  always-ticked theme); on a file that is not set up, the setup, the theme and the style guides. No set is queued for it:
+ *  always-ticked theme); on a file that is not set up, the setup and the theme. Never the style guides (#4762, owner
+ *  decision B): drawing them is a choice, as building a set is. No set is queued for it:
  *  the queue is the file's (#3129), so a fresh file starts with nothing to add until Add all or Components. */
 export const defaultTicks = (catalog: Catalog, f: FileSets, queue: readonly string[] | null = null, live: LiveDue | null = null): Ticks => {
   const fresh = !f.setUp;
-  return { setup: fresh, theme: fresh || themeDueOf(live), guides: fresh, panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
+  return { setup: fresh, theme: fresh || themeDueOf(live), guides: false, panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
 };
 
 /** #3467 (Q3 A): whether the checklist offers Set up file: on a file that is not set up (Q668 A), ticked by default, and

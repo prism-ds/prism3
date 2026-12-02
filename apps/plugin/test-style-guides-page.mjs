@@ -348,11 +348,15 @@ const SAVED = { tables: [ALL_KEYS[1], ALL_KEYS[3]], view: null, titles: '', opt:
  *  answered as the overlay opens, before the file's sets, so the checklist is drawn with them heard: `ticks.count` is
  *  the Style guides row's count as the checklist shows it before the run (#4480 Q2 A), null when the row shows none, and
  *  `ticks.asked` how many times opening Update file asked the main thread for the file's tables. */
+/** #4762 (owner decision B): Update file lists Style guides only once the file holds them and one needs drawing, so the
+ *  file's tables are answered as drawn and every one changed since (typed here, per table). */
+const drawnAs = (d) => ({ ...CAT, tables: CAT.tables.map((t, i) => (d[i] ? { ...t, drawn: d[i] } : { ...t })) });
+const ALL_CHANGED = drawnAs(CAT.tables.map(() => 'changed'));
 const runGuides = async (page) => {
   const before = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await posted(page, 'file-sets-request', 1);
-  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await post(page, { type: 'style-guide-catalog', catalog: ALL_CHANGED });
   await post(page, { type: 'file-sets', present: [], setUp: true });
   await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-check-guides"]'));
   const ticks = await page.evaluate(() => ({ theme: document.querySelector('[data-p3="update-check-theme"]')?.getAttribute('aria-checked'), guides: document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked'),
@@ -476,6 +480,42 @@ const runGuides = async (page) => {
   const WANT = { header: 'dark', aliases: true, description: true, titleCell: false, rem: false, valueFormat: 'hex', display: 'auto', dimensionDisplay: 'filled',
     fontDisplay: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full' };
   ok(canon(drawn) === canon(WANT), `Q2909.23 A, control: with nothing saved, Update file draws every table with the defaults and no tables filter (${JSON.stringify(drawn)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── #4762 (owner decision B, 2026-12-02): Style guides hidden from Update file until chosen, then shown when due ────
+// The file's tables and Docs' record are typed here. A fresh file with nothing saved and nothing drawn lists no Style
+// guides. With a saved choice: none drawn lists the row, unticked; every table current lists none; one chosen table changed
+// lists it, unticked. (mutations: the shell listing the row whatever `guidesDue` says → `#4762 first run` and `#4762
+// current`; `guidesDueOf` counting current tables → `#4762 current`. A fresh file's default tick is held in
+// `test-update-file.ts`, `#4762 first run ticks`.)
+console.log('\nStyle guides in Update file only once chosen, then when due (#4762)');
+{
+  const openWith = async (page, catalog, setUp) => {
+    const n = (await read(page)).sent.filter((m) => m.type === 'file-sets-request').length;
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await posted(page, 'file-sets-request', n + 1);
+    await post(page, { type: 'style-guide-catalog', catalog });
+    await post(page, { type: 'file-sets', present: [], setUp });
+    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-go"]') && !!document.querySelector('[data-p3="update-check-theme"]'));
+    const row = await page.evaluate(() => ({ listed: !!document.querySelector('[data-p3="update-item-guides"]'), tick: document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked') ?? null }));
+    await page.keyboard.press('Escape');
+    await until(page, 'the checklist closed', () => !document.querySelector('[data-p3="update-go"]'));
+    return row;
+  };
+  const fresh = await openPage(1280, 820, { panels: true, cover: false, styleGuide: null });
+  const first = await openWith(fresh.page, CAT, false);
+  ok(!first.listed && first.tick === null, `#4762 first run: on a fresh file with no style guide drawn, Update file lists no Style guides (${JSON.stringify(first)})`);
+  ok(fresh.errors.length === 0, `no console errors (${fresh.errors.slice(0, 2).join(' · ')})`);
+  await fresh.page.close();
+  const { page, errors } = await openPage(1280, 820, { panels: true, cover: false, styleGuide: SAVED });
+  const saved = await openWith(page, CAT, true);
+  ok(saved.listed && saved.tick === 'false', `#4762 chosen, never drawn: once Docs has saved a choice, Update file lists Style guides, unticked (${JSON.stringify(saved)})`);
+  const current = await openWith(page, drawnAs(CAT.tables.map(() => 'current')), true);
+  ok(!current.listed, `#4762 current: every table drawn and current lists no Style guides (${JSON.stringify(current)})`);
+  const stale = await openWith(page, drawnAs(CAT.tables.map((_, i) => (i === 3 ? 'changed' : 'current'))), true);
+  ok(stale.listed && stale.tick === 'false', `#4762 needs an update: one chosen table changed lists Style guides, unticked (${JSON.stringify(stale)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

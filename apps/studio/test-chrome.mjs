@@ -2382,6 +2382,10 @@ const SG_RING_CATALOG = {
   ],
   notes: [],
 };
+/** #4762 (owner decision B, 2026-12-02): Update file lists Style guides only once the file has chosen them and a table
+ *  needs drawing. This is SG_RING_CATALOG as a file that drew all four tables, Primary changed since: typed per table, so
+ *  the row is listed, unticked. An arm that opens Update file on a set-up file and reads the Style guides row posts it. */
+const SG_DUE_CATALOG = { ...SG_RING_CATALOG, tables: SG_RING_CATALOG.tables.map((t, i) => ({ ...t, drawn: i === 0 ? 'changed' : 'current' })) };
 
 // =============================================================================================
 // 4. #1031 in a dark theme: a field keeps an ink it can be read in
@@ -3725,9 +3729,13 @@ for (const host of ['web', 'figma']) {
             width: b ? Math.round(b.getBoundingClientRect().width * 10) / 10 : null }; }, SHOWN);
         const items = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="update-dialog"] [data-p3^="update-check-"]')]
           .map((n) => [n.getAttribute('data-p3'), n.getAttribute('aria-checked')]));
-        const openUpdate = async (sets) => {
+        // #4762: the file's style-guide tables as `catalog` lists them; the default lists Style guides (`SG_DUE_CATALOG`).
+        // A fresh file's opening passes `SG_RING_CATALOG`, no table drawn and nothing saved in Docs: the panel keeps the
+        // last catalog it heard, so the opening must replace the due one, not just post none.
+        const openUpdate = async (sets, catalog = SG_DUE_CATALOG) => {
           await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
           await hooks.need(page, '[data-p3="update-dialog"]', WAIT);
+          if (catalog) await postMsg(page, { type: 'style-guide-catalog', catalog });
           if (sets) {
             await postMsg(page, { type: 'file-sets', ...sets });
             await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
@@ -3894,13 +3902,14 @@ for (const host of ['web', 'figma']) {
         await hooks.click(page.locator('[data-p3="update-x"]'), WAIT);
         // Set up file: the first checklist on a file that is not set up (Q668 A). Its result fails (light) or warns (dark),
         // which ends the run and keeps the drawer open (F2); at 380 it opens the full-pane sheet.
-        await openUpdate({ present: [], setUp: false });
+        await openUpdate({ present: [], setUp: false }, SG_RING_CATALOG);
         await watchRunEnded(page);
         const fresh = await items();
         const setupBox = await page.evaluate(() => document.querySelector('[data-p3="update-dialog"] [data-p3="update-check-setup"]')?.getAttribute('aria-checked') ?? null);
         ok(setupBox === 'true', `Update file ${where}: Set up file's box is drawn, ticked (${setupBox})`);
-        ok(fresh.length >= 3 && fresh[0][0] === 'update-check-setup' && fresh.every(([, c]) => c === 'true'),
-          `Update file ${where}: on a file that is not set up, Set up file is the first item and every item starts ticked (Q668 A, Q2909.5 A) — read ${JSON.stringify(fresh)}`);
+        // #4762 (owner decision B): Style guides are not offered on a file with nothing chosen and nothing drawn.
+        ok(JSON.stringify(fresh) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true']]),
+          `Update file ${where}: on a file that is not set up, Set up file is the first item, every item starts ticked (Q668 A, Q2909.5 A), and Style guides are not offered (#4762) — read ${JSON.stringify(fresh)}`);
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
         const wf = await takeWrites(page, FIGMA_EFFECT['file-setup'].length);
         const pf = wf.map(keyOf);
@@ -4062,8 +4071,8 @@ for (const host of ['web', 'figma']) {
           await page.evaluate(() => { if (window.__cv3308) return; window.__cv3308 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets'].includes(m.type)) window.__cv3308.push(JSON.parse(JSON.stringify(m))); }); });
           // `n` of `type` awaited, as `takeWrites` awaits them (#4073); `n` 0 is the settle step, which only clears the record.
           const takeCv = async (type, n) => (await takeFrom(page, '__cv3308', n, type)).filter((m) => m.type === type);
-          await openUpdate({ present: [], setUp: false, queued: [] });
-          await hooks.click(page.locator('[data-p3="update-check-guides"]'), WAIT);
+          // #4762: Style guides are not offered on a fresh file, so there is nothing to untick.
+          await openUpdate({ present: [], setUp: false, queued: [] }, SG_RING_CATALOG);
           await settleWrites(page);
           await takeCv('none', 0);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
@@ -4168,9 +4177,11 @@ for (const host of ['web', 'figma']) {
         // and Activity reads the queue's result as a warning, not a failure. The guides step is then refused, which ends the
         // run. (mutation: `main.ts`'s sets step passing `warn` false → `#3308: … goes on`)
         if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
-        // A fresh file, so Set up file and Style guides are ticked (Q2909.2 A); the theme is not.
+        // A fresh file, so Set up file is ticked (Q2909.2 A); the theme is unticked here. Style guides, listed as chosen and
+        // due (`SG_DUE_CATALOG`), are ticked by hand: never by default since #4762.
         await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] });
         await hooks.click(page.locator('[data-p3="update-check-theme"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="update-check-guides"]'), WAIT);
         await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4199,6 +4210,7 @@ for (const host of ['web', 'figma']) {
         if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
         await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] });
         await hooks.click(page.locator('[data-p3="update-check-theme"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="update-check-guides"]'), WAIT);
         await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4233,6 +4245,8 @@ for (const host of ['web', 'figma']) {
           if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
           await openUpdate({ present: [], setUp: false, queued: ['tag'] });
           await hooks.click(page.locator('[data-p3="update-check-theme"]'), WAIT);
+          // #4762: Style guides are never ticked by default; this run draws them, so they are ticked here.
+          await hooks.click(page.locator('[data-p3="update-check-guides"]'), WAIT);
           await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['tag'] });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -20297,6 +20311,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.evaluate(() => { window.__ia2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets', 'file-sets-request', 'add-queue'].includes(m.type)) window.__ia2.push(JSON.parse(JSON.stringify(m))); }); });
       const DUE = { button: { state: 'due', reason: 'definition' }, select: { state: 'due', reason: 'engine', moved: { parts: [{ part: 'focus-ring', facets: ['size'] }], added: [], dropped: [], set: false } }, tag: { state: 'current' }, badge: { state: 'unrecorded' } };
       const FILE = { type: 'file-sets', present: ['button', 'select', 'tag', 'badge'], setUp: true, due: DUE };
+      // #4762: the file has drawn its style guides and one is due, so Update file lists Style guides (the arms below read it).
+      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
       await postMsg(page, FILE);
       await postMsg(page, { type: 'hand-edits', def: 'tag', members: 24, edited: 3 });
       await postMsg(page, { type: 'hand-edits', done: true });
@@ -21482,6 +21498,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: R1 (DRAFT), #3439 Q-IF.1 A: a tier with nothing the file could add carries no Select all or Deselect all, and every box is checked and disabled, as in the file (${JSON.stringify(full)})`);
     // ── Update file ─────────────────────────────────────────────────────────────────────────
     step = 'Update file: Components, To add and Due';
+    // #4762: the file has drawn its style guides and one is due, so Style guides is listed below Components.
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
     await postMsg(page, S_FILE);
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await page.waitForFunction(() => window.__q.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
@@ -21555,6 +21573,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.keyboard.press('Escape');
     step = 'a fresh file';
     const FRESH_3129 = { type: 'file-sets', present: [], setUp: false, due: {}, queued: [] };
+    // #4762: a fresh file holds no style guide, so its catalog lists no table as drawn and Style guides are not offered.
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await page.waitForFunction(() => window.__q.filter((m) => m.type === 'file-sets-request').length >= 2, null, { timeout: 5000 }).catch(() => {});
     await postMsg(page, FRESH_3129);
@@ -21565,8 +21585,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       items: [...document.querySelectorAll('[data-p3="update-dialog"] [data-p3^="update-check-"]')].map((n) => [n.getAttribute('data-p3'), n.getAttribute('aria-checked')]),
       rows: document.querySelectorAll('[data-p3="update-add-row"]').length }));
     ok(fr.rows === 0 && fr.under && fr.line === `Nothing chosen yet. This file holds none of the ${ENGINE_SETS.length} component sets.` && fr.all === `Add all ${ENGINE_SETS.length}`
-      && JSON.stringify(fr.items) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true'], ['update-check-guides', 'true']]),
-      `${where}: Q3129.10 A, kept by R7 (DRAFT): a fresh file starts with nothing queued, offers Add all ${ENGINE_SETS.length} under Components › To add, and ticks Set up file, Theme and Style guides (${JSON.stringify(fr)})`);
+      && JSON.stringify(fr.items) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true']]),
+      `${where}: Q3129.10 A, kept by R7 (DRAFT): a fresh file starts with nothing queued, offers Add all ${ENGINE_SETS.length} under Components › To add, and ticks Set up file and Theme, with no Style guides (#4762) (${JSON.stringify(fr)})`);
     await hooks.click(page.locator('[data-p3="update-add-all"]'));
     await settle(page);
     const aa = { post: await lastQ(), rows: await page.evaluate(() => document.querySelectorAll('[data-p3="update-add-row"]').length) };
@@ -22081,6 +22101,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!(await strip(page)).shown, `${where}: Q3170.1 A: the strip goes once the full read at open lands`);
     // ── the update step ──
     step = 'Update file, the update step';
+    // #4762: the file has drawn its style guides and one is due, so Style guides is listed (unticked), as the premise reads.
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-dialog"]', WAIT);
     await postMsg(page, T_FILE);
@@ -22467,13 +22489,16 @@ const READ_RUN_3326 = (page) => page.evaluate(() => {
     counts: [...document.querySelectorAll('[data-p3="activity-toggle"] [data-p3="activity-count"]')].map((c) => [c.dataset.kind, c.textContent]),
   };
 });
-/** One Update file run from the checklist, the theme unticked: `sets` is the file the checklist reads. */
-const runUpdate3326 = async (page, sets, narrow) => {
+/** One Update file run from the checklist, the theme unticked: `sets` is the file the checklist reads. `guides`: the file's
+ *  style guides are chosen and one is due (`SG_DUE_CATALOG`, #4762), and Style guides is ticked, so the run has that step. */
+const runUpdate3326 = async (page, sets, narrow, guides = false) => {
   if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true')) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
   await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
   await hooks.need(page, '[data-p3="update-dialog"]', WAIT);
+  if (guides) await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
   await postMsg(page, { type: 'file-sets', ...sets });
   await hooks.need(page, '[data-p3="update-check-theme"]', WAIT);
+  if (guides && (await page.locator('[data-p3="update-check-guides"]').getAttribute('aria-checked')) !== 'true') await hooks.click(page.locator('[data-p3="update-check-guides"]'), WAIT);
   // #3422: on a set-up file with nothing measured, Theme opens unticked, so untick it only when it is ticked.
   if ((await page.locator('[data-p3="update-check-theme"]').getAttribute('aria-checked')) === 'true') await hooks.click(page.locator('[data-p3="update-check-theme"]'), WAIT);
   await postMsg(page, { type: 'file-sets', ...sets });
@@ -22483,8 +22508,8 @@ const runUpdate3326 = async (page, sets, narrow) => {
   await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
 };
 const runs3326 = async (page, where, w) => {
-  // A: the stopped run.
-  await runUpdate3326(page, { present: [], setUp: false, queued: ['badge'] }, w === 380);
+  // A: the stopped run. Style guides ticked by hand (#4762: never by default), so a step the run never reaches is listed.
+  await runUpdate3326(page, { present: [], setUp: false, queued: ['badge'] }, w === 380, true);
   await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created' });
   await postMsg(page, { type: 'component-result', ok: false, completed: false, headline: '✗ build failed', summary: 'Badge: build failed.', lines: ['Badge: build failed.'],
     causes: [{ kind: 'bad', subject: 'badge', what: 'could not be built', reasons: ['Figma refused a write.'] }] });

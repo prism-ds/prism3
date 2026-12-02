@@ -65,8 +65,14 @@ const t1 = defaultTicks(CAT, SET_UP, null, { present: ['button'], theme: true, e
 ok(t1.theme === true && t1.setup === false && t1.guides === false && !('sets' in t1),
   'ticks: on a set-up file whose variables differ from the brand the theme is ticked, and no set is ticked to add (#3129: the queue is the file\'s)');
 const t2 = defaultTicks(CAT, FRESH);
-ok(t2.setup && t2.theme && t2.guides && !('sets' in t2),
-  'Q3129.10 A ticks: on a file that is not set up, the setup, the theme and the style guides are ticked, and no set is (Q668 A)');
+ok(t2.setup && t2.theme && !('sets' in t2),
+  'Q3129.10 A ticks: on a file that is not set up, the setup and the theme are ticked, and no set is (Q668 A)');
+// #4762 (owner decision B, 2026-12-02): style guides are never ticked by default, a first run's included: drawing them is a
+// choice, as building a set is. Literal. (mutation: `defaultTicks` ticking them on a fresh file → `#4762 first run ticks`)
+ok(t2.guides === false && defaultTicks(CAT, FRESH, ['tag']).guides === false && t1.guides === false,
+  '#4762 first run ticks: Style guides open unticked on a file that is not set up, and on one that is');
+ok(same(stepsOf(t2, FRESH, []), ['setup', 'theme', 'cover']),
+  `#4762 first run steps: a fresh file's defaults draw no style guides (${stepsOf(t2, FRESH, []).join(', ')})`);
 
 ok(same(stepsOf(t1, SET_UP, []), ['theme']), 'steps: a set-up file with the defaults and an empty queue writes the theme only');
 // #3467 (Q3 A, Q4 A): a set-up file whose read lists something Set up file owns offers it, unticked; it runs first when
@@ -117,9 +123,9 @@ ok(UPDATE_COPY.setupMissing(['_Label', '_Doc-block']) === 'Builds what this file
     `Q44 A badge = ticks: a file that differs counts 3 (theme, 1 due, 1 to add) and opens 3 ticked (${badgeCount(CAT, DF, liveD, ['badge'])} / ${ticked(tD, ['badge'])})`);
 }
 ok(same(stepsOf({ ...t1, setup: true }, SET_UP, []), ['theme']), 'steps: Set up file is never a step on a set-up file');
-ok(same(stepsOf(t2, FRESH, ['tag']), ['setup', 'theme', 'sets', 'guides', 'cover']), 'steps: the first run sets up, then writes the theme, the queued sets and the style guides, in that order, and ends with the cover (#3308 Q3308.4 A)');
-ok(same(stepsOf(t2, FRESH, []), ['setup', 'theme', 'guides', 'cover']), 'Q3129.10 A steps: a fresh file with nothing queued adds no set; the sets step runs while the queue holds a set');
-ok(same(stepsOf({ ...t2, theme: false }, FRESH, []), ['setup', 'guides']), 'steps: an unticked item is not a step');
+ok(same(stepsOf({ ...t2, guides: true }, FRESH, ['tag']), ['setup', 'theme', 'sets', 'guides', 'cover']), 'steps: the first run sets up, then writes the theme, the queued sets and the style guides, in that order, and ends with the cover (#3308 Q3308.4 A)');
+ok(same(stepsOf({ ...t2, guides: true }, FRESH, []), ['setup', 'theme', 'guides', 'cover']), 'Q3129.10 A steps: a fresh file with nothing queued adds no set; the sets step runs while the queue holds a set');
+ok(same(stepsOf({ ...t2, theme: false, guides: true }, FRESH, []), ['setup', 'guides']), 'steps: an unticked item is not a step');
 
 let r = startUpdate(['setup', 'theme', 'sets'], ['tag']);
 ok(stepOf(r) === 'setup' && !r.done, 'run: starts on its first step');

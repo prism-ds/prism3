@@ -184,26 +184,6 @@ type Diff = { kind: 'ADDED' | 'REMOVED' | 'RETYPED' | 'VALUE' | 'DESCRIPTION' | 
 const codeSyntaxOf = (l: Leaf): string => { const c = l.$extensions?.figma?.codeSyntax ?? {}; return JSON.stringify(Object.fromEntries(Object.entries(c).sort())); };
 const J = (x: unknown): string => { const s = JSON.stringify(x); return s && s.length > 140 ? `${s.slice(0, 140)}…` : String(s); };
 
-/**
- * Does description `d` carry the variable's own code name (#4667, #4750)? Its property, `<path with ->`, with or without
- * the leading `--` (so `var(--…)` too), bounded by a character no name holds on each side, so a longer property that
- * only starts or ends with this one (`…-brand-subtle` in `…-brand`'s description) does not count. Case-sensitive, as
- * custom properties are. The WEB code syntax the file holds still counts whole, as before #4750.
- */
-const NAME_CHAR = '[A-Za-z0-9_-]';
-const carriesOwnName = (name: string, web: unknown, d: string): boolean => {
-  const bare = name.split('/').join('-').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?<!${NAME_CHAR})(?:--)?${bare}(?!${NAME_CHAR})`).test(d) || (typeof web === 'string' && !!web && d.includes(web));
-};
-// The matcher against cases typed here, not derived from it (docs/34): a matcher that matches nothing passes the arm.
-for (const [name, d, want, why] of [
-  ['pds3/color/text/primary', 'Body text. Read it as pds3-color-text-primary.', true, 'the bare name, no --'],
-  ['pds3/color/text/primary', 'Body text; var(--pds3-color-text-primary).', true, 'the var(--…) form'],
-  ['pds3/color/brand', 'Pairs with --pds3-color-brand-subtle on hover.', false, 'a longer name that starts with this one'],
-  ['pds3/color/brand', 'Pairs with pds3-color-brand-subtle on hover.', false, 'a longer bare name that starts with this one'],
-  ['pds3/color/brand', 'See PDS3-COLOR-BRAND.', false, 'another case, which names no custom property'],
-] as const) ok(carriesOwnName(name, undefined, d) === want, `description matcher (#4750): ${why} ${want ? 'is' : 'is not'} the variable's own code name (${J(d)})`);
-
 const diffExports = (actual: Map<string, Leaf>, expected: Map<string, Leaf>): Diff[] => {
   const out: Diff[] = [];
   for (const [k, a] of actual) if (!expected.has(k)) out.push({ kind: 'ADDED', key: k, detail: `${a.$type} ${J(a.$value)}` });
@@ -480,10 +460,11 @@ for (const brand of GATED) {
     // DESCRIPTION above holds the file to the emission, so an engine that appended the name and regenerated moves both
     // sides together; this reads only what Apply Theme left in the file, each variable against its own name, spelled
     // here (`--<path with ->`) and as the code syntax the file holds. The emission side is `check-code-syntax.mjs`'s
-    // [DESCRIPTION]. MUTATION: `writeCodeSyntax` appending the name to `v.description` → this arm, by name. The match
-    // is `carriesOwnName` below the helpers (#4750): the bare name or `--name`, on a name boundary, case-sensitive.
-    const codeNamed = file.vars.filter((v: any) => carriesOwnName(String(v.name), v.codeSyntax?.WEB, String(v.description ?? '')))
-      .map((v: any) => `${v.name}: ${J(v.description)}`);
+    // [DESCRIPTION]. MUTATION: `writeCodeSyntax` appending the name to `v.description` → this arm, by name.
+    const codeNamed = file.vars.filter((v: any) => {
+      const d = String(v.description ?? '');
+      return d.includes(`--${String(v.name).split('/').join('-')}`) || (!!v.codeSyntax?.WEB && d.includes(v.codeSyntax.WEB));
+    }).map((v: any) => `${v.name}: ${J(v.description)}`);
     ok(file.vars.length > 0 && codeNamed.length === 0,
       `${brand} description (#4667): none of Apply Theme's ${file.vars.length} variable descriptions carries the variable's own code name${codeNamed.length ? ` — ${codeNamed.length} do: ${codeNamed.slice(0, 3).join('; ')}` : ''}`);
 

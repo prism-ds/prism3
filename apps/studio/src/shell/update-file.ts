@@ -81,6 +81,10 @@ export type UpdateFileLend = {
     /** #4480 (Q2 A): how many tables the Style guides step will draw, from Documentation's saved settings over the file's
      *  tables as the host last listed them; null until the host has listed them. */
     readonly guides: number | null;
+    /** #4762 (owner decision B, 2026-12-02): how many of those tables need drawing (`guidesDueOf`: none until the file has
+     *  chosen style guides); null until the host has listed them. The row shows only while it is above zero, as the usage
+     *  panels' group does. */
+    readonly guidesDue: number | null;
     /** Q2909.8 A: the background pass's hand edits by set, and the scoped check's last answer (`pending` while out). */
     readonly handEdits: ReadonlyMap<string, { readonly members: number; readonly edited: number }>;
     readonly updateCheck: { readonly previewHash: string; readonly sets: readonly CheckedSetView[]; readonly error: string | null } | 'pending' | null;
@@ -385,8 +389,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const updating = listed.filter((id) => !blocked.includes(id));
     const ticked = [...t.update].filter((id) => !blocked.includes(id));
     // #3129 R6: To add and Due are the two subtitles of one section, Components, at Theme's level. Where a removal takes
-    // the last of To add away, focus goes on to the next control: Due's first tick, else Style guides'.
-    const after = updating.length ? `due=${updating[0]}` : 'item=guides';
+    // the last of To add away, focus goes on to the next control: Due's first tick, else Style guides' while it is listed
+    // (#4762), else Update.
+    const after = updating.length ? `due=${updating[0]}` : (r.guidesDue ?? 0) > 0 ? 'item=guides' : 'go';
     const comps = hook(h('section', 'p3-upd-card'), 'update-item-components');
     const compsHead = h('div', 'p3-upd-cardhead');
     compsHead.append(hook(h('b', 'p3-upd-cardtitle p3-upd-title', UPDATE_COPY.components), 'update-components-title'));
@@ -640,11 +645,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       if (!open) comps.replaceChildren(compsHead);
       body.push(comps);
     }
-    // #4480 (Q2 A): the chip says how many tables the step will draw, before the run.
+    // #4762 (owner decision B, 2026-12-02): the row is listed only once the file has chosen style guides and one needs drawing,
+    // as the usage panels' group is; never ticked by default. #4480 (Q2 A): its chip says how many tables the step draws.
+    const guidesShown = (r.guidesDue ?? 0) > 0;
     const guides = r.guides;
-    body.push(item('guides', t.guides, UPDATE_COPY.guides, UPDATE_COPY.guidesSub, () => { ticks = { ...t, guides: !t.guides }; },
+    if (guidesShown) body.push(item('guides', t.guides, UPDATE_COPY.guides, UPDATE_COPY.guidesSub, () => { ticks = { ...t, guides: !t.guides }; },
       guides === null ? null : hook(h('span', 'p3-sg-tag', UPDATE_COPY.guidesCount(guides)), 'update-guides-count')));
-    const t2 = ticks ?? t;
+    // A tick left on from when the row was listed never runs a step the checklist no longer shows.
+    const t2 = { ...(ticks ?? t), guides: guidesShown && (ticks ?? t).guides };
     // The update waits on the check's answer: its counts are what the person reviews, and its hash what the update echoes.
     const updatable = answered ? updateDefsOf(t2, answered, panelSets, keptSets) : [];
     const steps = stepsOf({ ...t2, update: new Set(updatable) }, f, queue);
