@@ -33,7 +33,8 @@
  *   [ONE VALUE]   a variable emitted in several mode files carries the same code syntax in each.
  *   [FLOOR]       the emission carries a code syntax at all, so two empty sides cannot agree.
  *   [DESCRIPTION] no emitted variable's description, in ANY brand's emission, carries that variable's own code
- *                 name: its property spelled out here (`--<path with ->`) or the code syntax stamped on it. The owner
+ *                 name: its property spelled out here (`<path with ->`, with or without `--`, on a name boundary,
+ *                 #4750) or the code syntax stamped on it. The owner
  *                 decision on #4667 (2026-11-30): the name goes in the code syntax field and never into the
  *                 description, which stays exactly as it was. Every brand directory under `out/figma/` must be read
  *                 and hold variables, so a brand that drops out of the scan fails here rather than passing empty.
@@ -140,6 +141,31 @@ ok(split.length === 0, `[ONE VALUE] each variable carries one code syntax across
 // ── [DESCRIPTION]: every brand's emission, every variable (the owner decision on #4667, 2026-11-30) ──
 const FIGMA_ROOT = resolve(here, '../engine/out/figma');
 const brandDirs = readdirSync(FIGMA_ROOT, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+/**
+ * Does description `d` carry variable `name`'s own code name? The bare property (`<path with ->`), with or without
+ * its leading `--`, so `var(--…)` is covered too, bounded on both sides by a character no name holds (#4750): a
+ * longer name that only starts or ends with this one (`…-brand-subtle` cited in `…-brand`'s description) is another
+ * property, not this one. Case-sensitive, as custom properties are. The stamped WEB code syntax still counts as
+ * itself, whole, so nothing the arm caught before #4750 slips now.
+ */
+const NAME_CHAR = '[A-Za-z0-9_-]';
+const carriesOwnName = (name, web, d) => {
+  const bare = propertyOf(name).slice(2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (new RegExp(`(?<!${NAME_CHAR})(?:--)?${bare}(?!${NAME_CHAR})`).test(d)) return propertyOf(name).slice(2);
+  return web && d.includes(web) ? web : undefined;
+};
+// The matcher, against cases typed here rather than derived from it (docs/34): each must hold or the arm is blind.
+const MATCHER_CASES = [
+  ['pds3/color/text/primary', 'Body text. Read it as pds3-color-text-primary.', true, 'the bare name, no `--`'],
+  ['pds3/color/text/primary', 'Body text; var(--pds3-color-text-primary).', true, 'the var(--…) form'],
+  ['pds3/color/text/primary', 'Body text, --pds3-color-text-primary', true, 'the --name at the end'],
+  ['pds3/color/brand', 'Pairs with --pds3-color-brand-subtle on hover.', false, 'a longer name that starts with this one'],
+  ['pds3/color/brand', 'Pairs with pds3-color-brand-subtle on hover.', false, 'a longer bare name that starts with this one'],
+  ['pds3/color/brand', 'See x-pds3-color-brand.', false, 'a longer name that ends with this one'],
+  ['pds3/color/brand', 'See PDS3-COLOR-BRAND.', false, 'another case, which names no custom property'],
+];
+const matcherOff = MATCHER_CASES.filter(([n, d, want]) => !!carriesOwnName(n, undefined, d) !== want).map(([n, d, want, why]) => `${why}: ${n} in ${JSON.stringify(d)} should ${want ? '' : 'not '}match`);
+ok(matcherOff.length === 0, `[DESCRIPTION] the own-name matcher holds its ${MATCHER_CASES.length} hand-typed cases (#4750) — ${matcherOff.length} off`, matcherOff);
 const namedInDescription = [], emptyBrands = [];
 let scanned = 0;
 for (const b of brandDirs) {
@@ -149,7 +175,7 @@ for (const b of brandDirs) {
     for (const v of j.variables ?? []) {
       inBrand++;
       const d = String(v.description ?? '');
-      const own = [propertyOf(v.name), v.codeSyntax?.WEB].filter(Boolean).find((n) => d.includes(n));
+      const own = carriesOwnName(v.name, v.codeSyntax?.WEB, d);
       if (own) namedInDescription.push(`${b}/${f} ${v.name}: the description carries ${own} — ${JSON.stringify(d.slice(0, 120))}`);
     }
   }
