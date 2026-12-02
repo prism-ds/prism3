@@ -119,8 +119,9 @@ the agent their text without a resource read (Q1 A, 2026-11-28).
 `--record <file>` appends two JSON lines per `figma_run` call: an `attempt` line (cmd and args, with `run-code`'s
 code kept whole) before anything runs, and an `outcome` line after (`ok`, `not-ok`, `tool-error` or
 `refused-by-bridge`). V7 and refused attempts are scored from that log, not from the agent's own account. A call
-that timed out (`tool-error`) gets one more line when its run ends, `late`, with the same `seq` (#4656). The scorer
-reads `outcome` lines only, so a late result does not change what the call scored.
+that timed out (`tool-error`) gets one more line when its run ends, `late`, with the same `seq` and the run's id
+(`runId`), once at most (#4656). The scorer reads `outcome` lines only, so a late result does not change what the
+call scored, and the call counts once.
 
 ## The runner's invariants
 
