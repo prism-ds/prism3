@@ -31,6 +31,11 @@
 > Shopify's themes (Dawn and Horizon, one witness) and BigCommerce Catalyst, both new independent
 > witnesses, and more of Adobe's Commerce storefront (cart, checkout and order), which adds cells but
 > no count. The cart, checkout and order summary are read as families for the first time.
+>
+> **Sixth pass, 2026-12-02 (§16).** A read-only capture of a third commercial kit (F), a SaaS and
+> dashboard kit from a different vendor than S (the owner, 2026-12-02), so a new independent witness
+> for navigation, footer, CTA and sign-up and log-in. It stays unnamed, as S does. It adds nothing to
+> commerce and has no hero.
 
 ---
 
@@ -276,6 +281,9 @@ Relume's promo strip (R) inside an open mega panel rather than above the bar, an
 account tools a bottom dock. Logo end and the two-tier bar are still empty, and search is in
 neither captured kit. **Moved again 2026-12-02 (§15.7):** Shopify and Catalyst ship search, cart,
 account and locale in the header; Shopify ships an announcement bar above it and a logo-end option.
+**Moved again 2026-12-02 (§16.2):** F, a third commercial kit, has search on all 9 of its bars, the
+first captured kit with it: an inline box on desktop, an icon on mobile. It has no cart, locale,
+account tool or two-tier bar, and centers the logo on 5 of 9.
 
 **Open state is a state, not a variant.** The practice library (from Relume) draws an open mega menu as its own
 900-high set. Treat open and closed as states of one recipe, the way a component carries hover, or
@@ -307,7 +315,8 @@ that opens a modal. Payment marks and app-store badges are still empty. **Moved 
 (§14.3):** app-store badges have one witness (S, 1 of 13). Payment marks are still empty, and so is
 a region selector in either captured kit. **Corrected the same day:** the legal row is not an
 invariant; S has it on 11 of 13. **Moved again 2026-12-02 (§15.8):** payment marks have two
-witnesses (Shopify, Catalyst), and so does the region selector (Adobe, Shopify).
+witnesses (Shopify, Catalyst), and so does the region selector (Adobe, Shopify). **Unchanged by §16
+(2026-12-02):** F has none of these cells, and its legal row is on 5 of 6.
 
 ### 7.3 CTA
 
@@ -336,7 +345,8 @@ ecommerce *Promo sections* group is the likely source and is behind its login. *
 2026-12-02 (§14.4):** neither captured kit has one. The capture also finds that every CTA form in
 Relume's layouts (27 of 27) is a single email field; S has none, so this rests on one witness.
 **Still empty after §15:** Shopify ships a featured product section, but it is a product section,
-not a CTA with a price (§15.9).
+not a CTA with a price (§15.9). **Still empty after §16:** F has none either. Its CTA forms (4 of
+10) are each a single email field, so that finding has two witnesses now (§16.4).
 
 ### 7.4 Sign-up and log-in
 
@@ -364,7 +374,9 @@ daisyUI ships an OTP component. **Moved 2026-12-02 (§13.5):** shadcn/ui ships a
 and sign-up, and Adobe's Commerce storefront ships five auth purposes, not two. **Moved again
 2026-12-02 (§14.5):** the practice's templates are read; the slider is a testimonial carousel, every
 template has provider buttons, and no captured template is a modal. The one-time-code cell is still
-empty.
+empty. **Moved again 2026-12-02 (§16.5):** F has two auth modals, both boxed cards, and a recovery flow
+with a code step. That code resets a password, so a one-time code used to log in is still empty. F has
+provider buttons only on log-in and sign-up, and no logo on any page (§16.6).
 
 ### 7.5 Commerce
 
@@ -392,7 +404,8 @@ and running header and footer source. Its layouts are still unread. **Moved agai
 (§14.6):** Relume's 27 ecommerce entries are read at desktop, so the rows above have layouts, and S
 adds a second layout witness for the product list only. **Moved again 2026-12-02 (§15):** Shopify
 and Catalyst ship all three in open code, so the product header and filters have four witnesses and
-the product list five, and the cart, checkout and order pages are read as families.
+the product list five, and the cart, checkout and order pages are read as families. **Unchanged
+by §16:** F, the third commercial kit, has no commerce.
 
 ## 8. Landmark structure and content model, where markup allows
 
@@ -552,9 +565,9 @@ newsletter form; CTA needs a form row; commerce needs a gallery, variant selecto
 None of these is briefed today. That list is input to the component tier's own priority, not part of
 this decision.
 
-**Inputs updated 2026-12-02**, three times: §13.7 after the third pass, §14.7 after the block capture,
-§15.10 after the open storefronts. The order above is the owner's and stands; §14.7 and §15.10 say which
-inputs now point elsewhere.
+**Inputs updated 2026-12-02**, four times: §13.7 after the third pass, §14.7 after the block capture,
+§15.10 after the open storefronts, §16.8 after a third commercial kit. The order above is the owner's
+and stands; §14.7, §15.10 and §16.8 say which inputs now point elsewhere.
 
 ### The AEM Core Component blocks join this work (owner, 2026-12-02)
 
@@ -609,6 +622,9 @@ Sections*; Marketing *Headers*, *Footers*, *CTA Sections* and *Newsletter Sectio
 *Sign-in and Registration*. **Still open 2026-12-02.** For the ecommerce groups the request is less
 urgent: §15 reads three open storefronts for the same families. Their names would still be a further
 witness.
+
+**After §16 (2026-12-02):** the third commercial kit (F) was not a request here and answers none of
+the open ones. §16.9 lists them.
 
 **From Initium:** none. The registry index gives the facets, and its markup is licensed.
 
@@ -1000,6 +1016,10 @@ the region selector beyond Adobe, and payment marks each have a witness now (§1
 after five passes: the command palette in a store header, a price or countdown in a CTA, a separate
 quick view, and app-store badges beyond S.
 
+**Moved by §16 (2026-12-02):** search in a captured kit (F, 9 of 9) and an auth modal in a captured
+layout (F, 2). F's one-time code resets a password, so a code used to log in stays empty. §16.9 has
+the list after six passes.
+
 ### 14.9 What this pass corrected
 
 - **Depth 3 has no layout.** Relume's navbars and S's go two interactive levels deep; Relume's third
@@ -1289,6 +1309,213 @@ call.**
 - **The KB dual-agent run is still owed** (§12). This pass used one reader per source; the claims that correct earlier
   passes were then checked against the source a second time.
 
+## 16. The sixth pass: a third commercial kit (F) (2026-12-02)
+
+Captured read-only on 2026-12-02: a third commercial kit (F), a SaaS and dashboard kit. The owner
+confirmed the same day that F comes from a different vendor than S, so **F is a new independent
+witness**. After Relume and S, it is the third commercial kit read. The capture records counts and
+structure, not markup, so landmarks and the content model stay where §8 left them. Names, file keys,
+screenshots and copied text stay out of this repo (#693, 2026-11-25); only counts and structure are
+recorded here.
+
+### 16.1 What F holds, and what it counts as
+
+| Family | F | Read for axes here |
+|---|---|---|
+| Navigation | 9 variants: 7 layouts and 2 navbar components | yes (§16.2) |
+| Footer | 6 | yes (§16.3) |
+| CTA | 20 frames: 10 layouts, each drawn text-left and image-left | yes (§16.4) |
+| Sign-up and log-in | 10 pages and 2 modals | yes (§16.5) |
+| Forms, blog, features, social proof | 12, 10, 14, 13 | counted only |
+| Pricing | 10, all SaaS plan tables | counted only |
+| Calendar | 5, plus dashboard pages | counted only |
+| Hero | **none** | — |
+| Commerce | **none** | — |
+
+- **F adds nothing to commerce.** It has no product header, product list, filters, cart, checkout or
+  order page. Its dashboard store and account cards carry a "learn more" button and no price, rating or
+  add to cart: they are dashboard content, not commerce, and are not counted. It has no payment marks
+  anywhere. Every commerce count in §15.9 stands.
+- **F is not a hero witness.** It ships no hero family, so §10's hero count does not move. Like S's
+  depth in Feature and Hero (§14.1), F's breadth in forms, features, social proof and pricing says what
+  that vendor sells, not what the practice builds (§5).
+- **F counts the mirror as variants.** Its 20 CTA frames are 10 layouts, each drawn twice. That is
+  §6's shared mirror axis multiplied out into a variant count, which is the move §1 describes. Every
+  CTA count below is out of 10.
+
+### 16.2 Navigation (adds to §7.1, §13.2, §14.2 and §15.7)
+
+**F, 9 variants:**
+
+- **Search: 9 of 9.** An inline search box on desktop in all 9. On mobile, an icon button in 8 and a
+  box inside the drawer in 1.
+- **Other tools: none.** Cart, locale, command palette and notifications in 0 of 9. No desktop bar has
+  an account tool; one mobile drawer has register and sign-in buttons.
+- **Two-tier bar:** 0.
+- **Logo position.** Desktop: center 5, start 4. Mobile: center 4, start 4, none 1. Where the logo is
+  centered, the hamburger moves to the start.
+- **Depth:** 1 in all 9, with no dropdown and no mega panel. **Mobile disclosure:** a drawer in all 9.
+- **Container:** full width, 9 of 9. **Surface:** light, 9 of 9.
+
+**What moves in §7.1:**
+
+| Axis | Change | Witnesses |
+|---|---|---|
+| Tools group: search | **A real slot of the bar in a captured kit**, with a mobile form of its own: an inline box on desktop, an icon button (or a box in the drawer) on mobile | F. The storefronts already ship it (§15.7); Relume and S do not (§14.2) |
+| Logo position | **Center leads in F** (5 of 9 on desktop), where Relume centers 1 of 22 and S none. Mobile adds a bar with no logo (1) | F, Relume, S, Shopify |
+| Logo and menu button | A centered logo puts the hamburger at the start | F only |
+| Account | Signed-out actions (register, sign in) inside the mobile drawer, not a bar tool. Not counted as the account tool | F only |
+
+### 16.3 Footer (adds to §7.2, §13.3, §14.3 and §15.8)
+
+| Slot or axis | F, 6 sets |
+|---|---|
+| Link columns | 4 labeled columns in 2 · an inline row of links in 2 · none in 2 |
+| Brand block | 6 |
+| Legal row | 5 of 6, on desktop |
+| Newsletter | 2 |
+| Social, as an icon row | 2 |
+| Social, as a labeled link column | 2 |
+| A CTA inside the footer | 1 |
+| Contact details, app-store badges, region selector, payment marks | 0 |
+
+- **Link columns** gains an inline row of links, beside P's ungrouped lists (§14.3).
+- **The social split (§14.1) has a second witness.** F ships both forms, 2 sets each.
+- **A CTA inside the footer** has two witnesses now (S, F).
+- **No commerce cell moves.** The region selector and payment marks keep two witnesses each (§15.9),
+  and none of them is a captured kit.
+
+### 16.4 CTA (adds to §7.3, §13.4 and §14.4)
+
+| Axis | F, 10 layouts |
+|---|---|
+| Action kind | form 4, each a single bare email field · buttons 6 |
+| Media | image beside 10 · background image, background video, decorative pattern and image below 0 |
+| Mirror | every layout drawn both ways: media at the end and media at the start |
+| Extras | badge 3 · avatar stack, review card, stats pair, notice card and a video-trigger action 1 each |
+| Price, product or countdown | 0 |
+
+**What moves in §7.3:**
+
+- **The single email field has two witnesses** (Relume 27 of 27, F 4 of 4). §14.4 called it a finding
+  about Relume; with two witnesses it is a common pattern, still not a rule for the genre.
+- **Mirror:** F draws §6's shared mirror axis as a start · end media mirror on every layout.
+- **Extras:** adds a **notice card** and a **video-trigger action** (a button that plays a video, which
+  is not a background video).
+- **Still empty:** a price, a product or a countdown. F has none.
+
+### 16.5 Sign-up and log-in (adds to §7.4, §13.5 and §14.5)
+
+**F, 10 pages and 2 modals:**
+
+| Slot or axis | F |
+|---|---|
+| Purpose | log in 4 · sign up 3 · forgot password 1 · one-time code 1 · set new password 1 |
+| Container | page 10, bare · modal 2 (log in and register), each a boxed card |
+| Provider buttons | 7 of 10 pages and both modals: every log-in and sign-up, and no recovery page |
+| *"Or"* divider | 2 |
+| Switch link | 6 pages and both modals |
+| Remember me, with a forgot-password link | 3 pages and the log-in modal |
+| Terms line | 0 |
+| Fields | labeled 7 · bare 2 · a code input 1 |
+| Media beside the form | 2 of 10, both a text-only panel (a checklist, a testimonial); no photo |
+| Logo | 0 of 12 |
+
+**What moves in §7.4:**
+
+- **Purpose adds a recovery flow:** forgot password, a one-time code, set new password. Adobe ships
+  forgot password and create password as blocks (§13.5); F draws the code step between them.
+- **New slots:** a code input, a resend link, a back action, a password-strength meter with a reveal
+  control, a password hint, and remember me with a forgot-password link. Like §14.5's slots, each is
+  present or not.
+- **Media kind adds a text-only panel**, beside image and testimonial carousel.
+- **Logo position adds none.** F has no logo on any of its 12.
+- **Container: the modal cell fills.** F's 2 modals are boxed cards and its pages are bare.
+- **Fields:** labeled and bare both appear in F, the split §14.1 names.
+- **Witnesses:** five independent (Relume, shadcn/ui, Adobe, S, F), plus daisyUI's form.
+
+**The one-time code is half filled.** F's code input belongs to password reset, not to log-in. A code
+as a way to log in is still in no witness.
+
+### 16.6 What this pass corrected
+
+- **Provider buttons are a slot of log-in and sign-up, not of every auth page.** §14.5 found them on
+  all 17 of Relume's templates, and all 17 are log-in or sign-up. F has them on every log-in and sign-up
+  and on none of its recovery pages. S has them on 5 of its 10, so even on log-in and sign-up they are
+  common, not universal.
+- **The auth logo is not centered by default.** S centers it on 9 of 10 (§14.5); F has none on any of
+  its 12. The auth logo axis is start · center · none.
+- **Search was a vendor gap in the captured kits, not a genre gap.** §14.2 and §14.8 recorded it in
+  neither captured kit. F has it on all 9 bars. This is the lesson from §13.8 and §15.11 again.
+
+### 16.7 What this pass agrees with
+
+- **Depth.** Every F bar has one level, and no captured layout has a third interactive level (§14.9).
+- **The CTA form is one email field** in both witnesses that ship CTA forms (§16.4).
+- **The legal row is common, not universal.** F has it on 5 of 6, as S has it on 11 of 13 (§14.9).
+- **Container is a shared axis.** F's boxed modal cards against its bare pages are the card and bare
+  choice §13.5 and §14.1 found.
+- **Mobile disclosure is a drawer**, as in every Relume set (§14.2). Catalyst's popover (§15.7) is
+  still the one exception.
+
+### 16.8 Inputs to §10, updated
+
+The owner's order (option A) stands; this table only updates its inputs. For each of the four shell
+and auth families, F is the third commercial kit after Relume and S.
+
+| Family | After §15 (§15.10) | After this pass | What moved |
+|---|---|---|---|
+| Navigation | 7 | 8 | F. Search in a captured kit for the first time |
+| Footer | 7 | 8 | F. No commerce cell moves |
+| CTA | 3 | 4 | F. The single email form has two witnesses |
+| Sign-up and log-in | 4, plus daisyUI's form | 5, plus daisyUI's form | F. The modal and a recovery flow |
+| Commerce | product header 4, product list 5, filters 4; cart 3, checkout 1, order pages 2 | unchanged | F has no commerce |
+| Hero | 4 | 4 | F has no hero |
+
+**Does anything in the §10 order point elsewhere?** No new input does. §14.7 noted that sign-up and
+log-in would come before commerce by breadth and by share kept. With five witnesses it now matches the
+product list (five) and leads every other commerce family and CTA, which strengthens that note without
+changing it. **This pass does not reorder §10; that is the owner's call.**
+
+### 16.9 What §11 still asks for, and what is still empty
+
+**From §11:** F is not a §11 request and answers none of the open ones. Still open: Relume's 27
+ecommerce entries at mobile, the 14 navigation Mobile variants that were inferred, and Tailwind Plus's
+names (§14.8).
+
+**Cells F fills:**
+
+- **Navigation search in a captured kit:** 9 of 9.
+- **An auth modal in a captured layout:** 2 (log in and register, boxed cards).
+- **An auth one-time code:** 1, a password-reset code, not log-in verification.
+
+**Cells F leaves at 0, whose counts do not move:**
+
+- **Navigation locale:** 0 in every captured kit. The two witnesses are storefronts (§15.7).
+- **Navigation cart:** 0 in F. It has five witnesses, and S's dock is the only captured kit (§15.9).
+- **Footer region selector and payment marks:** 0 in every captured kit, two witnesses each (§15.9).
+
+**Still empty in every witness after six passes:**
+
+- the command palette in a store header;
+- a price, a product or a countdown in a CTA;
+- a separate quick view;
+- app-store badges beyond S;
+- a one-time code used to log in, not to reset a password.
+
+### 16.10 Method notes and gaps
+
+- **F's independence rests on the owner's statement** (2026-12-02) that it comes from a different
+  vendor than S. As with the practice library (§6), a kit's origin is a fact only the owner can give.
+- **The mirrored CTAs are counted once each** (10 layouts, not 20 frames).
+- **The dashboard cards are excluded from commerce by what they hold:** no price, rating or add to cart.
+- **Counts and structure only.** No markup, so landmarks and the content model for every family stay
+  where §8 and §12 left them. Navigation behavior (sticky or static) was not recorded.
+- **F's other families** (forms, blog, features, social proof, pricing, calendar, dashboard pages) were
+  counted, not read.
+- **The KB dual-agent run is still owed** (§12).
+- **Hero was not read.** F has none.
+
 ---
 
 *Sources: Initium hero set (22 variants, screenshots, 2026-08-10); Relume category index
@@ -1332,4 +1559,7 @@ and `core/app/[locale]/(default)/{product/[slug],cart,checkout,account}`; Adobe'
 (`github.com/hlxsites/aem-boilerplate-commerce`, commit `f1bf49a82bbd752b941cde19660f6ceae84ecf17`) —
 `blocks/{product-details,product-list-page,product-recommendations,commerce-cart,commerce-mini-cart,commerce-checkout,commerce-checkout-success,commerce-account-sidebar,header,footer}`
 and the container declarations under `scripts/__dropins__/storefront-{pdp,cart,checkout,order,account,product-discovery}/`;
-and the container indexes at `experienceleague.adobe.com/en/tools/commerce-storefront/dropins/{cart,checkout,order,user-account}/containers/`.*
+and the container indexes at `experienceleague.adobe.com/en/tools/commerce-storefront/dropins/{cart,checkout,order,user-account}/containers/`.
+Sixth pass, 2026-12-02: a read-only capture of a third commercial kit (F), a SaaS and dashboard kit
+from a different vendor than S (the owner's confirmation, 2026-12-02); counts and structure only, with
+names, file keys, screenshots and copied text kept out of this repo (#693, 2026-11-25).*
