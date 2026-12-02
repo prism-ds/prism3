@@ -8739,6 +8739,18 @@ for (const host of ['web', 'figma']) {
     ok(unborrowed !== qa && qaDropped.includes('boundedEvaluate is neither defined nor imported from @prism3/engine/shadcn-browser'),
       `#4657 lint-chrome-bounds: render-qa.mjs with its boundedEvaluate import dropped fails it by name (${qaDropped.slice(-1)[0] ?? 'nothing found'})`);
   }
+  // #4657: the text checks above cannot see whether the borrowed module still LOADS the way render-qa.mjs loads it, under
+  // plain node (type stripping, no tsx). An exports entry dropped (ERR_PACKAGE_PATH_NOT_EXPORTED) or an extensionless
+  // relative import added to shadcn-browser.ts (ERR_MODULE_NOT_FOUND) broke qa:render with every gate green. This suite
+  // runs under plain node too, so it loads the module by the same name render-qa.mjs uses.
+  {
+    let why = '';
+    try {
+      const m = await import('@prism3/engine/shadcn-browser');
+      if (typeof m.boundedEvaluate !== 'function') why = `boundedEvaluate is ${typeof m.boundedEvaluate}`;
+    } catch (e) { why = `${e?.code ?? 'error'}: ${String(e?.message ?? e).split('\n')[0]}`; }
+    ok(why === '', `#4657 lint-chrome-bounds: @prism3/engine/shadcn-browser loads under plain node and exports boundedEvaluate${why ? ` — ${why}` : ''}`);
+  }
   const PLANTS = [
     ['a CDP Runtime evaluate', `await cdp.send('${['Runtime', 'evaluate'].join('.')}', { expression: '1' });`],
     ["a Worker's evaluate", `await page.${'workers'}()[0].evaluate(() => 1);`],

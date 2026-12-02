@@ -15,6 +15,12 @@
  * the read it was making, and closing the browser is bounded the same way. `lint-chrome-bounds` (test-chrome section
  * 20) holds that no evaluate here goes around it, and `lint-shadcn-roundtrip` proves the bound on a real page: an
  * evaluate that never resolves fails by name within it.
+ *
+ * LOADED BY PLAIN NODE (#4657). `packages/tokens/qa/render-qa.mjs` imports `boundedEvaluate` from
+ * `@prism3/engine/shadcn-browser` and runs under plain `node` (type stripping), not `tsx`. So this file keeps its
+ * `./shadcn-browser` entry in the package's `exports`, has no extensionless relative import (write `./x.ts`), and uses
+ * no TypeScript syntax that only runs after a compile (enums, namespaces, parameter properties). test-chrome section 20
+ * loads it the same way and fails by name when it no longer loads.
  */
 export type Rgba = [number, number, number, number];
 /** One `box-shadow` layer as Chromium computes it: lengths in px, the color painted like `read` (opaque rgb + raw alpha). */
