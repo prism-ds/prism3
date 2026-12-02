@@ -297,17 +297,18 @@ more:
   Each file is under `skills/` or `docs/public/`, so it is text that is already public. Nothing is read
   live from the Figma file as a resource.
 
-- **Three skills over MCP** (#4646 step 2): `prism3-rebind` and `prism3-build-ui`, served through the MCP
+- **Four skills over MCP** (#4646 step 2): `prism3-rebind` and `prism3-build-ui`, served through the MCP
   Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) from the same checkout files as their
   `prism3://skills/…` resources, and `prism3-bridge` (Q3 A, 2026-11-28), whose body is the note above
-  verbatim plus `figma_run`'s line on long runs, and which is not a `prism3://` resource. A client that speaks the extension finds them with `skills/list`, gets
+  verbatim plus `figma_run`'s line on long runs, and which is not a `prism3://` resource, and
+  `prism3-build-screens` (#4662), also a skill only. A client that speaks the extension finds them with `skills/list`, gets
   one with `skills/get` (its frontmatter and the list of its files, each with a digest), and reads each
   file at `skill://<name>/<path>`, for example `skill://prism3-rebind/consistency-audit.js`. They load
   when the agent needs them. The bridge reads them from the checkout once, when it starts, so an edit
   to a skill shows after a restart. A skill file it does not serve fails with -32002, as an unknown
   `prism3://` URI does. The skill files are not listed in
   `resources/list`, which stays the five resources above, and an older client keeps reading the
-  `prism3://` URIs. `prism3-build-screens` joins once its skill is on `main` (#4632).
+  `prism3://` URIs.
 
 The bridge points at the engine MCP server (`prism3-engine`) rather than proxying its tools (Q3300.4 A).
 
