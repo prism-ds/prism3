@@ -30,6 +30,7 @@
  * `test-registry-served.ts` beside this file tests all three with a local server and a throwaway repository.
  */
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MARKER_PATH, parseMarker } from './deploy-freshness.mjs';
 import { HOSTED, registryPath, registrySource } from '../../apps/studio/registry-hosted.mjs';
@@ -99,4 +100,11 @@ const main = async () => {
   if (failures.length) process.exit(1);
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+/** #4583: is this file the one node was started with? Real paths on both sides, so a run through a symlinked path
+ *  (macOS's /var and /tmp, a symlinked checkout) cannot read as an import, skip the check and exit 0. The engine's
+ *  `isEntry` (entry-point.ts), inline for plain node, as in `packages/tokens/sd.ship.mjs`. */
+const isEntry = () => {
+  try { return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+};
+
+if (isEntry()) await main();

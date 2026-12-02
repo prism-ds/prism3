@@ -23,17 +23,23 @@
  *              item, `/build.json` answering 404 or not answering, SITE_URL unset, a marker naming no full SHA, and a
  *              served commit outside the history each exit 1, naming the item or the condition. The exit code is what
  *              turns the Actions step red: an `::error::` annotation alone does not.
+ *   entry/…    (#4583) the same script spawned through a symlink to this directory, made in $TMPDIR: it runs and prints
+ *              its own lines, one `is served as` line per hosted item (exit 0), and an `::error::` naming a dropped item
+ *              (exit 1). Its old entry guard compared the typed `argv[1]` with the real loaded path, so through a
+ *              symlink it skipped `main()` and exited 0 having printed nothing.
  * Mutations, each failing here by name (measured): `res.status !== 200` made `>= 500` → `judge/404 is missing`,
  * `served/a dropped item fails by name`; the byte comparison disabled → `judge/stale bytes`, `judge/re-serialized bytes
  * are stale …`, `served/a stale item fails by name`; the JSON.parse line removed → `judge/invalid JSON`, `served/invalid
  * JSON fails by name`; the content-type check disabled → `judge/HTML with a 200 is not an item`; `${served}:` made
  * `HEAD:` in `expectedItems` → `git/expected bytes are the served commit's, not the tip's` and two more `git/…`; the
  * empty-list failure disabled → `served/an empty list fails`; `if (failures.length) process.exit(1);` removed from
- * `main()` → `main/a dropped item exits 1, naming it`.
+ * `main()` → `main/a dropped item exits 1, naming it`; the entry guard put back to `process.argv[1] ===
+ * fileURLToPath(import.meta.url)` → `entry/through a symlink, all served prints a line per item and exits 0` and
+ * `entry/through a symlink, a dropped item exits 1, naming it`.
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -129,10 +135,10 @@ try {
   const mainRepo = mkdtempSync(join(tmpdir(), 'p3-registry-served-main-'));
   const gm = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: mainRepo, encoding: 'utf8' }).trim();
   // Async, not spawnSync: the stand-in production is served from this process's event loop.
-  const run = (siteUrl: string | undefined) => new Promise<{ code: number | null; out: string }>((done) => {
+  const run = (siteUrl: string | undefined, path = script) => new Promise<{ code: number | null; out: string }>((done) => {
     const env = { ...process.env };
     if (siteUrl === undefined) delete env.SITE_URL; else env.SITE_URL = siteUrl;
-    const child = spawn(process.execPath, [script], { cwd: mainRepo, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [path], { cwd: mainRepo, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
@@ -184,6 +190,28 @@ try {
     routes = serveRepo(); routes['/build.json'].body = JSON.stringify({ commit: SERVED });
     m = await run(site);
     ok(m.code === 1 && errorLine(m.out, new RegExp(`Production serves ${SERVED.slice(0, 9)}, which this repository's history does not hold`)), 'main/a served commit outside the history exits 1', `exit ${m.code}: ${m.out}`);
+
+    // #4583 — the script run through a symlinked path, the link made in this test's own temp folder so Linux reproduces
+    // what macOS's /var → /private/var does to every temp path. The expected lines are typed here (docs/34).
+    console.log('\nentry');
+    const links = mkdtempSync(join(tmpdir(), 'p3-registry-served-entry-'));
+    try {
+      symlinkSync(dirname(script), join(links, 'scripts'), 'dir');
+      const viaLink = join(links, 'scripts', 'registry-served.mjs');
+      // Without this the arm proves nothing: the path node is started with must not already be the real one.
+      ok(viaLink !== realpathSync(viaLink), 'entry/the spawned path goes through a symlink', `${viaLink} is its own real path`);
+      routes = serveRepo();
+      m = await run(site, viaLink);
+      const want = hostedBrands.map((b) => `/r/${b}.json is served as packages/engine/out/shadcn/${b}.registry-item.json at ${commit.slice(0, 9)}.`);
+      ok(m.code === 0 && want.length > 0 && m.out.trim() === want.join('\n'),
+        'entry/through a symlink, all served prints a line per item and exits 0', `exit ${m.code}: ${JSON.stringify(m.out)}; want ${JSON.stringify(want)}`);
+      routes = serveRepo(); delete routes[`/r/${dropped}.json`];
+      m = await run(site, viaLink);
+      ok(m.code === 1 && errorLine(m.out, new RegExp(`^::error::/r/${dropped}\\.json is missing: production answered 404`)),
+        'entry/through a symlink, a dropped item exits 1, naming it', `exit ${m.code}: ${JSON.stringify(m.out)}`);
+    } finally {
+      rmSync(links, { recursive: true, force: true });
+    }
   } finally {
     rmSync(mainRepo, { recursive: true, force: true });
   }
