@@ -20,8 +20,10 @@
  *     file and has no live panel (`panelSetsOf`), less the Due sets and the queue, whose own runs draw the panel. One tick
  *     for the group, on by default. The panels ride the in-place update, scoped to these sets: the step's defs are the
  *     ticked Due sets and these (`updateDefsOf`), so the scoped check reads them and the page re-spaces to make room;
- *   · Style guides: drawn with Documentation's saved settings (Q2909.23 A), ticked on a file that is not set up. Its chip
- *     counts the tables the step will draw (#4480 Q2 A), once the host has listed the file's tables.
+ *   · Style guides: drawn with Documentation's saved settings (Q2909.23 A). #4762 (owner decisions, 2026-12-02): as
+ *     Components, listed while Docs' add action has queued a table the file lacks, or a table the file holds is stale
+ *     (`guidesRunOf` in `style-guides.ts`), and then ticked (`guidesTickedOf`), as To add runs and Due opens ticked. A
+ *     first run with nothing added offers nothing. Its chip counts the tables the step will draw (#4480 Q2 A).
  * The cover is not an item of its own: it follows Documentation's switch, drawn by Set up file. Nor is a panel a set gains
  * by being added or updated: its build or update draws it.
  * A run that sets the file up and writes its theme ends with one more step, `cover` (#3308, Q3308.4 A): Set up file,
@@ -155,8 +157,9 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
  *  recount once one has answered, so a changed setting moves it before the checklist opens. Before that, or when the
  *  recount could not read the file, it reads the ledger read at load, with no Theme item, because only the recount
  *  compares the file's brand with the panel's. */
-/** #3137 Q3137.4 A: the Usage panels group counts as one item (`panels`), however many sets it lists. */
-export type BadgeParts = { readonly add: number; readonly due: number; readonly theme: boolean; readonly panels: boolean };
+/** #3137 Q3137.4 A: the Usage panels group counts as one item (`panels`), however many sets it lists. #4762: so does the
+ *  Style guides row (`guides`), while it is listed, and so ticked: the badge counts what the checklist opens ticked. */
+export type BadgeParts = { readonly add: number; readonly due: number; readonly theme: boolean; readonly panels: boolean; readonly guides: boolean };
 /** #3422 Q44 A: whether the file's variables differ from the brand the panel holds, as the live recount last said. False
  *  before its first answer and when it could not read the file. The badge counts Theme on it, and Theme opens ticked on it,
  *  so the two agree. */
@@ -165,26 +168,38 @@ export const themeDueOf = (live: LiveDue | null): boolean => !!live && !live.err
  *  found it matching the brand. Only then does the Theme row read "Up to date". Before the first answer, when it could
  *  not read the file, or on the demo brand (no recount is shown), nothing was compared, so the row has no tag. */
 export const themeMatchesOf = (live: LiveDue | null): boolean => !!live && !live.error && !live.theme;
-export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null): BadgeParts => {
-  if (live && !live.error) return { add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0 };
-  return { add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: false, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0 };
+/** `guides`: how many tables the Style guides step would draw (`guidesRunOf`) as the host last listed the file's tables,
+ *  null before it has listed them (it lists them as Update file or Docs › Style guides opens, not at load). */
+export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null, guides: number | null = null): BadgeParts => {
+  if (live && !live.error) return { add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides) };
+  return { add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: false, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides) };
 };
-export const badgeCount = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null = null): number => {
-  const p = badgeParts(catalog, f, live, queue);
-  return p.add + p.due + (p.theme ? 1 : 0) + (p.panels ? 1 : 0);
+export const badgeCount = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null = null, guides: number | null = null): number => {
+  const p = badgeParts(catalog, f, live, queue, guides);
+  return p.add + p.due + (p.theme ? 1 : 0) + (p.panels ? 1 : 0) + (p.guides ? 1 : 0);
 };
 /** How long the panel waits after the last change before it asks for the recount (#3081): one ask for a burst of
  *  edits, such as a slider drag or typing, never one a keystroke. */
 export const DUE_DEBOUNCE_MS = 250;
 
+/** #4762 (owner decisions, 2026-12-02): the Style guides row opens ticked whenever it is listed, that is while the step
+ *  would draw a table (`guides`, `guidesRunOf`'s count): a queued table runs as a queued set does, and a stale one opens
+ *  ticked as a Due set does. Not listed, never ticked, so a first run with nothing added draws none. */
+export const guidesTickedOf = (guides: number | null): boolean => guides !== null && guides > 0;
+
 /** The ticks the checklist opens with (Q2909.2 A, Q2909.8 A, Q3129.10 A): every due set, keeping hand edits; the theme
  *  only when the file's variables differ from the brand (#3422 Q44 A, `themeDueOf`, which supersedes Q2909.2 A's
- *  always-ticked theme); on a file that is not set up, the setup, the theme and the style guides. No set is queued for it:
+ *  always-ticked theme); on a file that is not set up, the setup and the theme; the style guides while listed
+ *  (`guidesTickedOf`, #4762), a file not set up included. No set is queued for it:
  *  the queue is the file's (#3129), so a fresh file starts with nothing to add until Add all or Components. */
-export const defaultTicks = (catalog: Catalog, f: FileSets, queue: readonly string[] | null = null, live: LiveDue | null = null): Ticks => {
+export const defaultTicks = (catalog: Catalog, f: FileSets, queue: readonly string[] | null = null, live: LiveDue | null = null, guides: number | null = null): Ticks => {
   const fresh = !f.setUp;
-  return { setup: fresh, theme: fresh || themeDueOf(live), guides: fresh, panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
+  return { setup: fresh, theme: fresh || themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
 };
+
+/** #4762: the ticks a run reads. A Style guides tick left on from when the row was listed is dropped once the row is not
+ *  (the host listed the tables again and none needs drawing), so no step runs that the checklist no longer shows. */
+export const listedTicks = (t: Ticks, guides: number | null): Ticks => (t.guides && !(guides !== null && guides > 0) ? { ...t, guides: false } : t);
 
 /** #3467 (Q3 A): whether the checklist offers Set up file: on a file that is not set up (Q668 A), ticked by default, and
  *  on a set-up file while the host's read lists something setup owns that the file lacks (`setupIncomplete`), unticked. */
@@ -410,7 +425,9 @@ export const UPDATE_COPY = {
   status: { queued: 'To add', needed: 'Needed', new: 'Not in file', due: 'Due', kept: 'Kept edits', off: 'Updates off', hand: 'Hand-edited', unchecked: 'Not checked yet', checking: 'Checking…', current: 'Up to date' } as Record<SetStatus, string>,
   /** Q3129.11 A: the badge's name, split: "Update file, 7 to add, 3 due", with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
-  badgeName: (p: BadgeParts): string => ['Update file', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : ''].filter(Boolean).join(', '),
+  badgeName: (p: BadgeParts): string => ['Update file', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : '',
+    // #4762 (approved, comment 7351965380): the Style guides row's part, as the Usage panels group's.
+    p.guides ? 'style guides' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
   panels: 'Usage panels',
   panelsTick: (n: number): string => `Draw ${n} usage panel${n === 1 ? '' : 's'}`,
@@ -425,7 +442,7 @@ export const UPDATE_COPY = {
   coverStep: 'Cover and About this library',
   guidesSub: 'Drawn with the settings in Docs. A rerun updates each table in place.',
   /** #4480 (owner decision Q2 A, 2026-11-23; DRAFT for the owner): the Style guides row's chip, the tables the step will
-   *  draw, counted before the run (`savedDrawCount`). */
+   *  draw, counted before the run (`guidesRunOf`, #4762). */
   guidesCount: (n: number): string => (n === 0 ? 'No tables' : `${n} table${n === 1 ? '' : 's'}`),
   go: 'Update file',
   /** #3713 (3 of 4, DRAFT): beside a disabled Update file, `goWhyOf`. */

@@ -179,12 +179,15 @@ export const drawOptions = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, o:
 // (`apps/plugin/src/doc-settings.ts`, whose `styleGuide` field is this record, stored as sent). The selection is kept by
 // table KEY, as `keepSelection` maps one across catalogs, so a later catalog with more or fewer tables reads it the same
 // way; `tables: null` means every table, so a table the file gains later is drawn too.
-export type SavedStyleGuide = { readonly tables: readonly string[] | null; readonly view: string | null; readonly titles: string; readonly opt: PageOptions };
+export type SavedStyleGuide = { readonly tables: readonly string[] | null; readonly view: string | null; readonly titles: string; readonly opt: PageOptions;
+  /** #4762 (owner decision, 2026-12-02): Update file's style-guide queue, by table key: the tables Docs' add action queued
+   *  (`addedWith`). Never written by a settings change, only by the add, and emptied of each table a run draws. */
+  readonly added: readonly string[] };
 
 /** The record for a selection, a collection view, the title box and the options. */
-export const savedOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: string | null, titles: string, opt: PageOptions): SavedStyleGuide => {
+export const savedOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: string | null, titles: string, opt: PageOptions, added: readonly string[] = []): SavedStyleGuide => {
   const all = cat.tables.length > 0 && cat.tables.every((_, i) => sel.has(i));
-  return { tables: all ? null : [...sel].sort((a, b) => a - b).map((i) => cat.tables[i]?.key).filter((k): k is string => !!k), view, titles, opt: { ...opt } };
+  return { tables: all ? null : [...sel].sort((a, b) => a - b).map((i) => cat.tables[i]?.key).filter((k): k is string => !!k), view, titles, opt: { ...opt }, added: [...added] };
 };
 
 const OPTION_VALUES: { readonly [K in keyof PageOptions]: readonly PageOptions[K][] } = {
@@ -207,6 +210,7 @@ export const readSaved = (v: unknown): SavedStyleGuide | null => {
     view: typeof o.view === 'string' && o.view ? o.view : null,
     titles: typeof o.titles === 'string' ? o.titles : '',
     opt: opt as PageOptions,
+    added: Array.isArray(o.added) ? [...new Set(o.added.filter((t): t is string => typeof t === 'string'))] : [],
   };
 };
 
@@ -227,13 +231,42 @@ export const drawnOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: 
   return new Set([...sel].filter((t) => own.has(t)));
 };
 
-/** What Update file posts for the style guides (Q2909.23 A): the saved selection and options, or, with nothing saved,
- *  every table with the defaults, as the page draws on its first open. A saved collection view narrows the selection
- *  (`drawnOf`, #4480 Q1 A). */
-export const savedDrawOptions = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): StyleGuideOptions =>
-  drawOptions(cat, drawnOf(cat, selectionOf(cat, rec), rec?.view ?? null), rec?.opt ?? DEFAULT_OPTIONS);
+// ── #4762 (owner decisions, 2026-12-02): STYLE GUIDES IN UPDATE FILE, AS COMPONENTS ──────────────────────────────────
+// Components' model: Docs › Style guides' add action queues the tables it shows selected (`addedWith`), as Components'
+// boxes queue sets. Update file lists the queued tables, drawn or not (`guidesQueuedOf`, Components' To add), and each
+// table the file holds that a run would redraw, a theme or variable change having made it stale (`guidesDueOf`,
+// Components' Due), and ticks the row while it lists any. A saved setting alone queues nothing, so a first run with
+// nothing added offers nothing. The step draws exactly those tables (`guidesRunOf`) with Docs' saved options, and each
+// table it draws leaves the queue (`addedAfter`).
+// Owner decisions on the re-review (2026-12-02): THE ADD MEANS "DRAW THESE" (finding 1 a): a queued table runs whether
+// the file holds it or not, so an option changed in Docs reaches tables already drawn once they are added again, and no
+// queued key outlives the run that draws it. THE ADD REPLACES THE QUEUE (finding 2 a): it queues exactly the tables the
+// page shows selected, so a second add with fewer tables narrows it.
 
-/** How many tables `savedDrawOptions` draws: the tables it names, or every table in the file when it names none (#4480,
- *  owner decision Q2 A: Update file's Style guides row says it before the run). */
-export const savedDrawCount = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): number =>
-  savedDrawOptions(cat, rec).tables?.length ?? cat.tables.length;
+/** The queue after Docs' add action: exactly each table the page draws now (`drawnOf`: the selection in the collection
+ *  in view), by key, in catalog order. It replaces what the queue held (finding 2 a). */
+export const addedWith = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: string | null): string[] =>
+  [...drawnOf(cat, sel, view)].sort((a, b) => a - b).map((i) => cat.tables[i]?.key).filter((k): k is string => !!k);
+
+/** The queued tables Update file lists: each the queue names that the catalog lists, whether the file holds it or not
+ *  (finding 1 a: the add means "draw these", with Docs' settings as they are at the run). */
+export const guidesQueuedOf = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): Set<number> =>
+  new Set(cat.tables.flatMap((t, i) => (rec?.added.includes(t.key) ? [i] : [])));
+
+/** The due tables: each the file holds that a run would redraw (`drawn: 'changed'`, the host's `diffRows` over the rows the
+ *  table last wrote), queued or not, as a set the file holds is Due whatever Components holds. */
+export const guidesDueOf = (cat: StyleGuideCatalog): Set<number> =>
+  new Set(cat.tables.flatMap((t, i) => (t.drawn === 'changed' ? [i] : [])));
+
+/** What Update file's Style guides step draws, and its row counts: the queued tables and the due ones, in catalog order.
+ *  Empty on a first run with nothing added, so the row is not listed. */
+export const guidesRunOf = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): Set<number> =>
+  new Set([...guidesQueuedOf(cat, rec), ...guidesDueOf(cat)].sort((a, b) => a - b));
+
+/** What the step posts: those tables, with Docs' saved options (the defaults with nothing saved). */
+export const guidesDrawOptions = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): StyleGuideOptions =>
+  drawOptions(cat, guidesRunOf(cat, rec), rec?.opt ?? DEFAULT_OPTIONS);
+
+/** The queue once a run that drew `drawn` (table keys) finished: each table it drew leaves the queue, as a set Components
+ *  queued leaves the queue once built. */
+export const addedAfter = (rec: SavedStyleGuide, drawn: readonly string[]): string[] => rec.added.filter((k) => !drawn.includes(k));

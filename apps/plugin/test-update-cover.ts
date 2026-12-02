@@ -144,9 +144,10 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(root, 'findAllWithCriteria'), 'f
 {
   const fresh = { present: [], setUp: false, error: null, due: {} };
   const t = defaultTicks(catalog, fresh);
-  ok(JSON.stringify(stepsOf(t, fresh, ['badge'])) === JSON.stringify(['setup', 'theme', 'sets', 'guides', 'cover']),
+  // #4762 (owner decision B): Style guides are never ticked by default, a fresh file's included.
+  ok(JSON.stringify(stepsOf(t, fresh, ['badge'])) === JSON.stringify(['setup', 'theme', 'sets', 'cover']),
     `steps/fresh: a fresh file's run ends with the cover (${stepsOf(t, fresh, ['badge']).join(', ')})`);
-  ok(JSON.stringify(stepsOf({ ...t, theme: false }, fresh, ['badge'])) === JSON.stringify(['setup', 'sets', 'guides']),
+  ok(JSON.stringify(stepsOf({ ...t, theme: false }, fresh, ['badge'])) === JSON.stringify(['setup', 'sets']),
     `steps/no theme: with Theme unticked there is no cover step (${stepsOf({ ...t, theme: false }, fresh, ['badge']).join(', ')})`);
   const setUp = { ...fresh, setUp: true };
   // #3422 Q44 A: a set-up file whose variables differ from the brand, so Theme opens ticked.
