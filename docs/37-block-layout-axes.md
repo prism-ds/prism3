@@ -266,8 +266,8 @@ the main bar) in any readable witness; the cart and account tools appear only in
 search or cart element, Initium is marketing-only, and Tailwind Plus's store navigation set is behind
 its login. **Moved 2026-12-02 (§13.2):** Adobe's Commerce storefront header ships search, account,
 wishlist and cart tools in running source, so the cart and account tools now have two vendors.
-**Moved again 2026-12-02 (§14.2):** the capture gives depth 3 no layout in Relume or S, puts the
-practice's promo strip inside the open mega panel rather than above the bar, and gives S's cart and
+**Moved again 2026-12-02 (§14.2):** the capture gives depth 3 no layout in Relume or S, puts
+Relume's promo strip (R) inside an open mega panel rather than above the bar, and gives S's cart and
 account tools a bottom dock. Logo end and the two-tier bar are still empty, and search is in
 neither captured kit.
 
@@ -326,8 +326,8 @@ witness disagreeing. A recipe has to pick one; the scale axis is how the practic
 
 **Empty cells:** no CTA with a price, a product or a countdown in any readable witness; Tailwind Plus's
 ecommerce *Promo sections* group is the likely source and is behind its login. **Still empty
-2026-12-02 (§14.4):** neither captured kit has one. The capture also finds that a CTA form is always a
-single email field.
+2026-12-02 (§14.4):** neither captured kit has one. The capture also finds that every CTA form in
+Relume's layouts (27 of 27) is a single email field; S has none, so this rests on one witness.
 
 ### 7.4 Sign-up and log-in
 
@@ -804,7 +804,7 @@ width · boxed or inset · floating · docked.
 - **Logo position:** start 19, center 1, none 2. **Link alignment:** start 11, end 5, center 1.
 
 **R (Relume's kit):** 6 mega-menu sets (grouped link panels 4, a featured-article aside 2, a promo strip
-1) and 7 full-screen overlay menus. **No level-3 navbar:** the deepest has 2 interactive levels; group
+1; the values overlap, since one set can hold more than one kind) and 7 full-screen overlay menus. **No level-3 navbar:** the deepest has 2 interactive levels; group
 headings inside a panel give a third visual tier, not a third level.
 
 **S, 7 sets:** logo at the start in 5 and never centered or at the end. Disclosure: dropdown 3, mega 1,
@@ -833,7 +833,7 @@ bottom dock, a placement §13.2 does not have. Search, locale and the command pa
 
 | Slot or axis | P, 11 sets (Relume) | S, 13 sets |
 |---|---|---|
-| Link columns | 2 in 2, 3 in 3, 5 in 1, 6 in 1; ungrouped link lists in 5 | 0 in 1, 2 in 3, 3 in 5, 4 in 3, 5 in 1 |
+| Link columns | 2 in 2, 3 in 3, 5 in 1, 6 in 1; ungrouped link lists in 5, overlapping (a set can carry both) | 0 in 1, 2 in 3, 3 in 5, 4 in 3, 5 in 1 |
 | Brand block | 11 | not counted |
 | Newsletter | 8 | 5 |
 | Social links | 8 | 9 |
@@ -856,7 +856,7 @@ bottom dock, a placement §13.2 does not have. Search, locale and the command pa
 
 | Axis | P, 58 sets (Relume) | S, 12 frames |
 |---|---|---|
-| Action kind | form 27, always a single email field; buttons 31 | buttons 12, form 0 |
+| Action kind | form 27, each a single email field; buttons 31 | buttons 12, form 0 |
 | Media | background image 14, image beside 5, image below 6, video 0 | image beside 3, decorative pattern 4, photo or video background 0 |
 | Surface | dark 14, read from average screenshot color | not counted |
 | Container | boxed or inset 18 | not counted |
@@ -866,8 +866,9 @@ bottom dock, a placement §13.2 does not have. Search, locale and the command pa
 
 **What moves in §7.3:**
 
-- **Action kind:** the form value is narrower than §7.3 implied. Each of P's 27 CTA forms is a single
-  email field, and S's CTAs have no form; no captured CTA has a form with more than one field.
+- **Action kind:** a narrower form value, on one witness. Every CTA form in Relume's layouts (27 of 27)
+  is a single email field; S has none. With one witness this is a finding about Relume, not a rule for
+  the genre (§2).
 - **Media:** adds **image below**, and splits the background into a **decorative pattern** and a **real
   image**. They are different slots: a pattern is surface treatment, an image is content an author
   supplies. Background video, which Relume names as a filter, is in none of P's 58.
@@ -911,7 +912,7 @@ All from R, Relume's kit, read at desktop; mobile mostly inferred from thumbnail
 | Axis | Values, with counts | Note |
 |---|---|---|
 | Gallery layout | main image with a thumbnail strip or rail 3 · mosaic or grid, or stack 4 · slider 1 · video 1 | Adds **main image with thumbnails**, the most common, and splits *multiple images* into **mosaic** and **stack**. The thumbnail strip or rail matches Adobe's thumbnail row or column (§13.6) |
-| Lightbox | only implied, by a *"show all photos"* button | Whether it is Adobe's zoom is still a layout question |
+| Lightbox | only implied, by a button that opens every photo | Whether it is Adobe's zoom is still a layout question |
 | Purchase | variant picker and quantity 8; add to cart and buy now 8 | The one without them is a digital product |
 | Details | tabs 4 · accordion 4 · static sections 1 | Adds **static sections**. §13.6's open question is answered for Relume |
 | Breadcrumbs, rating, price | 9 of 9 | Present in every one, in one witness. Not called invariant (§14.9) |
@@ -929,7 +930,7 @@ list is the second layout witness for this family.
 | Placement | permanent sidebar 2 · toolbar button 2 · inline row 1 · search with a popover 1 |
 | Desktop overlay | drawer 1 · centered modal 1 · popover 1 |
 | Mobile | a filter sheet in 5 of 6 |
-| Always present | sort, active filter chips and a *"showing x of y"* count, 6 of 6 |
+| Always present | sort, active filter chips and a results count, 6 of 6 |
 
 - The overlay needs **modal** and **popover** as disclosure values, beside §7.1's dropdown, mega menu
   and drawer.
@@ -986,10 +987,8 @@ log-in), and the Relume ecommerce, mega-menu and level-3 request at desktop.
   tier is group headings (§14.2). §7.1's depth row rested on a filter name.
 - **The legal row is not an invariant.** S has it on 11 of 13 footers. §7.2 called it one on Initium's
   and daisyUI's evidence: the trap §2 records, where the witnesses read so far stand in for the genre.
-- **The two-tier promo strip is inside P's open mega panels**, not a bar above the main bar (§14.2).
+- **The two-tier promo strip is inside R's open mega panels**, not a bar above the main bar (§14.2).
 - **App-store badges are no longer an empty cell** (one in S).
-- **A CTA form is always a single email field.** No CTA in any captured kit has a form with more than
-  one field.
 - **The auth slider is a testimonial carousel**, not a generic image slider.
 - **§7.5's product-list reading was wrong on two facets.** Relume's own lists have no filters and no
   quick view (§14.6).
