@@ -63,11 +63,12 @@ export const FIGMA_ENTRY_PROPS = {
  *  entry written without it slid in from the left (the 2026-11-29 Mac check). Recorded on the real host, RESULT 112,
  *  2026-12-01 (#4758 comment 7328674251): `direction` takes `left, right, top, bottom, top_left, top_right, bottom_left,
  *  bottom_right`, and names the side the element slides from or to. `bottom` is the sheet's edge; `below` is the toast's
- *  nudge up from under its rest, which plays as a slide from the bottom. `end` is `null` by owner decision Q-4707-1 C
- *  (2026-12-01, #4758 comment 7301245923): an inline end is the right in a left-to-right product and the left in a
- *  right-to-left one, and a Figma style holds one direction, so an `end` slide's edge stays a named not-carried miss. */
+ *  nudge up from under its rest, which plays as a slide from the bottom. `end` is `right`, by owner decision A on #4768
+ *  (2026-12-02, comment 7334551861, moving off Q-4707-1 C): the host has no logical end, and a Figma style holds one
+ *  direction, so the end panel enters from and exits to the right, as in a left-to-right product. A right-to-left brand
+ *  is a later follow-up. An edge mapped to `null` would stay a named not-carried miss. */
 export const FIGMA_SLIDE_DIRECTIONS: Record<NonNullable<AnimationEntryRow['from']>, string | null> = {
-  bottom: 'bottom', below: 'bottom', end: null,
+  bottom: 'bottom', below: 'bottom', end: 'right',
 };
 /** How a scale is written on Figma's `Scale` animation (#4690). It has no `scale` property: the 2026-11-29 Mac check on
  *  #4694 (issue comment 7260597183) read its props as `type, axis, amount, wStartWithDivider, wEndWithoutDivider,
@@ -234,7 +235,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       // no px: it is a miss until the host names how a slide takes its own size.
       if (entry.distance && 'px' in entry.distance && takes(FIGMA_ENTRY_PROPS.distance)) props[FIGMA_ENTRY_PROPS.distance] = entry.distance.px;
       if (entry.distance && 'self' in entry.distance) unwritten(NOT_CARRIED.distance, 'its own-size distance');
-      // The edge, as Figma's `direction` (#4707). An edge with no mapping (`end`, owner decision Q-4707-1 C) is a miss, as before.
+      // The edge, as Figma's `direction` (#4707). An edge with no mapping is a miss (none today: `end` is `right` since #4768).
       if (entry.from) {
         const direction = FIGMA_SLIDE_DIRECTIONS[entry.from];
         if (!direction) unwritten(NOT_CARRIED.edge, `the edge it slides from (${entry.from})`);
