@@ -177,20 +177,26 @@ any call should wait. Two things keep the result:
   `statusMessage`. The call's `progressToken` keeps getting `notifications/progress` while the task
   runs, and `notifications/tasks/status` goes out when it ends. `tasks/result` waits for the run and
   returns what the plain call would have: the plugin's result envelope, tied to the task. A task
-  `failed` only when the bridge gave up on the run (no plugin, or a drop it did not come back from),
-  and `statusMessage` says why. `tasks/list` lists them. There is no `tasks/cancel`: the plugin
+  `failed` only when the bridge gave up on the run (no plugin, a drop it did not come back from, or a
+  hung run, below), and `statusMessage` says why. `tasks/list` lists them. There is no `tasks/cancel`: the plugin
   cannot stop a command once it has it.
 - **A timeout keeps the run.** A plain call still waits `timeoutMs`. When that runs out, the error
   names the run's id (`runId`), and the command goes on in the plugin. Don't send it again:
   `figma_result {id}` returns the result envelope once it lands, or the run's status and last
   progress while it is still running. A result that lands late is kept as the run's result. The
   bridge keeps the last 200 runs that ended, and every run still working.
-- **A hung run has no bound** (#4656). A run ends only when the plugin answers or the bridge gives up on
-  it, and the bridge gives up only when the plugin drops and does not come back within `--grace-ms`. So
-  a plugin that stays connected but never answers leaves its run `working`: `figma_status` lists it
-  under `running`, `figma_result` and `tasks/get` say `working`, and the run is never dropped from the
-  200 kept. It clears when the plugin's socket drops past the grace, or when the bridge restarts. It
-  does not block later commands: the queue moves on after the call's `timeoutMs`.
+- **A hung run ends** (#4656). A plugin that stays connected but sends nothing for a run would leave it
+  `working` for good. So once the plugin has sent nothing for a run for the call's `timeoutMs` plus
+  `--grace-ms` (12 minutes with both defaults), the bridge fails it, timed out. The error starts
+  `timed out: run <id> ('<cmd>')` and names the wait. `figma_result` and `tasks/result` return that
+  error, `tasks/get` says `failed` with it as `statusMessage`, and `figma_status` stops listing the run
+  under `running`. A progress or console line for the run, or a reconnect whose hello holds it, starts
+  the wait again, so a long command that reports progress is never cut off. The wait pauses while the
+  plugin is away, where `--grace-ms` is the bound, as before. A result that lands after the run failed
+  is logged and ignored: the run stays failed, and the plugin may have written to the file, so read
+  the file before relying on its state. The bound is no new setting: it is the caller's own wait plus
+  the same grace a plugin that dropped gets to come back. A hung run never blocked later commands:
+  the queue moves on after the call's `timeoutMs`.
 
 A reconnect mid-run (#2497, `awaitingReconnect`) keeps the same run, so a task goes on being the same
 task, and `figma_result` reads the result the plugin re-sends.
@@ -326,8 +332,10 @@ what an agent is shown. So does the question before an overwrite (#4646 step 3),
 resources. A value other than these three stops the server from starting. `--record <file>` appends one `attempt` line per
 `figma_run` call before it runs, and one `outcome` line after it ends, refused calls included. A plain
 call that times out ends `tool-error`, but its run goes on, so when that run ends a `late` line with the same
-`seq` records how (`ok`, `not-ok` or `tool-error`; #4656). It is its own kind, so the `outcome` line stays the
-one the agent saw.
+`seq` and the run's id (`runId`) records how (`ok`, `not-ok`, or `tool-error` when the bridge gave up on it,
+a hung run included; #4656). It is its own kind, so the `outcome` line stays the one the agent saw. A run
+ends once, so it writes one `late` line at most: a result the plugin sends again, or one that lands after a
+hung run timed out, writes none.
 `apps/plugin/test-agent-bridge.ts` (`arm/…`, `record/…`) checks both. Its sentinels are written in the test, not read
 from `BRIDGE_INSTRUCTIONS`.
 

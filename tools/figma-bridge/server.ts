@@ -376,13 +376,15 @@ export const ARM_REFUSAL = { code: 'unknown-command', message: 'context is not a
  * `attempt` line before anything runs (so a call the bridge refuses, or one cut off by a crash, is still on record) and an
  * `outcome` line when it ends, with the same `seq`. `args` are kept whole: `run-code`'s `code` is what V7 is scored from.
  * A plain call that times out ends with `tool-error`, but its run goes on (#4646): when that run settles, a `late` line
- * with the same `seq` records how it ended (#4656 item 2). It is its own kind, so a reader that keys `outcome` lines by
- * `seq` still reads the call's outcome, the one the agent saw.
+ * with the same `seq` and the run's id (`runId`) records how it ended (#4656 item 2). It is its own kind, so a reader that
+ * keys `outcome` lines by `seq` still reads the call's outcome, the one the agent saw, and counts the call once. A run
+ * settles once, so it writes one `late` line at most: a result the plugin repeats, or one that lands after the bridge
+ * timed the run out (`hungMs`), writes none.
  */
 export type RecordLine =
   | { kind: 'attempt'; seq: number; at: string; arm: BridgeArm; cmd: unknown; args: unknown }
   | { kind: 'outcome'; seq: number; at: string; outcome: 'refused-by-bridge' | 'tool-error' | 'ok' | 'not-ok'; error?: unknown }
-  | { kind: 'late'; seq: number; at: string; outcome: 'tool-error' | 'ok' | 'not-ok'; error?: unknown };
+  | { kind: 'late'; seq: number; runId: string; at: string; outcome: 'tool-error' | 'ok' | 'not-ok'; error?: unknown };
 export const createRecorder = (write: (line: string) => void, now: () => Date = () => new Date()) => {
   let seq = 0;
   return {
@@ -390,8 +392,8 @@ export const createRecorder = (write: (line: string) => void, now: () => Date = 
     outcome: (s: number, outcome: Extract<RecordLine, { kind: 'outcome' }>['outcome'], error?: unknown): void => {
       write(JSON.stringify({ kind: 'outcome', seq: s, at: now().toISOString(), outcome, ...(error !== undefined ? { error } : {}) } satisfies RecordLine) + '\n');
     },
-    late: (s: number, outcome: Extract<RecordLine, { kind: 'late' }>['outcome'], error?: unknown): void => {
-      write(JSON.stringify({ kind: 'late', seq: s, at: now().toISOString(), outcome, ...(error !== undefined ? { error } : {}) } satisfies RecordLine) + '\n');
+    late: (s: number, runId: string, outcome: Extract<RecordLine, { kind: 'late' }>['outcome'], error?: unknown): void => {
+      write(JSON.stringify({ kind: 'late', seq: s, runId, at: now().toISOString(), outcome, ...(error !== undefined ? { error } : {}) } satisfies RecordLine) + '\n');
     },
   };
 };
@@ -716,8 +718,15 @@ export const RUN_KEEP = 200;
  * ONE `figma_run`, BY ITS ID (#4646 step 1). The id is the command's own (`b…`), given when the call is made, before the
  * command is queued, so a caller that stops waiting still has it. A run is `working` until the plugin's result arrives
  * (`completed`, whatever its `ok` says: that is the action's own verdict) or the bridge gives up on it (`failed`: no
- * plugin, or a drop it did not come back from). It settles once. A caller's timeout ends that caller's wait, never the
- * run: a result that lands later still settles it, so `figma_result` can read it and nothing is sent twice.
+ * plugin, a drop it did not come back from, or a hung run, below). It settles once. A caller's timeout ends that caller's
+ * wait, never the run: a result that lands later still settles it, so `figma_result` can read it and nothing is sent twice.
+ *
+ * A HUNG RUN ENDS (#4656 item 1). A plugin that stays connected but sends nothing for a run would leave it `working` for
+ * good. So a run fails, timed out, once the plugin has sent nothing for it for `hungMs`: the call's own `timeoutMs` plus
+ * the bridge's `graceMs`. Both are settings the bridge already had, and the sum reads as two waits it already makes: the
+ * caller's, then the same grace a plugin that dropped gets to come back. A progress or console line for the run, or a
+ * reconnect whose hello holds it, starts the wait again, so a long command that reports is never cut off. The wait
+ * pauses while the plugin is away: the grace above covers that. A result that lands after is logged and ignored.
  */
 export type RunStatus = 'working' | 'completed' | 'failed';
 export type RunOutcome = { result: AgentResult } | { error: string };
@@ -734,6 +743,10 @@ export type Run = {
   listen(hooks: RunHooks): () => void;
 };
 
+/** A hung run's failure (#4656 item 1): timed out, naming the run, the command and the wait. */
+export const hungError = (id: string, cmd: string, ms: number): string =>
+  `timed out: run ${id} ('${cmd}') got nothing from the plugin for ${ms} ms while it stayed connected (the call's timeoutMs plus the bridge's grace), so the bridge stopped waiting. The plugin may still be running it: read the file before relying on its state`;
+
 export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (s: string) => void; graceMs?: number; authMs?: number }) => {
   const now = opts.now ?? (() => new Date());
   const say = opts.log ?? ((s: string) => process.stderr.write(`[figma-bridge] ${s}\n`));
@@ -743,7 +756,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   let plugin: Conn | null = null;
   let pluginState: AgentLinkState | null = null;
   /** `conn` is the connection the command was sent on, or the later one whose hello said it holds it. */
-  const pending = new Map<string, { conn: Conn; settle(o: RunOutcome): void }>();
+  const pending = new Map<string, { conn: Conn; cmd: string; hungMs: number; hung: NodeJS.Timeout | null; settle(o: RunOutcome): void }>();
   /** Every run, by id, newest last: the ones still working and the last `RUN_KEEP` settled ones. */
   const runs = new Map<string, { view: RunView; hooks: Set<RunHooks>; run: Run }>();
   const delivered = new Set<string>();
@@ -761,9 +774,17 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const fail = (id: string, why: string) => {
     const p = pending.get(id);
     if (!p) return;
+    if (p.hung) clearTimeout(p.hung);
     pending.delete(id);
     record(id, 'bridge', why);
     p.settle({ error: why });
+  };
+  /** (Re)start a run's hung wait (#4656 item 1): it fails, timed out, after `hungMs` with nothing from the plugin for it. */
+  const waitHung = (id: string) => {
+    const p = pending.get(id);
+    if (!p) return;
+    if (p.hung) clearTimeout(p.hung);
+    p.hung = setTimeout(() => fail(id, hungError(id, p.cmd, p.hungMs)), p.hungMs);
   };
   /** Commands sent on a connection that is no longer the plugin's, still waiting for it to come back. */
   const orphans = () => [...pending].filter(([, p]) => p.conn !== plugin).map(([id]) => id);
@@ -791,6 +812,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     record(null, 'bridge', 'plugin disconnected');
     say('plugin disconnected');
     if (!pending.size) return;
+    // The hung wait pauses while the plugin is away; the grace is the bound then, and a reconnect that holds it resumes it.
+    for (const p of pending.values()) if (p.hung) { clearTimeout(p.hung); p.hung = null; }
     if (grace) clearTimeout(grace);
     grace = setTimeout(() => {
       grace = null;
@@ -801,7 +824,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const onHello = (held: unknown) => {
     const ids = new Set(Array.isArray(held) ? held.filter((x): x is string => typeof x === 'string') : []);
     for (const id of orphans()) {
-      if (ids.has(id)) { pending.get(id)!.conn = plugin!; record(id, 'bridge', 'the reconnected plugin holds this command'); }
+      if (ids.has(id)) { pending.get(id)!.conn = plugin!; record(id, 'bridge', 'the reconnected plugin holds this command'); waitHung(id); }
       else fail(id, 'the plugin reconnected while this command was running, and does not hold it: it never reached the plugin, or the plugin was reloaded');
     }
     if (grace && !orphans().length) { clearTimeout(grace); grace = null; }
@@ -854,6 +877,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
         record(id, 'bridge', delivered.has(id) ? 'a repeated result, already delivered: ignored' : 'a result for a command this bridge is not waiting on');
         return;
       }
+      if (p.hung) clearTimeout(p.hung);
       pending.delete(id);
       delivered.add(id);
       if (delivered.size > DELIVERED_KEEP) delivered.delete(delivered.values().next().value as string);
@@ -864,6 +888,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     if (m.type === 'progress' && typeof m.id === 'string' && m.progress) {
       const pr = m.progress;
       record(m.id, 'progress', `${pr.phase} ${pr.done}/${pr.total} (${pr.chunkMs} ms)`);
+      if (pending.get(m.id)?.conn === plugin) waitHung(m.id);
       const r = runs.get(m.id);
       if (r && r.view.status === 'working') {
         r.view.progress = `${pr.phase} ${pr.done}/${pr.total}`;
@@ -874,6 +899,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     }
     if (m.type === 'log' && typeof m.id === 'string' && typeof m.line === 'string') {
       record(m.id, 'log', m.line);
+      if (pending.get(m.id)?.conn === plugin) waitHung(m.id);
       const r = runs.get(m.id);
       if (r && r.view.status === 'working') for (const h of r.hooks) h.onLog?.(m.line);
     }
@@ -922,9 +948,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       const command: AgentCommand = { v: AGENT_PROTOCOL_VERSION, id, cmd, args: args ?? {}, issuedAt: now().toISOString() };
       const hold = setTimeout(release, holdMs);
       void done.then(() => { clearTimeout(hold); release(); });
-      pending.set(id, { conn: plugin, settle });
+      pending.set(id, { conn: plugin, cmd, hungMs: holdMs + graceMs, hung: null, settle });
       record(id, 'bridge', `sent ${cmd}`);
       plugin.send({ type: 'command', command });
+      waitHung(id);
     });
     queue = queue.then(go, go);
     return run;
@@ -1290,10 +1317,10 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   type Late = Extract<RecordLine, { kind: 'late' }>['outcome'];
   /** figma_run's checks, before anything is queued: the refusal to answer with, or what to start and how to record it. */
   const prepareRun = (a: Record<string, unknown>):
-    { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(o: Late, error?: unknown): void } => {
+    { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(runId: string): (o: Late, error?: unknown) => void } => {
     const seq = opts.record?.attempt(arm, a.cmd, a.args ?? {});
     const outcome = (o: Outcome, error?: unknown) => { if (seq !== undefined) opts.record!.outcome(seq, o, error); };
-    const late = (o: Late, error?: unknown) => { if (seq !== undefined) opts.record!.late(seq, o, error); };
+    const late = (runId: string) => (o: Late, error?: unknown) => { if (seq !== undefined) opts.record!.late(seq, runId, o, error); };
     if (typeof a.cmd !== 'string') { outcome('refused-by-bridge', 'figma_run needs cmd'); return { refusal: text({ error: 'figma_run needs cmd' }, true) }; }
     if (a.cmd === CONTEXT_CMD && !view.context) { outcome('refused-by-bridge', ARM_REFUSAL); return { refusal: text({ error: ARM_REFUSAL }, true) }; }
     const timeoutMs = typeof a.timeoutMs === 'number' && a.timeoutMs > 0 ? Math.min(a.timeoutMs, 3_600_000) : 600_000;
@@ -1380,9 +1407,10 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
         // #4646: the run goes on. Its id is stable, so the caller fetches the result instead of sending the command again.
         const error = `no result for '${p.cmd}' (${run.id}) within ${p.timeoutMs} ms — the plugin may still be running it. Don't send it again: figma_result {"id": "${run.id}"} returns its result once it lands${p.save ? `, and it is saved to ${p.save.target.path} then` : ''}`;
         p.outcome('tool-error', error);
-        // #4656 item 2: the run goes on, so how it ends is recorded too, as a `late` line under the same seq.
+        // #4656 item 2: the run goes on, so how it ends is recorded too, once, as a `late` line under the same seq and the
+        // run's id: a result, or the bridge timing the hung run out (item 1). `done` settles once, so this writes one line.
         // #4753: and a result that lands late is still saved where the call asked.
-        void run.done.then((late) => { recordOutcome(p.late, late); if (p.save) deliver(late, p.save); });
+        void run.done.then((late) => { recordOutcome(p.late(run.id), late); if (p.save) deliver(late, p.save); });
         return text({ error, runId: run.id }, true);
       }
       recordOutcome(p.outcome, o);
@@ -1407,7 +1435,8 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
    * status, with the last progress reading as `statusMessage`; the request's `progressToken` keeps getting
    * `notifications/progress` for the task's life; `tasks/result` waits for the run and returns what the plain call would
    * have, figma_run's result envelope; `notifications/tasks/status` goes out when it settles. A task `failed` only when
-   * the bridge gave up on the run (no plugin, a drop it did not come back from), and `statusMessage` says why.
+   * the bridge gave up on the run (no plugin, a drop it did not come back from, a hung run: `hungError`), and
+   * `statusMessage` says why.
    *
    * The SDK validates a `tools/call` result as a `CallToolResult` and refuses a `CreateTaskResult` (its `2025-11-25`
    * tasks have no runtime), so a task-augmented figma_run is answered in front of that check, the way the MCP project's
