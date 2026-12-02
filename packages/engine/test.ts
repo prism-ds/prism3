@@ -10594,13 +10594,15 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
         `#4602: token-contract --check, run with its extension left off, runs its check rather than exit 0 having run nothing (exit ${bareGate.status}, ${bareGate.stdout.trim() ? 'printed its result' : 'PRINTED NOTHING'}${bareGate.stderr ? `, stderr ${JSON.stringify(bareGate.stderr.trim().slice(0, 120))}` : ''})`);
     } finally { rmSync(root, { recursive: true, force: true }); }
 
-    // THE SCAN: no copy of the old guard and no unresolved temp root comes back. Over every script git tracks under
-    // packages/, apps/, tools/, .github/ and verify.ts (`.claude/hooks/`, `docs/superpowers/` and shell scripts are not
-    // engine checks, and are left out by name). `.github/` joined in #4583's follow-up: its two daily monitors
-    // (`deploy-freshness.mjs`, `registry-served.mjs`) landed after the sweep with the old guard, outside the scan. It
+    // THE SCAN: no copy of the old guard and no unresolved temp root comes back. Over every script git tracks
+    // (`git ls-files`, #4780), so a root-level script, a skill's script or a new top-level folder is read the day it
+    // lands. Until #4780 the scan read a list of folders (packages/, apps/, tools/, .github/, verify.ts), which is how
+    // `.github/`'s two daily monitors landed with the old guard, unread. Left out by name: `.claude/hooks/` and
+    // `docs/superpowers/` (not engine checks: session hooks and design working notes), and build output. `.github/`
     // joins the guard rule only: its temp folders are handed to git, never compared with a path the runtime reports.
-    const tracked = spawnSync('git', ['ls-files', 'packages', 'apps', 'tools', '.github', 'verify.ts'], { cwd: repo4583, encoding: 'utf8' }).stdout
-      .split('\n').filter((f) => /\.(ts|mts|mjs|js|cjs)$/.test(f) && !/(^|\/)(node_modules|dist|release|release-offline)\//.test(f));
+    const SCAN_EXCLUDED = /^(\.claude\/hooks|docs\/superpowers)\/|(^|\/)(node_modules|dist|release|release-offline)\//;
+    const tracked = spawnSync('git', ['ls-files'], { cwd: repo4583, encoding: 'utf8' }).stdout
+      .split('\n').filter((f) => /\.(ts|mts|cts|mjs|js|cjs)$/.test(f) && !SCAN_EXCLUDED.test(f));
     // THE GUARD RULE (#4602 review). A `.ts` entry point decides by `isEntry` alone, so outside `entry-point.ts` a `.ts`
     // line that reads `process.argv[1]` is its own guard, whatever its shape: the old comparison, the same comparison
     // split over two lines (the URL on the line above), or a `/name\.ts$/` test, which a run with the extension left
@@ -10608,6 +10610,12 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     // on the line that reads argv[1] (and such a file run without its extension fails to load, loudly). This file is
     // left out of the guard rule by name, and only that rule: it quotes the old shapes as data, and nothing guards it.
     // Its temp roots are scanned like any other file's.
+    // WHAT COUNTS AS READING argv[1] (#4780): the index written out (`process.argv[1]`, `process.argv [ 1 ]`), the
+    // method (`process.argv.at(1)`), and the whole array taken at once — destructured (`const [, entry] =
+    // process.argv`), aliased (`const a = process.argv`), spread, or pulled off `process` by name (`const { argv } =
+    // process`, `import { argv } from 'node:process'`, `process['argv']`). Taking the whole array is flagged whatever is
+    // done with it, because no line rule can follow the alias; a CLI reads its arguments as `process.argv.slice(2)`.
+    const ARGV1 = /process\.argv\s*\[\s*1\s*\]|process\.argv\s*\.at\(\s*1\s*\)|process\.argv(?!\s*[.[\w$])|process\s*\[\s*['"`]argv|\{[^}]*\bargv\b[^}]*\}\s*(?:=\s*process\b|from\s*['"](?:node:)?process['"])/g;
     // THE TEMP-ROOT RULE: any `tmpdir()` call, bare or namespace-qualified (`os.tmpdir()`), unless it is the argument of
     // `realpathSync(`.
     const scanSource = (f: string, src: string) => {
@@ -10618,7 +10626,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       src.split('\n').forEach((line, i) => {
         if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
         if (/\bisEntry\((?:import\.meta\.url)?\)/.test(line) && !/(?:const|function) isEntry\b/.test(line)) out.guards++;
-        const argv = [...line.matchAll(/process\.argv\[1\]/g)].filter((m) => !inString(line, m.index!));
+        const argv = [...line.matchAll(ARGV1)].filter((m) => !inString(line, m.index!));
         if (argv.length && f !== 'packages/engine/entry-point.ts' && f !== 'packages/engine/test.ts'
           && (ts || !/realpathSync\(process\.argv\[1\]\)[^;]*===[^;]*realpathSync\(|realpathSync\([^;]*===[^;]*realpathSync\(process\.argv\[1\]\)/.test(line))) out.badGuards.push(`${f}:${i + 1}`);
         if (!f.startsWith('.github/')) for (const m of line.matchAll(/(?<![\w$'"`.])(?:[A-Za-z_$][\w$]*\.)?tmpdir\(\)/g)) {
@@ -10640,6 +10648,17 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       ['an .mjs guard comparing unresolved paths', 'x.mjs', "const isMain = process.argv[1] === fileURLToPath(import.meta.url);", 'guard'],
       ['isEntry, and a resolved os.tmpdir()', 'x.ts', "if (isEntry(import.meta.url)) main();\nconst d = join(realpathSync(os.tmpdir()), 'p-');", 'clean'],
       ['argv[1] named inside a string', 'x.ts', "const why = 'reads process.argv[1] to tell a run from an import';", 'clean'],
+      // #4780: guards that never write `process.argv[1]`, each typed by hand.
+      ['#4780: argv.at(1)', 'x.ts', "if (process.argv.at(1) === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv.at(1) in an .mjs', 'x.mjs', "const isMain = process.argv.at(1) === fileURLToPath(import.meta.url);", 'guard'],
+      ['#4780: argv destructured', 'x.ts', "const [, entry] = process.argv;\nif (entry === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv aliased whole', 'x.mjs', "const args = process.argv;\nif (args[1] === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv spread', 'x.ts', "const [, entry] = [...process.argv];", 'guard'],
+      ['#4780: argv off process by name', 'x.ts', "const { argv } = process;\nif (argv[1] === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv imported from node:process', 'x.mjs', "import { argv, exit } from 'node:process';", 'guard'],
+      ['#4780: argv by bracket', 'x.ts', "if (process['argv'][1] === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: the index spaced out', 'x.ts', "if (resolve(process.argv[ 1 ]) === SELF) main();", 'guard'],
+      ['#4780: a CLI reading its arguments', 'x.ts', "const [cmd, ...rest] = process.argv.slice(2);\nif (process.argv.includes('--check')) check();\nconst n = process.argv.length;", 'clean'],
       ['an .mjs guard comparing real paths', 'x.mjs', "try { return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }", 'clean'],
     ];
     const plantedOff = planted.filter(([, f, src, want]) => {
@@ -10664,6 +10683,11 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     const unread = monitors.filter((m) => !tracked.includes(m));
     ok(unread.length === 0,
       `#4583: the guard scan reads .github/'s two daily monitors, deploy-freshness.mjs and registry-served.mjs${unread.length ? ` — not read: ${unread.join(', ')}` : ''}`);
+    // #4780: and the scripts the folder list never read, one per place it missed: the repo root, and a skill.
+    const outside = ['fold.ts', 'fold-stamps.ts', 'run-suites.ts', 'skills/prism3-rebind/consistency-audit.js'];
+    const unreadOutside = outside.filter((m) => !tracked.includes(m));
+    ok(unreadOutside.length === 0,
+      `#4780: the guard scan reads every tracked script, the root-level fold.ts, fold-stamps.ts and run-suites.ts and a skill's script among them${unreadOutside.length ? ` — not read: ${unreadOutside.join(', ')}` : ''}`);
     // Floors (docs/34 shape 9): the scan reads the corpus it was written against.
     ok(tracked.length >= 500 && guards >= 30 && roots >= 50,
       `#4583/#4586: the scan reads ${tracked.length} scripts, ${guards} isEntry guards and ${roots} resolved temp roots (floors 500, 30, 50)`);
