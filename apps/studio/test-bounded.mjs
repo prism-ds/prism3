@@ -29,6 +29,21 @@
 /** The bound on one input. */
 export const INPUT_MS = 15000;
 
+/** The line a timed-out action adds to Playwright's error (#4679), which a suite's case report reads by these words. */
+export const WHY = 'why it never became actionable:';
+/** An error as one line for a catch that reports it briefly (#4698): its first line, then its WHY line when it carries
+ *  one, whole. A catch that printed the first line alone dropped the WHY line #4679 added, so a timed-out click or scroll
+ *  caught there failed as a bare actionability timeout. test-chrome's `stopped()` keeps more (the call log's reason);
+ *  this keeps the two lines every catch owes. Colors are stripped and each line trimmed, as `stopped()` reads them.
+ *  `headMax` caps the first line only, never the WHY line. Defined here, not in test-hooks.mjs, because `bounded()`
+ *  below formats a thrown input with it and test-hooks.mjs imports this file (#4733); test-hooks.mjs re-exports it. */
+export const firstLineAndWhy = (e, headMax = Infinity) => {
+  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim());
+  const why = lines.slice(1).find((l) => l.startsWith(WHY));
+  const head = lines[0].slice(0, headMax);
+  return why ? `${head} · ${why}` : head;
+};
+
 /** The original, unbounded methods `boundEvaluates` replaced, on each prototype it patched. Only the probes in this file
  *  read them: a probe that asks whether a stuck page renders must not itself be bounded, or its own bound's diagnosis
  *  would probe again. `lint-chrome-bounds` (section 20 of test-chrome) fails by name on any use outside this file. */
@@ -151,7 +166,7 @@ export const makeBounded = ({ ok, isDead = () => false, onDead, inputMs = INPUT_
       if (ms > stats.slowestMs) { stats.slowestMs = ms; stats.slowestLabel = label; }
       return true;
     }
-    const what = out === 'timeout' ? `did not return within ${inputMs}ms` : `threw after ${Date.now() - t0}ms: ${String(out?.message ?? out).split('\n')[0].slice(0, 120)}`;
+    const what = out === 'timeout' ? `did not return within ${inputMs}ms` : `threw after ${Date.now() - t0}ms: ${firstLineAndWhy(out, 120)}`;
     if (await rendersFrame(page)) {
       if (out === 'timeout') await onDead(page, label, `the input ${what}; the page still renders frames, so it was busy, not stuck, but the input is still in flight`);
       else ok(false, `${label}: the input ${what}; the page still renders frames, so it was busy, not stuck`);

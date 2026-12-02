@@ -34,12 +34,23 @@
  *                 `transition-timing-function`, each at the brand's value. A Tailwind that stops reading either
  *                 namespace fails here by name (owner decision 2026-11-30 on #4628: v4 documents `--ease-*` but not
  *                 `--transition-duration-*`, which 4.3.3's `duration` utility reads).
+ *   [MOTION] / [MOTION-UTILITY], exits — #4760 (owner decision 2026-12-02: the `-exit` suffix). Each preset in
+ *                 `EXIT_PRESETS`, typed below from that decision and never from the map, also carries
+ *                 `--transition-duration-<preset>-exit` and `--ease-<preset>-exit` at `motion.preset.<preset>.exit.*`, in
+ *                 both files, and the stock CLI compiles `duration-<preset>-exit` and `ease-<preset>-exit` at those
+ *                 values. The tree's exit-bearing presets must be exactly that list (`premise`), no preset without an
+ *                 exit half may carry an `-exit` key, each file must carry exactly `EXIT_KEY_COUNT` of them, and each
+ *                 brand must have at least one exit that differs from its enter, so a row reading the enter half fails.
  *
  * MUTATION: drop `--color-ring` from the emitter's `@theme` and this fails `outline-ring utility unresolved` by name.
  * MUTATIONS (#4628): drop a preset from `TAILWIND_MOTION_PRESETS` → `[MOTION] <brand>: … --transition-duration-<p> is
  * missing` and `[MOTION-UTILITY] <brand>: duration-<p> utility unresolved`; point a preset's easing row at another
  * curve → `[MOTION] … --ease-<p> is cubic-bezier(…), not motion.preset.<p>.easing (…)`; key the durations
  * `--duration-<p>` → `[MOTION-UTILITY] <brand>: duration-<p> utility unresolved` for every preset.
+ * MUTATIONS (#4760): drop `pop` from `TAILWIND_MOTION_EXIT_PRESETS` → `[MOTION] <brand>: … --transition-duration-pop-exit
+ * is missing` and `[MOTION-UTILITY] <brand>: duration-pop-exit utility unresolved`; point the exit rows at the enter
+ * roles → `[MOTION] … --transition-duration-fade-exit is 160ms, not motion.preset.fade.exit.duration (80ms)` and
+ * `[MOTION-UTILITY] <brand>: ease-fade-exit computes cubic-bezier(0, 0, 0.2, 1), not motion.preset.fade.exit.easing (…)`.
  * MUTATION: name the shadow variables `--pds3-shadow-<rung>` again (`shadowModeVar`) and this fails
  * `[COLLIDE] … --pds3-shadow-md is also written by the shipped token CSS` by name.
  */
@@ -72,6 +83,11 @@ const FIXTURE = [
   ['p-2', 'padding', { role: 'space.100' }],
   ['font-sans', 'font-family', { font: 'core.font.family.body' }],
 ];
+
+/** #4760: the presets with an exit half, typed from the owner decision of 2026-12-02 (sorted), and the number of
+ *  `-exit` keys each file carries (two per preset). */
+const EXIT_PRESETS = ['fade', 'pop', 'reveal', 'settle', 'surface'];
+const EXIT_KEY_COUNT = 10;
 
 const failures = [];
 const fail = (m) => failures.push(m);
@@ -138,6 +154,10 @@ const presetsOf = (tree, root) => Object.keys(tree.motion?.preset ?? {}).sort().
   p,
   ms: ms(roleValue(tree, root, `motion.preset.${p}.duration`)),
   curve: roleValue(tree, root, `motion.preset.${p}.easing`),
+  exit: tree.motion.preset[p]?.exit === undefined ? undefined : {
+    ms: ms(roleValue(tree, root, `motion.preset.${p}.exit.duration`)),
+    curve: roleValue(tree, root, `motion.preset.${p}.exit.easing`),
+  },
 }));
 
 // [COLLIDE] — every custom property the shipped token CSS declares, from its own stock build (gitignored `dist/`).
@@ -153,14 +173,19 @@ const cli = require.resolve('@tailwindcss/cli/package.json').replace(/package\.j
 const twIndex = require.resolve('tailwindcss/index.css');
 const files = readdirSync(join(tmp, 'tailwind')).filter((f) => f.endsWith('.theme.css')).sort();
 if (!files.length) fail('[UTILITY] the emitter wrote no theme file');
-let held = 0, motionHeld = 0;
+let held = 0, motionHeld = 0, exitHeld = 0;
 for (const f of files) {
   const brand = f.slice(0, -'.theme.css'.length);
   const full = JSON.parse(readFileSync(join(engineOut, `${brand}.tokens.json`), 'utf8'));
   const root = Object.keys(full)[0];
   const presets = presetsOf(full[root], root);
   if (!presets.length) fail(`[MOTION] premise: ${brand}.tokens.json has no motion.preset`);
-  const motionUtils = presets.flatMap(({ p }) => [`duration-${p}`, `ease-${p}`]);
+  const exitsInTree = presets.filter(({ exit }) => exit).map(({ p }) => p);
+  if (exitsInTree.join() !== EXIT_PRESETS.join()) fail(`[MOTION] premise: ${brand}.tokens.json has exit halves on ${exitsInTree.join(', ') || 'no preset'}, not the typed ${EXIT_PRESETS.join(', ')}`);
+  if (!presets.some(({ ms: m, curve, exit }) => exit && (exit.ms !== m || !sameEase(Array.isArray(curve) ? `cubic-bezier(${curve.join(', ')})` : curve, exit.curve)))) {
+    fail(`[MOTION] premise: ${brand}: every exit half equals its enter in the tree, so a row reading the enter half could not fail here`);
+  }
+  const motionUtils = [...presets.flatMap(({ p }) => [`duration-${p}`, `ease-${p}`]), ...EXIT_PRESETS.flatMap((p) => [`duration-${p}-exit`, `ease-${p}-exit`])];
   const input = join(tmp, `${brand}.in.css`), output = join(tmp, `${brand}.out.css`);
   writeFileSync(input, `@import "${twIndex}" source(none);\n@import "${join(tmp, 'tailwind', f)}";\n@source inline("${[...FIXTURE.map(([u]) => u), ...motionUtils].join(' ')}");\n`);
   const bin = JSON.parse(readFileSync(join(cli, 'package.json'), 'utf8')).bin;
@@ -178,7 +203,12 @@ for (const f of files) {
   let item;
   try { item = JSON.parse(readFileSync(join(tmp, 'shadcn', `${brand}.registry-item.json`), 'utf8')); } catch (e) { fail(`[MOTION] ${brand}: no registry item to read (${e.message})`); }
   const itemTheme = item?.cssVars?.theme ?? {};
-  for (const { p, ms: wantMs, curve } of presets) {
+  const exitKeys = [['the Tailwind theme', [...(themeBlock ?? '').matchAll(/(?:^|[;{\s])--((?:transition-duration|ease)-[\w-]+-exit)\s*:/g)].map((m) => m[1])],
+    ['the registry item', Object.keys(itemTheme).filter((k) => /^(?:transition-duration|ease)-[\w-]+-exit$/.test(k))]];
+  for (const [where, keys] of exitKeys) {
+    if (keys.length !== EXIT_KEY_COUNT) fail(`[MOTION] ${brand}: ${where} carries ${keys.length} -exit keys, not ${EXIT_KEY_COUNT} (${keys.join(', ')})`);
+  }
+  for (const { p, ms: wantMs, curve, exit } of presets) {
     if (!Number.isFinite(wantMs)) fail(`[MOTION] ${brand}: motion.preset.${p}.duration does not resolve to a duration in the tree`);
     if (!(Array.isArray(curve) && curve.length === 4) && !/^linear\(/.test(String(curve))) fail(`[MOTION] ${brand}: motion.preset.${p}.easing does not resolve to a cubicBezier or a linear() curve in the tree`);
     for (const [where, read] of [['the Tailwind theme', (k) => decl(themeBlock, `--${k}`)], ['the registry item', (k) => itemTheme[k]]]) {
@@ -196,6 +226,30 @@ for (const f of files) {
     if (ease === undefined) fail(`[MOTION-UTILITY] ${brand}: ease-${p} utility unresolved (no transition-timing-function in a .ease-${p} rule)`);
     else if (!sameEase(ease, curve)) fail(`[MOTION-UTILITY] ${brand}: ease-${p} computes ${ease}, not motion.preset.${p}.easing (${JSON.stringify(curve)})`);
     motionHeld++;
+    // #4760: the exit half, where the typed list says the preset has one; none anywhere else.
+    if (!EXIT_PRESETS.includes(p)) {
+      for (const [where, read] of [['the Tailwind theme', (k) => decl(themeBlock, `--${k}`)], ['the registry item', (k) => itemTheme[k]]]) {
+        for (const k of [`transition-duration-${p}-exit`, `ease-${p}-exit`]) if (read(k) !== undefined) fail(`[MOTION] ${brand}: ${where} — --${k} is set, but ${p} has no exit half`);
+      }
+      continue;
+    }
+    const xMs = exit?.ms, xCurve = exit?.curve;
+    if (!Number.isFinite(xMs)) fail(`[MOTION] ${brand}: motion.preset.${p}.exit.duration does not resolve to a duration in the tree`);
+    if (!(Array.isArray(xCurve) && xCurve.length === 4) && !/^linear\(/.test(String(xCurve))) fail(`[MOTION] ${brand}: motion.preset.${p}.exit.easing does not resolve to a cubicBezier or a linear() curve in the tree`);
+    for (const [where, read] of [['the Tailwind theme', (k) => decl(themeBlock, `--${k}`)], ['the registry item', (k) => itemTheme[k]]]) {
+      const d = read(`transition-duration-${p}-exit`), e = read(`ease-${p}-exit`);
+      if (d === undefined) fail(`[MOTION] ${brand}: ${where} — --transition-duration-${p}-exit is missing`);
+      else if (ms(d) !== xMs) fail(`[MOTION] ${brand}: ${where} — --transition-duration-${p}-exit is ${d}, not motion.preset.${p}.exit.duration (${xMs}ms)`);
+      if (e === undefined) fail(`[MOTION] ${brand}: ${where} — --ease-${p}-exit is missing`);
+      else if (!sameEase(e, xCurve)) fail(`[MOTION] ${brand}: ${where} — --ease-${p}-exit is ${e}, not motion.preset.${p}.exit.easing (${JSON.stringify(xCurve)})`);
+    }
+    const xDur = decl(ruleBody(css, `.duration-${p}-exit`), 'transition-duration');
+    const xEase = decl(ruleBody(css, `.ease-${p}-exit`), 'transition-timing-function');
+    if (xDur === undefined) fail(`[MOTION-UTILITY] ${brand}: duration-${p}-exit utility unresolved (no transition-duration in a .duration-${p}-exit rule)`);
+    else if (ms(xDur) !== xMs) fail(`[MOTION-UTILITY] ${brand}: duration-${p}-exit computes ${xDur}, not motion.preset.${p}.exit.duration (${xMs}ms)`);
+    if (xEase === undefined) fail(`[MOTION-UTILITY] ${brand}: ease-${p}-exit utility unresolved (no transition-timing-function in a .ease-${p}-exit rule)`);
+    else if (!sameEase(xEase, xCurve)) fail(`[MOTION-UTILITY] ${brand}: ease-${p}-exit computes ${xEase}, not motion.preset.${p}.exit.easing (${JSON.stringify(xCurve)})`);
+    exitHeld++;
   }
   for (const [util, prop, want] of FIXTURE) {
     const got = decl(ruleBody(css, `.${util.replace(/[.]/g, '\\.')}`), prop);
@@ -222,4 +276,5 @@ if (failures.length) {
 console.log(`✓ check:shadcn — ${files.length} brand themes compiled by stock Tailwind ${pinned.tailwindcss}; ${held} utilities ` +
   `(${FIXTURE.length} each) compiled; dimensions and fonts at the brand's value, every color and shadow variable set in :root and .dark; ` +
   `no per-mode name among the shipped token CSS's ${shipped.size}; ${motionHeld} motion presets, each at the brand's duration and ` +
-  `curve in the theme, the registry item and the compiled duration-* and ease-* utilities.`);
+  `curve in the theme, the registry item and the compiled duration-* and ease-* utilities; ${exitHeld} exit halves ` +
+  `(${EXIT_PRESETS.length} each: ${EXIT_PRESETS.join(', ')}), each at its own duration and curve in the same three places.`);

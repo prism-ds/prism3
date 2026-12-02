@@ -38,7 +38,7 @@ import { exportComponentDefs } from './component-defs-export';
 import { buildIdentity } from './build-identity';
 import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
-import { buildAnimationStylesPlan } from './figma-animation-styles';
+import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-animation-styles';
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
@@ -10594,11 +10594,17 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
         `#4602: token-contract --check, run with its extension left off, runs its check rather than exit 0 having run nothing (exit ${bareGate.status}, ${bareGate.stdout.trim() ? 'printed its result' : 'PRINTED NOTHING'}${bareGate.stderr ? `, stderr ${JSON.stringify(bareGate.stderr.trim().slice(0, 120))}` : ''})`);
     } finally { rmSync(root, { recursive: true, force: true }); }
 
-    // THE SCAN: no copy of the old guard and no unresolved temp root comes back. Over every script git tracks under
-    // packages/, apps/, tools/ and verify.ts (`.claude/hooks/`, `docs/superpowers/` and shell scripts are not engine
-    // checks, and are left out by name).
-    const tracked = spawnSync('git', ['ls-files', 'packages', 'apps', 'tools', 'verify.ts'], { cwd: repo4583, encoding: 'utf8' }).stdout
-      .split('\n').filter((f) => /\.(ts|mts|mjs|js|cjs)$/.test(f) && !/(^|\/)(node_modules|dist|release|release-offline)\//.test(f));
+    // THE SCAN: no copy of the old guard and no unresolved temp root comes back. Over every script git tracks
+    // (`git ls-files`, #4780), so a root-level script, a skill's script or a new top-level folder is read the day it
+    // lands. Until #4780 the scan read a list of folders (packages/, apps/, tools/, .github/, verify.ts), which is how
+    // `.github/`'s two daily monitors landed with the old guard, unread. Left out by name: `.claude/hooks/` and
+    // `docs/superpowers/` (not engine checks: session hooks and design working notes). Build output needs no exclusion:
+    // every build folder is gitignored, so `git ls-files` never lists it. (Until the #4780 review a `release/` segment
+    // anywhere was left out, which hid `tools/release/prepare.ts`, a tracked script.) `.github/` joins the guard rule
+    // only: its temp folders are handed to git, never compared with a path the runtime reports.
+    const SCAN_EXCLUDED = /^(\.claude\/hooks|docs\/superpowers)\//;
+    const tracked = spawnSync('git', ['ls-files'], { cwd: repo4583, encoding: 'utf8' }).stdout
+      .split('\n').filter((f) => /\.(ts|mts|cts|mjs|js|cjs)$/.test(f) && !SCAN_EXCLUDED.test(f));
     // THE GUARD RULE (#4602 review). A `.ts` entry point decides by `isEntry` alone, so outside `entry-point.ts` a `.ts`
     // line that reads `process.argv[1]` is its own guard, whatever its shape: the old comparison, the same comparison
     // split over two lines (the URL on the line above), or a `/name\.ts$/` test, which a run with the extension left
@@ -10606,6 +10612,15 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     // on the line that reads argv[1] (and such a file run without its extension fails to load, loudly). This file is
     // left out of the guard rule by name, and only that rule: it quotes the old shapes as data, and nothing guards it.
     // Its temp roots are scanned like any other file's.
+    // WHAT COUNTS AS READING argv[1] (#4780): the index written out (`process.argv[1]`, `process.argv [ 1 ]`), the
+    // method (`process.argv.at(1)`), a slice that keeps it (`process.argv.slice(1)`, `.slice(0)`), and the whole
+    // array taken at once — destructured (`const [, entry] = process.argv`), aliased (`const a = process.argv`), spread, or pulled off `process` by name (`const { argv } =
+    // process`, `import { argv } from 'node:process'`, `process['argv']`). Taking the whole array is flagged whatever is
+    // done with it, because no line rule can follow the alias; a CLI reads its arguments as `process.argv.slice(2)`.
+    // These are the spellings caught, not every one: `process?.argv[1]`, a `process` imported under a name
+    // (`import proc from 'node:process'`), `require('node:process').argv[1]` and a destructure split over lines are
+    // known gaps (#4780 progress entry). No tracked script uses one today.
+    const ARGV1 = /process\.argv\s*\[\s*1\s*\]|process\.argv\s*\.at\(\s*1\s*\)|process\.argv\s*\.slice\(\s*[01]\s*[,)]|process\.argv(?!\s*[.[\w$])|process\s*\[\s*['"`]argv|\{[^}]*\bargv\b[^}]*\}\s*(?:=\s*process\b|from\s*['"](?:node:)?process['"])/g;
     // THE TEMP-ROOT RULE: any `tmpdir()` call, bare or namespace-qualified (`os.tmpdir()`), unless it is the argument of
     // `realpathSync(`.
     const scanSource = (f: string, src: string) => {
@@ -10616,10 +10631,10 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       src.split('\n').forEach((line, i) => {
         if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
         if (/\bisEntry\((?:import\.meta\.url)?\)/.test(line) && !/(?:const|function) isEntry\b/.test(line)) out.guards++;
-        const argv = [...line.matchAll(/process\.argv\[1\]/g)].filter((m) => !inString(line, m.index!));
+        const argv = [...line.matchAll(ARGV1)].filter((m) => !inString(line, m.index!));
         if (argv.length && f !== 'packages/engine/entry-point.ts' && f !== 'packages/engine/test.ts'
           && (ts || !/realpathSync\(process\.argv\[1\]\)[^;]*===[^;]*realpathSync\(|realpathSync\([^;]*===[^;]*realpathSync\(process\.argv\[1\]\)/.test(line))) out.badGuards.push(`${f}:${i + 1}`);
-        for (const m of line.matchAll(/(?<![\w$'"`.])(?:[A-Za-z_$][\w$]*\.)?tmpdir\(\)/g)) {
+        if (!f.startsWith('.github/')) for (const m of line.matchAll(/(?<![\w$'"`.])(?:[A-Za-z_$][\w$]*\.)?tmpdir\(\)/g)) {
           if (inString(line, m.index!)) continue;
           if (line.slice(Math.max(0, m.index! - 'realpathSync('.length), m.index) === 'realpathSync(') out.roots++;
           else out.badTmp.push(`${f}:${i + 1}`);
@@ -10638,6 +10653,18 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       ['an .mjs guard comparing unresolved paths', 'x.mjs', "const isMain = process.argv[1] === fileURLToPath(import.meta.url);", 'guard'],
       ['isEntry, and a resolved os.tmpdir()', 'x.ts', "if (isEntry(import.meta.url)) main();\nconst d = join(realpathSync(os.tmpdir()), 'p-');", 'clean'],
       ['argv[1] named inside a string', 'x.ts', "const why = 'reads process.argv[1] to tell a run from an import';", 'clean'],
+      // #4780: guards that never write `process.argv[1]`, each typed by hand.
+      ['#4780: argv.at(1)', 'x.ts', "if (process.argv.at(1) === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv.at(1) in an .mjs', 'x.mjs', "const isMain = process.argv.at(1) === fileURLToPath(import.meta.url);", 'guard'],
+      ['#4780: argv destructured', 'x.ts', "const [, entry] = process.argv;\nif (entry === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv aliased whole', 'x.mjs', "const args = process.argv;\nif (args[1] === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv spread', 'x.ts', "const [, entry] = [...process.argv];", 'guard'],
+      ['#4780: argv off process by name', 'x.ts', "const { argv } = process;\nif (argv[1] === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv imported from node:process', 'x.mjs', "import { argv, exit } from 'node:process';", 'guard'],
+      ['#4780: argv by bracket', 'x.ts', "if (process['argv'][1] === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: argv sliced from 1', 'x.ts', "const [entry] = process.argv.slice(1);\nif (entry === fileURLToPath(import.meta.url)) main();", 'guard'],
+      ['#4780: the index spaced out', 'x.ts', "if (resolve(process.argv[ 1 ]) === SELF) main();", 'guard'],
+      ['#4780: a CLI reading its arguments', 'x.ts', "const [cmd, ...rest] = process.argv.slice(2);\nif (process.argv.includes('--check')) check();\nconst n = process.argv.length;\nconst bin = process.argv0;", 'clean'],
       ['an .mjs guard comparing real paths', 'x.mjs', "try { return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }", 'clean'],
     ];
     const plantedOff = planted.filter(([, f, src, want]) => {
@@ -10657,6 +10684,17 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       `#4583: every entry guard compares real paths (isEntry, or realpathSync on both sides), none the typed argv[1] with the loaded URL${badGuards.length ? ` — ${badGuards.slice(0, 6).join(', ')}${badGuards.length > 6 ? ` and ${badGuards.length - 6} more` : ''}` : ''}`);
     ok(badTmp.length === 0,
       `#4586: every temp root is resolved, realpathSync(tmpdir()), never the root as the environment spells it${badTmp.length ? ` — ${badTmp.slice(0, 6).join(', ')}${badTmp.length > 6 ? ` and ${badTmp.length - 6} more` : ''}` : ''}`);
+    // Represented, not counted (docs/34): the two monitors the first sweep missed are in the scan's corpus by name.
+    const monitors = ['.github/scripts/deploy-freshness.mjs', '.github/scripts/registry-served.mjs'];
+    const unread = monitors.filter((m) => !tracked.includes(m));
+    ok(unread.length === 0,
+      `#4583: the guard scan reads .github/'s two daily monitors, deploy-freshness.mjs and registry-served.mjs${unread.length ? ` — not read: ${unread.join(', ')}` : ''}`);
+    // #4780: and the scripts the folder list never read, one per place it missed: the repo root, and a skill. And the
+    // one the old build-output exclusion hid: `tools/release/prepare.ts`, under a folder named `release/`.
+    const outside = ['fold.ts', 'fold-stamps.ts', 'run-suites.ts', 'skills/prism3-rebind/consistency-audit.js', 'tools/release/prepare.ts'];
+    const unreadOutside = outside.filter((m) => !tracked.includes(m));
+    ok(unreadOutside.length === 0,
+      `#4780: the guard scan reads every tracked script, the root-level fold.ts, fold-stamps.ts and run-suites.ts, a skill's script and tools/release/prepare.ts among them${unreadOutside.length ? ` — not read: ${unreadOutside.join(', ')}` : ''}`);
     // Floors (docs/34 shape 9): the scan reads the corpus it was written against.
     ok(tracked.length >= 500 && guards >= 30 && roots >= 50,
       `#4583/#4586: the scan reads ${tracked.length} scripts, ${guards} isEntry guards and ${roots} resolved temp roots (floors 500, 30, 50)`);
@@ -32534,8 +32572,10 @@ arm: {
   ok(JSON.stringify(motionCollections('ref-legacy')) === JSON.stringify(pluginMotion.map((p) => p.name)) && !floatCollections('ref-legacy').includes('motion'),
     `materialise: the paste path writes motion in its own pass, as the plugin does (${motionCollections('ref-legacy')}; float: ${floatCollections('ref-legacy').includes('motion') ? 'motion still there' : 'no motion'})`);
   const mv = passJs('ref-legacy', 'motion-vars');
-  const rows = JSON.parse(/const M=(.*);\n/.exec(mv)?.[1] ?? '[]') as [string, string[], [string, string, string, number, unknown[], (string | null)[]][]][];
-  const planRows = pluginMotion.flatMap((p) => p.rows.map((r) => [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode]));
+  // #4741: a row ends with its WEB code syntax (0, 1 or the string, `webOf`), held by `apps/plugin/test-paste-code-syntax.ts`.
+  const rows = JSON.parse(/const M=(.*);\n/.exec(mv)?.[1] ?? '[]') as [string, string[], [string, string, string, number, unknown[], (string | null)[], unknown][]][];
+  const planRows = pluginMotion.flatMap((p) => p.rows.map((r) => [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode,
+    r.codeSyntax?.WEB ? (r.codeSyntax.WEB === `var(--${r.name.split('/').join('-')})` ? 1 : r.codeSyntax.WEB) : 0]));
   ok(rows.length === 1 && JSON.stringify(rows[0][2]) === JSON.stringify(planRows),
     `materialise: motion-vars carries the plugin's ${planRows.length} motion rows, typed and valued alike`);
   ok(rows.length === 1 && rows[0][2].some((r) => r[1] === 'TIMING') && rows[0][2].some((r) => r[1] === 'EASING') && rows[0][2].every((r) => r[1] === 'TIMING' || r[1] === 'EASING'),
@@ -33139,7 +33179,8 @@ arm: {
   // Rooted + `core`-tiered since #1097/#1102 — the leading `[a-z0-9/\-.]*` is the brand root, which is
   // a lever, so the pattern must not spell one. A pattern anchored at `font/weight/` would match
   // NOTHING here and `fontTargets.size === 5` would be the only thing that noticed.
-  for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\]\]/g)) fontTargets.add(m[1]);
+  // #4741: the alias list is followed by the row's code syntax field (0, 1 or a string), then the row closes.
+  for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\],(?:0|1|"[^"]*")\]/g)) fontTargets.add(m[1]);
   // 60 = 50 pre-#1485 (7 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 10 STRING
   // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot. The tenth is (label, default),
   // which every brand ships since Q226 A (2026-10-10).
@@ -46424,6 +46465,15 @@ arm: {
     const e = refused(() => { const hh = webThemeHandoff(tree, th.id); css = tailwindThemeCss(hh); item = shadcnRegistryItem(hh); });
     ok(!e && /^linear\(/.test(want) && css.includes(`  --ease-press: ${want};\n`) && item.cssVars?.theme?.['ease-press'] === want,
       `#4628 a spring-eased preset projects its easing as the spring's linear() curve, in the Tailwind theme and the registry item (${e || (css.includes('--ease-press:') ? 'value differs' : 'row missing')})`);
+    // #4760: an exit half played on a spring projects `--ease-<preset>-exit` the same way, and its enter row keeps its
+    // curve. Expected: the spring-easing leaf of the brand's own canonical tree, and the literal `-exit` key names.
+    const xth = brandTheme({ ...sprung, motionPersonality: { ...(sprung.motionPersonality ?? {}), presets: { fade: { exit: { easing: 'spring.snappy' } } } } } as BrandInput);
+    const xtree = buildTree(xth).tree as any;
+    let xcss = '', xitem: any = {};
+    const xe = refused(() => { const hh = webThemeHandoff(xtree, xth.id); xcss = tailwindThemeCss(hh); xitem = shadcnRegistryItem(hh); });
+    ok(!xe && xcss.includes(`  --ease-fade-exit: ${want};\n`) && xitem.cssVars?.theme?.['ease-fade-exit'] === want
+      && /^cubic-bezier\(/.test(xitem.cssVars?.theme?.['ease-fade'] ?? '') && /^\d+ms$/.test(xitem.cssVars?.theme?.['transition-duration-fade-exit'] ?? ''),
+      `#4760 a spring-eased exit half projects --ease-<preset>-exit as the spring's linear() curve, in the Tailwind theme and the registry item, and the enter row keeps its curve (${xe || (xcss.includes('--ease-fade-exit:') ? 'value differs' : 'row missing')})`);
   }
   let p3 = '';
   try { toOklchCss({ colorSpace: 'display-p3', components: [1, 0, 0], hex: '#ff0000' }); } catch (e) { p3 = (e as Error).message; }
@@ -46918,13 +46968,20 @@ arm: {
   ok(unstyled.length === 0, `#2857 phase 3: every pattern but hover and press has an animation style in every example brand (unstyled: ${unstyled.slice(0, 4).join('; ') || 'none'})`);
   const plan = buildAnimationStylesPlan(brandTheme({ id: 'styles2857', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput));
   const said = (n: string) => plan.styles.find((s) => s.name === n)?.description;
-  ok(said('Dialog / enter / panel / default') === 'The panel fades in and scales up from 96%.' && said('Toast / enter / reduced') === 'The toast fades in quickly, with no slide.'
-    && said('Dialog / bottom / exit / panel / reduced') === 'The panel fades out quickly, instead of sliding.',
-    `#2857 phase 3 (Q-PT21 A): a style's description says what moves, in plain words, as typed (${JSON.stringify([said('Dialog / enter / panel / default'), said('Toast / enter / reduced')])})`);
+  ok(said('Dialog/enter/panel/default') === 'The panel fades in and scales up from 96%.' && said('Toast/enter/reduced') === 'The toast fades in quickly, with no slide.'
+    && said('Dialog/bottom/exit/panel/reduced') === 'The panel fades out quickly, instead of sliding.',
+    `#2857 phase 3 (Q-PT21 A): a style's description says what moves, in plain words, as typed (${JSON.stringify([said('Dialog/enter/panel/default'), said('Toast/enter/reduced')])})`);
   // Every pattern is a folder holding its default and reduced styles (Q-PT20 as revised 2026-11-26), named as typed here.
-  ok(plan.styles.every((s) => / \/ (default|reduced)$/.test(s.name)) && !!said('State / hover / default') === false
-    && plan.styles.some((s) => s.name === 'Tooltip / show / default') && plan.styles.some((s) => s.name === 'Tooltip / show / reduced'),
-    `#2857 phase 3: every style sits in its pattern's folder as default or reduced ("Tooltip / show / default"), and hover has no style (${plan.styles.slice(0, 2).map((s) => s.name).join(', ')})`);
+  ok(plan.styles.every((s) => /\/(default|reduced)$/.test(s.name)) && !!said('State/hover/default') === false
+    && plan.styles.some((s) => s.name === 'Tooltip/show/default') && plan.styles.some((s) => s.name === 'Tooltip/show/reduced'),
+    `#2857 phase 3: every style sits in its pattern's folder as default or reduced ("Tooltip/show/default"), and hover has no style (${plan.styles.slice(0, 2).map((s) => s.name).join(', ')})`);
+  // #4764 (owner decision B, 2026-12-01): the segments are joined by a plain slash, with no space around it, typed here.
+  // And each name's former spelling, which Apply Theme renames in place, is the same segments joined by " / ".
+  const spaced = plan.styles.filter((s) => /\s/.test(s.name)).map((s) => s.name);
+  ok(plan.styles.some((s) => s.name === 'Toast/enter/default') && plan.styles.some((s) => s.name === 'Dialog/bottom/exit/panel/reduced') && spaced.length === 0,
+    `#4764: animation style names join their segments with a plain slash ("Toast/enter/default", "Dialog/bottom/exit/panel/reduced"), no space in any (spaced: ${spaced.slice(0, 3).join(', ') || 'none'})`);
+  ok(formerAnimationStyleName('Toast/enter/default') === 'Toast / enter / default' && formerAnimationStyleName('Dialog/bottom/exit/panel/reduced') === 'Dialog / bottom / exit / panel / reduced',
+    `#4764: a style's former name is its segments joined by " / " (${JSON.stringify(formerAnimationStyleName('Toast/enter/default'))})`);
 
   // TIMING IS IN SECONDS (the 2026-11-26 checks on #2857: a TIMING variable of 0.24 plays in about a quarter of a second).
   // Every TIMING variable in every example brand's Figma motion collection is its DTCG duration's milliseconds ÷ 1000:

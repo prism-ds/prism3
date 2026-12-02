@@ -219,8 +219,14 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   // persisted brand on the root was most of a baked ledger, and every record rode in every script, the indivisible font
   // and motion scripts too, where a ledger run of the house brand went over the ceiling. Nothing a step writes changes,
   // and neither does the merged ledger: a step returns its own writes, and `report.ts` merges them over the ledger it
-  // baked (`mergeLedgers`, seeded). The one read that can differ is a collection someone renamed by hand to the name of
-  // another collection the step writes; the step reads it as unstamped, and the pre-flight still reads it whole.
+  // baked (`mergeLedgers`, seeded). The rename-source carriage is pinned by `test-mcp-paste.ts`, `ledger/rename source`.
+  // The one read that can differ is a collection someone renamed by hand to the name of another collection the step
+  // writes: the step reads it as unstamped, so `stampOwnedModes` seeds its stamp with every mode it holds now (the
+  // pre-#1581 presumption), a designer's mode included, and `mergeLedgers` unions that seed into the merged ledger. No
+  // mode is duplicated or removed (`claimModes` matches by name), and the pre-flight still reads the ledger whole. The
+  // over-claim reaches nothing that reads mode ids: in a ledger the paste steps read a stamp only as present or absent,
+  // and the plugin's opt-in mode prune reads the stamp on the live collection, never a ledger (#4770). The one presence
+  // read in a write step, the motion retype (`replacesOnRetype`), reads it absent and refuses rather than replaces.
   const renames = renameMap().collections;
   const ledgerFor = (names: readonly string[]): { ledger?: Ledger } => {
     if (!opts.ledger) return {};

@@ -1,0 +1,11 @@
+## (2026-12-02) — The two daily production monitors run through a symlinked path too (#4583)
+
+**What was left.** #4586's sweep moved every entry guard under `packages/`, `apps/`, `tools/` and `verify.ts` to real paths (`isEntry`, or `realpathSync` on both sides in a plain-node `.mjs`). Its scan held those directories only. The two daily monitors in `.github/scripts/`, `deploy-freshness.mjs` (#4634) and `registry-served.mjs` (#4660), landed with the old guard, `process.argv[1] === fileURLToPath(import.meta.url)`, outside the scan. Run through a symlinked path (macOS's `/var` and `/tmp`, a symlinked checkout), each read itself as imported, skipped `main()` and **exited 0 having printed nothing**: a monitor that goes green without looking, the `docs/34` shape 9 failure each was written to avoid.
+
+**The fix.** Both carry the inline real-path guard the other plain-node `.mjs` scripts use (`sd.ship.mjs`, `lint-live-css.mjs`). They cannot import the `.ts` helper, because the workflow runs them with bare node.
+
+**Held by.**
+- Each monitor's own test now spawns it with bare node through a symlink to `.github/scripts/` that the test makes in its own temp folder. The expected output is typed in the test. `test-deploy-freshness.ts` checks two runs: a current production prints `Production serves <sha>, main's tip.` and exits 0, and with SITE_URL unset it prints its `::error::` line and exits 1. `test-registry-served.ts` checks two runs as well: all items served prints one `is served as` line per hosted item and exits 0, and a dropped item exits 1 with an error naming it. Each arm first checks that the spawned path really goes through the symlink. Without that check, the arm could pass while proving nothing.
+- `test.ts`'s guard scan now reads `.github/` too, and names both monitors as present in its corpus. `.github/` joins the guard rule only. Its temp folders are handed to git and never compared with a path the runtime reports, so the #4586 temp-root rule is not extended to it.
+
+**Mutation (measured).** With either monitor's guard put back to the old comparison, its test fails by name on both `entry/through a symlink, …` cases, and `test.ts` fails `#4583: every entry guard compares real paths` and names the file and line.

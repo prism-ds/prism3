@@ -27,12 +27,13 @@
  * tasks/list · tasks/same-run · tasks/once · tasks/unknown · tasks/reconnect · tasks/failed · tasks/order · timeout/run-id ·
  * skills/capability · skills/list · skills/get · skills/read · skills/files · skills/template · skills/unknown · skills/not-listed · arm/<n>-skills
  * skills/bridge-note · skills/bridge-description
- * (#4646 step 2: prism3-rebind, prism3-build-ui and prism3-bridge as MCP skills, arm 2 only; `skills/files` walks each skill's folder
+ * (#4646 step 2: prism3-rebind, prism3-build-ui and prism3-bridge as MCP skills, arm 2 only, and prism3-build-screens (#4662); `skills/files` walks each skill's folder
  * itself and compares every file byte for byte, #4661 review. MUTATIONS: consistency-audit.js served stale →
  * `skills/files: skill://prism3-rebind/consistency-audit.js is …`; it dropped from the served set → `skills/files: skills/get
  * lists exactly the files in skills/prism3-rebind/`; the -32002 recode dropped from `bridgeTransport` → `skills/unknown`.
  * prism3-bridge, Q3 A of 2026-11-28: one word of its SKILL.md body changed, or its save line (#4754 decision 3) dropped → `skills/bridge-note`; prism3-bridge dropped from
- * `BRIDGE_SKILLS` → `skills/list`, `skills/bridge-description`) ·
+ * `BRIDGE_SKILLS` → `skills/list`, `skills/bridge-description`; prism3-build-screens dropped from `BRIDGE_SKILLS` → `skills/list`,
+ * `skills/read: skill://prism3-build-screens/SKILL.md …`; skills served below arm 2 → `arm/<n>-skills`) ·
  * figma_result/working · figma_result/late · figma_result/once · figma_result/unknown · arm/<n>-tasks · handshake/<asked> (#4646 step 1: figma_run as a
  * task against a fake slow plugin, a reconnect mid-task resuming the same task, and a run kept past its caller's timeout)
  * mcp/method-not-found · arm/<n>-method-not-found (#4652: a -32601 names its method) · tasks/revision (#4656 item 3: below
@@ -1921,13 +1922,14 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
   // #4646 step 2: the skills over MCP (SEP-2640), from the checkout files (prism3-rebind and prism3-build-ui also as
   // prism3:// resources; prism3-bridge, Q3 A, only as a skill). The URIs, names and sentinels are written here by hand,
   // not read from BRIDGE_SKILLS.
-  const SKILL_URIS = ['skill://prism3-bridge/SKILL.md', 'skill://prism3-build-ui/SKILL.md', 'skill://prism3-rebind/SKILL.md'];
+  // prism3-build-screens (#4662) is a skill only, like prism3-bridge.
+  const SKILL_URIS = ['skill://prism3-bridge/SKILL.md', 'skill://prism3-build-screens/SKILL.md', 'skill://prism3-build-ui/SKILL.md', 'skill://prism3-rebind/SKILL.md'];
   const SKILLS_EXT = 'io.modelcontextprotocol/skills';
   ok(init.result?.capabilities?.extensions?.[SKILLS_EXT] !== undefined && disc.result?.capabilities?.extensions?.[SKILLS_EXT] !== undefined,
     `skills/capability: initialize and server/discover both declare the skills extension (${JSON.stringify(init.result?.capabilities?.extensions)})`);
   const skillList = await rpc('skills/list');
   const skillUris: string[] = (skillList.result?.skills ?? []).map((k: { uri: string }) => k.uri).sort();
-  ok(JSON.stringify(skillUris) === JSON.stringify(SKILL_URIS), `skills/list: exactly prism3-bridge, prism3-build-ui and prism3-rebind (${skillUris.join(', ') || JSON.stringify(skillList.error)})`);
+  ok(JSON.stringify(skillUris) === JSON.stringify(SKILL_URIS), `skills/list: exactly prism3-bridge, prism3-build-screens, prism3-build-ui and prism3-rebind (${skillUris.join(', ') || JSON.stringify(skillList.error)})`);
   const rebind = (await rpc('skills/get', { uri: 'skill://prism3-rebind/SKILL.md' })).result?.skill;
   const rebindFiles: string[] = (rebind?.resources ?? []).map((r: { uri: string }) => r.uri);
   ok(rebind?.frontmatter?.name === 'prism3-rebind' && typeof rebind?.frontmatter?.description === 'string'
@@ -1939,6 +1941,11 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
     ok(viaSkill.length > 0 && viaSkill.toLowerCase().includes(sentinel.toLowerCase()) && viaSkill === viaResource,
       `skills/read: skill://${skill}/SKILL.md carries "${sentinel}" and is the same file as prism3://skills/${skill} (${viaSkill.length} characters)`);
   }
+  // #4662: prism3-build-screens has no prism3:// resource, so its sentinel is checked against the skill read alone.
+  const screens = (await rpc('resources/read', { uri: 'skill://prism3-build-screens/SKILL.md' }));
+  const screensText: string = screens.result?.contents?.[0]?.text ?? '';
+  ok(screensText.includes('One workflow, two targets.'),
+    `skills/read: skill://prism3-build-screens/SKILL.md carries "One workflow, two targets." (#4662; ${screensText.length ? `${screensText.length} characters` : JSON.stringify(screens.error)})`);
   const audit = (await rpc('resources/read', { uri: 'skill://prism3-rebind/consistency-audit.js' })).result?.contents?.[0];
   ok(typeof audit?.text === 'string' && audit.text.length > 0, 'skills/read: a skill\'s other file, consistency-audit.js, reads back');
   const templates = (await rpc('resources/templates/list')).result?.resourceTemplates ?? [];

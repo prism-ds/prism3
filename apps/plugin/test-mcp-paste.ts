@@ -44,6 +44,8 @@
  *     and without a real baked ledger
  *   · ledger/second run (#4749): a second paste with the ledger baked in succeeds, and each write step reads the
  *     records of the collections it writes (a planted stamp survives in each step's own returned record)
+ *   · ledger/rename source (#4770): a ledger record stamped under a `COLLECTION_RENAMES` source name is carried to the
+ *     step that writes the rename's target, which keeps its planted stamp after the rename pass moves the collection
  *   · size/one member (#3418): a set member that will not fit in a chunk alone is a thrown error naming it
  *   · size/pages (#3414): no chunk script carries the file taxonomy, so a new component page costs a chunk nothing;
  *     each set is placed once, by its own script, before its first chunk
@@ -58,6 +60,7 @@ import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pack, unpack, componentFigma, runComponentEmit } from './src/mcp-steps';
 import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
 import { NS } from './src/persist-figma';
+import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
 import { fixHostMethods } from './component-shim';
 import { FileShim } from './file-shim';
 import type { FileShimOpts as Opts } from './file-shim';
@@ -428,6 +431,49 @@ await section('ledger/second run', async () => {
   const carrying = scripts.filter((s) => s.phase === 'theme' && s.js.includes('prism3/brandInput'));
   ok(scripts.some((s) => s.phase === 'preflight' && s.js.includes('prism3/brandInput')) && carrying.length === 0,
     `ledger/second run/${id}: the pre-flight carries the persisted brand and no write step does (${carrying.length} do${carrying.length ? `: ${carrying.map((s) => s.label).slice(0, 3).join(', ')}` : ''})`);
+});
+
+/* ── ledger/rename source (#4770): a record stamped under a name the rename pass moves is still carried ── */
+// `ledgerFor` filters a baked ledger by each record's RECORDED name, and a file stamped before a `COLLECTION_RENAMES`
+// entry landed holds its record under the entry's `from` (today `color.appearance`, stamped before #1148). The rename
+// pass (`beginMigration`) moves the collection onto `to` inside the step, so the step reads that record only if
+// `ledgerFor` carried it under `from` too. THE ORACLE is planted, as in `ledger/second run`: the record of the collection
+// planted under the source name gains `mode:prior`, and the step that writes its modes must return a stamp still holding
+// it. Without the carriage the step reads the collection as unstamped, and `stampOwnedModes` seeds the stamp from the
+// modes the collection holds, which do not include the planted id. Mutation: drop the closure over `renames` in
+// `ledgerFor` → `ledger/rename source: the step that writes <to> keeps the stamp recorded under <from>`.
+await section('ledger/rename source', async () => {
+  const [id, input] = PARITY[1];
+  const p = themePlans(input);
+  const written = new Set([CORE_COLLECTION, 'color', ...p.floatPlan.map((c) => c.name), ...p.fontPlan.map((c) => c.name), ...p.motionPlan.map((c) => c.name)]);
+  const live = renameMap().collections.filter((r) => written.has(r.to));
+  // Premise: the arm has a rename to drive. An empty map is a legitimate state for the engine, and then the carriage is
+  // dead code; this failure says to delete both rather than let the arm pass over nothing.
+  ok(live.length > 0, `ledger/rename source/${id}: the rename map moves at least one collection onto a collection a write step writes (${renameMap().collections.map((r) => `${r.from} → ${r.to}`).join(', ') || 'none'}; if none, the carriage in \`ledgerFor\` is dead code: delete it with this arm)`);
+  for (const r of live) {
+    const C = fresh({ refuseSharedData: true });
+    const baked: Ledger = JSON.parse(J(mergeLedgers(await runAll(writes(input), C))!));
+    // The file as a run before the rename left it: the collection under its old name, its record under that name too.
+    const col = C.collections.find((c) => c.name === r.to);
+    const rec = col && baked.collections[col.id];
+    ok(!!col && !!rec?.data['prism3/modes:owned'], `ledger/rename source/${id}: premise — the first run stamped '${r.to}' in the ledger`);
+    if (!col || !rec) continue;
+    col.name = r.from;
+    rec.name = r.from;
+    const PLANTED = 'mode:prior';
+    rec.data['prism3/modes:owned'] = J([...(JSON.parse(rec.data['prism3/modes:owned']) as string[]), PLANTED]);
+    const res = await runAll(writes(input, baked), C);
+    ok(res.length > 0 && res.every((x) => x.ok), `ledger/rename source/${id}: with '${r.to}' renamed back to '${r.from}', every step of a second paste succeeds${res.filter((x) => !x.ok).map((x) => ` — ${x.label}: ${x.threw ?? J(x.misses ?? x.refused ?? x.conflicts)}`).join('')}`);
+    ok(col.name === r.to, `ledger/rename source/${id}: premise — the rename pass moved '${r.from}' onto '${r.to}' (it is named '${col.name}')`);
+    // Each step's OWN returned record for that collection, before any merge (`mergeLedgers` would union the planted id
+    // back in from the baked ledger whatever the step read).
+    const stamps = res.filter((x) => x.kind !== 'preflight').flatMap((x) => {
+      const owned = x.ledger?.collections[col.id]?.data['prism3/modes:owned'];
+      return owned === undefined ? [] : [{ label: x.label, owned: JSON.parse(owned) as string[] }];
+    });
+    const lost = stamps.filter((s) => !s.owned.includes(PLANTED)).map((s) => s.label);
+    ok(stamps.length > 0 && lost.length === 0, `ledger/rename source/${id}: the step that writes '${r.to}' keeps the stamp recorded under '${r.from}' (${stamps.length} step(s) stamped it${lost.length ? `; ${lost.length} read it as unstamped: ${lost.slice(0, 3).join(', ')}` : ''})`);
+  }
 });
 
 /* ── cleanup ────────────────────────────────────────────────────────────────────────────────────────── */
