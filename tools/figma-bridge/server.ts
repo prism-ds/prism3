@@ -725,8 +725,11 @@ export const RUN_KEEP = 200;
  * good. So a run fails, timed out, once the plugin has sent nothing for it for `hungMs`: the call's own `timeoutMs` plus
  * the bridge's `graceMs`. Both are settings the bridge already had, and the sum reads as two waits it already makes: the
  * caller's, then the same grace a plugin that dropped gets to come back. A progress or console line for the run, or a
- * reconnect whose hello holds it, starts the wait again, so a long command that reports is never cut off. The wait
- * pauses while the plugin is away: the grace above covers that. A result that lands after is logged and ignored.
+ * reconnect whose hello holds it, starts the wait again, so a long command that reports is never cut off. The plugin
+ * runs one command at a time, so a run sent while another runs waits its turn there: a line or the result for the run
+ * ahead of it starts its wait again too (`heard`), and a run queued behind a long one that reports is not cut off
+ * either. Apply Theme and an update report their stages and sets over the agent link for this (`run-progress`). The
+ * wait pauses while the plugin is away: the grace above covers that. A result that lands after is logged and ignored.
  */
 export type RunStatus = 'working' | 'completed' | 'failed';
 export type RunOutcome = { result: AgentResult } | { error: string };
@@ -785,6 +788,20 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     if (!p) return;
     if (p.hung) clearTimeout(p.hung);
     p.hung = setTimeout(() => fail(id, hungError(id, p.cmd, p.hungMs)), p.hungMs);
+  };
+  /**
+   * The plugin sent a line for run `id` (progress, a console line, its result): restart its wait, and the wait of every
+   * run sent after it to the same connection. The plugin runs one command at a time (`agent-dispatch.ts`), so a run sent
+   * while another runs waits its turn inside the plugin, and hears nothing of its own until that one ends. A line for the
+   * run ahead is the news that its turn has not come yet, and the result ahead is the moment it does (#4656 review).
+   */
+  const heard = (id: string) => {
+    if (pending.get(id)?.conn !== plugin) return;
+    let behind = false;
+    for (const [qid, q] of pending) {
+      if (qid === id) behind = true;
+      if (behind && q.conn === plugin) waitHung(qid);
+    }
   };
   /** Commands sent on a connection that is no longer the plugin's, still waiting for it to come back. */
   const orphans = () => [...pending].filter(([, p]) => p.conn !== plugin).map(([id]) => id);
@@ -877,6 +894,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
         record(id, 'bridge', delivered.has(id) ? 'a repeated result, already delivered: ignored' : 'a result for a command this bridge is not waiting on');
         return;
       }
+      heard(id);
       if (p.hung) clearTimeout(p.hung);
       pending.delete(id);
       delivered.add(id);
@@ -888,7 +906,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     if (m.type === 'progress' && typeof m.id === 'string' && m.progress) {
       const pr = m.progress;
       record(m.id, 'progress', `${pr.phase} ${pr.done}/${pr.total} (${pr.chunkMs} ms)`);
-      if (pending.get(m.id)?.conn === plugin) waitHung(m.id);
+      heard(m.id);
       const r = runs.get(m.id);
       if (r && r.view.status === 'working') {
         r.view.progress = `${pr.phase} ${pr.done}/${pr.total}`;
@@ -899,7 +917,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     }
     if (m.type === 'log' && typeof m.id === 'string' && typeof m.line === 'string') {
       record(m.id, 'log', m.line);
-      if (pending.get(m.id)?.conn === plugin) waitHung(m.id);
+      heard(m.id);
       const r = runs.get(m.id);
       if (r && r.view.status === 'working') for (const h of r.hooks) h.onLog?.(m.line);
     }
@@ -1109,7 +1127,7 @@ export const TOOLS = [
   },
   {
     name: 'figma_run',
-    description: `Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: ${AGENT_COMMANDS.join(', ')}. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call \`brand\`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. A client with tasks can run this as a task instead, and read the result from it.`,
+    description: `Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: ${AGENT_COMMANDS.join(', ')}. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call \`brand\`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.`,
     // #4646 step 1: run as a task when the client asks for one, and as a plain call when it doesn't.
     execution: { taskSupport: 'optional' as const },
     inputSchema: {
@@ -1405,7 +1423,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
       stop();
       if (o === null) {
         // #4646: the run goes on. Its id is stable, so the caller fetches the result instead of sending the command again.
-        const error = `no result for '${p.cmd}' (${run.id}) within ${p.timeoutMs} ms — the plugin may still be running it. Don't send it again: figma_result {"id": "${run.id}"} returns its result once it lands${p.save ? `, and it is saved to ${p.save.target.path} then` : ''}`;
+        const error = `no result for '${p.cmd}' (${run.id}) within ${p.timeoutMs} ms — the plugin may still be running it. Don't send it again: figma_result {"id": "${run.id}"} returns its result once it lands${p.save ? `, and it is saved to ${p.save.target.path} then` : ''}, unless the plugin sends nothing for it for timeoutMs plus the bridge's grace`;
         p.outcome('tool-error', error);
         // #4656 item 2: the run goes on, so how it ends is recorded too, once, as a `late` line under the same seq and the
         // run's id: a result, or the bridge timing the hung run out (item 1). `done` settles once, so this writes one line.

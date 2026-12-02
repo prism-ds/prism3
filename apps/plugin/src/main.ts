@@ -347,24 +347,41 @@ void (async (): Promise<void> => {
  * panel starts posts `run-progress` at every boundary it has (a page of the read after open, a set of the update, a
  * stage of Apply Theme) and hands the thread back there, and again after about `PACE_MS` of work inside a set or a stage
  * (Q3170.5 A; #3208 brought every Apply Theme stage onto the same clock), posting the same reading again so the panel can
- * tell a long set from a stalled panel. Never through an agent's sink, which collects every post as a verdict: an agent's update and Apply
- * Theme post no readings, and its Capture baseline and Adopt (#3189) post theirs to the panel directly (`postProgress`),
- * a reading at each def, for the status strip.
+ * tell a long set from a stalled panel. An agent's Capture baseline and Adopt (#3189) post theirs to the panel directly
+ * (`postProgress`), a reading at each def, for the status strip.
  */
 const postProgress = (run: RunProgressKind, p: ApplyProgress, throttled = false): void => postToUi({ type: 'run-progress', run, ...p, ...(throttled ? { throttled: true as const } : {}) });
+/**
+ * #4656: AN AGENT'S UPDATE AND APPLY THEME REPORT OVER THE AGENT LINK. The bridge times out a run it hears nothing from
+ * for the call's timeoutMs plus its grace, so a long write that reports nothing could be cut off while it is healthy.
+ * Their readings go to the agent's own sink as `run-progress`, which the dispatcher streams as progress, never as a
+ * verdict, and never to the panel. A boundary reading always goes; one said again inside a long stage or set goes at most
+ * once every `AGENT_SAY_MS`, so the link is not sent a reading every `PACE_MS`.
+ */
+const AGENT_SAY_MS = 1000;
+const agentReadings = (sink: ActionSink, run: 'apply-theme' | 'update') => {
+  let last = 0;
+  return (p: ApplyProgress, again = false): void => {
+    const t = Date.now();
+    if (again && t - last < AGENT_SAY_MS) return;
+    last = t;
+    sink.post({ type: 'run-progress', run, ...p });
+  };
+};
 /** Apply Theme's pacing: a reading and a hand-back before each of its seven stages, and inside every stage the cadence a
  *  component write keeps (#3208): the executors offer a `tick` after each variable or style, and it hands the thread back
- *  once about `PACE_MS` of work has run since the last hand-back. The thread is handed back for an agent's apply too; only
- *  the panel's posts. */
+ *  once about `PACE_MS` of work has run since the last hand-back. The thread is handed back for an agent's apply too, and
+ *  its readings go to its own sink (#4656, `agentReadings`). */
 const themePace = (sink: ActionSink): ThemePace => {
-  const panel = sink === uiSink;
+  const agent = sink === uiSink ? null : agentReadings(sink, 'apply-theme');
+  const post = (p: ApplyProgress, again: boolean): void => { if (agent) agent(p, again); else postProgress('apply-theme', p); };
   let at: { stage: ApplyStage; done: number } | null = null;
-  const say = (): void => { if (panel && at) postProgress('apply-theme', { phase: 'work', item: at.stage, done: at.done, total: APPLY_STAGES.length }); };
+  const say = (again: boolean): void => { if (at) post({ phase: 'work', item: at.stage, done: at.done, total: APPLY_STAGES.length }, again); };
   let last = Date.now();
   return {
-    check: () => { if (panel) postProgress('apply-theme', { phase: 'check', item: null, done: 0, total: APPLY_STAGES.length }); },
-    stage: async (stage, done) => { at = { stage, done }; say(); await breathe(); last = Date.now(); },
-    tick: async () => { if (Date.now() - last < PACE_MS) return; say(); await breathe(); last = Date.now(); },
+    check: () => { post({ phase: 'check', item: null, done: 0, total: APPLY_STAGES.length }, false); },
+    stage: async (stage, done) => { at = { stage, done }; say(false); await breathe(); last = Date.now(); },
+    tick: async () => { if (Date.now() - last < PACE_MS) return; say(true); await breathe(); last = Date.now(); },
   };
 };
 /** #3170 Q3170.4 A: the panel's "Stop after <set>" (`update-stop`), read by its running update at each set boundary. */
@@ -1910,7 +1927,10 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     if (unknown !== null) return unknownDef(unknown, sink);
     // #3177: the check and the apply each load and search the file a page per turn, once, for every set they read.
     if (previewHash === null) {
-      const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe);
+      // #4656: an agent's check reports each set it has read over the agent link, as its apply below reports each set.
+      const agent = sink === uiSink ? null : agentReadings(sink, 'update');
+      const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, undefined,
+        agent ? (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }) : undefined);
       r.refused.push(...refused);
       // The hash a confirm must echo, over the file as this check read it (#2265 PR 2).
       sink.data({ update: { mode: 'preview', previewHash: previewHashOf(r), ...r } });
@@ -1934,18 +1954,21 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       furniture.push(...await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, file as PanelApi) : undefined));
     };
     // #3170: the panel's own update reports each set boundary and hands the thread back after about `PACE_MS` inside a
-    // set (`chunk: 1`, the run's `handBack`, #4476), and reads its Stop at each boundary. An agent's update posts nothing.
+    // set (`chunk: 1`, the run's `handBack`, #4476), and reads its Stop at each boundary. An agent's update reports its
+    // set boundaries to its own sink (#4656, `agentReadings`), and has no Stop.
     const panel = sink === uiSink;
     if (panel) updateStopAsked = false;
+    const agent = panel ? null : agentReadings(sink, 'update');
     let last: ApplyProgress | null = null;
     // #4476: the run's one hand-back. Its reads and set boundaries hand back at every pass as before (`every`), and its
     // members once `PACE_MS` of work has run (the panel's run asks after every member, `chunk: 1`), saying the last reading
     // again first; all of it spaced out while a hidden window throttles it, which the readings then say. An agent's run
-    // hands back by it too, and posts nothing.
+    // hands back by it too.
     let hand: HandBack | null = null;
-    const progress = (p: ApplyProgress): void => { last = p; postProgress('update', p, !!hand?.throttled); };
-    hand = handBack(undefined, panel ? () => { if (last) postProgress('update', last, !!hand?.throttled); } : undefined);
-    const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : {};
+    const say = (p: ApplyProgress, again: boolean): void => { if (agent) agent(p, again); else postProgress('update', p, !!hand?.throttled); };
+    const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
+    hand = handBack(undefined, () => { if (last) say(last, true); });
+    const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress };
     const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...pacing });
     r.refused.push(...refused);
     // THE AS-BUILT LEDGER (#2909 Q2909.8 A): each set the apply acted on is recorded as built from today's def, under the
@@ -2484,7 +2507,8 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   if (panelInput && !holdsInput(figma.root, panelInput)) { refused(wholeRunRefusal('theme-unsaved')); return; }
   // The Theme write, through the table: the same function object the panel's Apply reaches, read at call time.
   const posts: MainToUi[] = [];
-  const inner: ActionSink = { post: (m) => { posts.push(m); }, data: (d) => { sink.data({ theme: d }); } };
+  // #4656: the write's readings go on to the agent's sink, so the bridge hears the run is alive while the Theme writes.
+  const inner: ActionSink = { post: (m) => { if (m.type === 'run-progress') sink.post(m); else posts.push(m); }, data: (d) => { sink.data({ theme: d }); } };
   // The panel's brand as the write starts: an edit the designer makes while it runs must not be reloaded over.
   const asked = panelInput ? canon(panelInput) : null;
   let threw: string | null = null;

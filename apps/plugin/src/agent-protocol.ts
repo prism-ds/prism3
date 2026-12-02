@@ -200,8 +200,10 @@ export type AgentErrorCode =
 export type AgentError = { code: AgentErrorCode; message: string };
 
 /** One `component-progress` reading, as the UI's pill receives it, with when it arrived. A `style-guide-progress`
- *  reading (#1778) arrives as phase `table`: `done` of `total` tables drawn, `chunkMs` what the last one cost. */
-export type AgentProgress = { at: string; phase: 'build' | 'wire' | 'retry' | 'table'; done: number; total: number; chunkMs: number };
+ *  reading (#1778) arrives as phase `table`: `done` of `total` tables drawn, `chunkMs` what the last one cost. An agent's
+ *  Apply Theme and update (#4656) send their `run-progress` readings as phase `apply-theme` (`done` of its `total` stages)
+ *  and `update` (`done` of `total` sets), `chunkMs` 0: the bridge reads each reading as the run being alive. */
+export type AgentProgress = { at: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'apply-theme' | 'update'; done: number; total: number; chunkMs: number };
 
 /** Which transport delivered the command. The protocol is the same on both; this is provenance only. */
 export type AgentTransport = 'mailbox' | 'bridge';

@@ -541,7 +541,8 @@ export type MainToUi =
    *  `done` of `total` finished before it; `finish`, the run's work items are done (`done` of them), its closing writes
    *  remain. `item`: the def id an update is writing, the stage key Apply Theme is writing (`APPLY_STAGES`), or null.
    *  Posted at every boundary and again at each yield inside one, so the panel hears from a long set. Its own kind for
-   *  the `component-progress` reason: a reading is not a verdict. Never sent for an agent's update or Apply Theme.
+   *  the `component-progress` reason: a reading is not a verdict. An agent's update or Apply Theme posts it to its own
+   *  sink, never to the panel, and the dispatcher streams it over the agent link as progress (#4656).
    *  #3189: also an agent's Capture baseline (`capture`) and Adopt (`adopt`), which the panel never starts: `check`, the
    *  file being read; `work`, the def `item` reached, `done` of `total` before it; `finish`, every def done. */
   | { type: 'run-progress'; run: RunProgressKind; phase: 'check' | 'work' | 'finish'; item: string | null; done: number; total: number; throttled?: true }

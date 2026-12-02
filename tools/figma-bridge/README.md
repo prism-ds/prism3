@@ -191,7 +191,13 @@ any call should wait. Two things keep the result:
   `timed out: run <id> ('<cmd>')` and names the wait. `figma_result` and `tasks/result` return that
   error, `tasks/get` says `failed` with it as `statusMessage`, and `figma_status` stops listing the run
   under `running`. A progress or console line for the run, or a reconnect whose hello holds it, starts
-  the wait again, so a long command that reports progress is never cut off. The wait pauses while the
+  the wait again, so a long command that reports progress is never cut off. The plugin runs one command
+  at a time, so a command sent while another runs waits its turn there: a line or the result for the
+  command ahead of it starts its wait again too, and its own wait runs from the moment the one ahead
+  ends. Apply Theme and `update-components`, the check and the apply, report over the agent link for
+  this: a reading at each stage or set, said again at most once a second inside a long one, as progress
+  phase `apply-theme` or `update`. A command queued behind a mailbox command, which the bridge hears
+  nothing about, can still be timed out while it waits. The wait pauses while the
   plugin is away, where `--grace-ms` is the bound, as before. A result that lands after the run failed
   is logged and ignored: the run stays failed, and the plugin may have written to the file, so read
   the file before relying on its state. The bound is no new setting: it is the caller's own wait plus

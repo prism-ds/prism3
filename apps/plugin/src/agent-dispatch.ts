@@ -324,12 +324,15 @@ export const createDispatcher = (deps: Deps) => {
     let logsDropped = 0;
     const sink: ActionSink = {
       post(m) {
-        if (m.type === 'component-progress' || m.type === 'style-guide-progress') {
+        if (m.type === 'component-progress' || m.type === 'style-guide-progress' || (m.type === 'run-progress' && (m.run === 'apply-theme' || m.run === 'update'))) {
           // A style-guide reading (#1778) is progress, not a verdict: it streams as phase `table`, never into
-          // `verdicts`, where 41 readings would each count as an earlier verdict.
+          // `verdicts`, where 41 readings would each count as an earlier verdict. So does an Apply Theme or update
+          // reading (#4656), as its run's name: the bridge hears the run is alive from it.
           const p: AgentProgress = m.type === 'component-progress'
             ? { at: now().toISOString(), phase: m.phase, done: m.done, total: m.total, chunkMs: m.chunkMs }
-            : { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs };
+            : m.type === 'style-guide-progress'
+              ? { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs }
+              : { at: now().toISOString(), phase: m.run as 'apply-theme' | 'update', done: m.done, total: m.total, chunkMs: 0 };
           if (progress.length < PROGRESS_CAP) progress.push(p);
           deps.onProgress?.(c.id, p);
         } else {
