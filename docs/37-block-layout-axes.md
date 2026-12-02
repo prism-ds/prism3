@@ -26,6 +26,11 @@
 > Names, file keys and screenshots stay out of this repo (#693, 2026-11-25); counts and structure are
 > recorded. §14 records what moved, §7's empty cells point to it, and §14.8 lists what §11 still asks
 > for. The same day the owner put the AEM Core Component blocks inside this work (§10).
+>
+> **Fifth pass, 2026-12-02 (§15).** Three open-source storefronts read for commerce, structure only:
+> Shopify's themes (Dawn and Horizon, one witness) and BigCommerce Catalyst, both new independent
+> witnesses, and more of Adobe's Commerce storefront (cart, checkout and order), which adds cells but
+> no count. The cart, checkout and order summary are read as families for the first time.
 
 ---
 
@@ -269,7 +274,8 @@ wishlist and cart tools in running source, so the cart and account tools now hav
 **Moved again 2026-12-02 (§14.2):** the capture gives depth 3 no layout in Relume or S, puts
 Relume's promo strip (R) inside an open mega panel rather than above the bar, and gives S's cart and
 account tools a bottom dock. Logo end and the two-tier bar are still empty, and search is in
-neither captured kit.
+neither captured kit. **Moved again 2026-12-02 (§15.7):** Shopify and Catalyst ship search, cart,
+account and locale in the header; Shopify ships an announcement bar above it and a logo-end option.
 
 **Open state is a state, not a variant.** The practice library (from Relume) draws an open mega menu as its own
 900-high set. Treat open and closed as states of one recipe, the way a component carries hover, or
@@ -300,7 +306,8 @@ payment-method marks, or app-store badges. On a store footer those are ordinary 
 that opens a modal. Payment marks and app-store badges are still empty. **Moved again 2026-12-02
 (§14.3):** app-store badges have one witness (S, 1 of 13). Payment marks are still empty, and so is
 a region selector in either captured kit. **Corrected the same day:** the legal row is not an
-invariant; S has it on 11 of 13.
+invariant; S has it on 11 of 13. **Moved again 2026-12-02 (§15.8):** payment marks have two
+witnesses (Shopify, Catalyst), and so does the region selector (Adobe, Shopify).
 
 ### 7.3 CTA
 
@@ -328,6 +335,8 @@ witness disagreeing. A recipe has to pick one; the scale axis is how the practic
 ecommerce *Promo sections* group is the likely source and is behind its login. **Still empty
 2026-12-02 (§14.4):** neither captured kit has one. The capture also finds that every CTA form in
 Relume's layouts (27 of 27) is a single email field; S has none, so this rests on one witness.
+**Still empty after §15:** Shopify ships a featured product section, but it is a product section,
+not a CTA with a price (§15.9).
 
 ### 7.4 Sign-up and log-in
 
@@ -381,7 +390,9 @@ exact trap §2 records: a single witness's absences read as the genre's grammar.
 independent witness is now read — Adobe's Commerce storefront, from its public docs, configuration
 and running header and footer source. Its layouts are still unread. **Moved again 2026-12-02
 (§14.6):** Relume's 27 ecommerce entries are read at desktop, so the rows above have layouts, and S
-adds a second layout witness for the product list only.
+adds a second layout witness for the product list only. **Moved again 2026-12-02 (§15):** Shopify
+and Catalyst ship all three in open code, so the product header and filters have four witnesses and
+the product list five, and the cart, checkout and order pages are read as families.
 
 ## 8. Landmark structure and content model, where markup allows
 
@@ -541,8 +552,9 @@ newsletter form; CTA needs a form row; commerce needs a gallery, variant selecto
 None of these is briefed today. That list is input to the component tier's own priority, not part of
 this decision.
 
-**Inputs updated 2026-12-02**, twice: §13.7 after the third pass, §14.7 after the block capture. The order
-above is the owner's and stands; §14.7 says which input now points elsewhere.
+**Inputs updated 2026-12-02**, three times: §13.7 after the third pass, §14.7 after the block capture,
+§15.10 after the open storefronts. The order above is the owner's and stands; §14.7 and §15.10 say which
+inputs now point elsewhere.
 
 ### The AEM Core Component blocks join this work (owner, 2026-12-02)
 
@@ -594,7 +606,9 @@ open.
 the variant-name lists are enough, and names are facts rather than markup. Wanted: Ecommerce *Store
 Navigation*, *Product Overviews*, *Product Lists*, *Category Filters*, *Shopping Carts* and *Promo
 Sections*; Marketing *Headers*, *Footers*, *CTA Sections* and *Newsletter Sections*; Application UI
-*Sign-in and Registration*. **Still open 2026-12-02.**
+*Sign-in and Registration*. **Still open 2026-12-02.** For the ecommerce groups the request is less
+urgent: §15 reads three open storefronts for the same families. Their names would still be a further
+witness.
 
 **From Initium:** none. The registry index gives the facets, and its markup is licensed.
 
@@ -981,6 +995,11 @@ log-in), and the Relume ecommerce, mega-menu and level-3 request at desktop.
 - **CTA:** a price, a product or a countdown.
 - **Sign-up and log-in:** a modal in any captured layout; a one-time-code variant.
 
+**Moved by §15 (2026-12-02):** search and locale in the header, the two-tier bar, logo at the end,
+the region selector beyond Adobe, and payment marks each have a witness now (§15.9). Still empty
+after five passes: the command palette in a store header, a price or countdown in a CTA, a separate
+quick view, and app-store badges beyond S.
+
 ### 14.9 What this pass corrected
 
 - **Depth 3 has no layout.** Relume's navbars and S's go two interactive levels deep; Relume's third
@@ -1005,6 +1024,270 @@ log-in), and the Relume ecommerce, mega-menu and level-3 request at desktop.
 - **S's other families** (Feature, Hero, Gallery, Testimonials, Pricing) were counted, not read.
 - **The KB dual-agent run is still owed** (§12).
 - **Hero was not read** from any file.
+
+## 15. The fifth pass: open storefront code, read for commerce (2026-12-02)
+
+Commerce was the thinnest part of the corpus after §14: the product header and filters had one layout
+witness each, and the cart, checkout and order summary had none as families. This pass reads three
+public, open-source storefronts, all on 2026-12-02, for structure only: section and block settings,
+component props and slots, arrangement, disclosure and landmarks. No markup, code, artwork or copy
+is reproduced; labels are paraphrased. Each source is pinned to a commit in the list at the end of
+this file.
+
+### 15.1 The three sources, and what each counts as
+
+| Source | What it gave this pass | Counts as |
+|---|---|---|
+| **Shopify's open-source themes**, Dawn and Horizon | Every section and block schema: setting names, option values, shipped defaults and block types. Enough markup to see dialogs, landmarks and live regions. Dawn configures through section settings; Horizon nests blocks inside blocks | **One new independent witness, Shopify.** Two themes from one vendor are one witness (§6), so where they differ both values are recorded under the one name |
+| **BigCommerce Catalyst**, the open-source Next.js storefront | Its section and primitive components (`core/vibes/soul/`): props, prop unions and slots, plus the routes that fill them | **One new independent witness** |
+| **Adobe's Commerce storefront**: the commerce boilerplate's blocks and its vendored drop-ins, with their type declarations | Container slots for cart, checkout, order and account, read from the declarations, and how each `commerce-*` block arranges them | **Not a new witness.** Adobe has been one since §13. This pass adds cells to it, not a count |
+
+**Both new sources ship running storefront code, not layout drawings.** So for these two, landmarks
+and a content model are readable, the half §8 and §12 left open for commerce. Neither gives a
+designed layout at every breakpoint: their arrangement is read from code.
+
+### 15.2 Product header (adds to §7.5, §13.6 and §14.6)
+
+| Slot or axis | Shopify | Catalyst | Adobe, additions |
+|---|---|---|---|
+| Gallery layout | Dawn: stacked · two columns · thumbnails · thumbnail slider, default stacked; Horizon: grid or carousel, one or two columns, a large first image | carousel with a thumbnail strip | mounted twice: dots on small screens, a thumbnail column on wide ones |
+| Gallery controls | Horizon: dots · counter · thumbnails on desktop, plus a swipe hint on mobile; thumbnails left, bottom or right | thumbnails that load more on scroll | arrows on, loop off |
+| Zoom | Dawn: lightbox · on hover · none, default lightbox; Horizon: on or off, in a dialog | not found | (§13.6) |
+| Video | a loop setting | a separate video section below the header | (§13.6) |
+| Variant picker | dropdown or buttons; swatches on or off | 10 field kinds, among them swatch, button, card and plain radio groups, select, checkbox, number, text and date | swatches (§13.6) |
+| Quantity | a stepper block | a stepper in the purchase row | (§13.6) |
+| Purchase actions | add to cart plus an accelerated-checkout block, on by default | one submit plus an extra-actions slot, filled with a wishlist control; no wallet buttons on the page | add to cart plus a wishlist toggle |
+| Price | sale price, unit price, a tax note, installments | plain · range · sale, each with a tax mode | (§13.6) |
+| Rating | a block, three star styles | a rating link that scrolls to reviews, plus a review form in a modal | not found |
+| Breadcrumbs | **not found in either theme** | above the product | **a slot only on a deprecated container**; the live block has none |
+| Details | description; accordion rows; a link that opens content in a modal (Horizon: or a drawer); share; inventory; regulatory disclosures | description, then an accordion of specifications and warranty; tabs not found | separate containers (§13.6) |
+| Sticky | Dawn: sticky info column, on by default. Horizon: **a sticky add-to-cart bar, on by default** | not found | not found |
+| Media side | left or right | gallery start | — |
+| Below the header | complementary or related products, as blocks | related products carousel, reviews | — |
+
+- **Details disclosure: tabs are rare.** Relume ships tabs on 4 of 9 (§14.6). Shopify, Catalyst and
+  Adobe ship none: accordion rows or separate sections. Accordion has three witnesses; tabs have one.
+- **Breadcrumbs are not near-universal.** §14.6 found them on 9 of 9 of Relume's headers. Of the three
+  storefronts, one renders them (Catalyst), one has none (Shopify), and Adobe keeps them only on a
+  deprecated container.
+- **New slots:** a sticky purchase bar (Shopify), regulatory disclosures (Shopify), pickup
+  availability that opens a drawer (Shopify), promotion callouts (Catalyst).
+- **Zoom has two witnesses with a kind** (Shopify: lightbox or hover; Adobe: §13.6). Catalyst has none.
+
+### 15.3 Product list (adds to §14.6)
+
+| Slot or axis | Shopify | Catalyst | Adobe, additions |
+|---|---|---|---|
+| Card slots | image, second image on hover, title, vendor, rating, price, badge (sale or sold out). Horizon: swatches and an image carousel inside the card, both on by default | image, title, subtitle, price, badge, rating, inventory message, promotions, compare checkbox | image, name, price, an actions slot |
+| Arrangement | Dawn: grid, with a carousel opt-in. Horizon: grid · carousel · editorial; on a collection, grid or organic | grid of 1–5 columns; a carousel; a list with a sticky heading beside it | grid on the list page; a scroll-snap row for recommendations |
+| Card action | quick add: Dawn none · standard · bulk, default none; Horizon on by default | **none**; the whole card is a link | add to cart, or a link to the product page when options must be chosen; a wishlist toggle |
+| Quick view | not found as such; quick add opens a modal | not found | not found |
+| Paging | Horizon: infinite scroll, on by default | cursor pagination | pagination (§13.6) |
+| Extras | — | **compare**: a card checkbox opens a bar fixed to the bottom of the viewport | an empty-results slot |
+
+- **Card action has three values, not two:** none · add to cart · quick add (a modal with the
+  purchase form). §14.6 recorded add to cart or none from Relume.
+- **A separate quick view is still in no witness.** Shopify's quick add is the nearest, and it is a
+  purchase form in a modal.
+- **Arrangement gains editorial** (Shopify), beside grid and carousel.
+
+### 15.4 Category filters (adds to §14.6)
+
+| Slot or axis | Shopify | Catalyst | Adobe, additions |
+|---|---|---|---|
+| Placement | Dawn: horizontal · vertical · drawer, default horizontal. Horizon: horizontal or vertical | a sticky sidebar, an `aside` | a fixed rail beside the list, from 768 wide |
+| Disclosure per facet | a `details` element: a popup in the horizontal bar, inline in the vertical one | accordion items | slots per facet and bucket |
+| Mobile | a drawer (Horizon: a dialog, with a footer action that shows the count) | a dialog drawer from the end side | **an inline toggle**: a button with an active-count badge shows the facets in the column. Not an overlay |
+| Sort | a select, on by default | a select | a sort container |
+| Active chips | removable chips plus clear all | **not found**; one reset button | a selected-facets slot |
+| Result count | a status region | inline in the page heading | a status line above the list |
+| Facet kinds | list, price range, swatch, image | toggle group, range, rating, link group | — |
+| Extras | Horizon: a grid density toggle | a compare bar | — |
+
+- **Mobile overlay is not universal.** Relume puts a sheet on 5 of 6 (§14.6), and Shopify and
+  Catalyst use a drawer, but Adobe shows the facets inline. So mobile filter disclosure is an axis:
+  sheet or drawer · inline toggle.
+- **Active chips now have three witnesses** (Relume, Shopify, Adobe), and one storefront without them
+  (Catalyst). §14.6's "always present, 6 of 6" is a Relume finding.
+- **Landmark: one witness.** Catalyst puts filters in an `aside`. Shopify's vertical filters are not an
+  `aside`, and Adobe's rail is a plain container.
+
+### 15.5 Cart (a family for the first time)
+
+| Slot or axis | Shopify | Catalyst | Adobe |
+|---|---|---|---|
+| Kind | Dawn: drawer · page · **notification popup, the default**. Horizon: page or drawer, default page | **page only**; the header cart links to it | page, plus a mini cart panel from the header (§13.6) |
+| Line slots | image, title, vendor, options, line properties, discounts, original and final price, unit price, stepper, remove; lines laid out as a table | image, title, options, price, stepper, remove, inventory messages, bundled items | list with 16 slots, mini cart 19, plus a table layout and a thumbnail grid |
+| Summary | subtotal, discounts, estimated total, a tax and shipping note; Horizon: installments | label and value rows, total, checkout, a wallet buttons slot | an order summary with three slots: shipping estimate, coupons, gift cards |
+| Discount code | Horizon: on by default, in an accordion, applied codes as chips. Dawn: not found | a form, applied codes as chips | a coupons slot |
+| Shipping estimate | not found | country, region, city and postal code, then options | opt-in |
+| Gift card | not found | a form and chips | a slot |
+| Order note | off by default | not found | gift options per line and per order |
+| Cross-sell | Horizon: a product list section under the cart. Dawn: one collection, only in an empty drawer | not found | **not in the block**; a recommendations block is authored onto the page |
+| Arrangement | lines, then summary | lines beside a sticky summary | lines beside the summary |
+| Empty state | heading and a continue button; Dawn adds a sign-in prompt | title, subtitle, a link | a slot of the list |
+| Accelerated checkout | in the cart page summary; not in Dawn's drawer | wallet buttons in the summary | in payment methods, at checkout |
+
+- **Kind: page · drawer · notification popup · panel.** Three witnesses. Only Shopify ships the
+  popup, and makes it Dawn's default.
+- **Every witness puts the summary beside or under the lines, never above.** The summary's own rows
+  vary; subtotal and total are in all three.
+- **Announced updates:** Shopify and Adobe announce a cart change through a polite status region.
+
+### 15.6 Checkout and order summary
+
+**Two of three storefronts do not own checkout.** Shopify's themes do not render checkout at all; they
+place accelerated checkout buttons and installments messaging. Catalyst's checkout is a route that
+redirects to BigCommerce's hosted checkout. Only Adobe's boilerplate composes one:
+
+- **One page, not steps.** A main column holds sign-in or email, shipping address, a bill-to-shipping
+  choice, delivery methods, payment methods, billing address, terms and place order. A side column
+  holds the order summary (with shipping estimate, coupons and gift cards), gift options and the line
+  list with an edit-cart link. On small screens the columns are flattened and **the line list moves to
+  the top**, with no disclosure. Both columns are plain containers, not landmarks.
+- **Methods** render as toggle buttons or radio buttons, a stated option.
+- **Confirmation** replaces checkout in place: order header, status, shipping status and customer
+  details in the main column; cost summary, products and a continue link in the side column.
+
+**Order pages, two witnesses** (Shopify's themes delegate account pages to a platform element):
+
+| Slot | Catalyst | Adobe |
+|---|---|---|
+| Orders list | number, total, status badge, a details link, the order's product cards; pagination; empty state | cards with an actions slot; options for a short view, search and a filter |
+| Order details | status badge with four tones, date; per destination: address, shipments with tracking, lines; a side column with summary and payments | status, shipping status with a delivery timeline, products, customer details with a payment icon, cost summary; returns as a stepped flow |
+| Account shell | a sidebar menu beside the content, in a `nav` | a sidebar of link rows; no `nav` landmark in its script |
+
+- **Order summary is a side column in every reading:** Adobe's checkout and confirmation, Catalyst's
+  cart and order details. On small screens Adobe moves the line list to the top, uncollapsed.
+- **Checkout as a block family has one witness.** That may be the genre and not a gap: two of three
+  storefronts leave checkout to the platform. Whether Prism3 recipes include checkout is a scope
+  question for the owner, not an axis.
+
+### 15.7 Navigation commerce tools (adds to §7.1, §13.2 and §14.2)
+
+| Tool or axis | Shopify | Catalyst | Adobe, additions |
+|---|---|---|---|
+| Search | Dawn: a modal from a `details` element, predictive results on by default. Horizon: a dialog | a popover below the bar: products with image and price, and link groups; without a search action, a link to the search page | (§13.2) |
+| Cart | an icon with a count; Horizon: opens the drawer, with a status region on the count | a link with a count, hidden at zero | (§13.2) |
+| Account | a platform account element; Horizon: icon or text | a link | (§13.2) |
+| Locale | **country or currency, and language, in the header**, on by default in both themes | **locale and currency dropdowns** | not in the header; footer only (§13.3) |
+| Announcement bar | **a section above the header in both themes' default header group**: slides with links, optional rotation, a polite live region; no dismiss | a dismissible banner slot above the bar that remembers dismissal; **not wired in the stock header** | a session notice only (§13.2) |
+| Logo position | Dawn: top or middle row, start or center. Horizon: **start · center · end**, default center | start, or center when links are centered | — |
+| Disclosure | Dawn: dropdown · mega · drawer. Horizon: a mega panel in four content kinds (text, collection images, featured products, featured collections); a drawer on mobile | dropdowns, or a five-column mega panel; **a popover below the bar on mobile, not a drawer** | — |
+| Sticky | Dawn: none · on scroll up · always · shrink the logo. Horizon: always · on scroll up · never; a transparent header option | hides on scroll down, pins on scroll up | — |
+
+- **Search: four witnesses** (daisyUI, Adobe, Shopify, Catalyst). §14.8 had it empty in the captured
+  kits; it is ordinary in storefronts.
+- **Locale in the header: two witnesses** (Shopify, Catalyst). It was empty.
+- **The two-tier bar: one wired witness**, Shopify's announcement section above the header; Catalyst
+  ships the slot unwired. It was empty after four passes.
+- **Logo at the end: one witness** (Horizon). It was empty.
+- **Mega panel content** gains featured products and featured collections (Horizon), beside §14.2's
+  grouped links, featured aside and promo strip.
+- **Mobile disclosure gains a popover** (Catalyst), beside the drawer every Relume set uses (§14.2).
+- **Behavior is readable here.** §14.10 said sticky cannot be read from metadata; code states it.
+  §7.1's static · sticky gains a third value, on scroll up, with two witnesses (Shopify, Catalyst).
+
+### 15.8 Footer commerce extras (adds to §7.2, §13.3 and §14.3)
+
+| Slot | Shopify | Catalyst | Adobe, additions |
+|---|---|---|---|
+| Region or currency selector | Dawn: country and language selectors, on by default. Horizon: header only | not found | (§13.3) |
+| Payment marks | Dawn: on by default. Horizon: a block, not in the default footer | **six card and wallet marks** in the bottom row | not found |
+| Newsletter | on by default in both | a separate home-page section, not the footer | not found in code |
+| Social | 9 networks (Dawn), 12 (Horizon) | 5 networks | not found in code |
+| Shop follow button | Shopify's own, on by default in Dawn | — | — |
+| Policy links | on by default | not found as a separate row | not found in code |
+| App-store badges | not found | not found | not found |
+
+- **Payment marks: two witnesses** (Shopify, Catalyst). Empty after four passes.
+- **Region selector: two witnesses** (Adobe's store switcher, Shopify's selectors). Shopify places it
+  in the footer and the header at once in Dawn.
+- **App-store badges stay at one witness** (S, §14.3).
+
+### 15.9 Witness counts after this pass
+
+Witnesses, independent of each other. **Demand is separate and did not move:** the practice library
+has no commerce (§6). Witness counts are not a gate (§10).
+
+| Family or cell | After §14 | After §15 | Who |
+|---|---|---|---|
+| Product header | 2 | **4** | Relume, Adobe, Shopify, Catalyst |
+| Product list | 3 | **5** | Relume, S, Adobe, Shopify, Catalyst |
+| Category filters | 2 | **4** | Relume, Adobe, Shopify, Catalyst |
+| Cart, as a family | 0 (Adobe's mini cart only) | **3** | Adobe, Shopify, Catalyst |
+| Checkout, as a family | 0 | **1**; the other two delegate it | Adobe |
+| Order summary and order pages | 0 | **2** | Adobe, Catalyst |
+| Navigation: search | daisyUI, Adobe | **4** | adds Shopify, Catalyst |
+| Navigation: cart with count | daisyUI, Adobe, S | **5** | adds Shopify, Catalyst |
+| Navigation: account | daisyUI, Adobe, S | **5** | adds Shopify, Catalyst |
+| Navigation: locale | 0 | **2** | Shopify, Catalyst |
+| Navigation: announcement bar above the header | 0 | **1 wired**, 1 as an unwired slot | Shopify; Catalyst |
+| Navigation: logo at the end | 0 | **1** | Shopify |
+| Footer: region or currency selector | 1 | **2** | Adobe, Shopify |
+| Footer: payment marks | 0 | **2** | Shopify, Catalyst |
+| Footer: app-store badges | 1 | 1 | S |
+| CTA: price, product or countdown | 0 | 0 for a CTA; see below | — |
+
+**A product on a marketing page has one witness in section form.** Shopify ships a featured product
+section with the product header's blocks (title, price, variant picker, quantity, buy buttons). That
+is the use Adobe's guidance describes (§13.4), but it is a product section, not a CTA with a price.
+A price or countdown in a CTA is still in no witness.
+
+### 15.10 Inputs to §10, updated
+
+The owner's order (option A) stands; this table only updates its inputs.
+
+| Family | After the capture (§14.7) | After this pass | What moved |
+|---|---|---|---|
+| Navigation | 5 | 7 | Shopify, Catalyst. Commerce tools now have four or five witnesses each |
+| Footer | 5 | 7 | Shopify, Catalyst. Payment marks and the region selector have two witnesses each |
+| CTA | 3 | 3 | Neither storefront ships a CTA with a price |
+| Sign-up and log-in | 4, plus daisyUI's form | 4, plus daisyUI's form | Not read |
+| Commerce | product header 2, product list 3, filters 2 | product header 4, product list 5, filters 4; cart 3, checkout 1, order pages 2 | Shopify, Catalyst; Adobe's cart, checkout and order containers |
+| Hero | 4 | 4 | Not read |
+
+**Does anything in the §10 order point elsewhere?** One input moves. §10 held commerce until *"its
+axes come from two witnesses"* and §14.7 found that condition *"closer but not met"*. The product
+header, product list and filters now have four or five independent witnesses each, three of them
+running code with readable landmarks. Tailwind Plus's names are still unread, but they were wanted as
+a second witness, and there are now more. Navigation and footer still lead, and their commerce cells
+are no longer the thin ones §10 warned about. **This pass does not reorder §10; that is the owner's
+call.**
+
+### 15.11 What this pass corrected
+
+- **The two-tier bar, logo at the end and payment marks were vendor gaps, not genre gaps.** All three
+  were empty after four passes, and Shopify fills each. That is §2's background-media lesson again:
+  the kits read so far stood in for the genre.
+- **Breadcrumbs are not a product-header invariant.** §14.6 found them on 9 of 9 in one witness;
+  Shopify has none, and Adobe's live block has none.
+- **Active chips and a mobile sheet are not universal on filters.** Catalyst has no chips and Adobe
+  has no overlay (§15.4).
+- **Card action is three-valued:** none, add to cart, quick add (§15.3).
+- **Checkout is often not a storefront surface at all** (§15.6). The brief for this pass listed it as a
+  family to witness; the open storefronts mostly hand it to the platform.
+- **Adobe is not a new witness.** This pass's brief counted each of its three sources as one
+  independent witness. Adobe was already one (§13), so its drop-ins add cells, not count.
+- **Sticky behavior is readable from code**, unlike from the capture's metadata (§14.10).
+
+### 15.12 Method notes and gaps
+
+- **Code, not drawings.** Arrangement is read from settings, props and stylesheets, not from rendered
+  pages. No storefront was run and no screenshot taken.
+- **Shopify's defaults are recorded** because a default is a vendor's own statement of the common
+  case. A setting that is off by default still counts as a value the witness ships.
+- **Dawn and Horizon disagree in places** (cart popup, where locale sits, quick add's default).
+  Both values stand under the one witness.
+- **Catalyst's checkout and Shopify's checkout are hosted by each platform.** Their structure is not in
+  the open code and was not read.
+- **Adobe's docs pages** were read only to confirm the container lists match the declarations.
+- **`github.com` served anonymous git reads this time** (§13.9 had it refused), so all three
+  storefronts were read from their source repositories at a pinned commit.
+- **Not read:** Adobe's personalization and B2B containers in depth, Shopify's other sections
+  (blog, slideshow), any hero. Sign-up and log-in were not re-read.
+- **The KB dual-agent run is still owed** (§12). This pass used one reader per source; the claims that correct earlier
+  passes were then checked against the source a second time.
 
 ---
 
@@ -1033,4 +1316,20 @@ daisyUI `daisyui.com/components/` and `/{filter,hover-gallery,rating,countdown,m
 `aemcomponents.dev` (CIF names only). Fourth pass, 2026-12-02: a read-only block capture of the practice's
 template library, of Relume's kit and of a second commercial block kit (S), 209 structure records; names,
 file keys and screenshots are kept out of this repo (#693, 2026-11-25). Owner decisions: #693 comments
-7353807411 and 7353940676; `48` §3 and §8.*
+7353807411 and 7353940676; `48` §3 and §8. Fifth pass, all read 2026-12-02, structure only, from source
+at a pinned commit: Shopify Dawn (`github.com/Shopify/dawn`, commit `779b2830977d6c9ebc817422e09de21885c33217`)
+— `sections/{main-product,featured-product,main-collection-product-grid,featured-collection,related-products,main-cart-items,main-cart-footer,cart-drawer,header,header-group.json,announcement-bar,footer,predictive-search}`,
+`snippets/{facets,card-product,cart-drawer,cart-notification,price,product-media-modal}` and
+`config/settings_schema.json`; Shopify Horizon (`github.com/Shopify/horizon`, commit
+`c531fd5bb8904e7f871c308b15c64a7cb0de8e20`) — `sections/{product-information,product-list,main-collection,main-cart,header,header-group.json,header-announcements,footer,footer-utilities}`,
+`blocks/{_product-media-gallery,variant-picker,buy-buttons,price,review,filters,product-card,_product-card,_header-menu}`,
+`snippets/{cart-drawer,cart-summary,quick-add-modal,search-modal,header-actions}`, `templates/cart.json` and
+`config/settings_schema.json`; BigCommerce Catalyst (`github.com/bigcommerce/catalyst`, commit
+`2d6da562d6c9475f5d33b5801bd2fbd68cfb4d3d`) — `core/vibes/soul/sections/{product-detail,product-list,products-list-section,featured-product-carousel,featured-product-list,cart,order-list,order-details-section,header-section,footer}`,
+`core/vibes/soul/primitives/{product-card,price-label,navigation,side-panel,compare-drawer}`,
+`core/data-transformers/{product-options-transformer,facets-transformer}.ts`, `core/components/{header,footer}`
+and `core/app/[locale]/(default)/{product/[slug],cart,checkout,account}`; Adobe's commerce boilerplate
+(`github.com/hlxsites/aem-boilerplate-commerce`, commit `f1bf49a82bbd752b941cde19660f6ceae84ecf17`) —
+`blocks/{product-details,product-list-page,product-recommendations,commerce-cart,commerce-mini-cart,commerce-checkout,commerce-checkout-success,commerce-account-sidebar,header,footer}`
+and the container declarations under `scripts/__dropins__/storefront-{pdp,cart,checkout,order,account,product-discovery}/`;
+and the container indexes at `experienceleague.adobe.com/en/tools/commerce-storefront/dropins/{cart,checkout,order,user-account}/containers/`.*
