@@ -516,7 +516,7 @@ const runGuides = async (page, catalog = CAT) => {
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await treeDrawn(page);
   const wide = await page.locator('[data-p3="sg-add"]').textContent();
-  let n = (await read(page)).sent.filter((m) => m.type === 'doc-settings-save').length;
+  const n = (await read(page)).sent.filter((m) => m.type === 'doc-settings-save').length;
   await hooks.click(page.locator('[data-p3="sg-add"]'));
   await posted(page, 'doc-settings-save', n + 1);
   let st = await read(page);
@@ -528,10 +528,15 @@ const runGuides = async (page, catalog = CAT) => {
   await hooks.click(page.locator('[data-p3="sg-kind-color"]'));
   await until(page, 'the add counting 2 tables', () => document.querySelector('[data-p3="sg-add"]')?.textContent === 'Add 2 tables to file');
   st = await read(page);
-  ok(canon(lastSave(st)?.styleGuide?.added) === canon(ALL_KEYS), `#4762 settings only: changing the view and the kinds keeps the queue as the add left it (${JSON.stringify(lastSave(st)?.styleGuide?.added)})`);
-  n = sentOf(st, 'doc-settings-save').length;
+  const fromAdd = sentOf(st, 'doc-settings-save').slice(n);
+  ok(fromAdd.length > 1 && fromAdd.every((m) => canon(m.settings?.styleGuide?.added) === canon(ALL_KEYS)),
+    `#4762 settings only: changing the view and the kinds keeps the queue as the add left it (${JSON.stringify(sentOf(st, 'doc-settings-save').map((m) => m.settings?.styleGuide?.added?.length))})`);
+  // The view and kind changes each save the record (queue kept), and the last may still be on its way, so the add's own
+  // save is waited for by what it holds, bounded, never by a count: a queue other than the seven, or none.
   await hooks.click(page.locator('[data-p3="sg-add"]'));
-  await posted(page, 'doc-settings-save', n + 1);
+  try {
+    await page.waitForFunction((k) => window.__sent.filter((m) => m.type === 'doc-settings-save').some((m) => JSON.stringify(m.settings?.styleGuide?.added) !== k), JSON.stringify(ALL_KEYS), { timeout: 3000 });
+  } catch { /* reported below, by name */ }
   st = await read(page);
   ok(JSON.stringify(lastSave(st)?.styleGuide?.added) === JSON.stringify([ALL_KEYS[0], ALL_KEYS[1]]),
     `#4762 add replaces: a second add with core's two color tables in view queues exactly those two, not the seven queued before (${JSON.stringify(lastSave(st)?.styleGuide?.added)})`);
