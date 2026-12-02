@@ -32,4 +32,5 @@ passed every gate and shipped into the component's `.md` and `components.ai.json
 - A name is checked for existence, not for its job: `motion.preset.fade` on an exit still passes (the header's
   standing limit).
 - 26 defs have motion prose that cites no token, most of them "None." Two describe motion in prose alone outside any
-  recipe (`field-message`'s fade, `tag`'s scale and fade). Half 5 cannot see those, and half 4 does not govern them.
+  recipe (`field-message`'s fade, `tag`'s scale and fade). Half 5 cannot see those, and half 4 does not govern them. Filed as #4769, since
+  which token each should bind to is the owner's call.
