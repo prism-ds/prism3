@@ -11,6 +11,12 @@
  * uses it, and replaces its ENTRIES: every entry the style holds is removed, then the plan's are added. A re-apply with
  * nothing changed writes the same entries again; the style the layers point at never changes.
  *
+ * RENAMED IN PLACE (#4764). The names lost the spaces around their slashes ("Toast / enter / default" became
+ * "Toast/enter/default", owner decision B, 2026-12-01). Since a style is found by name, a file written before that holds
+ * every style under its former name. A row whose name the file lacks is looked for under `formerAnimationStyleName`,
+ * and a style found there is renamed, not replaced: it keeps its id and key, so every frame that plays it still does,
+ * and the file holds one style per row, not two.
+ *
  * NOT EVERY FIGMA HAS IT. `supportsAnimationStyles` reads the host for the API; a host without it (an older Figma, the
  * paste harness) skips the stage and says so, and every other stage of the apply is unaffected.
  *
@@ -31,6 +37,7 @@
  * against the in-memory shim in `test-write-animation-styles.ts`; the real `figma` satisfies it structurally.
  */
 import type { AnimationEntryKind, AnimationEntryRow, AnimationStylesPlan } from '@prism3/engine/figma';
+import { formerAnimationStyleName } from '@prism3/engine/figma';
 import { bindingTargets } from './binding-targets';
 import { failureDetail } from './host-detail';
 import { markOwned, type Markable } from './provenance';
@@ -74,7 +81,7 @@ export const FIGMA_SCALE_PROPS = {
   scaleIn: 'scaleIn', scaleOut: 'scaleOut',
 } as const;
 /** How a fade's direction is written on Figma's `Opacity` animation (#4690). The owner's replay on 2026-11-30 (#4719,
- *  comment 7283745987) saw "Dialog / exit / panel / default" fade IN: an entry added with only its duration and easing
+ *  comment 7283745987) saw "Dialog / exit / panel / default" (now "Dialog/exit/panel/default") fade IN: an entry added with only its duration and easing
  *  plays the host's default, `type: fadeIn`. The Mac probe on #4694 (comment 7283831907) read the props as `type, amount,
  *  startFrame, endFrame, delay, duration, easing`, with `type` one of `fadeIn` (0 → 1), `fadeOut` (1 → 0) or `custom`.
  *  So an enter writes `fadeIn` and an exit `fadeOut`. `amount` (the opacity at the faded end, default 0) is left at the
@@ -137,6 +144,8 @@ export type AnimationStylesResult = {
   listed?: number;
   total: number;
   created: number;
+  /** Styles found under their former, spaced name and renamed in place (#4764). */
+  renamed?: number;
   /** Entries added, across every style, after the style's old entries were removed. */
   entries: number;
   /** Entry values bound to a variable. */
@@ -163,9 +172,18 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
   const varByName = await bindingTargets(api.variables, bindIn);
   const byName = new Map((await api.getLocalCustomAnimationStylesAsync()).map((s) => [s.name, s] as const));
   const misses: string[] = [];
-  let created = 0, entries = 0, bound = 0;
+  let created = 0, renamed = 0, entries = 0, bound = 0;
   for (const row of plan.styles) {
     let s = byName.get(row.name);
+    // #4764: a style written under the former name is renamed in place, keeping its id and every frame that plays it.
+    const former = formerAnimationStyleName(row.name);
+    if (!s && former !== row.name && byName.has(former)) {
+      s = byName.get(former)!;
+      s.name = row.name;
+      byName.delete(former);
+      byName.set(row.name, s);
+      renamed++;
+    }
     if (!s) { s = api.createCustomAnimationStyle(); s.name = row.name; byName.set(row.name, s); created++; }
     markOwned(s);   // the ownership mark (#1884), as every style this plugin writes carries
     s.description = row.description;
@@ -251,7 +269,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     try { s.setSharedPluginData?.(NOT_CARRIED_NS, NOT_CARRIED_KEY, said.length ? JSON.stringify(said) : ''); } catch { /* best-effort, as the ownership mark is */ }
     await tick?.();
   }
-  return { written: true, total: plan.styles.length, created, entries, bound, misses };
+  return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses };
 };
 
 /** Apply Theme's summary line for this stage (DRAFT copy, #2857): how many styles, and how many values they don't carry
