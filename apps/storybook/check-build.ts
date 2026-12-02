@@ -30,6 +30,12 @@
  *    region for Show/Hide sits outside every field.
  * 4. Both forms agree on the box, input, label and message's computed styles.
  *
+ * 5. THE BRAND'S FACE IS LOADED (#4818). In the button's and the text field's Rest stories, both forms, the label (and
+ *    the field's input) must RENDER in the brand's web face: the face Chromium actually drew the text in, read over
+ *    CDP (`CSS.getPlatformFontsForNode`), is that face and is a web font, not a face installed on the machine. The
+ *    face is read from the engine's emission (`core.font.family.label` and `.body`), never from the preview head it
+ *    checks. `document.fonts.check` can't hold this: it answers true when no face of the family is in the set at all.
+ *
  * REGISTRATION (#3969). Before any story is opened, one page reads the built preview's registry: each element tag the
  * element form renders (`a11y-harness.ts`'s `ELEMENT_TAGS`) must be defined, or it fails by name at once and that
  * component's element stories are not opened. Each would otherwise wait out its 15 s render timeout first.
@@ -116,6 +122,47 @@ const read = async (storyId: string, forced?: string): Promise<Read> => {
     return errors.length ? { error: `page error: ${errors.join(' / ')}` } : r;
   } catch (e) {
     return { error: `did not render a .p3-button: ${(e as Error).message.split('\n')[0]}` };
+  } finally { await page.close(); }
+};
+
+/** The brand's face for a family role, from the engine's emission (`docs/34`: not from the preview head). */
+const EMITTED = JSON.parse(readFileSync(resolve(HERE, '../../packages/engine/out/prism3.tokens.json'), 'utf8'));
+const faceOf = (role: string): string => {
+  const ref: string = EMITTED.pds3.core.font.family[role].$value;
+  return EMITTED.pds3.core.font.typeface[ref.replace(/^\{pds3\.core\.font\.typeface\.|\}$/g, '')].$value;
+};
+const FACES: [comp: string, sel: string, role: string][] = [
+  ['button', '#storybook-root .p3-button__label', 'label'],
+  ['text-field', '#storybook-root .p3-field-label__label', 'label'],
+  ['text-field', '#storybook-root input', 'body'],
+];
+/** The face each FACES node is drawn in, in one story: CDP's platform fonts for the node's text, the most glyphs first. */
+const renderedFaces = async (storyId: string, comp: string): Promise<{ error?: string; got?: { sel: string; want: string; computed: string; fonts: { familyName: string; isCustomFont: boolean }[] }[] }> => {
+  const page = await browser.newPage({ viewport: { width: 800, height: 400 } });
+  try {
+    await page.goto(`http://127.0.0.1:${port}/iframe.html?id=${storyId}&viewMode=story`);
+    await page.waitForSelector('#storybook-root [data-component]', { timeout: 15000 });
+    // A field input's text is its value: give it some, so there are glyphs to draw.
+    await page.evaluate(`(async () => {
+      await Promise.all([...document.querySelectorAll('p3-button, p3-text-field')].map((e) => e.updateComplete));
+      const i = document.querySelector('#storybook-root input'); if (i) i.value = 'name@example.com';
+      await document.fonts.ready;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    })()`);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+    const got = [];
+    for (const [, sel, role] of FACES.filter((f) => f[0] === comp)) {
+      const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
+      if (!nodeId) return { error: `has no ${sel} to read the face of` };
+      const computed: string = await page.evaluate((q: string) => getComputedStyle(document.querySelector(q)!).fontFamily, sel);
+      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+      got.push({ sel, want: faceOf(role), computed, fonts: [...fonts].sort((a: { glyphCount: number }, b: { glyphCount: number }) => b.glyphCount - a.glyphCount) });
+    }
+    return { got };
+  } catch (e) {
+    return { error: `could not read its rendered face: ${(e as Error).message.split('\n')[0]}` };
   } finally { await page.close(); }
 };
 
@@ -297,6 +344,21 @@ try {
       ok(diffs.length === 0, `${comp} ${c}: the ${f1} and ${f2} stories differ: ${diffs.join('; ')}`);
     }
   }
+
+  // 5. the brand's face is loaded, and drawn
+  for (const comp of ['button', 'text-field']) for (const form of EXPECTED[comp]?.forms ?? []) {
+    const sid = id(comp, form, 'rest');
+    if (!built.has(sid) || skipped(comp, form)) continue;
+    const r = await renderedFaces(sid, comp);
+    if (r.error) { failures.push(`${sid}: ${r.error}`); continue; }
+    for (const g of r.got!) {
+      const first = g.computed.split(',')[0].trim().replace(/^["']|["']$/g, '');
+      ok(first === g.want, `${sid}: ${g.sel} asks for "${first}" first, not the brand's ${g.want} (font-family ${g.computed})`);
+      const drawn = g.fonts[0];
+      ok(!!drawn && drawn.familyName === g.want && drawn.isCustomFont,
+        `${sid}: ${g.sel} is drawn in ${drawn ? `"${drawn.familyName}" (${drawn.isCustomFont ? 'a web font' : 'a face installed on this machine'})` : 'no font'}, not the brand's web face ${g.want}: the face is not loaded (.storybook/preview-head.html)`);
+    }
+  }
 } finally {
   await browser.close();
   server.close();
@@ -307,4 +369,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`OK storybook: ${built.size} stories, exactly the expected set; each renders its component and state, the fields carry #1712 A's error wiring, and both delivery forms agree (${passed} checks)`);
+console.log(`OK storybook: ${built.size} stories, exactly the expected set; each renders its component and state, the fields carry #1712 A's error wiring, both delivery forms agree, and the brand's web face is the one drawn (${passed} checks)`);

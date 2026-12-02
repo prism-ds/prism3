@@ -24,7 +24,13 @@
  *    are focused but draw no outline. (A text input matches `:focus-visible` on a click too, by the HTML spec, so the
  *    field's box is not held to keyboard-only.)
  *
- * RIGHT TO LEFT (#3986 part 2): all four run again with each story under `dir="rtl"`, against the same expectations.
+ * 5. NO FORCED STATE LEFT BEHIND (#4818). Each story that forces a pseudo-class (hover, pressed, focus-visible) is
+ *    opened, then its component's Rest story is shown in the same page, without a reload, the way a reviewer clicks
+ *    from story to story. Rest's root must lose every `pseudo-*` class the addon put on it. The addon copies a story's
+ *    `pseudo` parameter into a global, and a story that states no `pseudo` never clears it, so a pressed button
+ *    stayed pressed until the toolbar was reset. Opening each story from a fresh URL, as checks 1 to 4 do, never sees it.
+ *
+ * RIGHT TO LEFT (#3986 part 2): all five run again with each story under `dir="rtl"`, against the same expectations.
  * The password field's def says "Tab order follows the visual order in left-to-right and right-to-left layouts", and
  * the DOM order doesn't move with direction, so the stops are the same list (#3967's exception included). Failures
  * right to left carry "(rtl)" after the story id. NO ARROW KEYS: none of the three defs names one (the text field's
@@ -33,7 +39,7 @@
  * NOT HERE: a form-level focus move on submit to the field or the error summary (#1712 A). It is page behavior, and
  * no story has a form.
  *
- * SELF-TEST: nine mutants, each must fail by name.
+ * SELF-TEST: ten mutants, each must fail by name.
  */
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -188,6 +194,24 @@ export const run = async (browser: unknown, origin: string, plant: Plant = {}, o
         const edge = await page.evaluate(() => getComputedStyle(document.querySelector('#storybook-root .p3-text-field__control')!).outlineStyle);
         r.ok(edge !== 'none', `${at(tf, dir)}: the field reached by Tab draws no focus edge on its box (outline ${edge})`);
       }
+
+      // 5. No forced state left behind
+      for (const s of all.filter((x) => x.form === form && FORCED_STATES.includes(stateOf(x)) && dirsFor(x, plant).includes(dir))) {
+        const back = find(s.component, form, 'rest');
+        if (!back) continue;
+        try { await go(s); } catch { continue; }
+        await page.evaluate((id: string) => {
+          document.querySelector('#storybook-root [data-component]')?.setAttribute('data-p3-left', '');
+          (window as unknown as { __STORYBOOK_ADDONS_CHANNEL__: { emit: (e: string, a: unknown) => void } }).__STORYBOOK_ADDONS_CHANNEL__.emit('setCurrentStory', { storyId: id, viewMode: 'story' });
+        }, back.id);
+        try {
+          await page.waitForFunction(() => document.querySelector('#storybook-root [data-component]') && !document.querySelector('#storybook-root [data-p3-left]'), null, { timeout: 10000 });
+        } catch { r.failures.push(`${at(back, dir)}: shown after ${s.case} without a reload, it never rendered`); continue; }
+        const left = () => page.evaluate(() => [...document.getElementById('storybook-root')!.classList].filter((c) => c.startsWith('pseudo-')));
+        try { await page.waitForFunction(() => ![...document.getElementById('storybook-root')!.classList].some((c) => c.startsWith('pseudo-')), null, { timeout: 3000 }); } catch { /* named below */ }
+        const stuck: string[] = await left();
+        r.ok(!stuck.length, `${at(back, dir)}: shown after ${s.case} without a reload, its root still carries ${stuck.join(', ')}: the forced state stuck`);
+      }
     }
   } finally {
     await ctx.close();
@@ -199,6 +223,20 @@ export const run = async (browser: unknown, origin: string, plant: Plant = {}, o
 };
 
 const rest = (c: string) => (s: Story) => s.component === c && s.case === 'rest';
+/** The states a story forces through the pseudo-states addon, by case name (as `a11y-harness.ts`'s FORCED). */
+const FORCED_STATES = ['hover', 'pressed', 'focus-visible'];
+/**
+ * The #4818 defect, planted: the preview's channel drops every globals update that turns the forced states off, so a
+ * story that forces none never clears the one before it, as when no story stated `pseudo` at all.
+ */
+const KEEP_PSEUDO = `(() => {
+  let ch;
+  Object.defineProperty(window, '__STORYBOOK_ADDONS_CHANNEL__', { configurable: true, get: () => ch, set: (c) => {
+    const emit = c.emit.bind(c);
+    c.emit = (e, a, ...rest) => (e === 'updateGlobals' && a && a.globals && a.globals.pseudo && Object.values(a.globals.pseudo).every((v) => v === false) ? undefined : emit(e, a, ...rest));
+    ch = c;
+  } });
+})()`;
 const MUTANTS = [
   {
     name: 'the Show/Hide button taken out of the tab order',
@@ -237,6 +275,12 @@ const MUTANTS = [
     mustName: /components-button-(element|html)--disabled: Tab stops are button "Save changes"; the def wants \(none\)/,
   },
   {
+    name: 'a forced state that never clears (#4818)',
+    plant: { init: KEEP_PSEUDO },
+    only: (s: Story) => s.component === 'button' && (s.case === 'pressed' || s.case === 'rest'),
+    mustName: /^components-button-(element|html)--rest: shown after pressed without a reload, its root still carries pseudo-active-all: the forced state stuck/,
+  },
+  {
     name: 'the Show/Hide button taken out of the tab order right to left only',
     plant: { after: 'if (document.querySelector("[data-story-frame]")?.dir === "rtl") document.querySelectorAll("#storybook-root .p3-password-field__toggle").forEach((b) => b.setAttribute("tabindex", "-1"))' },
     only: rest('password-field'),
@@ -257,5 +301,5 @@ const MUTANTS = [
 ];
 
 if (isEntry(import.meta.url)) {
-  await main('keyboard', 'Tab order (every story, both forms agreeing), Space and Enter on the button, the Show/Hide toggle by keyboard, and focus-visible on keyboard only, left to right and right to left.', run as never, [...MUTANTS, ...DROPPED('keyboard')]);
+  await main('keyboard', 'Tab order (every story, both forms agreeing), Space and Enter on the button, the Show/Hide toggle by keyboard, focus-visible on keyboard only, and no forced state left behind from one story to the next, left to right and right to left.', run as never, [...MUTANTS, ...DROPPED('keyboard')]);
 }

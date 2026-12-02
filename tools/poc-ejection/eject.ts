@@ -205,13 +205,24 @@ const upstream = (client: string, mode: Mode): string[] => {
  * The built client, opened from disk in Chromium: no script error; each element defined and rendering its markup;
  * the plain HTML password field's script ran (its toggle is shown); and the token CSS applied (the filled HTML button
  * has a solid fill, not the default's, and its background, height and radius equal the element's). Returns why not, or null.
+ *
+ * Then, under a light and a dark system setting (#4818): the page and the components are in one mode. Each component's
+ * text (both forms' field labels) and the page's own heading must reach 4.5:1 against the page's surface. The token CSS
+ * follows the system setting, so a page that paints no surface of its own put dark-mode ink on a white page. And the
+ * labels must be DRAWN in the brand's web face, read over CDP; the face is read from the engine's emission.
  */
+const EMITTED_FONT = (role: string): string => {
+  const t = JSON.parse(readFileSync(join(REPO, 'packages', 'engine', 'out', 'prism3.tokens.json'), 'utf8')).pds3.core.font;
+  return t.typeface[String(t.family[role].$value).replace(/^\{pds3\.core\.font\.typeface\.|\}$/g, '')].$value;
+};
+const MODE_TEXT = ['#html-form .p3-field-label__label', 'p3-text-field .p3-field-label__label', 'h1'];
 export const renderCheck = (html: string): string | null => {
+  const face = EMITTED_FONT('label');
   const script = `
     const { chromium } = require(${JSON.stringify(createRequire(join(REPO, 'package.json')).resolve('playwright'))});
     (async () => {
       const b = await chromium.launch();
-      const p = await b.newPage();
+      const p = await b.newPage({ colorScheme: 'light' });
       const errors = [];
       p.on('pageerror', (e) => errors.push(String(e)));
       p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -234,6 +245,47 @@ export const renderCheck = (html: string): string | null => {
         plain.remove();
         return out;
       });
+      // The face the labels are drawn in, read over CDP. CSS.enable on a file: page logs its own "Unsafe attempt to
+      // load URL" as it re-reads the stylesheets, so the page's errors are the ones logged before it.
+      await p.evaluate(() => document.fonts.ready);
+      p.removeAllListeners('console');
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+      r.faces = [];
+      for (const sel of ['#html-form .p3-field-label__label', 'p3-text-field .p3-field-label__label']) {
+        const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
+        const fonts = nodeId ? (await cdp.send('CSS.getPlatformFontsForNode', { nodeId })).fonts.sort((x, y) => y.glyphCount - x.glyphCount) : [];
+        r.faces.push({ sel, font: fonts[0] || null });
+      }
+      // One mode: each text against the page's surface, light and dark.
+      r.modes = {};
+      for (const scheme of ['light', 'dark']) {
+        const q = await b.newPage({ colorScheme: scheme });
+        await q.goto(${JSON.stringify(pathToFileURL(html).href)});
+        await q.waitForLoadState('load');
+        r.modes[scheme] = await q.evaluate((sels) => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+          const ctx = cv.getContext('2d', { willReadFrequently: true });
+          const rgb = (c, under) => { ctx.clearRect(0, 0, 1, 1); if (under) { ctx.fillStyle = under; ctx.fillRect(0, 0, 1, 1); } ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+          const lum = (c) => { const [R, G, B] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * R + 0.7152 * G + 0.0722 * B; };
+          const root = getComputedStyle(document.documentElement);
+          // A root that paints nothing shows the canvas, which is dark only where the page set a dark color-scheme:
+          // read it from the Canvas system color, as the root's color-scheme resolves it.
+          const probe = document.createElement('div'); probe.style.backgroundColor = 'Canvas'; document.documentElement.append(probe);
+          const canvas = getComputedStyle(probe).backgroundColor; probe.remove();
+          const pageCss = root.backgroundColor === 'rgba(0, 0, 0, 0)' ? canvas : root.backgroundColor;
+          const page = rgb(pageCss, 'rgb(255, 255, 255)');
+          return { page: pageCss, texts: sels.map((sel) => {
+            const el = document.querySelector(sel);
+            if (!el) return { sel, missing: true };
+            const c = getComputedStyle(el).color;
+            const a = lum(rgb(c, 'rgb(' + page.join(', ') + ')')), z = lum(page);
+            return { sel, color: c, ratio: Math.round(((Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05)) * 100) / 100 };
+          }) };
+        }, ${JSON.stringify(MODE_TEXT)});
+        await q.close();
+      }
       await b.close();
       console.log(JSON.stringify({ ...r, errors }));
     })().catch((e) => { console.log(JSON.stringify({ crash: String(e) })); });`;
@@ -249,6 +301,18 @@ export const renderCheck = (html: string): string | null => {
   if (!o.toggleShown) return 'did not run the password field\'s script (its toggle is still hidden)';
   if (!o.styled) return 'is unstyled (the filled HTML button computes a transparent or browser-default background)';
   if (list('agree').length) return `renders the two forms differently: the buttons' ${list('agree').join(', ')}`;
+  type Mode = { page: string; texts: { sel: string; missing?: boolean; color?: string; ratio?: number }[] };
+  for (const [scheme, m] of Object.entries(o.modes as Record<string, Mode>)) {
+    for (const t of m.texts) {
+      if (t.missing) return `has no ${t.sel} to read in the ${scheme}-scheme pass`;
+      if (t.ratio! < 4.5) return `mixes modes in the ${scheme}-scheme pass: ${t.sel} is ${t.color} on the page's ${m.page}, ${t.ratio}:1, so the page and the components are not in one mode (#4818)`;
+    }
+  }
+  for (const f of o.faces as { sel: string; font: { familyName: string; isCustomFont: boolean } | null }[]) {
+    if (!f.font || f.font.familyName !== face || !f.font.isCustomFont) {
+      return `does not draw the brand's web face: ${f.sel} is drawn in ${f.font ? `"${f.font.familyName}" (${f.font.isCustomFont ? 'a web font' : 'a face installed on this machine'})` : 'no font'}, not ${face} (#4818)`;
+    }
+  }
   return null;
 };
 

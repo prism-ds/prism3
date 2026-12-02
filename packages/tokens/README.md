@@ -107,6 +107,18 @@ falls back to the same kind of face rather than the browser default. The build r
 platform-neutral `prism3.base.tokens.json` keeps one family per typeface, because a comma list isn't a font
 name on Android. `check-package.mjs`'s [FALLBACK] arm checks the generic family in every block.
 
+**Load the faces yourself (#4818).** The package names each face and ships no font files, so a page that loads none
+renders in the fallback. The house brand's faces are Inter (body and label) and Playfair Display (display and title).
+Both are on Google Fonts:
+
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap">
+```
+
+Self-hosting the same faces works too: give each `@font-face` the family name the token CSS asks for.
+
 ### Two names that read differently elsewhere (#4161, #4175)
 
 - **`foreground` is a surface, not ink.** `--pds3-color-foreground-*` are the cards, panels and fills placed on the
