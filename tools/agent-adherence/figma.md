@@ -123,6 +123,11 @@ that timed out (`tool-error`) gets one more line when its run ends, `late`, with
 (`runId`), once at most (#4656). The scorer reads `outcome` lines only, so a late result does not change what the
 call scored, and the call counts once.
 
+The scorer pairs each attempt with its outcome by `seq`, which each bridge process counts from 1 (#4796). So `run`
+empties the index's `calls.jsonl` before it starts the agent's bridge, and a re-run of an index replaces the last run's
+log rather than appending to it. A bridge that restarts mid-run still writes `seq` 1, 2, … again into the same file. The
+scorer voids a run whose log repeats a `seq` within one kind of line, by name, rather than pair two sessions' calls.
+
 ## The runner's invariants
 
 `run-figma.ts run` refuses to start without the first three. Its probe voids any run whose transcript shows otherwise.
