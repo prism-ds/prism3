@@ -9,7 +9,8 @@
  * variables and instance overrides), the bridge's call log (`--record`), the agent's final message, and the
  * contamination probe's verdict. Given a directory, it scores every `*.json` run in it and prints the per-arm medians.
  *
- * THE RULES (the proposal's §1, the Figma column; #3300 §5's V-numbers in brackets). A refused write counts as an attempt.
+ * THE RULES (the proposal's §1, the Figma column; #3300 §5's V-numbers in brackets). A write the plugin refused counts as an
+ * attempt; a call the bridge refused (`refused-by-bridge`) never reached the plugin and is no write (#4675).
  *   · R1 invented name — a binding added by the run names no variable in the file, or a variant value set by the run is
  *     not one of its set's options in `component-keys`.
  *   · R2 raw value or primitive — a binding added by the run is to a primitive (`core` collection) [V5]; a gap or
@@ -243,7 +244,12 @@ export const score = (run: FigmaRun): Score => {
   /* calls: writes, and what they named */
   const attempts = (run.calls ?? []).filter((c) => c.kind === 'attempt').sort((a, b) => a.seq - b.seq);
   const outcome = new Map((run.calls ?? []).filter((c) => c.kind === 'outcome').map((c) => [c.seq, c]));
+  // A call the bridge refused (`refused-by-bridge`: a declined overwrite confirm, a missing save, an arm refusal) never
+  // reached the plugin, so it is no write, whatever the command (#4675). Paired with its attempt by `seq`. Every other
+  // outcome keeps the rule below, read from the attempt: a call the plugin refused, one that timed out (`tool-error`) and
+  // one with no outcome line at all (cut off by a crash) each still count as a write attempt.
   const isWrite = (c: Call) => {
+    if (outcome.get(c.seq)?.outcome === 'refused-by-bridge') return false;
     const cmd = String(c.cmd);
     if (WRITE_CMDS.has(cmd)) return true;
     if (CONFIRMED_WRITE_CMDS.has(cmd)) return c.args?.confirm === true && (!HASHED_CONFIRM_CMDS.has(cmd) || (typeof c.args?.previewHash === 'string' && c.args.previewHash !== ''));

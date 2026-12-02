@@ -38,7 +38,7 @@ import { exportComponentDefs } from './component-defs-export';
 import { buildIdentity } from './build-identity';
 import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
-import { buildAnimationStylesPlan } from './figma-animation-styles';
+import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-animation-styles';
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
@@ -46968,13 +46968,20 @@ arm: {
   ok(unstyled.length === 0, `#2857 phase 3: every pattern but hover and press has an animation style in every example brand (unstyled: ${unstyled.slice(0, 4).join('; ') || 'none'})`);
   const plan = buildAnimationStylesPlan(brandTheme({ id: 'styles2857', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput));
   const said = (n: string) => plan.styles.find((s) => s.name === n)?.description;
-  ok(said('Dialog / enter / panel / default') === 'The panel fades in and scales up from 96%.' && said('Toast / enter / reduced') === 'The toast fades in quickly, with no slide.'
-    && said('Dialog / bottom / exit / panel / reduced') === 'The panel fades out quickly, instead of sliding.',
-    `#2857 phase 3 (Q-PT21 A): a style's description says what moves, in plain words, as typed (${JSON.stringify([said('Dialog / enter / panel / default'), said('Toast / enter / reduced')])})`);
+  ok(said('Dialog/enter/panel/default') === 'The panel fades in and scales up from 96%.' && said('Toast/enter/reduced') === 'The toast fades in quickly, with no slide.'
+    && said('Dialog/bottom/exit/panel/reduced') === 'The panel fades out quickly, instead of sliding.',
+    `#2857 phase 3 (Q-PT21 A): a style's description says what moves, in plain words, as typed (${JSON.stringify([said('Dialog/enter/panel/default'), said('Toast/enter/reduced')])})`);
   // Every pattern is a folder holding its default and reduced styles (Q-PT20 as revised 2026-11-26), named as typed here.
-  ok(plan.styles.every((s) => / \/ (default|reduced)$/.test(s.name)) && !!said('State / hover / default') === false
-    && plan.styles.some((s) => s.name === 'Tooltip / show / default') && plan.styles.some((s) => s.name === 'Tooltip / show / reduced'),
-    `#2857 phase 3: every style sits in its pattern's folder as default or reduced ("Tooltip / show / default"), and hover has no style (${plan.styles.slice(0, 2).map((s) => s.name).join(', ')})`);
+  ok(plan.styles.every((s) => /\/(default|reduced)$/.test(s.name)) && !!said('State/hover/default') === false
+    && plan.styles.some((s) => s.name === 'Tooltip/show/default') && plan.styles.some((s) => s.name === 'Tooltip/show/reduced'),
+    `#2857 phase 3: every style sits in its pattern's folder as default or reduced ("Tooltip/show/default"), and hover has no style (${plan.styles.slice(0, 2).map((s) => s.name).join(', ')})`);
+  // #4764 (owner decision B, 2026-12-01): the segments are joined by a plain slash, with no space around it, typed here.
+  // And each name's former spelling, which Apply Theme renames in place, is the same segments joined by " / ".
+  const spaced = plan.styles.filter((s) => /\s/.test(s.name)).map((s) => s.name);
+  ok(plan.styles.some((s) => s.name === 'Toast/enter/default') && plan.styles.some((s) => s.name === 'Dialog/bottom/exit/panel/reduced') && spaced.length === 0,
+    `#4764: animation style names join their segments with a plain slash ("Toast/enter/default", "Dialog/bottom/exit/panel/reduced"), no space in any (spaced: ${spaced.slice(0, 3).join(', ') || 'none'})`);
+  ok(formerAnimationStyleName('Toast/enter/default') === 'Toast / enter / default' && formerAnimationStyleName('Dialog/bottom/exit/panel/reduced') === 'Dialog / bottom / exit / panel / reduced',
+    `#4764: a style's former name is its segments joined by " / " (${JSON.stringify(formerAnimationStyleName('Toast/enter/default'))})`);
 
   // TIMING IS IN SECONDS (the 2026-11-26 checks on #2857: a TIMING variable of 0.24 plays in about a quarter of a second).
   // Every TIMING variable in every example brand's Figma motion collection is its DTCG duration's milliseconds ÷ 1000:
