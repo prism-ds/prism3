@@ -35,8 +35,15 @@
  *      nested control's motion in passing, is not mapped.
  *      The same defs' `motion.enter` names a `motion.*` token unless it is only "none" (#4554): every recipe binds its
  *      entrance to one, so an entrance in prose alone ("Fades in.") is a def that dropped it. Its limit: it asks that a
- *      token is named, not that it is the recipe's; and `motion.exit` is not held, because an exit legitimately runs
- *      "the same timing" back or leaves with its host.
+ *      token is named, not that it is the recipe's (half 5 holds that the name exists); and `motion.exit` is not held,
+ *      because an exit legitimately runs "the same timing" back or leaves with its host.
+ *   5. DEF RESOLUTION (#4745) — every `motion.*` name a def cites resolves. Half 2's resolver (`scanPaths`, the same
+ *      oracle: each brand's committed `out/<brand>.tokens.json`) runs over the texts half 1 reads in every registered
+ *      def: `motion.enter`, `motion.exit`, `motion.reduceMotion` and each code-only note that names motion. A misspelled
+ *      `motion.preset.fdae` fails as DEF UNRESOLVED PATH, naming the def, the field and the name. The token set is read
+ *      from the emission, never from the defs it checks. REPRESENTED: each def `RECIPE_DEFS` governs cites at least one
+ *      name that resolves in every brand, and a floor on names read across the registry keeps a PATH that rotted from
+ *      passing on zero. Its limit: a name is checked for existence, not for its job (see below).
  *
  * WHY THE LITERAL ORACLE IS A SHAPE AND NOT THE EMITTED VALUES (docs/34, sub-shape 2). The tempting
  * version reads the emitted durations and flags any number that equals one. That oracle is derived from
@@ -64,7 +71,9 @@
  * skill → UNRESOLVED PATH; `200ms` in a def's `motion.enter` → DURATION LITERAL naming `def:<id>`; the accordion's reduced form back to `…normal` opening and `…fast` closing →
  * REDUCED EXIT LONGER; the banner's `reduceMotion` back to "appears and goes instantly" → DEF REDUCED DELETES and
  * DEF REDUCED ROLES naming `banner`; the banner's `motion.enter` back to "Fades in." → DEF ENTER UNNAMED naming
- * `banner`; `tab-item` dropped from the registry's ids in `RECIPE_DEFS` → REPRESENTED.
+ * `banner`; `tab-item` dropped from the registry's ids in `RECIPE_DEFS` → REPRESENTED; the banner's `motion.enter` token misspelled
+ * `motion.preset.fdae` → DEF UNRESOLVED PATH naming `def:banner (motion.enter)`; every brand's path set emptied →
+ * DEF UNRESOLVED PATH on each def citation and REPRESENTED naming each governed def.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -293,13 +302,35 @@ const NAMES_MOTION = /motion/i;
 /** Half 1 over one def's motion prose: its three `motion` fields, and each code-only note that names motion. Each
  *  finding's `file` is `def:<id>` and its `kind` keeps the shape's name; `text` leads with the field it was read in.
  *  Shared by the run and the self-check. Returns the findings and how many texts it read. */
-export const scanDefLiterals = (def: Pick<ComponentDef, 'id' | 'motion' | 'anatomy'>): { findings: Finding[]; read: number } => {
+/** A def's motion prose as `[field, text]` pairs: its three `motion` fields, and each code-only note that names motion.
+ *  Halves 1 and 5 both read exactly these texts. */
+export const defMotionTexts = (def: Pick<ComponentDef, 'id' | 'motion' | 'anatomy'>): [string, string][] => {
   const texts: [string, string][] = [];
   for (const k of ['enter', 'exit', 'reduceMotion'] as const) if (def.motion?.[k]) texts.push([`motion.${k}`, def.motion[k]!]);
   codeOnlyText(def.anatomy?.codeOnly).forEach((t, i) => { if (NAMES_MOTION.test(t)) texts.push([`code-only note ${i + 1}`, t]); });
+  return texts;
+};
+export const scanDefLiterals = (def: Pick<ComponentDef, 'id' | 'motion' | 'anatomy'>): { findings: Finding[]; read: number } => {
+  const texts = defMotionTexts(def);
   const findings: Finding[] = [];
   for (const [where, t] of texts) for (const f of scanLiterals(t, `def:${def.id}`)) findings.push({ ...f, text: f.text, line: 0, kind: `${f.kind} (${where})` });
   return { findings, read: texts.length };
+};
+
+// ---- half 5: every motion.* name a def cites resolves (#4745) ----------------------------------------
+/** Half 2's resolver over one def's motion prose, against each brand's emitted path set. Each finding's `file` is
+ *  `def:<id>`, its `kind` names the field, and its `text` is the name with the brands it is missing in. `read` counts the
+ *  names cited, `resolved` those found in every brand (none when there is no brand to find them in). Shared by the run
+ *  and the self-check. */
+export const scanDefPaths = (def: Pick<ComponentDef, 'id' | 'motion' | 'anatomy'>, brands: Map<string, Set<string>>): { findings: Finding[]; read: number; resolved: number } => {
+  const findings: Finding[] = [];
+  let read = 0;
+  for (const [where, t] of defMotionTexts(def)) {
+    const res = scanPaths(t, `def:${def.id}`, brands);
+    read += res.read;
+    for (const f of res.findings) findings.push({ ...f, line: 0, kind: `DEF ${f.kind} (${where})` });
+  }
+  return { findings, read, resolved: brands.size ? read - findings.length : 0 };
 };
 
 // ---- allowances ------------------------------------------------------------------------------------
@@ -395,6 +426,12 @@ const selfCheck = (): string[] => {
   const defFix = { id: 'x', motion: { enter: 'Fades in over `motion.duration.fast`.' }, anatomy: { codeOnly: [{ description: 'motion — the slide is 0ms under reduced motion.' }, { description: 'timing — closes after 6000ms.' }] } } as unknown as ComponentDef;
   const defClean = scanDefLiterals(defFix);
   if (defClean.read !== 2 || defClean.findings.length !== 1 || !defClean.findings[0].kind.startsWith('DURATION LITERAL (code-only note 1)')) bad.push(`scanDefLiterals reads ${defClean.read} texts and finds ${JSON.stringify(defClean.findings.map((f) => f.kind))}; want 2 texts (the enter field and the note that names motion) and one DURATION LITERAL in note 1`);
+  const defBrands = new Map([['a', new Set(['motion.preset', 'motion.preset.fade', 'motion.duration-reduced'])], ['b', new Set(['motion.preset', 'motion.preset.fade', 'motion.duration-reduced'])]]);
+  const resolving = scanDefPaths({ id: 'x', motion: { enter: 'Fades in on motion.preset.fade.', reduceMotion: 'Fades on motion.duration-reduced.* under prefers-reduced-motion.' } }, defBrands);
+  if (resolving.findings.length || resolving.read !== 2 || resolving.resolved !== 2) bad.push(`scanDefPaths on two resolving names reads ${resolving.read}, resolves ${resolving.resolved} and finds ${JSON.stringify(resolving.findings)}; want 2, 2 and none`);
+  const typo = scanDefPaths({ id: 'x', motion: { enter: 'Fades in on motion.preset.fade.' }, anatomy: { codeOnly: [{ description: 'motion — leaves on motion.preset.fdae.' }] } } as unknown as ComponentDef, defBrands);
+  if (!typo.findings.some((f) => f.kind === 'DEF UNRESOLVED PATH (code-only note 1)' && f.file === 'def:x' && f.text.startsWith('motion.preset.fdae (missing in 2 of 2 brands)')) || typo.resolved !== 1) bad.push(`DEF UNRESOLVED PATH no longer fires, by def and field, on a misspelled name in a def (found ${JSON.stringify(typo.findings)})`);
+  if (scanDefPaths({ id: 'x', motion: { enter: 'Fades in on motion.preset.fade.' } }, new Map()).resolved) bad.push('scanDefPaths counts a name as resolved with no brand to resolve it in');
   if (!scanDefLiterals({ id: 'x', motion: { enter: 'Fades in over 200ms.' } }).findings.some((f) => f.kind === 'DURATION LITERAL (motion.enter)' && f.file === 'def:x')) bad.push('DURATION LITERAL no longer fires on a number in a def\'s motion.enter');
 
   const allow: Allowance[] = [{ file: 'fixture', text: 'five seconds', reason: 'fixture' }];
@@ -459,13 +496,26 @@ let defsRead = 0;
     }
   }
 }
-// Half 1 over the defs (#4174): every registered def's motion prose.
-let defTextsRead = 0;
+// Half 1 over the defs (#4174) and half 5 (#4745): every registered def's motion prose.
+let defTextsRead = 0, defNamesRead = 0, defNamesResolved = 0;
+const resolvingDefs = new Set<string>();
 for (const def of componentDefs) {
   const { findings, read } = scanDefLiterals(def);
   defTextsRead += read;
   for (const x of admit(findings, ALLOWED, used)) failures.push(`${x.kind}: ${x.file} "${x.text}"`);
+  const res = scanDefPaths(def, brands);
+  defNamesRead += res.read;
+  defNamesResolved += res.resolved;
+  if (res.resolved) resolvingDefs.add(def.id);
+  for (const x of res.findings) failures.push(`${x.kind}: ${x.file} "${x.text}"`);
 }
+// Half 5 is represented: each governed def cites a name that resolves, and the scan reached the registry's names.
+for (const [recipe, ids] of Object.entries(RECIPE_DEFS)) for (const id of ids) {
+  if (componentDefs.some((d) => d.id === id) && !resolvingDefs.has(id)) failures.push(`REPRESENTED: ${id}, governed by the "${recipe}" recipe, cites no motion.* name that resolves in every brand, so half 5 resolved nothing for it`);
+}
+// A floor on def names read: 213 motion.* names across 44 defs (2026-12-02), so a scan reading a handful has stopped reaching them.
+const MIN_DEF_NAMES = 150;
+if (defNamesRead < MIN_DEF_NAMES) failures.push(`REPRESENTED: read ${defNamesRead} motion.* names in the defs' motion prose, under the floor of ${MIN_DEF_NAMES}; half 5 is not reaching the registry`);
 // A floor on def texts read: 200 texts across the defs carry motion prose (2026-11-19), so a scan reading a handful has stopped reaching them.
 const MIN_DEF_TEXTS = 150;
 if (defTextsRead < MIN_DEF_TEXTS) failures.push(`REPRESENTED: read ${defTextsRead} def motion texts, under the floor of ${MIN_DEF_TEXTS}; the def scan is not reaching the registry`);
@@ -485,4 +535,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe and whose entrance names a token; ${defTextsRead} def motion text(s) with no literal`);
+console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe and whose entrance names a token; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s), each resolving in all ${brands.size} brands`);
