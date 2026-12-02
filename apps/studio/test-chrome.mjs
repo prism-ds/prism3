@@ -22207,6 +22207,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok((await strip(page)).kind === 'verdict', `${where}: Q3170.6 A: the verdict line stays while nothing else runs`);
     // ── a run the person stops after the first set ──
     step = 'a stopped run';
+    // #4762: no table stale or queued from here, so Style guides is not listed and each run below is the update alone.
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-dialog"]', WAIT);
     await postMsg(page, T_FILE);
