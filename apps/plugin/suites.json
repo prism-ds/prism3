@@ -49,6 +49,7 @@
     { "file": "test-mcp-paste.ts", "floor": 164 },
     { "file": "test-paste-reactions.ts", "floor": 16 },
     { "file": "test-rename-parity.ts", "floor": 6 },
+    { "file": "test-paste-code-syntax.ts", "floor": 19 },
     { "file": "test-agent-link.ts", "floor": 355 },
     { "file": "test-agent-bridge.ts", "floor": 308 },
     { "file": "test-build-completed.ts", "floor": 140 },

@@ -19,8 +19,12 @@
  *   · EACH CATCH PATH, read off the suites: every suite that imports `test-hooks.mjs` (read off `apps/studio/` and
  *     `apps/plugin/`) is placed in the typed SCOPE, scanned or held for a named issue (`test-chrome.mjs`, #4708). Each
  *     known catch, found by words of its own, routes its error through `firstLineAndWhy`, and no line of a scanned suite
- *     formats an error by its first line alone, spelled `.split('\n')[0]`, `.split(/\n/)[0]` or `.split(…).shift()`.
- *     These catches run only against a built bundle in Chromium, so they are read here, not run.
+ *     formats an error by its first line alone: a split on a newline taking `[0]`, `.shift()` or `.at(0)`, with any
+ *     binding, `/\r?\n/` and a limit argument included, or a slice up to the first newline (#4733). The pattern is
+ *     pinned by hand-typed lines it must match and lines it must not. These catches run only against a built bundle in
+ *     Chromium, so they are read here, not run.
+ *   · `bounded()`'s THREW PATH (test-bounded.mjs), run against a stand-in page: a caller's action, `hooks.click(…)`
+ *     among them, can throw with a WHY line, and the failure it reports keeps that line whole (#4733).
  *
  * INDEPENDENT OF THE SUBJECT (docs/34). The expected strings are typed below, never built with `WHY` or the helper.
  *
@@ -33,11 +37,15 @@
  *     (studio/test-export-parity.mjs) keeps the why line` and `#4710 no line of studio/test-export-parity.mjs formats an
  *     error by its first line alone`;
  *   · a new suite importing `test-hooks.mjs` left out of SCOPE → `#4710 every suite that imports test-hooks.mjs is placed
- *     in SCOPE`.
+ *     in SCOPE`;
+ *   · `FIRST_ONLY` put back to its #4730 form → each `#4733 the first-line-only pattern matches …` arm, by spelling;
+ *   · `bounded()`'s threw path put back to `String(out?.message ?? out).split('\n')[0]` → `#4733 bounded() reports a
+ *     thrown input with its why line, whole`.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makeBounded } from './test-bounded.mjs';
 import { firstLineAndWhy } from './test-hooks.mjs';
 
 let failed = 0;
@@ -118,27 +126,58 @@ for (const [tag, file, what, words] of CATCHES) {
     `${tag} the catch for ${what} (${file}) keeps the why line: its one line routes the error through firstLineAndWhy (${at.length} line(s): ${at.map((l) => l.trim().slice(0, 100)).join(' | ') || 'none'})`);
 }
 
-// No scanned line formats an error by its first line alone, in any of the spellings below.
-const FIRST_ONLY = /(\.message\b|\be\)|\bx\)).*\.split\(\s*(?:['"`]\\n['"`]|\/\\n\/)\s*\)\s*(?:\[0\]|\.shift\(\))/;
+// No scanned line formats an error by its first line alone, in any of the spellings below. The subject is an error's
+// `.message` or any value closed in parentheses (`String(err)`, `(x as Error)`), under any binding name (#4733); the cut
+// is a split on '\n', "\n", /\n/ or /\r?\n/, with or without a limit, taking [0], .shift() or .at(0), or a slice up to
+// the first '\n' (#4733).
+const FIRST_ONLY = /(?:\.message\b|\b[A-Za-z_$][\w$]*\)).*(?:\.split\(\s*(?:['"`](?:\\r)?\\n['"`]|\/(?:\\r\?)?\\n\/)\s*(?:,\s*\d+\s*)?\)\s*(?:\[0\]|\.shift\(\)|\.at\(\s*0\s*\))|\.slice\(\s*0\s*,[^)]*\.indexOf\(\s*(?:['"`](?:\\r)?\\n['"`]|\/(?:\\r\?)?\\n\/)\s*\)\s*\))/;
 for (const [file, how] of Object.entries(SCOPE)) {
   if (how !== 'scan') continue;
   const firstOnly = lines(file).flatMap((l, i) => (FIRST_ONLY.test(l) ? [`line ${i + 1}: ${l.trim().slice(0, 100)}`] : []));
   ok(firstOnly.length === 0, `${file === 'studio/test-smoke.mjs' ? '#4698' : '#4710'} no line of ${file} formats an error by its first line alone${firstOnly.length ? ` — ${firstOnly.join('; ')}` : ''}`);
 }
 // The pattern itself, on each spelling it is meant to catch, so a pattern that stopped matching cannot pass as none found.
+// Hand-typed lines (docs/34), one arm per spelling, so the arm that fails names the spelling the pattern stopped matching.
 ok(FIRST_ONLY.test("ok(false, `x — ${String(e?.message ?? e).split('\\n')[0]}`);"), '#4698 the first-line-only pattern matches the spelling the catches used');
-const SPELLINGS = [
-  "ok(false, `x — ${e.message.split('\\n')[0]}`);",
-  "ok(false, `x — ${String(e).split(\"\\n\")[0]}`);",
-  "ok(false, `x — ${String(e?.message ?? e).split(/\\n/)[0]}`);",
-  "ok(false, `x — ${e.message.split('\\n').shift()}`);",
-  "ok(false, `x — ${String(e).split(/\\n/).shift()}`);",
-  "ok(false, `x (${(x as Error).message.split('\\n')[0]})`);",
+const SPELLINGS: Array<[string, string, string]> = [
+  ['#4710', "split('\\n')[0] on e.message", "ok(false, `x — ${e.message.split('\\n')[0]}`);"],
+  ['#4710', 'split("\\n")[0] on String(e)', "ok(false, `x — ${String(e).split(\"\\n\")[0]}`);"],
+  ['#4710', 'split(/\\n/)[0]', "ok(false, `x — ${String(e?.message ?? e).split(/\\n/)[0]}`);"],
+  ['#4710', "split('\\n').shift()", "ok(false, `x — ${e.message.split('\\n').shift()}`);"],
+  ['#4710', 'split(/\\n/).shift()', "ok(false, `x — ${String(e).split(/\\n/).shift()}`);"],
+  ['#4710', 'an x binding cast to Error', "ok(false, `x (${(x as Error).message.split('\\n')[0]})`);"],
+  ['#4733', 'split(/\\r?\\n/)[0]', "ok(false, `x — ${String(e).split(/\\r?\\n/)[0]}`);"],
+  ['#4733', "split('\\r\\n')[0]", "ok(false, `x — ${e.message.split('\\r\\n')[0]}`);"],
+  ['#4733', 'a binding named err', "ok(false, `x — ${String(err).split('\\n')[0]}`);"],
+  ['#4733', 'a binding named error, cast', "ok(false, `x — ${(error as Error).message.split('\\n')[0]}`);"],
+  ['#4733', "split('\\n', 1)[0], a limit argument", "ok(false, `x — ${e.message.split('\\n', 1)[0]}`);"],
+  ['#4733', "split('\\n').at(0)", "ok(false, `x — ${e.message.split('\\n').at(0)}`);"],
+  ['#4733', "slice(0, indexOf('\\n'))", "ok(false, `x — ${e.message.slice(0, e.message.indexOf('\\n'))}`);"],
 ];
-const missed = SPELLINGS.filter((l) => !FIRST_ONLY.test(l));
-ok(missed.length === 0, `#4710 the first-line-only pattern matches the split('\\n')[0], split(/\\n/)[0] and .shift() spellings${missed.length ? ` — missed: ${missed.join(' | ')}` : ''}`);
-ok(!FIRST_ONLY.test('ok(false, `x — ${firstLineAndWhy(e)}`);'), '#4710 the first-line-only pattern does not match a catch that goes through firstLineAndWhy');
+for (const [tag, what, line] of SPELLINGS) ok(FIRST_ONLY.test(line), `${tag} the first-line-only pattern matches ${what} (${line})`);
+// And it stays quiet on lines that keep the why line, or that cut a string without taking its first line.
+const NOT_FIRST_ONLY: Array<[string, string, string]> = [
+  ['#4710', 'a catch that goes through firstLineAndWhy', 'ok(false, `x — ${firstLineAndWhy(e)}`);'],
+  ['#4733', 'a cap on the length, not on the first line', 'ok(false, `x — ${e.message.slice(0, 120)}`);'],
+  ['#4733', 'a later line, not the first', "const why = e.message.split('\\n')[1];"],
+  ['#4733', 'every line, counted', "const n = String(e).split('\\n').length;"],
+  ['#4733', 'a split on another separator', "const head = String(e).split(',')[0];"],
+  ['#4733', "the last line, .at(-1)", "const last = e.message.split('\\n').at(-1);"],
+];
+for (const [tag, what, line] of NOT_FIRST_ONLY) ok(!FIRST_ONLY.test(line), `${tag} the first-line-only pattern does not match ${what} (${line})`);
+
+// bounded()'s threw path (test-bounded.mjs). A caller passes its own action, `hooks.click(…)` among them, so a thrown
+// input can carry a WHY line; the failure it reports keeps that line whole (#4733). Run, not read: a stand-in page that
+// renders a frame (its evaluate answers) and opens no debugger, and an action that throws in Playwright's shape at once.
+const reported: string[] = [];
+const { bounded } = makeBounded({ ok: (cond: boolean, label: string) => { if (!cond) reported.push(label); }, onDead: async () => {}, inputMs: 5000 });
+const standIn = { mainFrame: () => ({ evaluate: async () => true }), context: () => ({ newCDPSession: async () => { throw new Error('no debugger here'); } }) };
+const went = await bounded(standIn, 'the Remove click', async () => { throw timedOut; });
+const boundedSaid = reported.join(' | ');
+ok(!went && reported.length === 1 && boundedSaid.startsWith('the Remove click: the input threw after ')
+  && boundedSaid.includes(': locator.click: Timeout 5000ms exceeded. · why it never became actionable: the page still renders frames; it is covered at its center by <div class="p3-cover">;'),
+  `#4733 bounded() reports a thrown input with its why line, whole (${boundedSaid.slice(0, 260)})`);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 28) { console.error(`expected 28 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 46) { console.error(`expected 46 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

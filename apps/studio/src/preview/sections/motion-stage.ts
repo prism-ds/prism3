@@ -52,7 +52,7 @@ export type TrackTiming = { ms: number; delayMs: number; easing: string };
 
 /** The timing a preset path (`surface`, `surface.exit`) resolves to in `mode`. The one read of a timing in the stage.
  *  `reduced` (#4571 PR 4, §3.3): the preset's `duration-reduced` in place of its duration, with its own easing and delay,
- *  as phase 3's "… / reduced" Figma styles bind them (`figma-animation-styles.ts`). */
+ *  as phase 3's "…/reduced" Figma styles bind them (`figma-animation-styles.ts`). */
 export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduced = false): TrackTiming => {
   const exit = presetPath.endsWith('.exit');
   const name = exit ? presetPath.slice(0, -'.exit'.length) : presetPath;
