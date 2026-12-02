@@ -1009,6 +1009,12 @@ export const GATES: Gate[] = [
     cmd: ws('@prism3/tokens', 'check:shadcn'),
   },
   {
+    // #4657 — loads @prism3/engine/shadcn-browser under plain node, as qa/render-qa.mjs does. Needs no build.
+    id: 'bound-loads',
+    ciStep: "The render QA's borrowed bound loads under plain node (#4657)",
+    cmd: ws('@prism3/tokens', 'check:bound-loads'),
+  },
+  {
     id: 'lint-skills',
     ciStep: 'Skills gate (shipped skills make true claims)',
     cmd: engine('lint-skills.ts'),
