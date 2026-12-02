@@ -9,7 +9,7 @@ Because the tables read the file rather than Studio, they show what the file hol
 
 ## Before you draw
 
-The tables need the pages and the cell components that [setup](file-setup.md) adds. On a file that isn't set up, Docs says "This file isn't set up yet. The first Update file sets it up, then draws these tables." <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_NOT_SET_UP" -->
+The tables need the pages and the cell components that [setup](file-setup.md) adds. On a file that isn't set up, Docs says "This file isn't set up yet. The first Update file sets it up." <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_NOT_SET_UP" -->
 
 Write the theme first if you want the color tables to show contrast. The contrast column reads the brand saved in the file; without one, it reads "—". <!-- src: apps/plugin/src/style-guide.ts@"*   4. For COLOR, a ".."*      description prose"#f7e88ee8 -->
 
@@ -19,12 +19,14 @@ Write the theme first if you want the color tables to show contrast. The contras
 2. Under **What to draw**, choose a **Collection** (or **Every collection**) and the **Kinds** to include, then tick the groups you want. One button works on the list in view: it reads **Select all**, or **Deselect all** once anything in view is ticked. <!-- src: apps/studio/src/shell/style-guides.ts@"const h2 = h('h2', 'p3-sg-sec-title', 'What".."btn('p3-btn p3-btn-page" --> What you see is what is drawn: with one collection chosen, only the tables ticked in it are drawn. <!-- src: apps/studio/src/state/style-guides.ts@"/** WHAT YOU SEE IS ".."};"#06623eb5 --> Tables ticked in another collection stay ticked, and **Every collection** draws them again. <!-- src: apps/studio/src/shell/style-guides.ts@"[['', 'Every collection" -->
 3. To draw only some tables, open **Draw by table title** and enter one title per line. Empty draws every table. <!-- src: apps/studio/src/shell/style-guides.ts@"sum.append(glyph('chevr".."const hint = h('p', " -->
 4. Set the **Options**. <!-- src: apps/studio/src/shell/style-guides.ts@"const h2 = h('h2', 'p3-sg-sec-title', 'Options" --> Docs keeps your choices in the file. <!-- src: apps/studio/src/shell/documentation.ts@"/**\n * Documentation, the plugin rail's third area (#2909 IA v2 phase 1; owner decisions Q667 A, Q2909.21 A, Q2909.23 A, and".."*     settings-only "#c1d00ceb -->
+5. Choose the add button, which counts the tables in view, such as "Add 2 tables to file". It adds those tables to Update file, as the Components area adds sets. Changing a choice or an option adds nothing by itself. <!-- src: apps/studio/src/shell/style-guides.ts@"const addLabel = (n".."to file');" -->
 
 ## Draw the tables
 
 1. Choose **Update file** in the top bar.
-2. Tick **Style guides**: "Drawn with the settings in Docs. A rerun updates each table in place." It is listed once you have saved a choice in Docs, and again whenever a table needs drawing, and it is never ticked by default. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> Beside it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
+2. Check **Style guides**: "Drawn with the settings in Docs. A rerun updates each table in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> It is listed, and ticked, while a table you added isn't in the file yet, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing added draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#fa475d3e --> <!-- src: apps/studio/src/state/update-file.ts@"export const guidesTickedOf"#4c496a7e --> Beside it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
 3. Choose **Update file**.
+   A table it draws leaves the list it was added to. <!-- src: apps/studio/src/state/style-guides.ts@"export const addedAfter"#012123d6 -->
 
 The status strip says "Style guides drawn" when the run ends, and the Activity drawer lists each table. If the run went wrong, the drawer's **Update again** opens Update file again. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."updated: (n: number)" --> <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
 

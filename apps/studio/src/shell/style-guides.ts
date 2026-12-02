@@ -22,7 +22,7 @@ import type { ActionState, SgRunTable } from '../state/host-session';
 import type { StyleGuideCatalog, StyleGuideKind, StyleGuideOptions } from '../../../plugin/src/messages';
 import {
   treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, byTitles, drawOptions, DEFAULT_OPTIONS,
-  keepSelection, savedOf, readSaved, selectionOf, drawnOf, type SgNode, type PageOptions,
+  keepSelection, savedOf, readSaved, selectionOf, drawnOf, addedWith, type SgNode, type PageOptions,
 } from '../state/style-guides';
 import { glyph, h, hook, switchEl, type P3Class } from './dom';
 
@@ -73,7 +73,11 @@ const NOTE = 'Needs the pages and cells Set up file adds.';
 const SET_UP = 'Set up file';
 /** #2909, Documentation › Style guides. DRAFT (Q2909.10 A). */
 const DOCS_INTRO = 'Update file draws a table for each group of tokens in this file, with these settings. A rerun updates each table in place.';
-const DOCS_NOT_SET_UP = 'This file isn’t set up yet. The first Update file sets it up, then draws these tables.';
+/** #4762 (owner decision, 2026-12-02: line B, approved as written). */
+const DOCS_NOT_SET_UP = 'This file isn’t set up yet. The first Update file sets it up.';
+/** #4762 (owner decision, 2026-12-02): Docs' add action, which queues the tables the page draws for Update file, as
+ *  Components' boxes queue sets. DRAFT, held for the owner: Components' "Add {set} to file" pattern, counted as Draw is. */
+const addLabel = (n: number): string => (n ? `Add ${n} table${n === 1 ? '' : 's'} to file` : 'Add to file');
 /** A catalog the host could not read (owner decision SG4). */
 const READ_ERROR = "Couldn't read this file's variables. Close the page and open it again.";
 const KIND_LABEL: Record<StyleGuideKind, string> = { color: 'Color', dimension: 'Spacing and size', font: 'Font variables', text: 'Text styles', effect: 'Effect styles', gradient: 'Gradient styles', grid: 'Grid styles', animation: 'Animation styles' };
@@ -162,10 +166,11 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     const caret = document.activeElement instanceof HTMLTextAreaElement ? document.activeElement.selectionStart : null;
     page.replaceChildren(...compose(cat));
     // #2909: Documentation keeps every change in the file, once the file's own record has been read in.
+    // #4762: a settings change keeps Update file's queue as the file holds it (`added`): only the add action writes it.
     if (settings && cat && S.restored) {
       const rec = savedOf(cat, S.sel, S.view, S.titles, S.opt);
       const json = JSON.stringify(rec);
-      if (json !== S.savedJson) { S.savedJson = json; settings.save(rec); }
+      if (json !== S.savedJson) { S.savedJson = json; settings.save({ ...rec, added: readSaved(settings.saved())?.added ?? [] }); }
     }
     const line = r.state === 'pending' && (r.run || S.pending) ? runLine(r.progress ? Math.min(r.progress.done + 1, r.progress.total) : 1, r.run?.tables.length || S.pending) : '';
     if (live.textContent !== line) live.textContent = line;
@@ -500,7 +505,24 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       else s.textContent = 'Pick a collection or a kind to see the tables Update file will draw.';
       bar.append(s);
     }
-    if (settings) return bar;
+    if (settings) {
+      // #4762 (owner decision, 2026-12-02): the add action queues what the page draws for Update file, which lists the
+      // queued tables ticked. A saved setting alone queues nothing.
+      const a = hook(h('button', 'p3-btn p3-btn-primary p3-sg-draw'), 'sg-add');
+      a.type = 'button';
+      a.dataset.key = 'add';
+      a.textContent = addLabel(c.tables);
+      a.disabled = c.tables === 0 || !cat || r.off !== null;
+      if (r.off) a.title = r.off;
+      a.onclick = () => {
+        if (!cat || a.disabled) return;
+        const own = savedOf(cat, S.sel, S.view, S.titles, S.opt);
+        S.savedJson = JSON.stringify(own);
+        settings.save({ ...own, added: addedWith(cat, readSaved(settings.saved()), S.sel, S.view) });
+      };
+      bar.append(a);
+      return bar;
+    }
     const d = hook(h('button', 'p3-btn p3-btn-primary p3-sg-draw'), 'sg-draw');
     d.type = 'button';
     d.dataset.key = 'draw';

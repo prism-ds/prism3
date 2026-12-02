@@ -3081,6 +3081,7 @@ const main = async (): Promise<void> => {
     ok(after.tables.length === 30 && after.tables.every((t) => t.drawn === 'current'),
       `26 #4762 current: just drawn, every table reads as current (${after.tables.filter((t) => t.drawn !== 'current').map((t) => `${t.title}:${t.drawn}`).join(', ')})`);
     const textTable = tablesOn(f25.sem).find((w) => w.name === 'Style guide — Text')!;
+    const textRows = textTable.pluginData['prism3-style-guide-rows'];
     const rec = JSON.parse(textTable.pluginData['prism3-style-guide-rows']) as Record<string, unknown>;
     delete rec[Object.keys(rec)[0]];
     textTable.pluginData['prism3-style-guide-rows'] = JSON.stringify(rec);
@@ -3088,6 +3089,19 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(stale.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text'])
       && stale.tables.filter((t) => t.drawn === 'current').length === 29,
       `26 #4762 changed: a table whose rows a run would redraw reads as changed, and only it (${stale.tables.filter((t) => t.drawn === 'changed').map((t) => t.title).join(', ')})`);
+    // #4762 (review nit 2): a table stale only because a variable was renamed, its values the same, reads as changed too:
+    // the record's name for one row differs from the plan's. The record the run wrote is put back first, so only the rename differs.
+    // (mutation: `catalogFor`'s `drawn` ignoring `renamed` → `26 #4762 renamed`, alone)
+    textTable.pluginData['prism3-style-guide-rows'] = textRows;
+    const restored = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    const renamedRec = JSON.parse(textTable.pluginData['prism3-style-guide-rows']) as Record<string, { name: string; values: Record<string, string> }>;
+    const firstId = Object.keys(renamedRec)[0];
+    renamedRec[firstId] = { ...renamedRec[firstId], name: 'pds3/color/text/was-renamed' };
+    textTable.pluginData['prism3-style-guide-rows'] = JSON.stringify(renamedRec);
+    const renamed = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(restored.tables.every((t) => t.drawn === 'current')
+      && JSON.stringify(renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text']) && renamed.tables.filter((t) => t.drawn === 'current').length === 29,
+      `26 #4762 renamed: a table whose only difference is a renamed variable reads as changed, and only it (${renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title).join(', ')}; restored ${restored.tables.filter((t) => t.drawn !== 'current').length} not current)`);
     // A designer's copy on a token page carries the record, but its mark names the table it was copied from: not the
     // table. A frame marked as its own on a page no table is drawn on is not one either.
     const copyOn = (pageName: string, ownMark: boolean): readonly { name: string; drawn?: string }[] => {

@@ -39,7 +39,7 @@ import type { StatusLend } from './shell/status-strip';
 import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, STRIP_COPY, type StripAgent, type StripRead, type StripRun, type StripVerdict } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type StepKey, type UpdateRun } from './state/update-file';
-import { guidesDueOf, readSaved, savedDrawCount, savedDrawOptions } from './state/style-guides';
+import { addedAfter, guidesDrawOptions, guidesRunOf, readSaved } from './state/style-guides';
 import type { BarActions, BarView, ExportBlock, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
 // The error line's one Layout fix (owner Q189 A, #2146). The write stays in the Layout domain: `main.ts` makes none.
@@ -2196,6 +2196,8 @@ let updateRun: UpdateRun | null = null;
 let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
 /** The style-guide step asked for a fresh catalog and waits for it, to draw with Documentation's saved settings. */
 let guidesWait = false;
+/** #4762: the table keys the Style guides step asked for, so its result takes them out of Docs' queue. */
+let guidesDrawn: string[] = [];
 /** Q2909.8 A: what the person reviewed, set by set, and where the `update` step is: checking fewer sets again, or
  *  waiting on the update's verdict. */
 let updateReviewed: readonly CheckedSetView[] = [];
@@ -2308,11 +2310,25 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
     guidesWait = false;
-    // Documentation's saved selection and options, read against the file's catalog as it is now (Q2909.23 A).
-    styleGuidesLend.draw(savedDrawOptions(m.catalog, readSaved(host.docSettings?.styleGuide)));
+    // #4762: the queued tables the file lacks and the stale ones, read against the file's catalog as it is now, with
+    // Documentation's saved options (Q2909.23 A).
+    const rec = readSaved(host.docSettings?.styleGuide);
+    const o = guidesDrawOptions(m.catalog, rec);
+    guidesDrawn = o.tables ?? m.catalog.tables.map((t) => t.key);
+    styleGuidesLend.draw(o);
     return;
   }
-  if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') { endStep(m.ok, m.headline, false, true); return; }
+  if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
+    // #4762: a run that drew its tables takes them out of Docs' queue, as a built set leaves Components' (#3129); a failed
+    // run leaves the queue as it was.
+    const rec = readSaved(host.docSettings?.styleGuide);
+    if (m.ok && rec && host.docSettings && rec.added.some((k) => guidesDrawn.includes(k))) {
+      commit.saveDocSettings({ panels: host.docSettings.panels, cover: host.docSettings.cover, styleGuide: { ...rec, added: addedAfter(rec, guidesDrawn) } });
+    }
+    guidesDrawn = [];
+    endStep(m.ok, m.headline, false, true);
+    return;
+  }
   // A panel request the host declined behind an agent's run gets no verdict: the step ends with the host's words.
   const refusedStep = STEP_OF_OP[host.refused?.op ?? 'readback'];
   // #3326 PR 2: a set the To add step posted that the host refused carries the queue's own verdict (`runRefused`), so that
@@ -2418,10 +2434,9 @@ const updateFileLend: UpdateFileLend = {
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels !== false,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; },
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, updatesOffError: host.updatesOffError,
-    // #4480 (Q2 A): counted through the step's own options (`savedDrawOptions`), so the row says what the run will draw.
-    guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? savedDrawCount(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)) : null,
-    // #4762 (owner decision B): how many of those tables need drawing; the row shows only while it is above zero.
-    guidesDue: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesDueOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)) : null,
+    // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
+    // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
+    guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
   }),
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm) => panelsClean(confirm),

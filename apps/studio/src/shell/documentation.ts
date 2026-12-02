@@ -183,7 +183,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   const mountTab = (id: DocTabId): void => {
     release();
     if (id === 'guides') {
-      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? d.styleGuide : undefined; }, save: (rec) => saveWith({ styleGuide: rec }) } }, narrow, tabCleanups);
+      // #4762: `saved` reads this page's own unanswered save first, so a settings change right after the add keeps its queue.
+      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec) => saveWith({ styleGuide: rec }) } }, narrow, tabCleanups);
       return;
     }
     if (id === 'panels') {
