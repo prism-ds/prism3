@@ -17,7 +17,8 @@
  *   · The agreement arm reads its expected value from the PLUGIN's file, never from the paste path's payloads or plan
  *     rows: the paste path is the subject, so it cannot also be the reference.
  */
-import { passPayloads, variablePlans } from '@prism3/engine/harness';
+import { readdirSync, readFileSync } from 'node:fs';
+import { passPayloads, variablePlans, registerFigmaTree } from '@prism3/engine/harness';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan } from './src/write-figma';
 import { FileShim } from './file-shim';
 
@@ -86,7 +87,7 @@ const main = async () => {
     const reported = flat.reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     const misses = reports.flatMap((r) => r.misses ?? []);
     ok(reported === 815 && misses.length === 0,
-      `#4741 prism3: the payloads REPORT 815 code syntaxes stamped and no miss, so a pasting agent can verify the write (reported ${reported}, ${misses.length} misses${misses.length ? `: ${misses.slice(0, 3).join('; ')}` : ''})`);
+      `#4741 prism3: the payloads REPORT 815 code syntaxes written and no miss, so a pasting agent can verify the write (reported ${reported}, ${misses.length} misses${misses.length ? `: ${misses.slice(0, 3).join('; ')}` : ''})`);
     // #4667, Q of 2026-11-30: the code name goes in the code syntax field, never into the description.
     const codeNamed = f.vars.filter((v: any) => String(v.description ?? '').includes(`--${String(v.name).split('/').join('-')}`)).map((v: any) => v.name);
     ok(f.vars.length > 0 && codeNamed.length === 0,
@@ -128,6 +129,9 @@ const main = async () => {
     try { reports = await paste(f, 'prism3'); } catch (e) { threw = (e as Error).message; }
     const misses = reports.flatMap((r) => r.misses ?? []);
     const after = webOf(f);
+    const refusedCount = reports.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
+    // #4784: the count is writes the host took, so the refused one is not in it.
+    ok(refusedCount === 814, `#4784 a refused write is not counted: the payloads report 814 written, not 815 (reported ${refusedCount})`);
     ok(!threw && misses.length === 1 && misses[0] === `code syntax ${REFUSED}` && after.get('pds3/color/background/secondary') === 'var(--pds3-color-background-secondary)',
       `#4741 a refused write is the one miss 'code syntax ${REFUSED}', and the pass goes on to the next variable (${threw ? `THREW: ${threw}` : `misses ${JSON.stringify(misses)}`})`);
 
@@ -142,9 +146,56 @@ const main = async () => {
       const set = v.setVariableCodeSyntax.bind(v);
       v.setVariableCodeSyntax = (p: string, w: string) => { writes++; set(p, w); };
     }
-    await paste(g, 'prism3');
+    const again = await paste(g, 'prism3');
+    const againCount = again.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
+    // #4784: a variable already holding its value is no write, so the re-paste reports 0.
+    ok(againCount === 0, `#4784 a re-paste over a stamped file reports 0 code syntaxes written (reported ${againCount})`);
     ok(!!own && own.codeSyntax.WEB === 'var(--designer-own)' && writes === 0,
       `#4741 a re-paste keeps a designer's own code syntax on an unshipped variable and rewrites none it already holds (grid/columns ${own ? own.codeSyntax.WEB : 'ABSENT'}, ${writes} writes)`);
+  }
+
+  console.log('#4784 — a code syntax that is not the spelled-back name travels whole (literal)');
+  {
+    // On every committed brand each shipped code syntax is the variable's own name with `-` for `/`, so the payloads
+    // carry it as `1` and the whole-string branch never runs. This synthetic brand is the house brand's committed tree
+    // with one row per variable pass hand-renamed, so the plan's string differs from the spelled-back one and must
+    // travel in full. The expected strings are typed here, never derived from the plan or the encoder.
+    const HAND: Record<string, string> = {
+      'pds3/core/palette/white': 'var(--brand-paper)',                                   // palette
+      'pds3/color/background/primary': 'var(--surface-primary, #ffffff)',                // color-create
+      'pds3/space/100': 'calc(var(--pds3-space-unit) * 4)',                              // dims-create
+      'pds3/core/font/family/display': "var(--font-display, 'Hand Typed', serif)",       // font-vars
+      'pds3/motion/duration-ms/40': 'var(--pds3-motion-duration-ms-40-renamed)',         // motion-vars: a near miss
+    };
+    const dir = new URL('../../packages/engine/out/figma/prism3/', import.meta.url);
+    let renamed = 0;
+    const artifacts = readdirSync(dir).filter((f) => f.endsWith('.json')).map((path) => {
+      const file = JSON.parse(readFileSync(new URL(path, dir), 'utf8'));
+      for (const v of file.variables ?? []) if (HAND[v.name]) { v.codeSyntax = { WEB: HAND[v.name] }; renamed++; }
+      return { path, content: JSON.stringify(file) };
+    });
+    // Every mode file of a per-mode family carries the row, so the count is at least one per name.
+    ok(renamed >= Object.keys(HAND).length, `#4784 the synthetic tree renames each of the ${Object.keys(HAND).length} rows at least once (${renamed} rows rewritten)`);
+    registerFigmaTree('synthetic-4784', artifacts);
+    const f = new FileShim();
+    let reports: Report[] = [];
+    try { reports = await paste(f, 'synthetic-4784'); } catch (e) { ok(false, `#4784 the synthetic brand's variable payloads run — one THREW: ${(e as Error).message}`); }
+    const web = webOf(f);
+    const off = Object.entries(HAND).filter(([n, w]) => web.get(n) !== w).map(([n, w]) => `${n}: want ${w}, got ${web.has(n) ? web.get(n) : 'ABSENT'}`);
+    ok(off.length === 0, `#4784 each of the ${Object.keys(HAND).length} hand-typed code syntaxes lands whole, one per variable pass${off.length ? ` — ${off.join('; ')}` : ''}`);
+    // The neighbors still travel as `1` and decode to their spelled-back names, so the whole-string rows did not
+    // shift the encoding of the rows around them.
+    const NEAR: [string, string][] = [
+      ['pds3/core/palette/black', 'var(--pds3-core-palette-black)'],
+      ['pds3/color/background/secondary', 'var(--pds3-color-background-secondary)'],
+      ['pds3/motion/duration-ms/0', 'var(--pds3-motion-duration-ms-0)'],
+    ];
+    const nearOff = NEAR.filter(([n, w]) => web.get(n) !== w).map(([n, w]) => `${n}: want ${w}, got ${web.has(n) ? web.get(n) : 'ABSENT'}`);
+    ok(nearOff.length === 0, `#4784 the renamed rows' neighbors still hold their spelled-back names${nearOff.length ? ` — ${nearOff.join('; ')}` : ''}`);
+    const reported = reports.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
+    const misses = reports.flatMap((r) => r.misses ?? []);
+    ok(web.size === 857 && reported === 815 && misses.length === 0,
+      `#4784 the synthetic brand pastes 857 variables and reports 815 code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
   }
 
   console.log(`\n${pass} passed, ${fail} failed — ${pass + fail} assertions executed`);
