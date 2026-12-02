@@ -998,7 +998,8 @@ log-in), and the Relume ecommerce, mega-menu and level-3 request at desktop.
 **Moved by §15 (2026-12-02):** search and locale in the header, the two-tier bar, logo at the end,
 the region selector beyond Adobe, and payment marks each have a witness now (§15.9). Still empty
 after five passes: the command palette in a store header, a price or countdown in a CTA, a separate
-quick view, and app-store badges beyond S.
+quick view, and both sign-up and log-in cells, a modal in any captured layout and a one-time-code
+variant, because §15 did not read sign-up (§15.12). App-store badges stay at one witness (S).
 
 ### 14.9 What this pass corrected
 
@@ -1038,7 +1039,7 @@ this file.
 
 | Source | What it gave this pass | Counts as |
 |---|---|---|
-| **Shopify's open-source themes**, Dawn and Horizon | Every section and block schema: setting names, option values, shipped defaults and block types. Enough markup to see dialogs, landmarks and live regions. Dawn configures through section settings; Horizon nests blocks inside blocks | **One new independent witness, Shopify.** Two themes from one vendor are one witness (§6), so where they differ both values are recorded under the one name |
+| **Shopify's open-source themes**, Dawn and Horizon | Every section and block schema: setting names, option values, shipped defaults and block types. Enough markup to see dialogs, landmarks and live regions. Dawn configures through section settings; Horizon nests blocks inside blocks | **One new independent witness, Shopify.** Two themes from one vendor are one witness (§13.1, §13.3), so where they differ both values are recorded under the one name |
 | **BigCommerce Catalyst**, the open-source Next.js storefront | Its section and primitive components (`core/vibes/soul/`): props, prop unions and slots, plus the routes that fill them | **One new independent witness** |
 | **Adobe's Commerce storefront**: the commerce boilerplate's blocks and its vendored drop-ins, with their type declarations | Container slots for cart, checkout, order and account, read from the declarations, and how each `commerce-*` block arranges them | **Not a new witness.** Adobe has been one since §13. This pass adds cells to it, not a count |
 
@@ -1066,7 +1067,8 @@ designed layout at every breakpoint: their arrangement is read from code.
 | Below the header | complementary or related products, as blocks | related products carousel, reviews | — |
 
 - **Details disclosure: tabs are rare.** Relume ships tabs on 4 of 9 (§14.6). Shopify, Catalyst and
-  Adobe ship none: accordion rows or separate sections. Accordion has three witnesses; tabs have one.
+  Adobe ship none: accordion rows or separate sections. Accordion has three witnesses (Relume,
+  Shopify and Catalyst); tabs have one (Relume).
 - **Breadcrumbs are not near-universal.** §14.6 found them on 9 of 9 of Relume's headers. Of the three
   storefronts, one renders them (Catalyst), one has none (Shopify), and Adobe keeps them only on a
   deprecated container.
