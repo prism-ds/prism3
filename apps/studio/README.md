@@ -224,7 +224,9 @@ family name the variable starts with. Until a face loads, text falls back to the
 
 **Motion.** The registry item and the Tailwind theme carry the brand's motion presets as `@theme` keys, so each
 preset is a pair of utilities: `duration-<preset>` and `ease-<preset>`, such as `duration-fade ease-fade`. They hold
-the preset's duration and curve. They don't carry its reduced duration, its delay or its exit timing.
+the preset's duration and curve. The five presets that bring something in, `fade`, `reveal`, `surface`, `settle` and
+`pop`, also have an exit pair, such as `duration-fade-exit ease-fade-exit`, for the way out. They don't carry a
+preset's reduced duration or its delay.
 
 The registry item carries two rules beyond the theme variables, both for focus. Stock shadcn/ui draws the focus outline
 (`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at 50%, which is 2.0–2.8:1 against the page. The

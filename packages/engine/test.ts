@@ -46424,6 +46424,15 @@ arm: {
     const e = refused(() => { const hh = webThemeHandoff(tree, th.id); css = tailwindThemeCss(hh); item = shadcnRegistryItem(hh); });
     ok(!e && /^linear\(/.test(want) && css.includes(`  --ease-press: ${want};\n`) && item.cssVars?.theme?.['ease-press'] === want,
       `#4628 a spring-eased preset projects its easing as the spring's linear() curve, in the Tailwind theme and the registry item (${e || (css.includes('--ease-press:') ? 'value differs' : 'row missing')})`);
+    // #4760: an exit half played on a spring projects `--ease-<preset>-exit` the same way, and its enter row keeps its
+    // curve. Expected: the spring-easing leaf of the brand's own canonical tree, and the literal `-exit` key names.
+    const xth = brandTheme({ ...sprung, motionPersonality: { ...(sprung.motionPersonality ?? {}), presets: { fade: { exit: { easing: 'spring.snappy' } } } } } as BrandInput);
+    const xtree = buildTree(xth).tree as any;
+    let xcss = '', xitem: any = {};
+    const xe = refused(() => { const hh = webThemeHandoff(xtree, xth.id); xcss = tailwindThemeCss(hh); xitem = shadcnRegistryItem(hh); });
+    ok(!xe && xcss.includes(`  --ease-fade-exit: ${want};\n`) && xitem.cssVars?.theme?.['ease-fade-exit'] === want
+      && /^cubic-bezier\(/.test(xitem.cssVars?.theme?.['ease-fade'] ?? '') && /^\d+ms$/.test(xitem.cssVars?.theme?.['transition-duration-fade-exit'] ?? ''),
+      `#4760 a spring-eased exit half projects --ease-<preset>-exit as the spring's linear() curve, in the Tailwind theme and the registry item, and the enter row keeps its curve (${xe || (xcss.includes('--ease-fade-exit:') ? 'value differs' : 'row missing')})`);
   }
   let p3 = '';
   try { toOklchCss({ colorSpace: 'display-p3', components: [1, 0, 0], hex: '#ff0000' }); } catch (e) { p3 = (e as Error).message; }
