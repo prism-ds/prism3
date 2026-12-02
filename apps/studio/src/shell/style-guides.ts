@@ -71,8 +71,8 @@ const HEADING = 'Build style guides';
 const INTRO = 'Draws a table for each group of tokens in this file. A rerun updates each table in place.';
 const NOTE = 'Needs the pages and cells Set up file adds.';
 const SET_UP = 'Set up file';
-/** #2909, Documentation › Style guides. DRAFT (Q2909.10 A). #4762 (owner decision on the re-review, finding 1 a): Update
- *  file draws the tables the add queued, not every table, so the first sentence names the add (DRAFT, for the owner). */
+/** #2909, Documentation › Style guides (Q2909.10 A). #4762 (owner decision on the re-review, finding 1 a): Update file
+ *  draws the tables the add queued, not every table, so the first sentence names the add (approved, comment 7357523305). */
 const DOCS_INTRO = 'Update file draws the tables you add here, with these settings. A rerun updates each table in place.';
 /** #4762 (owner decision, 2026-12-02: line B, approved as written). */
 const DOCS_NOT_SET_UP = 'This file isn’t set up yet. The first Update file sets it up.';
@@ -503,7 +503,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       const t = summaryText(c);
       const s = hook(h('span', 'p3-sg-sum'), 'sg-summary');
       if (t) { s.append(h('b', undefined, t.lead)); if (t.rest) s.append(` · ${t.rest}`); }
-      // #3553 Q-UI5 A; #4762 (finding 1 a): Update file draws only what is added, so the line names the add (DRAFT).
+      // #3553 Q-UI5 A; #4762 (finding 1 a): Update file draws only what is added, so the line names the add (approved, comment 7357523305).
       else s.textContent = 'Pick a collection or a kind to see the tables you can add to Update file.';
       bar.append(s);
     }
