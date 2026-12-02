@@ -38,7 +38,7 @@
  * numerically.
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
-import { ANIMATION_STYLE_SEPARATOR, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
+import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
@@ -1145,6 +1145,10 @@ export const ANIMATION_STYLES_ID = 'animation-styles';
 /** Every pattern is a folder holding its `default` and `reduced` styles (Q-PT20 as revised 2026-11-26), its segments
  *  joined by a plain slash (#4764, owner decision B). */
 const ANIM_SEP = ANIMATION_STYLE_SEPARATOR;
+/** A style's name as this build spells it (#4777). A file an earlier build themed holds every style under its former,
+ *  spaced name until Apply Theme renames it, and building the style guide is not gated on that: so a name is read with
+ *  either separator. */
+const currentAnimationName = (name: string): string => name.split(FORMER_ANIMATION_STYLE_SEPARATOR).join(ANIM_SEP);
 const DEFAULT_LEAF = new RegExp(`${ANIM_SEP.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}default$`);
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
@@ -1155,7 +1159,10 @@ const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') 
  * names "Plays" and "Reduced", "Style guide only", and "—".
  */
 const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): SgTable[] => {
-  const all = catalog.animationStyles ?? [];
+  // Either spelling (#4777). Where a file holds both spellings of one name, the plain one wins, as it does on Apply Theme.
+  const read = (catalog.animationStyles ?? []).map((s) => ({ ...s, name: currentAnimationName(s.name), former: s.name !== currentAnimationName(s.name) }));
+  const plain = new Set(read.filter((s) => !s.former).map((s) => s.name));
+  const all = read.filter((s) => !s.former || !plain.has(s.name));
   if (!all.length) return [];
   const byName = new Map(all.map((s) => [s.name, s] as const));
   // A row is a folder: its default style is the specimen, and its reduced sibling's words sit in the same row.
