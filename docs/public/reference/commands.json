@@ -780,6 +780,14 @@
         {
           "uri": "skill://prism3-build-screens/SKILL.md",
           "source": "skills/prism3-build-screens/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-motion/SKILL.md",
+          "source": "skills/prism3-motion/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-theme/SKILL.md",
+          "source": "skills/prism3-theme/SKILL.md"
         }
       ],
       "source": "tools/figma-bridge/server.ts#isMain",

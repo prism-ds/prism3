@@ -301,9 +301,10 @@ export const writeQuestion = (cmd: unknown, args: unknown, check: AgentResult | 
  * Arm 2 only, like the resources. They are not listed in `resources/list`, which stays the five approved resources
  * (Q3300.3 A): a client that speaks the extension finds them through `skills/list`, and an older client keeps reading
  * `prism3://skills/…`. `prism3-build-screens` (#4662) is a skill only, like `prism3-bridge`: whether it also gets a
- * `prism3://` resource is the owner's call (Q3300.3 A), not taken here.
+ * `prism3://` resource is the owner's call (Q3300.3 A), not taken here. `prism3-motion` and `prism3-theme` (#4646, owner
+ * decision of 2026-12-02), which `prism3-build-screens` tells the agent to use, are skills only on the same terms.
  */
-export const BRIDGE_SKILLS = ['prism3-rebind', 'prism3-build-ui', 'prism3-bridge', 'prism3-build-screens'] as const;
+export const BRIDGE_SKILLS = ['prism3-rebind', 'prism3-build-ui', 'prism3-bridge', 'prism3-build-screens', 'prism3-motion', 'prism3-theme'] as const;
 /** The URI prefix every served skill file sits under (the SDK's default). */
 export const SKILL_BASE = 'skill://';
 type SkillFolder = { name: string; files: Record<string, string> } | { name: string; error: string };

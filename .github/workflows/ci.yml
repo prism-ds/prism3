@@ -292,6 +292,12 @@ jobs:
       - name: The Tailwind v4 theme compiles in a stock Tailwind (#2997)
         run: npm run -w @prism3/tokens check:shadcn
 
+      # #4657 — qa/render-qa.mjs borrows the engine's bound from @prism3/engine/shadcn-browser under plain node, and
+      # qa:render is kept out of CI. This loads that module the same way and fails by name when the load breaks (an
+      # exports entry dropped, an extensionless import added). Its own step, so lint-doc-gates holds its wiring.
+      - name: The render QA's borrowed bound loads under plain node (#4657)
+        run: npm run -w @prism3/tokens check:bound-loads
+
       # Shipped SKILLS make factual claims about the engine, and were the last shipped surface with
       # no gate (#492) — out/**, the emitted contracts and apps/studio/dist are all scanned, skills/**
       # was not. Its first run found `prism3-consume` (now `prism3-build-ui`) teaching the pre-rename `action.*` family,
