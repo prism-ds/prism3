@@ -10,8 +10,11 @@ description never carries its own code name, matched a plain substring: `[DESCRI
   past, and a longer property that starts with this one (`…-brand-subtle` cited in `…-brand`'s description, 71 such
   pairs in the house brand) no longer trips it. It stays case-sensitive, as custom properties are, per the issue. The
   review suggested case-insensitive; the issue, which scopes the work, says case-sensitive, so this follows the issue.
-- **Nothing loosened.** The stamped WEB code syntax still counts whole, as before. `var(--x)` cannot be a substring of
-  `var(--x-strong)`, so that half never had the prefix false positive.
+- **What still counts, and what no longer does.** The stamped WEB code syntax still counts whole, as before.
+  `var(--x)` cannot be a substring of `var(--x-strong)`, so that half never had the prefix false positive. Every
+  spelling of the variable's own name that was caught before is still caught. The old `--<prop>` substring also
+  flagged a few strings that name a different property, such as `foo--pds3-color-brand` and `---pds3-color-brand`.
+  Those are no longer flagged, which is intended: they are false positives, not own names (#4774).
 - **Independence (docs/34).** Each file writes its matcher out and checks it against cases typed by hand: the bare
   name, the `var(--…)` form, a longer name that starts with this one, and an uppercased spelling. A matcher that
   matched nothing would otherwise pass both arms over clean data.

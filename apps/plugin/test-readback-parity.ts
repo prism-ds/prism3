@@ -199,8 +199,10 @@ const carriesOwnName = (name: string, web: unknown, d: string): boolean => {
 for (const [name, d, want, why] of [
   ['pds3/color/text/primary', 'Body text. Read it as pds3-color-text-primary.', true, 'the bare name, no --'],
   ['pds3/color/text/primary', 'Body text; var(--pds3-color-text-primary).', true, 'the var(--…) form'],
+  ['pds3/color/text/primary', 'Body text, --pds3-color-text-primary', true, 'the --name at the end'],
   ['pds3/color/brand', 'Pairs with --pds3-color-brand-subtle on hover.', false, 'a longer name that starts with this one'],
   ['pds3/color/brand', 'Pairs with pds3-color-brand-subtle on hover.', false, 'a longer bare name that starts with this one'],
+  ['pds3/color/brand', 'See x-pds3-color-brand.', false, 'a longer name that ends with this one'],
   ['pds3/color/brand', 'See PDS3-COLOR-BRAND.', false, 'another case, which names no custom property'],
 ] as const) ok(carriesOwnName(name, undefined, d) === want, `description matcher (#4750): ${why} ${want ? 'is' : 'is not'} the variable's own code name (${J(d)})`);
 
