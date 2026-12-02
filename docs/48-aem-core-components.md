@@ -7,7 +7,7 @@
 >
 > Every fact about AEM comes from Adobe's public documentation and Adobe's public component library, read
 > on 2026-12-02 (sources at the end). Markup is recorded as structure, root class and ARIA only; none is
-> copied. Every fact about Prism3 comes from `packages/engine/components/` at `origin/main` `16b031e`.
+> copied. Every fact about Prism3 comes from `packages/engine/components/` at `origin/main` `2e5e76e`, this PR's base.
 
 ---
 
@@ -129,9 +129,15 @@ does not mean the markup is Prism3's.
 | **None** (14) | Page, Language Navigation, Content AI Search, Table of Contents, Teaser, Download, Experience Fragment, Content Fragment, Content Fragment List, Embed, PDF Viewer, Carousel, Form Container, Form Hidden |
 | Out of scope (1) | Social Media Sharing (deprecated) |
 
-**The ten close fits are the controls; the misses are the content and page structures.** Prism3's catalog
-is controls and fields: buttons, fields, selection controls, tabs, accordion, dialog, menu and their parts. Core's misses are Teaser, Carousel, Navigation, Container, Download and the fragments:
-the tier `37` calls blocks. That split is the whole case for treating (a) and (b) as separate options.
+**The ten close fits are controls and simple display components; most of the misses are content and page
+structures.** Prism3's catalog is controls and fields (buttons, fields, selection controls, tabs,
+accordion, dialog, menu and their parts) plus a few display components such as `Image`, `Divider` and
+`Progress`. Most of Core's misses are Page, Teaser, Carousel, Download and the fragments: the tier `37`
+calls blocks. Navigation and Container are block-tier too, but they are not misses: the table puts
+Navigation under Partial and Container under Tokens only. Four entries under None are not blocks. Form
+Hidden has no visible part (§3.4 marks it not applicable) and is counted under None only because nothing
+in Prism3 maps to it. Content AI Search, Embed and PDF Viewer wrap a service or a third-party player.
+That split is the whole case for treating (a) and (b) as separate options.
 
 ## 4. Where Core markup meets Prism3's contracts
 

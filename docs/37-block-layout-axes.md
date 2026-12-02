@@ -257,7 +257,7 @@ Initium LP Navbars 1–10; daisyUI Navbar (10 examples), Megamenu and Drawer (5)
 the main bar) in any readable witness; the cart and account tools appear only in daisyUI's example 6.
 **Commerce navigation is the thinnest cell in the readable corpus**: Relume's Navbar facets have no
 search or cart element, Initium is marketing-only, and Tailwind Plus's store navigation set is behind
-its login. **Moved 2026-12-02 (§13.1):** Adobe's Commerce storefront header ships search, account,
+its login. **Moved 2026-12-02 (§13.2):** Adobe's Commerce storefront header ships search, account,
 wishlist and cart tools in running source, so the cart and account tools now have two vendors.
 
 **Open state is a state, not a variant.** The practice library (from Relume) draws an open mega menu as its own
@@ -285,7 +285,7 @@ and every daisyUI footer has either link columns or a copyright line.
 
 **Empty cells, and they are commerce cells:** no readable witness ships a language or region selector,
 payment-method marks, or app-store badges. On a store footer those are ordinary content. **Moved
-2026-12-02 (§13.2):** the region selector has one witness now, Adobe's store switcher, a footer button
+2026-12-02 (§13.3):** the region selector has one witness now, Adobe's store switcher, a footer button
 that opens a modal. Payment marks and app-store badges are still empty.
 
 ### 7.3 CTA
@@ -335,7 +335,7 @@ and, for the form alone, daisyUI.
 
 **Empty cells:** no mobile variant in the practice library (desktop only, the one family it kept
 without `Breakpoint = Mobile`); no passwordless or one-time-code variant in any readable witness, though
-daisyUI ships an OTP component. **Moved 2026-12-02 (§13.4):** shadcn/ui ships an email-only log-in
+daisyUI ships an OTP component. **Moved 2026-12-02 (§13.5):** shadcn/ui ships an email-only log-in
 and sign-up, and Adobe's Commerce storefront ships five auth purposes, not two.
 
 ### 7.5 Commerce
@@ -358,7 +358,7 @@ categories, it suggests:
 
 **None of this is enough to build from.** Every row rests on one vendor's facet list, which is the
 exact trap §2 records: a single witness's absences read as the genre's grammar. Commerce needs the
-§11 screenshots before any axis here is treated as real. **Moved 2026-12-02 (§13.5):** a second,
+§11 screenshots before any axis here is treated as real. **Moved 2026-12-02 (§13.6):** a second,
 independent witness is now read — Adobe's Commerce storefront, from its public docs, configuration
 and running header and footer source. Its layouts are still unread.
 
@@ -645,7 +645,8 @@ which confirms purpose as an axis over the same arrangement. Read from markup:
   containers around a `form`. Every label is tied to its input (`htmlFor`), unlike daisyUI's (§8). That fits §8's proposal: the page slot
   owns landmarks.
 - **Prism3 already has most of the parts.** `PasswordField`, `SignInButton`, `ProviderLogo`, `Divider`
-  (with a centered label), `TextField`, `CodeInput.Cell` and `Link` cover every slot above.
+  (with a centered label), `TextField`, `CodeInput.Cell` and `Link` cover every slot above except the
+  card container: Prism3 has no `Card`.
 - **Passwordless: half open.** An email-only form exists; no readable witness ships a one-time-code block.
 
 ### 13.6 Commerce (adds to §7.5)
