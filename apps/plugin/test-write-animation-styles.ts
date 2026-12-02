@@ -544,6 +544,7 @@ const seedFormer = async (h: { createCustomAnimationStyle(): ShimAnimationStyle 
   for (const n of EXPECTED_STYLES) {
     const st = h.createCustomAnimationStyle();
     st.name = SPACED(n);
+    st.setSharedPluginData('prism3', 'owned', '1');   // as every style an earlier build wrote carries (#1884), typed here
     await st.addAnimationEntryAsync('Opacity', {});
     ids.set(n, st.id);
   }
@@ -591,6 +592,41 @@ console.log('\n#4764: Apply Theme over a file holding the 59 former spaced names
     `#4764: Apply Theme over the 59 former spaced names ends with exactly 59 styles, every one with its new name, none duplicated (threw: ${threw || 'no'}; ${m.count} styles; created ${as?.created}; duplicated: ${m.dup.join(', ') || 'none'}; not expected: ${m.unexpected.slice(0, 3).join(', ') || 'none'}; id changed: ${m.moved.slice(0, 3).join(', ') || 'none'})`);
   ok(m.plays?.name === 'Toast/enter/default' && (m.plays?.animationEntries.length ?? 0) > 0,
     `#4764: after Apply Theme the frame still plays its animation, now named "Toast/enter/default" (${JSON.stringify([m.plays?.name, m.plays?.animationEntries.length])})`);
+}
+
+console.log('\n#4777: the style guide reads a file that still holds the former spaced names');
+// Building the style guide is not gated on Apply Theme, so a file an earlier build themed is read under its spaced names.
+// The counts are typed by hand: 35 rows (32 folders with a style, 3 style-guide only), as the new names give.
+{
+  const spacedCatalog = { ...catalog, animationStyles: catalog.animationStyles.map((st) => ({ ...st, name: SPACED(st.name) })) };
+  const read = (c: typeof catalog) => {
+    const t = planStyleGuide(c, null, { types: ['animation'] }).tables.find((x) => x.type === 'animation');
+    return { key: t?.key, rows: t?.rows.length ?? 0, styled: t?.rows.filter((r) => r.variableId !== '').length ?? 0, names: t?.rows.map((r) => r.name) ?? [] };
+  };
+  const plainRead = read(catalog), spacedRead = read(spacedCatalog);
+  ok(plainRead.rows === 35 && plainRead.styled === 32 && spacedRead.rows === 35 && spacedRead.styled === 32 && spacedRead.key === plainRead.key && rowNames.every((n) => spacedRead.names.includes(n)),
+    `#4777: the style guide draws every animation row from the former spaced names, under the same table key (new names: ${plainRead.rows} rows, ${plainRead.styled} with a style; spaced: ${spacedRead.rows} rows, ${spacedRead.styled} with a style; 35 and 32 expected; key ${JSON.stringify(spacedRead.key)})`);
+  // Both spellings of one name, as a teammate on an older build re-applying can leave: the plain one wins, one row each.
+  const bothCatalog = { ...catalog, animationStyles: [...catalog.animationStyles, ...spacedCatalog.animationStyles.map((st) => ({ ...st, id: `old:${st.id}` }))] };
+  const bothRead = read(bothCatalog);
+  const toastRowBoth = planStyleGuide(bothCatalog, null, { types: ['animation'] }).tables[0]?.rows.find((r) => r.name === 'Toast/enter');
+  ok(bothRead.rows === 35 && bothRead.styled === 32 && !!toastRowBoth && !toastRowBoth.variableId.startsWith('old:'),
+    `#4777: a file holding both spellings draws one row per folder, from the plain-slash style (${bothRead.rows} rows, ${bothRead.styled} with a style; Toast/enter from ${JSON.stringify(toastRowBoth?.variableId)})`);
+}
+
+console.log('\n#4777: a style under a former spaced name that is not Prism3\'s is never renamed');
+{
+  const h = shimOf(vars, HOST_KINDS, HOST_PROPS);
+  const theirs = h.createCustomAnimationStyle();
+  theirs.name = 'Toast / enter / default';   // typed; no ownership mark
+  theirs.description = 'a team\'s own toast';
+  await theirs.addAnimationEntryAsync('Scale', {});
+  const r = await apply('a file holding an unmarked spaced style', plan, h);
+  const ours = h.styles.find((st) => st.name === 'Toast/enter/default');
+  ok(r.written && r.renamed === 0 && theirs.name === 'Toast / enter / default' && theirs.description === "a team's own toast"
+    && JSON.stringify(theirs.animationEntries.map((e) => e.styleId)) === '["Scale"]' && theirs.getSharedPluginData('prism3', 'owned') === ''
+    && !!ours && ours.id !== theirs.id && r.created === EXPECTED_STYLES.length,
+    `#4777: an unmarked style named "Toast / enter / default" keeps its name, entries, description and lack of a mark, and the row gets a new style (renamed ${r.renamed}; created ${r.created}; theirs: ${JSON.stringify([theirs.name, theirs.animationEntries.map((e) => e.styleId), theirs.getSharedPluginData('prism3', 'owned')])}; new style: ${ours ? (ours.id === theirs.id ? 'same id' : 'separate') : 'none'})`);
 }
 
 console.log(`\nplugin ANIMATION STYLES write-adapter: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);

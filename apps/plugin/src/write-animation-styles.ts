@@ -15,7 +15,11 @@
  * "Toast/enter/default", owner decision B, 2026-12-01). Since a style is found by name, a file written before that holds
  * every style under its former name. A row whose name the file lacks is looked for under `formerAnimationStyleName`,
  * and a style found there is renamed, not replaced: it keeps its id and key, so every frame that plays it still does,
- * and the file holds one style per row, not two.
+ * and the file holds one style per row, not two. Only a style carrying the ownership mark is renamed (#4777): one
+ * without it is someone else's, and is left under the name they gave it. The mark alone decides, with no description
+ * fallback as #1040's pass (`rename-styles.ts`) has, because every animation style Prism3 wrote carries it: the stage
+ * came after the mark (#1884). That pass is not reused: it renames by a recorded rule table, one rule per name, and
+ * this is one rule over every name (the separator), applied by the row loop where it finds the style.
  *
  * NOT EVERY FIGMA HAS IT. `supportsAnimationStyles` reads the host for the API; a host without it (an older Figma, the
  * paste harness) skips the stage and says so, and every other stage of the apply is unaffected.
@@ -40,7 +44,7 @@ import type { AnimationEntryKind, AnimationEntryRow, AnimationStylesPlan } from 
 import { formerAnimationStyleName } from '@prism3/engine/figma';
 import { bindingTargets } from './binding-targets';
 import { failureDetail } from './host-detail';
-import { markOwned, type Markable } from './provenance';
+import { isMarkedOwned, markOwned, type Markable } from './provenance';
 
 /** The Figma animation each entry kind is added from, by its `styleId` in `figma.motion.figmaAnimationStyles()` (the seven
  *  the 2026-11-26 check found; #4690: an id, not a name). `null`: no animation does it, so the kind has no entry. */
@@ -91,7 +95,7 @@ export const FIGMA_SCALE_PROPS = {
 export const FIGMA_OPACITY_PROPS = { type: 'type', fadeIn: 'fadeIn', fadeOut: 'fadeOut' } as const;
 /** How a slide's direction of play is written on Figma's `Position` animation (#4755). Recorded on the real host, RESULT
  *  112, 2026-12-01 (#4755): `Position.props.type` is `slide_in`, `slide_out` or `custom`, default `slide_in`, and
- *  `Dialog / bottom / exit / panel` read `slide_in`, so an exit written without it slid IN, as a fade did before #4690.
+ *  the sheet's exit panel style read `slide_in`, so an exit written without it slid IN, as a fade did before #4690.
  *  So a slide on an enter writes `slide_in` and one on an exit `slide_out`. `custom` (which reads `startX`…`endY`) is
  *  never written. Only a `slide` entry takes it: a `travel` entry (the Tabs underline, the Switch thumb, the Segmented
  *  pill) is a `change` half that also lands on `Position`, and which `type` it plays is not settled, so it writes none
@@ -176,9 +180,12 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
   for (const row of plan.styles) {
     let s = byName.get(row.name);
     // #4764: a style written under the former name is renamed in place, keeping its id and every frame that plays it.
+    // Only Prism3's own (#4777): renaming moves a name someone chose, so a style without the ownership mark is left alone
+    // and the row gets a new style, as #1040's pass leaves a client's style (`rename-styles.ts`).
     const former = formerAnimationStyleName(row.name);
-    if (!s && former !== row.name && byName.has(former)) {
-      s = byName.get(former)!;
+    const formerStyle = byName.get(former);
+    if (!s && former !== row.name && formerStyle && isMarkedOwned(formerStyle)) {
+      s = formerStyle;
       s.name = row.name;
       byName.delete(former);
       byName.set(row.name, s);
