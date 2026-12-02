@@ -1402,7 +1402,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 }
 .p3-fill-name { display: grid; gap: var(--p3-space-025); min-width: 0; }
 .p3-fill-label { font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-compact); }
-.p3-fill-tok { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); }
+/* #4811 (the owner, 2026-12-02): a lever's token name, and the other mono token lines in the levers (a picker's rung, an
+   Interactive readout), take the step under `fs-12`, so the name reads as quieter than the 12px label over it. */
+.p3-fill-tok { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); }
 /* #3553 M3 A: a token that wraps at its dots (`tokenLabel`'s `wrap`, a `<wbr>` after each), so the part that tells
    rows apart is never the part cut: the easing roles all ellipsized to "motion.easing-ro…" at the plugin's 380. */
 .p3-fill-tok.p3-fill-tok-wrap { overflow: visible; white-space: normal; }
@@ -1519,7 +1521,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-icard-line > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-icard > .p3-icols > .p3-icol:first-child { padding-top: 0; border-top: 0; }
 .p3-irow-states:empty { display: none; }
-.p3-pick-read { color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); white-space: nowrap; }
+.p3-pick-read { color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); white-space: nowrap; }
 /* The add row (S5.3, QA-I4): set apart from the last button set by more than the sets are from each other; the
    dashed Add button set, then the color select with the add and Cancel once it is clicked. */
 .p3-icol-add { display: grid; gap: var(--p3-space-100); margin-top: var(--p3-space-200); }
@@ -1575,11 +1577,16 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-tmenus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--p3-space-150); align-items: start; }
 .p3-tmenu { display: grid; gap: var(--p3-space-100); min-width: 0; }
 .p3-tmenus:has(.p3-picker) { grid-template-columns: minmax(0, 1fr); }
-.p3-pick-tok { flex: none; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); }
+.p3-pick-tok { flex: none; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); }
 .p3-vpick-note { color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); }
 .p3-tships-head { display: flex; align-items: flex-end; gap: var(--p3-space-100); }
 .p3-tships { display: flex; flex-wrap: wrap; gap: var(--p3-space-050); }
-.p3-btn.p3-mcheck.p3-tship { padding: 0 var(--p3-space-150) 0 var(--p3-space-100); gap: var(--p3-space-050); }
+/* #4807 (the owner, 2026-12-02): a weight or link check is drawn as the italic row's chip (`.p3-btn.p3-chip`): its height,
+   padding and weight. Unchecked, it draws no check and keeps no room for one; checked, the check takes the start's
+   padding down a step. */
+.p3-btn.p3-mcheck.p3-tship { min-height: var(--p3-ctl-h-xs); padding: 0 var(--p3-space-150); gap: var(--p3-space-050); font-weight: var(--p3-fw-default); }
+.p3-btn.p3-mcheck.p3-tship:not([aria-checked="true"]) > .p3-ico { display: none; }
+.p3-btn.p3-mcheck.p3-tship[aria-checked="true"] { padding-inline-start: var(--p3-space-100); }
 .p3-tsizes-px { color: var(--p3-text); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); }
 .p3-textra[data-off="true"] .p3-fill-label { color: var(--p3-text-2); }
 .p3-tsizes-row > .p3-state, .p3-tsizes-row > .p3-sub:last-child:not(:nth-child(2)) { grid-column: 1 / -1; }
@@ -1988,7 +1995,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    last so they win over a state rule of the same weight (a chosen chip, a set picker). Contrast-exempt as an inactive
    component (WCAG 2.2 SC 1.4.3 and 1.4.11), and the audits hold each one to these roles while it is really disabled.
    The preview's mode control, held on Palettes (PM1 B, #2321), takes the same rules by what each segment draws at
-   rest: the selected one has an edge, so it is the outline skin; the others have none, so they are the text skin.
+   rest: the selected one keeps the live white fill and ink with its edge dimmed (#4803, below); the others have
+   none, so they are the text skin.
    Every other segmented choice takes the same mapping (#2366, owner decision A): the levers' choices a derived mode
    holds (Type's scale, Shape's density, Depth & motion's tempo, …) drew exactly like live ones. `.p3-mode` is a
    `.p3-seg-tab`, so one rule covers both. */
@@ -1998,6 +2006,12 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 :is(.p3-btn, .p3-vpick, .p3-seg-tab):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) * { color: inherit; }
 :is(.p3-btn, .p3-vpick, .p3-seg-tab):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-ico { color: var(--p3-disabled-icon); }
 :is(.p3-btn:is(.p3-btn-ghost, .p3-check), .p3-seg-tab:not([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"])):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { border-color: transparent; }
+/* #4803 (the owner, 2026-12-02): a held segmented control's selected segment stays white, as a live one draws it (its
+   page fill, its ink and its weight); only its edge dims, to the hairline `line-1`. Not a disabled role: every
+   `color.disabled.*` edge is the live edge's own step in light (neutral 450), so it would dim nothing. */
+.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+  background-color: var(--p3-bg-page); border-color: var(--p3-line-1); color: var(--p3-text);
+}
 .p3-btn:is(.p3-btn-primary, .p3-next, .p3-btn-danger):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
   background-color: var(--p3-disabled-fill); border-color: transparent; color: var(--p3-disabled-ink);
 }
@@ -2321,7 +2335,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-frame .p3-tab:focus-visible::before { border-color: CanvasText; }
   /* Disabled, last, so it wins over a selected state: no fill, `GrayText`. A held segment that is selected keeps its
      edge and the others hide theirs, as the disabled skin draws them outside forced colors. */
-  :is(.p3-btn, .p3-vpick, .p3-seg-tab, .p3-step, .p3-menu-item, .p3-text-input, .p3-select):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+  /* #4803: the held selected segment's own rule outside forced colors is weightier, so it is named here too. */
+  :is(.p3-btn, .p3-vpick, .p3-seg-tab, .p3-step, .p3-menu-item, .p3-text-input, .p3-select):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]),
+  .p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
     background-color: Canvas; border-color: GrayText; color: GrayText;
   }
   :is(.p3-btn, .p3-vpick, .p3-seg-tab, .p3-step, .p3-menu-item):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) :not([data-content], [data-content] *) { color: GrayText; border-color: GrayText; }
