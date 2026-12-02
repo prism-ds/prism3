@@ -71,12 +71,13 @@ const HEADING = 'Build style guides';
 const INTRO = 'Draws a table for each group of tokens in this file. A rerun updates each table in place.';
 const NOTE = 'Needs the pages and cells Set up file adds.';
 const SET_UP = 'Set up file';
-/** #2909, Documentation › Style guides. DRAFT (Q2909.10 A). */
-const DOCS_INTRO = 'Update file draws a table for each group of tokens in this file, with these settings. A rerun updates each table in place.';
+/** #2909, Documentation › Style guides. DRAFT (Q2909.10 A). #4762 (owner decision on the re-review, finding 1 a): Update
+ *  file draws the tables the add queued, not every table, so the first sentence names the add (DRAFT, for the owner). */
+const DOCS_INTRO = 'Update file draws the tables you add here, with these settings. A rerun updates each table in place.';
 /** #4762 (owner decision, 2026-12-02: line B, approved as written). */
 const DOCS_NOT_SET_UP = 'This file isn’t set up yet. The first Update file sets it up.';
 /** #4762 (owner decision, 2026-12-02): Docs' add action, which queues the tables the page draws for Update file, as
- *  Components' boxes queue sets. DRAFT, held for the owner: Components' "Add {set} to file" pattern, counted as Draw is. */
+ *  Components' boxes queue sets: Components' "Add {set} to file" pattern, counted as Draw is (approved, comment 7351965380). */
 const addLabel = (n: number): string => (n ? `Add ${n} table${n === 1 ? '' : 's'} to file` : 'Add to file');
 /** A catalog the host could not read (owner decision SG4). */
 const READ_ERROR = "Couldn't read this file's variables. Close the page and open it again.";
@@ -502,7 +503,8 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       const t = summaryText(c);
       const s = hook(h('span', 'p3-sg-sum'), 'sg-summary');
       if (t) { s.append(h('b', undefined, t.lead)); if (t.rest) s.append(` · ${t.rest}`); }
-      else s.textContent = 'Pick a collection or a kind to see the tables Update file will draw.';
+      // #3553 Q-UI5 A; #4762 (finding 1 a): Update file draws only what is added, so the line names the add (DRAFT).
+      else s.textContent = 'Pick a collection or a kind to see the tables you can add to Update file.';
       bar.append(s);
     }
     if (settings) {
@@ -516,9 +518,10 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       if (r.off) a.title = r.off;
       a.onclick = () => {
         if (!cat || a.disabled) return;
+        // #4762 (finding 2 a): the add replaces the queue with exactly the tables in view.
         const own = savedOf(cat, S.sel, S.view, S.titles, S.opt);
         S.savedJson = JSON.stringify(own);
-        settings.save({ ...own, added: addedWith(cat, readSaved(settings.saved()), S.sel, S.view) });
+        settings.save({ ...own, added: addedWith(cat, S.sel, S.view) });
       };
       bar.append(a);
       return bar;

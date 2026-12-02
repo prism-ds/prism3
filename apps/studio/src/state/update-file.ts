@@ -426,7 +426,7 @@ export const UPDATE_COPY = {
   /** Q3129.11 A: the badge's name, split: "Update file, 7 to add, 3 due", with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
   badgeName: (p: BadgeParts): string => ['Update file', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : '',
-    // #4762 (DRAFT, held for the owner): the Style guides row's part, as the Usage panels group's.
+    // #4762 (approved, comment 7351965380): the Style guides row's part, as the Usage panels group's.
     p.guides ? 'style guides' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
   panels: 'Usage panels',

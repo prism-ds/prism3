@@ -232,22 +232,25 @@ export const drawnOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: 
 
 // ── #4762 (owner decisions, 2026-12-02): STYLE GUIDES IN UPDATE FILE, AS COMPONENTS ──────────────────────────────────
 // Components' model: Docs › Style guides' add action queues the tables it shows selected (`addedWith`), as Components'
-// boxes queue sets. Update file lists the queued tables the file does not hold yet (`guidesQueuedOf`, Components' To
-// add) and each table the file holds that a run would redraw, a theme or variable change having made it stale
-// (`guidesDueOf`, Components' Due), and ticks the row while it lists any. A saved setting alone queues nothing, so a first
-// run with nothing added offers nothing. The step draws exactly those tables (`guidesRunOf`) with Docs' saved options.
+// boxes queue sets. Update file lists the queued tables, drawn or not (`guidesQueuedOf`, Components' To add), and each
+// table the file holds that a run would redraw, a theme or variable change having made it stale (`guidesDueOf`,
+// Components' Due), and ticks the row while it lists any. A saved setting alone queues nothing, so a first run with
+// nothing added offers nothing. The step draws exactly those tables (`guidesRunOf`) with Docs' saved options, and each
+// table it draws leaves the queue (`addedAfter`).
+// Owner decisions on the re-review (2026-12-02): THE ADD MEANS "DRAW THESE" (finding 1 a): a queued table runs whether
+// the file holds it or not, so an option changed in Docs reaches tables already drawn once they are added again, and no
+// queued key outlives the run that draws it. THE ADD REPLACES THE QUEUE (finding 2 a): it queues exactly the tables the
+// page shows selected, so a second add with fewer tables narrows it.
 
-/** The queue after Docs' add action: what it held, then each table the page draws now (`drawnOf`: the selection in the
- *  collection in view), by key, in catalog order. */
-export const addedWith = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null, sel: ReadonlySet<number>, view: string | null): string[] => {
-  const was = rec?.added ?? [];
-  const now = [...drawnOf(cat, sel, view)].sort((a, b) => a - b).map((i) => cat.tables[i]?.key).filter((k): k is string => !!k);
-  return [...was, ...now.filter((k) => !was.includes(k))];
-};
+/** The queue after Docs' add action: exactly each table the page draws now (`drawnOf`: the selection in the collection
+ *  in view), by key, in catalog order. It replaces what the queue held (finding 2 a). */
+export const addedWith = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: string | null): string[] =>
+  [...drawnOf(cat, sel, view)].sort((a, b) => a - b).map((i) => cat.tables[i]?.key).filter((k): k is string => !!k);
 
-/** The queued tables Update file lists: each the queue names that the catalog lists and the file does not hold. */
+/** The queued tables Update file lists: each the queue names that the catalog lists, whether the file holds it or not
+ *  (finding 1 a: the add means "draw these", with Docs' settings as they are at the run). */
 export const guidesQueuedOf = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): Set<number> =>
-  new Set(cat.tables.flatMap((t, i) => (rec?.added.includes(t.key) && !t.drawn ? [i] : [])));
+  new Set(cat.tables.flatMap((t, i) => (rec?.added.includes(t.key) ? [i] : [])));
 
 /** The due tables: each the file holds that a run would redraw (`drawn: 'changed'`, the host's `diffRows` over the rows the
  *  table last wrote), queued or not, as a set the file holds is Due whatever Components holds. */

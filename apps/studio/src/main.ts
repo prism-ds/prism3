@@ -2327,6 +2327,10 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     }
     guidesDrawn = [];
     endStep(m.ok, m.headline, false, true);
+    // #4762 (re-review finding 3): the file's tables as the run left them. The catalog the step read still marks the
+    // tables it redrew as changed, so without a fresh one the badge kept counting ", style guides" until Update file or
+    // Docs › Style guides next opened. Asked whatever the verdict: a failed run may have drawn some tables.
+    if (commit.isFigma) commit.requestStyleGuideCatalog();
     return;
   }
   // A panel request the host declined behind an agent's run gets no verdict: the step ends with the host's words.

@@ -149,17 +149,20 @@ ok(same([...keepSelection(CAT, new Set([0, 3]), newer)], [0]), 'selection: a new
   ok(same([...drawnOf(CAT, sel, null)], [0, 1, 3, 4, 5]), '#4480 Q1 A: with every collection in view, the whole selection is drawn');
   ok(same([...drawnOf(CAT, sel, 'C:gone')], [0, 1, 3, 4, 5]), '#4480 Q1 A: a view the file no longer holds narrows nothing, as the page reads it');
   // #4762: Docs' add action queues what the page draws, so a collection in view narrows what it queues too.
-  ok(same(addedWith(CAT, null, sel, 'C:core'), [CAT.tables[0].key, CAT.tables[1].key]), '#4480 Q1 A, #4762: adding with core in view queues core\'s selected tables by key, and no other');
-  ok(same(addedWith(CAT, null, new Set(CAT.tables.map((_, i) => i)), 'C:core'), [CAT.tables[0].key, CAT.tables[1].key, CAT.tables[2].key]),
+  ok(same(addedWith(CAT, sel, 'C:core'), [CAT.tables[0].key, CAT.tables[1].key]), '#4480 Q1 A, #4762: adding with core in view queues core\'s selected tables by key, and no other');
+  ok(same(addedWith(CAT, new Set(CAT.tables.map((_, i) => i)), 'C:core'), [CAT.tables[0].key, CAT.tables[1].key, CAT.tables[2].key]),
     '#4480 Q1 A, #4762: every table selected with core in view queues core\'s three tables');
 }
 
 // ── #4762 (owner decisions, 2026-12-02): Style guides in Update file, as Components ────────────────────────────────
 // Each catalog below is CAT with `drawn` typed by hand per table; every expected index and key is a literal. Docs' add
-// action queues tables (`addedWith`); Update file lists the queued tables the file lacks (`guidesQueuedOf`) and the
-// tables the file holds that a run would redraw (`guidesDueOf`), and the step draws exactly those (`guidesRunOf`).
+// action replaces the queue with the tables in view (`addedWith`, re-review finding 2 a); Update file lists every queued
+// table, drawn or not (`guidesQueuedOf`, finding 1 a: the add means "draw these"), and the tables the file holds that a
+// run would redraw (`guidesDueOf`), and the step draws exactly those (`guidesRunOf`).
 // Mutations that fail here by name: the add queuing nothing → `#4762 add queues`; a saved setting counting as queued →
-// `#4762 first run`; `guidesDueOf` counting `current` tables → `#4762 all current`.
+// `#4762 first run`; `guidesDueOf` counting `current` tables → `#4762 all current`; `guidesQueuedOf` skipping drawn
+// tables (`&& !t.drawn`) → `#4762 draw these` and `#4762 no stale queue`. The add appending to the queue is the shell's
+// (`addedWith` takes no queue), so it fails in `test-style-guides-page.mjs` → `#4762 add replaces`.
 console.log('#4762 style guides in Update file');
 {
   type Drawn = 'current' | 'changed' | undefined;
@@ -170,20 +173,38 @@ console.log('#4762 style guides in Update file');
   const SETTINGS_ONLY = readSaved({ tables: ['color|C:color|pds3/color/text'], view: null, titles: '', opt: { rem: true } })!;
   ok(guidesRunOf(NONE, null).size === 0 && guidesRunOf(NONE, SETTINGS_ONLY).size === 0,
     '#4762 first run: with nothing added, a file with no style guide drawn offers none, a saved Docs setting included');
-  const text = addedWith(NONE, SETTINGS_ONLY, new Set([3]), null);
+  const text = addedWith(NONE, new Set([3]), null);
   ok(same(text, ['color|C:color|pds3/color/text']), `#4762 add queues: the add action queues the selected table by key (${JSON.stringify(text)})`);
-  const both = addedWith(NONE, { ...SETTINGS_ONLY, added: text }, new Set([0, 3]), null);
-  ok(same(both, ['color|C:color|pds3/color/text', 'color|C:core|pds3/core/palette']), `#4762 add queues: a second add keeps the queue and adds each new key once (${JSON.stringify(both)})`);
+  const both = addedWith(NONE, new Set([0, 3]), null);
+  ok(same(both, ['color|C:core|pds3/core/palette', 'color|C:color|pds3/color/text']), `#4762 add queues: two tables selected queue both, in catalog order (${JSON.stringify(both)})`);
   const queued = { ...SETTINGS_ONLY, added: both };
   ok(same([...guidesQueuedOf(NONE, queued)], [0, 3]) && same([...guidesRunOf(NONE, queued)], [0, 3]),
     `#4762 queued: each queued table the file lacks is listed (${JSON.stringify([...guidesRunOf(NONE, queued)])})`);
   ok(same(guidesDrawOptions(NONE, queued).tables, ['color|C:core|pds3/core/palette', 'color|C:color|pds3/color/text']) && guidesDrawOptions(NONE, queued).rem === true,
     '#4762 queued: the step draws the queued tables by key, in catalog order, with Docs\' saved options');
-  ok(guidesRunOf(CURRENT, null).size === 0 && guidesRunOf(CURRENT, queued).size === 0, '#4762 all current: every table drawn and current offers none, a queued one included');
-  ok(same([...guidesDueOf(ONE_STALE)], [3]) && same([...guidesRunOf(ONE_STALE, null)], [3]) && same([...guidesRunOf(ONE_STALE, queued)], [3]),
+  ok(guidesRunOf(CURRENT, null).size === 0 && guidesRunOf(CURRENT, SETTINGS_ONLY).size === 0, '#4762 all current: every table drawn and current offers none while nothing is queued');
+  // Re-review finding 1 a (owner, 2026-12-02): THE ADD MEANS "DRAW THESE". A queued table the file holds, current, runs
+  // with Docs' options as they are now, so a changed option reaches tables already drawn.
+  const reopt = { ...queued, opt: { ...queued.opt, valueFormat: 'hsl' as const } };
+  ok(same([...guidesQueuedOf(CURRENT, reopt)], [0, 3]) && same([...guidesRunOf(CURRENT, reopt)], [0, 3])
+    && same(guidesDrawOptions(CURRENT, reopt).tables, ['color|C:core|pds3/core/palette', 'color|C:color|pds3/color/text']) && guidesDrawOptions(CURRENT, reopt).valueFormat === 'hsl',
+    `#4762 draw these: two queued tables the file holds, current, are listed and drawn by key with the options saved now (${JSON.stringify([...guidesRunOf(CURRENT, reopt)])})`);
+  // ...and no queued key outlives the run that draws it: once the run has drawn them, a later file that lost table 0
+  // (deleted by hand) offers nothing to add.
+  const afterRun = { ...reopt, added: addedAfter(reopt, guidesDrawOptions(CURRENT, reopt).tables ?? []) };
+  const LOST_0 = withDrawn([undefined, 'current', 'current', 'current', 'current', 'current']);
+  ok(same(afterRun.added, []) && guidesRunOf(LOST_0, afterRun).size === 0,
+    `#4762 no stale queue: a run that drew two queued drawn tables empties the queue, so a table deleted later is not offered to add (${JSON.stringify({ added: afterRun.added, run: [...guidesRunOf(LOST_0, afterRun)] })})`);
+  ok(same([...guidesDueOf(ONE_STALE)], [3]) && same([...guidesRunOf(ONE_STALE, null)], [3]) && same([...guidesRunOf(ONE_STALE, queued)], [0, 3]),
     `#4762 due: a drawn table a run would redraw is listed, queued or not, and counted once (${JSON.stringify([...guidesRunOf(ONE_STALE, queued)])})`);
   const SOME = withDrawn(['current', 'changed', 'current', undefined, undefined, undefined]);
-  ok(same([...guidesRunOf(SOME, queued)], [1, 3]), `#4762 queued and due: a queued table not drawn yet and a due one, in catalog order (${JSON.stringify([...guidesRunOf(SOME, queued)])})`);
+  ok(same([...guidesRunOf(SOME, queued)], [0, 1, 3]), `#4762 queued and due: the queued tables, drawn or not, and a due one, in catalog order (${JSON.stringify([...guidesRunOf(SOME, queued)])})`);
+  // Re-review finding 2 a (owner, 2026-12-02): THE ADD REPLACES THE QUEUE. A second add with fewer tables in view
+  // narrows it to exactly those; one with other tables queues only them.
+  const narrowed = addedWith(NONE, new Set([3]), null);
+  const elsewhere = addedWith(NONE, new Set([0, 1, 3, 4]), 'C:color');
+  ok(same(narrowed, ['color|C:color|pds3/color/text']) && same(elsewhere, ['color|C:color|pds3/color/text', 'color|C:color|pds3/color/interactive']),
+    `#4762 add replaces: after queuing two tables, an add with one selected queues that one alone, and an add with color in view queues color's two alone (${JSON.stringify({ narrowed, elsewhere })})`);
   ok(same(guidesDrawOptions(SOME, null).tables, ['color|C:core|pds3/core/palette/primary']), '#4762 due: with nothing saved, the step redraws the due table with the defaults');
   ok(same(addedAfter(queued, ['color|C:color|pds3/color/text', 'color|C:core|pds3/core/palette/primary']), ['color|C:core|pds3/core/palette']),
     '#4762 drawn leaves the queue: a run that drew a queued table takes it out of the queue, and keeps the rest');
