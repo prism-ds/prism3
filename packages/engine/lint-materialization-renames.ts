@@ -85,7 +85,7 @@ import {
   type VarKey,
 } from './materialization-renames';
 import { deriveVariableRenames } from './rename-map';
-import { comparisonBase, mergeGroupBase } from './comparison-base';
+import { comparisonBase, integrationBase, mergeGroupBase } from './comparison-base';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(HERE, '..', '..');
@@ -223,7 +223,10 @@ if (!mb.ok || !mb.out.trim())
   ]);
 // On the base branch the merge base is HEAD itself, and the first parent is compared instead (#2556):
 // `comparison-base.ts` has the reason, and `lint-push-base.ts` replays it against this gate.
-const cmp = comparisonBase(git, mb.out.trim(), die);
+// A PR into an integration branch that carries `main` commits is compared from where it last took
+// `main` (#3833): `main`'s own renames were judged by their own runs, and a span crossing several brand
+// renames at once pairs files across brands under `git diff -M`, so no brand reads as moved (#4845).
+const cmp = integrationBase(git, baseRef!, mb.out.trim()) ?? comparisonBase(git, mb.out.trim(), die);
 const base = cmp.base;
 
 // Every emitted file the merge base TRACKED — `ls-tree` at that commit, so a file added on this branch
