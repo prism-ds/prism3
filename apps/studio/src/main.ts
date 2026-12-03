@@ -28,6 +28,7 @@ import { choice, selectField } from './ui/lever-kit';
 import { emToPercentLabel } from './em-percent';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab } from './shell/pages';
+import { glyph } from './shell/dom';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { kindOf, OP_TITLE, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import type { UpdateFileLend } from './shell/update-file';
@@ -2659,11 +2660,14 @@ const GRIP_INSET = 5;
  *  what makes the drag survive the pointer leaving the 16px target — without it the gesture dies
  *  the moment you move faster than the window resizes. `entry.ts` calls it behind the `PRISM3_HOST`
  *  define rather than `commit.isFigma`, so the branch is statically false on web and esbuild really
- *  does drop this function (a runtime check would keep it). The three CSS rules still ride along in the
- *  shared stylesheet, which is a string constant — not worth splitting for ~150 bytes. */
+ *  does drop this function (a runtime check would keep it). Its rule rides along in the chrome's stylesheet.
+ *  #4859 (the owner's decision on the issue): its mark is a chrome glyph, Tabler's NW–SE arrows (`resize`, the direction
+ *  the `nwse-resize` cursor drags), in the chrome's glyph ink, where a legacy two-border corner read as a cropped icon. */
 export const mountResizeGrip = (): void => {
-  const grip = el('div', 'resize-grip');
+  const grip = el('div', 'p3-resize-grip');
+  grip.dataset.p3 = 'resize-grip';
   grip.title = 'Drag to resize the plugin window';
+  grip.append(glyph('resize'));
   let dragging = false;
   const sizeFrom = (e: PointerEvent): [number, number] => [e.clientX + GRIP_INSET, e.clientY + GRIP_INSET];
   grip.addEventListener('pointerdown', (e) => {

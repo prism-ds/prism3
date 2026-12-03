@@ -131,6 +131,9 @@ const GLYPHS = {
   unlock: 'lock-open',
   restore: 'arrows-diagonal',
   collapse: 'arrows-diagonal-minimize-2',
+  // #4859 (DRAFT, the owner's call): the plugin window's resize grip in the bottom-right corner, the NW–SE arrows, so it
+  // points the way the corner drags (the mirror of `restore`'s NE–SW).
+  resize: 'arrows-diagonal-2',
   // The plugin rail (Q2909.14 A, Q2909.19 A): Theme, Components, Documentation, Export; the Agent link. Theme draws
   // Tabler's color swatch since #3164 (the owner, 2026-10-30), three circles before.
   swatches: 'color-swatch',

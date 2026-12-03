@@ -876,6 +876,11 @@
 .p3-drawer-pill { display: block; flex: none; width: var(--p3-space-500); height: var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-icon-2); }
 /* AD2: no handle at the narrow tier, where the open drawer is the full-pane sheet. */
 .p3-frame[data-w="narrow"] .p3-drawer-grip { display: none; }
+/* The plugin window's resize grip (#144; plugin only, a Figma iframe has no window chrome of its own), fixed in the window's
+   bottom-right corner over everything. #4859: its mark is a chrome glyph in the chrome's glyph ink, where the legacy
+   stylesheet drew two borders of a square that read as a cropped icon. The box is the glyph's own size, the target #144
+   drew. `touch-action: none` so pointer capture owns the gesture instead of the page scrolling. */
+.p3-resize-grip { position: fixed; right: 0; bottom: 0; z-index: 60; width: var(--p3-icon-xs); height: var(--p3-icon-xs); cursor: nwse-resize; touch-action: none; color: var(--p3-icon-2); }
 /* A kept height (`--p3-activity-h`, which the shell sets on the frame while the drawer is open and wide; a runtime
    variable, RUNTIME_VARS in `chrome/esbuild-plugin.mjs`): the drawer draws at it, its body taking the rest. Under the
    two panes the preview body and the drawer share the preview column from the sub-row's line down, so the drawer can

@@ -728,11 +728,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    were unreadable rather than reachable). display:block turns each into its own scroll box, so
    the table scrolls and the page does not. Applied only here; both fit unaided at 640+. */
 @media(max-width:480px){#app{padding:0 12px 64px}.ctable{display:block;overflow-x:auto}}
-/* Plugin resize grip (#144) — plugin-only; a Figma iframe has no window chrome of its own.
-   touch-action:none so the pointer capture owns the gesture instead of the page scrolling. */
-.resize-grip{position:fixed;right:0;bottom:0;width:16px;height:16px;z-index:60;cursor:nwse-resize;touch-action:none;color:var(--faint)}
-.resize-grip::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;border-bottom-right-radius:2px;opacity:.45}
-.resize-grip:hover::after{opacity:.9}
 
 /* Color › Surfaces & fills (UI redesign S4a): the ratio badge beside a token chip, and each gradient across
    the card. Drawn on the section's ground, so they read the ground's own ink and lines. */
