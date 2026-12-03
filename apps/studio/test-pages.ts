@@ -42,7 +42,10 @@
  *   · `searchFieldStyle`'s row put back on Shape › Radius (#2952) → `manifest keys with more than one home: searchFieldStyle →
  *     Shape › Radius + Components › Search` and `#2952: searchFieldStyle's one home is Components › Search, not Shape …`;
  *   · `strictInteractiveContrast` put behind Show advanced →
- *     `strictInteractiveContrast: … placed advanced in Color › Interactive › … (every lever on this page is shown)`.
+ *     `strictInteractiveContrast: … placed advanced in Color › Interactive › … (every lever on this page is shown)`;
+ *   · #4812: Shadow tint put back behind Show advanced → `shadow.tint: manifest advanced=true, placed advanced in
+ *     Shape & depth › Shadow tint (every lever on this page is shown)`; the Depth tab put back → `the tabs are IA-1's`;
+ *     the tab relabelled → `#4812: the merged tab is labelled "Shape & depth"`.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -63,10 +66,13 @@ const tokens = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.to
 
 // ── the decisions, as literals ─────────────────────────────────────────────────────────────────────
 /** IA-1's tabs and Color's sub-pages, in order. */
-const IA_TABS = ['brand', 'color', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];   // #4571 Q-ME3 A: Motion split from Depth
+// #4571 Q-ME3 A: Motion split from Depth; #4812 (owner, 2026-12-02): Depth merged into Shape, one tab.
+const IA_TABS = ['brand', 'color', 'type', 'shape', 'motion', 'layout', 'components'];
 const IA_COLOR = ['palettes', 'fills', 'interactive'];
 /** Pages where the manifest flag does not decide the tier: every lever is shown (Q4, V10, v6 review #2). */
-const FIRST_CLASS = ['layout', 'color/fills', 'color/interactive'];
+const FIRST_CLASS = ['layout', 'color/fills', 'color/interactive', 'shape'];   // #4812: Shape & depth shows every setting
+/** #4812 (owner decisions, 2026-12-02): the merged tab, by the owner's label, and its sections in order. */
+const SHAPE_DEPTH = { label: 'Shape & depth', sections: ['Density', 'Radius', 'Base radius', 'Elevation', 'Shadow tint'] };
 /** Which Color sub-pages carry role families, and which must not (v6 review #3: palettes are primitives). No
  *  Roles toggle is drawn from them (owner decision Q31); they hold the one-page-per-role coverage below. */
 const ROLES_PAGES = ['fills', 'interactive'];
@@ -136,6 +142,12 @@ const indicatorHome = seen.get('currentIndicator') ?? [];
 ok(JSON.stringify(indicatorHome) === JSON.stringify(['Components › Page navigation']), `#3345: currentIndicator's one home is Components › Page navigation (${indicatorHome.join(' + ') || 'none'})`);
 ok(tierWrong.length === 0, `each lever's tier follows the manifest flag, outside ${FIRST_CLASS.join(', ')}${tierWrong.length ? ` — advanced tier disagrees with the manifest flag: ${tierWrong.join('; ')}` : ''}`);
 for (const k of FIRST_CLASS) ok(PAGES.some((p) => p.key === k), `FIRST_CLASS names a page the data has: ${k}`);
+const shapeDepth = PAGES.find((p) => p.key === 'shape');
+ok(shapeDepth?.label === SHAPE_DEPTH.label, `#4812: the merged tab is labelled "${SHAPE_DEPTH.label}" (reads "${shapeDepth?.label}")`);
+const sdTitles = shapeDepth?.sections.map((s) => s.title) ?? [];
+ok(JSON.stringify(sdTitles) === JSON.stringify(SHAPE_DEPTH.sections), `#4812: ${SHAPE_DEPTH.label} holds ${SHAPE_DEPTH.sections.join(', ')}, in order (reads ${sdTitles.join(', ') || 'none'})`);
+const sdAdv = (shapeDepth?.sections ?? []).filter((s) => s.advanced || s.rows.some((r) => r.advanced)).map((s) => s.title);
+ok(sdAdv.length === 0, `#4812: nothing on ${SHAPE_DEPTH.label} waits behind Show advanced${sdAdv.length ? ` — advanced: ${sdAdv.join(', ')}` : ''}`);
 
 // ── 2. home views ──────────────────────────────────────────────────────────────────────────────────
 console.log('\n2. Home views (V1, IA-1)');
@@ -225,7 +237,7 @@ console.log(`  ${Object.entries(perSub).map(([s, n]) => `${s} ${n}`).join(', ')}
 // ── 4. moved pages (S2 on) ─────────────────────────────────────────────────────────────────────────
 console.log('\n4. Moved pages (every tab since S8.2; the legacy lists went in H12, #2289)');
 /** The pages the slices moved, literally: every page, so a page added without moving fails here. */
-const MOVED = ['brand', 'color/palettes', 'color/fills', 'color/interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];
+const MOVED = ['brand', 'color/palettes', 'color/fills', 'color/interactive', 'type', 'shape', 'motion', 'layout', 'components'];
 for (const p of PAGES) {
   ok(MOVED.includes(p.key) && p.status === 'new', `${p.name} is a moved page (status "${p.status}")`);
   ok(!('legacy' in (p as object)), `${p.name} carries no legacy page list (H12): ${JSON.stringify((p as { legacy?: unknown }).legacy)}`);

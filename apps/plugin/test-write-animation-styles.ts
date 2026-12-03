@@ -353,22 +353,21 @@ const depthOff = written.filter((n) => {
 ok(depthOff.length === 0, `a single-element pattern is <Pattern>/<half>/default|reduced, and a multi-element one adds its element (off: ${depthOff.join(', ') || 'none'})`);
 
 console.log('\nnothing the plan carries is dropped silently (#4608 review, finding 3)');
-// What is not written yet (#2857): a self-sized slide's distance (no property for it is named), and the `end` edge, not
-// carried by owner decision Q-4707-1 C (2026-12-01, #4758 comment 7301245923). Each one the executor drops must be a named miss, and must ride on the style. Typed for the
-// default brand: the four self-sized panel slides carry their own-size distance, and the two end panels their edge too.
-// The bottom sheet's and the toast's edges are written now (#4707), so they are not here.
+// What is not written yet (#2857): a self-sized slide's distance (no property for it is named). Each one the executor
+// drops must be a named miss, and must ride on the style. Typed for the default brand: the four self-sized panel slides
+// carry their own-size distance. Every edge is written now (bottom sheet and toast #4707, end panel #4768), so none is here.
 const NOT_CARRIED_WANT: Record<string, string[]> = {
   'Dialog/bottom/enter/panel/default': ['its own-size distance'],
   'Dialog/bottom/exit/panel/default': ['its own-size distance'],
-  'Dialog/end/enter/panel/default': ['the edge it slides from', 'its own-size distance'],
-  'Dialog/end/exit/panel/default': ['the edge it slides from', 'its own-size distance'],
+  'Dialog/end/enter/panel/default': ['its own-size distance'],
+  'Dialog/end/exit/panel/default': ['its own-size distance'],
 };
 const stamped = (h: typeof host, name: string): string[] => { const raw = h.styles.find((s) => s.name === name)?.getSharedPluginData('prism3', 'animation-not-carried'); return raw ? JSON.parse(raw) : []; };
 const stampOff = host.styles.filter((s) => JSON.stringify(stamped(host, s.name).sort()) !== JSON.stringify([...(NOT_CARRIED_WANT[s.name] ?? [])].sort())).map((s) => `${s.name}: ${JSON.stringify(stamped(host, s.name))}`);
 ok(stampOff.length === 0, `each style carries the list of what it doesn't carry yet, and only those four do (off: ${stampOff.slice(0, 3).join('; ') || 'none'})`);
 const missFor = (r: { misses: string[] }, style: string, what: RegExp) => r.misses.some((m) => m.startsWith(`${style}: `) && what.test(m) && /not written yet, because Figma's property for it is not named \(#2857\)/.test(m));
 const missOff = Object.entries(NOT_CARRIED_WANT).flatMap(([style, whats]) => whats.filter((w) => !missFor(first, style, w.startsWith('the edge') ? /the edge it slides from \(end\)/ : /its own-size distance/)).map((w) => `${style}: ${w}`));
-ok(missOff.length === 0 && first.misses.length === 6, `every edge and own-size distance the executor can't write is a named miss in its report, 6 in all (missing: ${missOff.join('; ') || 'none'}; ${first.misses.length} misses)`);
+ok(missOff.length === 0 && first.misses.length === 4, `every own-size distance the executor can't write is a named miss in its report, 4 in all (missing: ${missOff.join('; ') || 'none'}; ${first.misses.length} misses)`);
 // No silent drop, read off the plan the executor was given: every entry with an edge or a self-sized distance has, in
 // what landed, either the value or a miss naming its style.
 const silent = plan.styles.flatMap((st) => st.entries.filter((e) => (e.from || (e.distance && 'self' in e.distance)))
@@ -444,10 +443,10 @@ console.log('\n#4759: a missing delay variable with a non-zero delay is a named 
 
 console.log('\n#4707: a slide carries the edge it comes from, as Figma\'s direction');
 // Which patterns slide from which edge, and the Figma direction each plays as, TYPED (Q-PT16 A's starter set; the
-// Position default `left` from the 2026-11-29 Mac check). The end panels write no direction, by owner decision
-// Q-4707-1 C (2026-12-01, #4758 comment 7301245923).
+// Position default `left` from the 2026-11-29 Mac check). The end panels enter from and exit to the right, by owner
+// decision A on #4768 (2026-12-02, comment 7334551861, moving off Q-4707-1 C).
 const DIRECTION_OF: Record<string, string> = { 'dialog/bottom/enter': 'bottom', 'dialog/bottom/exit': 'bottom', 'toast/enter': 'bottom' };
-const HELD_EDGE = ['dialog/end/enter', 'dialog/end/exit'];
+const END_EDGE: Record<string, string> = { 'dialog/end/enter': 'right', 'dialog/end/exit': 'right' };
 // Counted from the plan's slide entries on those patterns, never from `from`, which is what the executor reads.
 const slidesIn = (pats: string[]) => plan.styles.filter((st) => pats.includes(patternOf(st.name))).reduce((n, st) => n + st.entries.filter((e) => e.kind === 'slide').length, 0);
 const positions = host.styles.flatMap((st) => st.animationEntries.filter((e) => e.styleId === 'Position').map((e) => ({ style: st.name, pattern: patternOf(st.name), direction: e.props.direction })));
@@ -456,12 +455,12 @@ const dirGot = positions.filter((p) => p.pattern in DIRECTION_OF);
 const dirOff = dirGot.filter((p) => p.direction !== DIRECTION_OF[p.pattern]).map((p) => `${p.style}=${String(p.direction)}`);
 ok(dirWant > 0 && dirGot.length === dirWant && dirOff.length === 0,
   `#4707: every bottom-sheet and toast slide writes direction 'bottom' (${dirGot.length - dirOff.length} of ${dirWant} slides in the plan; off: ${dirOff.slice(0, 3).join(', ') || 'none'})`);
-const heldWant = slidesIn(HELD_EDGE);
-const heldGot = positions.filter((p) => HELD_EDGE.includes(p.pattern));
-const heldDir = heldGot.filter((p) => p.direction !== undefined).map((p) => `${p.style}=${String(p.direction)}`);
-ok(heldWant > 0 && heldGot.length === heldWant && heldDir.length === 0,
-  `#4707: owner decision Q-4707-1 C: an end panel's slide writes no direction, 'end' stays not carried (${heldGot.length} of ${heldWant}; written: ${heldDir.join(', ') || 'none'})`);
-const strayDir = positions.filter((p) => !(p.pattern in DIRECTION_OF) && !HELD_EDGE.includes(p.pattern) && p.direction !== undefined).map((p) => `${p.style}=${String(p.direction)}`);
+const endWant = slidesIn(Object.keys(END_EDGE));
+const endGot = positions.filter((p) => p.pattern in END_EDGE);
+const endOff = endGot.filter((p) => p.direction !== END_EDGE[p.pattern]).map((p) => `${p.style}=${String(p.direction)}`);
+ok(endWant > 0 && endGot.length === endWant && endOff.length === 0 && !first.misses.some((m) => /the edge it slides from/.test(m)),
+  `#4768: owner decision A: every end panel slide writes direction 'right', in and out, and its edge is no miss (${endGot.length - endOff.length} of ${endWant} slides in the plan; off: ${endOff.slice(0, 3).join(', ') || 'none'})`);
+const strayDir = positions.filter((p) => !(p.pattern in DIRECTION_OF) && !(p.pattern in END_EDGE) && p.direction !== undefined).map((p) => `${p.style}=${String(p.direction)}`);
 ok(strayDir.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
   `#4707: no other slide writes a direction, and the host refuses none (stray: ${strayDir.join(', ') || 'none'})`);
 
@@ -524,7 +523,7 @@ const REDUCED_WORDS: Record<string, string> = {
 const reducedWordsOff = Object.entries(REDUCED_WORDS).filter(([f, w]) => rowOf(f)?.extra?.[1]?.value !== w).map(([f]) => `${f}: ${JSON.stringify(rowOf(f)?.extra?.[1]?.value)}`);
 ok(reducedWordsOff.length === 0, `a folder with no reduced style says in its row what reduced motion does to its element (off: ${reducedWordsOff.join('; ') || 'none'})`);
 const sheetRow = rowOf('Dialog/end/enter/panel');
-ok(sheetRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: the edge it slides from and its own-size distance)`,
+ok(sheetRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
   `a row says what its style doesn't carry yet (Dialog/end/enter/panel: ${JSON.stringify(sheetRow?.extra?.[0]?.value)})`);
 const bottomRow = rowOf('Dialog/bottom/enter/panel');
 ok(bottomRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
