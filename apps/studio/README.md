@@ -15,8 +15,8 @@ Figma plugin without touching either UI (docs/08 §4).
 ## Shell
 
 The shell is a rail of areas: Theme · Components · Docs · Export (#2909, IA v2;
-`src/shell/pages.ts`; the Docs area's id is `documentation`, #3553 Q-UI9 A). Theme holds the levers as a tab row in the order a theme composes:
-Brand, Color, Type, Shape, Depth & motion, Layout. Each page puts its levers beside the live
+`src/shell/pages.ts`; the Docs area's id is `documentation`, #3553 Q-UI9 A). Theme holds the levers as a tab row in the order a theme composes: <!-- tabs: row -->
+Brand, Color, Type, Shape & depth, Motion, Layout. Each page puts its levers beside the live
 preview, which has its own mode selector. What each area holds today: **Scope**, below.
 
 Color-axis edits re-resolve the engine and repaint only the volatile region (ramps or
@@ -70,8 +70,8 @@ makes obvious, and that a third probe will hit on its first run.
     preview header (`mode-option` hooks, derived modes hatched), whether or not anything on it is edited
     per mode.
   - In a **derived** mode (HC light / HC dark / Wireframe), seven pages keep their controls on screen but
-    read-only, under an "auto-derived — read-only" state line: Surfaces & fills, Interactive, Type, Shape,
-    Depth & motion, Layout and Components. Each page's derived-mode arm in `test-chrome.mjs` pins it.
+    read-only, under an "auto-derived — read-only" state line: <!-- tabs: some -->Surfaces & fills, Interactive,
+    Contrast, Type, Shape & depth, Motion and Layout. Each page's derived-mode arm in `test-chrome.mjs` pins it.
   - **Brand and Palettes don't:** nothing they set varies by mode, so they show no line and stay editable
     in every mode.
 - **Symptom.** A probe that loops pages on the outside and modes on the inside reads each page in
@@ -96,8 +96,8 @@ Two smaller traps worth inheriting rather than rediscovering:
 
 - ✅ **The shell (IA v2, #2909):** a rail of areas, Theme · Components · Docs · Export
   (`RAIL_AREAS`, `src/shell/pages.ts`). The web hides Docs, which documents a Figma file
-  (`railAreas`). Theme's pages are a tab row: Brand, Color (Palettes, Surfaces & fills, Interactive),
-  Type, Shape, Depth & motion and Layout (`DOMAINS`, `THEME_TABS`). Every lever edit runs the
+  (`railAreas`). Theme's pages are a tab row: <!-- tabs: row -->Brand, Color (Palettes, Surfaces & fills,
+  Interactive, Contrast), Type, Shape & depth, Motion and Layout (`DOMAINS`, `THEME_TABS`). Every lever edit runs the
   engine again, and the preview redraws.
 - ✅ **The brand menu** (`src/shell/bar.ts`) switches between the example brands, starts a
   **New brand**, or opens **Import design.md…**. An import is parsed (`parseDesignMd`) and then
