@@ -86,8 +86,9 @@ const SWATCH = 12;
 const SWATCH_GAP = 6;
 const SIZE: DocBlockSize = 'sm';
 /** Raise when the panel's layout moves without its plan moving, so every drawn panel reads as due again. 2: its own
- *  column beside the usage panel, and the color table in fixed columns (Q2830.1 B, Q2830.8 A). */
-const SPEC_FORMAT = 2;
+ *  column beside the usage panel, and the color table in fixed columns (Q2830.1 B, Q2830.8 A). 3: every auto-layout frame
+ *  and color cell hugs its height, so a value cell no longer clips to 1px and a row no longer keeps 100 (#4883). */
+const SPEC_FORMAT = 3;
 
 /* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
 
@@ -376,9 +377,13 @@ export const drawSpecPanel = async (
     const f = api.createFrame();
     f.name = name;
     f.fills = [];
-    if (dir !== 'NONE') { f.layoutMode = dir; f.itemSpacing = gap; }
+    if (dir !== 'NONE') { f.layoutMode = dir; f.itemSpacing = gap; hugY(f); }
     return f;
   };
+  /** HUG ITS HEIGHT (#4883). An auto-layout frame the plugin creates keeps a fixed height unless told to hug, and a
+   *  `resize` fixes it again, so this comes after any resize: a row left fixed kept `createFrame`'s 100 under one line of
+   *  text, and the value cell, resized to 1 tall, clipped its swatch and hex to a row of dashes. */
+  const hugY = (n: PNode): void => { try { n.layoutSizingVertical = 'HUG'; } catch { /* outside auto layout */ } };
   const fill = (n: PNode): void => { try { n.layoutSizingHorizontal = 'FILL'; } catch { /* outside auto layout */ } };
   const write = async (n: PNode | undefined, text: string, what: string, type?: { size: number; tracking: number }): Promise<boolean> => {
     if (!n) { out.misses.push(`${DOC_BLOCK_SET} has no ${what} layer`); return false; }
@@ -494,6 +499,7 @@ export const drawSpecPanel = async (
           row.appendChild?.(c);
           try { c.layoutSizingHorizontal = 'FIXED'; } catch { /* kept */ }
           c.resize?.(width, c.height ?? 1);
+          hugY(c);
           await write(findText(c, 'text'), text, 'text');
           if (text) await fits(text, width, col);
           return c;
@@ -518,6 +524,7 @@ export const drawSpecPanel = async (
             row.appendChild?.(value);
             try { value.layoutSizingHorizontal = 'FIXED'; } catch { /* kept */ }
             value.resize?.(COLOR_COLUMNS.value, 1);
+            hugY(value);
             const sw = frame('swatch', 'NONE');
             sw.resize?.(SWATCH, SWATCH);
             sw.fills = paint(bind.variable);
@@ -525,7 +532,7 @@ export const drawSpecPanel = async (
             sw.strokeWeight = 1;
             value.appendChild?.(sw);
             const q = block('Paragraph');
-            if (q) { q.name = 'hex'; value.appendChild?.(q); try { q.layoutGrow = 1; } catch { /* kept */ } hexes.push({ text: findText(q, 'text'), swatch: sw, tail: bind.variable }); }
+            if (q) { q.name = 'hex'; value.appendChild?.(q); try { q.layoutGrow = 1; } catch { /* kept */ } hugY(q); hexes.push({ text: findText(q, 'text'), swatch: sw, tail: bind.variable }); }
           }
         }
         return;

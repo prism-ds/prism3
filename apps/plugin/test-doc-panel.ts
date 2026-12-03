@@ -349,6 +349,8 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       if (self.type === 'TEXT') return Math.max(1, Math.ceil(String(self.characters ?? '').length / 60)) * TEXT_LINE;
       const kids = flow(self);
       if (!self.layoutMode || !kids.length) return self._h as number;
+      // A HEIGHT LEFT FIXED STAYS FIXED (#4883), under `strictHeight`: see there.
+      if (strictHeight && self.layoutSizingVertical === 'FIXED') return self._h as number;
       const pad = Number(self.paddingTop ?? 0) + Number(self.paddingBottom ?? 0);
       const gap = Number(self.itemSpacing ?? 0);
       return pad + (self.layoutMode === 'VERTICAL' ? kids.reduce((a, c) => a + (c.height ?? 0), 0) + gap * (kids.length - 1) : Math.max(...kids.map((c) => c.height ?? 0)));
@@ -373,7 +375,12 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       }
       return { x: at.x + x, y: at.y + y, width: self.width!, height: self.height! };
     },
-    resize(w: number, h: number) { if (insideInstance(n as N)) { (n as N)._dropped = Number((n as N)._dropped ?? 0) + 1; return; } (n as N)._w = w; (n as N)._h = h; },
+    resize(w: number, h: number) {
+      if (insideInstance(n as N)) { (n as N)._dropped = Number((n as N)._dropped ?? 0) + 1; return; }
+      (n as N)._w = w; (n as N)._h = h;
+      // Under `strictHeight`, a resize fixes an auto-layout node's height at `h` until it is told to hug again (#4883).
+      if (strictHeight && (n as N).layoutMode) (n as N).layoutSizingVertical = 'FIXED';
+    },
     appendChild(c: N) { detach(c); c.parent = n; n.children.push(c); hostReset(c); },
     insertChild(i: number, c: N) { detach(c); c.parent = n; n.children.splice(i, 0, c); hostReset(c); },
     remove() { detach(n); n.removed = true; },
@@ -440,6 +447,16 @@ function hostReset(root: N): void {
     q.layoutSizingHorizontal = 'FIXED';
   }
 }
+/**
+ * A FRAME HUGS ITS HEIGHT ONLY WHEN TOLD TO (#4883), opt-in, for the spec panel's tests. The owner's draw of Breadcrumbs'
+ * specs (2026-12-03) showed both halves on the host: a row the drawer never told to hug was far taller than its one line
+ * of text, and a value cell resized to 1 tall clipped its swatch and hex to dashes until it was set to Hug. So under this
+ * flag a frame `createFrame` makes starts FIXED at Figma's 100, and a `resize` of any auto-layout node fixes its height
+ * at the height written; `layoutSizingVertical = 'HUG'` written after that is the one way back to hugging. Strict on
+ * purpose: if the host's own default hugs one axis, a drawer that says HUG still reads right, and one that relies on
+ * the default is caught. Off everywhere else, where every auto-layout frame hugs its children as before.
+ */
+let strictHeight = false;
 /** A node's width before its floor: the host's own layout, written here, never read off the panel. */
 function rawWidth(self: N): number {
   if (self.type === 'TEXT' && self.textAutoResize === 'WIDTH_AND_HEIGHT') return runWidth(String(self.characters ?? ''), typeof self.fontSize === 'number' ? self.fontSize : 14);
@@ -769,7 +786,7 @@ const host = (pages: N[], o: { template?: boolean; modes?: boolean; codeStyle?: 
     },
     loadFontAsync: async () => {},
     getLocalTextStylesAsync: async () => (o.codeStyle === false ? [] : [CODE_TEXT_STYLE]),
-    createFrame: () => mk('FRAME', 'Frame'),
+    createFrame: () => (strictHeight ? mk('FRAME', 'Frame', [], { _h: 100, layoutSizingVertical: 'FIXED' }) : mk('FRAME', 'Frame')),
     createText: () => mk('TEXT', 'Text'),
     variables: {
       getLocalVariablesAsync: async () => VARS,
@@ -3014,6 +3031,43 @@ const specPage = async (name: string) => {
 }
 
 /* ── census: which present leads have no live panel (#3137) ─────────────────────────────────────────────── */
+section('specs/cells — every color table hugs its rows, and every value is readable in its cell (#4883)');
+// The owner's draw of Breadcrumbs' specs (2026-12-03): rows far taller than their one line, and the Value cell clipping its
+// swatch and hex to dashes. Drawn here under `strictHeight`, where a height only hugs when the drawer says so. The numbers
+// are typed by hand from the host's model: a one-line cell is `TEXT_LINE` (16) tall, a swatch 12, the value column 120
+// (`COLOR_COLUMNS.value`), so its hex cell 120 - 12 - 6 = 102.
+{
+  const ROW = 16, VALUE_W = 120, HEX_W = 102, SWATCH_H = 12;
+  for (const [id, want] of [['breadcrumbs', { tables: 10, rows: 20, values: 4 }], ['button', undefined]] as const) {
+    const p = page(`↳ Specs cells ${id}`);
+    const { set } = await buildOn(p, id);
+    const named = [...new Set(planSpecPanel(def(id)).defs.flatMap((d) => d.sections).flatMap((x) => x.blocks).flatMap((b) => (b.type === 'Colors' ? b.rows.flatMap((r) => r.bindings.map((y) => y.variable)) : [])))];
+    const vars = named.map((name, i) => ({ id: `CV:${id}:${i}`, name: `zz/${name}`, variableCollectionId: 'VC:color', resolveForConsumer: () => ({ value: { r: 30 / 255, g: 30 / 255, b: 1, a: 1 } }) }));
+    const base = host([p]) as unknown as SpecApi;
+    const api = { ...base, variables: { ...base.variables!, getLocalVariablesAsync: async () => [...vars, ...VARS] } } as unknown as SpecApi;
+    strictHeight = true;
+    try {
+      const r = await drawSpecPanel(api, set, def(id));
+      const sp = specPanelsOn(p)[0];
+      // A color table: a column whose children include its `header` row of column names.
+      const tables = sp ? walk(sp).filter((c) => c.type === 'FRAME' && c.layoutMode === 'VERTICAL' && c.children.some((k) => k.name === 'header' && k.layoutMode === 'HORIZONTAL')) : [];
+      const rows = tables.flatMap((t) => t.children.filter((c) => c.type === 'FRAME' && c.layoutMode === 'HORIZONTAL'));
+      const tall = rows.filter((c) => c.height !== ROW).map((c) => `"${c.name}" ${c.height}`);
+      ok(r.drawn && rows.length > 0 && (want ? tables.length === want.tables && rows.length === want.rows : rows.length > 100) && !tall.length,
+        `specs/cells rows hug, ${id}: ${tables.length} tables, ${rows.length} rows, each one line (${ROW}) tall${tall.length ? `; taller: ${tall.slice(0, 3).join('; ')}` : ''}`);
+      const values = sp ? walk(sp).filter((c) => c.name === 'value' && c.type === 'FRAME') : [];
+      const clipped = values.flatMap((v) => {
+        const sw = v.children.find((k) => k.name === 'swatch'), hex = v.children.find((k) => k.name === 'hex');
+        const tx = String(hex ? walk(hex).find((x) => x.type === 'TEXT')?.characters ?? '' : '');
+        const bad = v.width !== VALUE_W || v.height !== ROW || sw?.height !== SWATCH_H || hex?.width !== HEX_W || hex?.height !== ROW || !/^#[0-9A-F]{6}$/.test(tx) || runWidth(tx) > HEX_W;
+        return bad ? [`${v.width}×${v.height}, swatch ${sw?.height}, hex "${tx}" ${hex?.width}×${hex?.height}`] : [];
+      });
+      ok(values.length > 0 && (want ? values.length === want.values : values.length > 100) && !clipped.length,
+        `specs/cells value fits, ${id}: ${values.length} value cells ${VALUE_W}×${ROW}, each swatch and hex whole inside${clipped.length ? `; clipped: ${clipped.slice(0, 3).join('; ')}` : ''}`);
+    } finally { strictHeight = false; }
+  }
+}
+
 section('census/… — the sets with no usage panel, from one search for panel tags (#3137, Q3137.3 A)');
 {
   // Badge and Tag lead their own families; Divider too. Badge's panel is drawn; Tag's set has none; Divider's panel names
