@@ -435,7 +435,7 @@ export const UPDATE_COPY = {
   panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.',
   panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.`,
   panelsShow: (n: number): string => `Show the ${n} sets`,
-  cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'}, drawn while Docs had panels on.`,
+  cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'} already in this file.`,
   /** #4809: DRAFT, no switch to turn on again. */
   cleanPanelsKeep: 'Panels edited by hand stay. Adding usage panels in Docs draws them back.',
   removePanels: (n: number): string => `Remove ${n} panel${n === 1 ? '' : 's'}`,

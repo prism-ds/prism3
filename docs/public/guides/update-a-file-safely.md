@@ -133,7 +133,7 @@ If the list is not the one the tab showed, or the file does not hold the brand i
 
 After a style-guide run that found tables Prism3 no longer draws, **Clean up** lists them too: "2 style-guide tables the generator no longer draws." Choose **Remove *N* tables** to delete them. <!-- src: apps/studio/src/state/update-file.ts@"cleanRetired: (n: number".."removeTables: (n: number" -->
 
-While Docs has no usage panels added, **Clean up** counts the usage panels already in the file: "4 usage panels, drawn while Docs had panels on." <!-- src: apps/studio/src/state/update-file.ts@"cleanPanels: (n: number" -->
+While Docs has no usage panels added, **Clean up** counts the usage panels already in the file: "4 usage panels already in this file." <!-- src: apps/studio/src/state/update-file.ts@"cleanPanels: (n: number" -->
 Choose **Remove *N* panels** to remove them. <!-- src: apps/studio/src/state/update-file.ts@"removePanels: (n: number" -->
 Only a panel that still holds what Prism3 drew is removed, and the button counts those alone. A panel edited by hand stays. <!-- src: apps/plugin/src/panel-census.ts@"export const panelsCleanCount".."return { removed, kept, misses };\n};"#897bd95b -->
 The card says so: "Panels edited by hand stay. Adding usage panels in Docs draws them back." <!-- src: apps/studio/src/state/update-file.ts@"cleanPanelsKeep: 'Panels" -->
