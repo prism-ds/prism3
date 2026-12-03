@@ -119,12 +119,15 @@ const FLICK_WINDOW_MS = 100;
  * where it was let go; otherwise the nearest wins, the lower on a tie. Pure.
  */
 export const snapOf = (px: number, v: number, snaps: { readonly closed: number; readonly open: number; readonly tall: number }): 'closed' | 'open' | 'tall' => {
-  const order = ([['closed', snaps.closed], ['open', snaps.open], ['tall', snaps.tall]] as const).filter(([, h], i, all) => i === 0 || h > all[i - 1][1]);
+  // In rising order; a height no taller than the one below it (the tallest no taller than the open height) is dropped.
+  const order: (readonly ['closed' | 'open' | 'tall', number])[] = [['closed', snaps.closed]];
+  let top = snaps.closed;
+  for (const [k, h] of [['open', snaps.open], ['tall', snaps.tall]] as const) if (h > top) { order.push([k, h]); top = h; }
   if (Math.abs(v) >= SNAP_FLICK) {
     const next = v > 0 ? order.find(([, h]) => h > px) : [...order].reverse().find(([, h]) => h < px);
     if (next) return next[0];
   }
-  let best = order[0];
+  let best: readonly ['closed' | 'open' | 'tall', number] = ['closed', snaps.closed];
   for (const o of order) if (Math.abs(o[1] - px) < Math.abs(best[1] - px)) best = o;
   return best[0];
 };
