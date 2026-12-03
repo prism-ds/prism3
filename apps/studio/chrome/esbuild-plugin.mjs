@@ -27,13 +27,13 @@
  *               either theme (v6 check 7), except the two exceptions BRAND_ALLOW names, each on its path per
  *               theme: `--p3-focus-ring` on `color.border.focus` (#2144) and `--p3-tool-accent` on
  *               `core.palette.accent.600` / `.300` (#4810); BRAND_ALLOW itself not exactly those two entries
- *               (BRAND_ALLOW_IS, #2156); BRAND_CANARIES, which hold each entry to its one name and its paths;
- *               and `chrome.css` reading `--p3-tool-accent` anywhere but the rules TOOL_ACCENT_READS names
- *               (#4810), with its own canaries (TOOL_ACCENT_CANARIES).
- *   [scoped]    a SCOPED_ALLOW variable (#4803) reads other paths than the light and dark ones typed there, or is read
- *               by a rule whose selector is not one typed there, word for word (so it cannot spread to a second rule
- *               unnoticed); a typed selector reads it nowhere; a read the scan cannot place in a rule; or a
- *               SCOPED_CANARIES case the scan no longer reads.
+ *               (BRAND_ALLOW_IS, #2156); or BRAND_CANARIES, which hold each entry to its one name and its paths.
+ *   [scoped]    a SCOPED_ALLOW variable (#4846: `--p3-tool-accent`, #4810, and `--p3-held-fill`, #4803) is read by a
+ *               declaration in `chrome.css` that is not one of its typed [selector, property] reads, word for word with
+ *               its enclosing at-rules and nesting (so it cannot spread to a second rule unnoticed); a typed read does
+ *               not read it exactly once; a read the walk cannot place in a declaration; its map row reads other paths
+ *               than the light and dark ones typed there; another mapped variable sits on either of them; or a
+ *               SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
  *   [offline]   the output would make a network request: a remote `url()`, an `@import`, or an
  *               `@font-face` that is not a `data:` URI (v6 check 10).
  *   [pairs]     a PAIRS entry (`spec.mjs`) whose two variables are both mapped measures under its
@@ -185,123 +185,156 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
   brandLeaks({ [mode]: modes[mode] }, [[name, typeof path === 'string' ? path : path[mode], kind]]));
 
 /**
- * WHERE THE TOOL ACCENT MAY BE READ (#4810, the owner's option B, 2026-12-03): the top tab row's (`.p3-nav`)
- * selected underline, and nothing else until the owner reviews the next use: not the other tab rows. Typed here as [selector, property], the selector word for word
- * and at the top level, never read from `chrome.css`, so a rule cannot widen the place it is held to. Every
- * declaration in `chrome.css` whose value reads `var(--p3-tool-accent)`, at any nesting level, must be one of these;
- * each must be read once. BRAND_ALLOW lets the variable through the brand scan; this keeps it on one rule.
+ * SCOPED VARIABLES (#4846, which folds #4810's TOOL_ACCENT_READS and #4803's SCOPED_ALLOW into one check): a chrome
+ * value made for one place, typed here with the path it must read in each theme and the declarations that may read it,
+ * each as [selector, property], the selector word for word with its enclosing preludes joined by " » " (so a rule
+ * inside `@media`, `@supports` or a nesting block is a different place from the same rule at the top level). Typed
+ * here, never read from `chrome.css` or `spec.mjs`, so neither can widen what it is held to. [scoped] fails:
+ *   · a declaration in `chrome.css` that reads the variable and is not one of its typed reads (a second rule, a
+ *     second property, another custom property carrying it, the same rule inside an at-rule);
+ *   · a typed read that does not read it exactly once;
+ *   · a read the walk cannot place in a declaration of a rule (at the top level, or inside a selector);
+ *   · the variable's map row (`spec.mjs`) on another path than the typed one in either theme, or missing;
+ *   · another mapped variable on either typed path in its theme, so the value cannot be copied under a second name
+ *     (#4830's review nit);
+ *   · a SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
+ * Widening an entry changes this literal in the same diff, where review sees it, and needs the owner's decision.
+ * BRAND_ALLOW (`tokens.mjs`) separately lets `tool-accent` through the brand scan; this keeps it on one rule.
+ *
+ * Entries: [name, { light, dark } path, [[selector, property], ...], what the owner decided].
  */
-export const TOOL_ACCENT_READS = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bottom-color']];
-/** Every `var(--p3-tool-accent)` read in `css`, as { at: the enclosing preludes joined by " » ", prop }. Comments and
- *  strings are blanked first, so neither can hide a brace or a read. */
-export function toolAccentReads(css) {
-  const code = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(["'])(?:(?!\1)[^\\\n]|\\.)*\1/g, (m) => m.replace(/[{};:]/g, ' '));
-  const reads = [];
-  const stack = [];
-  let buf = '';
-  const decl = () => {
-    const i = buf.indexOf(':');
-    if (stack.length && i > 0 && /var\(\s*--p3-tool-accent\s*\)/.test(buf.slice(i + 1))) {
-      reads.push({ at: stack.join(' » '), prop: buf.slice(0, i).trim().toLowerCase() });
-    }
-    buf = '';
-  };
-  for (const ch of code) {
-    if (ch === '{') { stack.push(buf.trim().replace(/\s+/g, ' ')); buf = ''; }
-    else if (ch === '}') { decl(); stack.pop(); }
-    else if (ch === ';') decl();
-    else buf += ch;
-  }
-  return reads;
-}
-/** Every way `css` reads the tool accent outside TOOL_ACCENT_READS, or misses one of them. Empty when it holds. */
-export function toolAccentFindings(css, where, allowed = TOOL_ACCENT_READS) {
-  const reads = toolAccentReads(css);
-  const out = [];
-  for (const r of reads) {
-    if (!allowed.some(([sel, prop]) => sel === r.at && prop === r.prop)) out.push(`${where}: "${r.at}" reads --p3-tool-accent on ${r.prop}; TOOL_ACCENT_READS (esbuild-plugin.mjs) allows ${allowed.map(([sel, prop]) => `"${sel}" ${prop}`).join(', ')} only (#4810)`);
-  }
-  for (const [sel, prop] of allowed) {
-    const n = reads.filter((r) => r.at === sel && r.prop === prop).length;
-    if (n !== 1) out.push(`${where}: "${sel}" reads --p3-tool-accent on ${prop} ${n} times, want once (TOOL_ACCENT_READS, #4810)`);
-  }
-  return out;
-}
-/** The accent check's own canaries: [what, css, must fail]. Each is a whole stylesheet, so the "read once" half runs too. */
-const ONE = '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }';
-export const TOOL_ACCENT_CANARIES = [
-  ['the selected tab\'s underline alone', ONE, false],
-  ['the underline beside unrelated rules and a comment naming the variable', `.a { color: var(--p3-text) } /* var(--p3-tool-accent) */ ${ONE}`, false],
-  ['a second rule reading it', `${ONE} .p3-seg-tab[aria-pressed="true"] { border-color: var(--p3-tool-accent); }`, true],
-  ['every tab row\'s selected underline (the rule unscoped from the top row)', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }', true],
-  ['the top row and another tab row both reading it', `${ONE} .p3-docs-tabs .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }`, true],
-  ['the selected tab reading it on a second property', '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }', true],
-  ['a nested rule reading it', `${ONE} .p3-nav { & .p3-tab { color: var(--p3-tool-accent) } }`, true],
-  ['the same selector inside an at-rule', `${ONE} @media (min-width: 1px) { .p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent) } }`, true],
-  ['another custom property carrying it', `${ONE} .p3-frame { --p3-x: var(--p3-tool-accent); }`, true],
-  ['a selector list that includes the tab', '.p3-nav .p3-tab[aria-selected="true"], .p3-step { border-bottom-color: var(--p3-tool-accent); }', true],
-  ['the underline dropped', '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-text); }', true],
+export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
+const TOP_TAB = '.p3-nav .p3-tab[aria-selected="true"]';
+export const SCOPED_ALLOW = [
+  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color']],
+    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row'],
+  ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.800' }, [[HELD_SELECTED, 'background-color']],
+    '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment'],
 ];
 
 /**
- * SCOPED VARIABLES (#4803; the owner, 2026-12-03, comment 7368325758): a chrome value made for one rule, typed here with
- * the light and dark paths it must read and the selectors that may read it, each in full. `held-fill` is the held
- * segmented control's selected segment's gray, from Prism3's own neutral ramp. The map row (`spec.mjs`) must read
- * exactly these paths, and every rule in `chrome.css` that reads the variable must have exactly one of these selectors,
- * so a second rule reaching for the gray, or the row moved to another step, fails [scoped] by name until this literal
- * changes with it, in the same diff, where review sees it. Typed here, never read from `chrome.css` or `spec.mjs`.
+ * Every `var(--p3-<name>)` read in `css`. `reads` holds each one in a declaration, as { at: the enclosing preludes,
+ * whitespace folded, joined by " » "; prop: the property, lowercased; line }; a value that reads it twice is two reads.
+ * `unplaced` holds the line of each read outside a declaration of a rule: at the top level, in a selector or at-rule
+ * prelude (a declaration beside a nested rule, its ";" missing, lands there), or after the last "}". Comments and
+ * strings are blanked first, newlines kept, so neither can hide a brace or a read, and the lines hold. The walk keeps a
+ * stack of preludes, so `@supports` and nesting are read where they sit, not as the innermost rule alone.
  */
-export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
-export const SCOPED_ALLOW = [
-  ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.800', [HELD_SELECTED]],
-];
-/**
- * Every rule in `css` that reads `var(--p3-<name>)`, as { selector, line }: the innermost block holding the read, its
- * prelude with whitespace folded (a rule inside `@media` is read as its own rule). A read the walk cannot place in a
- * block whose body holds no nested block (a declaration beside a nested rule) comes back with `selector: null`, so a
- * shape the scan does not read fails rather than passing unchecked.
- */
-export function scopedReaders(css, name) {
-  const code = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
-  const lineAt = (i) => code.slice(0, i).split('\n').length;
+export function scopedReads(css, name) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
+    .replace(/(["'])(?:(?!\1)[^\\\n]|\\.)*\1/g, (m) => m.replace(/[{};:]/g, ' '));
   const read = new RegExp(`var\\(\\s*--p3-${name}(?![a-z0-9-])`, 'g');
-  const out = [];
-  let placed = 0;
-  for (const m of code.matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
-    const n = [...m[2].matchAll(read)].length;
-    if (!n) continue;
-    placed += n;
-    out.push({ selector: m[1].replace(/\s+/g, ' ').trim(), line: lineAt(m.index + m[0].indexOf('{')) });
+  const lineAt = (i) => code.slice(0, i).split('\n').length;
+  const reads = [];
+  const unplaced = [];
+  const stack = [];
+  let buf = '';
+  let start = 0;
+  const hits = () => [...buf.matchAll(read)].map((m) => ({ off: m.index, line: lineAt(start + m.index) }));
+  const decl = () => {
+    const i = buf.indexOf(':');
+    for (const h of hits()) {
+      if (stack.length && i > 0 && h.off > i) reads.push({ at: stack.join(' » '), prop: buf.slice(0, i).trim().toLowerCase(), line: h.line });
+      else unplaced.push(h.line);
+    }
+  };
+  for (let k = 0; k < code.length; k++) {
+    const ch = code[k];
+    if (ch !== '{' && ch !== '}' && ch !== ';') { buf += ch; continue; }
+    if (ch === '{') { for (const h of hits()) unplaced.push(h.line); stack.push(buf.trim().replace(/\s+/g, ' ')); }
+    else { decl(); if (ch === '}') stack.pop(); }
+    buf = '';
+    start = k + 1;
   }
-  const all = [...code.matchAll(read)];
-  if (all.length !== placed) out.push({ selector: null, line: lineAt(all[0]?.index ?? 0) });
+  for (const h of hits()) unplaced.push(h.line);
+  return { reads, unplaced };
+}
+/** The [scoped] findings for one SCOPED_ALLOW entry over `css`, as { at, msg }: `at` names the place the finding is
+ *  about (a read's enclosing preludes, a typed selector that misses, or null for an unplaced read). */
+export function scopedFindings(css, where, [name, , allowed, why]) {
+  const { reads, unplaced } = scopedReads(css, name);
+  const lets = `SCOPED_ALLOW (esbuild-plugin.mjs) lets only ${allowed.map(([s, p]) => `"${s}" ${p}`).join(', ')} read it (${why})`;
+  const out = [];
+  for (const line of unplaced) out.push({ at: null, msg: `${where}:${line}: a read of --p3-${name} outside a declaration of a rule (at the top level, or in a selector: a declaration beside a nested rule, its ";" missing?); ${lets}` });
+  for (const r of reads) {
+    if (!allowed.some(([s, p]) => s === r.at && p === r.prop)) out.push({ at: r.at, msg: `${where}:${r.line}: "${r.at}" reads --p3-${name} on ${r.prop}; ${lets}; give this rule its own value, or add it there, with the owner's decision` });
+  }
+  for (const [s, p] of allowed) {
+    const n = reads.filter((r) => r.at === s && r.prop === p).length;
+    if (n !== 1) out.push({ at: s, msg: `${where}: "${s}" reads --p3-${name} on ${p} ${n} times, want once; ${lets}` });
+  }
   return out;
 }
-/** The [scoped] findings for one SCOPED_ALLOW entry over `css`: each reader whose selector is not allowed, a read the walk
- *  could not place, and an allowed selector that reads nothing. */
-export const scopedFindings = (css, where, [name, , , selectors]) => {
-  const readers = scopedReaders(css, name);
-  const findings = [];
-  for (const r of readers) {
-    if (r.selector === null) findings.push({ selector: null, msg: `${where}:${r.line}: a read of --p3-${name} the scan did not place in a rule of its own (a declaration beside a nested rule?)` });
-    else if (!selectors.includes(r.selector)) findings.push({ selector: r.selector, msg: `${where}:${r.line}: "${r.selector}" reads --p3-${name}, which SCOPED_ALLOW (esbuild-plugin.mjs) lets only ${selectors.map((x) => `"${x}"`).join(', ')} read; give this rule its own value, or add its selector there, with the owner's decision` });
+/** The [scoped] findings for one SCOPED_ALLOW entry over the map's rows ({ light, dark }, as `shellRows` gives them):
+ *  its row on another path than the typed one, or missing; another row on either typed path in its theme. */
+export function scopedPathFindings(rows, [name, paths]) {
+  const out = [];
+  for (const mode of ['light', 'dark']) {
+    const row = rows[mode].find((r) => Array.isArray(r) && r[0] === name);
+    if (!row) out.push(`SCOPED_ALLOW (esbuild-plugin.mjs) names --p3-${name}, which no ${mode} row maps`);
+    else if (row[1] !== paths[mode]) out.push(`--p3-${name} reads ${row[1]} in ${mode}, not ${paths[mode]}, the path SCOPED_ALLOW (esbuild-plugin.mjs) binds it to; moving it changes that literal too`);
+    for (const r of rows[mode]) {
+      if (Array.isArray(r) && r[0] !== name && r[1] === paths[mode]) out.push(`--p3-${r[0]} reads ${paths[mode]} in ${mode}, the path SCOPED_ALLOW (esbuild-plugin.mjs) binds to --p3-${name} alone; a second variable on it is --p3-${name}'s value under another name`);
+    }
   }
-  for (const x of selectors) if (!readers.some((r) => r.selector === x)) findings.push({ selector: x, msg: `SCOPED_ALLOW (esbuild-plugin.mjs) lets "${x}" read --p3-${name}, but no rule in ${where} with that selector does; drop the entry, or retype it with the rule` });
-  return findings;
-};
+  return out;
+}
+
 /**
- * THE SCOPE SCAN'S OWN CANARIES, run on every build before `chrome.css` is scanned. The real stylesheet reads `held-fill`
- * in its one rule, so it cannot show the scan still bites on a second one. Each canary is a literal: `flag` is the
- * selector a finding must name (`null` inside a string for an unplaced read), or undefined for CSS that must pass.
+ * THE SCOPED CHECK'S OWN CANARIES, run on every build before `chrome.css` is scanned. The real stylesheet reads each
+ * variable in its one place, so it cannot show the walk still bites on a second one. Each is hand-typed CSS, never
+ * read from `chrome.css`: [what, variable, css, flag], `flag` the place a finding must name (null for an unplaced
+ * read), or undefined for CSS that must pass. Each is a whole stylesheet, so the "exactly once" half runs too.
  */
+const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); }`;
+const HELD_ONE = `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`;
 export const SCOPED_CANARIES = [
-  ['the one allowed rule', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`, undefined],
-  ['a second rule beside the allowed one', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }\n.p3-chip { background: var(--p3-held-fill); }`, '.p3-chip'],
-  ['the allowed selector widened by a list', `${HELD_SELECTED}, .p3-chip { background-color: var(--p3-held-fill); }`, `${HELD_SELECTED}, .p3-chip`],
-  ['a second rule inside @media', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }\n@media (min-width: 1px) { .p3-mode { background: var(--p3-held-fill) } }`, '.p3-mode'],
-  ['the allowed rule with the selector cut short', `.p3-seg-tab:is(:disabled, [aria-disabled="true"]) { background-color: var(--p3-held-fill); }`, '.p3-seg-tab:is(:disabled, [aria-disabled="true"])'],
-  ['a read beside a nested rule', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }\n.a { color: var(--p3-held-fill); & .b { gap: 0 } }`, null],
-  ['a sibling name passes', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }\n.a { color: var(--p3-held-fill-2); }`, undefined],
+  // #4810's cases, on the tool accent.
+  ['the selected tab\'s underline alone', 'tool-accent', ACCENT_ONE, undefined],
+  ['the underline beside unrelated rules and a comment naming the variable', 'tool-accent', `.a { color: var(--p3-text) } /* var(--p3-tool-accent) */ ${ACCENT_ONE}`, undefined],
+  ['the accent on a second rule', 'tool-accent', `${ACCENT_ONE} .p3-seg-tab[aria-pressed="true"] { border-color: var(--p3-tool-accent); }`, '.p3-seg-tab[aria-pressed="true"]'],
+  ['every tab row\'s selected underline (the rule unscoped from the top row)', 'tool-accent', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }', '.p3-tab[aria-selected="true"]'],
+  ['the top row and another tab row both reading the accent', 'tool-accent', `${ACCENT_ONE} .p3-docs-tabs .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }`, '.p3-docs-tabs .p3-tab[aria-selected="true"]'],
+  ['the selected tab reading the accent on a second property', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }`, TOP_TAB],
+  ['a nested rule reading the accent', 'tool-accent', `${ACCENT_ONE} .p3-nav { & .p3-tab { color: var(--p3-tool-accent) } }`, '.p3-nav » & .p3-tab'],
+  ['the accent\'s selector inside an at-rule', 'tool-accent', `${ACCENT_ONE} @media (min-width: 1px) { ${ACCENT_ONE} }`, `@media (min-width: 1px) » ${TOP_TAB}`],
+  ['another custom property carrying the accent', 'tool-accent', `${ACCENT_ONE} .p3-frame { --p3-x: var(--p3-tool-accent); }`, '.p3-frame'],
+  ['a selector list that includes the tab', 'tool-accent', `${TOP_TAB}, .p3-step { border-bottom-color: var(--p3-tool-accent); }`, `${TOP_TAB}, .p3-step`],
+  ['the underline dropped', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-text); }`, TOP_TAB],
+  ['the accent read twice in its one declaration', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent, var(--p3-tool-accent)); }`, TOP_TAB],
+  ['the accent at the top level', 'tool-accent', `${ACCENT_ONE} --p3-x: var(--p3-tool-accent);`, null],
+  // #4803's cases, on the held fill.
+  ['the held fill\'s one rule', 'held-fill', HELD_ONE, undefined],
+  ['a second rule beside the held fill\'s', 'held-fill', `${HELD_ONE}\n.p3-chip { background: var(--p3-held-fill); }`, '.p3-chip'],
+  ['the held fill\'s selector widened by a list', 'held-fill', `${HELD_SELECTED}, .p3-chip { background-color: var(--p3-held-fill); }`, `${HELD_SELECTED}, .p3-chip`],
+  ['a second held-fill rule inside @media', 'held-fill', `${HELD_ONE}\n@media (min-width: 1px) { .p3-mode { background: var(--p3-held-fill) } }`, '@media (min-width: 1px) » .p3-mode'],
+  ['the held fill through a custom property inside @supports', 'held-fill', `${HELD_ONE}\n@supports (color: red) { .x { --p3-tmp: var(--p3-held-fill) } }`, '@supports (color: red) » .x'],
+  ['the held fill\'s rule with the selector cut short', 'held-fill', '.p3-seg-tab:is(:disabled, [aria-disabled="true"]) { background-color: var(--p3-held-fill); }', '.p3-seg-tab:is(:disabled, [aria-disabled="true"])'],
+  ['the held fill\'s rule reading it on its edge too', 'held-fill', `${HELD_SELECTED} { background-color: var(--p3-held-fill); border-color: var(--p3-held-fill); }`, HELD_SELECTED],
+  ['a held-fill read beside a nested rule', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill); & .b { gap: 0 } }`, '.a'],
+  ['a held-fill read beside a nested rule, its ";" missing', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill) & .b { gap: 0 } }`, null],
+  ['a sibling name of the held fill passes', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill-2); }`, undefined],
+];
+/**
+ * THE PATH BINDING'S OWN CANARIES: literal map rows ({ light, dark }), measured against every SCOPED_ALLOW entry at
+ * once. The real map holds each variable on its paths and nothing else there, so it cannot show the binding still
+ * bites. [what, rows, flag]: `flag` text a finding must carry, or undefined for rows that must pass.
+ */
+const pathRows = (over = {}) => {
+  const base = { 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.300'], 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.800'], text: ['color.text.primary', 'color.text.primary'], ...over };
+  const rowsOf = (i) => Object.entries(base).filter(([, p]) => p).map(([n, p]) => [n, p[i], C]);
+  return { light: rowsOf(0), dark: rowsOf(1) };
+};
+export const SCOPED_PATH_CANARIES = [
+  ['each variable on its own paths', pathRows(), undefined],
+  ['the held fill\'s dark path moved one ramp step', pathRows({ 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.850'] }), '--p3-held-fill reads core.palette.neutral.850 in dark'],
+  ['the held fill\'s light path moved one ramp step', pathRows({ 'held-fill': ['core.palette.neutral.200', 'core.palette.neutral.800'] }), '--p3-held-fill reads core.palette.neutral.200 in light'],
+  ['the tool accent\'s dark path moved one ramp step', pathRows({ 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.400'] }), '--p3-tool-accent reads core.palette.accent.400 in dark'],
+  ['the tool accent\'s two steps swapped', pathRows({ 'tool-accent': ['core.palette.accent.300', 'core.palette.accent.600'] }), '--p3-tool-accent reads core.palette.accent.300 in light'],
+  ['the held fill missing from the map', pathRows({ 'held-fill': null }), 'names --p3-held-fill, which no light row maps'],
+  ['a second variable on the held fill\'s two steps', pathRows({ 'chip-gray': ['core.palette.neutral.150', 'core.palette.neutral.800'] }), '--p3-chip-gray reads core.palette.neutral.150 in light'],
+  ['a second variable on the held fill\'s dark step only', pathRows({ 'chip-gray': ['core.palette.neutral.200', 'core.palette.neutral.800'] }), '--p3-chip-gray reads core.palette.neutral.800 in dark'],
+  ['a second variable on the tool accent\'s two steps', pathRows({ 'tab-mark': ['core.palette.accent.600', 'core.palette.accent.300'] }), '--p3-tab-mark reads core.palette.accent.600 in light'],
 ];
 
 /**
@@ -554,14 +587,6 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   for (const mode of ['light', 'dark']) {
     for (const msg of brandLeaks({ [mode]: modes[mode] }, rows[mode])) fail('brand', msg);
   }
-  // [brand] the tool accent on its one rule (#4810): the check's canaries first (TOOL_ACCENT_CANARIES), then chrome.css.
-  for (const [label, css, mustFail] of TOOL_ACCENT_CANARIES) {
-    const got = toolAccentFindings(css, 'canary');
-    if (mustFail && !got.length) fail('brand', `self-check: the tool accent check no longer refuses ${label}`);
-    if (!mustFail && got.length) fail('brand', `self-check: the tool accent check now refuses ${label}: ${got.join('; ')}`);
-  }
-  for (const msg of toolAccentFindings(src, rel(chromeCssFile))) fail('brand', msg);
-
   // [raw] the scan itself first: its canaries (RAW_CANARIES).
   for (const [label, css, flag] of RAW_CANARIES) {
     const got = [];
@@ -598,20 +623,22 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   }
   for (const { msg } of hoverFindings(src, where, HOVER_EXEMPT)) fail('hover', msg);
 
-  // [scoped] the scan itself first: its canaries (SCOPED_CANARIES). Then each SCOPED_ALLOW variable's row reads the typed
-  // paths, and only the typed rules read it (#4803).
-  for (const [label, css, flag] of SCOPED_CANARIES) {
-    const got = scopedFindings(css, 'canary', SCOPED_ALLOW[0]);
-    if (flag !== undefined && !got.some((g) => g.selector === flag)) fail('scoped', `self-check: the scope scan no longer flags ${label} (want ${JSON.stringify(flag)}, got ${JSON.stringify(got.map((g) => g.msg))})`);
-    if (flag === undefined && got.length) fail('scoped', `self-check: the scope scan now refuses ${label}: ${got.map((g) => g.msg).join('; ')}`);
+  // [scoped] the check itself first: its canaries (SCOPED_CANARIES on the walk, SCOPED_PATH_CANARIES on the binding).
+  // Then each SCOPED_ALLOW variable's row reads its typed paths, alone, and only its typed declarations read it (#4846).
+  for (const [label, name, css, flag] of SCOPED_CANARIES) {
+    const entry = SCOPED_ALLOW.find(([n]) => n === name);
+    if (!entry) { fail('scoped', `self-check: the canary "${label}" names --p3-${name}, which SCOPED_ALLOW does not`); continue; }
+    const got = scopedFindings(css, 'canary', entry);
+    if (flag !== undefined && !got.some((g) => g.at === flag)) fail('scoped', `self-check: the scoped check no longer flags ${label} on --p3-${name} (want ${JSON.stringify(flag)}, got ${JSON.stringify(got.map((g) => g.msg))})`);
+    if (flag === undefined && got.length) fail('scoped', `self-check: the scoped check now refuses ${label} on --p3-${name}: ${got.map((g) => g.msg).join('; ')}`);
+  }
+  for (const [label, canaryRows, flag] of SCOPED_PATH_CANARIES) {
+    const got = SCOPED_ALLOW.flatMap((entry) => scopedPathFindings(canaryRows, entry));
+    if (flag !== undefined && !got.some((g) => g.includes(flag))) fail('scoped', `self-check: the path binding no longer refuses ${label} (want "${flag}", got ${JSON.stringify(got)})`);
+    if (flag === undefined && got.length) fail('scoped', `self-check: the path binding now refuses ${label}: ${got.join('; ')}`);
   }
   for (const entry of SCOPED_ALLOW) {
-    const [name, light, dark] = entry;
-    for (const [mode, want] of [['light', light], ['dark', dark]]) {
-      const row = rows[mode].find((r) => Array.isArray(r) && r[0] === name);
-      if (!row) fail('scoped', `SCOPED_ALLOW (esbuild-plugin.mjs) names --p3-${name}, which SHELL_VARS does not map`);
-      else if (row[1] !== want) fail('scoped', `--p3-${name} reads ${row[1]} in ${mode}, not ${want}, the path SCOPED_ALLOW (esbuild-plugin.mjs) binds it to; moving it changes that literal too`);
-    }
+    for (const msg of scopedPathFindings(rows, entry)) fail('scoped', msg);
     for (const { msg } of scopedFindings(src, where, entry)) fail('scoped', msg);
   }
 
