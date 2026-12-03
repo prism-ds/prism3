@@ -32,11 +32,11 @@ export const LINKS_DESC = 'Link colors in each state, on the page and on its inv
 /** The Icons copy (S5.2), APPROVED. Interactive no longer draws an Icons section, levers or preview (the owner's
  *  QA-I10, 2026-10-02); the owner's answer gives this description to Surfaces & fills' Icon section, which a
  *  separate change restyles, so it stays here for that change to read. */
-export const ICONS_DESC = 'The icon color set by the icon contrast floor: matches text at 4.5:1, or held to the 3:1 non-text floor.';
+export const ICONS_DESC = 'Icons match text at 4.5:1 by default, or meet 3:1 when they stand alone.';
 /** #4804: Color › Contrast's intro (the PR's copy, approved by the owner on 2026-12-03). */
-export const CONTRAST_INTRO = 'The floors every color is checked against, and how strictly buttons and disabled controls meet them.';
+export const CONTRAST_INTRO = 'How contrast is checked, and how strict buttons and disabled controls are.';
 /** #4804: the contrast floor's heading (#3366's sub-heading, unchanged), now its section's title on Color › Contrast. */
-export const FLOOR_HEADING = 'Contrast floor';
+export const FLOOR_HEADING = 'Contrast background';
 /** The Disabled copy, the Style guide's own, shared by the shared Disabled section and the levers' (Q23, Q51). */
 export const DISABLED_DESC = 'One set of disabled colors for every control, with no inverse version.';
 /** The Interactive levers section's intro (owner decision Q53, APPROVED). */
@@ -49,7 +49,7 @@ export const BACKGROUND_FILLS_DESC = 'The page backgrounds and their inverse.';
 /** Surfaces & fills' Foreground copy (#1971; APPROVED, owner 2026-10-05, superseding GR3), shared by the levers' Foreground section
  *  and the preview's Foreground section there (Q23). That preview section sits on the contrast floor, not the page, so
  *  its sentence says so. The Style guide's own Foreground section keeps its sentence ("placed ON the page"). */
-export const FOREGROUND_FILLS_DESC = "Content surfaces, shown on the contrast floor they're measured against.";
+export const FOREGROUND_FILLS_DESC = 'Content surfaces, shown on the background their contrast is checked against.';
 /** The Scrim copy (S4f, QA-B10, APPROVED), shared by the levers' Scrim section and the preview's (Q23). Since #3050
  *  the section holds Scrim strength, so "It isn't editable." went: the remaining sentence is a DRAFT for the owner. */
 export const SCRIM_DESC = 'Dims the page behind a dialog.';
@@ -79,7 +79,7 @@ export const PRESETS_DESC = 'Each preset’s duration, easing and delay. A chang
  *  2026-10-04); Base radius' is DRAFT, pending the owner (the approved draft named "an optional 1px corner", which
  *  #2053 retired). */
 export const DENSITY_DESC = 'How tall controls are. Each component sets its own padding.';
-export const RADIUS_DESC = 'How round corners are, and the shape of buttons and other pill-able controls.';
+export const RADIUS_DESC = 'How round corners are, and the shape of buttons, fields and checkboxes.';
 export const BASE_RADIUS_DESC = 'The medium radius at standard softness. Every other radius size is a multiple of it.';
 
 /** The Layout sections' copy (S10), each shared by the levers section and the preview section it pairs with (owner
@@ -113,7 +113,7 @@ export const RADIO_DESC = 'How big the dot in a selected radio is.';
 export const PAGE_NAV_DESC = 'How wide the line under the current page is.';
 // #2909 Q2909.4 A: DRAFT for the owner (Q2909.10 A), after the round-4 wireframe's block.
 // #4812: the tab's name in it follows the merge ("Shape & depth"), DRAFT.
-export const SHARED_DESC = 'Settings every component family follows. Density is set in Theme › Shape & depth › Density.';
+export const SHARED_DESC = 'Settings every component family follows.';
 export const SETS_DESC = 'Every component set, what it contains, and its spacing at your density.';
 
 /** Which host a legacy page list applies to. Components mapped to a different legacy page per host until S8.2 (§4). */
@@ -213,7 +213,7 @@ export const DOMAINS = [
           // S4d (owner decision Q44): the neutral ladder in its own section, the approved heading with the preview's
           // Foreground description (Q23; since #1971 the floor's sentence, FOREGROUND_FILLS_DESC). The fills keep Foreground fills.
           { title: 'Foreground', desc: FOREGROUND_FILLS_DESC, rows: [{ ctl: 'foreground', schemaOnly: ['overrides'] }] },
-          { title: 'Foreground fills', desc: 'Auto follows the contrast-gated default. A pick below its floor is marked, not blocked.', rows: [{ ctl: 'fills', schemaOnly: ['overrides'] }] },
+          { title: 'Foreground fills', desc: 'Auto picks a fill that passes contrast. A pick that fails is marked, not blocked.', rows: [{ ctl: 'fills', schemaOnly: ['overrides'] }] },
           // NOT CONCEPT V6'S (S4a): the legacy page's text inks, as rows like the fills. These rows are the
           // permanent, primary text editor (owner decision Q20, `decisions-2026-10-01-qa.md`, replacing v6's
           // R3). The Roles matrix that was to sit beside them is not built (Q31).

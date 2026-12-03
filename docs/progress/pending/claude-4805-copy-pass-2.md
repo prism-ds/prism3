@@ -1,0 +1,10 @@
+## (2026-12-03) — Copy pass, part 2: Shape & depth and Contrast land, without "floor" (#4805)
+
+**What changed.** The 21 strings drafted in part 2 of #4805 (SD1–SD9 on Theme › Shape & depth, CT1–CT12 on Color › Contrast) land as written, approved by the owner on 2026-12-03 ("both pages: approve all"). Three labels are renamed, as decision 1 set: the section **Contrast floor** becomes **Contrast background** (`FLOOR_HEADING`, which now also names the step picker, so its accessible name reads "Contrast background, ‹mode›: …"), **Icon contrast floor** becomes **Icon contrast** and **Reduced contrast floor** becomes **Reduced contrast** (the `iconContrast` and `disabledMin` lever labels in `packages/engine/levers.ts`, so the plugin and the manifest show them too). SD5 and CT9–CT12 change engine lever `tip`s; each `description` stays. CT11 says "button color" (decision 3). The CT5, CT3 and SD2 drafts replace the owner's earlier verbatim wording (decision 2).
+
+**Decisions inside the lane.**
+- **SD2 changes the Studio line only.** The density lever's `description` keeps the 2026-09-29 sentence, and so does `docs/28` §5.4.3, the decision record; `test.ts` still holds both to it. The Studio's per-mode line (`SHAPE_COPY.densityMode`) now says the approved draft, and `test-smoke.mjs` pins the rendered knob to it.
+- Lever `key`s and the theme schema's `iconContrast` description are unchanged: a label is what a designer reads, the key is the contract.
+- Browser suites (`test-chrome.mjs`, `test-smoke.mjs`, `test-pages.ts`) pin the new text; their test names that say "the Contrast floor's …" keep their words, so the mutation notes that quote them still match.
+
+**Held.** Other Studio lines still say "contrast floor": the refusal lines in `state/floor-refusal.ts`, Health's "Change the contrast floor" link and its sentence (`state/verdict.ts`), the preview's "On the contrast floor (‹step›)", the step picker's "No contrast floor on this role." and Type's 8px warning. None was drafted, so none changes here; they are filed as #4856. Decision 5, the Full/Reduced naming, is filed as #4855.

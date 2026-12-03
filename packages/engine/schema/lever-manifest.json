@@ -114,7 +114,7 @@
       "kind": "value",
       "label": "Link palette",
       "control": "palette-ref",
-      "tip": "The palette links use. Defaults to the action color; links always meet the 4.5:1 floor.",
+      "tip": "The palette links use. Defaults to the button color; links always meet 4.5:1.",
       "description": "Which palette drives link color. Defaults to following the action color, including a roleColors.action override; point at primary, neutral, or an accent to give links their own color. The contrast floor holds either way. A link palette that is not color-distinct from body text (e.g. neutral) prompts a warning to underline links for WCAG 1.4.1 — pair it with an underlined link role."
     },
     {
@@ -164,7 +164,7 @@
       "label": "Page surfaces",
       "control": "object",
       "advanced": true,
-      "tip": "Page and inverse backgrounds per mode. The contrast floor follows the second one.",
+      "tip": "Page and inverse backgrounds per mode. Contrast is checked on the second one.",
       "description": "Non-default page and inverse surfaces per mode. The contrast floor follows the second tier."
     },
     {
@@ -885,7 +885,7 @@
       "min": 0,
       "max": 2,
       "step": 0.1,
-      "tip": "How soft every shadow is: low keeps edges crisp, high blurs them past their offset.",
+      "tip": "How soft every shadow is, from crisp edges (low) to a wide blur (high).",
       "description": "How soft every shadow is: low keeps edges crisp, high blurs them wider than they’re offset.",
       "stops": {
         "crisp": 0.4,
@@ -973,7 +973,7 @@
       "key": "iconContrast",
       "group": "advanced",
       "kind": "value",
-      "label": "Icon contrast floor",
+      "label": "Icon contrast",
       "control": "enum",
       "default": "text",
       "options": [
@@ -986,7 +986,7 @@
           "label": "Non-text floor (3:1)"
         }
       ],
-      "tip": "Icons match text contrast by default, or use the 3:1 floor for icons that stand alone.",
+      "tip": "Icons match text contrast by default, or meet 3:1 when they stand alone.",
       "description": "Whether icons mirror text contrast or run against the WCAG 1.4.11 non-text floor. Matching text is the default on purpose: icons usually sit beside text, and an icon that is lighter than the label next to it reads as a mistake even though 3:1 conforms. Choose the non-text floor when icons stand alone or you want them to recede."
     },
     {
@@ -1006,14 +1006,14 @@
           "label": "Reduced contrast (3:1 minimum)"
         }
       ],
-      "tip": "Full keeps disabled text at 4.5:1; Reduced dims it to a floor you set, at least 3:1.",
+      "tip": "Full keeps disabled text at 4.5:1; Reduced dims it to the contrast you set, at least 3:1.",
       "description": "Full guarantees AA text on disabled controls — legibility is certain, but the disabled look then rests on fill / border / cursor rather than dimming. Reduced dims it to a floor you set, never below 3:1."
     },
     {
       "key": "disabledMin",
       "group": "advanced",
       "kind": "value",
-      "label": "Reduced contrast floor",
+      "label": "Reduced contrast",
       "control": "slider",
       "default": 3,
       "min": 3,

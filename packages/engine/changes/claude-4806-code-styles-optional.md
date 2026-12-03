@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+Code styles ship only for a brand that names a code face (#4806, owner decision 2026-12-02). An omitted `typography.families.code` now means what `code: null` meant: the brand ships no `core.font.family.code`, no `core.font.typeface.jetbrains-mono` default face and no `type.code.*` text styles, in DTCG, Figma, the token CSS and the `.ai.json` metadata. To keep them, name the face, for example `code: JetBrains Mono`. The Prism3 template and Aurora name one and keep theirs; the reference brand, Harbor and ref-standard name none and drop them. Breaking for consumers: `core.font.family.code` and `core.font.typeface.jetbrains-mono` leave the guaranteed token names (`CONTRACT_VERSION` 17.0.0). A brand without a code face also leaves `--font-mono` out of its shadcn/ui and Tailwind themes, so the project's default monospace applies, and the plugin's usage panels draw that brand's code spans in a system monospace of the plugin's own.

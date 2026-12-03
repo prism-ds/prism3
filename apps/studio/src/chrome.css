@@ -577,6 +577,14 @@
    switcher's name short, below. The narrow tier takes `trim` too (#2262), when its own first row would not fit. */
 .p3-frame[data-w="narrow"] :is(.p3-btn, .p3-brand) { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
 .p3-frame[data-w="narrow"] .p3-brand { padding: 0 var(--p3-space-100); }
+/* #4808 (owner decision 2026-12-03): at the narrow tier the switcher drops the brand's swatch, so its whole name fits
+   beside the Reset tile (Q-UI10, no trim). The swatch is decorative: the visible name is the switcher's brand, and its
+   accessible name. The wider tiers keep it. */
+.p3-frame[data-w="narrow"] .p3-brand > .p3-swatch { display: none; }
+/* And the bar's spacer takes back the second gap it adds, so it costs the row one gap, not two: with the swatch gone the
+   plugin's row was still 4px short of the whole name beside Reset, the Agent switch and Update file. Nothing moves while
+   the row has room, since the spacer grows into it; `fitBar` counts the margin. */
+.p3-frame[data-w="narrow"] .p3-bar-main > .p3-spacer { margin-inline-end: calc(-1 * var(--p3-space-075)); }
 .p3-frame[data-w="narrow"] .p3-btn-icon { min-width: var(--p3-ctl-h-xs); }
 .p3-frame[data-w="narrow"] .p3-nav { gap: var(--p3-space-100); padding: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-nav .p3-tabs { display: none; }
@@ -923,7 +931,9 @@
    agent glyph rather than the word, so the brand switcher keeps its room. Only the wide bar's fit steps drop it, with the
    other bar labels. */
 .p3-agent-switch-label { display: inline-flex; align-items: center; }
-.p3-agent-switch-label > .p3-ico { display: none; color: var(--p3-icon); }
+/* #4808 (owner decision 2026-12-03): the glyph takes the bar's one resting icon ink, `icon-2`, as every other bar glyph
+   does (Reset, the switcher's chevron); `icon` drew it darker than Restore beside it. */
+.p3-agent-switch-label > .p3-ico { display: none; color: var(--p3-icon-2); }
 .p3-frame[data-w="wide"][data-bar-fit] .p3-agent-switch-label { display: none; }
 .p3-frame[data-w="narrow"] .p3-agent-switch-label > .p3-ico { display: block; }
 .p3-frame[data-w="narrow"] .p3-agent-switch-word { display: none; }
@@ -2011,7 +2021,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* A disabled button takes the disabled skin Prism3's button and icon button definitions bind for its appearance, and
    nothing else: no dashed edge. Outline, the page-colored button: no fill, a solid edge on `disabled-icon`, the label
    on `disabled-text` and the glyph on `disabled-icon`. Text, the ghost button and the mode check: the same with no
-   edge. Filled (Apply Theme, Continue, Discard): the disabled fill and the on-fill ink, no edge. A running write's
+   edge, and so does a bar tile, which has no edge live (#4808's Reset). Filled (Apply Theme, Continue, Discard): the disabled fill and the on-fill ink, no edge. A running write's
    control is `aria-disabled` and `aria-busy`: it is pending, not disabled, so it keeps its look (S11). These rules sit
    last so they win over a state rule of the same weight (a chosen chip, a set picker). Contrast-exempt as an inactive
    component (WCAG 2.2 SC 1.4.3 and 1.4.11), and the audits hold each one to these roles while it is really disabled.
@@ -2026,7 +2036,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 }
 :is(.p3-btn, .p3-vpick, .p3-seg-tab):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) * { color: inherit; }
 :is(.p3-btn, .p3-vpick, .p3-seg-tab):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-ico { color: var(--p3-disabled-icon); }
-:is(.p3-btn:is(.p3-btn-ghost, .p3-check), .p3-seg-tab:not([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"])):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { border-color: transparent; }
+:is(.p3-btn:is(.p3-btn-ghost, .p3-check, .p3-tile), .p3-seg-tab:not([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"])):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { border-color: transparent; }
 /* #4803 (the owner, 2026-12-02, and on the review and the fix, 2026-12-03): a held segmented control's selected segment
    keeps the live ink and weight, its edge dims to the hairline `line-1`, and its interior stays a gray visibly darker
    than the live white fill and apart from the track, so it reads as pinned, not live. The gray is `held-fill`, the one

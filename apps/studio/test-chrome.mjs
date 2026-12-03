@@ -743,7 +743,9 @@ const DISABLED_APPEARANCE = (o) => {
   // role, and its fill stays a gray past the track, away from the live fill: `held-selected`.
   if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'held-selected' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
-  if (['p3-btn-ghost', 'p3-check'].some((k) => c.has(k))) return 'text';
+  // #4808: a bar tile draws no edge at rest (the bar's Reset to last save, the one tile that disables), so it takes the
+  // text skin, by the same rule as the segments above: the skin of what it draws at rest.
+  if (['p3-btn-ghost', 'p3-check', 'p3-tile'].some((k) => c.has(k))) return 'text';
   return 'outline';
 };
 const DISABLED_SKIN = (appearance, scheme) => {
@@ -5955,15 +5957,15 @@ for (const host of ['web', 'figma']) {
   });
   await goPlace(page, 'color-fills');
   const WANT_FLOOR = {
-    head: 'Contrast floor', label: 'Measured on', sub: 'A setting, not a token', info: false,
-    line: 'The background 48 text, icon and fill colors are checked against for contrast. A step further from the page moves them further from it too. Auto uses background.secondary.',
+    head: 'Contrast background', label: 'Measured on', sub: 'A setting, not a token', info: false,
+    line: 'The background 48 text, icon and fill colors are checked against. A step further from the page moves them too. Auto is the second page background.',
     groups: [['links', 'Links (10)', true], ['status', 'Brand and status text, icons (10)', true], ['secondary', 'Secondary and tertiary text, placeholder (5)', true],
       ['disabled', 'Disabled text, icon and border (3)', true], ['bold', 'Bold fills (5)', true], ['buttons', 'Button fills (15)', true]],
     not: 'Field borders, button borders and the focus ring are not checked against it.',
   };
   ok(JSON.stringify(copy.floor) === JSON.stringify(WANT_FLOOR),
     `${host}: #3366, #4804: on Color › Contrast the contrast floor heads its own section, its row "Measured on", and says what it checks (six groups, each with its swatch) and what it does not — read ${JSON.stringify(copy.floor)}`);
-  ok(copy.iconTip === 'The icon color set by the icon contrast floor: matches text at 4.5:1, or held to the 3:1 non-text floor.',
+  ok(copy.iconTip === 'Icons match text at 4.5:1 by default, or meet 3:1 when they stand alone.',
     `${host}: QA-I10: the icon contrast block carries Interactive's Icons description (ICONS_DESC) — read ${JSON.stringify(copy.iconTip)}`);
   const FILLS_COPY = {
     intro: 'The colors every page uses: backgrounds, fills, text, fields and gradients.',
@@ -5976,7 +5978,7 @@ for (const host of ['web', 'figma']) {
     Scrim: 'Dims the page behind a dialog.',
     // Q44: the APPROVED heading with the preview's Foreground description (Q23); Border and Icon take the preview's (Q23).
     // #1971 (APPROVED, owner 2026-10-05, superseding GR3): the preview's Foreground sits on the contrast floor, so its sentence (and the levers', Q23) says so.
-    Foreground: "Content surfaces, shown on the contrast floor they're measured against.",
+    Foreground: 'Content surfaces, shown on the background their contrast is checked against.',
     Border: 'Dividers, the focus ring and status borders.',
     'Text color': 'Every text color, on the page and on its inverse. Text on fills is set above.',
     Icon: 'Icon colors on the page, for status, and on bold fills.',
@@ -6839,7 +6841,7 @@ if (runs('18-s4f')) {
             `${where}: FL1 A: the Contrast floor's tooltip is ${emitted ? (follows ? 'the full sentence (the emission: the floor is background.secondary\'s step)' : 'its label (the emission: the floor is not background.secondary\'s step)') : 'the full sentence for the same step, or the label where it follows no tier'} — want ${JSON.stringify(wantTitle)}, read ${JSON.stringify(floor.title)}`);
           // Owner, option 1 on #2193: "Contrast floor, ‹mode›: Auto · ‹step›, follows ‹role›. Pick a step"; with no tier
           // followed, the rows' usual "‹row›, ‹mode›: ‹label›. Pick a step".
-          const wantName = `Contrast floor, ${MODE_WORD[mode] ?? mode}: ${floor.text}${follows ? ', follows background.secondary' : ''}. Pick a step`;
+          const wantName = `Contrast background, ${MODE_WORD[mode] ?? mode}: ${floor.text}${follows ? ', follows background.secondary' : ''}. Pick a step`;
           ok(floor.ax === wantName, `${where}: option 1: the Contrast floor's computed accessible name is ${JSON.stringify(wantName)} — read ${JSON.stringify(floor.ax)}`);
         }
         // WCAG 2.5.3 (label in name): each picker's computed accessible name contains its visible label as one piece.
@@ -7018,7 +7020,7 @@ for (const theme of ['light', 'dark']) {
     const WANT_NONE = 'No page background in Light sits on a neutral step, so the floor stays Auto.';
     const none = await text(`${PANE} [data-p3="surface-floor-none"]`);
     ok(none === WANT_NONE, `#2250: Primary Black: the line under the floor picker reads "${WANT_NONE}" — read ${JSON.stringify(none)}`);
-    const WANT_UNFOLLOWED = 'Contrast floor, Light: Auto · neutral 950. Pick a step';
+    const WANT_UNFOLLOWED = 'Contrast background, Light: Auto · neutral 950. Pick a step';
     const unfollowed = await floorName();
     ok(unfollowed === WANT_UNFOLLOWED, `#2228: Primary Black: the Auto floor follows no tier, and its computed accessible name is ${JSON.stringify(WANT_UNFOLLOWED)}, with no "follows" — read ${JSON.stringify(unfollowed)}`);
     await fills();
@@ -7027,7 +7029,7 @@ for (const theme of ['light', 'dark']) {
     ok(await page.locator(`${PANE} [data-p3="surface-floor-none"]`).count() === 0, '#2250: Primary back to White: the empty-picker line goes');
     await pick('surface-floor-pick', '050');
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: picking a floor shows no reset notice');
-    const WANT_PICKED = 'Contrast floor, Light: neutral 050. Pick a step';
+    const WANT_PICKED = 'Contrast background, Light: neutral 050. Pick a step';
     const picked = await floorName();
     ok(picked === WANT_PICKED, `#2228: floor picked at neutral 050: its computed accessible name is ${JSON.stringify(WANT_PICKED)}, the step and no "Auto" or "follows" — read ${JSON.stringify(picked)}`);
     await fills();
@@ -7597,7 +7599,7 @@ const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], [
  *  copy it carried on its old page (Disabled's as #4805's copy pass reworded it, I2); the preview's sections they
  *  pair with; and which section each lever sits in. Literal, never read from `pages.ts`. */
 const EXPECT_CONTRAST_SECTIONS = [
-  ['Contrast floor', null],
+  ['Contrast background', null],
   ['Strict interactive contrast', null],
   ['Disabled', 'One set of disabled colors for every control, with no inverse version.'],
 ];
@@ -7909,7 +7911,7 @@ ok(STATUS.ok.every((x) => /^#[0-9a-f]{6}$/.test(x)) && STATUS.bad.every((x) => /
 /** #3335: the set cards' separation, the settings rhythm's section (#3337, space-200), typed here. */
 const CARD_GAP_MIN = 16;
 /** QA-I8, APPROVED verbatim: the switch's label and its caption in each state. */
-const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls drop to the floor you pick.' };
+const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls dim to the contrast you pick.' };
 /** QA-I8: the two values the segmented control it replaces wrote, the manifest's option values, literal. */
 const DISABLED_WRITES = { on: 'full', off: 'reduced' };
 /** Every badge mark in the Interactive preview: its computed color, whether it marks a miss, and the composited
@@ -9066,6 +9068,19 @@ for (const host of ['web', 'figma']) {
     ok((await persisted(page))?.typography?.typefaceLibrary === undefined, `#3878: type: Show advanced's remove takes the last face out and unsets the library, no [] left (${JSON.stringify((await persisted(page))?.typography?.typefaceLibrary)})`);
     const inUse = await page.evaluate(() => ['inter', 'playfair-display', 'jetbrains-mono'].map((x) => !!document.querySelector(`[data-p3="face-row"][data-slug="${x}"] [data-p3="face-remove"]`)));
     ok(inUse.every((x) => !x), `type: a face a text type uses offers no remove (${JSON.stringify(inUse)})`);
+    // #4806: "None — no code styles" omits the code face, since an omitted code face ships no code styles, and the
+    // select reads None back from the omission itself. Last in the case: the face it drops is then neither bound nor in the
+    // library, so the select no longer offers it (as with the older `code: null`); a face is named again from the library.
+    {
+      const codeSel = page.locator('[data-p3="family-select"][data-group="code"]');
+      const codeFace = p0?.typography?.families?.code;   // the brand as loaded names one
+      await codeSel.selectOption('__none__');   // the select's None sentinel (`NONE` in domains/type.ts); its label is read back below
+      await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.selectedOptions[0]?.textContent === 'None — no code styles', null, { timeout: 5000 }).catch(() => {});
+      const pn = await persisted(page);
+      const shown = await page.evaluate(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.selectedOptions[0]?.textContent);
+      ok(typeof codeFace === 'string' && pn?.typography?.families && !('code' in pn.typography.families) && shown === 'None — no code styles',
+        `#4806: type: "None — no code styles" omits typography.families.code and the select reads None from the omission (families ${JSON.stringify(pn?.typography?.families)}, shows ${shown})`);
+    }
     ok((await previewView(page)).view === view0, `V1 edit: Type's edits never move the preview's home (${view0})`);
     ok(errors.length === 0, `type edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -9711,6 +9726,15 @@ const FIGMA_FONT_STATUS = [
   { cls: 'tf-stat no', text: '⚠ Figma lacks it', role: 'text.warning', lists: ['styles', 'bare'] },
 ];
 const FIGMA_FONT_LISTS = { styles: { families: ['Inter'], styles: [36] }, bare: { families: ['Inter'], styles: [0] } };
+/** #4806: whether a brand's committed emission names Inter as its only typeface (the oracle is the emission, not the
+ *  studio). Such a brand has no face a host list without it lacks, so a "missing" font status cannot draw for it. */
+const interOnly = (brand) => {
+  let tree;
+  try { tree = JSON.parse(readFileSync(join(REPO, 'packages/engine/out', `${brand.toLowerCase()}.tokens.json`), 'utf8')); } catch { return false; }
+  const rootKey = Object.keys(tree).find((k) => !k.startsWith('$'));
+  const faces = Object.entries(tree[rootKey]?.core?.font?.typeface ?? {}).filter(([k]) => !k.startsWith('$')).map(([, v]) => v.$value);
+  return faces.length > 0 && faces.every((f) => f === 'Inter');
+};
 /** A brand's role hex in a mode, from its committed emission: the leaf's per-mode value, its aliases followed. */
 const emittedRole = (brand) => {
   let tree;
@@ -9802,10 +9826,18 @@ const figmaStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { draw
     } finally { await ctx.close(); }
   }
   for (const lab of FIGMA_FONT_STATUS) {
-    const cells = [...figmaStatusSeen.keys()].filter((k) => k.endsWith(` / ${lab.text}`));
+    // #4806: "⚠ Figma lacks it" draws only for a face the posted list lacks. A brand whose committed emission names
+    // Inter alone (Harbor, since code styles ship only for a brand that names a code face) has none, so it must draw
+    // the label zero times there; every other brand must draw it, and at least one does.
+    const missingLabel = lab.cls.includes(' no');
+    const cellsAll = [...figmaStatusSeen.keys()].filter((k) => k.endsWith(` / ${lab.text}`));
+    const interOnlyCells = missingLabel ? cellsAll.filter((c) => interOnly(c.split(' / ')[0])) : [];
+    const cells = cellsAll.filter((c) => !interOnlyCells.includes(c));
+    if (missingLabel) ok(interOnlyCells.every((c) => figmaStatusSeen.get(c).drawn === 0) && cells.length >= 2,
+      `#4806 (figma): "${lab.text}" is drawn nowhere for a brand whose emission names Inter alone (${interOnlyCells.length} state(s)), and is expected in ${cells.length} other state(s)`);
     const unseen = cells.filter((c) => figmaStatusSeen.get(c).drawn === 0).map((c) => c.slice(0, -(lab.text.length + 3)));
     const worst = Math.min(...cells.map((c) => figmaStatusSeen.get(c)).filter((v) => v.drawn).map((v) => v.worst));
-    ok(cells.length >= brands.length * 2 && unseen.length === 0,
+    ok(cells.length >= (missingLabel ? 2 : brands.length * 2) && unseen.length === 0,
       `#2103 (figma): the font status "${lab.text}" was drawn, and so measured, on the Type page in every brand × mode (${cells.length - unseen.length} of ${cells.length}, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'})${
         unseen.length ? ` — NOT EXERCISED in ${unseen.slice(0, 4).join(', ')}${unseen.length > 4 ? ', …' : ''}: the label was never drawn there, so its check measured nothing` : ''}`);
     console.log(`  font status "${lab.text}" (figma, #2103): drawn in ${cells.length - unseen.length} of ${cells.length} brand × mode states, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'}`);
@@ -10466,7 +10498,7 @@ const DEPTH_COPY = {
   Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
-  note: 'Shadows paint this color at 10–14% opacity, so the hue reads far subtler than on the swatch.',
+  note: 'Shadows use this color at 10–14% opacity, so the hue looks subtler than the swatch.',
   hint: 'The six curves are fixed. Each role picks one.',
   durations: 'Each duration at this tempo, and its reduced-motion value.',
   spin: 'A loop, not a step: the same at every tempo.',
@@ -11349,7 +11381,7 @@ const EXPECT_LAYOUT_SECTIONS = ['Grid', 'Breakpoints', 'Containers'];  // #683 (
 /** #4812 (owner, 2026-12-02): after the paired sections, the read-only Spacing and Building blocks, moved from Shape's
  *  preview, with their approved descriptions (owner, 2026-10-04). Literal. */
 const LAYOUT_READ_ONLY = [
-  { title: 'Spacing', desc: 'The 8px rhythm is the same for every brand. Steps below 8px are for fine adjustments.' },
+  { title: 'Spacing', desc: 'The same 8px steps in every brand. Steps below 8px are for fine adjustments.' },
   { title: 'Building blocks', desc: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.' },
 ];
 const EXPECT_LAYOUT_SPECIMENS = [...EXPECT_LAYOUT_SECTIONS, ...LAYOUT_READ_ONLY.map((x) => x.title)];
@@ -11773,9 +11805,9 @@ const SHAPE_PAIRS = [['Density', 'Density'], ['Radius', 'Radius'], ['Base radius
 const SHAPE_COPY = {
   intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT
   Density: 'How tall controls are. Each component sets its own padding.',
-  Radius: 'How round corners are, and the shape of buttons and other pill-able controls.',
-  densityMode: 'Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.',
-  spacing: 'The 8px rhythm is the same for every brand. Steps below 8px are for fine adjustments.',
+  Radius: 'How round corners are, and the shape of buttons, fields and checkboxes.',
+  densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
+  spacing: 'The same 8px steps in every brand. Steps below 8px are for fine adjustments.',
   blocks: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.',
   usedByNone: 'No component uses this yet.',
   padding: 'Padding is set per component.', paddingLink: 'Set it in Components',
@@ -15299,7 +15331,7 @@ const EXPECT_HEADINGS = {
     L1: ['Background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
     // Heading pass 2 (BG1 A, #2181; HP5, #2218): the Background fills and Gradients levers say their names once, in their
     // section titles, and Background fills' subgroups are "Default" and "Inverse".
-    L2: ['Icon contrast floor', 'Default', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse'],
+    L2: ['Icon contrast', 'Default', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse'],
     L3: ['Inverse fill palette', 'Kind', 'Angle', 'Blend', 'Stops', 'Kind', 'Shape', 'Center X %', 'Center Y %', 'Blend', 'Stops'],
   },
   'color-interactive': {
@@ -15316,8 +15348,8 @@ const EXPECT_HEADINGS = {
   // #4804: the contrast floor, Strict interactive contrast (its lever named once, by the section) and Disabled, with
   // Disabled's two levers at L2, as they were on Interactive.
   'color-contrast': {
-    L1: ['Contrast floor', 'Strict interactive contrast', 'Disabled'],
-    L2: ['Full contrast', 'Reduced contrast floor'],
+    L1: ['Contrast background', 'Strict interactive contrast', 'Disabled'],
+    L2: ['Full contrast', 'Reduced contrast'],
   },
   type: {
     // Heading pass 2 (TY1 A and HP2, #2190): the library and the family for each text type are two sections, each titled by
@@ -16967,7 +16999,7 @@ for (const host of ['web', 'figma']) {
 // shadow still lifts off pure black by its amount (Q58 B's render).
 // Owner Q73 A widened it to ANY gray ramp: a Custom tint or Follow primary at chroma 0 too, each with its own reason line
 // (the pinned form approved in Q72 A, the general form in Q82). The case's `patch` is what replaces the brand's neutral.
-const PINNED_WHY = 'The pinned gray has no hue, so shadows are untinted.', GRAY_WHY = 'The neutral is gray, so shadows are untinted.';
+const PINNED_WHY = 'Your brand gray has no hue, so shadows are untinted.', GRAY_WHY = 'The grays have no hue, so shadows are untinted.';
 const NO_HUE_CASES = [
   { name: 'Q58 B: a pure-gray pin (#333333)', patch: { anchor: { l: 0.3211, c: 1.2e-8, h: 89.88 } }, keep: true, why: PINNED_WHY },
   { name: 'Q58 B: a pure-gray pin (#808080)', patch: { anchor: { l: 0.5999, c: 2.2e-8, h: 89.88 } }, keep: true, why: PINNED_WHY },
@@ -25105,6 +25137,68 @@ if (runs('3553-shell')) {
     } finally { await ctx.close(); }
   }
 } // 3553-shell
+// #4808 (owner decisions 2026-12-03): THE TOP BAR'S GLYPHS SHARE ONE STROKE AND ONE INK, AND THE SWITCHER KEEPS ITS NAME
+// BESIDE RESET. The agent's robot head (the Agent switch's label at 380) drew in `icon`, darker than Restore beside it in
+// `icon-2`. Every glyph the bar draws at rest (Reset, enabled here by one lever edit; the switcher's chevron; the agent
+// glyph at the narrow tier; any other) is read for its computed stroke width, its drawn size and its stroke color, and each
+// must equal the values typed here: a 1.5 stroke on a 16px glyph (the chrome's `glyph()` and `--p3-icon-xs`), and the
+// bar's resting icon ink per host and theme, read off the approved build (`icon-2`), never off another glyph. At the
+// narrow tier the switcher drops the brand's swatch so its whole name fits beside Reset (Q-UI10), and the wider tiers keep
+// it; the name is never cut at any width. Both hosts, both themes, at 1280, 1024, 640 and 380. REPRESENTED: the arm fails
+// when Reset's glyph or the chevron is not among those read, or, in the plugin at 380, the agent glyph. MUTATIONS (each
+// after a `wip:` commit): the agent glyph's ink back to `icon` in `chrome.css` → `#4808 4808-bar figma … 380: every bar
+// glyph at rest draws a 1.5 stroke at 16px in the bar's icon ink`; the narrow swatch rule dropped → `#4808 4808-bar figma
+// … 380: the switcher drops the swatch …` and `#3553 Q-UI10 … no trim`.
+const BAR_GLYPH = { stroke: '1.5px', size: 16 };
+const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(128, 130, 132)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(128, 130, 132)' };
+if (runs('4808-bar')) {
+  console.log(`\nThe bar's glyphs share one stroke and one ink; the switcher's whole name beside Reset (#4808)\n${'='.repeat(78)}`);
+  for (const host of ['web', 'figma']) for (const [w, h] of [[1280, 900], [1024, 768], [640, 800], [380, 420]]) for (const theme of ['light', 'dark']) {
+    const where = `4808-bar ${host} ${theme} ${w}`;
+    // Screenshots a person reads take a device scale of 2 (#3911); the measures are CSS pixels, the same at either.
+    const { ctx, page, errors } = await open({ host, theme, w, h, scale: SHOTS ? 2 : 1 });
+    let step = 'edit';
+    try {
+      // One lever edit, so Reset is enabled and drawn at rest, not in the disabled skin (X4 A holds that one).
+      await goPlace(page, 'shape');
+      const slider = page.locator('[data-p3="shape-levers"] input[type="range"]:not([disabled])').first();
+      const was = await slider.inputValue();
+      await slider.press(Number(await slider.evaluate((el) => el.max)) <= Number(was) ? 'ArrowLeft' : 'ArrowRight');
+      await page.waitForFunction(() => document.querySelector('[data-p3="bar-reset"]')?.getAttribute('aria-disabled') !== 'true', null, { timeout: 5000 }).catch(() => {});
+      await page.mouse.move(w - 1, h - 1);
+      await page.evaluate(() => document.activeElement?.blur?.());
+      await settle(page);
+      step = 'read';
+      const r = await page.evaluate(() => {
+        const vis = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).display !== 'none' && getComputedStyle(n).visibility !== 'hidden';
+        const bar = document.querySelector('[data-p3="top-bar"]');
+        const glyphs = [...bar.querySelectorAll('svg.p3-ico')].filter((g) => vis(g) && !g.closest('[data-p3="brand-menu"], [aria-disabled="true"], :disabled'))
+          .map((g) => {
+            const cs = getComputedStyle(g), b = g.getBoundingClientRect();
+            const path = g.querySelector('path'), ps = path ? getComputedStyle(path) : null;
+            return { glyph: g.dataset.glyph ?? '?', stroke: ps?.strokeWidth ?? cs.strokeWidth,
+              w: Math.round(b.width * 10) / 10, h: Math.round(b.height * 10) / 10, ink: ps?.stroke === 'currentcolor' ? cs.color : (ps?.stroke ?? cs.stroke), color: cs.color };
+          });
+        const sw = document.querySelector('[data-p3="brand-switcher"] .p3-swatch');
+        const nm = document.querySelector('[data-p3="brand-switcher"] .p3-brand-name');
+        return { glyphs, swatch: vis(sw), name: nm?.textContent ?? null, cut: !!nm && nm.scrollWidth > nm.clientWidth + 0.5,
+          resetOn: document.querySelector('[data-p3="bar-reset"]')?.getAttribute('aria-disabled') !== 'true' };
+      });
+      const ink = BAR_ICON_INK[`${host} ${theme}`];
+      const wrong = r.glyphs.filter((g) => g.stroke !== BAR_GLYPH.stroke || g.w !== BAR_GLYPH.size || g.h !== BAR_GLYPH.size || g.ink !== ink || g.color !== ink);
+      const seen = new Set(r.glyphs.map((g) => g.glyph));
+      const need = ['reset', 'chev', ...(host === 'figma' && w < 600 ? ['agent'] : [])];
+      ok(r.resetOn && need.every((n) => seen.has(n)), `#4808 ${where}: premise, Reset is enabled and the bar's glyphs are read, ${need.join(', ')} among them (${JSON.stringify([...seen])}, Reset on ${r.resetOn})`);
+      ok(wrong.length === 0, `#4808 ${where}: every bar glyph at rest draws a ${BAR_GLYPH.stroke} stroke at ${BAR_GLYPH.size}px in the bar's icon ink ${ink} (${JSON.stringify(wrong.length ? wrong : r.glyphs)})`);
+      ok(r.swatch === (w >= 600), `#4808 ${where}: the switcher ${w < 600 ? 'drops the swatch at the narrow tier' : 'keeps the swatch'} (drawn ${r.swatch})`);
+      ok(!r.cut, `#4808 ${where}: the switcher's brand name is whole, its visible name the brand (${JSON.stringify(r.name)}, cut ${r.cut})`);
+      if (SHOTS && (w === 380 || w === 1280)) await page.screenshot({ path: join(SHOTS, `s4808-bar-${host}-${theme}-${w}.png`) });
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+} // 4808-bar
 // #3553 M1 (the owner's M1 A): SEARCH AT EVERY WIDTH TAKES THE ROW. At the wide tier an open field was `flex: 0 1 50%`
 // beside tabs that kept their width: about 52px of field, "Depth & motion" cut, the no-match status run about 180px past
 // the levers column and over the preview's title, and Close outside the row; on Components Close ran past the column at

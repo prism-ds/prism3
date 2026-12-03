@@ -472,6 +472,26 @@ roles → presets. The owner confirmed that nothing consumed the motion variable
 
 `CONTRACT_VERSION` 15.4.0 → 16.0.0, accepted with `token-contract.ts --accept` after the bump.
 
+### Code styles ship only for a brand that names a code face (17.0.0, #4806)
+
+Owner decision, 2026-12-02 (option b on #4806): the code family is off by default, so no client developer receives a
+typography family and text styles the brand never uses.
+
+- An omitted `typography.families.code` now means what `code: null` meant: no `code` category. The brand ships no
+  `core.font.family.code`, no `type.code.*` styles and no default mono face. A brand that names a code face ships all
+  three, as before. Existing brands are included: the reference brand drops them, and the Prism3 template keeps its own
+  because its input names `code: JetBrains Mono`.
+- `minimal` now emits no code category, so two paths leave the guaranteed surface: `core.font.family.code` and the
+  default face's primitive, `core.font.typeface.jetbrains-mono`. Both are demoted to `brandDependent`, not deleted:
+  a brand that names that face still emits them. `type.code.*` was brand-dependent already (13.0.0, #1639).
+- A demotion is a guaranteed removal with no migration, so MAJOR: `CONTRACT_VERSION` 16.1.0 → 17.0.0, accepted with
+  `token-contract.ts --accept` after the bump. The 7.0.0 `DEPRECATIONS` entries pointing at the two paths stay: their
+  targets still exist, conditionally, and the gate reports them as conditional migrations.
+- The fallback for a brand with no code face is outside the token surface. The shadcn/ui and Tailwind themes omit
+  `--font-mono`, so the consumer's own default applies (`OPTIONAL_FONT_ROWS` in `web-themes.ts`). The plugin's usage
+  panels draw code spans in a system monospace that belongs to the plugin (`TOOL_MONO` in `apps/plugin/src/doc-block.ts`),
+  never a token.
+
 ## Deprecations
 
 `DEPRECATIONS` in `version.ts` maps a retired path to its replacement and the `CONTRACT_VERSION`

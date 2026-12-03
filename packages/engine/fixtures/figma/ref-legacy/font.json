@@ -75,18 +75,6 @@
       "codeSyntax": {}
     },
     {
-      "id": "VariableID:6:5",
-      "name": "font/family/code",
-      "resolvedType": "STRING",
-      "scopes": [
-        "FONT_FAMILY"
-      ],
-      "description": "stack: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace",
-      "value": "JetBrains Mono",
-      "alias": null,
-      "codeSyntax": {}
-    },
-    {
       "id": "VariableID:6:6",
       "name": "font/size/10",
       "resolvedType": "FLOAT",

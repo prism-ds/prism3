@@ -875,8 +875,9 @@ export const mountFrame = (app: HTMLElement, opts: {
       if (cs.position === 'absolute' || cs.position === 'fixed') continue;
       n++;
       if (beforeBreak) nFirst++;
-      // A spacer grows into the free space and asks for none, so it adds only its gaps.
-      const own = parseFloat(cs.flexGrow) > 0 ? 0 : w(c) + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
+      // A spacer grows into the free space and asks for none, so it adds only its gaps, less any margin that takes one
+      // back (#4808: the narrow bar's spacer, `chrome.css`).
+      const own = (parseFloat(cs.flexGrow) > 0 ? 0 : w(c)) + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
       full += own;
       if (beforeBreak) first += own;
     }
