@@ -4,7 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ejected client</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- The brand's web faces: the token CSS names them and ships no font files (@prism3/tokens README, #4818). -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap">
   <link rel="stylesheet" href="main.css">
+  <style>
+    /* The page takes its surface from the tokens, so it follows the same mode as the components (#4818). The token
+       CSS follows the system setting when no data-theme is set; color-scheme is the page's to set (README). */
+    :root { background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); }
+    :root:not([data-theme]) { color-scheme: light dark; }
+    [data-theme$="dark"] { color-scheme: dark; }
+    [data-theme$="light"] { color-scheme: light; }
+    body { font: var(--pds3-type-body-md-default); }
+  </style>
 </head>
 <body>
   <main>

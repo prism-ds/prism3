@@ -25,16 +25,26 @@ setCustomElementsManifest(manifest);
 
 /**
  * The ground a story sits on: the theme and the direction from the toolbar, and the inverse band for a story whose
- * surface is inverse. The direction is a `dir` on the frame, which every part inherits (#3986 part 2): the components
+ * surface is inverse. The frame's surface and ink come from the tokens, and its `color-scheme` follows its theme, as the
+ * @prism3/tokens README tells a client page to set it, so native parts (the caret, scrollbars) share the mode (#4818). The direction is a `dir` on the frame, which every part inherits (#3986 part 2): the components
  * mirror through logical properties, so nothing else changes.
  */
 const frame = (story, { globals, parameters }) => {
   const inverse = parameters.surface === 'inverse';
   const style = inverse
     ? 'background: var(--pds3-color-inverse-background-primary); color: var(--pds3-color-inverse-text-primary); padding: var(--pds3-space-400);'
-    : 'background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); padding: var(--pds3-space-400);';
+    : `background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); padding: var(--pds3-space-400); color-scheme: ${globals.theme === 'dark' ? 'dark' : 'light'};`;
   return html`<div data-theme=${globals.theme} dir=${globals.dir ?? 'ltr'} data-story-frame style=${style}>${story()}</div>`;
 };
+
+/**
+ * Every story states every forced pseudo-class, off unless its case turns one on (#4818). The pseudo-states addon
+ * copies a story's `pseudo` parameter into the `pseudo` global, and a story with no parameter never clears it, so after
+ * Pressed every story drew its button pressed until the toolbar was reset. A case's own `pseudo` merges over this, so
+ * each story sets the global to exactly its own state. The initial global is the same object, so a story with nothing
+ * forced, opened fresh, already matches it and renders once.
+ */
+const NO_PSEUDO = { hover: false, active: false, focusVisible: false };
 
 export default {
   globalTypes: {
@@ -48,7 +58,10 @@ export default {
       toolbar: { title: 'Direction', items: [{ value: 'ltr', title: 'Left to right' }, { value: 'rtl', title: 'Right to left' }], dynamicTitle: true },
     },
   },
-  initialGlobals: { theme: 'light', dir: 'ltr' },
+  initialGlobals: { theme: 'light', dir: 'ltr', pseudo: NO_PSEUDO },
   decorators: [frame],
-  parameters: { layout: 'fullscreen' },
+  parameters: {
+    layout: 'fullscreen',
+    pseudo: NO_PSEUDO,
+  },
 };

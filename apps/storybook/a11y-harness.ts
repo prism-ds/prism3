@@ -90,7 +90,8 @@ export type Plant = { init?: string; after?: string; css?: string; drop?: string
 /**
  * Opens one story in `theme` and direction `dir` and waits until it has settled: the component is in the root, every element has
  * finished its update, a forced pseudo-state's class is on the root, the password field's Show/Hide button is
- * revealed, a story that presses Show reads "Hide", and finite animations have ended. Throws, with the reason, if it
+ * revealed, a story that presses Show reads "Hide", the brand's web faces have loaded (#4818: a width read before the
+ * face arrives is the fallback's), and finite animations have ended. Throws, with the reason, if it
  * never settles, or if the story frame's `data-theme` or `dir` is not the one asked for.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -109,6 +110,7 @@ export const open = async (page: any, origin: string, s: Story, theme: 'light' |
   }
   await page.evaluate(`(async () => {
     await Promise.all([...document.querySelectorAll('p3-button, p3-text-field, p3-password-field')].map((e) => e.updateComplete));
+    await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     await Promise.all(document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished));
   })()`);

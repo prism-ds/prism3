@@ -1,0 +1,9 @@
+<!--
+  The house brand's web faces (#4818), loaded the way packages/tokens/README.md tells a client to: the token CSS names
+  each face and its fallback stack, and ships no font files, so the page loads the faces itself. Without this, every
+  story rendered in the fallback face, not the one the brand ships. check-build.ts step 5 reads the face Chromium
+  actually renders. Inter is the body and label face, Playfair Display the display face.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap">
