@@ -93,10 +93,13 @@ export const OP_TITLE: Readonly<Record<OpKey, string>> = {
 /** #3326 PR 2 (Q3326.4 A): each row's title, Update file's run among them (the approved renders' words). */
 export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update: 'Update file' };
 
-// ── the open drawer's height (#2176, the owner's AD1–AD3, 2026-10-05) ───────────────────────────────
-// At the wide tier, while the drawer is open, a handle on its top edge drags it taller: from today's open height (the
-// drawer as it draws with no height set) up to just under the preview header. The handle is a window splitter
-// (`role="separator"`): Arrow Up and Arrow Down move it by `HEIGHT_STEP`, Home and End go to the least and the most.
+// ── the open drawer's height (#2176, the owner's AD1–AD3, 2026-10-05; #4859, E + F, 2026-12-03) ───────────────
+// At the wide tier a handle on the drawer's top edge drags it. Since #4859 it is drawn open or closed, and a drag follows
+// the pointer from the closed drawer (its bar row) up to just under the preview header, the range measured once as the
+// drag starts. Let go, it snaps to the nearest of three heights: closed, today's open height (the drawer as it draws with
+// no height set) and the tallest; a flick goes on to the next one its way (`SNAP_FLICK`). Snapped closed, it closes. A tap
+// on it toggles the drawer, as the bar row it sits on does. Open, it is a window splitter (`role="separator"`): Arrow Up
+// and Arrow Down move it by `HEIGHT_STEP`, Home and End go to the least and the most.
 // The height is kept per person under `prism3:activity-height`. The drawer is the plugin's alone (#3011, Q121 A), and its
 // iframe has no storage, so its UI entry posts each kept height to the main thread,
 // which keeps it in `figma.clientStorage` and sends it back on `ui-ready`, like the Theme choice
@@ -104,6 +107,27 @@ export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update
 
 /** How far one Arrow Up or Arrow Down moves the handle, in CSS pixels. */
 export const HEIGHT_STEP = 24;
+/** #4859: how far the pointer moves before a press on the handle is a drag rather than a tap, in CSS pixels. */
+export const DRAG_SLOP = 4;
+/** #4859: a release this fast (CSS pixels per millisecond, over the last `FLICK_WINDOW_MS`) is a flick: the drawer goes on
+ *  to the next height its way rather than back to the nearest. */
+export const SNAP_FLICK = 0.5;
+const FLICK_WINDOW_MS = 100;
+/**
+ * #4859 (F): the height a drag lands on, of the three it snaps to (closed, today's open height, the tallest). `px` is the
+ * height at release and `v` its speed (positive grows it, in px/ms). A flick goes to the next height in its direction from
+ * where it was let go; otherwise the nearest wins, the lower on a tie. Pure.
+ */
+export const snapOf = (px: number, v: number, snaps: { readonly closed: number; readonly open: number; readonly tall: number }): 'closed' | 'open' | 'tall' => {
+  const order = ([['closed', snaps.closed], ['open', snaps.open], ['tall', snaps.tall]] as const).filter(([, h], i, all) => i === 0 || h > all[i - 1][1]);
+  if (Math.abs(v) >= SNAP_FLICK) {
+    const next = v > 0 ? order.find(([, h]) => h > px) : [...order].reverse().find(([, h]) => h < px);
+    if (next) return next[0];
+  }
+  let best = order[0];
+  for (const o of order) if (Math.abs(o[1] - px) < Math.abs(best[1] - px)) best = o;
+  return best[0];
+};
 /** A kept height is a positive, finite number of pixels; anything else is no height (today's). */
 export const heightOf = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : null);
 let keptHeight: number | null = null;
@@ -446,10 +470,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   const live = hook(h('p', 'p3-sr p3-live'), 'activity-status');
   live.setAttribute('role', 'status');
 
-  // ── the handle (#2176, AD1–AD3): drag the open drawer taller, at the wide tier ─────────────────────
-  // A window splitter (the WAI-ARIA pattern): focusable, named "Resize Activity" (AD3), its value the drawer's height
-  // in pixels, from today's open height to the room under the preview header. Shown only while the drawer is open;
-  // the stylesheet drops it at the narrow tier (AD2). Its one mark is the pill inside it.
+  // ── the handle (#2176, AD1–AD3; #4859 F): drag the drawer, at the wide tier ──────────────────────────
+  // A window splitter (the WAI-ARIA pattern): named "Resize Activity" (AD3), its value the drawer's height in pixels, from
+  // today's open height to the room under the preview header. #4859: drawn open or closed, so a drag can open the drawer
+  // too; focusable, and in the accessibility tree, only while open (closed, the bar row is the toggle). The stylesheet
+  // drops it at the narrow tier (AD2). Its one mark is the pill inside it.
   const grip = hook(h('div', 'p3-drawer-grip'), 'activity-grip');
   grip.setAttribute('role', 'separator');
   grip.setAttribute('aria-orientation', 'horizontal');
@@ -533,6 +558,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   // ── the height (#2176) ─────────────────────────────────────────────────────────────────────────
   /** Whether the handle can size the drawer now: open, wide, and in the document. */
   const sizable = (): boolean => open && !narrow() && drawer.isConnected;
+  /** #4859: a press on the handle, from its pointerdown. `moved` once it went past `DRAG_SLOP` and became a drag; then the
+   *  range it was measured with as it started (once per drag, never per move), the closed height, the height it started
+   *  from, the height drawn now, and the recent heights for a flick. */
+  type Drag = { readonly id: number; readonly y: number; moved: boolean; closed: number; from: number; px: number; r: { min: number; max: number };
+    trail: { t: number; px: number }[] };
+  let drag: Drag | null = null;
   /** The drawer's range now: today's open height (the drawer as it draws with no height set), up to the room under the
    *  ceiling the frame lends. Never less than the first. */
   const range = (): { min: number; max: number } => {
@@ -548,6 +579,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   /** Draw the kept height, clamped to the range, and say it on the handle. With no kept height the drawer draws as it
    *  always has. Closed or narrow, no height is drawn. */
   const sizeDrawer = (): void => {
+    // A drag draws its own height until it lets go (#4859).
+    if (drag?.moved) return;
     if (!sizable()) {
       drawer.dataset.sized = 'false';
       opts.room?.frame.style.removeProperty('--p3-activity-h');
@@ -961,7 +994,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     // Q3113.9 A: the plugin draws the bar row from launch (the studio mounts no drawer, #3011). At 380 the strip waits for
     // the first run, so a short window keeps #2105's room for the levers under an error line (Q3113.15).
     drawer.dataset.ever = String(!narrow() || recs.size > 0);
-    grip.hidden = !open;
+    // #4859 (F): the handle is drawn closed too, for a drag that opens the drawer; only the open one takes focus.
+    grip.hidden = false;
+    grip.tabIndex = open ? 0 : -1;
+    if (open) grip.removeAttribute('aria-hidden'); else grip.setAttribute('aria-hidden', 'true');
     // #2176: sized once this paint is done, so today's open height is measured with its rows in place.
     queueMicrotask(sizeDrawer);
     body.hidden = !open;
@@ -1196,22 +1232,54 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     paintBar();
   };
 
-  // The handle (#2176): a drag follows the pointer and keeps the height when it lets go; Arrow Up and Arrow Down step it,
-  // Home and End go to the least and the most (the window splitter pattern), each kept as it lands.
-  let drag: { readonly id: number; readonly y: number; readonly px: number } | null = null;
+  // The handle (#2176; #4859 F): a drag follows the pointer from the closed drawer up to the tallest, and snaps when it lets
+  // go (`snapOf`); a tap toggles the drawer. Arrow Up and Arrow Down step it, Home and End go to the least and the most
+  // (the window splitter pattern), each kept as it lands.
+  /** The height a drag draws now, written straight to the frame's variable: no `range()`, so no layout forced per move. */
+  const dragTo = (d: Drag, px: number): void => {
+    d.px = Math.round(Math.min(d.r.max, Math.max(d.closed, px)));
+    opts.room?.frame.style.setProperty('--p3-activity-h', `${d.px}px`);
+    grip.setAttribute('aria-valuenow', String(d.px));
+  };
+  /** The press became a drag: measure once (the closed height, the range), opening a closed drawer at its closed height. */
+  const startDrag = (d: Drag): void => {
+    const box = drawer.getBoundingClientRect();
+    d.closed = Math.ceil(box.height - (open ? body.getBoundingClientRect().height : 0));
+    d.from = open ? Math.round(box.height) : d.closed;
+    drawer.dataset.dragging = 'true';
+    if (!open) show(true, true);
+    d.r = range();
+    d.moved = true;
+    drawer.dataset.sized = 'true';
+    dragTo(d, d.from);
+  };
   grip.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !sizable()) return;
+    if (e.button !== 0 || narrow() || !drawer.isConnected || !opts.room) return;
     e.preventDefault();
     grip.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, y: e.clientY, px: drawnHeight(range()) };
+    drag = { id: e.pointerId, y: e.clientY, moved: false, closed: 0, from: 0, px: 0, r: { min: 0, max: 0 }, trail: [] };
   });
   grip.addEventListener('pointermove', (e) => {
-    if (drag?.id !== e.pointerId) return;
-    resize(drag.px + (drag.y - e.clientY), range());
+    const d = drag;
+    if (d?.id !== e.pointerId) return;
+    const dy = d.y - e.clientY;
+    if (!d.moved) { if (Math.abs(dy) < DRAG_SLOP) return; startDrag(d); }
+    dragTo(d, d.from + dy);
+    const t = e.timeStamp;
+    d.trail = [...d.trail.filter((x) => t - x.t <= FLICK_WINDOW_MS), { t, px: d.px }];
   });
   const letGo = (e: PointerEvent): void => {
-    if (drag?.id !== e.pointerId) return;
+    const d = drag;
+    if (d?.id !== e.pointerId) return;
     drag = null;
+    if (!d.moved) { if (e.type === 'pointerup') show(!open, true); return; }
+    delete drawer.dataset.dragging;
+    const first = d.trail[0], last = d.trail[d.trail.length - 1];
+    const v = first && last && last.t > first.t && e.timeStamp - last.t <= FLICK_WINDOW_MS ? (last.px - first.px) / (last.t - first.t) : 0;
+    const to = e.type === 'pointerup' ? snapOf(d.px, v, { closed: d.closed, open: d.r.min, tall: d.r.max }) : d.px <= d.closed ? 'closed' : 'open';
+    if (to === 'closed') { show(false, true); return; }
+    keptHeight = to === 'tall' ? d.r.max : d.r.min;
+    sizeDrawer();
     keepNow();
   };
   grip.addEventListener('pointerup', letGo);

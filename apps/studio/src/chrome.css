@@ -673,7 +673,9 @@
    earlier result's line ring outside, as every other control does. */
 .p3-drawer-bar:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: calc(-1 * var(--p3-focus-width)); }
 :is(.p3-op-head, .p3-op-history summary):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); border-radius: var(--p3-radius-md); }
-.p3-drawer[data-open="true"] .p3-drawer-bar > .p3-ico:last-of-type { transform: rotate(180deg); }
+/* #4859 (E): the caret points up while the drawer is closed (it opens upward) and down while it is open (it collapses
+   down), the bottom-sheet convention. The glyph is `chevron-down`, turned while closed. */
+.p3-drawer[data-open="false"] .p3-drawer-bar > .p3-ico:last-of-type { transform: rotate(180deg); }
 .p3-drawer-last { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Q3113.3 A: the split counts. "1 failed" in the error ink after the error glyph, "1 warning" in the text ink after the
    warning glyph, "n running" quiet. Inline, so each keeps the row's text baseline. */
@@ -813,10 +815,10 @@
 .p3-op-prog::-webkit-progress-bar { background: var(--p3-line-1); }
 .p3-op-prog::-webkit-progress-value { background: var(--p3-icon); }
 .p3-op-prog::-moz-progress-bar { background: var(--p3-icon); }
-/* #3170 part 2 (Q3170.1–6 A): the status strip, first in the drawer, above its bar row (`shell/status-strip.ts`). On the
-   drawer's ground; a verdict is marked as Activity marks one, its glyph in its status ink, never a filled band. The bar is
-   the drawer's own progress; with no value it is indeterminate, and it draws no motion: what moves is what the run said. */
-.p3-status { display: grid; gap: var(--p3-space-075); padding: var(--p3-space-100) var(--p3-space-300); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+/* #3170 part 2 (Q3170.1–5 A): the status strip, in the drawer under its bar row since #4859, which also took its result
+   line away (`shell/status-strip.ts`). On the drawer's ground, a hairline above it. The bar is the drawer's own progress;
+   with no value it is indeterminate, and it draws no motion: what moves is what the run said. */
+.p3-status { display: grid; gap: var(--p3-space-075); padding: var(--p3-space-100) var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
 .p3-status[hidden] { display: none; }
 .p3-status-top { display: flex; align-items: baseline; gap: var(--p3-space-100); min-width: 0; }
 .p3-status-top > [hidden], .p3-status-sub > [hidden], .p3-status-prog[hidden] { display: none; }
@@ -859,7 +861,7 @@
 .p3-frame[data-w="narrow"]:has(> .p3-drawer[data-open="true"]) .p3-pane-toggle { display: none; }
 /* At 380 the bar row's agent status is its glyph and dot (Q3113.7 A); the word stays in its name, drawn as `.p3-sr` draws. */
 .p3-frame[data-w="narrow"] .p3-drawer-link-word { position: absolute; width: var(--p3-bw-hairline); height: var(--p3-bw-hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* #2176 (the owner's AD1–AD3): the open drawer's handle, at the wide tier. A window splitter: its box is the hit target
+/* #2176 (the owner's AD1–AD3): the drawer's handle, at the wide tier; drawn closed too since #4859 (F). A window splitter: its box is the hit target
    (hit-min tall, the pill's width plus space-200 a side), centered on the drawer's top edge over the bar row. Its one
    mark is the pill, which sits space-075 inside the drawer's top border, the way a sheet's grabber does, and is
    space-500 wide (the owner's change from the mock's 32px). The pill takes the secondary glyph ink, a declared 3:1 pair
@@ -872,6 +874,8 @@
   padding-top: var(--p3-space-075); cursor: ns-resize; touch-action: none; user-select: none;
 }
 .p3-drawer-grip[hidden] { display: none; }
+/* #4859 (F): while a drag draws the drawer's height it plays no open animation, so the drawer follows the pointer. */
+.p3-drawer[data-dragging="true"] { animation: none; }
 .p3-drawer-grip:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 .p3-drawer-pill { display: block; flex: none; width: var(--p3-space-500); height: var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-icon-2); }
 /* AD2: no handle at the narrow tier, where the open drawer is the full-pane sheet. */

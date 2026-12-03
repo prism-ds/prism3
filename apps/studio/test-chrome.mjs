@@ -17025,7 +17025,18 @@ for (const { name, patch, keep, why } of NO_HUE_CASES) {
 // the start height plus the pointer's travel; a key's step is the literal 24 below. `aria-valuenow` is then held to the
 // height the drawer is MEASURED at. The name is the browser's computed one (CDP `getPartialAXTree`), not the attribute.
 //
+// #4859 (the owner's E + F, 2026-12-03) moves part of AD1: the handle is drawn closed too (focusable only open), a drag
+// follows the pointer from the closed drawer (its bar row) to the tallest, and letting go snaps to the nearest of three
+// heights: closed, today's open height, the tallest (flush under the preview header, as #2176 approved). A flick goes on to
+// the next height its way; snapped closed, the drawer closes; a tap on the handle toggles it. The range is measured once
+// per drag: a 24-move drag flips the drawer's `data-sized` at most 3 times (the old drag flipped it twice per move). The
+// caret points up while closed and down while open. Every expected height is a measurement of the drawn page (the
+// closed drawer's height, today's open height, the room under the header) or a literal typed here; the expected snap is
+// typed per case from those, never read from `snapOf`.
 // Mutations, each after a `wip:` commit, each failing here by name:
+//   (#4859 a) `range()` back in the drag's every move → `32 … the range is measured once per drag …`
+//   (#4859 b) no snap (the drag keeps the height it let go at) → `32 … let go nearer today's open height, it snaps to it …`
+//   (#4859 c) the caret's turn back on the open drawer → `32 … the caret points up while closed …`
 //   (a) no clamp at the most (`within` caps at no max)    → `32 … dragged past the preview header, the drawer stops just under it …`
 //   (b) the height not kept (`keepNow` a no-op)           → `32 … the height is kept …` and `… after a reload …`
 //   (c) the arrow keys ignored                            → `32 … Arrow Up steps the drawer 24px taller …`
@@ -17073,6 +17084,36 @@ const gripAx = async (page) => {
     return { name: n?.name?.value ?? null, role: n?.role?.value ?? null };
   } finally { await cdp.detach(); }
 };
+/** #4859: no flick. The pointer rests this long before it lets go, longer than the flick's window (100 ms). Literal. */
+const REST_MS = 200;
+/** #4859: a drag's start and its 24 moves set `data-sized` at most this many times: the one measure as it starts (off and
+ *  back) and the drag's own height. The old drag measured on every move, two flips each. Literal. */
+const SIZED_FLIPS_MAX = 3;
+/** #4859: drag the handle to `y` slowly: 24 moves, then a rest, so it lets go with no speed. `hold` keeps the button down
+ *  and returns, to read the drawer mid-drag. */
+const slowDrag = async (page, y, { hold = false } = {}) => {
+  const b = await page.locator(GRIP).boundingBox();
+  const x = b.x + b.width / 2, y0 = b.y + b.height / 2;
+  await page.mouse.move(x, y0);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 24 });
+  await page.waitForTimeout(REST_MS);
+  if (!hold) await page.mouse.up();
+  return y0;
+};
+/** #4859: the bar row's caret, settled: the Tabler icon it draws, and its turn (the computed transform's first term, -1
+ *  for a half turn, 1 for none). `chevron-down` points down unturned, so -1 points up. */
+const caretOf = async (page) => {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  return page.evaluate(() => {
+    const row = document.querySelector('[data-p3="activity-toggle"]');
+    const icos = row ? [...row.children].filter((n) => n.tagName.toLowerCase() === 'svg') : [];
+    const c = icos[icos.length - 1];
+    const t = c ? getComputedStyle(c).transform : null;
+    const a = !t || t === 'none' ? 1 : Number(/^matrix\(([^,]+)/.exec(t)?.[1]);
+    return { icon: c?.dataset.icon ?? null, a: Math.round(a * 100) / 100 };
+  });
+};
 /** Drag the handle from its center to `y` (a viewport y), in steps, with the mouse. */
 const dragGrip = async (page, y) => {
   const b = await page.locator(GRIP).boundingBox();
@@ -17103,10 +17144,22 @@ for (const host of ['figma']) for (const theme of ['light', 'dark']) {
   const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
   try {
     await page.evaluate(() => { window.__heightPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'set-activity-height') window.__heightPosts.push(m.px); }); });
-    // Closed, the handle is not drawn (AD1: only while the drawer is open).
+    // #4859 (F): closed, the handle is drawn, for a drag that opens the drawer, but takes no focus and is not in the tree:
+    // closed, the bar row is the toggle.
+    if (await page.evaluate(() => !document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"]'))) await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await settle(page);
     const c0 = await gripState(page);
-    hooks.absent(ok, { seen: !!c0.drawer, state: 'the drawer in the frame' }, !c0.open && !c0.gripShown, `${where}: with the drawer closed, no handle is drawn (open ${c0.open}, handle ${c0.gripShown})`);
-    await openDrawer(page);
+    const closedH = c0.drawer.h;
+    const c0x = await page.evaluate(() => document.querySelector('[data-p3="activity-grip"]')?.getAttribute('aria-hidden') ?? null);
+    ok(!c0.open && c0.gripShown && c0.tab === -1 && c0x === 'true', `${where}: #4859 with the drawer closed, the handle is drawn but takes no focus and is hidden from the tree (open ${c0.open}, handle ${c0.gripShown}, tabIndex ${c0.tab}, aria-hidden ${c0x})`);
+    const cc = await caretOf(page);
+    ok(cc.icon === 'chevron-down' && cc.a === -1, `${where}: #4859 the caret points up while closed (chevron-down turned a half turn: ${JSON.stringify(cc)})`);
+    // A tap on the closed handle opens the drawer, as the bar row it sits on does.
+    await hooks.click(page.locator(GRIP));
+    await settle(page);
+    ok((await gripState(page)).open, `${where}: #4859 a tap on the closed drawer's handle opens it`);
+    const co = await caretOf(page);
+    ok(co.icon === 'chevron-down' && co.a === 1, `${where}: #4859 the caret points down while open (chevron-down unturned: ${JSON.stringify(co)})`);
     const s0 = await gripState(page);
     // Today's open height, measured as it first opens with nothing kept: the least the handle may set.
     const least = s0.drawer.h;
@@ -17126,22 +17179,49 @@ for (const host of ['figma']) for (const theme of ['light', 'dark']) {
     ok(near((s0.pill.left + s0.pill.right) / 2, (s0.drawer.left + s0.drawer.right) / 2, 1), `${where}: the pill is centered on the drawer's top edge (pill ${fx((s0.pill.left + s0.pill.right) / 2)}, drawer ${fx((s0.drawer.left + s0.drawer.right) / 2)})`);
     ok((s0.pillRatio ?? 0) >= NONTEXT_MIN, `${where}: the pill draws at ${NONTEXT_MIN}:1 on the drawer's ground (${s0.pillRatio?.toFixed(2)}:1)`);
     ok(s0.grip.w >= 24 && s0.grip.h >= 24, `${where}: the handle's target is at least 24 × 24 (${fx(s0.grip.w)} × ${fx(s0.grip.h)})`);
-    // A pointer drag: the drawer follows the pointer's travel, and the preview body keeps the rest of the column.
-    const to = (await page.locator(GRIP).boundingBox()).y - 150;
-    const travel = (await dragGrip(page, to)) - to;
+    // #4859: a slow drag, held: the drawer follows the pointer's travel, the range measured once (no `data-sized` flip per
+    // move), and the preview body keeps the rest of the column.
+    await page.evaluate(() => { window.__sized = 0; new MutationObserver((ms) => { window.__sized += ms.length; }).observe(document.querySelector('[data-p3="activity-drawer"]'), { attributes: true, attributeFilter: ['data-sized'] }); });
+    const up = Math.round((most - least) / 4);
+    const to = (await page.locator(GRIP).boundingBox()).y - up;
+    const travel = (await slowDrag(page, to, { hold: true })) - to;
     const s1 = await gripState(page);
-    ok(near(s1.drawer.h, least + travel, 1), `${where}: a pointer drag up by ${fx(travel)}px makes the drawer that much taller (from ${fx(least)} to ${fx(s1.drawer.h)}, want ${fx(least + travel)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dragging.png`) }).catch(() => {});
+    ok(near(s1.drawer.h, least + travel, 1), `${where}: a pointer drag up by ${fx(travel)}px makes the drawer that much taller while held (from ${fx(least)} to ${fx(s1.drawer.h)}, want ${fx(least + travel)})`);
     ok(near(s1.now, s1.drawer.h, 1) && near(s1.body.bottom, s1.drawer.top, 1) && near(s1.drawer.bottom, s0.drawer.bottom, 1),
-      `${where}: after the drag, aria-valuenow is the height drawn and the preview body ends where the drawer starts (now ${s1.now}, drawn ${fx(s1.drawer.h)}; body bottom ${fx(s1.body.bottom)}, drawer top ${fx(s1.drawer.top)}, bottom ${fx(s1.drawer.bottom)})`);
-    // Clamped at the most: dragged far past the preview header, it stops just under it.
-    await dragGrip(page, 2);
+      `${where}: during the drag, aria-valuenow is the height drawn and the preview body ends where the drawer starts (now ${s1.now}, drawn ${fx(s1.drawer.h)}; body bottom ${fx(s1.body.bottom)}, drawer top ${fx(s1.drawer.top)}, bottom ${fx(s1.drawer.bottom)})`);
+    const flips = await page.evaluate(() => window.__sized);
+    await page.mouse.up();
+    ok(flips <= SIZED_FLIPS_MAX, `${where}: #4859 the range is measured once per drag: its start and 24 moves set data-sized ${flips} times, at most ${SIZED_FLIPS_MAX}`);
+    // Let go a quarter of the way up, nearer today's open height than the tallest: it snaps back to today's open height.
+    const s1b = await gripState(page);
+    ok(near(s1b.drawer.h, least, 1) && near(s1b.now, least, 1) && s1b.open, `${where}: #4859 let go nearer today's open height, it snaps to it (height ${fx(s1b.drawer.h)}, want ${fx(least)}; now ${s1b.now})`);
+    // Let go three quarters of the way up: it snaps to the tallest, flush under the preview header.
+    await slowDrag(page, (await page.locator(GRIP).boundingBox()).y - 3 * up);
+    const s1c = await gripState(page);
+    ok(near(s1c.drawer.top, s0.head.bottom, 1) && near(s1c.drawer.h, most, 1), `${where}: #4859 let go nearer the tallest, it snaps to it, flush under the preview header (top ${fx(s1c.drawer.top)}, header bottom ${fx(s0.head.bottom)}; height ${fx(s1c.drawer.h)}, want ${fx(most)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-tallest.png`) }).catch(() => {});
+    // Clamped at the most: dragged far past the preview header, held, it stops just under it.
+    await slowDrag(page, 2, { hold: true });
     const s2 = await gripState(page);
+    await page.mouse.up();
     ok(near(s2.drawer.top, s0.head.bottom, 1) && near(s2.drawer.h, most, 1) && near(s2.now, most, 1) && s2.drawer.bottom <= s2.vh + 0.5 && near(s2.head.bottom, s0.head.bottom, 0.5),
       `${where}: dragged past the preview header, the drawer stops just under it (top ${fx(s2.drawer.top)}, header bottom ${fx(s0.head.bottom)}; height ${fx(s2.drawer.h)}, max ${fx(most)}; now ${s2.now}; bottom ${fx(s2.drawer.bottom)} of ${s2.vh})`);
-    // Clamped at the least: dragged far below, it stops at today's open height.
-    await dragGrip(page, 899);
+    // A flick down from the tallest goes on to the next height down, today's open height, not back to the nearest.
+    await dragGrip(page, (await page.locator(GRIP).boundingBox()).y + up);
+    const s2f = await gripState(page);
+    ok(s2f.open && near(s2f.drawer.h, least, 1), `${where}: #4859 a flick down from the tallest goes to today's open height (height ${fx(s2f.drawer.h)}, want ${fx(least)})`);
+    // Dragged down past today's open height, held: it follows on down to the closed drawer and no further.
+    await slowDrag(page, 899, { hold: true });
     const s3 = await gripState(page);
-    ok(near(s3.drawer.h, least, 1) && near(s3.now, least, 1), `${where}: dragged down past today's open height, the drawer stops at it (height ${fx(s3.drawer.h)}, want ${fx(least)}; now ${s3.now})`);
+    await page.mouse.up();
+    ok(near(s3.drawer.h, closedH, 1), `${where}: #4859 dragged down past today's open height, the drawer follows to its closed height and stops there (height ${fx(s3.drawer.h)}, want ${fx(closedH)})`);
+    const s3c = await gripState(page);
+    ok(!s3c.open && near(s3c.drawer.h, closedH, 1), `${where}: #4859 let go at the closed height, the drawer closes (open ${s3c.open}, height ${fx(s3c.drawer.h)}, want ${fx(closedH)})`);
+    // From closed, a slow drag up to near today's open height opens it there.
+    await slowDrag(page, (await page.locator(GRIP).boundingBox()).y - (least - closedH) + 8);
+    const s4 = await gripState(page);
+    ok(s4.open && near(s4.drawer.h, least, 1), `${where}: #4859 dragged up from closed and let go near today's open height, the drawer opens at it (open ${s4.open}, height ${fx(s4.drawer.h)}, want ${fx(least)})`);
     // The keyboard (the window splitter pattern): focus the handle, then step it.
     await page.locator(GRIP).focus();
     await page.keyboard.press('ArrowUp');
