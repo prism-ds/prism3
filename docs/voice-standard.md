@@ -52,9 +52,9 @@ are exempt**, matching the existing US-English carve-out in `CLAUDE.md`.
 
 | Not | Yes |
 |---|---|
-| "Choose a good neutral hue." | "Hue the grays lean toward — a small chroma tints them to the brand for cohesion." |
+| "Choose a good neutral hue." | "The hue the grays lean toward, to tie them to the brand." |
 | "Sorry, light mode can't be disabled." | "Light is always generated — it's the base mode, so it can't be turned off." |
-| "Peak chroma of the neutral ramp." | "Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends. 0 = pure gray." |
+| "Peak chroma of the neutral ramp." | "How strongly the grays lean toward their hue. 0 is pure gray." |
 | "Great contrast!" | "Clears 4.5:1 against the page." |
 | "This might not meet contrast." | "3.9:1 against the page — below the 4.5:1 floor for body text." |
 | "-32603 internal error: Cannot read properties of null (reading 'fg')" | "score_consumption input failed validation", then one line per bad entry, as below (MCP, #2209) |
@@ -81,10 +81,18 @@ Voice never changes. **Register** and **permission** do.
 | **Register** | Terse. Label + one line | Prose, decision-shaped. Do/don't pairs | Instructional, task-ordered. Code first | Confident, concrete, whole sentences | Normative. RFC 2119 levels (`MUST` / `SHOULD` / `MAY`), one rule per line |
 | **Person** | System as subject | Second person ("Use this when…") | Second person imperative ("Run…", "Bind…") | First person plural allowed ("we generate") | Second person imperative, addressed to the agent ("Read the inventory first") |
 | **Length** | ≤1 line per control (~90 chars for a `desc`) | 1–3 sentences per rule | As long as correctness needs | Short; each sentence earns the next | One rule, one sentence. No preamble |
-| **Jargon** | Recognizable terms in **labels**; precise terms allowed in **descriptions** | Introduce, then use — this is where vocabulary is taught | Full precision; token paths, exact types | Translate everything | Full precision; token paths verbatim — a paraphrased name is a wrong name |
+| **Jargon** | Recognizable terms in **labels and descriptions** — every line on screen | Introduce, then use — this is where vocabulary is taught | Full precision; token paths, exact types | Translate everything | Full precision; token paths verbatim — a paraphrased name is a wrong name |
 | **Numbers** | Inline, always | Inline, with the standard named | Exact, with units | Only when the number *is* the argument | Exact, and checkable against a file that travels in the payload |
 | **Personality** | **None** | **None** | **None** — conversational ≠ characterful | **Permitted** — still no hype, §2 still applies | **None** — and no register borrowed from the client's brand |
 | **Fails when** | Chrome talks more than the work | Rules with no reason attached | Prose where a code block would do | Claims the engine can't back | A `MUST` the reader can't check — a label with no gate behind it |
+
+**No jargon on screen, labels and descriptions alike** (#618, 2026-12-02). In the Studio and the
+plugin, every line the designer reads uses their words: labels, page and section descriptions,
+and each lever's ⓘ line. That line is the lever's `tip`, or its `description` where it has no
+`tip`, so a `description` with no `tip` is on screen and plain too. A lever's `description`
+behind a `tip` is read by agents and developers (the lever manifest, the MCP tool schema): it is
+developer docs, and keeps the precise term. Teach vocabulary in usage guidance, not under a
+control. Reasoning: `29-tone-of-voice.md` §6.
 
 **Why payload agents are a channel and not an exception.** Register changes per channel; voice
 does not. The payload reader is a model, its job is name resolution, and its failure mode is a
