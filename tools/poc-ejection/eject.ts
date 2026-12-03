@@ -215,6 +215,9 @@ const EMITTED_FONT = (role: string): string => {
   const t = JSON.parse(readFileSync(join(REPO, 'packages', 'engine', 'out', 'prism3.tokens.json'), 'utf8')).pds3.core.font;
   return t.typeface[String(t.family[role].$value).replace(/^\{pds3\.core\.font\.typeface\.|\}$/g, '')].$value;
 };
+/** The README's `color-scheme` rules (packages/tokens/README.md), written out here: the root's computed value with no
+ *  data-theme, and with each kind of data-theme. The page writes them; the token CSS cannot (#4826). */
+const PAGE_COLOR_SCHEME: Record<string, string> = { none: 'light dark', dark: 'dark', light: 'light' };
 const MODE_TEXT = ['#html-form .p3-field-label__label', 'p3-text-field .p3-field-label__label', 'h1'];
 export const renderCheck = (html: string): string | null => {
   const face = EMITTED_FONT('label');
@@ -276,7 +279,12 @@ export const renderCheck = (html: string): string | null => {
           const canvas = getComputedStyle(probe).backgroundColor; probe.remove();
           const pageCss = root.backgroundColor === 'rgba(0, 0, 0, 0)' ? canvas : root.backgroundColor;
           const page = rgb(pageCss, 'rgb(255, 255, 255)');
-          return { page: pageCss, texts: sels.map((sel) => {
+          // The page's color-scheme rules (README): read on the root as computed, then under each data-theme kind.
+          const el = document.documentElement, was = el.getAttribute('data-theme');
+          const scheme = { none: root.colorScheme };
+          for (const t of ['dark', 'light']) { el.setAttribute('data-theme', t); scheme[t] = getComputedStyle(el).colorScheme; }
+          if (was === null) el.removeAttribute('data-theme'); else el.setAttribute('data-theme', was);
+          return { page: pageCss, scheme, texts: sels.map((sel) => {
             const el = document.querySelector(sel);
             if (!el) return { sel, missing: true };
             const c = getComputedStyle(el).color;
@@ -301,8 +309,12 @@ export const renderCheck = (html: string): string | null => {
   if (!o.toggleShown) return 'did not run the password field\'s script (its toggle is still hidden)';
   if (!o.styled) return 'is unstyled (the filled HTML button computes a transparent or browser-default background)';
   if (list('agree').length) return `renders the two forms differently: the buttons' ${list('agree').join(', ')}`;
-  type Mode = { page: string; texts: { sel: string; missing?: boolean; color?: string; ratio?: number }[] };
-  for (const [scheme, m] of Object.entries(o.modes as Record<string, Mode>)) {
+  type SchemeRead = { page: string; scheme: Record<string, string>; texts: { sel: string; missing?: boolean; color?: string; ratio?: number }[] };
+  for (const [scheme, m] of Object.entries(o.modes as Record<string, SchemeRead>)) {
+    // N1 of the #4821 review: the page's color-scheme rules, as the README gives them, held in every pass (#4826).
+    for (const [theme, want] of Object.entries(PAGE_COLOR_SCHEME)) {
+      if (m.scheme[theme] !== want) return `does not set the README's color-scheme in the ${scheme}-scheme pass: the root ${theme === 'none' ? 'with no data-theme' : `with data-theme="${theme}"`} computes color-scheme "${m.scheme[theme]}", not "${want}" (#4826)`;
+    }
     for (const t of m.texts) {
       if (t.missing) return `has no ${t.sel} to read in the ${scheme}-scheme pass`;
       if (t.ratio! < 4.5) return `mixes modes in the ${scheme}-scheme pass: ${t.sel} is ${t.color} on the page's ${m.page}, ${t.ratio}:1, so the page and the components are not in one mode (#4818)`;
