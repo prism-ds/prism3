@@ -28,6 +28,8 @@ npx tsx tools/poc-scorecard/scorecard.ts --self-test                            
 - **Arm 2.** It gets its rows in `ARMS` once its repo is readable, measured through the input contract in
   `apps/storybook/ARM-CONTRACT.md`.
 
-Arm 1's setup: run `npm ci`, then the record step. The Storybook rows rebuild the Storybook first. The Figma geometry
+`record` prints `recording <id> (i of n)…` as each row starts, naming the row's setup when it has one, since a row
+can run for minutes before its result line (#4870; the self-test holds the line and its order). Arm 1's setup: run
+`npm ci`, then the record step. The Storybook rows rebuild the Storybook first. The Figma geometry
 row reads FAIL while any difference stands, and its line carries both counts, `N of M comparisons differ, in K
 findings`: K counts each root cause once (`compare-figma-geometry.ts`, ROOT CAUSES).
