@@ -2382,6 +2382,11 @@ const SG_RING_CATALOG = {
   ],
   notes: [],
 };
+/** #4762 (owner decisions, 2026-12-02): Update file lists Style guides, ticked, while Docs has queued a table the file
+ *  lacks or a drawn table is stale. This is SG_RING_CATALOG as a file that drew all four tables, Primary changed since:
+ *  typed per table, so the row is listed, ticked, and the badge counts it. An arm that reads the row posts it, and posts
+ *  SG_RING_CATALOG again before any badge it reads. */
+const SG_DUE_CATALOG = { ...SG_RING_CATALOG, tables: SG_RING_CATALOG.tables.map((t, i) => ({ ...t, drawn: i === 0 ? 'changed' : 'current' })) };
 
 // =============================================================================================
 // 4. #1031 in a dark theme: a field keeps an ink it can be read in
@@ -3725,9 +3730,14 @@ for (const host of ['web', 'figma']) {
             width: b ? Math.round(b.getBoundingClientRect().width * 10) / 10 : null }; }, SHOWN);
         const items = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="update-dialog"] [data-p3^="update-check-"]')]
           .map((n) => [n.getAttribute('data-p3'), n.getAttribute('aria-checked')]));
-        const openUpdate = async (sets) => {
+        // #4762: the file's style-guide tables as `catalog` lists them. The default, `SG_RING_CATALOG`, has no table drawn
+        // and nothing is queued in Docs, so Style guides are not listed; a run that draws them passes `SG_DUE_CATALOG`
+        // (one drawn table stale), which lists the row, ticked. The panel keeps the last catalog it heard, so each opening
+        // replaces it.
+        const openUpdate = async (sets, catalog = SG_RING_CATALOG) => {
           await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
           await hooks.need(page, '[data-p3="update-dialog"]', WAIT);
+          if (catalog) await postMsg(page, { type: 'style-guide-catalog', catalog });
           if (sets) {
             await postMsg(page, { type: 'file-sets', ...sets });
             await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
@@ -3748,14 +3758,15 @@ for (const host of ['web', 'figma']) {
           const t = document.getElementById(b?.getAttribute('aria-describedby') ?? '');
           return t?.getAttribute('data-p3') === 'update-theme-current' && t.parentElement === b.parentElement ? t.textContent : null; });
         const u44 = { items: await items(), tag: await themeTag() };
-        ok(JSON.stringify(u44) === JSON.stringify({ items: [['update-check-theme', 'false'], ['update-check-guides', 'false']], tag: null }),
-          `Q44 A Update file ${where}: on a set-up file no recount has measured, Theme opens unticked with no tag, beside Style guides, unticked — read ${JSON.stringify(u44)}`);
+        // #4762: nothing queued and no table drawn, so Style guides are not listed.
+        ok(JSON.stringify(u44) === JSON.stringify({ items: [['update-check-theme', 'false']], tag: null }),
+          `Q44 A Update file ${where}: on a set-up file no recount has measured, Theme opens unticked with no tag — read ${JSON.stringify(u44)}`);
         await hooks.click(page.locator('[data-p3="update-x"]'), WAIT);
         // The recount says the file matches the brand: Theme opens unticked and reads "Up to date" (Q44.2 A).
         await postMsg(page, { type: 'file-due', seq: 1e6 - 1, present: [], theme: false, due: {}, queued: [] });
         await openUpdate({ present: [], setUp: true });
         const u44m = { items: await items(), tag: await themeTag() };
-        ok(JSON.stringify(u44m) === JSON.stringify({ items: [['update-check-theme', 'false'], ['update-check-guides', 'false']], tag: 'Up to date' }),
+        ok(JSON.stringify(u44m) === JSON.stringify({ items: [['update-check-theme', 'false']], tag: 'Up to date' }),
           `Q44 A Update file ${where}: on a set-up file the recount found matching the brand, Theme opens unticked and reads "Up to date" — read ${JSON.stringify(u44m)}`);
         await hooks.click(page.locator('[data-p3="update-x"]'), WAIT);
         // The recount says the file differs from the brand: Theme opens ticked, with no tag. A high seq, so no later answer
@@ -3766,8 +3777,8 @@ for (const host of ['web', 'figma']) {
         idleU = await updBtn();
         await openUpdate({ present: [], setUp: true });
         const u44d = { items: await items(), tag: await themeTag() };
-        ok(JSON.stringify(u44d) === JSON.stringify({ items: [['update-check-theme', 'true'], ['update-check-guides', 'false']], tag: null }),
-          `Q44 A Update file ${where}: on a set-up file that differs from the brand, the checklist shows Theme, ticked, with no tag, and Style guides, unticked — read ${JSON.stringify(u44d)}`);
+        ok(JSON.stringify(u44d) === JSON.stringify({ items: [['update-check-theme', 'true']], tag: null }),
+          `Q44 A Update file ${where}: on a set-up file that differs from the brand, the checklist shows Theme, ticked, with no tag — read ${JSON.stringify(u44d)}`);
         const mu = await measure(page, `${where} / Update file open`, host, w);
         check(mu, `${where} / Update file open`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-go"]', '[data-p3="update-tab-clean"]'] });
         await shot('update-open');
@@ -3894,13 +3905,14 @@ for (const host of ['web', 'figma']) {
         await hooks.click(page.locator('[data-p3="update-x"]'), WAIT);
         // Set up file: the first checklist on a file that is not set up (Q668 A). Its result fails (light) or warns (dark),
         // which ends the run and keeps the drawer open (F2); at 380 it opens the full-pane sheet.
-        await openUpdate({ present: [], setUp: false });
+        await openUpdate({ present: [], setUp: false }, SG_RING_CATALOG);
         await watchRunEnded(page);
         const fresh = await items();
         const setupBox = await page.evaluate(() => document.querySelector('[data-p3="update-dialog"] [data-p3="update-check-setup"]')?.getAttribute('aria-checked') ?? null);
         ok(setupBox === 'true', `Update file ${where}: Set up file's box is drawn, ticked (${setupBox})`);
-        ok(fresh.length >= 3 && fresh[0][0] === 'update-check-setup' && fresh.every(([, c]) => c === 'true'),
-          `Update file ${where}: on a file that is not set up, Set up file is the first item and every item starts ticked (Q668 A, Q2909.5 A) — read ${JSON.stringify(fresh)}`);
+        // #4762 (owner decision B): Style guides are not offered on a file with nothing chosen and nothing drawn.
+        ok(JSON.stringify(fresh) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true']]),
+          `Update file ${where}: on a file that is not set up, Set up file is the first item, every item starts ticked (Q668 A, Q2909.5 A), and Style guides are not offered (#4762) — read ${JSON.stringify(fresh)}`);
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
         const wf = await takeWrites(page, FIGMA_EFFECT['file-setup'].length);
         const pf = wf.map(keyOf);
@@ -4062,8 +4074,8 @@ for (const host of ['web', 'figma']) {
           await page.evaluate(() => { if (window.__cv3308) return; window.__cv3308 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets'].includes(m.type)) window.__cv3308.push(JSON.parse(JSON.stringify(m))); }); });
           // `n` of `type` awaited, as `takeWrites` awaits them (#4073); `n` 0 is the settle step, which only clears the record.
           const takeCv = async (type, n) => (await takeFrom(page, '__cv3308', n, type)).filter((m) => m.type === type);
-          await openUpdate({ present: [], setUp: false, queued: [] });
-          await hooks.click(page.locator('[data-p3="update-check-guides"]'), WAIT);
+          // #4762: Style guides are not offered on a fresh file, so there is nothing to untick.
+          await openUpdate({ present: [], setUp: false, queued: [] }, SG_RING_CATALOG);
           await settleWrites(page);
           await takeCv('none', 0);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
@@ -4168,8 +4180,9 @@ for (const host of ['web', 'figma']) {
         // and Activity reads the queue's result as a warning, not a failure. The guides step is then refused, which ends the
         // run. (mutation: `main.ts`'s sets step passing `warn` false → `#3308: … goes on`)
         if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
-        // A fresh file, so Set up file and Style guides are ticked (Q2909.2 A); the theme is not.
-        await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] });
+        // A fresh file, so Set up file is ticked (Q2909.2 A); the theme is unticked here. Style guides open ticked, a table
+        // being stale (`SG_DUE_CATALOG`, #4762).
+        await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] }, SG_DUE_CATALOG);
         await hooks.click(page.locator('[data-p3="update-check-theme"]'), WAIT);
         await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
@@ -4197,7 +4210,7 @@ for (const host of ['web', 'figma']) {
         // and only the "none failed" test tells this run from the one above.
         // (mutation R1: `results.every((x) => x.result !== 'failed')` → `true` in `main.ts`'s sets step → this arm, by name)
         if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
-        await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] });
+        await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] }, SG_DUE_CATALOG);
         await hooks.click(page.locator('[data-p3="update-check-theme"]'), WAIT);
         await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
@@ -4231,7 +4244,8 @@ for (const host of ['web', 'figma']) {
           const phases = async () => Object.fromEntries(Object.entries((await drawerState(page)).ops).filter(([, o]) => o.phase).map(([k, o]) => [k, o.phase]));
           const stripLine = () => page.evaluate(() => { const n = document.querySelector('[data-p3="status-strip"] [data-p3="status-line"]'); return n && !n.hidden && n.checkVisibility() ? n.textContent : null; });
           if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
-          await openUpdate({ present: [], setUp: false, queued: ['tag'] });
+          // #4762: a table stale (`SG_DUE_CATALOG`), so Style guides open ticked and this run draws them.
+          await openUpdate({ present: [], setUp: false, queued: ['tag'] }, SG_DUE_CATALOG);
           await hooks.click(page.locator('[data-p3="update-check-theme"]'), WAIT);
           await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['tag'] });
           await openComps(page, WAIT);
@@ -8635,7 +8649,8 @@ for (const host of ['web', 'figma']) {
 // test-build-verdict, test-style-guides-page, test-agent-bridge) must install `boundEvaluates` on it before any page,
 // and pass every rule above. Which files launch a browser is read off the repo's code, not off the list, so a new suite
 // is caught by name until it is listed, or exempted with its reason. Since #4657 a file the bound cannot reach because of
-// a package boundary (the engine's `shadcn-browser.ts`) is held instead to a bound of its own (OWN_BOUND, below).
+// a package boundary (the engine's `shadcn-browser.ts`) is held instead to a bound of its own (OWN_BOUND, below), and
+// a package that may import the engine but not apps/ (the tokens package's `qa/render-qa.mjs`) imports that same bound.
 {
   const RULES = [
     ['a CDP Runtime evaluate (unbounded: use page.evaluate)', new RegExp(['Runtime', '(evaluate|callFunctionOn|awaitPromise)\\b'].join('\\.'))],
@@ -8671,14 +8686,16 @@ for (const host of ['web', 'figma']) {
   const EXEMPT = {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
     'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
-    'packages/tokens/qa/render-qa.mjs': 'a manual QA render, not run by CI (#4657)',
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
-  // definition and nowhere else, and that definition racing its evaluate against `bound(`.
-  const OWN_BOUND = ['packages/engine/shadcn-browser.ts'];
+  // definition and nowhere else, and that definition racing its evaluate against `bound(`. A file that imports
+  // `boundedEvaluate` from `@prism3/engine/shadcn-browser` instead of defining it (the tokens package's render QA,
+  // #4657) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
+  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs'];
+  const BORROW_RE = /^import \{[^}]*\bboundedEvaluate\b[^}]*\} from '@prism3\/engine\/shadcn-browser';$/;
   const EVAL_RE = new RegExp(['\\.(evaluate', 'evaluateAll', 'evaluateHandle', '\\$eval', '\\$\\$eval)\\('].join('|'));
   const lintOwn = (src) => {
     const lines = codeOf(src);
@@ -8686,8 +8703,8 @@ for (const host of ['web', 'figma']) {
     lines.forEach((l, i) => { for (const [what, re] of RULES) if (re.test(l)) out.push(`line ${i + 1}: ${what}`); });
     const defAt = lines.findIndex((l) => /^export const boundedEvaluate = /.test(l));
     const defEnd = defAt < 0 ? -1 : lines.findIndex((l, i) => i >= defAt && /;\s*$/.test(l));
-    if (defAt < 0) out.push('boundedEvaluate is not defined');
-    else if (!lines.slice(defAt, defEnd + 1).some((l) => /\bbound\(/.test(l) && EVAL_RE.test(l))) out.push(`line ${defAt + 1}: boundedEvaluate does not race its evaluate against bound()`);
+    if (defAt < 0 && !lines.some((l) => BORROW_RE.test(l))) out.push('boundedEvaluate is neither defined nor imported from @prism3/engine/shadcn-browser');
+    else if (defAt >= 0 && !lines.slice(defAt, defEnd + 1).some((l) => /\bbound\(/.test(l) && EVAL_RE.test(l))) out.push(`line ${defAt + 1}: boundedEvaluate does not race its evaluate against bound()`);
     lines.forEach((l, i) => { if (EVAL_RE.test(l) && !(i >= defAt && i <= defEnd)) out.push(`line ${i + 1}: an evaluate outside boundedEvaluate (unbounded)`); });
     return out;
   };
@@ -8713,7 +8730,7 @@ for (const host of ['web', 'figma']) {
   }
   for (const f of OWN_BOUND) {
     const got = f in FILES ? lintOwn(FILES[f]) : ['the file is missing'];
-    ok(got.length === 0, `#4657 lint-chrome-bounds: ${f} sends every evaluate through its own boundedEvaluate, which races it against bound()${got.length ? ` — ${got.slice(0, 4).join('; ')}` : ''}`);
+    ok(got.length === 0, `#4657 lint-chrome-bounds: ${f} sends every evaluate through boundedEvaluate, which races it against bound()${got.length ? ` — ${got.slice(0, 4).join('; ')}` : ''}`);
   }
   // #4657, planted: a raw evaluate added to the engine file, and its bound dropped from boundedEvaluate, each fail by name.
   {
@@ -8726,6 +8743,15 @@ for (const host of ['web', 'figma']) {
     const dropped = lintOwn(unraced);
     ok(unraced !== own && dropped.some((f) => f.endsWith(': boundedEvaluate does not race its evaluate against bound()')),
       `#4657 lint-chrome-bounds: shadcn-browser.ts with boundedEvaluate's bound dropped fails it by name (${dropped.slice(-1)[0] ?? 'nothing found'})`);
+    // The render QA borrows the bound: a raw evaluate there, and the import dropped, each fail by name.
+    const qa = FILES['packages/tokens/qa/render-qa.mjs'] ?? '';
+    const qaRaw = lintOwn(`${qa}\nawait pg.${'eval' + 'uate'}('1');`);
+    ok(qaRaw.some((f) => f === `line ${qa.split('\n').length + 1}: an evaluate outside boundedEvaluate (unbounded)`),
+      `#4657 lint-chrome-bounds: a planted raw evaluate in render-qa.mjs fails it by name (${qaRaw.slice(-1)[0] ?? 'nothing found'})`);
+    const unborrowed = qa.replace(/^import \{ boundedEvaluate \} from '@prism3\/engine\/shadcn-browser';$/m, '');
+    const qaDropped = lintOwn(unborrowed);
+    ok(unborrowed !== qa && qaDropped.includes('boundedEvaluate is neither defined nor imported from @prism3/engine/shadcn-browser'),
+      `#4657 lint-chrome-bounds: render-qa.mjs with its boundedEvaluate import dropped fails it by name (${qaDropped.slice(-1)[0] ?? 'nothing found'})`);
   }
   const PLANTS = [
     ['a CDP Runtime evaluate', `await cdp.send('${['Runtime', 'evaluate'].join('.')}', { expression: '1' });`],
@@ -20323,6 +20349,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await postMsg(page, { type: 'file-due', seq: 0, present: FILE.present, theme: true, due: DUE });
       // The checklist: it asks for the file's sets, then the full check for the due sets alone.
       step = 'the checklist';
+      // #4762: the file has drawn its style guides and one is stale, so Update file lists Style guides, ticked, for the
+      // layout arms below (#4481); `SG_RING_CATALOG` takes the row away again before the runs and the badge's arms.
+      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-file"]'));
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
@@ -20474,6 +20503,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       ok(/^1 set not checked yet/.test(ck.unrec ?? '') && ck.saves, `${where}: Q2909.8 A: the set never recorded is offered a check, and the update says it saves a version first (${JSON.stringify({ unrec: ck.unrec, saves: ck.saves })})`);
       const dm = await measure(page, `${where} / Update checklist`, host, 1280);
       check(dm, `${where} / Update checklist`, columnOf(host, 1280), PLACE_FLOOR, { only: ['[data-p3="update-go"]', '[data-p3="update-due-set"]', '[data-p3="update-hand-edits"]'] });
+      // #4762: no table stale or queued from here, so the runs below are the update alone and the badge counts no style guides.
+      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
       // #3023 Q701 B: a Theme toggle checks the file again, against the brand the run would leave in it: with Theme
       // unticked, the file's stored one (no brand on the wire), ticked again, the panel's. Each answer re-asks the check.
       step = 'the Theme toggle';
@@ -20831,6 +20862,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // next row's Remove (#3129: its own button is gone from the repaint).
       const QUEUE_ALL = ENGINE_SETS.filter((id) => !FILE.present.includes(id));
       const FILE_Q = { ...FILE, queued: QUEUE_ALL };
+      // #4762: a drawn table stale, so Style guides is listed, last, and opens ticked.
+      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
       for (const [vw, vh] of [[1280, 900], [400, 700]]) {
         const at = `IA2 ${host} ${theme} ${vw}`;
         await page.setViewportSize({ width: vw, height: vh });
@@ -20853,8 +20886,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           b.scrollTop = b.scrollHeight;
           return { tall: b.scrollHeight > b.clientHeight + 1, below, top: b.scrollTop, on: last.getAttribute('aria-checked'), rows: document.querySelectorAll('[data-p3="update-add-row"]').length };
         });
-        ok(!!fold && fold.tall && fold.below && fold.top > 0 && fold.on === 'false' && fold.rows === QUEUE_ALL.length,
-          `${at}: #3082, #3129: with ${QUEUE_ALL.length} sets to add the checklist is taller than the dialog, Style guides starts below the fold, unticked, and the body scrolls down to it (${JSON.stringify(fold)})`);
+        ok(!!fold && fold.tall && fold.below && fold.top > 0 && fold.on === 'true' && fold.rows === QUEUE_ALL.length,
+          `${at}: #3082, #3129: with ${QUEUE_ALL.length} sets to add the checklist is taller than the dialog, Style guides starts below the fold, ticked (#4762: a table stale), and the body scrolls down to it (${JSON.stringify(fold)})`);
         // #3083 (the owner's Q3083.3 A): the hand-edits select sits in the foot's row with Cancel and Update file at 1280,
         // just before them, and takes its own row above them at the narrow tier. MUTATION: the narrow rule's `flex-basis`
         // dropped (`chrome.css`, `.p3-upd-handsel`) → this arm at 400.
@@ -20869,10 +20902,10 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           return { top: document.querySelector('[data-p3="update-body"]')?.scrollTop ?? null, focus: a?.closest('[data-p3="update-dialog"]') ? a.dataset.key ?? a.getAttribute('data-p3') : null }; });
         if (fold) {
           await hooks.click(page.locator('[data-p3="update-check-guides"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
           const ticked = { ...(await scrollNow()), on: await page.evaluate(() => document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked') ?? null) };
-          ok(ticked.on === 'true' && ticked.top !== null && Math.abs(ticked.top - fold.top) <= 1 && ticked.focus === 'item=guides',
-            `${at}: #3082: ticking an item below the fold keeps the body's scroll (${fold.top} → ${ticked.top}) and focus on that box (${JSON.stringify(ticked)})`);
+          ok(ticked.on === 'false' && ticked.top !== null && Math.abs(ticked.top - fold.top) <= 1 && ticked.focus === 'item=guides',
+            `${at}: #3082: unticking an item below the fold keeps the body's scroll (${fold.top} → ${ticked.top}) and focus on that box (${JSON.stringify(ticked)})`);
           // A host answer repaints the dialog too (here the check again): the scroll stays where it was. Scrolled back to
           // where the tick was first, so this reads the host's repaint alone.
           await page.evaluate((top) => { document.querySelector('[data-p3="update-body"]').scrollTop = top; }, fold.top);
@@ -20897,6 +20930,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         }
         await page.keyboard.press('Escape');
       }
+      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
       // #3712 (the owner's Q-UD2 change to the foot, 2026-11-13): the foot looks the same in every state. Each message
       // (the check's progress, why the action is off, the library changes) is a full-width row ABOVE the buttons, and the
       // buttons share one row, never stacked, at 640 and at 380. Read in every state the dialog's foot can be in: the
@@ -21482,6 +21516,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: R1 (DRAFT), #3439 Q-IF.1 A: a tier with nothing the file could add carries no Select all or Deselect all, and every box is checked and disabled, as in the file (${JSON.stringify(full)})`);
     // ── Update file ─────────────────────────────────────────────────────────────────────────
     step = 'Update file: Components, To add and Due';
+    // #4762: the file has drawn its style guides and one is due, so Style guides is listed below Components.
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
     await postMsg(page, S_FILE);
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await page.waitForFunction(() => window.__q.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
@@ -21555,6 +21591,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.keyboard.press('Escape');
     step = 'a fresh file';
     const FRESH_3129 = { type: 'file-sets', present: [], setUp: false, due: {}, queued: [] };
+    // #4762: a fresh file holds no style guide, so its catalog lists no table as drawn and Style guides are not offered.
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await page.waitForFunction(() => window.__q.filter((m) => m.type === 'file-sets-request').length >= 2, null, { timeout: 5000 }).catch(() => {});
     await postMsg(page, FRESH_3129);
@@ -21565,8 +21603,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       items: [...document.querySelectorAll('[data-p3="update-dialog"] [data-p3^="update-check-"]')].map((n) => [n.getAttribute('data-p3'), n.getAttribute('aria-checked')]),
       rows: document.querySelectorAll('[data-p3="update-add-row"]').length }));
     ok(fr.rows === 0 && fr.under && fr.line === `Nothing chosen yet. This file holds none of the ${ENGINE_SETS.length} component sets.` && fr.all === `Add all ${ENGINE_SETS.length}`
-      && JSON.stringify(fr.items) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true'], ['update-check-guides', 'true']]),
-      `${where}: Q3129.10 A, kept by R7 (DRAFT): a fresh file starts with nothing queued, offers Add all ${ENGINE_SETS.length} under Components › To add, and ticks Set up file, Theme and Style guides (${JSON.stringify(fr)})`);
+      && JSON.stringify(fr.items) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true']]),
+      `${where}: Q3129.10 A, kept by R7 (DRAFT): a fresh file starts with nothing queued, offers Add all ${ENGINE_SETS.length} under Components › To add, and ticks Set up file and Theme, with no Style guides (#4762) (${JSON.stringify(fr)})`);
     await hooks.click(page.locator('[data-p3="update-add-all"]'));
     await settle(page);
     const aa = { post: await lastQ(), rows: await page.evaluate(() => document.querySelectorAll('[data-p3="update-add-row"]').length) };
@@ -22081,6 +22119,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!(await strip(page)).shown, `${where}: Q3170.1 A: the strip goes once the full read at open lands`);
     // ── the update step ──
     step = 'Update file, the update step';
+    // #4762: the file has drawn its style guides and one is stale, so Style guides is listed, ticked; unticked below.
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-dialog"]', WAIT);
     await postMsg(page, T_FILE);
@@ -22179,6 +22219,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok((await strip(page)).kind === 'verdict', `${where}: Q3170.6 A: the verdict line stays while nothing else runs`);
     // ── a run the person stops after the first set ──
     step = 'a stopped run';
+    // #4762: no table stale or queued from here, so Style guides is not listed and each run below is the update alone.
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-dialog"]', WAIT);
     await postMsg(page, T_FILE);
@@ -22467,11 +22509,14 @@ const READ_RUN_3326 = (page) => page.evaluate(() => {
     counts: [...document.querySelectorAll('[data-p3="activity-toggle"] [data-p3="activity-count"]')].map((c) => [c.dataset.kind, c.textContent]),
   };
 });
-/** One Update file run from the checklist, the theme unticked: `sets` is the file the checklist reads. */
-const runUpdate3326 = async (page, sets, narrow) => {
+/** One Update file run from the checklist, the theme unticked: `sets` is the file the checklist reads. `guides`: a drawn
+ *  table is stale (`SG_DUE_CATALOG`, #4762), so Style guides open ticked and the run has that step; else no table is
+ *  drawn or queued (`SG_RING_CATALOG`), so it has none. */
+const runUpdate3326 = async (page, sets, narrow, guides = false) => {
   if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true')) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
   await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
   await hooks.need(page, '[data-p3="update-dialog"]', WAIT);
+  await postMsg(page, { type: 'style-guide-catalog', catalog: guides ? SG_DUE_CATALOG : SG_RING_CATALOG });
   await postMsg(page, { type: 'file-sets', ...sets });
   await hooks.need(page, '[data-p3="update-check-theme"]', WAIT);
   // #3422: on a set-up file with nothing measured, Theme opens unticked, so untick it only when it is ticked.
@@ -22483,8 +22528,8 @@ const runUpdate3326 = async (page, sets, narrow) => {
   await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
 };
 const runs3326 = async (page, where, w) => {
-  // A: the stopped run.
-  await runUpdate3326(page, { present: [], setUp: false, queued: ['badge'] }, w === 380);
+  // A: the stopped run. Style guides open ticked (#4762: a table stale), so a step the run never reaches is listed.
+  await runUpdate3326(page, { present: [], setUp: false, queued: ['badge'] }, w === 380, true);
   await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created' });
   await postMsg(page, { type: 'component-result', ok: false, completed: false, headline: '✗ build failed', summary: 'Badge: build failed.', lines: ['Badge: build failed.'],
     causes: [{ kind: 'bad', subject: 'badge', what: 'could not be built', reasons: ['Figma refused a write.'] }] });

@@ -20,12 +20,15 @@
  *     `PACE_MS` (50 ms) of work has run. The clock is the test's: `Date.now` steps `STEP_MS` a call while the update runs,
  *     so the count does not hang on this machine's speed. `progress/paced` holds the budget the other way: with a clock
  *     that does not move, no set is heard from inside;
- *   · `progress/agent`: an agent's update (its own sink) posts no reading to the panel, and puts none in its verdicts;
+ *   · `progress/agent`, `progress/agent-check`: an agent's update and its check (its own sink) post no reading to the
+ *     panel, and post theirs to the agent's own sink instead, the check, each set and the finish (#4656: the bridge
+ *     times out a run it hears nothing from);
  *   · `stop/boundary`: `update-stop`, sent while the first set is written, stops the run at the next boundary: the first
  *     set is written, the two after it keep every member's stamp and record as they were, and the run says so;
  *   · `stop/before`: sent before the first write, nothing is written and no version is saved;
  *   · `stop/idle`: sent with nothing running, it stops nothing later;
- *   · `apply/panel`, `apply/agent`: the panel's Apply Theme posts its check reading; an agent's posts none.
+ *   · `apply/panel`, `apply/agent`: the panel's Apply Theme posts its check reading; an agent's posts its check and each
+ *     stage to its own sink, none to the panel (#4656).
  *
  * OVER THE FILE SHIM (`runApplyTheme`, as `test-mcp-paste.ts` runs it): Apply Theme's seven stages, in order, each
  * announced before it writes (`apply/stages`); a paced apply writes exactly what an unpaced one does (`apply/same`); and
@@ -48,7 +51,8 @@
  * → `progress/boundaries`; the finish reading dropped → `progress/finish`; `paced` handing back at every call (the
  * budget test dropped; since #4476 `handBack` in `pace.ts`) → `progress/paced`; `paced` never saying `again` (`handBack`'s
  * `before`) → `progress/inside`; the reading posted for an
- * agent's run (`panel` true) → `progress/agent`; the boundary stop read dropped → `stop/boundary`; the stop before the
+ * agent's run (`panel` true) → `progress/agent`; an agent's readings dropped (#4656: `agentReadings` posting
+ * nothing) → `progress/agent`, `progress/agent-check`, `apply/agent`; the boundary stop read dropped → `stop/boundary`; the stop before the
  * version dropped → `stop/before`; `update-stop` setting the flag with nothing running → `stop/idle`; a stage not
  * announced → `apply/stages`; the check reading moved after `runHost` → `progress/check-first`; #3208: a stage's
  * per-row tick dropped (the float pass A tick, the color alias tick, the text-style tick, each in its executor) →
@@ -325,7 +329,10 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   ok(wroteAll(v) && work.length === 3, `progress/paced: under 50 ms of work, a set is not interrupted: one reading per set, none inside (${work.length} work readings)`);
 }
 
-// ── an agent's update posts no reading ──
+// ── an agent's update posts its readings to its own sink, never to the panel (#4656) ──
+// The bridge times out a run it hears nothing from, so an agent's update reports over the agent link: the check, one
+// reading per set, the finish, each as `run-progress` on the agent's sink (the dispatcher streams it as progress, never as
+// a verdict). Expected here, as literals: the three sets, in order, and the readings' shape.
 {
   outOfDate();
   const hash = await hashFor();
@@ -333,8 +340,20 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const sunk: any[] = [];
   await (main.ACTIONS.updateComponents as (...a: unknown[]) => Promise<void>)(SETS, hash, { handEdits: 'keep' }, undefined, { post: (m: unknown) => { sunk.push(m); }, data: () => undefined });
   const verdict = sunk.find((m) => m?.type === 'component-update-result');
-  ok(wroteAll(verdict) && !posted.some((m) => m?.type === 'run-progress') && !sunk.some((m) => m?.type === 'run-progress'),
-    `progress/agent: an agent's update writes (${verdict?.headline}) and posts no reading, to the panel or to its own sink (${posted.filter((m) => m?.type === 'run-progress').length} and ${sunk.filter((m) => m?.type === 'run-progress').length})`);
+  const mine = sunk.filter((m) => m?.type === 'run-progress');
+  const shape = mine.map((m) => `${m.run} ${m.phase} ${m.item ?? '-'} ${m.done}/${m.total}`);
+  // The order the update writes the sets in: nested first, as `progress/boundaries` reads it for the panel.
+  const want = ['update check - 0/3', 'update work badge 0/3', 'update work tag 1/3', 'update work divider 2/3', 'update finish - 3/3'];
+  ok(wroteAll(verdict) && !posted.some((m) => m?.type === 'run-progress') && JSON.stringify(shape) === JSON.stringify(want),
+    `progress/agent: an agent's update writes (${verdict?.headline}) and posts its readings to its own sink, the check, each set and the finish, and none to the panel (${posted.filter((m) => m?.type === 'run-progress').length} to the panel; ${J(shape)})`);
+  // And its check, the same way: one reading as each set is read, none to the panel.
+  posted.length = 0;
+  const checked: any[] = [];
+  await (main.ACTIONS.updateComponents as (...a: unknown[]) => Promise<void>)(SETS, null, undefined, undefined, { post: (m: unknown) => { checked.push(m); }, data: () => undefined });
+  const reads = checked.filter((m) => m?.type === 'run-progress');
+  ok(checked.some((m) => m?.type === 'component-update-result') && !posted.some((m) => m?.type === 'run-progress') && reads.length >= 3
+    && reads.every((m) => m.run === 'update' && m.phase === 'check' && m.total === 3) && reads.at(-1)?.done === 3,
+    `progress/agent-check: an agent's update check posts a reading to its own sink as it reads the sets, the last 3 of 3, and none to the panel (${J(reads.map((m) => `${m.done}/${m.total}`))})`);
 }
 
 // ── Stop after the set being written ──
@@ -421,14 +440,20 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const off = await inside(0);
   ok(off.v?.type === 'apply-result' && STAGES.every((st) => off.extra[st] === 0),
     `apply/paced: with a clock that stands still, each stage is heard from once, at its boundary (${J(off.extra)})`);
+  // #4656: an agent's Apply Theme posts its readings to its own sink, the check and then each of the seven stages, and none
+  // to the panel.
+  {
+    graft();
+    posted.length = 0;
+    const sunk: any[] = [];
+    await (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, { post: (m: unknown) => { sunk.push(m); }, data: () => undefined });
+    const mine = sunk.filter((m) => m?.type === 'run-progress');
+    const stages = mine.filter((m) => m.phase === 'work').map((m) => m.item);
+    ok(sunk.some((m) => m?.type === 'apply-result') && !posted.some((m) => m?.type === 'run-progress') && mine[0]?.run === 'apply-theme' && mine[0]?.phase === 'check' && mine[0]?.total === 7
+      && JSON.stringify([...new Set(stages)]) === JSON.stringify(STAGES) && mine.every((m) => m.run === 'apply-theme'),
+      `apply/agent: an agent's Apply Theme posts its readings to its own sink, the check over 7 stages and then each stage in order, and none to the panel (${J(mine.map((m) => `${m.phase} ${m.item ?? '-'}`))})`);
+  }
   for (const [k, d] of kept) { if (d) Object.defineProperty(shim, k, d); else delete shim[k]; }
-}
-{
-  posted.length = 0;
-  const sunk: any[] = [];
-  await (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, { post: (m: unknown) => { sunk.push(m); }, data: () => undefined });
-  ok(sunk.some((m) => m?.type === 'apply-result') && !posted.some((m) => m?.type === 'run-progress') && !sunk.some((m) => m?.type === 'run-progress'),
-    'apply/agent: an agent\'s Apply Theme posts no reading');
 }
 
 // ── #4476: a build and an update stay bounded while a hidden window throttles every timer to the next whole minute ──

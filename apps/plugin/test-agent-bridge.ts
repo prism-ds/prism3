@@ -35,11 +35,27 @@
  * lists exactly the files in skills/prism3-rebind/`; the -32002 recode dropped from `bridgeTransport` → `skills/unknown`.
  * prism3-bridge, Q3 A of 2026-11-28: one word of its SKILL.md body changed, or its save line (#4754 decision 3) dropped → `skills/bridge-note`; prism3-bridge dropped from
  * `BRIDGE_SKILLS` → `skills/list`, `skills/bridge-description`; prism3-build-screens dropped from `BRIDGE_SKILLS` → `skills/list`,
- * `skills/read: skill://prism3-build-screens/SKILL.md …`; skills served below arm 2 → `arm/<n>-skills`) ·
+ * `skills/read: skill://prism3-build-screens/SKILL.md …`; skills served below arm 2 → `arm/<n>-skills`; prism3-motion or
+ * prism3-theme dropped from `BRIDGE_SKILLS` → `skills/list`, `skills/read: skill://prism3-<name>/SKILL.md …`, owner decision
+ * of 2026-12-02) ·
  * figma_result/working · figma_result/late · figma_result/once · figma_result/unknown · arm/<n>-tasks · handshake/<asked> (#4646 step 1: figma_run as a
  * task against a fake slow plugin, a reconnect mid-task resuming the same task, and a run kept past its caller's timeout)
  * mcp/method-not-found · arm/<n>-method-not-found (#4652: a -32601 names its method) · tasks/revision (#4656 item 3: below
  * 2025-11-25 no execution, a task field ignored, no tasks/*) · record/late (#4656 item 2) · resources/tasks-scope (#4656 item 4)
+ * hung/sent · hung/progress-restarts · hung/clears · hung/status · hung/late-result · record/late-hung (#4656 item 1: a run the plugin
+ * holds and never answers fails, timed out and named, its timeoutMs plus --grace-ms after the plugin last sent anything
+ * for it; `record/late` also sends its result twice and wants one `late` line, with the run id. MUTATIONS: the bound
+ * removed (`waitHung` sets no timer) → `hung/clears`, `hung/status`, `hung/late-result`, `record/late-hung`; only the
+ * wait started at send removed → `record/late-hung` (the main suite's run is re-armed by its progress line); the `late` record dropped →
+ * `record/late`, `record/late-hung`)
+ * theme/long-sent · theme/long-ends · theme/not-cut-off (#4656 review, should-fix 3: an agent's Apply Theme reports over the agent link,
+ * so a long one is not timed out by a short timeoutMs. MUTATION: `themePace` posting nothing for an agent → `theme/not-cut-off`)
+ * hung/log-sent · hung/log-restarts · hung/reconnect-sent · hung/reconnect · hung/away-sent · hung/away · queue/sent · queue/behind-long ·
+ * queue/first-lands · queue/after-ahead (#4656 review, should-fix 1 and 2: a console line restarts the wait; a reconnect
+ * whose hello holds the run restarts it; the wait pauses while the plugin is away; a run queued behind a long one that
+ * reports is not timed out, and its wait starts when the one ahead lands. MUTATIONS: a log line no longer restarting the
+ * wait → `hung/log-restarts`; the hello no longer restarting it → `hung/reconnect`; the drop no longer pausing it →
+ * `hung/away`; a line restarting only its own run's wait (`heard`) → `queue/behind-long`)
  * elicit/plugin · elicit/check · handshake/<asked>-elicitation · elicit/ask · elicit/counts · elicit/decline · elicit/cancel · elicit/accept ·
  * elicit/per-set · elicit/no-check · elicit/keep · elicit/nothing-lost · elicit/bad-answer · elicit/task · elicit/no-capability · elicit/url-only ·
  * arm/0-elicit · skills/request-id · elicit/file-name · elicit/file-name-clean · elicit/file-name-long · elicit/file-older-plugin ·
@@ -159,7 +175,10 @@ import { fileURLToPath } from 'node:url';
 import { resolve, dirname, join, normalize, isAbsolute } from 'node:path';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
-import { ENGINE_VERSION } from '@prism3/engine';
+import { ENGINE_VERSION, EXAMPLE_BRANDS_JSON } from '@prism3/engine';
+import type { BrandInput } from '@prism3/engine';
+import { themePlans } from './src/apply-theme';
+import { FileShim } from './file-shim';
 import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { createBridgeRelay, BRIDGE_PORT, BRIDGE_URL } from './src/agent-bridge-relay';
 import type { WsLike } from './src/agent-bridge-relay';
@@ -1220,6 +1239,40 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
   const unk = await call('figma_run', { cmd: 'paint-it-blue', timeoutMs: 8000 });
   ok((unk.value as AgentResult).error?.code === 'unknown-command', 'e2e: an unknown command comes back as a failed result, not silence');
 
+  // #4656 review, should-fix 3: A LONG APPLY THEME OVER THE AGENT LINK IS NOT CUT OFF. The bridge times out a run it hears
+  // nothing from for the call's timeoutMs plus its grace (here 300 + GRACE_MS), so an agent's Apply Theme reports its
+  // stages, and inside a long stage says its reading again, over the link. The file is a file shim grafted onto this
+  // host, as `test-run-progress.ts` grafts one; each host call costs WORK_MS of real work (the shim's own call count is
+  // the hook), so the apply runs for several seconds and its color stage alone, about 6,300 calls, for longer than the
+  // bound. Expected, as literals here: the apply completes, ok, after longer than 300 + GRACE_MS, and the bridge heard
+  // its readings as phase `apply-theme`.
+  {
+    const WORK_MS = 0.6;
+    const BRAND = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>)[Object.keys(EXAMPLE_BRANDS_JSON)[0]];
+    const f = new FileShim();
+    f.faces = [...new Map(themePlans(BRAND).textPlan.map((r) => [`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle }])).values()];
+    let n = 0;
+    Object.defineProperty(f, 'calls', { configurable: true, get: () => n, set: (v: number) => { n = v; const end = performance.now() + WORK_MS; while (performance.now() < end) { /* the host's work */ } } });
+    const API = ['getLocalEffectStylesAsync', 'getLocalPaintStylesAsync', 'getLocalGridStylesAsync', 'getLocalTextStylesAsync', 'createEffectStyle',
+      'createPaintStyle', 'createGridStyle', 'createTextStyle', 'loadFontAsync', 'listAvailableFontsAsync'];
+    const keptHost = new Map(['variables', 'saveVersionHistoryAsync', ...API].map((k) => [k, Object.getOwnPropertyDescriptor(host, k)] as const));
+    host.variables = f;
+    for (const k of API) host[k] = (f as unknown as Record<string, unknown>)[k];
+    host.saveVersionHistoryAsync = async () => undefined;
+    const t0 = Date.now();
+    const started = await call('figma_run', { cmd: 'apply-theme', args: { input: BRAND }, timeoutMs: 300 });
+    const id: string = started.value?.runId ?? '';
+    ok(started.isError && /^b/.test(id) && /within 300 ms/.test(started.value?.error ?? ''), `theme/long-sent: the call times out at 300 ms, and the Apply Theme goes on in the plugin (${id})`);
+    ok(await untilAsync(async () => (await call('figma_result', { id })).value?.status !== 'working', 120000), 'theme/long-ends: the Apply Theme ends');
+    const took = Date.now() - t0;
+    const end = await call('figma_result', { id });
+    const res = end.value as AgentResult;
+    const heard = (res?.progress ?? []).filter((x) => (x.phase as string) === 'apply-theme');
+    ok(!end.isError && res?.ok === true && res?.cmd === 'apply-theme' && took > 300 + GRACE_MS + 1000 && heard.length >= 8 && f.vars.length > 0,
+      `theme/not-cut-off: an Apply Theme that runs ${took} ms (its bound ${300 + GRACE_MS} ms) completes, ok, its readings heard as phase apply-theme (${heard.length}; ${end.isError ? String((end.value as { error?: string })?.error).slice(0, 120) : `${f.vars.length} variables written`})`);
+    for (const [k, d] of keptHost) { if (d) Object.defineProperty(host, k, d); else delete host[k]; }
+  }
+
   // #2530: the dev build's run-code, through the real server (unchanged: its figma_run takes any cmd) and the real relay
   // into the real main.ts. EXPECTED is written here: the value, the log line and the bridge envelope.
   const rc = await call('figma_run', { cmd: 'run-code', args: { code: 'console.log("from the plugin");\nreturn { file: figma.root.name, n: 21 * 2 };' }, timeoutMs: 8000 });
@@ -1612,7 +1665,7 @@ section('tasks — figma_run as a task, and figma_result after a timeout (#4646 
   p.sock.destroy();
   ok(await untilAsync(async () => (await call('figma_status')).value?.awaitingReconnect?.includes(againId)), 'tasks/reconnect: the socket drops and the run waits for the plugin');
   ok((await rpc('tasks/get', { taskId: againId })).result?.status === 'working', 'tasks/reconnect: the task is still working while it waits');
-  const q = await openClient();
+  let q = await openClient();
   await q.hello({ held: [againId] });
   ok(await untilAsync(async () => (await call('figma_status')).value?.awaitingReconnect?.length === 0), 'tasks/reconnect: the reconnected plugin holds the command');
   const resumed = rpcLater('tasks/result', { taskId: againId });
@@ -1628,6 +1681,9 @@ section('tasks — figma_run as a task, and figma_result after a timeout (#4646 
   const runId: string = timed.value?.runId ?? '';
   ok(timed.isError && /within 300 ms/.test(timed.value?.error ?? '') && /^b/.test(runId) && (timed.value?.error ?? '').includes(`figma_result {"id": "${runId}"}`),
     `timeout/run-id: the timeout names a stable run id and figma_result (${String(timed.value?.error).slice(0, 120)})`);
+  // #4656 owner decision 2 (A, 2026-12-02): the error says the run can still end timed out. The clause is written here.
+  ok((timed.value?.error ?? '').endsWith(`figma_result {"id": "${runId}"} returns its result once it lands, unless the plugin sends nothing for it for timeoutMs plus the bridge's grace`),
+    `timeout/hung-clause: the timeout error says figma_result returns the result unless the plugin sends nothing for timeoutMs plus the grace (${String(timed.value?.error).slice(-140)})`);
   const working = await call('figma_result', { id: runId });
   ok(!working.isError && working.value?.status === 'working' && working.value?.runId === runId && working.value?.cmd === 'readback',
     `figma_result/working: while the plugin still runs it, figma_result says so (${JSON.stringify(working.value)})`);
@@ -1638,6 +1694,124 @@ section('tasks — figma_run as a task, and figma_result after a timeout (#4646 
   ok(commandsFor(q, runId) === 1, 'figma_result/once: the timed-out command was sent once');
   const none = await call('figma_result', { id: 'b-no-such-run' });
   ok(none.isError && /no run/.test(none.value?.error ?? ''), 'figma_result/unknown: an id the bridge does not hold is an error that says so');
+
+  // #4656 item 1: a hung run ends. The plugin stays connected and sends nothing for it, so after the call's timeoutMs plus
+  // the bridge's --grace-ms (300 + GRACE_MS here, the rule written in this test) it fails, timed out, naming the run. A
+  // progress line starts that wait again, and a result that lands after the run failed changes nothing.
+  const HUNG_MS = 300 + GRACE_MS;
+  const hung = await call('figma_run', { cmd: 'inspect', timeoutMs: 300 });
+  const hungId: string = hung.value?.runId ?? '';
+  const sentAt = Date.now();
+  ok(hung.isError && /^b/.test(hungId) && await until(() => commandsFor(q, hungId) === 1), `hung/sent: the call times out with its run id, and the plugin holds the command (${hungId})`);
+  await sleep(HUNG_MS - 1300);
+  q.sendJson({ type: 'progress', id: hungId, progress: { at: new Date().toISOString(), phase: 'scan', done: 1, total: 9, chunkMs: 10 } });
+  const progressAt = Date.now();
+  await sleep(sentAt + HUNG_MS + 500 - Date.now());
+  const stillWorking = await call('figma_result', { id: hungId });
+  ok(!stillWorking.isError && stillWorking.value?.status === 'working' && stillWorking.value?.progress === 'scan 1/9',
+    `hung/progress-restarts: a progress line starts the wait again, so the run is still working ${HUNG_MS + 500} ms after it was sent (${JSON.stringify(stillWorking.value)})`);
+  ok(await untilAsync(async () => (await call('figma_result', { id: hungId })).isError === true, HUNG_MS + 3000), 'hung/clears: the hung run ends');
+  const endedAfter = Date.now() - progressAt;
+  const ended = await call('figma_result', { id: hungId });
+  ok(ended.isError && ended.value?.runId === hungId && (ended.value?.error ?? '').startsWith(`timed out: run ${hungId} ('inspect')`) && (ended.value?.error ?? '').includes(`${HUNG_MS} ms`) && endedAfter >= HUNG_MS - 200,
+    `hung/clears: figma_result returns a named failure (#4656), timed out, with the run id and the wait, ${HUNG_MS} ms after the plugin last sent anything for it (${endedAfter} ms; ${String(ended.value?.error).slice(0, 140)})`);
+  const st = (await call('figma_status')).value;
+  ok(st?.connected === true && !st?.running?.includes(hungId) && !st?.awaitingReconnect?.includes(hungId),
+    `hung/status: figma_status no longer lists the run, while the plugin is still connected (${JSON.stringify(st?.running)})`);
+  q.sendJson({ type: 'result', result: envelope(hungId, 'inspect', { nodes: 1 }) });
+  await sleep(200);
+  const after = await call('figma_result', { id: hungId });
+  ok(after.isError && after.value?.error === ended.value?.error, `hung/late-result: a result that lands after the run timed out leaves the failure as it was (${String(after.value?.error).slice(0, 60)})`);
+
+  // #4656 review, should-fix 1. Each arm below is one of the rules the bound is made of, with its expectation written here
+  // as a literal of HUNG_MS (300 + GRACE_MS), never read from the bridge (docs/34 shape 1).
+  const timedOut = (v: any, id: string) => v?.runId === id && String(v?.error ?? '').startsWith(`timed out: run ${id} ('inspect')`);
+  const progressLine = (id: string, done: number) => ({ type: 'progress', id, progress: { at: new Date().toISOString(), phase: 'scan', done, total: 9, chunkMs: 10 } });
+
+  // MB: a console line for the run starts the wait again, as a progress line does.
+  {
+    const logged = await call('figma_run', { cmd: 'inspect', timeoutMs: 300 });
+    const id: string = logged.value?.runId ?? '';
+    const sent = Date.now();
+    ok(await until(() => commandsFor(q, id) === 1), `hung/log-sent: the plugin holds the command (${id})`);
+    await sleep(HUNG_MS - 1300);
+    q.sendJson({ type: 'log', id, line: 'still scanning' });
+    await sleep(sent + HUNG_MS + 500 - Date.now());
+    const still = await call('figma_result', { id });
+    ok(!still.isError && still.value?.status === 'working',
+      `hung/log-restarts: a console line starts the wait again, so the run is still working ${HUNG_MS + 500} ms after it was sent (${JSON.stringify(still.value)})`);
+    q.sendJson({ type: 'result', result: envelope(id, 'inspect', { nodes: 2 }) });
+    ok(await untilAsync(async () => (await call('figma_result', { id })).value?.ok === true), 'hung/log-restarts: and its result lands');
+  }
+
+  // ME: a reconnect whose hello holds the run starts its wait again. The drop paused it; without the hello's restart it
+  // would never resume, and the run would be `working` for good: the hang #4656 item 1 ends, back on the reconnect path.
+  {
+    const held = await call('figma_run', { cmd: 'inspect', timeoutMs: 300 });
+    const id: string = held.value?.runId ?? '';
+    ok(await until(() => commandsFor(q, id) === 1), `hung/reconnect-sent: the plugin holds the command (${id})`);
+    await sleep(800);
+    q.sock.destroy();
+    ok(await untilAsync(async () => (await call('figma_status')).value?.awaitingReconnect?.includes(id)), 'hung/reconnect: the plugin drops, and the run waits for it');
+    const back = await openClient();
+    await back.hello({ held: [id] });
+    const helloAt = Date.now();
+    q = back;
+    ok(await untilAsync(async () => (await call('figma_status')).value?.awaitingReconnect?.length === 0), 'hung/reconnect: the reconnected plugin holds the run');
+    await sleep(helloAt + HUNG_MS - 600 - Date.now());
+    const early = await call('figma_result', { id });
+    ok(!early.isError && early.value?.status === 'working', `hung/reconnect: ${HUNG_MS - 600} ms after the hello, the run is still working (${JSON.stringify(early.value)})`);
+    ok(await untilAsync(async () => (await call('figma_result', { id })).isError === true, 3000), 'hung/reconnect: the silent run ends');
+    const endedAt = Date.now() - helloAt;
+    const end = await call('figma_result', { id });
+    ok(timedOut(end.value, id) && endedAt >= HUNG_MS - 200,
+      `hung/reconnect: a run the reconnected plugin holds and then sends nothing for fails, timed out, ${HUNG_MS} ms after the hello (${endedAt} ms; ${String(end.value?.error).slice(0, 80)})`);
+  }
+
+  // MC: the wait pauses while the plugin is away. The drop comes 600 ms before the bound and lasts 1500 ms, so a wait that
+  // ran on would fail the run, "while it stayed connected", with the plugin gone.
+  {
+    const away = await call('figma_run', { cmd: 'inspect', timeoutMs: 300 });
+    const id: string = away.value?.runId ?? '';
+    const sent = Date.now();
+    ok(await until(() => commandsFor(q, id) === 1), `hung/away-sent: the plugin holds the command (${id})`);
+    await sleep(sent + HUNG_MS - 600 - Date.now());
+    q.sock.destroy();
+    ok(await untilAsync(async () => (await call('figma_status')).value?.awaitingReconnect?.includes(id)), 'hung/away: the plugin drops shortly before the bound');
+    await sleep(sent + HUNG_MS + 900 - Date.now());
+    const gone = await call('figma_result', { id });
+    ok(!gone.isError && gone.value?.status === 'working',
+      `hung/away: ${HUNG_MS + 900} ms after it was sent, with the plugin away since ${HUNG_MS - 600} ms, the run is still working, not timed out (${JSON.stringify(gone.value).slice(0, 200)})`);
+    const back = await openClient();
+    await back.hello({ held: [id] });
+    q = back;
+    back.sendJson({ type: 'result', result: envelope(id, 'inspect', { nodes: 3 }) });
+    ok(await untilAsync(async () => (await call('figma_result', { id })).value?.ok === true), 'hung/away: back, the plugin\'s result is the run\'s result');
+  }
+
+  // Should-fix 2: a run queued behind a long one. The plugin runs one command at a time, so the second waits there while
+  // the first runs and reports. The second is not timed out while it waits; once the first ends, its own wait starts.
+  {
+    const first = await call('figma_run', { cmd: 'inspect', timeoutMs: 300 });
+    const a: string = first.value?.runId ?? '';
+    const second = await call('figma_run', { cmd: 'inspect', timeoutMs: 300 });
+    const b: string = second.value?.runId ?? '';
+    const bSent = Date.now();
+    ok(await until(() => commandsFor(q, a) === 1 && commandsFor(q, b) === 1), `queue/sent: the plugin has both commands, the second queued behind the first (${a}, ${b})`);
+    // The first reports every 1000 ms until 2000 ms past the second's bound, then lands.
+    for (let i = 1; Date.now() < bSent + HUNG_MS + 2000; i++) { q.sendJson(progressLine(a, i)); await sleep(1000); }
+    const waiting = await call('figma_result', { id: b });
+    ok(!waiting.isError && waiting.value?.status === 'working',
+      `queue/behind-long: ${Date.now() - bSent} ms after it was sent (its bound ${HUNG_MS} ms), a command queued behind one that reports is still working (${JSON.stringify(waiting.value).slice(0, 200)})`);
+    q.sendJson({ type: 'result', result: envelope(a, 'inspect', { nodes: 4 }) });
+    const aLanded = Date.now();
+    ok(await untilAsync(async () => (await call('figma_result', { id: a })).value?.ok === true), 'queue/first-lands: the first command\'s result lands');
+    ok(await untilAsync(async () => (await call('figma_result', { id: b })).isError === true, HUNG_MS + 3000), 'queue/after-ahead: the second, silent once its turn comes, ends');
+    const endedAt = Date.now() - aLanded;
+    const end = await call('figma_result', { id: b });
+    ok(timedOut(end.value, b) && endedAt >= HUNG_MS - 200,
+      `queue/after-ahead: its wait starts when the first lands, so it fails ${HUNG_MS} ms after that (${endedAt} ms; ${String(end.value?.error).slice(0, 80)})`);
+  }
 
   // No plugin: the task fails with the reason, and its status is announced after the reply that names it.
   q.sock.destroy();
@@ -1970,14 +2144,15 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
   // #4646 step 2: the skills over MCP (SEP-2640), from the checkout files (prism3-rebind and prism3-build-ui also as
   // prism3:// resources; prism3-bridge, Q3 A, only as a skill). The URIs, names and sentinels are written here by hand,
   // not read from BRIDGE_SKILLS.
-  // prism3-build-screens (#4662) is a skill only, like prism3-bridge.
-  const SKILL_URIS = ['skill://prism3-bridge/SKILL.md', 'skill://prism3-build-screens/SKILL.md', 'skill://prism3-build-ui/SKILL.md', 'skill://prism3-rebind/SKILL.md'];
+  // prism3-build-screens (#4662) is a skill only, like prism3-bridge; so are prism3-motion and prism3-theme (#4646, owner
+  // decision of 2026-12-02).
+  const SKILL_URIS = ['skill://prism3-bridge/SKILL.md', 'skill://prism3-build-screens/SKILL.md', 'skill://prism3-build-ui/SKILL.md', 'skill://prism3-motion/SKILL.md', 'skill://prism3-rebind/SKILL.md', 'skill://prism3-theme/SKILL.md'];
   const SKILLS_EXT = 'io.modelcontextprotocol/skills';
   ok(init.result?.capabilities?.extensions?.[SKILLS_EXT] !== undefined && disc.result?.capabilities?.extensions?.[SKILLS_EXT] !== undefined,
     `skills/capability: initialize and server/discover both declare the skills extension (${JSON.stringify(init.result?.capabilities?.extensions)})`);
   const skillList = await rpc('skills/list');
   const skillUris: string[] = (skillList.result?.skills ?? []).map((k: { uri: string }) => k.uri).sort();
-  ok(JSON.stringify(skillUris) === JSON.stringify(SKILL_URIS), `skills/list: exactly prism3-bridge, prism3-build-screens, prism3-build-ui and prism3-rebind (${skillUris.join(', ') || JSON.stringify(skillList.error)})`);
+  ok(JSON.stringify(skillUris) === JSON.stringify(SKILL_URIS), `skills/list: exactly prism3-bridge, prism3-build-screens, prism3-build-ui, prism3-motion, prism3-rebind and prism3-theme (${skillUris.join(', ') || JSON.stringify(skillList.error)})`);
   const rebind = (await rpc('skills/get', { uri: 'skill://prism3-rebind/SKILL.md' })).result?.skill;
   const rebindFiles: string[] = (rebind?.resources ?? []).map((r: { uri: string }) => r.uri);
   ok(rebind?.frontmatter?.name === 'prism3-rebind' && typeof rebind?.frontmatter?.description === 'string'
@@ -1994,6 +2169,14 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
   const screensText: string = screens.result?.contents?.[0]?.text ?? '';
   ok(screensText.includes('One workflow, two targets.'),
     `skills/read: skill://prism3-build-screens/SKILL.md carries "One workflow, two targets." (#4662; ${screensText.length ? `${screensText.length} characters` : JSON.stringify(screens.error)})`);
+  // #4646 (owner decision of 2026-12-02): prism3-motion and prism3-theme have no prism3:// resource either. Each sentinel is
+  // written here by hand from the skill's body, never read from the file.
+  for (const [skill, sentinel] of [['prism3-motion', 'every timing is a `motion.*` token'], ['prism3-theme', 'briefing a brand into a compiling `design.md`']] as const) {
+    const read = await rpc('resources/read', { uri: `skill://${skill}/SKILL.md` });
+    const text: string = read.result?.contents?.[0]?.text ?? '';
+    ok(text.includes(sentinel),
+      `skills/read: skill://${skill}/SKILL.md carries "${sentinel}" (#4646; ${text.length ? `${text.length} characters` : JSON.stringify(read.error)})`);
+  }
   const audit = (await rpc('resources/read', { uri: 'skill://prism3-rebind/consistency-audit.js' })).result?.contents?.[0];
   ok(typeof audit?.text === 'string' && audit.text.length > 0, 'skills/read: a skill\'s other file, consistency-audit.js, reads back');
   const templates = (await rpc('resources/templates/list')).result?.resourceTemplates ?? [];
@@ -2039,6 +2222,10 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
   ok(servedNote.length > 0 && bridgeBody !== bridgeFile && bridgeBody === `${servedNote}\n${longRun}\n${saveLine}\n` && tail.length === 2
     && longRun === LONG_RUN && runDesc.includes(longRun) && saveLine === SAVE_LINE,
     `skills/bridge-note: skills/prism3-bridge/SKILL.md's body is the served note verbatim, then the approved long-run line, which figma_run's description carries word for word, then the approved save line (${tail.length ? `${tail.length} lines after the note; long-run line ${longRun === LONG_RUN ? 'is' : 'is not'} the approved one; in figma_run: ${runDesc.includes(longRun)}; save line ${saveLine === SAVE_LINE ? 'is' : 'is not'} the approved one` : 'the body does not start with the note'})`);
+  // #4656 owner decision 2 (A, 2026-12-02): figma_run's description says, right after the approved long-run line, that the
+  // run can still end timed out. Written here by hand.
+  const HUNG_LINE = "The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace.";
+  ok(runDesc.includes(`${LONG_RUN} ${HUNG_LINE} `), `figma_run/hung-line: figma_run's description follows the long-run line with the hung-run sentence (${runDesc.includes(HUNG_LINE) ? 'present' : 'absent'})`);
   const bridgeSkill = (await rpc('skills/get', { uri: 'skill://prism3-bridge/SKILL.md' })).result?.skill;
   ok(bridgeSkill?.frontmatter?.name === 'prism3-bridge'
     && bridgeSkill?.frontmatter?.description === "How to work in a Figma file through the Prism3 bridge: the rules that keep the file safe, which command to run first, and how to get a long command's result without sending it again.",
@@ -2108,8 +2295,14 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
   };
 
   const REC = join(TMP, 'arm0-record.jsonl');
+  const ARM0_GRACE_MS = 1000;
+  /** The arm-0 hung call's run id (#4656 item 1), read in the --record arms below. */
+  let hungRunId = '';
+  /** The arm-0 slow call's run id (#4656 item 2), read in `record/late`. */
+  let slowRunId = '';
   for (const arm of ['0', '1'] as const) {
-    const s = await spawnArm(arm, arm === '0' ? ['--record', REC] : []);
+    // Arm 0 records, with a short grace so its hung run (#4656 item 1) times out in the test.
+    const s = await spawnArm(arm, arm === '0' ? ['--record', REC, '--grace-ms', String(ARM0_GRACE_MS)] : []);
     ok(s.started, `arm/${arm}-starts: PRISM3_BRIDGE_ARM=${arm} starts the bridge${s.started ? '' : ` (${s.stderr().trim()})`}`);
     if (!s.started) continue;
     const init = await s.ask('initialize', { protocolVersion: '2024-11-05' });
@@ -2173,8 +2366,18 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
       const slow = await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'readback', timeoutMs: 300 } });
       const slowId: string = slow.result?.structuredContent?.runId ?? '';
       ok(slow.result?.isError === true && /^b/.test(slowId) && pl.texts().some((m) => m.type === 'command' && m.command.id === slowId), `record/late: the slow call times out with its run id (${slowId})`);
-      pl.sendJson({ type: 'result', result: { v: 1, id: slowId, cmd: 'readback', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } });
+      slowRunId = slowId;
+      const slowResult = { v: 1, id: slowId, cmd: 'readback', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } };
+      pl.sendJson({ type: 'result', result: slowResult });
       await until(() => { try { return readFileSync(REC, 'utf8').includes('"kind":"late"'); } catch { return false; } });
+      // The plugin re-sends a kept result after a reconnect (#2497): a repeat must not record the run a second time.
+      pl.sendJson({ type: 'result', result: slowResult });
+      // #4656 item 1 meets item 2: a hung call, timed out by the bridge, records its end once, and a result after that none.
+      const hungCall = await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'inspect', timeoutMs: 300 } });
+      hungRunId = hungCall.result?.structuredContent?.runId ?? '';
+      await until(() => { try { return readFileSync(REC, 'utf8').split('"kind":"late"').length === 3; } catch { return false; } }, 300 + ARM0_GRACE_MS + 3000);
+      pl.sendJson({ type: 'result', result: { ...slowResult, id: hungRunId, cmd: 'inspect' } });
+      await sleep(300);
       // #4646 step 3: arm 0 asks too (every arm, like tasks), and a declined overwrite is recorded as refused by the bridge.
       await s.ask('initialize', { protocolVersion: '2025-06-18', capabilities: { elicitation: {} }, clientInfo: { name: 'arm', version: '1' } });
       const before = pl.texts().filter((m) => m.type === 'command').length;
@@ -2190,14 +2393,22 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
   const lines = (() => { try { return readFileSync(REC, 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } })();
   const attempts = lines.filter((l) => l.kind === 'attempt');
   const outcomeOf = (seq: number) => lines.find((l) => l.kind === 'outcome' && l.seq === seq)?.outcome;
-  const want = [['context', 'refused-by-bridge'], ['status', 'tool-error'], ['run-code', 'tool-error'], ['readback', 'tool-error'], ['update-components', 'refused-by-bridge']];
-  ok(attempts.length === 5 && want.every(([cmd, outcome], i) => attempts[i]?.cmd === cmd && attempts[i]?.arm === 0 && outcomeOf(attempts[i].seq) === outcome),
+  const want = [['context', 'refused-by-bridge'], ['status', 'tool-error'], ['run-code', 'tool-error'], ['readback', 'tool-error'], ['inspect', 'tool-error'], ['update-components', 'refused-by-bridge']];
+  ok(attempts.length === 6 && want.every(([cmd, outcome], i) => attempts[i]?.cmd === cmd && attempts[i]?.arm === 0 && outcomeOf(attempts[i].seq) === outcome),
     `record/calls: the log holds each figma_run with its outcome, the refused context first (${attempts.map((a) => `${a.cmd}→${outcomeOf(a.seq)}`).join(', ')})`);
   ok(attempts[2]?.args?.code === 'return 1', `record/args: run-code's code is kept whole (${JSON.stringify(attempts[2]?.args)})`);
-  // #4656 item 2: the timed-out call keeps its `tool-error` outcome, and how its run ended follows as one `late` line.
+  // #4656 item 2: the timed-out call keeps its `tool-error` outcome, and how its run ended follows as one `late` line,
+  // tied to the run by its id, even though the plugin sent the result twice.
   const lates = lines.filter((l) => l.kind === 'late');
-  ok(lates.length === 1 && lates[0].seq === attempts[3]?.seq && lates[0].outcome === 'ok' && lines.filter((l) => l.kind === 'outcome' && l.seq === attempts[3]?.seq).length === 1,
-    `record/late: a result that lands after the timeout is recorded as one late line, ok, under the call's seq (${JSON.stringify(lates)})`);
+  const latesOf = (seq: number) => lates.filter((l) => l.seq === seq);
+  ok(latesOf(attempts[3]?.seq).length === 1 && latesOf(attempts[3]?.seq)[0].outcome === 'ok' && /^b/.test(slowRunId) && latesOf(attempts[3]?.seq)[0].runId === slowRunId
+    && lines.filter((l) => l.kind === 'outcome' && l.seq === attempts[3]?.seq).length === 1,
+    `record/late: a result that lands after the timeout, sent twice, is recorded as one late line, ok, under the call's seq and its run id (${JSON.stringify(latesOf(attempts[3]?.seq))})`);
+  // #4656 items 1 and 2: the hung call's run, ended by the bridge, is one late tool-error line naming the run; the result
+  // that landed after it added none. Two late lines in all.
+  const hungLate = latesOf(attempts[4]?.seq);
+  ok(lates.length === 2 && hungLate.length === 1 && hungLate[0].runId === hungRunId && hungLate[0].outcome === 'tool-error' && String(hungLate[0].error).startsWith(`timed out: run ${hungRunId} ('inspect')`),
+    `record/late-hung: a hung run the bridge timed out (#4656) is recorded once, as a late tool-error naming the run, and a result after it is not recorded (${JSON.stringify(hungLate)})`);
 
   const bad = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', '0', '--config', CONFIG], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, PRISM3_BRIDGE_ARM: '3' } });
   await until(() => bad.exitCode !== null, 60000);

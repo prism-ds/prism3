@@ -38,7 +38,7 @@
  * numerically.
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
-import { ANIMATION_STYLE_SEPARATOR, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
+import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
@@ -1145,6 +1145,10 @@ export const ANIMATION_STYLES_ID = 'animation-styles';
 /** Every pattern is a folder holding its `default` and `reduced` styles (Q-PT20 as revised 2026-11-26), its segments
  *  joined by a plain slash (#4764, owner decision B). */
 const ANIM_SEP = ANIMATION_STYLE_SEPARATOR;
+/** A style's name as this build spells it (#4777). A file an earlier build themed holds every style under its former,
+ *  spaced name until Apply Theme renames it, and building the style guide is not gated on that: so a name is read with
+ *  either separator. */
+const currentAnimationName = (name: string): string => name.split(FORMER_ANIMATION_STYLE_SEPARATOR).join(ANIM_SEP);
 const DEFAULT_LEAF = new RegExp(`${ANIM_SEP.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}default$`);
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
@@ -1155,7 +1159,10 @@ const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') 
  * names "Plays" and "Reduced", "Style guide only", and "—".
  */
 const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): SgTable[] => {
-  const all = catalog.animationStyles ?? [];
+  // Either spelling (#4777). Where a file holds both spellings of one name, the plain one wins, as it does on Apply Theme.
+  const read = (catalog.animationStyles ?? []).map((s) => ({ ...s, name: currentAnimationName(s.name), former: s.name !== currentAnimationName(s.name) }));
+  const plain = new Set(read.filter((s) => !s.former).map((s) => s.name));
+  const all = read.filter((s) => !s.former || !plain.has(s.name));
   if (!all.length) return [];
   const byName = new Map(all.map((s) => [s.name, s] as const));
   // A row is a folder: its default style is the specimen, and its reduced sibling's words sit in the same row.
@@ -2234,6 +2241,23 @@ const framesIn = (p: SgPage): SgNode[] => {
 const sitsOn = (n: SgNode, p: SgPage): boolean => { const par = n.parent as { id?: unknown } | null | undefined; return !!par && (par === p || (p.id !== undefined && par.id === p.id)); };
 /** Its mark names its own id: the frame the generator wrote, not a designer's copy that carries its plugin data. */
 const markedOwn = (n: SgNode, key: string): boolean => { const mark = n.getPluginData?.(key) || ''; return !!mark && mark.slice(mark.lastIndexOf('|') + 1) === String(n.id); };
+/** #4762: the rows each table Prism3 drew last wrote (`ROWS_KEY`), by table key, from the pages named in `names`. A frame
+ *  counts only where its mark names its own id (`markedOwn`); the first one found for a key wins. A record that does not
+ *  parse reads as no rows, so the table reads as one a run would redraw. */
+export const drawnRowsIn = (pages: readonly SgPage[], names: ReadonlySet<string>): Map<string, RowsSnapshot> => {
+  const out = new Map<string, RowsSnapshot>();
+  for (const p of pages) {
+    if (!names.has(p.name)) continue;
+    for (const f of framesIn(p)) {
+      const key = f.getPluginData?.(TABLE_KEY) || '';
+      if (!key || out.has(key) || !markedOwn(f, MARK_KEY)) continue;
+      let rows: RowsSnapshot = {};
+      try { const v: unknown = JSON.parse(f.getPluginData?.(ROWS_KEY) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) rows = v as RowsSnapshot; } catch { /* unreadable: no rows */ }
+      out.set(key, rows);
+    }
+  }
+  return out;
+};
 /** A table that is where the generator puts one: directly on the page, or inside a group Prism3 drew there. */
 const whereDrawn = (f: SgNode, p: SgPage): boolean => {
   if (sitsOn(f, p)) return true;
@@ -3967,9 +3991,22 @@ const LENGTH_KINDS: ReadonlySet<VarKind> = new Set<VarKind>(['spacing', 'size', 
  * table an UNFILTERED run would draw it in, from the same planner the run uses, so a title on the page is a title the
  * `tables` option matches. A variable no phase draws has table -1: the page shows it, tagged and not pickable (P5).
  * PURE: the caller reads the catalog and decides `setUp`.
+ *
+ * #4762 (owner decision B, 2026-12-02): with the file's pages passed (`pages`), each table also says how the file holds it
+ * (`drawn`): absent while no table Prism3 drew holds its key, `current` while the rows it last wrote (`ROWS_KEY`) are the
+ * rows this plan draws, else `changed`. Update file offers Style guides from that alone, as it offers usage panels only
+ * once they are drawn and one needs drawing. Only the pages a table is drawn on are read (`TABLE_PAGE` too), and a frame
+ * counts only where its mark names it, so a designer's copy carrying the record is never the table.
  */
-export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setUp: boolean): StyleGuideCatalog => {
+export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setUp: boolean, pages: readonly SgPage[] | null = null): StyleGuideCatalog => {
   const plan = planStyleGuide(catalog, contract, {});
+  const drawn = pages ? drawnRowsIn(pages, new Set([...plan.tables.map((t) => t.page), ...Object.values(TABLE_PAGE)])) : null;
+  const drawnOf = (t: SgTable): { drawn?: 'current' | 'changed' } => {
+    const was = drawn?.get(t.key);
+    if (!was) return {};
+    const d = diffRows(was, snapshotOf(t));
+    return { drawn: d.added.length || d.removed.length || d.changed.length || d.renamed.length ? 'changed' : 'current' };
+  };
   const tableOf = new Map<string, number>();
   plan.tables.forEach((t, i) => { for (const r of t.rows) if (!tableOf.has(r.variableId)) tableOf.set(r.variableId, i); });
   // A text style's bound font size with no table of its own (the responsive collection's, #2371), and its bound font
@@ -4014,7 +4051,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
   return {
     setUp,
     collections,
-    tables: plan.tables.map((t) => ({ key: t.key, title: t.title, kind: KIND_OF_TYPE(t.type), page: t.page.replace(/^↳\s*/, ''), rows: t.rows.length })),
+    tables: plan.tables.map((t) => ({ key: t.key, title: t.title, kind: KIND_OF_TYPE(t.type), page: t.page.replace(/^↳\s*/, ''), rows: t.rows.length, ...drawnOf(t) })),
     notes: plan.notes,
   };
 };
