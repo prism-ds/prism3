@@ -558,6 +558,128 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await page.close();
 }
 
+// Apply moves the plugin's last save (the review of #4808, must-fix 1). Reset is measured against the brand the panel's
+// last successful Apply stored (the input that Apply posted), not the brand the file held at load: an Apply does not move
+// the provenance (#3081). The Apply runs through Update file's Theme step, as a designer's does, and its verdict is typed
+// here. EXPECTED: straight after the Apply nothing differs, so Reset is off; an edit back to the values the file held at
+// load (which now differ from the Apply) turns Reset on; and Reset, answered with what the Apply stored, puts the applied
+// value back. Mutation that fails here BY NAME: Reset measured against the provenance again (`canReset` without
+// `lastApplied`) → `#4808 plugin: right after an Apply` and `#4808 plugin: an edit back to the loaded values`.
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
+  const nudge = async (key) => {
+    const range = page.locator(SLIDER).first(); const was = await range.inputValue();
+    await range.press(key);
+    await page.waitForFunction(([sel, w]) => document.querySelector(sel)?.value !== w, [SLIDER, was], { timeout: 5000 }).catch(() => {});
+    return range.inputValue();
+  };
+  const resetOn = async () => {
+    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+    await hooks.need(page, reset);
+    const on = !(await page.locator(reset).isDisabled());
+    await page.keyboard.press('Escape');
+    return on;
+  };
+  await page.evaluate(() => {
+    window.__sets = 0; window.__applied = null;
+    window.addEventListener('message', (e) => {
+      const m = e.data?.pluginMessage;
+      if (m?.type === 'file-sets-request') window.__sets++;
+      if (m?.type === 'apply-theme') window.__applied = JSON.parse(JSON.stringify(m.input));
+    });
+  });
+  const sets = () => page.evaluate(() => window.__sets);
+  // The radius lever's value stated in the file's brand, so an edit back to it is the loaded brand exactly, not the same
+  // value written where the load left it implicit.
+  const LOADED = { ...REF_LEGACY_BRAND, radiusScale: 1 };
+  await post(page, { type: 'restore-input', input: LOADED });
+  await waitStart(page, false);
+  const v0 = await slider();
+  const up = Number(await page.locator(SLIDER).first().evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight';
+  const back = up === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+  const v1 = await nudge(up);
+  // Apply, through Update file's Theme step: the file read answered, Theme ticked, Update, and the write's verdict.
+  let asked = await sets();
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await hooks.need(page, '[data-p3="update-dialog"]');
+  await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+  await post(page, { type: 'file-sets', present: [], setUp: true });
+  await hooks.need(page, '[data-p3="update-go"]');
+  const tick = page.locator('[data-p3="update-check-theme"]');
+  if ((await tick.getAttribute('aria-checked')) !== 'true') {
+    asked = await sets();
+    await hooks.click(tick);
+    await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+    await post(page, { type: 'file-sets', present: [], setUp: true });
+    await hooks.need(page, '[data-p3="update-go"]');
+  }
+  await hooks.click(page.locator('[data-p3="update-go"]'));
+  await page.waitForFunction(() => window.__applied !== null, null, { timeout: 4000 }).catch(() => {});
+  const stored = await page.evaluate(() => window.__applied);
+  await post(page, { type: 'apply-result', ok: true, headline: '✓ 42 roles written', summary: '42 roles written' });
+  await page.waitForTimeout(200);
+  if (await page.locator('[data-p3="update-close"]').count()) await hooks.click(page.locator('[data-p3="update-close"]'));
+  const afterApply = await resetOn();
+  ok(stored !== null && v1 !== v0 && !afterApply,
+    `#4808 plugin: right after an Apply nothing differs from the last save, so Reset is off (applied at slider ${v1}, opened at ${v0}; posted ${stored !== null}; item on ${afterApply})`);
+  const vBack = await nudge(back);
+  const backOn = await resetOn();
+  ok(Number(v0) === LOADED.radiusScale && vBack === v0 && backOn, `#4808 plugin: an edit back to the loaded values differs from the last Apply, so Reset is on (slider ${v1} → ${vBack}, loaded at ${v0}; item on ${backOn})`);
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, reset);
+  await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  await post(page, { type: 'saved-input', input: stored });
+  await page.waitForFunction(() => (document.querySelector('[data-p3="bar-main"] [data-p3="undo-load"]')?.textContent ?? '').trim() === 'Undo reset', null, { timeout: 4000 }).catch(() => {});
+  const vApplied = await slider();
+  const offAgain = !(await resetOn());
+  ok(vApplied === v1 && offAgain, `#4808 plugin: Reset after an Apply and an edit puts the applied brand back, and is off again (slider ${vBack} → ${vApplied}, applied at ${v1}; item off ${offAgain})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
+// A load before the host answers cancels the pending reset (the review of #4808, should-fix 2): `replaceWorking` drops
+// `resetAsked`, so the host's late answer resets over nothing. EXPECTED: the example chosen while Reset waited stays on
+// the switcher once `saved-input` lands, and the Undo beside it is the load's, not a reset's. Mutation that fails here BY
+// NAME: `resetAsked = false;` removed from `replaceWorking` → `#4808 plugin: a load before the host answers`.
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await hooks.click(page.locator('[data-p3="tab-shape"]'));
+  await hooks.need(page, SLIDER);
+  const range = page.locator(SLIDER).first();
+  const v0 = await range.inputValue();
+  await range.press(Number(await range.evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight');
+  await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, v0], { timeout: 5000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, reset);
+  await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  // Before the host answers: an example, through the replace confirm the edit raises.
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, '[data-p3="brand-menu-example"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
+  if (await page.locator('[data-p3="overwrite-replace"]').count()) await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
+  await page.waitForFunction(() => !(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  const loaded = await switcher();
+  await post(page, { type: 'saved-input', input: { ...REF_LEGACY_BRAND, id: 'applied-brand' } });
+  await page.waitForTimeout(300);
+  const after = await switcher();
+  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
+  ok(!loaded.includes('restored-brand') && after === loaded && words !== 'Undo reset',
+    `#4808 plugin: a load before the host answers cancels the pending reset (loaded "${loaded}", after the answer "${after}", undo ${JSON.stringify(words)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
 // ── §5 — the paths actually leave the start screen ─────────────────────────────────────────────
 console.log('\n5. each path lands in the editor');
 {

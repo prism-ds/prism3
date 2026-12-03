@@ -580,6 +580,18 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   ok(none === null && same(store.brandState, applied) && !isDirty(store.brandState, store.provenance),
     '#4808 plugin reset over a just-applied brand: no value moves, the file\'s brand becomes the baseline, and no Undo');
 
+  // The review of #4808 (must-fix 1): in the plugin, Reset is measured against the last successful Apply (`applied`), not
+  // the provenance, which an Apply does not move (#3081). Typed: a brand loaded from the file, then applied with compact
+  // density.
+  store.initSession(structuredClone(shipped), { kind: 'file' });
+  store.brandState.density = 'compact';
+  store.rebuild();
+  ok(!canReset(store.brandState, store.provenance, applied), '#4808 canReset after an Apply: the brand just applied differs from nothing, so Reset is off');
+  store.brandState.density = 'comfortable';
+  store.rebuild();
+  ok(canReset(store.brandState, store.provenance, applied), '#4808 canReset after an Apply: an edit back to the loaded values differs from the Apply, so Reset is on');
+  ok(!canReset(store.brandState, store.provenance, null), '#4808 canReset with no Apply: measured against the provenance, as the web is');
+
   // A file that holds no brand this build takes: back to the last load, as the web.
   ok(savedFrom(null) === null && savedFrom('{}') === null, '#4808 savedFrom: no brand, or not an object, is none');
   ok(savedFrom({ ...structuredClone(shipped), primary: { l: 'not a number' } }) === null, '#4808 savedFrom: a blob the engine refuses is none');

@@ -25,8 +25,11 @@ export const RESET_COPY = {
   undo: 'Undo reset',
 } as const;
 
-/** Whether Reset is offered: the brand differs from what it would return to, by the replace confirm's own rule. */
-export const canReset = (current: BrandInput, p: Provenance): boolean => needsOverwriteConfirm(current, p);
+/** Whether Reset is offered: the brand differs from what it would return to, by the replace confirm's own rule. In the
+ *  plugin, once the panel has applied, that is the brand its last successful Apply stored in the file (`applied`), which
+ *  an Apply does not make the provenance (#3081); else the provenance's baseline, the last load or import. */
+export const canReset = (current: BrandInput, p: Provenance, applied: BrandInput | null = null): boolean =>
+  needsOverwriteConfirm(current, resetProvenance(p, applied));
 
 /** The brand a `saved-input` answer holds, taken as a boot restore takes the file's brand: migrated to today's shape
  *  (`migrateStoredInput`, #4206), hex anchors read (`storedInput`), and accepted only when the engine resolves it, since
