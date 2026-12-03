@@ -113,6 +113,17 @@ export const runOrderOf = (f: Pick<FileSets, 'docBlockLacks'> | null, queued: re
   const first = queued.filter((id) => lacks.includes(id));
   return [...first, ...queued.filter((id) => !first.includes(id))];
 };
+/** #4809: THE USAGE PANELS' PREREQUISITES. While usage panels are added, the file has no `_Doc-block` and lacks some of
+ *  the sets it is made from (`docBlockLacks`), and the run's update draws the Usage panels group's sets (`panelDefs`), the
+ *  run's sets step goes BEFORE its update, so the template exists when the update draws those panels. That step builds
+ *  the queue in `runOrderOf`'s order or, with nothing queued, the lacking sets in catalog order; its first build asks for
+ *  `_Doc-block` first (#3308's `docBlock`) and makes every lacking set and the template. Null otherwise: the run is as it
+ *  was, the update before the queue. #3308's prerequisite rode only a queued build, so a run whose only work was the
+ *  panels never built the template, and drew no panel. */
+export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks'> | null, queued: readonly string[], panels: boolean, panelDefs: readonly string[]): string[] | null => {
+  if (!panels || !panelDefs.length || !f?.docBlockLacks?.length) return null;
+  return queued.length ? runOrderOf(f, queued, panels) : catalog.filter((e) => f.docBlockLacks!.includes(e.id) && e.buildable).map((e) => e.id);
+};
 /** The sets the ledger reads as due (Q2909.8 A), in catalog order. */
 export const dueSetsOf = (catalog: Catalog, f: FileSets): string[] => catalog.filter((e) => f.present.includes(e.id) && f.due[e.id]?.state === 'due').map((e) => e.id);
 /** #3421 (Q39 A): the sets whose last update kept hand edits over changes the plan makes, in catalog order. Listed under
@@ -206,11 +217,15 @@ export const listedTicks = (t: Ticks, guides: number | null): Ticks => (t.guides
 export const setupOfferedOf = (f: Pick<FileSets, 'setUp' | 'setupIncomplete'>): boolean => !f.setUp || !!f.setupIncomplete?.length;
 
 /** The steps a set of ticks runs, in order. Set up file is a step only while it is offered (`setupOfferedOf`); `sets`
- *  only while the add queue holds a set (`queuedOf`); `cover` only after Set up file and Theme both run on a file that is
- *  not set up (#3308, Q3308.4 A). */
-export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[]): StepKey[] =>
-  STEP_ORDER.filter((k) => (k === 'setup' ? setupOfferedOf(f) && t.setup : k === 'sets' ? queued.length > 0 : k === 'update' ? t.update.size > 0
+ *  only while it has a set to build (the add queue, `queuedOf`, or the panels' prerequisites, `panelsFirstOf`); `cover`
+ *  only after Set up file and Theme both run on a file that is not set up (#3308, Q3308.4 A). `setsFirst` (#4809,
+ *  `panelsFirstOf`): the sets step goes before the update. */
+export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[], setsFirst = false): StepKey[] => {
+  const steps = STEP_ORDER.filter((k) => (k === 'setup' ? setupOfferedOf(f) && t.setup : k === 'sets' ? queued.length > 0 : k === 'update' ? t.update.size > 0
     : k === 'cover' ? !f.setUp && t.setup && t.theme : t[k]));
+  const u = steps.indexOf('update');
+  return setsFirst && u >= 0 && steps.includes('sets') ? [...steps.slice(0, u), 'sets', ...steps.slice(u).filter((k) => k !== 'sets')] : steps;
+};
 
 /** The brand Update file's due read, its check and its update measure against (Q699 A, #3023 Q701 B): the panel's when
  *  the run's steps include Theme, which stores it before the update; else nothing, and the host reads the file's stored

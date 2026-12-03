@@ -22257,6 +22257,52 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4809 (JOB 124, the owner's Mac check step 5): A PANELS-ONLY RUN IN A FILE WITH NO `_Doc-block`. Usage panels added, the
+// file holding Link and Focus Ring with no panel and none of `_Doc-block`'s four sets, nothing queued. Update file's Go
+// posts the template's first lacking set, asking for `_Doc-block` first (#3308's `docBlock`), BEFORE any update; a build
+// that made the other three as well ends the sets step, and the update then checks Link and Focus Ring again (that build
+// moved the file) and applies with that check's hash. Before the fix, Go posted the update alone, and no run built the
+// template. Once, at the figma host's wide tier: the run is the same at every width. MUTATION: `panelsFirstOf` gated on a
+// queue again (`apps/studio/src/state/update-file.ts`) → `3137 panels first: Go builds …`.
+{
+  const where = '3137 panels first';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'the file';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-sets-request', 'update-check-request', 'build-components', 'update-sets'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    const F = { type: 'file-sets', present: ['link', 'focus-ring', 'icon'], setUp: true, queued: [], due: { link: { state: 'current' }, 'focus-ring': { state: 'current' }, icon: { state: 'current' } },
+      unpaneled: ['focus-ring', 'link'], panelLeads: 2, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
+    await postMsg(page, P_DOCS(true));
+    await postMsg(page, F);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
+    await postMsg(page, F);
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
+    await postMsg(page, checkOf(['focus-ring', 'link']));
+    step = 'Go';
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    await page.evaluate(() => { window.__q = []; });
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await page.waitForFunction(() => window.__q.length > 0, null, { timeout: 5000 }).catch(() => {});
+    const went = await page.evaluate(() => window.__q.map((m) => ({ type: m.type, def: m.def ?? null, docBlock: m.docBlock ?? null })));
+    ok(canon(went) === canon([{ type: 'build-components', def: 'badge', docBlock: true }]),
+      `${where}: Go builds _Doc-block's first lacking set, asking for the template first, before any update (${JSON.stringify(went)})`);
+    step = 'the build answers';
+    await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 50 variants', summary: 'built', lines: ['Built _Doc-block'], alsoBuilt: ['tag', 'list-item', 'divider'] });
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
+    const again = await page.evaluate(() => window.__q.filter((m) => m.type !== 'file-sets-request').map((m) => ({ type: m.type, defs: m.defs ?? null, def: m.def ?? null })));
+    ok(canon(again) === canon([{ type: 'build-components', def: 'badge', defs: null }, { type: 'update-check-request', def: null, defs: ['focus-ring', 'link'] }]),
+      `${where}: the build that made the other three ends the sets step, and the update checks Link and Focus Ring again (${JSON.stringify(again)})`);
+    await postMsg(page, { ...checkOf(['focus-ring', 'link']), previewHash: 'H-4809-again' });
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
+    const upd = await page.evaluate(() => window.__q.find((m) => m.type === 'update-sets') ?? null);
+    ok(canon(upd?.defs) === canon(['focus-ring', 'link']) && upd?.previewHash === 'H-4809-again',
+      `${where}: the update applies to Link and Focus Ring with the second check's hash (${JSON.stringify(upd && { defs: upd.defs, previewHash: upd.previewHash })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 3137
 // =============================================================================================
 // §3133 — A DUE SET'S TAG STAYS INSIDE UPDATE FILE (#3133)

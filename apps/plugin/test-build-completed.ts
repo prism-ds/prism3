@@ -80,7 +80,8 @@
  * the switch not read on the recount → `q3137/off`; nor on the full read (`fileSets`) → `q3137/off read`; `fileDue` calling
  * `dueOf` without `printNow(input)`, so an engine-moved set reads `unrecorded` → `q810/engine`; `ledgerSets` the same → `q810/engine at open`; `printNow` projecting on every call (`printMemo` unused) → `q810/memo`
  * (#3096 into #3090). #3205: `ledgerNow` giving no entry its panel format (`main.ts`, `panelFormatOf`) →
- * `format due/build`, `format due/main`; the format-due credit dropped from `dueOf` → `format due/main`; the credit
+ * `format due/build`; #4809: `fileSets` or `fileDue` not handing `dueOf` the sets with no panel (`main.ts`), or `dueOf`'s
+ * skip of them dropped (`as-built-ledger.ts`) → `format due/main`, `format due/recorded by main`; the credit
  * given whatever the panels switch → `format due/panels off`; the update's record (`acted`) giving `panel: undefined` →
  * `format due/recorded by main` (#3349 review). #4469: the build's `noteManifest` after `applyComponentPlan` dropped →
  * `manifest/build`; the Update's after `applyUpdate` dropped, or `ids` never filled (`update-apply.ts`) → `manifest/update`;
@@ -304,8 +305,11 @@ pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...ledg
 const fs2 = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition', `ledger/due: an entry for another def reads as due for its definition (${JSON.stringify(fs2?.due)})`);
 // #3205: THE PANEL FORMAT, through the real `main.ts`. Badge leads its family, so with the usage panels on its entry
-// carries the panel format it was checked at (`ledgerNow`), and an entry from before that (none recorded) reads due for
-// its panel, in the full read and the badge's recount alike, though its set is current. With the panels off, no credit.
+// carries the panel format it was checked at (`ledgerNow`). #4809: this file has no `_Doc-block`, so Badge has no panel,
+// and an entry from before the format (none recorded) is not due for a panel it does not have: it reads current, in the
+// full read and the badge's recount alike, and both list it for Update file's Usage panels group (`unpaneled`), which
+// draws it. The credit on a drawn panel is held by `test-doc-panel.ts` (`format due/offered`) and
+// `test-as-built-ledger.ts` (`format due/no format`). With the panels off, no credit.
 {
   const built = fs1Entry;
   ok(built?.panel === PANEL_FORMAT, `format due/build: the build records Badge's entry with today's panel format (${JSON.stringify(built?.panel)})`);
@@ -313,8 +317,9 @@ ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition',
   pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: older } }));
   const fsP = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   const fdP = (await ask({ type: 'due-request', seq: 3205 }, 'file-due'))[0];
-  ok(JSON.stringify(fsP?.due?.badge) === '{"state":"due","reason":"panel"}' && JSON.stringify(fdP?.due?.badge) === '{"state":"due","reason":"panel"}',
-    `format due/main: an entry with no panel format reads due for its panel, in file-sets and the badge's recount (${JSON.stringify(fsP?.due?.badge)}, ${JSON.stringify(fdP?.due?.badge)})`);
+  ok(JSON.stringify(fsP?.due?.badge) === '{"state":"current"}' && JSON.stringify(fdP?.due?.badge) === '{"state":"current"}'
+    && (fsP?.unpaneled ?? []).includes('badge') && (fdP?.unpaneled ?? []).includes('badge'),
+    `format due/main: an entry with no panel format, its set with no panel, reads current and is listed for a panel, in file-sets and the badge's recount (${JSON.stringify({ read: fsP?.due?.badge, recount: fdP?.due?.badge, readList: fsP?.unpaneled, recountList: fdP?.unpaneled })})`);
   panelsOff();
   const fsOff = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   panelsOn();
@@ -402,8 +407,9 @@ ok(!!mUpdated && mUpdated.id === set?.id, `#4469 manifest/update: the Update lis
 ok(fs3?.due?.badge?.state === 'current' && ledger().badge?.def !== 'another-def', `ledger/update: the update records the set it acted on, current again (${JSON.stringify(fs3?.due)})`);
 // #3349 review: an update over a lead set whose entry has no panel format records today's, so the set reads current, not
 // due for its panel on every read after. This file has no `_Doc-block`, so no panel is drawn: the record does not wait on
-// the draw. Mutation: `main.ts`'s apply record giving `panel: undefined` → `format due/recorded by main`.
-ok(JSON.stringify(fsBefore?.due?.badge) === '{"state":"due","reason":"panel"}' && (ledger().badge as { panel?: number })?.panel === PANEL_FORMAT && JSON.stringify(fs3?.due?.badge) === '{"state":"current"}',
+// the draw. Mutation: `main.ts`'s apply record giving `panel: undefined` → `format due/recorded by main`. #4809: before
+// the update, Badge (no panel) reads current and is listed for a panel, not due for one.
+ok(JSON.stringify(fsBefore?.due?.badge) === '{"state":"current"}' && (fsBefore?.unpaneled ?? []).includes('badge') && (ledger().badge as { panel?: number })?.panel === PANEL_FORMAT && JSON.stringify(fs3?.due?.badge) === '{"state":"current"}',
   `format due/recorded by main: an update over Badge's entry with no panel format records format ${PANEL_FORMAT}, and file-sets reads it current (${JSON.stringify(fsBefore?.due?.badge)} → ${JSON.stringify(fs3?.due?.badge)}, panel ${JSON.stringify((ledger().badge as { panel?: number })?.panel)})`);
 
 // 1a'. #3082 Q811 A, through the real `main.ts`: an entry from an older engine whose plans print as they do now reads

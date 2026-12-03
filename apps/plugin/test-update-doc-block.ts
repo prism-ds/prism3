@@ -63,7 +63,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
 import { displayNameOf, groupsOf, toggleSets } from '../studio/src/state/component-groups';
-import { docBlockAlsoOf, queuedOf, runOrderOf } from '../studio/src/state/update-file';
+import { badgeCount, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, panelSetsOf, panelsFirstOf, queuedOf, recheckHolds, runOrderOf, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
 import { panelFamily, readPanelTag, type PNode } from './src/doc-panel';
 import { leafForDef } from './src/file-taxonomy';
 import { themePlans } from './src/apply-theme';
@@ -228,6 +228,68 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     `#4809 new file: agent: build-components badge builds Badge alone: no Tag, List item, Divider or _Doc-block, and no panel (${said(a)}; ${['tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'}; ${livePanels().length} panels)`);
   ok(JSON.parse(sharedData.get('prism3:prism3:docSettings') ?? 'null')?.panelsAdded === false,
     `#4809 new file: the build keeps "not added" in the file's record, so the next build reads it there (${sharedData.get('prism3:prism3:docSettings')})`);
+}
+
+/* ── 0b. the owner's Mac check, step 4–5: Add, then a panels-only Update file (#4809, JOB 124) ─────────────────────── */
+// A new file, Link built with no panel, then Docs' add. The Mac run listed Link and Focus Ring as Due (reason panel) and
+// the badge rose by two, then Update file drew nothing: "this file has no _Doc-block", on every run after it, since
+// #3308's prerequisite rode only a queued build and this run queued none. Here the run is Update file's own, from the
+// panel's functions over the plugin's answers: the Usage panels group lists the two, the badge rises by one, and the run
+// builds `_Doc-block`'s four sets and `_Doc-block` before its update draws the panels. The update's apply over sets this
+// host built reads them as another's (a host limit: the same lines with the sets step left out), so the panel it then
+// draws is the Mac check's step 5; here, the template is in the file before the update, and the update names none missing.
+// MUTATIONS: `dueOf`'s format credit reading a set with no panel again (its `unpaneled` skip, `as-built-ledger.ts`) →
+// `#4809 panels-only: after the add …` and `… the badge …`; the prerequisite gated on a queue again (`panelsFirstOf`
+// returning null with nothing queued, `apps/studio/src/state/update-file.ts`) → `#4809 panels-only: the run …` and
+// every arm after it that reads the run's work.
+{
+  freshFile();
+  await setUp('#4809 panels-only');
+  const b = await build('link', true);
+  ok(b?.completed === true && b?.ok === true && livePanels().length === 0 && !setNamed('_Doc-block'),
+    `#4809 panels-only: Link built before the add: no panel, no _Doc-block (${said(b)}; ${livePanels().length} panels)`);
+  const saved = await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+  ok(saved?.settings?.panels === true, `#4809 panels-only: the add saves panels added (${JSON.stringify(saved?.settings)})`);
+  const f = await fileRead();
+  const live = await send({ type: 'due-request', seq: 4809 }, ['file-due']);
+  ok(JSON.stringify(f?.unpaneled) === '["focus-ring","link"]' && f?.due?.link?.state === 'current' && f?.due?.['focus-ring']?.state === 'current'
+    && JSON.stringify(live?.due?.link) === '{"state":"current"}' && JSON.stringify(live?.due?.['focus-ring']) === '{"state":"current"}',
+    `#4809 panels-only: after the add, Link and Focus Ring have no panel and read current, not Due for their panel, in the read and the badge's recount (${JSON.stringify({ unpaneled: f?.unpaneled, link: f?.due?.link, focus: f?.due?.['focus-ring'], liveLink: live?.due?.link, liveFocus: live?.due?.['focus-ring'] })})`);
+  const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.docBlockLacks ? { docBlockLacks: f.docBlockLacks } : {}), ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
+  const liveView = { present: live?.present ?? [], theme: false, error: null, due: live?.due ?? {}, ...(live?.unpaneled ? { unpaneled: live.unpaneled, panelLeads: live.panelLeads } : {}) };
+  const panelSets = panelSetsOf(catalog, view, []);
+  ok(JSON.stringify(panelSets) === '["focus-ring","link"]' && dueSetsOf(catalog, view).length === 0,
+    `#4809 panels-only: after the add, the Usage panels group lists Link and Focus Ring, and Due lists nothing (${JSON.stringify({ panels: panelSets, due: dueSetsOf(catalog, view) })})`);
+  ok(badgeCount(catalog, view, null, []) === 1 && badgeCount(catalog, view, liveView, []) === 1,
+    `#4809 panels-only: after the add, the badge counts one item, from the read and the recount (${badgeCount(catalog, view, null, [])}, ${badgeCount(catalog, view, liveView, [])})`);
+  // Update file opens: the group ticked, the check reads its sets, and the run is planned from the answer.
+  const t = defaultTicks(catalog, view, []);
+  const scope = checkScopeOf(dueSetsOf(catalog, view), t, panelSets);
+  const answered = await send({ type: 'update-check-request', defs: scope }, ['update-check']);
+  const updatable = updateDefsOf(t, answered ?? { sets: [] }, panelSets);
+  const first = panelsFirstOf(catalog, view, [], true, updatable.filter((id) => panelSets.includes(id)));
+  const steps = stepsOf({ ...t, update: new Set(updatable) }, view, first ?? [], first !== null);
+  ok(t.panels && JSON.stringify(updatable) === '["focus-ring","link"]' && JSON.stringify(first) === '["badge","tag","divider","list-item"]' && JSON.stringify(steps) === '["sets","update"]',
+    `#4809 panels-only: the run builds _Doc-block's four sets first, then updates Link and Focus Ring (${JSON.stringify({ ticked: t.panels, updatable, sets: first, steps })})`);
+  // The sets step, as the panel's build queue posts it: each set once, asking for `_Doc-block` first, a set an earlier
+  // build already made recorded, not posted (#3359).
+  const made = new Set<string>();
+  for (const id of first ?? []) {
+    if (made.has(id)) continue;
+    const r = await build(id, true);
+    for (const x of Array.isArray(r?.alsoBuilt) ? r.alsoBuilt : []) made.add(x);
+    ok(r?.completed === true && r?.ok === true, `#4809 panels-only: sets/${id}: completed, clean (${said(r)})`);
+  }
+  ok(setNamed('_Doc-block') && ['badge', 'tag', 'list-item', 'divider'].every(setNamed),
+    `#4809 panels-only: the run built _Doc-block and its four sets (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+  // The update step: checked again (the sets step moved the file), held against what was reviewed, then applied.
+  const again = await send({ type: 'update-check-request', defs: updatable }, ['update-check']);
+  ok(!!again && recheckHolds(updatable, answered?.sets ?? [], again.sets ?? []),
+    `#4809 panels-only: the update's check again reads Link and Focus Ring as reviewed (${JSON.stringify((again?.sets ?? []).map((c: any) => [c.def, c.hash, (answered?.sets ?? []).find((x: any) => x.def === c.def)?.hash]))})`);
+  const u = await send({ type: 'update-sets', defs: updatable, previewHash: again?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
+  ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage panels drawn')),
+    `#4809 panels-only: the update draws the panels, with no "No usage panels drawn" line (${said(u)} ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
 }
 
 /* ── 1. panels on ─────────────────────────────────────────────────────────────────────────────────────────────── */

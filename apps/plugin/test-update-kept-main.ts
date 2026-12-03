@@ -298,8 +298,9 @@ for (const t0 = Date.now(); !uOff && Date.now() - t0 < 120_000; await new Promis
 ok(midRun && uOff?.ok === true, `premise: the switch turned on while tag's update ran, and the update answered ok (${JSON.stringify({ midRun, headline: uOff?.headline })})`);
 const tagOff = (readLedger(root as never) as Record<string, { panel?: unknown; changed?: unknown }>).tag;
 const fOff = await send({ type: 'file-sets-request' }, ['file-sets']);
-ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.tag?.state === 'due' && fOff?.due?.tag?.reason === 'panel',
-  `main/panel read once per run: an update that drew no panel records no panel format, so tag reads due for its panel (${JSON.stringify({ panel: tagOff?.panel, changed: tagOff?.changed, due: fOff?.due?.tag })})`);
+// #4809: tag has no panel, so the read lists it for one (`unpaneled`) and it reads current, not due for a panel it lacks.
+ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.tag?.state === 'current' && (fOff?.unpaneled ?? []).includes('tag'),
+  `main/panel read once per run: an update that drew no panel records no panel format, so tag is listed for its panel (${JSON.stringify({ panel: tagOff?.panel, changed: tagOff?.changed, due: fOff?.due?.tag, unpaneled: fOff?.unpaneled })})`);
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
