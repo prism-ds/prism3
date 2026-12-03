@@ -70,6 +70,7 @@ import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, type UndoLoad } from './state/undo-load';
 import { leaveGuard } from './state/leave-guard';
+import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
@@ -86,7 +87,7 @@ import {
 // bindings here: read freely, reassigned only through its setters.
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
-  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, clearOrigin, setPage,
+  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords,
   type Mode,
 } from './state/store';
@@ -385,6 +386,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
+  // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
+  // to the last load.
+  if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
   // #2700: a set's result while a multi-set run is out posts the next set, before this message's topics fire.
   if (m.kind === 'component-result' && prev.componentState === 'pending') runAfterResult(m, prev.componentDef);
   // #3128: a set the run posted that the host refused gets no verdict, so the run ends on the refusal.
@@ -401,6 +405,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
+  if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; barChanged(); } applyPosted = null; }
   if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
@@ -419,6 +424,11 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
   const late = effect === 'loadBrand' && m.kind === 'restore-input' && !bootRestoreSeen && userActed();
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
+  // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
+  // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
+  // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
+  // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
+  if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
   if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
@@ -1283,6 +1293,17 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
 /** The brand the last load replaced, with its edits, offered back as Undo load until the next edit or load (#1037,
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
+/** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
+let undoBy: 'load' | 'reset' = 'load';
+/** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
+ *  before it lands supersedes it (`replaceWorking`). */
+let resetAsked = false;
+/** #4808: the plugin's last save, which Reset is measured against (`canReset`): seeded by the boot read of the file's
+ *  brand (loaded or held) and by a host restore, through `savedFrom`; moved by each successful Apply (`applyPosted` is the
+ *  brand an Apply out posted; its `apply-result` keeps it only when it is ok) and by a reset, to the brand it read. Null
+ *  (the web, or no brand this build takes) means the last load. */
+let lastApplied: BrandInput | null = null;
+let applyPosted: BrandInput | null = null;
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
 
@@ -1333,6 +1354,7 @@ const replaceWorking = (put: () => void): void => {
   // subscriber still waits for `loading` to clear, because the `build()` below is this file's one render.
   loading = true;
   undoLoad = null;
+  resetAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
   migratedNote = null;   // #4206: the note is about the brand this load replaces
@@ -1349,6 +1371,29 @@ const loadReplacing = (input: BrandInput, origin: Origin): void => {
   const keep = stashForLoad(shownName(brandState));
   loadBrand(input, origin);
   undoLoad = keep;
+  undoBy = 'load';
+  barChanged();
+};
+
+/** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
+ *  The web returns to the last load or import, which it holds. The plugin asks the host for the brand the file holds now
+ *  (the last Apply) and resets when it answers (`handleHostMessage`, `saved-input`). */
+const resetBrand = (): void => {
+  if (!canReset(brandState, provenance, lastApplied)) return;
+  brandMenuOpen = false; importOpen = false; pendingLoad = null;
+  if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
+  else resetWith(null);
+};
+/** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
+const resetWith = (saved: BrandInput | null): void => {
+  const name = shownName(brandState);
+  let keep: UndoLoad | null = null;
+  replaceWorking(() => { keep = resetToSaved(saved, name); });
+  undoLoad = keep;
+  undoBy = 'reset';
+  lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
+  // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
+  if (saved && heldRestore) { heldRestore = null; heldMigrated = null; syncErrorBar(); }
   barChanged();
 };
 
@@ -1357,7 +1402,8 @@ const loadReplacing = (input: BrandInput, origin: Origin): void => {
 const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
-  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood));
+  // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
+  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
 };
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).
@@ -1567,7 +1613,8 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits` } : null,
+  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
+  canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 
 /** The export dialog's content (#723, implementing #720), from `export-settings.ts`, which is pure and tested under
@@ -1675,6 +1722,7 @@ const barActions: BarActions = {
   saveBrief: () => exportDesignMd(),
   saveTokens: () => exportTokens(),
   undoLoad: () => undoLastLoad(),
+  reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; importOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },
   artifact: (id) => { exportArtifact = id as ArtifactId; barChanged(); },
@@ -2003,7 +2051,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); commit.postTheme(posted());
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted());
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2013,7 +2061,7 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); commit.postTheme(posted(), all);
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted(), all);
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };

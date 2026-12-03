@@ -471,7 +471,9 @@ const DISABLED_APPEARANCE = (o) => {
   // #2366 (owner decision A): every other segmented choice a derived mode holds takes the same mapping.
   if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'outline' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
-  if (['p3-btn-ghost', 'p3-check'].some((k) => c.has(k))) return 'text';
+  // #4808: a bar tile draws no edge at rest (the bar's Reset to last save, the one tile that disables), so it takes the
+  // text skin, by the same rule as the segments above: the skin of what it draws at rest.
+  if (['p3-btn-ghost', 'p3-check', 'p3-tile'].some((k) => c.has(k))) return 'text';
   return 'outline';
 };
 const DISABLED_SKIN = (appearance, scheme) => {
@@ -5091,6 +5093,116 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(await leaveAsks() === false, '#3982 after Replace brand loads an untouched example, leaving no longer asks');
   const errs = drain();
   ok(errs.length === 0, `#3982 save before replacing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+
+// F — RESET TO LAST SAVE (#4808, owner decisions 2026-12-02 and 2026-12-03). On the web the last save is the last load.
+// Reset is an icon tile on the bar, immediately right of the brand switcher (placement B), drawing Tabler's Restore, named
+// and tooltipped "Reset to last save"; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
+// differs, and next after the switcher in the tab order. It puts the levers back at once, with no confirm, leaves nothing
+// unsaved (the leave prompt disarms, the tile disables), keeps the page and mode in view, and offers one Undo that brings
+// the edit back, also on the page in view. EXPECTED typed here: the Shape & depth radius the example opened on, read off
+// the page before the edit, and the value it moved to; the page (Shape & depth) and the mode (the second option) chosen
+// before the reset; Restore's first path as Tabler ships it. Mutations run, each failing here BY NAME: the tile left out of the bar's order
+// → `#4808 web: Reset is a tile on the bar…` (+3); the tile never disabled (`off` always null in `paintBrand`) →
+// `#4808 web: Reset is off on an untouched brand`, `… off again once nothing differs`; its state never written on an
+// edit (the `paintBrand` sync skipped) → the same two; the tile's click a no-op → `#4808 web: Reset puts the lever back`
+// (+3); a reset that returns to the first page (`keepView` ignored for the page in `restoreInput`) → `#4808 web: Reset
+// keeps the page and mode in view`; Undo reset without `keepView` (`undoBy === 'reset'` dropped in `undoLastLoad`) →
+// `#4808 web: Undo reset keeps the page in view`; the glyph not Restore (`reset: 'plus'` in `dom.ts`) → `#4808 web: Reset
+// draws Tabler's Restore`.
+{
+  const [atRisk] = BRANDS;
+  const { ctx, page, drain } = await openBrand(atRisk);
+  const leaveAsks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const off = () => page.locator(reset).getAttribute('aria-disabled').then((a) => a === 'true').catch(() => null);
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const view = () => page.evaluate(() => ({
+    shape: document.querySelector('[data-p3="tab-shape"]')?.getAttribute('aria-selected') === 'true' && !!document.querySelector('[data-p3="shape-levers"]'),
+    mode: document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null,
+  }));
+  const placed = await page.evaluate(() => {
+    const t = document.querySelector('[data-p3="bar-main"] > [data-p3="bar-reset"]');
+    return {
+      afterSwitcher: !!t?.previousElementSibling?.querySelector(':scope > [data-p3="brand-switcher"]'),
+      name: t?.getAttribute('aria-label') ?? null,
+      tip: t?.querySelector('[data-p3="bar-reset-tip"]')?.textContent ?? null,
+      icon: t?.querySelector('svg')?.dataset.icon ?? null,
+      first: t?.querySelector('svg path')?.getAttribute('d') ?? null,
+    };
+  });
+  ok(placed.afterSwitcher && placed.name === 'Reset to last save' && placed.tip === 'Reset to last save',
+    `#4808 web: Reset is a tile on the bar, immediately right of the brand switcher, named and tooltipped "Reset to last save" (${JSON.stringify(placed)})`);
+  ok(placed.icon === 'restore' && placed.first === 'M3.06 13a9 9 0 1 0 .49 -4.087', `#4808 web: Reset draws Tabler's Restore (icon ${placed.icon}, first path ${placed.first})`);
+  ok(await off() === true, `#4808 web: Reset is off on an untouched brand (aria-disabled ${await off()})`);
+  await page.locator('[data-p3="brand-switcher"]').focus();
+  await page.keyboard.press('Tab');
+  const tabbed = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+  ok(tabbed === 'bar-reset', `#4808 web: Tab from the brand switcher reaches Reset next, disabled or not (focus on ${tabbed})`);
+  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, '[data-p3="brand-menu"]');
+  const inMenu = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu"] button')].filter((b) => /reset/i.test(b.textContent ?? '')).length);
+  ok(inMenu === 0, `#4808 web: the brand menu holds no Reset (${inMenu} found)`);
+  await page.keyboard.press('Escape');
+  // The page and mode in view: Shape & depth, whose preview draws the mode control live (Palettes and Components pin
+  // Light), in the second mode. Chosen through the radios, or the select when they do not fit the header (`preview.ts`).
+  await tabClick(page, 'shape');
+  await hooks.need(page, SLIDER);
+  const modes = await page.locator('[data-p3="mode-control"] [data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
+  const second = modes[1] ?? null;
+  if (second) {
+    const viaSelect = await page.evaluate(() => document.querySelector('[data-p3="mode-control"]')?.closest('[data-fit]')?.getAttribute('data-fit') === 'select');
+    if (viaSelect) await page.locator('[data-p3="mode-select"]').selectOption(second);
+    else await hooks.click(page.locator(`[data-p3="mode-control"] [data-p3="mode-option"][data-mode="${second}"]`));
+    await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', second, { timeout: 5000 }).catch(() => {});
+  }
+  const range = page.locator(SLIDER).first();
+  const orig = await range.inputValue();
+  await range.press(Number(await range.evaluate((el) => el.max)) <= Number(orig) ? 'ArrowLeft' : 'ArrowRight');
+  await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, orig], { timeout: 5000 }).catch(() => {});
+  const edited = await range.inputValue();
+  const before = await view();
+  ok(second !== null && before.shape && before.mode === second && edited !== orig && await leaveAsks() === true,
+    `#4808 web premise: on Shape & depth in mode ${before.mode}, a lever edit (radius ${orig} → ${edited}) leaves unsaved edits, so leaving asks`);
+  const onAfterEdit = await off() === false;
+  await hooks.click(page.locator(reset));
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
+  ok(await page.locator('[data-p3="overwrite-confirm"]').count() === 0, '#4808 web: Reset asks nothing first');
+  const after = await view();
+  ok(after.shape && after.mode === second, `#4808 web: Reset keeps the page and mode in view (Shape & depth ${after.shape}, mode ${after.mode}, was ${second})`);
+  const back = await page.locator(SLIDER).first().inputValue();
+  ok(onAfterEdit && back === orig, `#4808 web: Reset puts the lever back to the last load (on after the edit: ${onAfterEdit}; radius ${edited} → ${back}, loaded ${orig})`);
+  ok(await leaveAsks() === false, '#4808 web: after Reset nothing is unsaved, so leaving no longer asks');
+  ok(await off() === true, `#4808 web: Reset is off again once nothing differs (aria-disabled ${await off()})`);
+  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
+  ok(words === 'Undo reset', `#4808 web: Reset offers one Undo, named for it (${JSON.stringify(words)})`);
+  if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
+  await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
+  const undone = await view();
+  ok(undone.shape && undone.mode === second, `#4808 web: Undo reset keeps the page in view (Shape & depth ${undone.shape}, mode ${undone.mode})`);
+  const again = await page.locator(SLIDER).first().inputValue();
+  ok(again === edited && await leaveAsks() === true, `#4808 web: Undo reset brings the edit back, still unsaved (radius ${again}, edited to ${edited})`);
+  // Reset on a page that forces Light (the review's should-fix, owner 2026-12-03): Color › Palettes shows Light while the
+  // chosen mode is kept for the way out (PM1 B). Reset there stays on Palettes, and leaving it for Shape & depth shows the
+  // mode chosen before (`second`), not Light. EXPECTED: `second`, typed above by the choice made through the radios.
+  // MUTATION: `invalidate('mode')` unconditional in `restoreInput` (`store.ts`) → `#4808 web: Reset on Light-pinned Palettes…`.
+  await tabClick(page, 'color');
+  await hooks.click(page.locator('[data-p3="color-sub-palettes"]'));
+  await hooks.need(page, '[data-p3="palettes-levers"]');
+  const pinned = await page.evaluate(() => document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null);
+  const onPal = await off() === false;
+  if (onPal) await hooks.click(page.locator(reset));
+  await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-disabled') === 'true', reset, { timeout: 5000 }).catch(() => {});
+  const stayed = await page.evaluate(() => !!document.querySelector('[data-p3="palettes-levers"]'));
+  await tabClick(page, 'shape');
+  await hooks.need(page, SLIDER);
+  const out = await view();
+  ok(onPal && pinned === 'light' && stayed && out.shape && out.mode === second,
+    `#4808 web: Reset on Light-pinned Palettes stays there, and leaving it shows the mode kept (${out.mode}, want ${second}; Palettes showed ${pinned}, Reset on ${onPal}, stayed ${stayed})`);
+  const errs = drain();
+  ok(errs.length === 0, `#4808 reset to last save: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
 
