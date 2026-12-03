@@ -124,7 +124,6 @@
   --radius-3xl: 16px;
   --spacing: 4px;
   --font-sans: Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
   --shadow-xs: var(--shadow-xs-value);
   --shadow-sm: var(--shadow-sm-value);
   --shadow-md: var(--shadow-md-value);

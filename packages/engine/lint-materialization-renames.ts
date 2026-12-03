@@ -458,12 +458,13 @@ const listing = (label: string, xs: readonly string[]): string[] =>
 // ---- THE STYLE ACCOUNTING (#1040, `docs/44` §10.1) -------------------------------------------------
 //
 // The same whole-set accounting over the three style collections, with the style register. No root (a style name
-// carries none), no contract claims (no app resolves a style name), no collection moves (a style never changes
-// collection). Its own floor is above; its own report section is below, so a style failure names the style
-// register and never sends a reader to the variable rules.
+// carries none): the BRAND id goes where the root would, which a style rule ignores and a style deletion reads, so a
+// style one brand drops and another keeps is deleted for the first only (#4806). No contract claims (no app resolves
+// a style name), no collection moves (a style never changes collection). Its own floor is above; its own report
+// section is below, so a style failure names the style register and never sends a reader to the variable rules.
 const stylePer = brands.map((brand) => ({
   brand,
-  a: accountFor(styleBeforeByBrand.get(brand) ?? empty, styleAfterByBrand.get(brand) ?? empty, STYLE_RENAMES, parseVarKey, '', [], STYLE_DELETIONS),
+  a: accountFor(styleBeforeByBrand.get(brand) ?? empty, styleAfterByBrand.get(brand) ?? empty, STYLE_RENAMES, parseVarKey, brand, [], STYLE_DELETIONS),
 }));
 const styleAcct = {
   removed: stylePer.flatMap((p) => tag(p.brand, p.a.removed)),

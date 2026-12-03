@@ -141,8 +141,8 @@ export const deriveFamilies = (typography: StandardDesignMd['typography']): Reco
   const out: Record<string, string> = {};
   for (const g of ['display', 'title', 'label', 'eyebrow']) if (heading) out[g] = heading;
   for (const g of ['body', 'caption']) if (text) out[g] = text;
-  // `code` is deliberately unset: a standard spec rarely declares a mono face, and an unset category
-  // takes the engine default — the same outcome the mono role had.
+  // `code` is deliberately unset: a standard spec rarely declares a mono face, and an unset code face
+  // ships no code category (#4806).
   return out;
 };
 

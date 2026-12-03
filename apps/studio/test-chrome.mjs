@@ -8839,6 +8839,19 @@ for (const host of ['web', 'figma']) {
     ok((await persisted(page))?.typography?.typefaceLibrary === undefined, `#3878: type: Show advanced's remove takes the last face out and unsets the library, no [] left (${JSON.stringify((await persisted(page))?.typography?.typefaceLibrary)})`);
     const inUse = await page.evaluate(() => ['inter', 'playfair-display', 'jetbrains-mono'].map((x) => !!document.querySelector(`[data-p3="face-row"][data-slug="${x}"] [data-p3="face-remove"]`)));
     ok(inUse.every((x) => !x), `type: a face a text type uses offers no remove (${JSON.stringify(inUse)})`);
+    // #4806: "None — no code styles" omits the code face, since an omitted code face ships no code styles, and the
+    // select reads None back from the omission itself. Last in the case: the face it drops is then neither bound nor in the
+    // library, so the select no longer offers it (as with the older `code: null`); a face is named again from the library.
+    {
+      const codeSel = page.locator('[data-p3="family-select"][data-group="code"]');
+      const codeFace = p0?.typography?.families?.code;   // the brand as loaded names one
+      await codeSel.selectOption('__none__');   // the select's None sentinel (`NONE` in domains/type.ts); its label is read back below
+      await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.selectedOptions[0]?.textContent === 'None — no code styles', null, { timeout: 5000 }).catch(() => {});
+      const pn = await persisted(page);
+      const shown = await page.evaluate(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.selectedOptions[0]?.textContent);
+      ok(typeof codeFace === 'string' && pn?.typography?.families && !('code' in pn.typography.families) && shown === 'None — no code styles',
+        `#4806: type: "None — no code styles" omits typography.families.code and the select reads None from the omission (families ${JSON.stringify(pn?.typography?.families)}, shows ${shown})`);
+    }
     ok((await previewView(page)).view === view0, `V1 edit: Type's edits never move the preview's home (${view0})`);
     ok(errors.length === 0, `type edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -9484,6 +9497,15 @@ const FIGMA_FONT_STATUS = [
   { cls: 'tf-stat no', text: '⚠ Figma lacks it', role: 'text.warning', lists: ['styles', 'bare'] },
 ];
 const FIGMA_FONT_LISTS = { styles: { families: ['Inter'], styles: [36] }, bare: { families: ['Inter'], styles: [0] } };
+/** #4806: whether a brand's committed emission names Inter as its only typeface (the oracle is the emission, not the
+ *  studio). Such a brand has no face a host list without it lacks, so a "missing" font status cannot draw for it. */
+const interOnly = (brand) => {
+  let tree;
+  try { tree = JSON.parse(readFileSync(join(REPO, 'packages/engine/out', `${brand.toLowerCase()}.tokens.json`), 'utf8')); } catch { return false; }
+  const rootKey = Object.keys(tree).find((k) => !k.startsWith('$'));
+  const faces = Object.entries(tree[rootKey]?.core?.font?.typeface ?? {}).filter(([k]) => !k.startsWith('$')).map(([, v]) => v.$value);
+  return faces.length > 0 && faces.every((f) => f === 'Inter');
+};
 /** A brand's role hex in a mode, from its committed emission: the leaf's per-mode value, its aliases followed. */
 const emittedRole = (brand) => {
   let tree;
@@ -9575,10 +9597,18 @@ const figmaStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { draw
     } finally { await ctx.close(); }
   }
   for (const lab of FIGMA_FONT_STATUS) {
-    const cells = [...figmaStatusSeen.keys()].filter((k) => k.endsWith(` / ${lab.text}`));
+    // #4806: "⚠ Figma lacks it" draws only for a face the posted list lacks. A brand whose committed emission names
+    // Inter alone (Harbor, since code styles ship only for a brand that names a code face) has none, so it must draw
+    // the label zero times there; every other brand must draw it, and at least one does.
+    const missingLabel = lab.cls.includes(' no');
+    const cellsAll = [...figmaStatusSeen.keys()].filter((k) => k.endsWith(` / ${lab.text}`));
+    const interOnlyCells = missingLabel ? cellsAll.filter((c) => interOnly(c.split(' / ')[0])) : [];
+    const cells = cellsAll.filter((c) => !interOnlyCells.includes(c));
+    if (missingLabel) ok(interOnlyCells.every((c) => figmaStatusSeen.get(c).drawn === 0) && cells.length >= 2,
+      `#4806 (figma): "${lab.text}" is drawn nowhere for a brand whose emission names Inter alone (${interOnlyCells.length} state(s)), and is expected in ${cells.length} other state(s)`);
     const unseen = cells.filter((c) => figmaStatusSeen.get(c).drawn === 0).map((c) => c.slice(0, -(lab.text.length + 3)));
     const worst = Math.min(...cells.map((c) => figmaStatusSeen.get(c)).filter((v) => v.drawn).map((v) => v.worst));
-    ok(cells.length >= brands.length * 2 && unseen.length === 0,
+    ok(cells.length >= (missingLabel ? 2 : brands.length * 2) && unseen.length === 0,
       `#2103 (figma): the font status "${lab.text}" was drawn, and so measured, on the Type page in every brand × mode (${cells.length - unseen.length} of ${cells.length}, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'})${
         unseen.length ? ` — NOT EXERCISED in ${unseen.slice(0, 4).join(', ')}${unseen.length > 4 ? ', …' : ''}: the label was never drawn there, so its check measured nothing` : ''}`);
     console.log(`  font status "${lab.text}" (figma, #2103): drawn in ${cells.length - unseen.length} of ${cells.length} brand × mode states, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'}`);

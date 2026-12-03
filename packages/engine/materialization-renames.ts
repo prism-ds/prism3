@@ -356,6 +356,18 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
     domain: (collection, name) => collection === 'color'
       && /^pds3\/color\/(?:(?:inverse\/)?interactive\/(?:primary|neutral|destructive)\/overlay\/(?:hover|pressed|selected)|interactive\/primary\/subtle-fill\/selected)$/.test(name),
   },
+  {
+    id: 'code-family-off-by-default-4806',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Code styles ship only for a brand that names a code face (owner decision 2026-12-02, #4806, option b). The '
+      + 'reference brand, Harbor and ref-standard name none, so each drops its `core/font/family/code` variable and its '
+      + 'code cut variable, `core/font/style/code/<role>`. Nothing replaces them. CONTRACT 17.0.0 records the same '
+      + 'change on the token side, as a demotion to brand-dependent. The Prism3 template and Aurora name a code face '
+      + 'and keep theirs, so the domain names the three roots, not every brand.',
+    domain: (collection, name) => collection === 'core'
+      && /^(?:refds|hds|rsds)\/core\/font\/(?:family\/code|style\/code\/[a-z-]+)$/.test(name),
+  },
 ];
 
 // ---- the accounting ---------------------------------------------------------------------------
@@ -903,15 +915,30 @@ export const STYLE_RENAMES: StyleRule[] = [
 ];
 
 /** A style DELETED from the emission, with no image: the style twin of `MaterializationDeletion`. A deleted style
- *  needs no apply-side step; Clean up offers a style the engine stopped emitting. Ships empty. */
+ *  needs no apply-side step; Clean up offers a style the engine stopped emitting. Its first entry is #4806's.
+ *
+ *  A style name carries no root, so `domain` takes the BRAND id (`aurora`, `ref-legacy`) third, where a variable
+ *  deletion takes the root: a style one brand drops while another keeps it (#4806's code styles) is a deletion only
+ *  for the brands that dropped it, and a domain blind to the brand would call the keeping brands' live style stale. */
 export type StyleDeletion = {
   id: string;
   since: string;
   why: string;
-  domain: (collection: string, name: string) => boolean;
+  domain: (collection: string, name: string, brand: string) => boolean;
 };
 
 export const STYLE_DELETIONS: StyleDeletion[] = [
+  {
+    id: 'code-styles-off-by-default-4806',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Code styles ship only for a brand that names a code face (owner decision 2026-12-02, #4806, option b). A brand '
+      + 'that names none drops its `code/inline/<role>` text styles. Nothing replaces them: the plugin\'s usage panels '
+      + 'draw such a brand\'s code spans in a system monospace of their own. The Prism3 template and Aurora name a code '
+      + 'face and keep them, so the domain names the three brands that dropped them.',
+    domain: (collection, name, brand) => ['ref-legacy', 'harbor', 'ref-standard'].includes(brand)
+      && collection === 'text-styles' && /^code\/inline\/[a-z-]+$/.test(name),
+  },
 ];
 
 /** The shape of one emitted style file: `$collection` plus a `styles` array of named entries. */
