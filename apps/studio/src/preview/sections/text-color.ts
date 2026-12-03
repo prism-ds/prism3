@@ -5,7 +5,7 @@ import { SEM, el, palSection, specimen, subHead, type SgCtx } from './kit';
 
 export const textColorSection = (c: SgCtx): HTMLElement => {
   const { cur, opp, paint, fails } = c;
-  const secText = palSection('Text color', 'Every text color at one size, shown on the current surface and its inverse counterpart. On-color text lives with the fills above.');
+  const secText = palSection('Text color', 'Every text color, on the page and on its inverse. Text on fills is set above.');
   secText.dataset.sgSection = 'text-color';   // the shared-section marker (`kit.ts`'s header)
   const curLabel = c.modeLabel(cur), oppLabel = c.modeLabel(opp);
   const lbg = paint(cur, 'background.primary'), dbg = paint(opp, 'background.primary');

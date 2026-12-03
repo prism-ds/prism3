@@ -29,7 +29,7 @@ import { h, hook } from '../shell/dom';
 import { revealGroupAfterRepaint, takeEdit } from './follow-edit';
 
 /** Why the mode control is held on Palettes (PM1 B, #2321). DRAFT copy, for the owner. */
-export const PALETTES_LIGHT_NOTE = 'Palettes always show Light. Ramps are the same in every mode.';
+export const PALETTES_LIGHT_NOTE = 'Shown in Light. The shades are the same in every mode.';
 /** The note's id: the held mode control names it as its description. */
 export const PALETTES_LIGHT_NOTE_ID = 'p3-palettes-light-note';
 

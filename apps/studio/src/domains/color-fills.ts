@@ -120,7 +120,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // only: the manifest's description is the engine's, shared with MCP and the emission, and stays as it is.
     const b = leverBlock('surfaces', {
       label: 'Background fills',
-      desc: 'The page, its tiers and the inverse fill for the mode the preview shows.',
+      desc: 'The page, its tiers and the inverse, in the mode the preview shows.',
     });
     const { source: m, family, editable } = surfaceSourceOf(currentMode);
     const roles = rolesIn(m);

@@ -7,7 +7,7 @@ import { SEM, palSection, subHead, type SgCtx } from './kit';
 import { borderCard } from './cards';
 
 export const borderSection = (c: SgCtx): HTMLElement => {
-  const secBorder = palSection('Border', 'Neutral separators, the focus ring, and semantic borders — their own category, not a surface.');
+  const secBorder = palSection('Border', 'Dividers, the focus ring and status borders.');
   secBorder.dataset.sgSection = 'border';   // the shared-section marker (`kit.ts`'s header)
   secBorder.append(subHead('Neutral'), c.grid(3, ['border.primary', 'border.secondary', 'border.tertiary', 'inverse.border.primary'].map((k) => borderCard(c, k))));
   secBorder.append(subHead('Focus & semantic'), c.grid(3, ['border.focus', 'inverse.border.focus', ...SEM.map(([, s]) => `border.${s}`)].map((k) => borderCard(c, k))));

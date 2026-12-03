@@ -69,10 +69,10 @@ export const LAYOUT_DRAFT = {
   columnsTip: 'How many columns the grid has at the widest breakpoints: 4, then 8, then this.',
   maxTip: 'The widest content gets. Below this width, content fills the screen.',
   narrowTip: 'A narrower width for long text, so lines stay a readable length.',
-  columnsHint: 'Column counts the grid can use. Any whole number from 4 to 24 works; these are the common ones.',
+  columnsHint: 'Any whole number from 4 to 24. These are the common ones.',
   // #3092: the gutter and margin pickers list the spacing steps, then the dimension steps (the engine's link order,
   // Q785 A). DRAFT, the hint and both group names.
-  gapHint: 'Spacing steps come first, so the value stays a spacing token. Dimension steps cover widths the spacing scale lacks.',
+  gapHint: 'Spacing steps first; other sizes cover widths the spacing steps lack.',
   gapSpace: 'Spacing steps',
   gapDimension: 'Dimension steps',
   limit: 'Seven breakpoints at most, xs to 3xl.',

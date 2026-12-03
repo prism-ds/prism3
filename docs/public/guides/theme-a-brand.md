@@ -51,7 +51,7 @@ On **Palettes**, your colors are pinned as anchors on their ramps and never shif
 Each tab shows its levers on one side and a preview on the other. <!-- src: apps/studio/src/shell/frame.ts@"* WHAT EACH PAGE SHOWS".."* below), each mounted"#7ed29f7d -->
 
 - The row of mode names in the preview header (Light, Dark, …) switches the preview between the brand's modes. <!-- src: apps/studio/src/shell/preview.ts@"select.setAttribute("#d4f6626b -->
-- The **Palettes** tab always shows Light, and the mode control is off while it is open: "Palettes always show Light. Ramps are the same in every mode." <!-- src: apps/studio/src/preview/palettes.ts@"export const PALETTES_LIGHT_NOTE " -->
+- The **Palettes** tab always shows Light, and the mode control is off while it is open: "Shown in Light. The shades are the same in every mode." <!-- src: apps/studio/src/preview/palettes.ts@"/** Why the mode control is held on Palettes".."export const PALETTES_LIGHT_NOTE " -->
 - A derived mode, such as a high-contrast one, is shown but not edited. Studio says "is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit." <!-- src: apps/studio/src/shell/frame.ts@"export const DERIVED_READONLY_NOTE" -->
 - **Inspect** opens two views over any tab: **Contrast**, each pair against its floor, and **Tokens**. <!-- src: apps/studio/src/shell/pages.ts@"export const INSPECT" --> <!-- src: apps/studio/src/shell/preview.ts@"btn.append(glyph('layers" -->
 
