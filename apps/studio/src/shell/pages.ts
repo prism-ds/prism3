@@ -33,11 +33,11 @@ export const LINKS_DESC = 'The link color in each state, on the page and on the 
  *  QA-I10, 2026-10-02); the owner's answer gives this description to Surfaces & fills' Icon section, which a
  *  separate change restyles, so it stays here for that change to read. */
 export const ICONS_DESC = 'The icon color set by the icon contrast floor: matches text at 4.5:1, or held to the 3:1 non-text floor.';
-/** The Disabled copy, the Style guide's own, shared by the shared Disabled section and the levers' (Q23, Q51). */
-/** #4804: Color › Contrast's intro. DRAFT for the owner. */
+/** #4804: Color › Contrast's intro (the PR's copy, approved by the owner on 2026-12-03). */
 export const CONTRAST_INTRO = 'The floors every color is checked against, and how strictly buttons and disabled controls meet them.';
 /** #4804: the contrast floor's heading (#3366's sub-heading, unchanged), now its section's title on Color › Contrast. */
 export const FLOOR_HEADING = 'Contrast floor';
+/** The Disabled copy, the Style guide's own, shared by the shared Disabled section and the levers' (Q23, Q51). */
 export const DISABLED_DESC = 'Disabled uses one set of colors for every control and button set, with no inverse version.';
 /** The Interactive levers section's intro (owner decision Q53, APPROVED). */
 /** Color › Interactive's settings card (#3335, the owner's Q3335.1 A). DRAFT, for the owner's final read. */
@@ -232,12 +232,13 @@ export const DOMAINS = [
         status: 'new',
       },
       {
-        id: 'interactive', label: 'Interactive', home: 'interactive', intro: 'How actions, links and disabled states draw from the palettes, and the floors they meet.',
+        id: 'interactive', label: 'Interactive', home: 'interactive', intro: 'How actions and links draw from the palettes.',   // #4804: disabled states and the floors moved to Contrast
         // #4804: `disabled` and `inverse.disabled` moved to Contrast with the Disabled section.
         roles: ['interactive', 'inverse.interactive', 'text.link', 'icon.link', 'inverse.text.link', 'inverse.icon.link'],
-        // NOT CONCEPT V6'S (S5.2, owner decision Q51): the sections are the preview's, Interactive, Disabled and
-        // Links. v6's Actions and Interactive palettes are Interactive; its Legibility splits into Disabled and
-        // Icons, and S5.3 removed Icons (the owner's QA-I10): `iconContrast` is homed on Surfaces & fills' Icon.
+        // NOT CONCEPT V6'S (S5.2, owner decision Q51): the sections are the preview's, Interactive and Links (#4804
+        // moved Disabled to Color › Contrast). v6's Actions and Interactive palettes are Interactive; its Legibility
+        // split into Disabled and Icons, and S5.3 removed Icons (the owner's QA-I10): `iconContrast` is homed on
+        // Surfaces & fills' Icon.
         sections: [
           {
             // #3335 (the owner's Q3335.1 A): the brand-wide settings in a card of their own. DRAFT copy (§4 of the proposal).

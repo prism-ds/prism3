@@ -25,9 +25,10 @@ floor's place between Default and Inverse) on purpose.
 
 ### Held for the owner
 
-New visible strings are drafts: the page intro and the preview's title ("Contrast", the tab's own name). Interactive's
-intro still says "disabled states … and the floors they meet". It was left unchanged, since existing strings move
-unchanged, and the PR asks the owner about it.
+The owner approved the PR's copy (2026-12-03). The fix lane applied the review's recommendations under that approval,
+and the owner may veto each: the section keeps the name "Disabled"; the preview header stays "Contrast" beside the
+"✓ Contrast" pill; and Interactive's intro is now "How actions and links draw from the palettes." The public guide
+(`theme-a-brand.md`) gains a Color › Contrast row, and its Interactive row drops disabled states.
 
 ### Gates
 

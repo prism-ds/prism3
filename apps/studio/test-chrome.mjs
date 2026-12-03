@@ -8193,6 +8193,73 @@ for (const { w, h } of WIDTHS) {
   }
 }
 } // 19b
+// #4804 (review should-fix 3, nit 5): an edit on Color › Contrast eases the preview to the section its lever section
+// pairs with (Q23, `PREVIEW_HEADING`): the contrast floor to Foreground, Strict interactive contrast to Interactive. Each
+// starts with the paired section out of view (a fixture, checked), so a reveal that does not happen fails. Then where
+// the two Continue buttons go, and what they say: Interactive's to Contrast, Contrast's to Type. Literal.
+// MUTATIONS: `'Strict interactive contrast': 'Interactive'` dropped from `PREVIEW_HEADING` → `#4804: editing Strict
+// interactive contrast on Contrast brings the preview's Interactive section into view …`; `'Contrast floor':
+// 'Foreground'` dropped → `#4804: editing the contrast floor on Contrast brings the preview's Foreground section into
+// view …`; `contrast-continue` sent to Shape (`domains/color-contrast.ts`) → `#4804: Contrast's Continue reads
+// "Continue to Type" and opens Type …`.
+const CONTRAST_PAIRS = [['the contrast floor', 'Foreground'], ['Strict interactive contrast', 'Interactive']];
+const CONTRAST_CONTINUES = [['color-interactive', 'interactive-continue', 'Continue to Contrast', 'color-contrast'], ['color-contrast', 'contrast-continue', 'Continue to Type', 'type']];
+if (runs('19')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 600 });
+  const PANE = '[data-p3="levers-pane"]';
+  try {
+    await goPlace(page, 'color-contrast');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const where = (t) => page.evaluate((title) => {
+      const body = document.querySelector('[data-p3="preview-body"]');
+      const head = [...body.querySelectorAll('[data-p3="section-title"]')].find((n) => n.textContent === title);
+      const b = body.getBoundingClientRect(), r = head?.closest('.psec')?.getBoundingClientRect();
+      return { found: !!r, rel: r ? Math.round(r.top - b.top) : null, inView: !!r && r.top >= b.top - 1 && r.top < b.bottom - 40, place: document.querySelector('[data-p3="frame"]')?.dataset.place };
+    }, t);
+    // Out of view: from the preview's far end when the section starts in the first screen, else from its top.
+    const away = async (t) => {
+      await page.evaluate((title) => {
+        const body = document.querySelector('[data-p3="preview-body"]');
+        const head = [...body.querySelectorAll('[data-p3="section-title"]')].find((n) => n.textContent === title);
+        body.scrollTop = 0;
+        const top = head ? head.closest('.psec').getBoundingClientRect().top - body.getBoundingClientRect().top : 0;
+        body.scrollTop = top < body.clientHeight - 40 ? body.scrollHeight : 0;
+      }, t);
+      await settle(page);
+      return where(t);
+    };
+    const acts = {
+      'the contrast floor': async () => {
+        await hooks.click(page.locator(`${PANE} [data-p3="surface-floor-pick"]`));
+        await hooks.need(page, `${PANE} [data-p3="step-picker"]`);
+        await hooks.click(page.locator(`${PANE} [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="050"]`));
+      },
+      'Strict interactive contrast': () => hooks.click(page.locator(`${PANE} [data-p3="strict-contrast-switch"]`)),
+    };
+    for (const [what, want] of CONTRAST_PAIRS) {
+      const before = await away(want);
+      ok(before.found && !before.inView, `#4804 fixture: with the preview scrolled away, its ${want} section is out of view, so the reveal below moves it (${JSON.stringify(before)})`);
+      await acts[what]();
+      await page.waitForTimeout(120);
+      const s = await where(want);
+      ok(s.found && s.inView && s.place === 'color-contrast', `#4804: editing ${what} on Contrast brings the preview's ${want} section into view, on the same page (${JSON.stringify(s)})`);
+      await page.keyboard.press('Escape');
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const [from, hk, label, to] of CONTRAST_CONTINUES) {
+      await goPlace(page, from);
+      const b = page.locator(`${PANE} [data-p3="${hk}"]`);
+      const text = (await b.count()) === 1 ? (await b.textContent()).trim() : null;
+      if (text !== null) await hooks.click(b);
+      await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, to, { timeout: 5000 }).catch(() => {});
+      const at = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place ?? null);
+      ok(text === label && at === to, `#4804: ${from === 'color-contrast' ? 'Contrast' : 'Interactive'}'s Continue reads "${label}" and opens ${to} (read ${JSON.stringify(text)}, opened ${at})`);
+    }
+    ok(errors.length === 0, `#4804 Contrast reveal and Continue: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    if (!e?.reported) ok(false, `#4804 Contrast reveal and Continue: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #3071 (owner Q824 A), per set since #3335 (the owner's Q3335.5 A), under Fill since #3116 (Q3116.1 A, Q3116.2 A, Q3116.3
 // A): Color › Interactive › Outline & text hover. Hover fill's "Solid" chip writes `outlineInteraction: opaque-fill`, and
 // each set's "Outline & text hover" group's Hover and Pressed rows become that set's own fill pickers (the card's step
@@ -17192,7 +17259,10 @@ const RO_DERIVED = [['hc-light', 'HC light'], ['hc-dark', 'HC dark'], ['wirefram
 const RO_EDITABLE = ['light', 'dark'];
 // #2700: Components left this list. Its levers pane is the list of sets and the action bar, which edit no brand setting;
 // the Button options it shapes sit in the preview pane and hold themselves (held in section 26's Q59 arm).
-const RO_PLACES = ['color-fills', 'color-interactive', 'type', 'motion', 'shape', 'layout'];   // #4812: Depth is on Shape & depth
+// #4804 (review should-fix 4): Color › Contrast joined, with its Continue among the exceptions. MUTATION: `derivedReadOnly`
+// dropped from Contrast's `NEW_PAGES` entry (`frame.ts`) → `#1984 … on color-contrast: every setting in the levers pane is
+// held …`, by name, in each derived mode.
+const RO_PLACES = ['color-fills', 'color-interactive', 'color-contrast', 'type', 'motion', 'shape', 'layout'];   // #4812: Depth is on Shape & depth; #4804: Contrast
 const RO_LINE = (name) => `${name} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`;
 /** RX1 A's exceptions, by hook: help, the Show advanced folds, the Jump to links, the "way to" links, Continue. */
 const RO_EXCEPTIONS = [
@@ -17205,7 +17275,7 @@ const RO_EXCEPTIONS = [
   'shape-control-shape-link',
   // #3093: the panel over the scrim's read-only row on Surfaces & fills only opens Dialog surface's home.
   'raised-surface-link',
-  'fills-continue', 'interactive-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
+  'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
 const RO_NOTE_CLASSES = ['p3-sg-note', 'p3-sg-warn'];
