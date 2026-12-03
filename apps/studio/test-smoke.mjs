@@ -43,7 +43,7 @@
  */
 import { createServer } from 'node:http';
 import { appendFile, readFile } from 'node:fs/promises';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -1077,8 +1077,9 @@ const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 
  * resolve on the device; ✓ only where one does, which in CI and a bare container is nowhere. So this sweep runs with
  * `INTER_INSTALLED`: an init script, in this test only, that answers the studio's canvas font probe as though Inter
  * were installed AND every other family as absent, whatever fonts the host has (#2837: a container that ships
- * JetBrains Mono otherwise drew no ⚠ at all). Every corpus brand uses Inter and also a second face (JetBrains Mono),
- * so each state draws both labels, and a state that drew either one zero times fails as NOT EXERCISED. The stub
+ * JetBrains Mono otherwise drew no ⚠ at all). Every corpus brand uses Inter, and each but Harbor a second face too, so
+ * each state draws both labels, and a state that drew either one zero times fails as NOT EXERCISED. Harbor names no
+ * code face since #4806 and emits Inter alone, so it must draw ⚠ zero times (`interOnly`, read from the emission). The stub
  * changes no shipped code: it answers `measureText` for the probe's font string (`72px "<family>", <base>`), which
  * is all `fontAvailable` reads: Inter's width widened, any other family's the bare base's.
  */
@@ -1299,11 +1300,27 @@ for (const brand of BRANDS) {
   await ctx.close();
 }
 
+/** #4806: whether a brand's committed emission names Inter as its only typeface. Under `INTER_INSTALLED` such a brand has
+ *  no absent face, so "⚠ Not installed" cannot draw for it. The oracle is the emission, read by the brand's name. */
+const interOnly = (brand) => {
+  let tree;
+  try { tree = JSON.parse(readFileSync(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8')); } catch { return false; }
+  const rootKey = Object.keys(tree).find((k) => !k.startsWith('$'));
+  const faces = Object.entries(tree[rootKey]?.core?.font?.typeface ?? {}).filter(([k]) => !k.startsWith('$')).map(([, v]) => v.$value);
+  return faces.length > 0 && faces.every((f) => f === 'Inter');
+};
 for (const lab of FONT_STATUS.labels) {
-  const cells = [...fontStatusSeen.keys()].filter((k) => k.endsWith(` / ${lab.text}`));
+  // #4806: a brand whose emission names Inter alone (Harbor, since code styles ship only for a brand that names a code
+  // face) must draw "⚠ Not installed" zero times; every other brand must draw it, and at least two states do.
+  const missingLabel = lab.cls.endsWith('.no');
+  const cellsAll = [...fontStatusSeen.keys()].filter((k) => k.endsWith(` / ${lab.text}`));
+  const interOnlyCells = missingLabel ? cellsAll.filter((c) => interOnly(c.split(' / ')[0])) : [];
+  const cells = cellsAll.filter((c) => !interOnlyCells.includes(c));
+  if (missingLabel) ok(interOnlyCells.every((c) => fontStatusSeen.get(c).drawn === 0) && cells.length >= 2,
+    `#4806: "${lab.text}" is drawn nowhere for a brand whose emission names Inter alone (${interOnlyCells.length} state(s)), and is expected in ${cells.length} other state(s)`);
   const unseen = cells.filter((c) => fontStatusSeen.get(c).drawn === 0).map((c) => c.slice(0, -(lab.text.length + 3)));
   const worst = Math.min(...cells.map((c) => fontStatusSeen.get(c)).filter((v) => v.drawn).map((v) => v.worst));
-  ok(cells.length >= BRANDS.length * 2 && unseen.length === 0,
+  ok(cells.length >= (missingLabel ? 2 : BRANDS.length * 2) && unseen.length === 0,
     `the font status "${lab.text}" was drawn, and so measured, on the Type page in every brand × mode swept (${cells.length - unseen.length} of ${cells.length}, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'})${
       unseen.length ? ` — NOT EXERCISED in ${unseen.slice(0, 4).join(', ')}${unseen.length > 4 ? ', …' : ''}: the label was never drawn there, so its check measured nothing` : ''}`);
   console.log(`  font status "${lab.text}" (#2091, #2103): drawn in ${cells.length - unseen.length} of ${cells.length} brand × mode states, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'}`);

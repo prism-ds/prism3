@@ -482,8 +482,12 @@ ok(sr.skipped.length >= 1 && sr.created > 0,
 // shape it has.
 
 /** The file, as harbor left it: text styles carrying harbor's faces. What `getLocalTextStylesAsync`
- *  returns to the preload, and the second half of the cross product. */
-const harborFileStyles = buildTextStylePlan(harborTheme).map((r) => ({
+ *  returns to the preload, and the second half of the cross product. Harbor as it was applied before #4806,
+ *  with its code face named: since #4806 Harbor names none and ships Inter alone, which aurora's plan already
+ *  covers, so the mirror direction below (the file's family, the incoming style) would have no family to cross.
+ *  A file applied before #4806 still holds those code styles, so this is a shape a real file has. */
+const harborWithCode = brandTheme({ ...(exampleBrands()['harbor'] as BrandInput), typography: { ...(exampleBrands()['harbor'] as BrandInput).typography, families: { ...(exampleBrands()['harbor'] as BrandInput).typography?.families, code: 'JetBrains Mono' } } } as BrandInput);
+const harborFileStyles = buildTextStylePlan(harborWithCode).map((r) => ({
   name: r.name,
   fontName: { family: r.fontFamilyPrimary, style: r.fontStyle },
 }));

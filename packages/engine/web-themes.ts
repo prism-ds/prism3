@@ -228,8 +228,15 @@ export const shadcnModeVars = (h: Handoff, mode: ShadcnMode): Array<[string, str
   ...(mode === 'light' ? Object.entries(SHADCN_DIMENSION_VARS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]) : []),
 ];
 
+/** #4806 (owner decision 2026-12-02): code styles ship only for a brand that names a code face, so a brand without
+ *  one has no `core.font.family.code`. Its `font-mono` row is OMITTED, never filled, so the consumer's own default
+ *  monospace applies. Only this row may be absent: every other row's missing role still throws by name. */
+export const OPTIONAL_FONT_ROWS: ReadonlySet<string> = new Set(['font-mono']);
+const present = (h: Handoff, [k, role]: [string, string]): boolean =>
+  !OPTIONAL_FONT_ROWS.has(k) || at(h.base, role) !== undefined;
+
 export const shadcnThemeVars = (h: Handoff): Array<[string, string]> =>
-  Object.entries(SHADCN_THEME_VARS).map(([k, role]): [string, string] =>
+  Object.entries(SHADCN_THEME_VARS).filter((e) => present(h, e)).map(([k, role]): [string, string] =>
     [k, k.startsWith('font-') ? fontValue(h, k, role) : k in TAILWIND_MOTION ? motionThemeValue(h, k, role) : dimensionValue(h, role)]);
 
 const stamp = (brand: string): string =>
@@ -284,8 +291,9 @@ export const SHADCN_BASE_CSS = {
 } as const;
 
 /** The registry item's `docs` line (owner decision 2026-11-24 A on #4575, wording approved; the font sentence is #4636,
- *  approved by the owner 2026-11-28): a pointer to the full consumer note, the `### The shadcn/ui theme` section of `apps/studio/README.md`. */
-export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names the brand\'s sans and mono fonts but doesn\'t load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme';
+ *  approved by the owner 2026-11-28; "sans and mono fonts" → "fonts" is a DRAFT for the owner, #4806, since a brand
+ *  without a code face names no mono font): a pointer to the full consumer note, the `### The shadcn/ui theme` section of `apps/studio/README.md`. */
+export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names the brand\'s fonts but doesn\'t load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme';
 
 /** The `registry:theme` item `npx shadcn add <url>` installs. #4752: `cssVars.light` also carries the motion duration
  *  variables (shadcn writes it to `:root`), and `css` the reduced-motion rule, which shadcn 4.23.0 writes into the
@@ -332,7 +340,7 @@ export const tailwindThemeCss = (h: Handoff): string => {
   const theme: Array<[string, string]> = [
     ...Object.keys(SHADCN_COLOR_VARS).map((k): [string, string] => [`color-${k}`, `var(--${k})`]),
     ...Object.entries(TAILWIND_DIMENSIONS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]),
-    ...Object.entries(TAILWIND_FONTS).map(([k, role]): [string, string] => [k, fontValue(h, k, role)]),
+    ...Object.entries(TAILWIND_FONTS).filter((e) => present(h, e)).map(([k, role]): [string, string] => [k, fontValue(h, k, role)]),
     ...Object.keys(TAILWIND_SHADOWS).map((k): [string, string] => [k, `var(--${shadowModeVar(k)})`]),
     ...Object.entries(TAILWIND_MOTION).map(([k, role]): [string, string] => [k, motionThemeValue(h, k, role)]),
   ];
