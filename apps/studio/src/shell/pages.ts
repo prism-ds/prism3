@@ -232,7 +232,7 @@ export const DOMAINS = [
         status: 'new',
       },
       {
-        id: 'interactive', label: 'Interactive', home: 'interactive', intro: 'Button and link colors, drawn from the palettes.',   // #4804: disabled states and the floors moved to Contrast. #4805: DRAFT, I1 minus the moved section, for the owner's word
+        id: 'interactive', label: 'Interactive', home: 'interactive', intro: 'Button and link colors, drawn from the palettes.',   // #4804: disabled states and the floors moved to Contrast. #4805: I1 minus the moved section, owner-approved 2026-12-03 (https://github.com/prism-ds/prism3/pull/4849#issuecomment-7378064644)
         // #4804: `disabled` and `inverse.disabled` moved to Contrast with the Disabled section.
         roles: ['interactive', 'inverse.interactive', 'text.link', 'icon.link', 'inverse.text.link', 'inverse.icon.link'],
         // NOT CONCEPT V6'S (S5.2, owner decision Q51): the sections are the preview's, Interactive and Links (#4804
