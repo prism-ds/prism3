@@ -319,6 +319,22 @@ section('status');
   // A dev build (`PRISM3_DEV` true here) answers its dev command after the stable ones (#2530); a release lists none.
   ok(JSON.stringify(st?.commands) === JSON.stringify([...AGENT_COMMANDS, 'run-code', 'scan-facts']), `and the commands this build answers: the stable ones, then the dev ones, run-code and scan-facts (${JSON.stringify(st?.commands)})`);
   ok(r.result?.verdict === null, 'status has no UI verdict — it has no UI twin');
+  // #4690: the link state carries the same list, which the bridge's figma_status reports. Per build, against lists typed
+  // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
+  const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components',
+    'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
+    'context', 'set-override'];
+  for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, release]] as const) {
+    g.PRISM3_DEV = dev;
+    const { id: sid } = await send('status', {}, `cmds-${build}`);
+    await tick();
+    const sr = ((await read(sid)) as AgentResult).result?.data as { status?: { commands?: unknown } };
+    const rec = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
+    const panel = posted.filter((m) => m.type === 'agent-link-state').pop()?.state as AgentLinkState | undefined;
+    ok([sr?.status?.commands, rec.commands, panel?.commands].every((c) => JSON.stringify(c) === JSON.stringify(want)),
+      `#4690 commands/${build}: status, the link record and the panel's state list the ${build} build's ${want.length} commands (${JSON.stringify([sr?.status?.commands, rec.commands, panel?.commands].map((c) => (c as string[] | undefined)?.length))})`);
+  }
+  g.PRISM3_DEV = true;
 }
 
 /* ── routes + parity, per command ───────────────────────────────────────────────────────────────────── */

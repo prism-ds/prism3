@@ -1845,6 +1845,9 @@ npm run check:shadcn -w @prism3/tokens        # #2997 gate 5: the engine's Tailw
                                           # outline-ring, shadow-md, rounded-lg, p-2, font-sans);
                                           # each utility resolves to the brand's own value, and
                                           # each color and shadow is set in :root and .dark.
+                                          # Then qa/registry-css.test.mjs (#4785): the render QA
+                                          # writes a registry item's css the way `shadcn add`
+                                          # merges it, every committed item's value shapes included.
 npm run check:bound-loads -w @prism3/tokens   # #4657: loads @prism3/engine/shadcn-browser under plain
                                           # node, the way qa/render-qa.mjs does, and fails by name
                                           # when the load breaks (exports entry, extensionless import).

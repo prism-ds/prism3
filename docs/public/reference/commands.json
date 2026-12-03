@@ -794,7 +794,7 @@
       "tools": [
         {
           "name": "figma_status",
-          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run.",
+          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run. `commands` lists the commands the connected plugin's build answers: a dev build adds run-code and scan-facts, which a release build refuses. With no plugin connected, it lists the commands every build answers.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -845,7 +845,7 @@
               },
               "timeoutMs": {
                 "type": "number",
-                "description": "Default 600000 (a full catalog build takes minutes)."
+                "description": "Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes."
               },
               "saveTo": {
                 "type": "string",
