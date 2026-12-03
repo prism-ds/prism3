@@ -36,7 +36,7 @@ import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
 import { migratedLine, migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './shell/status-strip';
-import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, STRIP_COPY, type StripAgent, type StripRead, type StripRun, type StripVerdict } from './state/status-strip';
+import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type StepKey, type UpdateRun } from './state/update-file';
 import { addedAfter, guidesDrawOptions, guidesRunOf, readSaved } from './state/style-guides';
@@ -1816,7 +1816,9 @@ const pruneShort = (v: { ok: boolean; applied: boolean; count: number }): string
  * verdict of its own operation, that operation's reading as it stood then (its lines, causes and publish description).
  */
 let activityRun: { readonly n: number; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
-  readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null } | null = null;
+  readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null;
+  /** #4859: the run's elapsed time, m:ss, once it ended (the panel's own clock). Activity's bar row draws it. */
+  readonly took?: string | null } | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
 const OP_OF_STEP: Readonly<Record<StepKey, OpKey>> = { setup: 'filesetup', theme: 'apply', update: 'components', sets: 'components', guides: 'styleguide', cover: 'components' };
@@ -1824,7 +1826,7 @@ const runReading = (): UpdateReading | null => {
   const r = activityRun;
   if (!r) return null;
   return {
-    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict,
+    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null,
     steps: r.steps.map((step, i) => {
       const title = STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -2021,7 +2023,6 @@ const collisionsLend: CollisionsLend = {
 const runPrune = (): void => {
   // #2909: never after a failed restore either, when the brand on screen is the demo's, not the file's (#1989).
   if (pruneBlocked() || restoreFailure) return;
-  clearStripLine();
   setHost({ pruneBusy: 'preview', pruneVerdict: null, prunePreview: null }); hostChanged(); commit.postPrune(posted(), false);
 };
 /** Set up file (#1558). `openDetail` is cleared for the reason the build clears it: the previous run's
@@ -2060,7 +2061,6 @@ const runSets = (kind: RunKind, ids: readonly string[]): void => {
   // #3308: each set after the queued sets it nests, so none is built twice (`depsFirst`).
   run = startRun(kind, ok, componentCatalog());
   lastRun = null;
-  if (!updateRun) clearStripLine();
   postCurrent();
   hostChanged();
   invalidate('host:components');
@@ -2123,7 +2123,6 @@ const styleGuidesLend: StyleGuidesLend = {
   }),
   request: () => commit.requestStyleGuideCatalog(),
   draw: (o) => {
-    if (!updateRun) clearStripLine();
     // The previous run's list goes with the state, so the next one's starts empty (P1).
     setHost({ styleGuideState: 'pending', styleGuideProgress: null, styleGuideRun: null, openDetail: null });
     hostChanged();
@@ -2131,7 +2130,6 @@ const styleGuidesLend: StyleGuidesLend = {
   },
   cancel: () => commit.cancelStyleGuide(),
   cleanUp: (ids) => {
-    clearStripLine();
     setHost({ styleGuideCleanup: 'pending' });
     hostChanged();
     commit.cleanUpStyleGuide(ids);
@@ -2153,7 +2151,6 @@ const documentationLend: DocumentationLend = {
     read: () => ({ state: host.specsState, busy: componentBusy() || !!updateRun, off: writeOff() }),
     draw: () => {
       if (componentBusy() || updateRun || restoreFailure) return;
-      clearStripLine();
       setHost({ specsState: 'pending' });
       hostChanged();
       commit.postDrawSpecs();
@@ -2232,14 +2229,16 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
   if (!ok && !warn && step) updateStopped = { step, headline };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
-    // #3170 Q3170.6 A: the strip becomes the verdict line, until the next action.
-    if (stripRun) stripLine = stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: Date.now(), nameOf: setName });
-    // #3309: Update file's run as the strip words it, and each step's verdict, for the agent link's `activity`.
-    if (stripRun && stripLine) commit.noteActivity('update', stripLine.tone === 'ok', stripLine.what, [stripLine.n, stripLine.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)]);
-    // #3326 PR 2: the run's row reads the strip's verdict, its tone and its words (#3170), or, with no strip, its steps'.
+    // #4859 (option C, replacing Q3170.6 A): the strip draws no result line. The run's words, tone and elapsed time go to
+    // Activity's bar row and the run's row, and the strip goes when the run ends.
+    const ended = Date.now();
+    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName }) : null;
+    // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
+    if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)]);
+    // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
-      activityRun = { ...activityRun, done: true, kind: stripLine?.tone ?? worst, verdict: stripLine?.what ?? null };
+      activityRun = { ...activityRun, done: true, kind: line?.tone ?? worst, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null };
     }
     stripRun = null;
     updateRun = null;
@@ -2367,13 +2366,12 @@ subscribe('brand', recountDue);
 subscribe('identity', recountDue);
 // ---- the status strip (#3170 part 2, Q3170.1–6 A) -----------------------------------------------------------
 // What the strip says is `state/status-strip.ts`; here are the readings it is fed. The read after open, a page at a time
-// (cleared by the host's full read at open); Update file's run, from its start to its verdict line; and the line kept
-// until the next action the panel starts (`clearStripLine`).
+// (cleared by the host's full read at open); and Update file's run, from its start to its end (#4859: no result line
+// after it; the result is Activity's bar row).
 let stripRead: StripRead = null;
 let stripRun: StripRun | null = null;
 /** #3189: an agent's Capture baseline or Adopt, from its first reading to the agent's command ending. */
 let stripAgent: StripAgent = null;
-let stripLine: StripVerdict | null = null;
 const setName = (id: string): string => displayNameOf(componentCatalog(), id);
 /** A reading the host posted, or a message that tells the strip the run is still answering. The update's and Apply
  *  Theme's readings count only while the panel's own step of that kind is out: an agent's run posts none, and a reading
@@ -2395,8 +2393,6 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
   if (m.kind === 'file-sets' && m.atOpen && !m.partial && stripRead) { stripRead = null; invalidate('host:run'); return; }
   if (stripRun && (m.kind === 'component-progress' || m.kind === 'style-guide-progress' || m.kind === 'update-check' || m.kind === 'update-check-progress')) { stripRun = heard(stripRun, Date.now(), (m.kind === 'component-progress' || m.kind === 'style-guide-progress') && m.throttled); invalidate('host:run'); }
 };
-/** The next action the panel starts ends the verdict line (Q3170.6 A). */
-const clearStripLine = (): void => { if (stripLine) { stripLine = null; invalidate('host:run'); } };
 /** Q3170.3 A: why every control that writes to the file is off now, or null: after a failed restore (#1989), or while
  *  Update file's run is out. The hover reason says which. */
 const writeOff = (): string | null => (restoreFailure ? RESTORE_OFF_HINT : updateRun ? STRIP_COPY.busy : null);
@@ -2404,7 +2400,7 @@ const writeOff = (): string | null => (restoreFailure ? RESTORE_OFF_HINT : updat
 const writesMoved = (): void => { invalidate('host:run'); invalidate('host:components'); invalidate('host'); };
 const statusLend: StatusLend = {
   read: () => stripView({
-    read: stripRead, agent: stripAgent, run: stripRun, verdict: stripLine, now: Date.now(), nameOf: setName,
+    read: stripRead, agent: stripAgent, run: stripRun, now: Date.now(), nameOf: setName,
     step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, stopping: updateRun.stopping, queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
   }),
   stop: () => updateFileLend.stop(),
@@ -2454,7 +2450,6 @@ const updateFileLend: UpdateFileLend = {
     updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}) } : null);
     activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());
-    stripLine = null;
     writesMoved();
     startStep();
   },

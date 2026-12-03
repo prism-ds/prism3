@@ -4277,12 +4277,14 @@ for (const host of ['web', 'figma']) {
         await settle(page);
         const pfU = await updBtn();
         const pfC = (await drawerState(page)).ops['update'];
+        // #4859 (option C): the run's result is the bar row's, not a strip line; the strip is gone once the run ends.
         const pfS = await page.evaluate(() => {
           const s = document.querySelector('[data-p3="status-strip"]');
-          return { tone: s?.dataset.tone ?? null, what: s?.querySelector('[data-p3="status-what"]')?.textContent ?? null };
+          const v = document.querySelector('[data-p3="activity-toggle"] [data-p3="activity-verdict"]');
+          return { strip: !!s && !s.hidden && s.checkVisibility(), tone: v?.dataset.state ?? null, what: v?.textContent ?? null };
         });
-        ok(!pfU.busy && pfS.what === 'Stopped at To add' && pfS.tone === 'bad' && pfC?.kind === 'bad',
-          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, the strip reads "Stopped at To add", and Activity reads a failure (Update file ${JSON.stringify(pfU)}, strip ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        ok(!pfU.busy && pfS.what === 'Stopped at To add' && pfS.tone === 'bad' && !pfS.strip && pfC?.kind === 'bad',
+          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, the bar row reads "Stopped at To add" with no strip line, and Activity reads a failure (Update file ${JSON.stringify(pfU)}, bar ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
         // #4476 (#4506 review, should-fix 3): THE THROTTLE NOTE AT ITS THREE CALL SITES, read as drawn. One Update file run on a
         // fresh file, one set queued, Style guides ticked: its build and its style guide each get a reading with
         // `throttled`, as `main.ts` posts one once its hand-backs read as throttled. Read through the reducer into what is
@@ -22445,9 +22447,10 @@ for (const host of ['web', 'figma']) {
 //     Draw specs) is off, its hover reason "Update is running", and on again when the run ends;
 //   · Q3170.5 A: "Still working on Button" after 3 s with no reading, and not at 1 s;
 //   · Q3170.4 A: "Stop after Button" posts `update-stop` and reads "Stopping after Button…", off;
-//   · Q3170.6 A: the run's end turns the strip into the verdict line ("Stopped after Button", "1 of 2 updated", what it
-//     kept), which stays until the next action (Clean up's dry run here) ends it; Apply Theme's "Writing color variables",
-//     "2 of 7", and its own line, "Theme applied";
+//   · #4859 (option C, replacing Q3170.6 A): the run's end leaves no strip line. The strip is hidden, and the bar row
+//     carries the result in its words and tone ("2 sets updated", "Stopped after Button", a warning that names no stop)
+//     with the run's elapsed time, m:ss, after its time of day; Apply Theme's "Writing color variables", "2 of 7", and
+//     its result on the bar row, "Theme applied";
 //   · the chrome audit (`measure`, `check`) in the reading and running states: the strip's words at their floor, its Stop
 //     a classified control at least 24 × 24.
 // INDEPENDENCE (docs/34): every string, count and fill is a literal typed from the decisions and the wireframe; nothing is
@@ -22456,6 +22459,8 @@ for (const host of ['web', 'figma']) {
 // after open shows …`; the read's end ignored (`stripHears`' file-sets arm dropped) → `3170 … the strip goes once the full
 // read lands`; `writeOff` ignoring the run → `3170 … Q3170.3 A: …`; `stop` not posting `update-stop` → `3170 … Q3170.4 A:
 // Stop posts update-stop …`; `rowState` dropped from the lend (every row Due) → `3170 … Q3170.2 A: the rows read …`.
+// #4859 mutations: `stripView` returning the run's result again (the strip's verdict kind back) → `3170 … #4859 the run's
+// end leaves no strip line …`; the bar row's elapsed time dropped (`activity-took` not drawn) → the same arm, by name.
 if (runs('3170')) {
 console.log(`\n#3170 — the status strip, Update file's rows, its Stop and the writes it holds\n${'='.repeat(78)}`);
 const T_FILE = { type: 'file-sets', present: ['button', 'tag', 'badge'], setUp: true, queued: [],
@@ -22473,7 +22478,15 @@ const strip = (page) => page.evaluate(() => {
     stop: stop && !stop.hidden && stop.checkVisibility() ? { label: stop.textContent, disabled: stop.disabled } : null,
     inDrawer: !!s?.closest('[data-p3="activity-drawer"]') };
 });
-const N_CLOCK = /^(\d+ of \d+ · )?\d+:\d\d$/;
+/** #4859: the bar row's result as drawn: its words, their tone, its time of day and the run's elapsed time. */
+const barRow = (page) => page.evaluate(() => {
+  const b = document.querySelector('[data-p3="activity-toggle"]');
+  const v = b?.querySelector('[data-p3="activity-verdict"]');
+  const took = b?.querySelector('[data-p3="activity-took"]');
+  return { what: v?.textContent ?? null, tone: v?.dataset.state ?? null,
+    took: took ? took.textContent.replace(/^took /, '') : null, said: took?.textContent ?? null };
+});
+const M_SS = /^\d+:\d\d$/;
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `3170 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
@@ -22592,11 +22605,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 36 in place', summary: 'done', lines: ['done'] });
     await settle(page);
     const v = await strip(page);
-    ok(v.kind === 'verdict' && v.tone === 'ok' && v.what === '2 sets updated' && /^\d+:\d\d$/.test(v.n ?? '') && v.line === 'Details in Activity.' && v.bar === null && v.stop === null,
-      `${where}: Q3170.6 A: the run's end turns the strip into its verdict line, "2 sets updated" and its time (${JSON.stringify(v)})`);
+    const vb = await barRow(page);
+    ok(!v.shown && vb.what === '2 sets updated' && vb.tone === 'ok' && M_SS.test(vb.took ?? '') && vb.said === `took ${vb.took}`,
+      `${where}: #4859 the run's end leaves no strip line: the bar row reads "2 sets updated" and the run's m:ss, "took" to assistive technology (strip ${JSON.stringify(v)}, bar ${JSON.stringify(vb)})`);
     const after = await offs();
     ok(after.boxes.length > 0 && after.boxes.every(([d]) => !d) && after.sw?.[1] === null && after.draw?.[0] === false, `${where}: Q3170.3 A: the run ended, every writing control is on again (${JSON.stringify({ boxes: [...new Set(after.boxes.map(String))], sw: after.sw, draw: after.draw })})`);
-    ok((await strip(page)).kind === 'verdict', `${where}: Q3170.6 A: the verdict line stays while nothing else runs`);
+    ok(!(await strip(page)).shown, `${where}: #4859 no strip line stands while nothing else runs`);
     // ── a run the person stops after the first set ──
     step = 'a stopped run';
     // #4762: no table stale or queued from here, so Style guides is not listed and each run below is the update alone.
@@ -22613,16 +22627,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     }
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-go"]')?.disabled, null, WAIT).catch(() => {});
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-    ok((await strip(page)).kind === 'running', `${where}: Q3170.6 A: the next run replaces the verdict line`);
+    ok((await strip(page)).kind === 'running', `${where}: the next run shows on the strip again`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     await hooks.click(page.locator('[data-p3="status-stop"]'), WAIT);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 1, total: 2 });
     await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ stopped after button: 1 of 2 sets updated', summary: 'Stopped after button, as asked.', lines: ['Stopped after button, as asked.'] });
     await settle(page);
-    const vs = await strip(page);
-    ok(vs.tone === 'warn' && vs.what === 'Stopped after Button' && vs.n === '1 of 2 updated' && vs.line === 'The 1 set updated keeps its changes; the other 1 is unchanged. Details in Activity.',
-      `${where}: Q3170.6 A: "Stopped after Button", "1 of 2 updated", what it kept (${JSON.stringify(vs)})`);
+    const vs = await barRow(page);
+    ok(!(await strip(page)).shown && vs.tone === 'warn' && vs.what === 'Stopped after Button' && M_SS.test(vs.took ?? ''),
+      `${where}: #4859 a stopped run: the bar row reads "Stopped after Button" as a warning, with its m:ss, and no strip line (${JSON.stringify(vs)})`);
     // ── #3711 (Q-UF3 A): every set written, some left to check ──
     // The owner's run of 2026-11-12 read "Stopped at the update" though it wrote every set. The host's `completed` says
     // the update went through every set, so the step warns and the run goes on. (mutation: `main.ts` passing `false`
@@ -22645,16 +22659,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'component-update-result', ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 field still differs from the plan.', lines: ['tag: 1 field still differs from the plan.'],
       causes: [{ kind: 'warn', subject: 'tag', what: 'not verified', reasons: ['1 field still differs from the plan.'] }] });
     await settle(page);
-    const vw = await strip(page);
-    ok(vw.kind === 'verdict' && vw.tone === 'warn' && vw.what === '2 sets updated' && vw.line === 'Updated 2 sets · 1 to check. Details in Activity.',
-      `${where}: #3711 Q-UF3 A: an update that wrote every set, 1 to check, ends as a warning, never "Stopped at" (${JSON.stringify(vw)})`);
-    // The next action ends the line: Clean up's dry run.
-    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-    await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
-    await settle(page);
-    ok(!(await strip(page)).shown, `${where}: Q3170.6 A: the next action the panel starts (Clean up's dry run) ends the verdict line`);
-    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'Nothing stale.' });
-    await hooks.click(page.locator('[data-p3="update-x"]'), WAIT);
+    const vw = await barRow(page);
+    ok(vw.tone === 'warn' && vw.what === '2 sets updated',
+      `${where}: #3711 Q-UF3 A: an update that wrote every set, 1 to check, ends as a warning on the bar row, never "Stopped at" (${JSON.stringify(vw)})`);
     // ── Apply Theme ──
     step = 'Apply Theme';
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -22675,8 +22682,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: Q3170.2 A: Apply Theme: "Writing color variables", "2 of 7", by stages done, "Stop after Theme" (${JSON.stringify(a)})`);
     await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
     await settle(page);
-    const av = await strip(page);
-    ok(av.kind === 'verdict' && av.what === 'Theme applied' && N_CLOCK.test(av.n ?? ''), `${where}: Q3170.6 A: "Theme applied" and its time (${JSON.stringify(av)})`);
+    const av = await barRow(page);
+    ok(!(await strip(page)).shown && av.what === 'Theme applied' && M_SS.test(av.took ?? ''), `${where}: #4859 Apply Theme's run: the bar row reads "Theme applied" and its m:ss, no strip line (${JSON.stringify(av)})`);
     // ── #4219 (owner A): one announcer per run, Activity's, and a failure says why ──
     // Every write to both polite regions is recorded through one run that fails: the drawer's `activity-status` speaks
     // once at the start and once at the end, the strip's `status-live` not at all (it keeps only "Still working on …",

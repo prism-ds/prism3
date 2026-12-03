@@ -738,6 +738,8 @@
 .p3-op-agent { display: inline-flex; align-items: center; gap: var(--p3-space-050); color: var(--p3-text-2); font-size: var(--p3-fs-12); }
 .p3-op-agent[hidden] { display: none; }
 .p3-op-when { margin-left: auto; color: var(--p3-text-2); white-space: nowrap; }
+/* #4859 (option C): Update file's elapsed time on the bar row, after its time, quiet like it; its digits keep their width. */
+.p3-op-took { color: var(--p3-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .p3-op-body { display: grid; gap: var(--p3-space-100); padding: 0 var(--p3-space-150) var(--p3-space-150); }
 .p3-op-body[hidden] { display: none; }
 /* A run's details, one line per item, console-style (#2177): the chrome's mono font, each line its own block, a long
@@ -809,10 +811,8 @@
 .p3-status { display: grid; gap: var(--p3-space-075); padding: var(--p3-space-100) var(--p3-space-300); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
 .p3-status[hidden] { display: none; }
 .p3-status-top { display: flex; align-items: baseline; gap: var(--p3-space-100); min-width: 0; }
-.p3-status-top > .p3-op-mark { align-self: center; }
 .p3-status-top > [hidden], .p3-status-sub > [hidden], .p3-status-prog[hidden] { display: none; }
 .p3-status-what { flex: 1 1 auto; min-width: 0; font-weight: var(--p3-fw-strong); overflow-wrap: anywhere; }
-.p3-status[data-tone="bad"] .p3-status-what { color: var(--p3-bad-text); }
 .p3-status-n { flex: none; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .p3-status-sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); color: var(--p3-text-2); }
 .p3-status-sub:not(:has(> :not([hidden]))) { display: none; }

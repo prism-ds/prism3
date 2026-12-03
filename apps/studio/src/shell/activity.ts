@@ -212,9 +212,11 @@ export type OpReading = {
 export type UpdateStepState = 'wait' | 'running' | Kind | 'skip';
 export type UpdateStepReading = { readonly title: string; readonly op: OpKey; readonly state: UpdateStepState; readonly words: string;
   readonly lines: readonly string[]; readonly causes: readonly Cause[]; readonly publish: string | null; readonly ref: unknown };
-/** `n` counts the runs this session, so a new run is a change. `kind` and `verdict` are the run's once `done`: the status
- *  strip's tone and words for it (#3170), the same verdict the strip shows. */
-export type UpdateReading = { readonly n: number; readonly steps: readonly UpdateStepReading[]; readonly done: boolean; readonly kind: Kind | null; readonly verdict: string | null };
+/** `n` counts the runs this session, so a new run is a change. `kind` and `verdict` are the run's once `done`: its tone
+ *  and words as `stripVerdict` gives them (#3170). `took` is its elapsed time, m:ss, from the panel's own clock: since
+ *  #4859 (option C) the status strip draws no result line, and the bar row carries the result with this time. */
+export type UpdateReading = { readonly n: number; readonly steps: readonly UpdateStepReading[]; readonly done: boolean; readonly kind: Kind | null; readonly verdict: string | null;
+  readonly took?: string | null };
 /** A write the main thread declined while another write held the file (#1957). `op`: the one asked for; `held`: the one
  *  holding it, when the host named it (#3760). `n` counts them, so each is a change. */
 export type Refusal = { readonly op: OpKey; readonly held?: OpKey; readonly message: string; readonly agent: boolean; readonly n: number };
@@ -318,7 +320,9 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   /** #3326 PR 2: Update file's run says its own kind, and holds its steps (`UpdateReading`). */
   readonly kind?: Kind; readonly steps?: readonly UpdateStepReading[];
   /** What the run reported as failed, as data (`OpReading.failed`), so a "⚠" result with a failed item is a failure. */
-  readonly failed?: number };
+  readonly failed?: number;
+  /** #4859: how long Update file's run took, m:ss, which the bar row draws after its time. */
+  readonly took?: string | null };
 /** A recorded result's kind. A declined request (#1957) is not a failure: the running write goes on. */
 const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r.ok, r.verdict, r.failed));
 /** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, which says what the bar's dot said. */
@@ -877,6 +881,14 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
       words.dataset.state = kind;
       text.append(h('b', undefined, ROW_TITLE[lead]), ' ', words);
       parts.push(text, h('span', 'p3-op-when', when(rec.t)));
+      // #4859 (option C): how long Update file's run took, after its time, now that the strip draws no result line. Read
+      // as "took 0:42"; the word is for assistive technology only (DRAFT).
+      const took = !run ? rec.result?.took ?? null : null;
+      if (took) {
+        const el = hook(h('span', 'p3-op-took'), 'activity-took');
+        el.append(h('span', 'p3-sr', 'took '), took);
+        parts.push(el);
+      }
       // At 380, the closed strip carries the running style guide's progress (the S11.2 mockup, variant 1).
       if (run && lead === 'styleguide' && o.strip && narrow() && !open) {
         const bar = hook(h('progress', 'p3-op-prog p3-strip-prog'), 'activity-strip-progress') as HTMLProgressElement;
@@ -1103,7 +1115,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
       if (u.done) {
         const kind = u.kind ?? 'ok';
         const causes = u.steps.flatMap((st) => st.causes);
-        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u };
+        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null };
         if (kind !== 'ok') { expanded.add('update'); settledBad = true; } else { settledOk = true; expanded.delete('update'); }
         const firstBad = u.steps.find((st) => st.state === 'bad' || st.state === 'warn');
         // #4219: the step's own lines first, so a failure is announced with the host's reason, not the step's headline.
