@@ -59,6 +59,9 @@ export type AgentLinkDeps = {
   onState?(s: AgentLinkState): void;
   /** #4646 (Q2 A on #4677): the open file's name, read on each publish. Absent, or a throw, publishes null. */
   fileName?(): string | null;
+  /** #4690: the commands this build answers (`AgentLinkState.commands`), read on each publish. Absent, or a throw (a suite
+   *  that loads `main.ts` without the build's `PRISM3_DEV` define), publishes [], which the bridge reads as unknown. */
+  commands?(): readonly string[];
 };
 
 const readJson = (root: SharedDataPort, key: string): { ok: true; value: unknown } | { ok: false; error: string } => {
@@ -118,8 +121,12 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   const { root } = deps;
   let state: AgentLinkState = {
     v: AGENT_PROTOCOL_VERSION, on: false, since: null, engineVersion: deps.engineVersion, build: deps.build,
-    pollMs: MAILBOX.pollMs, transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null, fileName: null,
+    pollMs: MAILBOX.pollMs, transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null, fileName: null, commands: [],
   };
+  const commands = (): string[] => {
+    try { const c = deps.commands?.(); return Array.isArray(c) ? c.filter((x): x is string => typeof x === 'string') : []; } catch { return []; }
+  };
+  state.commands = commands();
   const fileName = (): string | null => {
     try { const n = deps.fileName?.(); return typeof n === 'string' ? n : null; } catch { return null; }
   };
@@ -127,7 +134,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   let busy = false;
 
   const publish = (patch: Partial<AgentLinkState>, write = true): void => {
-    state = { ...state, ...patch, fileName: fileName() };
+    state = { ...state, ...patch, fileName: fileName(), commands: commands() };
     // `link` is written on switch-on and after each command — not on every poll, which would make a
     // document change (and an undo step) every second while the link idles — and only while the link is on (#4735).
     if (write && state.on) { try { root.setSharedPluginData(MAILBOX.ns, MAILBOX.link, JSON.stringify(state)); } catch { /* reported by status */ } }

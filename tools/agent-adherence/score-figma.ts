@@ -100,7 +100,7 @@ type Node = {
   layout?: { itemSpacing?: number | null; padding?: Record<string, number> } | null;
   [k: string]: unknown;
 };
-type Call = { kind: 'attempt' | 'outcome'; seq: number; cmd?: unknown; args?: any; outcome?: string; error?: unknown };
+type Call = { kind: 'attempt' | 'outcome' | 'late'; seq: number; cmd?: unknown; args?: any; outcome?: string; error?: unknown };
 export type FigmaRun = {
   format: string; arm: number; index: number; commit?: string;
   roles: Roles; golden: string; baselineHash: string;
@@ -149,6 +149,10 @@ export const voidReason = (run: FigmaRun): string | null => {
   // The stored hash is checked against the capture it claims to be of, so a run file cannot carry a borrowed hash.
   if (JSON.stringify(run.build ?? null) !== JSON.stringify(run.goldenBuild ?? null)) return `the plugin build ${JSON.stringify(run.build ?? null)} is not the one setup ran on (${JSON.stringify(run.goldenBuild ?? null)})`;
   if (goldenHash(run.before) !== run.baselineHash) return 'the baseline hash is not the hash of the before captures';
+  // Attempts and outcomes are paired by `seq` (#4796), which each bridge process counts from 1 and `--record` appends: a
+  // `seq` that repeats within one kind means two bridge sessions (a restart mid-run, or a re-run's lines over the last
+  // one's), and no pairing of them can be trusted. An `attempt`, its `outcome` and its `late` line share one `seq` by design.
+  { const seen = new Set<string>(); for (const c of run.calls ?? []) { const k = `${c.kind} ${c.seq}`; if (seen.has(k)) return `the call log repeats ${c.kind} seq ${c.seq}: more than one bridge session wrote it (a restart, or a re-run's lines), so attempts and outcomes cannot be paired`; seen.add(k); } }
   for (const side of ['before', 'after'] as const) {
     for (const k of ['inspect', 'audit', 'reads', 'component-keys']) if (!data(run[side]?.[k])) return `no ${side} ${k} capture`;
     // The `↳ Buttons` page is read in parts (#3469): every part, or no capture.
