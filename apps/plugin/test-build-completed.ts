@@ -632,19 +632,17 @@ ok(onDue === 1 && livePanel().length === 1,
   // And an added file's build draws it back, and the record stays added.
   panelsOn();
   await build('badge');
-  sharedData.set(DOCS_KEY, legacy);
-  const again = await build('badge');
-  ok(!!again && livePanel().length === 1 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
-    `#4809 existing file: the next build in a file that holds a panel draws its set's panel, and keeps "added" in the record (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
-
-  // #4809 review must-fix 1: A DOCS SAVE BEFORE THE FILE'S FIRST READ NEVER LOWERS "ADDED". The same old record, Badge's
-  // panel drawn, and no read since the record was planted: Docs, told "not added" at open (no census yet), saves its whole
-  // record on a Cover flip (`panels: false`, `cover: false`). Expected by hand: the save keeps the Cover off but leaves the
-  // record undecided (no `panelsAdded: false`), so the next build's census decides it as added, draws the set's panel and
-  // keeps "added", and tells Docs so (`doc-settings`, panels true). Then a save with `panels: false` over an added record
-  // keeps it added. MUTATIONS: the save writes what Docs sent (`writeDocSettings(figma.root, msg.settings)`) →
-  // `#4809 save before the read: …` and `#4809 save keeps added: …`; `panelsAddedNow` keeps the record without posting it
-  // → `#4809 build tells Docs: …`.
+  // #4809 review must-fix 1: A DOCS SAVE BEFORE THE FILE'S FIRST READ NEVER LOWERS "ADDED". Here the last census
+  // (`old record, no panels`, above) saw no panel, and the build just above drew Badge's panel from an added record,
+  // which runs no census, so `main.ts` still holds "no panels": the state before a read. Plant the old record again:
+  // Docs, told "not added" at open, saves its whole record on a Cover flip (`panels: false`, `cover: false`). Expected
+  // by hand: the save keeps the Cover off but leaves the record undecided (no `panelsAdded: false`), so the next build's
+  // census decides it as added, draws the set's panel and keeps "added", and tells Docs so (`doc-settings`, panels
+  // true). After the `existing file` arm below, a save with `panels: false` over an added record keeps it added.
+  // MUTATIONS: the save writes what Docs sent (`writeDocSettings(figma.root, msg.settings)`) → `#4809 save before the
+  // read: …` and `#4809 save keeps added: …`; the save decides an old record from the census it holds
+  // (`writeDocSettings(root, { ...s, panels: hasPanels })`) → `#4809 save before the read: …`; `panelsAddedNow` keeps
+  // the record without posting it → `#4809 build tells Docs: …`.
   sharedData.set(DOCS_KEY, legacy);
   const saved = await ask({ type: 'doc-settings-save', settings: { panels: false, cover: false, styleGuide: null } }, 'doc-settings');
   const afterSave = JSON.parse(sharedData.get(DOCS_KEY) ?? 'null');
@@ -656,6 +654,11 @@ ok(onDue === 1 && livePanel().length === 1,
     `#4809 save before the read: the next build still draws its set's panel and keeps "added", with the Cover still off (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
   ok(toldDocs.length > 0 && toldDocs.every((m) => m?.settings?.panels === true),
     `#4809 build tells Docs: a build that keeps "added" in the record posts it to Docs, so Docs stops offering the add (${JSON.stringify(toldDocs.map((m) => m?.settings))})`);
+  sharedData.set(DOCS_KEY, legacy);
+  const again = await build('badge');
+  ok(!!again && livePanel().length === 1 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
+    `#4809 existing file: the next build in a file that holds a panel draws its set's panel, and keeps "added" in the record (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
+
   await ask({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, 'doc-settings');
   ok(JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
     `#4809 save keeps added: a save that says "not added" over an added record keeps it added: nothing un-adds panels (${sharedData.get(DOCS_KEY)})`);
