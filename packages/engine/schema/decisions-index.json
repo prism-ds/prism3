@@ -488,6 +488,13 @@
       "title": "the contract version is settled by docs/30's policy when the build reaches it",
       "doc": "docs/47-brands-as-modes.md",
       "section": "2.10"
+    },
+    {
+      "date": "2026-12-02",
+      "issue": 618,
+      "title": "no jargon in labels or descriptions",
+      "doc": "docs/29-tone-of-voice.md",
+      "section": "6."
     }
   ]
 }
