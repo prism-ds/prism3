@@ -259,6 +259,10 @@ export type AgentLinkState = {
    *  no field changes meaning and no command's args change shape (the header's rule). A plugin from before it omits the
    *  field, and a reader takes that as unknown, the same as null. */
   fileName: string | null;
+  /** #4690: every command this build answers, in the order `status` lists them: `AGENT_COMMANDS`, then, in a dev build,
+   *  `run-code` and `scan-facts`. The bridge's `figma_status` reports this list, since only the plugin knows its build.
+   *  Added without a version bump, like `fileName`; a plugin from before it omits the field. */
+  commands: string[];
 };
 
 /** Ids go into shared-plugin-data KEY names (`result:<id>`), so they are kept to a key-safe alphabet. */
