@@ -181,6 +181,8 @@ const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promi
 const stateOf = (f: any): Record<string, string> => Object.fromEntries(IDS.map((id) => [id, String(f?.due?.[id]?.state)]));
 
 // 0. Before the run, main.ts reads both sets due.
+// #4809: usage panels added in Docs, as the add saves them (a new file has none added).
+await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
 const f0 = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(JSON.stringify(stateOf(f0)) === '{"radio-control":"due","tag":"due"}', `main/due before: main.ts reads both sets due (${JSON.stringify(stateOf(f0))})`);
 
@@ -228,7 +230,7 @@ const ledger = readLedger(root as never) as Record<string, { held?: { members: n
 const held = ledger['radio-control']?.held;
 ok(!!held && held.members === 12 && ['rest', 'hover', 'pressed'].every((st) => held.changes.includes(`border → color/interactive/primary/indicator/${st}`)) && !ledger.tag?.held,
   `main/held recorded: main.ts recorded what radio-control's kept edits hold back, and nothing on tag (${JSON.stringify(held)})`);
-// #2889 / #3937 — THE PANEL FIELDS main.ts WRITES: the usage panels are on (the file's default), tag leads its panel and
+// #2889 / #3937 — THE PANEL FIELDS main.ts WRITES: the usage panels are added (#4809: saved above), tag leads its panel and
 // radio-control does not. So tag's entry, written by the update, carries today's panel format (#3205) and its "Last
 // changed in" block's key (#2889), and radio-control's carries neither. Built by hand, as the doc-panel arms build it,
 // the entry cannot see `panelFormatOf` drop a field; read from the root, it can.

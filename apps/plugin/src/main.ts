@@ -66,7 +66,7 @@ import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { clearOrphanSpecPanels, drawSpecPanel, specItems, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
-import { COVER_OFF, readDocSettings, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
+import { COVER_OFF, readDocSettings, readStoredPanels, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, lastChangedKey, leadsPanel, PANEL_FORMAT, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
@@ -958,7 +958,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // are built first, as a nested set is, then `_Doc-block`, so this set, and each of those, gets its usage panel in this
     // build. A set built before `_Doc-block` exists waits for its panel (`deferred`), and is seated again once the panel's
     // room can be measured. Without the ask, or with the panels off, nothing here changes (#3311).
-    const blockFirst = options.docBlock === true && readDocSettings(figma.root).panels
+    // #4809: and only while usage panels are added in this file: with none added, no panel and no `_Doc-block`, whoever asks.
+    const panelsAdded = await panelsAddedNow();
+    const blockFirst = options.docBlock === true && panelsAdded
       && !findDocBlock(figma as unknown as PanelApi) && await docBlockThemed(figma as unknown as DocBlockApi);
     const deferred: { defId: string; setId: string; drawn: FurnitureOutcome; placed: boolean }[] = [];
     let docBlock = null as DocBlockResult | null;
@@ -1027,7 +1029,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // THE AS-BUILT LEDGER (#2909 Q2909.8 A): a set this build landed whole, every member fresh or already this plan's,
       // is recorded as built from the def it was materialized to. A set holding a member from another plan (`stale`) is
       // not: it still is what it was, and its entry says so. CAUGHT: the set is built, and the record is bookkeeping.
-      if (built.id && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf()(target.id) } }); } catch { /* read as unrecorded */ } }
+      if (built.id && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf(panelsAdded)(target.id) } }); } catch { /* read as unrecorded */ } }
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
       // runs, stays queued. A set made first as a nested set (#1633), or by the agent's build, clears here too.
       if (built.id && built.stale === 0) { try { clearQueued(queueRoot(), [target.id]); } catch { /* cleared by the next queue write */ } }
@@ -1039,8 +1041,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #2723: a set this run created is placed again now its labels are measurable, so the visible gap is the rule's.
       if (drawn && built.placed) await seatSet(built.id, target.id);
       // #846: its usage panel LAST, once the set sits where it stays, so the seating never moves the set past its panel.
-      // #2909: unless Documentation has the usage panels off for this file.
-      if (drawn && readDocSettings(figma.root).panels) {
+      // #2909, #4809: only while usage panels are added in this file.
+      if (drawn && panelsAdded) {
         if (deferPanel) deferred.push({ defId: target.id, setId: built.id, drawn, placed: !!built.placed });
         else await panelBeside(drawn, built.id, target.id);
       }
@@ -1327,6 +1329,7 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
     // #2956: the sets whose updates are off, read off each set node the search found, by def id.
     const off = offOf(found, ids);
     if (gen === presentGen) { presentCache = ids; panelCache = paneled; offCache = off; }
+    legacyHasPanels = paneled.length > 0;
     watchSets();
     return { ids, nodes: found.nodes, kinds: found.kinds, paneled, off };
   })();
@@ -1436,9 +1439,28 @@ const panelRootYielding = async (): Promise<CensusRoot> => {
   await searchPagesYielding([], undefined, frames);
   return { findAllWithCriteria: () => frames } as unknown as CensusRoot;
 };
-/** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while Documentation has panels on. */
-const unpaneledNow = (present: readonly string[], paneled: readonly string[]): { unpaneled: string[]; panelLeads: number } | Record<string, never> =>
-  readDocSettings(figma.root).panels ? { unpaneled: unpaneledOf(present, paneled), panelLeads: panelLeadsOf(present) } : {};
+/** #4809 (owner decision 2026-12-03, item 2): whether the last panels census found usage panels in the file, for a Docs
+ *  record from before #4809 (or none), whose panels count as added only if the file holds some (`storedPanelsOf`). Null
+ *  until a census has run. Not cleared by a write: a legacy file's answer holds until a write keeps the record's own. */
+let legacyHasPanels: boolean | null = null;
+/** The file's Docs settings, a legacy record's `panels` decided by the last census (not added before one has run). */
+const docSettingsNow = () => readDocSettings(figma.root, legacyHasPanels ?? false);
+/** #4809: whether usage panels are added in this file, for a write (a build, an update) that is about to draw them. A
+ *  legacy record is decided by a census of every page (`panelRootYielding`), read afresh here rather than trusted from an
+ *  earlier read, and the answer is kept in the record, so this runs once per file: the next run reads the record. CAUGHT:
+ *  an unreadable census reads as no panels, and a refused keep leaves the record as it was. */
+const panelsAddedNow = async (): Promise<boolean> => {
+  const stored = readStoredPanels(figma.root);
+  if (stored !== 'legacy') return stored;
+  try { legacyHasPanels = livePanels(await panelRootYielding()).length > 0; } catch { legacyHasPanels = false; }
+  const s = docSettingsNow();
+  try { writeDocSettings(figma.root, s); } catch { /* decided again by the next run */ }
+  return s.panels;
+};
+/** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while usage panels are added (#4809). While
+ *  they are not, `addablePanels`: how many present sets that lead a family have no panel, the count Docs' add names. */
+const unpaneledNow = (present: readonly string[], paneled: readonly string[]): { unpaneled: string[]; panelLeads: number } | { addablePanels: number } =>
+  readDocSettings(figma.root, paneled.length > 0).panels ? { unpaneled: unpaneledOf(present, paneled), panelLeads: panelLeadsOf(present) } : { addablePanels: unpaneledOf(present, paneled).length };
 /**
  * #3091: A SET ADDED, DELETED OR RENAMED BY HAND DROPS THE CACHED SETS, so the badge's next recount reads the file again
  * instead of counting a set the file no longer holds, or missing one it now does. Figma's `documentchange` reports every
@@ -1711,6 +1733,8 @@ const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => {
     // shows its Set up file step while this lists anything. CAUGHT: a failed read lists nothing, as before this read.
     let setupIncomplete: string[] = [];
     try { setupIncomplete = await setupIncompleteOf({ root: rootOver(read), variables: figma.variables } as unknown as IncompleteApi); } catch { /* none listed */ }
+    // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
+    if (readStoredPanels(figma.root) === 'legacy') postToUi({ type: 'doc-settings', settings: docSettingsNow() });
     postToUi({ type: 'file-sets', present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) });
   } catch (e) {
     postToUi({ type: 'file-sets', present: [], setUp: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e), ...(atOpen ? { atOpen: true as const } : {}) });
@@ -1896,8 +1920,8 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   if (unknownId !== undefined) return { targets: [], unknown: unknownId, refused: [], panels: false };
   const targets: UpdateTarget[] = [];
   const refused: { def: string; reason: string }[] = [];
-  // #2909: a set's usage panel rides its update only while Documentation has the panels on for this file.
-  const panels = readDocSettings(figma.root).panels;
+  // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
+  const panels = await panelsAddedNow();
   const materialize = materializerFor(brandInput);
   const tick = pacer(breathe);
   for (const d of defs) {
@@ -2725,7 +2749,7 @@ onUiMessage((msg: UiToMain) => {
       void sendThemePref();
       void sendActivityHeight();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
-      postToUi({ type: 'doc-settings', settings: readDocSettings(figma.root) });
+      postToUi({ type: 'doc-settings', settings: docSettingsNow() });
       // #3301 (Q3170.1 A): the strip reads "Reading this file…" from this turn on, before anything below holds the thread:
       // the ledger's prints at open ran first, and the strip stayed silent until the first page. Page 0 of the file's
       // pages; the read after open (`fileSets`) posts the pages from 1.
@@ -2813,7 +2837,7 @@ onUiMessage((msg: UiToMain) => {
     case 'doc-settings-save':
       // #2909 (Q2909.23 A): Documentation's settings, kept in the file. A read of nothing else; never guarded.
       try { postToUi({ type: 'doc-settings', settings: writeDocSettings(figma.root, msg.settings) }); }
-      catch (e) { postToUi({ type: 'doc-settings', settings: readDocSettings(figma.root), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
+      catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
       return;
     case 'set-activity-height':
       // The Activity drawer's height, kept per person (#2176).
@@ -2920,7 +2944,7 @@ onUiMessage((msg: UiToMain) => {
  *  The file's switch is read once per call, unless the caller hands in the value its run already read (#3870). Defined
  *  here, at the end, so the lines public guides cite above stay put; it is called only once the module has loaded. */
 const panelFormatOf = (panels?: boolean): ((def: string) => { panel?: number; changed?: string }) => {
-  const on = panels ?? readDocSettings(figma.root).panels;
+  const on = panels ?? docSettingsNow().panels;
   // #2889: and the text of its "Last changed in" block, so a fold that moves it makes the set due (owner decision A).
   return (id) => (on && leadsPanel(id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id) } : {});
 };

@@ -202,8 +202,39 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(root, 'findAllWithCriteria'), 'f
 ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'button-group', 'button-neutral', 'link', 'badge', 'checkbox-group', 'checkbox-row', 'icon']),
   `fixture: the owner's ticks queue nine sets (${queued.join(', ')})`);
 
+/* ── 0. a new file: no usage panels added (#4809, owner decision 2026-12-03, item 1) ──────────────────────────────── */
+// No Docs record at all, as a new file has. The dialog's ask (`docBlock: true`, Update file's sets step) and the agent's
+// `build-components` (which makes the same ask, #3467 Q1 A) each build only the set asked for and the sets it nests: no
+// Badge, Tag, List item or Divider for `_Doc-block`, no `_Doc-block`, no panel, and no "No usage panels drawn" note.
+// MUTATIONS: no record (or an old one) read as added whatever the file holds (`storedDocSettingsOf`'s `hasPanels` for
+// `true`) → every `#4809 new file: …` arm; the build ignoring the added state (`panelsAdded` true in `main.ts`) →
+// `#4809 new file: dialog …` and `#4809 new file: agent …`.
+{
+  await setUp('#4809 new file');
+  const r = await build('link', true);
+  const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
+  ok(r?.type === 'component-result' && r.completed === true && r.ok === true && !lines.some((l) => l.startsWith('No usage panels drawn') || l.includes('_Doc-block')),
+    `#4809 new file: dialog: Link's build, asked as Update file asks, is clean and names no _Doc-block (${said(r)} ${JSON.stringify(lines.filter((l) => l.includes('_Doc-block') || l.startsWith('No usage')))})`);
+  ok(!['badge', 'tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block') && livePanels().length === 0,
+    `#4809 new file: dialog: no Badge, Tag, List item, Divider or _Doc-block, and no usage panel (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'}; ${livePanels().length} panels)`);
+  const f = await fileRead();
+  ok(f?.type === 'file-sets' && !('unpaneled' in f) && f.addablePanels === 2,
+    `#4809 new file: the read lists no panel to draw, and counts the two sets the add would give a panel, Link and the Focus Ring it nests (${JSON.stringify({ unpaneled: f?.unpaneled, addablePanels: f?.addablePanels })})`);
+  const posts: any[] = [];
+  const sink = { post: (m: unknown) => { posts.push(m); }, data: () => undefined };
+  await ROUTES['build-components']({ v: 1, id: 'agent-4809', cmd: 'build-components', args: { def: 'badge' }, issuedAt: new Date().toISOString() } as never, mainModule.ACTIONS, sink, {} as never);
+  const a = posts.find((m) => m?.type === 'component-result');
+  ok(a?.completed === true && a?.ok === true && setNamed('badge') && !['tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block') && livePanels().length === 0,
+    `#4809 new file: agent: build-components badge builds Badge alone: no Tag, List item, Divider or _Doc-block, and no panel (${said(a)}; ${['tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'}; ${livePanels().length} panels)`);
+  ok(JSON.parse(sharedData.get('prism3:prism3:docSettings') ?? 'null')?.panelsAdded === false,
+    `#4809 new file: the build keeps "not added" in the file's record, so the next build reads it there (${sharedData.get('prism3:prism3:docSettings')})`);
+}
+
 /* ── 1. panels on ─────────────────────────────────────────────────────────────────────────────────────────────── */
 {
+  freshFile();
+  // #4809: added in Docs, as the add saves it.
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   await setUp('panels/on');
   const f = await fileRead();
   ok(JSON.stringify(f?.docBlockLacks) === JSON.stringify(['badge', 'tag', 'list-item', 'divider']),
@@ -337,6 +368,20 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   ok(lines.includes('Also built: badge, icon, focus-ring, tag, list-item, divider') && lines.includes('Built _Doc-block'),
     `agent: build-components link: builds Badge, Tag, List Item and Divider with what Link nests, then _Doc-block, as Update file's ask does (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
   ok(setNamed('_Doc-block') && livePanels().includes('link'), `agent: _Doc-block is in the file and Link has its usage panel (${[...new Set(livePanels())].join(', ')})`);
+}
+
+/* ── 5b. old Docs records (#4809, owner decision 2026-12-03, item 2) ───────────────────────────────────────────── */
+// A record as a plugin from before #4809 wrote it (the old switch, `panels: true`) in a file with no panel counts as not
+// added. (An old record in a file WITH panels counts as added: that arm is in `test-build-completed.ts`, whose shim's
+// census sees panel frames; this shim's search finds none.) MUTATION: a legacy record read as added whatever the file
+// holds (`hasPanels` ignored, true) → `#4809 old record, no panels: …`.
+{
+  freshFile();
+  sharedData.set('prism3:prism3:docSettings', JSON.stringify({ panels: true, cover: true, styleGuide: null }));
+  await setUp('#4809 old record, no panels');
+  const r = await build('badge', true);
+  ok(r?.completed === true && livePanels().length === 0 && !setNamed('_Doc-block') && JSON.parse(sharedData.get('prism3:prism3:docSettings') ?? 'null')?.panelsAdded === false,
+    `#4809 old record, no panels: an old record in a file with no panel counts as not added: no panel, no _Doc-block, and "not added" kept (${said(r)}; ${sharedData.get('prism3:prism3:docSettings')})`);
 }
 
 /* ── 6. the setup-incomplete read (#3467 Q3 A, Q4 A) ─────────────────────────────────────────────────────────── */

@@ -6,11 +6,20 @@
  * outlive the session and travel with the file: they are kept in the file's root plugin data under one key, and every
  * person who opens the file sees the same ones.
  *
- * WHAT THE MAIN THREAD READS. Two switches: `panels` (draw a usage panel beside each set a build or an update writes) and
- * `cover` (draw and keep the library cover current, and set the file thumbnail). Both are on unless the file says off,
- * so a file set up before this record existed keeps drawing what it always drew. `styleGuide` is the Style guides tab's
+ * WHAT THE MAIN THREAD READS. `panels`: whether usage panels are ADDED in this file (#4809, owner decisions 2026-12-02 and
+ * 2026-12-03): once added, a build or an update draws a usage panel beside each set it writes, and Update file lists each
+ * set that has none. A new file starts with none added; Docs › Usage panels adds them, and nothing un-adds them. `cover`
+ * (draw and keep the library cover current, and set the file thumbnail) is on unless the file says off, so a file set up
+ * before this record existed keeps drawing what it always drew. `styleGuide` is the Style guides tab's
  * choices (what to draw, and every option), stored as the panel sent it: the panel turns it into the options a run
  * takes, so the main thread never reads inside it, and keeps it only if it is a plain object under `MAX_BYTES`.
+ *
+ * A RECORD FROM BEFORE #4809 (or none at all) holds no `panelsAdded`. Its `panels` was a switch, on unless set off, and
+ * any save wrote it, so `panels: true` never meant someone chose panels. Such a record reads `'legacy'`
+ * (`storedPanelsOf`): panels count as added only if the file already holds some (owner decision 2026-12-03, item 2), which
+ * only the main thread can see (its panel census), so it hands that in (`readDocSettings`' `hasPanels`). A legacy
+ * `panels: false` was a person's choice, and stays not added. A write keeps `panelsAdded`, and `panels` beside it with the
+ * same value, so a plugin from before #4809 reads the same answer.
  *
  * Pure: the root is passed in, so a Node test drives it on a fake.
  */
@@ -22,7 +31,7 @@ export const DOC_SETTINGS_KEY = 'prism3:docSettings';
 export const MAX_BYTES = 32_000;
 
 export type DocSettings = {
-  /** Draw a usage panel beside each set a build or an update writes (#846). */
+  /** Usage panels are added in this file (#4809): draw one beside each set a build or an update writes (#846). */
   readonly panels: boolean;
   /** Draw and keep the library cover current, and set the file thumbnail while it is Figma's default (#2977). */
   readonly cover: boolean;
@@ -30,14 +39,21 @@ export type DocSettings = {
   readonly styleGuide: Record<string, unknown> | null;
 };
 
-export const DEFAULT_DOC_SETTINGS: DocSettings = { panels: true, cover: true, styleGuide: null };
+/** #4809 (owner decision 2026-12-03, item 1): a new file starts with no usage panels added. */
+export const DEFAULT_DOC_SETTINGS: DocSettings = { panels: false, cover: true, styleGuide: null };
 
 /** #4154: kept in shared plugin data (`file-record.ts`), so the online and offline builds read one record. */
 type DataRoot = RecordNode;
 
 const isPlain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** The settings a parsed value holds: each field that is the right type, the default for every other. */
+/** #4809: what a stored record says about usage panels: added or not, or `'legacy'` (a record from before #4809, or
+ *  none, whose panels were on): added only if the file holds panels, which the caller knows. */
+export const storedPanelsOf = (v: unknown): boolean | 'legacy' =>
+  isPlain(v) && typeof v.panelsAdded === 'boolean' ? v.panelsAdded : isPlain(v) && v.panels === false ? false : 'legacy';
+
+/** The settings a parsed value holds: each field that is the right type, the default for every other. `v.panels` is the
+ *  panel's own shape (`doc-settings-save`): the added state. A stored record is read by `storedDocSettingsOf`. */
 export const docSettingsOf = (v: unknown): DocSettings => {
   if (!isPlain(v)) return DEFAULT_DOC_SETTINGS;
   return {
@@ -47,18 +63,29 @@ export const docSettingsOf = (v: unknown): DocSettings => {
   };
 };
 
-/** The file's settings. A missing, unreadable or malformed record reads as the defaults: never a throw. */
-export const readDocSettings = (root: DataRoot): DocSettings => {
-  let raw = '';
-  try { raw = readRecord(root, DOC_SETTINGS_KEY); } catch { return DEFAULT_DOC_SETTINGS; }
-  if (!raw) return DEFAULT_DOC_SETTINGS;
-  try { return docSettingsOf(JSON.parse(raw)); } catch { return DEFAULT_DOC_SETTINGS; }
+/** A stored record's settings: `docSettingsOf`, with `panels` from `storedPanelsOf`, a legacy record's from `hasPanels`. */
+const storedDocSettingsOf = (v: unknown, hasPanels: boolean): DocSettings => {
+  const p = storedPanelsOf(v);
+  return { ...docSettingsOf(v), panels: p === 'legacy' ? hasPanels : p };
 };
 
-/** Keep `next` in the file, normalized. Returns what was kept. A refused write throws, for the caller to report. */
+/** The file's raw record, parsed; `undefined` when it is missing, unreadable or malformed. Never a throw. */
+const rawOf = (root: DataRoot): unknown => {
+  try { const raw = readRecord(root, DOC_SETTINGS_KEY); return raw ? JSON.parse(raw) : undefined; } catch { return undefined; }
+};
+
+/** #4809: whether the file's record says panels are added, are not, or is a legacy record the census decides. */
+export const readStoredPanels = (root: DataRoot): boolean | 'legacy' => storedPanelsOf(rawOf(root));
+
+/** The file's settings. A missing, unreadable or malformed record reads as the defaults, with `panels` decided as a legacy
+ *  record's: by `hasPanels`, whether the file already holds usage panels (false when the caller does not know). */
+export const readDocSettings = (root: DataRoot, hasPanels = false): DocSettings => storedDocSettingsOf(rawOf(root), hasPanels);
+
+/** Keep `next` (the panel's shape: `panels` is the added state) in the file, normalized. Returns what was kept. A refused
+ *  write throws, for the caller to report. */
 export const writeDocSettings = (root: DataRoot, next: unknown): DocSettings => {
   const s = docSettingsOf(next);
-  writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify(s));
+  writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, panelsAdded: s.panels }));
   return s;
 };
 

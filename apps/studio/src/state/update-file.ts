@@ -364,7 +364,8 @@ export const UPDATE_COPY = {
    *  R6 (the owner, 2026-10-28): both sit under one section, Components, at Theme's level, as its two subtitles. */
   components: 'Components',
   toAdd: 'To add',
-  toAddSub: (n: number): string => `${plural(n)} chosen on Components. Each is added with its usage panel while Docs has panels on.`,
+  /** #4809: DRAFT, panels are added in Docs, not switched on. */
+  toAddSub: (n: number): string => `${plural(n)} chosen on Components. Each is added with its usage panel once usage panels are added in Docs.`,
   removeSet: (name: string): string => `Remove ${name} from To add`,
   /** #3306 Q3306.5 A: the line under To add's rows naming the sets they nest that the file lacks. DRAFT, the proposal's words. */
   alsoAdds: (names: readonly string[]): string => `Also adds: ${names.join(', ')}.`,
@@ -435,7 +436,8 @@ export const UPDATE_COPY = {
   panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.`,
   panelsShow: (n: number): string => `Show the ${n} sets`,
   cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'}, drawn while Docs had panels on.`,
-  cleanPanelsKeep: 'Panels edited by hand stay. Turning panels on again draws them back.',
+  /** #4809: DRAFT, no switch to turn on again. */
+  cleanPanelsKeep: 'Panels edited by hand stay. Adding usage panels in Docs draws them back.',
   removePanels: (n: number): string => `Remove ${n} panel${n === 1 ? '' : 's'}`,
   guides: 'Style guides',
   /** #3308 (Q3308.4 A): the last step of a run that sets the file up and writes its theme. DRAFT. */

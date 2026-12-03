@@ -146,6 +146,8 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(shim, 'loadAllPagesAsync') && fi
   'fixture: the strict host: the host\'s and the root\'s methods are fixed, and the search is the shim\'s own');
 
 // 1. Set up file, the run's first step on a fresh file.
+// #4809: the owner's file has usage panels added in Docs (a new file has none added), so each build reaches its panel.
+await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
 const setup = await send({ type: 'file-setup' }, ['file-setup-result']);
 ok(setup?.type === 'file-setup-result' && setup.ok === true, `setup: Set up file answers ok (${said(setup)})`);
 

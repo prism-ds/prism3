@@ -2032,13 +2032,14 @@ section('doc-settings — Documentation\'s settings are kept in the file and rea
   const back = posted.find((m) => m?.type === 'doc-settings');
   ok(back?.settings?.panels === false && back?.settings?.cover === false && back?.settings?.styleGuide?.view === 'Theme',
     `doc-settings/readback: ui-ready sends the file's record back — ${JSON.stringify(back)}`);
-  // A malformed switch reads as on, the default, never as off.
+  // A malformed value reads as the default: the cover on, never off; usage panels not added (#4809), never added by a
+  // save that did not say so.
   await toUi({ type: 'doc-settings-save', settings: { panels: 'no', cover: null } });
   posted.length = 0;
   await toUi({ type: 'ui-ready' });
   const def = posted.find((m) => m?.type === 'doc-settings');
-  ok(def?.settings?.panels === true && def?.settings?.cover === true && def?.settings?.styleGuide === null,
-    `doc-settings/defaults: a malformed record reads as both switches on — ${JSON.stringify(def)}`);
+  ok(def?.settings?.panels === false && def?.settings?.cover === true && def?.settings?.styleGuide === null,
+    `doc-settings/defaults: a malformed record reads as the defaults, the cover on and #4809 panels not added — ${JSON.stringify(def)}`);
 }
 
 /* ── strip-relaunch (#3416; review of #3420, S1) ─────────────────────────────────────────────────────── */
