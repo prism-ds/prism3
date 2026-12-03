@@ -26267,6 +26267,141 @@ if (runs('3977')) {
     } finally { await ctx.close(); }
   }
 } // 3977
+// #4810 (the owner's option B, 2026-12-03): THE TOOL ACCENT, ON THE TOP TAB ROW'S SELECTED UNDERLINE ONLY. One chrome color that
+// belongs to the tool and never moves with the loaded brand: Prism3's own violet, `core.palette.accent.600` in light and
+// `core.palette.accent.300` in dark. Held on both hosts, both themes, at 1280, with Prism3 loaded and with Aurora, the
+// built-in example whose primary is a vivid violet:
+//   · the levers header's selected tab draws its underline in the accent, solid and at least 2px, and keeps it under
+//     keyboard focus, where the focus ring stays Prism3's focus color (#2144), so the two read apart;
+//   · the loaded brand does not move it: Aurora draws the same two values as Prism3;
+//   · the other tab rows do not take it ("top tab underline only"): Inspect's and Export's on both hosts, and
+//     Documentation's and Update file's in the plugin, each open with its selected tab underlined in its own text ink;
+//   · no other chrome rule reads it: in the stylesheets the page runs, every declaration whose value reads
+//     `var(--p3-tool-accent)` is the one below, at the top level; and no chrome element outside brand content draws the
+//     accent anywhere but the top tab row's selected underline.
+// EXPECTED, typed here from the owner's decision (docs/34): the two hex values as computed colors, and the one rule.
+// Nothing is read from `chrome/spec.mjs`, `chrome/tokens.mjs` or the emission, so a row pointed elsewhere fails here.
+// Mutations, each failing by name (#4810):
+//   · the accent read from the loaded brand (the shell setting `--p3-tool-accent` on the frame from the brand's primary)
+//     → `#4810 … aurora: the selected tab's underline draws the tool accent rgb(96, 40, 208) …`;
+//   · the accent on a second rule (`.p3-seg-tab[aria-selected="true"] { border-color: var(--p3-tool-accent) }`) → the
+//     build's `[brand] apps/studio/src/chrome.css: ".p3-seg-tab[aria-selected="true"]" reads --p3-tool-accent …`, and,
+//     with that check removed, here: `#4810 … no other chrome rule reads the tool accent …`;
+//   · the rule widened back to every tab row (`.p3-tab[aria-selected="true"]`, with TOOL_ACCENT_READS widened to match)
+//     → `#4810 … Inspect's selected tab keeps its underline in its text ink, not the tool accent …` (and Export's, and in
+//     the plugin Documentation's and Update file's), and the rule's own arm by name.
+const TOOL_ACCENT = { light: 'rgb(96, 40, 208)', dark: 'rgb(164, 149, 249)' };   // #6028d0, #a495f9
+const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
+const TOOL_ACCENT_RULE = { selector: '.p3-nav .p3-tab[aria-selected="true"]', prop: 'border-bottom-color' };
+// The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
+// the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
+const TAB_ROW_INSPECT = { name: 'Inspect', selected: '[data-p3^="inspect-tab-"][aria-selected="true"]',
+  open: async (page) => { await hooks.click(page.locator('[data-p3="verdict"]'), WAIT); await hooks.need(page, '[data-p3="inspect-body"] > *', WAIT); },
+  close: async (page) => { await hooks.click(page.locator('[data-p3="inspect-close"]'), WAIT); } };
+const TAB_ROW_DOCS = { name: 'Documentation', selected: '[data-p3^="docs-tab-"][aria-selected="true"]',
+  open: async (page) => { await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT); await hooks.need(page, '[data-p3^="docs-tab-"][aria-selected="true"]', WAIT); },
+  close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
+const TAB_ROW_EXPORT = { name: 'Export', selected: '[data-p3="export-page"] [data-p3="export-artifact"][aria-selected="true"]',
+  open: async (page) => { await hooks.click(page.locator('[data-p3="rail-export"]'), WAIT); await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]', WAIT); },
+  close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
+const TAB_ROW_UPDATE = { name: 'Update file', selected: '[data-p3="update-dialog"] [data-p3^="update-tab-"][aria-selected="true"]',
+  open: async (page) => { await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-dialog"] [data-p3^="update-tab-"]', WAIT); },
+  close: async (page) => { await hooks.click(page.locator('[data-p3="update-x"]'), WAIT); } };
+const OTHER_TAB_ROWS = { web: [TAB_ROW_INSPECT, TAB_ROW_EXPORT], figma: [TAB_ROW_INSPECT, TAB_ROW_DOCS, TAB_ROW_EXPORT, TAB_ROW_UPDATE] };
+if (runs('4810')) {
+  console.log(`\nThe tool accent on the selected tab's underline, light ${TOOL_ACCENT.light}, dark ${TOOL_ACCENT.dark} (#4810)\n${'='.repeat(78)}`);
+  for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const brand of ['prism3', 'aurora']) {
+    const where = `#4810 ${host} ${theme} 1280 ${brand}`;
+    const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900, brand });
+    let step = 'the selected tab';
+    try {
+      await settle(page);
+      const tabLook = () => page.evaluate(() => {
+        const tab = document.querySelector('.p3-nav .p3-tab[aria-selected="true"]');
+        if (!tab) return null;
+        const cs = getComputedStyle(tab), ring = getComputedStyle(tab, '::before');
+        return { hook: tab.dataset.p3 ?? null, under: cs.borderBottomColor, style: cs.borderBottomStyle, width: parseFloat(cs.borderBottomWidth),
+          focused: tab.matches(':focus-visible'), ring: ring.borderTopColor, ringStyle: ring.borderTopStyle };
+      });
+      const shot = async (name) => {
+        if (!SHOTS) return;
+        const box = await page.locator('.p3-nav').first().boundingBox();
+        if (box) await page.screenshot({ path: join(SHOTS, `tool-accent-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${name}.png`), clip: { x: box.x, y: Math.max(0, box.y - 64), width: Math.min(box.width, 720), height: box.height + 72 } });
+      };
+      const at = await tabLook();
+      ok(!!at && at.under === TOOL_ACCENT[theme] && at.style === 'solid' && at.width >= 2,
+        `${where}: the selected tab's underline draws the tool accent ${TOOL_ACCENT[theme]}, solid, at least 2px (${JSON.stringify(at)})`);
+      await shot(brand);
+      step = 'the selected tab under keyboard focus';
+      await page.locator('.p3-nav .p3-tab[aria-selected="true"]').first().focus();
+      await page.keyboard.press('Shift');
+      await settle(page);
+      const fx = await tabLook();
+      ok(!!fx && fx.focused && fx.under === TOOL_ACCENT[theme] && fx.ringStyle === 'solid' && fx.ring === rgbOfHex(FOCUS_HEX[theme]) && fx.ring !== fx.under,
+        `${where}: focused by keyboard, the selected tab keeps the tool accent ${TOOL_ACCENT[theme]} on its underline and draws its ring in ${FOCUS_RING_TOKEN} (${FOCUS_HEX[theme]}), apart from it (${JSON.stringify(fx)})`);
+      if (brand === 'prism3') await shot('focused');
+      step = 'the rules that read the accent';
+      const reads = await page.evaluate(() => {
+        const out = [];
+        const walk = (rules, at) => {
+          for (const r of rules) {
+            const sel = r.selectorText ?? (r.conditionText != null ? `@${r.constructor.name.replace(/^CSS|Rule$/g, '').toLowerCase()} ${r.conditionText}` : r.cssText.split('{')[0].trim());
+            const path = [...at, sel];
+            // Read from the declaration text, not the longhands: a shorthand that holds a `var()` (`border-color:
+            // var(--p3-tool-accent)`) leaves its longhands pending substitution, and they read as empty.
+            if (r.style) for (const d of r.style.cssText.split(';')) { const i = d.indexOf(':'); if (i > 0 && /var\(\s*--p3-tool-accent\s*\)/.test(d.slice(i + 1))) out.push({ at: path.join(' » '), prop: d.slice(0, i).trim() }); }
+            if (r.cssRules) walk(r.cssRules, path);
+          }
+        };
+        for (const s of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) { try { walk(s.cssRules, []); } catch { out.push({ at: 'an unreadable stylesheet', prop: null }); } }
+        return out;
+      });
+      ok(reads.length === 1 && reads[0].at === TOOL_ACCENT_RULE.selector && reads[0].prop === TOOL_ACCENT_RULE.prop,
+        `${where}: no other chrome rule reads the tool accent: one declaration, "${TOOL_ACCENT_RULE.selector}" ${TOOL_ACCENT_RULE.prop} (${JSON.stringify(reads)})`);
+      step = 'every chrome element that draws the accent';
+      const drawn = await page.evaluate((want) => {
+        const PROPS = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'fill', 'stroke', 'textDecorationColor', 'caretColor'];
+        const frame = document.querySelector('[data-p3="frame"]');
+        const out = [];
+        let n = 0;
+        for (const el of [frame, ...frame.querySelectorAll('*')]) {
+          if (el.closest('[data-content]')) continue;
+          n++;
+          for (const pseudo of [null, '::before', '::after']) {
+            const cs = getComputedStyle(el, pseudo);
+            for (const p of PROPS) {
+              if (cs[p] !== want) continue;
+              const allowed = pseudo === null && p === 'borderBottomColor' && el.matches('.p3-nav .p3-tab[aria-selected="true"]');
+              if (!allowed) out.push(`${el.dataset.p3 ?? el.className ?? el.tagName}${pseudo ?? ''} ${p}`);
+            }
+          }
+        }
+        return { n, out };
+      }, TOOL_ACCENT[theme]);
+      ok(drawn.n > 100 && drawn.out.length === 0,
+        `${where}: no chrome element outside brand content draws the tool accent but the top tab row's selected underline (${drawn.n} read${drawn.out.length ? `; also on ${drawn.out.slice(0, 6).join(', ')}` : ''})`);
+      // The other tab rows keep the text ink: each opened, its selected tab read, then closed again.
+      for (const row of OTHER_TAB_ROWS[host]) {
+        step = `${row.name}'s tab row`;
+        await row.open(page);
+        await settle(page);
+        const got = await page.evaluate((sel) => {
+          const tab = [...document.querySelectorAll(sel)].find((t) => t.checkVisibility());
+          if (!tab) return null;
+          const cs = getComputedStyle(tab);
+          return { hook: tab.dataset.p3 ?? null, inNav: !!tab.closest('.p3-nav'), under: cs.borderBottomColor, ink: cs.color, style: cs.borderBottomStyle };
+        }, row.selected);
+        ok(!!got && !got.inNav && got.under !== TOOL_ACCENT[theme] && got.under === got.ink && got.style === 'solid',
+          `${where}: ${row.name}'s selected tab keeps its underline in its text ink, not the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
+        await row.close(page);
+        await settle(page);
+      }
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+} // 4810
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
