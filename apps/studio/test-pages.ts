@@ -268,7 +268,7 @@ for (const key of ['strictInteractiveContrast', 'disabledStrategy', 'disabledMin
 const floorPages = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => r.ctl === 'floor'))).map((p) => p.key);
 ok(JSON.stringify(floorPages) === JSON.stringify(['color/contrast']), `#4804: the contrast floor's row is drawn on Color › Contrast only (rows on: ${floorPages.join(', ') || 'none'})`);
 const contrastPage = PAGES.find((p) => p.key === 'color/contrast');
-ok(JSON.stringify(contrastPage?.sections.map((sec) => sec.title)) === JSON.stringify(['Contrast floor', 'Strict interactive contrast', 'Disabled']),
+ok(JSON.stringify(contrastPage?.sections.map((sec) => sec.title)) === JSON.stringify(['Contrast background', 'Strict interactive contrast', 'Disabled']),
   `#4804: Color › Contrast holds the floor, Strict interactive contrast and Disabled, in the owner's order (${contrastPage?.sections.map((sec) => sec.title).join(', ') ?? 'no page'})`);
 ok(contrastPage?.label === 'Contrast', `#4804: the tab is named "Contrast" (${JSON.stringify(contrastPage?.label)})`);
 
