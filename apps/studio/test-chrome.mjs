@@ -5964,20 +5964,20 @@ for (const host of ['web', 'figma']) {
   ok(copy.iconTip === 'The icon color set by the icon contrast floor: matches text at 4.5:1, or held to the 3:1 non-text floor.',
     `${host}: QA-I10: the icon contrast block carries Interactive's Icons description (ICONS_DESC) — read ${JSON.stringify(copy.iconTip)}`);
   const FILLS_COPY = {
-    intro: 'Background and foreground fills, text, fields and gradients: the colors every page is built on.',
+    intro: 'The colors every page uses: backgrounds, fills, text, fields and gradients.',
     titles: ['Background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
     // #3073: DRAFT for the owner, the Glass section's line.
-    Glass: 'The see-through fill behind a background blur. The white glass is fixed; add a glass fill to match a surface, such as a card.',
+    Glass: 'The see-through fill behind a blur. White is fixed; add others to match a surface.',
     // S4f (QA-B10): the scrim left Background fills, so its description is the owner's Q26 intro; Scrim's is APPROVED.
-    'Background fills': 'The base page planes and their inverse counterparts.',
+    'Background fills': 'The page backgrounds and their inverse.',
     // #3050: the section now holds Scrim strength, so "It isn't editable." went; the sentence left is a DRAFT for the owner.
-    Scrim: 'The scrim that dims the page behind a dialog.',
+    Scrim: 'Dims the page behind a dialog.',
     // Q44: the APPROVED heading with the preview's Foreground description (Q23); Border and Icon take the preview's (Q23).
     // #1971 (APPROVED, owner 2026-10-05, superseding GR3): the preview's Foreground sits on the contrast floor, so its sentence (and the levers', Q23) says so.
     Foreground: "Content surfaces, shown on the contrast floor they're measured against.",
-    Border: 'Neutral separators, the focus ring, and semantic borders — their own category, not a surface.',
-    'Text color': 'Every text color at one size, shown on the current surface and its inverse counterpart. On-color text lives with the fills above.',
-    Icon: 'Icon color at the neutral tiers, the semantic set, and the on-color icons that sit on bold fills.',
+    Border: 'Dividers, the focus ring and status borders.',
+    'Text color': 'Every text color, on the page and on its inverse. Text on fills is set above.',
+    Icon: 'Icon colors on the page, for status, and on bold fills.',
     Fields: 'Form field fills, borders and text, in every state.',
   };
   // Q44: the neutral ladder labeled Primary, Secondary, Tertiary (no "Surface — card / panel / nested"), then its inverse
@@ -6001,7 +6001,7 @@ for (const host of ['web', 'figma']) {
   ok(copy.surfacesName === 'Background fills' && copy.modeHeads === 0, `${host}: the surfaces lever is named Background fills, with no per-mode subheading (Q22, Q26) — read ${JSON.stringify(copy.surfacesName)}, ${copy.modeHeads} mode subheading(s)`);
   // The Background fills info text is the owner's (approved verbatim, 2026-10-02), the Studio's own for this page
   // and not the engine manifest's description, which stays as it is for MCP and the emission. Literal.
-  const SURFACES_TIP = 'The page, its tiers and the inverse fill for the mode the preview shows.';
+  const SURFACES_TIP = 'The page, its tiers and the inverse, in the mode the preview shows.';
   ok(copy.surfacesTip === SURFACES_TIP, `${host}: the Background fills info text is the owner's — read ${JSON.stringify(copy.surfacesTip)}`);
   ok(c.strayLevers.length === 0, `${host}: every lever block on Surfaces & fills is one of its ${FILLS_LEVERS.length} keys${c.strayLevers.length ? ` — unclassified lever ${c.strayLevers.join(', ')}` : ''}`);
   ok(c.strayRows.length === 0, `${host}: every override row on Surfaces & fills is a listed role${c.strayRows.length ? ` — unlisted row ${c.strayRows.join(', ')}` : ''}`);
@@ -7585,19 +7585,19 @@ for (const host of ['web', 'plugin']) {
 // cards together drive; Disabled and Links still pair one for one.
 const EXPECT_INTERACTIVE_SECTIONS = [
   ['Interactive settings', 'Every button set, in every mode.'],   // #3553 Q-UI3 A: sentence case, as every other card title
-  ['Links', 'The link color in each state, on the page and on the inverse fill.'],
+  ['Links', 'Link colors in each state, on the page and on its inverse.'],
 ];
 /** Which section each lever sits in (Q51), by hook. */
 const EXPECT_PREVIEW_SECTIONS = ['Interactive', 'Links'];
 const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], ['outlineInteraction', 'Interactive settings'], ['outlineWash.hover', 'Interactive settings'],
   ['neutralEmphasis', 'Neutral interactive colors'], ['linkPalette', 'Links'], ['linkStateRungs', 'Links']];
 /** #4804 (the owner's decision of 2026-12-02): Color › Contrast's lever sections, in the owner's order, each with the
- *  copy it carried on its old page (moved unchanged); the preview's sections they pair with; and which section each
- *  lever sits in. Literal, never read from `pages.ts`. */
+ *  copy it carried on its old page (Disabled's as #4805's copy pass reworded it, I2); the preview's sections they
+ *  pair with; and which section each lever sits in. Literal, never read from `pages.ts`. */
 const EXPECT_CONTRAST_SECTIONS = [
   ['Contrast floor', null],
   ['Strict interactive contrast', null],
-  ['Disabled', 'Disabled uses one set of colors for every control and button set, with no inverse version.'],
+  ['Disabled', 'One set of disabled colors for every control, with no inverse version.'],
 ];
 const EXPECT_CONTRAST_PREVIEW = ['Foreground', 'Interactive', 'Disabled'];
 const EXPECT_CONTRAST_LEVER_SECTION = [['strictInteractiveContrast', 'Strict interactive contrast'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled']];
@@ -7656,7 +7656,7 @@ if (runs('19')) {
     ok(copy.landmark === 'Button sets', `Q53: the jump links' landmark is "Button sets" ("${copy.landmark}")`);
     // The button sets lever's info text is the owner's (approved verbatim, 2026-10-02), the Studio's own for this
     // page; the engine's description (which says "columns") stays as MCP and the emission read it. Literal.
-    ok(copy.setsTip === 'Add a button set from any brand color on Palettes. Each set gets fill, text, border and state colors in every mode.', `Q53, Q3335.2 A: the button sets' approved text is the line above Add button set — read ${JSON.stringify(copy.setsTip)}`);
+    ok(copy.setsTip === 'Make a button set from any brand color, with its own fill, text, border and states.', `Q53, Q3335.2 A: the button sets' approved text is the line above Add button set — read ${JSON.stringify(copy.setsTip)}`);
     ok(copy.add === 'Add button set', `Q53: the add row reads "Add button set" (${JSON.stringify(copy.add)})`);
     const stray = ['column', 'band', 'muted'].filter((w) => new RegExp(`\\b${w}`, 'i').test(copy.visible.replace(/\b(?:interactive|inverse)\.[\w.-]+/g, '')));
     ok(stray.length === 0, `Q53, Q57, Q58: no "column", "band" or "muted" in the page's visible copy, labels and titles (the manifest's lever descriptions aside)${stray.length ? ` — found ${stray.join(', ')}` : ''}`);
@@ -8501,7 +8501,7 @@ const TYPE_FACE_OF = (g) => {
 if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') === 'Playfair Display', `the oracle resolves the default theme's faces from the emission (body ${TYPE_FACE_OF('body')}, display ${TYPE_FACE_OF('display')})`);
 /** The preview's Faces copy. DRAFT, typed here. The levers drew it too (Q23) until TY1 A and HP2 (#2190, 2026-10-06) split
  *  their section into the two below, each titled by its lever's own name; both reveal the preview's Font families. */
-const FACES_COPY = ['Font families', 'The font families in the brand, and the family each text type uses.'];
+const FACES_COPY = ['Font families', 'The brand’s font families, and which text type uses each.'];
 const TY1_TITLES = ['Typeface library', 'Font family for each text type'];
 const sectionGrounds = (page, hk) => page.evaluate((hostHook) => {
   const parse = (x) => { const m = /^rgba?\(([^)]+)\)$/.exec((x ?? '').trim()); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
@@ -9179,7 +9179,7 @@ const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for eac
 /** The S6.3 sections' descriptions, DRAFT, literal (the preview's paired section says the same, Q23). */
 // #3079: the levers' own copy (DRAFT); the preview keeps its sections' copy, so Scale's two descriptions now differ.
 const TYPE_S63_COPY = {
-  Scale: 'The scale every heading size steps along, and how headings move between mobile and desktop.',
+  Scale: 'How heading sizes step up, and how they change from mobile to desktop.',
   'Text types': 'Each text type’s sizes, line height, letter spacing and weights.',
   'Every text type': 'Settings all text types share.',
 };
@@ -10468,15 +10468,15 @@ const DEPTH_COPY = {
   hint: 'The six curves are fixed. Each role picks one.',
   durations: 'Each duration at this tempo, and its reduced-motion value.',
   spin: 'A loop, not a step: the same at every tempo.',
-  springs: 'Physics presets for platforms that animate with springs. Read-only.',
+  springs: 'For platforms that animate with springs. Read-only.',
   blocks: 'Every millisecond value the durations use.',
   reduced: 'Reduced motion is on: playing once on request.',
   next: 'Continue to Motion',   // #4571, DRAFT; #4812: Shape & depth's Continue
   slow: ['Off', '1/2', '1/4', '1/8'],
   /** #4571: Motion's intro and Continue (DRAFT), and its Presets line (DRAFT). */
-  motionIntro: 'Motion tempo, the curve each role follows, and what each preset points at.',
+  motionIntro: 'Tempo, easing curves and presets.',
   motionNext: 'Continue to Layout',
-  Presets: 'The duration, easing and delay of each preset. One edit re-times every component motion that plays on it.',
+  Presets: 'Each preset’s duration, easing and delay. A change re-times every motion that uses it.',
 };
 /** Each lever, by hook, drawn once (represented, not counted); since #4812 Shadow tint's too, with no Show advanced. */
 const DEPTH_LEVERS = ['lever-shadow-softness'];
@@ -11354,9 +11354,9 @@ const EXPECT_LAYOUT_SPECIMENS = [...EXPECT_LAYOUT_SECTIONS, ...LAYOUT_READ_ONLY.
 /** The approved copy (owner, S10 scope), literal. */
 const LAYOUT_APPROVED = {
   intro: 'Breakpoints, the grid, content widths and spacing.',
-  Breakpoints: 'Where each layout starts. Names follow the count.',
+  Breakpoints: 'The screen width where each layout starts.',
   Grid: 'Columns, gutter and margin for each breakpoint. Auto follows the default steps.',
-  Containers: 'Content stretches up to the maximum width. The content container is narrower, for long text.',
+  Containers: 'How wide content goes, and a narrower width for long text.',
   first: 'Always 0px.', add: 'Add breakpoint', next: 'Continue to Components',
   hints: ['Bars are columns; the gray is the margin.', 'To scale. Each color is the range one layout covers.', 'To scale against the widest breakpoint, 1920px.'],
   labels: ['Grid columns', 'Maximum width', 'Content container'],
@@ -12289,7 +12289,7 @@ const COMPONENTS_PREVIEW_SECTIONS = ['Preview', 'Sets in this family'];
 /** The page's copy, verbatim: approved by the owner (2026-10-05), or #2700's wireframe draft. */
 const COMPONENTS_COPY = {
   // #2905 Q10 A: wireframe v2's words.
-  options: 'How buttons place their icons, size and weight their label, and set their minimum width. Icon buttons are not affected.',
+  options: 'Button icons, label size and weight, and minimum width. Icon buttons are not affected.',
   density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, DRAFT
   web: 'Building sets needs the Figma plugin.',
   // #2909 (Q2909.5 A): the plugin's line, a DRAFT (Q2909.10 A).
@@ -12902,13 +12902,13 @@ for (const host of ['web', 'figma']) {
         ok(one && e.inBlock && e.after, `#2905 Q1 A: ${host} ${w}: ${name}: rows, line and block start at one edge, the section head's, and the block follows the sets (${JSON.stringify(e)})`);
       }
       // #2952: the second sentence is approved as drafted (owner decision Q601 A).
-      ok(!!r.fo && r.fo.title === 'Field options' && r.fo.desc === 'How Text field, Password field, Select and Textarea draw their edge. Search field has its own setting below.'
+      ok(!!r.fo && r.fo.title === 'Field options' && r.fo.desc === 'How fields draw their edge. Search field has its own setting below.'
         && r.fo.shape === 'Rounded' && r.fo.link === 'Set it in Shared by every component' && !r.fo.density && JSON.stringify(r.fo.chips) === JSON.stringify(['Outline', 'Underline']),
         `#2905 Q3 B, Q10 A: ${host} ${w}: Field options: its drafted title and description, the way to Control shape reading Rounded, Field style's chips, and no way to Density (${JSON.stringify(r.fo)})`);
       const S = r.so;
       ok(!!S && S.inFields && S.below && S.lineText === 'Search options' && [S.line, S.block].every((v) => v !== null && Math.abs(v - S.head) <= 0.5),
         `#2952 Q5 A: ${host} ${w}: Search options sits below Field options in Fields, behind its own line, at the section's one edge (${JSON.stringify(S)})`);
-      ok(!!S && S.title === 'Search options' && S.desc === 'How Search field draws its edge, apart from the other fields.'
+      ok(!!S && S.title === 'Search options' && S.desc === 'How Search field draws its edge.'
         && JSON.stringify(S.chips) === JSON.stringify(['Follow field style', 'Outline', 'Underline']) && S.readout === 'now Outline',
         `#2952, #2905 Q10 A: ${host} ${w}: Search options: its drafted title and description, Search field style's chips, and under Follow the readout "now Outline" (${JSON.stringify(S)})`);
       // #2343 PR 4: Card number field sorts first in Fields, so it is the set the preview opens on.
@@ -15431,7 +15431,7 @@ if (runs('30')) ok(HEADING_EXEMPT.every(([sel, why]) => typeof sel === 'string' 
  *  (or the lever manifest's description, where the page drew the manifest's): the promoted ⓘ must open the same words. */
 const PROMOTED = {
   'color-fills': {
-    'Background fills': 'The page, its tiers and the inverse fill for the mode the preview shows.',
+    'Background fills': 'The page, its tiers and the inverse, in the mode the preview shows.',
     // #4193 decision 1: a lever's ⓘ shows its short tip where it has one.
     Gradients: ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'gradients')),
   },
@@ -15440,8 +15440,8 @@ const PROMOTED = {
     'Strict interactive contrast': ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'strictInteractiveContrast')),
   },
   type: {
-    'Typeface library': 'The font families the brand can use: those a text type uses, and any you add.',
-    'Font family for each text type': 'The family each text type uses. Swapping it keeps every reference to the token.',
+    'Typeface library': 'Fonts the brand can use: those in use, and any you add.',
+    'Font family for each text type': 'The font family each text type uses. Text styles follow a change.',
   },
   shape: {
     Density: 'Control heights, and each component\'s padding and gaps, one step up or down.',
@@ -15460,7 +15460,7 @@ const TY1_SECTIONS = [
   ['Typeface library', 'lever-typography-typeface-library', 'lever-typography-families'],
   ['Font family for each text type', 'lever-typography-families', 'lever-typography-typeface-library'],
 ];
-const HP2_GONE = ['Font families', 'The font families in the brand, and the family each text type uses.'];
+const HP2_GONE = ['Font families', 'The brand’s font families, and which text type uses each.'];
 /** #2217: the rows whose label is stacked over its control put the token on the label's line (family, italic); HP6: the
  *  library's rows (face) keep it under the name, since their right edge holds a status. Literal floors, on Type. */
 const TOKEN_LINE = new Set(['family', 'italic']);
@@ -17793,7 +17793,7 @@ const PM_FROM = ['dark', 'hc-light', 'hc-dark'];
 // #3129 R4: Components shows no mode control, so it is not a place the control is live on (section 3129 holds its absence).
 // Q3129.14 B pins it to Light by this same mechanism, with no control or line to read; section 3129 holds that pin.
 const PM_LIVE_PLACES = ['brand', 'color-fills', 'color-interactive', 'type', 'motion', 'shape', 'layout'];   // #4812
-const PM_LINE = 'Palettes always show Light. Ramps are the same in every mode.';
+const PM_LINE = 'Shown in Light. The shades are the same in every mode.';
 const PM_LABEL = 'Light';
 /** The mode control as drawn, and every element whose own text is the line. Runs in the page. */
 const PM_READ = (line) => {

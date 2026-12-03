@@ -62,12 +62,12 @@ export const PRIMARY_ACTION_PALETTE = 'Primary action palette';
 export const HOVER_FILL_GROUP = 'Outline & text hover';
 export const WASH_COPY = {
   label: 'Wash opacity',
-  info: 'How strong the hover and pressed wash is, as an opacity step. Selected follows pressed.',
+  info: 'How strong the hover and pressed wash is. Selected matches pressed.',
   option: (n: number, tinted: boolean): string => (tinted ? `${n}%, stepped per set where needed` : `${n}%`),
   hint: {
-    'overlay-neutral': 'A black wash on light grounds, a white one on dark. Tags, segmented controls and pagination hover with it too.',
-    'solid-tint': 'Each set\u2019s own fill at this opacity. A set steps it where its label would drop below 4.5:1, or where the hover would not show.',
-    'opaque-fill': 'Buttons take the hover fills set in each color below. Tags, segmented controls and pagination keep this wash.',
+    'overlay-neutral': 'Black on light, white on dark. Tags, segmented controls and pagination use it too.',
+    'solid-tint': 'Each set\u2019s fill at this opacity, adjusted to keep 4.5:1 labels and a visible hover.',
+    'opaque-fill': 'Buttons use the hover fills below. Tags, segmented controls and pagination keep the wash.',
   },
 } as const;
 /** #3116 (the owner's Q3116.2 A, 2026-11-19; labels DRAFT): the outline hover method as two short choices. "Hover fill"
@@ -97,12 +97,12 @@ export const HOVER_COPY = {
     'overlay-neutral': 'Neutral wash. Change it, and its opacity, in Interactive settings.',
     'solid-tint': 'Tinted wash. Change it, and its opacity, in Interactive settings.',
   },
-  none: 'No hover fill. Outline and text buttons keep their rest fill on hover and press. Change it in Interactive settings.',
+  none: 'Outline and text buttons keep the same fill on hover. Change it in Interactive settings.',
   locked: 'Follows Hover until Hover is picked',
 } as const;
 /** The button sets lever's info text (owner-approved, 2026-10-02). Since #3335 (Q3335.2 A) a visible line above Add
  *  button set. */
-export const BUTTON_SET_TOOLTIP = 'Add a button set from any brand color on Palettes. Each set gets fill, text, border and state colors in every mode.';
+export const BUTTON_SET_TOOLTIP = 'Make a button set from any brand color, with its own fill, text, border and states.';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'interactive')!;
 /** The page the Continue button opens: the next Color sub-page, Contrast, by the store's page key (#4804). */
