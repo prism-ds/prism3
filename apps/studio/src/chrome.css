@@ -874,8 +874,6 @@
   padding-top: var(--p3-space-075); cursor: ns-resize; touch-action: none; user-select: none;
 }
 .p3-drawer-grip[hidden] { display: none; }
-/* #4859 (F): while a drag draws the drawer's height it plays no open animation, so the drawer follows the pointer. */
-.p3-drawer[data-dragging="true"] { animation: none; }
 .p3-drawer-grip:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 .p3-drawer-pill { display: block; flex: none; width: var(--p3-space-500); height: var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-icon-2); }
 /* AD2: no handle at the narrow tier, where the open drawer is the full-pane sheet. */

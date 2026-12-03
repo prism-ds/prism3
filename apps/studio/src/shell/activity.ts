@@ -1247,7 +1247,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     d.closed = Math.ceil(box.height - (open ? body.getBoundingClientRect().height : 0));
     d.from = open ? Math.round(box.height) : d.closed;
     drawer.dataset.dragging = 'true';
-    if (!open) show(true, true);
+    // Opened by the drag: its open animation is finished at once (no new motion rule, #3150), so the drawer follows the
+    // pointer from its closed height and the range is measured untranslated.
+    if (!open) { show(true, true); for (const a of drawer.getAnimations()) a.finish(); }
     d.r = range();
     d.moved = true;
     drawer.dataset.sized = 'true';
