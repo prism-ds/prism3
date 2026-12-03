@@ -46,20 +46,20 @@ export const FLOOR_COPY = {
   heading: FLOOR_HEADING,
   label: 'Measured on',
   sub: 'A setting, not a token',
-  line: (n: number): string => `The background ${n} text, icon and fill colors are checked against for contrast. A step further from the page moves them further from it too. Auto uses background.secondary.`,
+  line: (n: number): string => `The background ${n} text, icon and fill colors are checked against. A step further from the page moves them too. Auto is the second page background.`,
   group: (label: string, n: number): string => `${label} (${n})`,
   notChecked: 'Field borders, button borders and the focus ring are not checked against it.',
 } as const;
 /** The contrast floor row's `data-role`: it sets a setting, not a token, so it names the setting. */
 const FLOOR_ROW = 'surfaces.floorStep';
 /** Owner decision Q38, verbatim (APPROVED). Moved from Interactive (#4804). */
-export const STRICT_CAPTION = 'Off: inverse button labels clear 4.5:1 at rest and may dip on hover and pressed. On: they clear 4.5:1 in every state.';
+export const STRICT_CAPTION = 'Off: inverse button labels meet 4.5:1 at rest only. On: in hover and pressed too.';
 /** The Disabled switch (the owner's QA-I8 answer, APPROVED verbatim, 2026-10-02): its label and its caption
  *  in each state. Moved from Interactive (#4804). */
 export const DISABLED_SWITCH = {
   label: 'Full contrast',
   on: 'Disabled controls keep full contrast.',
-  off: 'Disabled controls drop to the floor you pick.',
+  off: 'Disabled controls dim to the contrast you pick.',
 } as const;
 
 /** Something drawn that search can hide and a refusal can mark. */
@@ -136,7 +136,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     focusPicker = null;
     if (open) {
       const pk = stepPicker({
-        role: 'Contrast floor', palettes: [{ palette: nPal, steps: floorGround }], current: floorAt,
+        role: FLOOR_HEADING, palettes: [{ palette: nPal, steps: floorGround }], current: floorAt,
         against: null, overridden: floorKey != null, modeLabel: modeLabel(currentMode),
         onPick: (_p, step) => edit('surfaces', () => setSurfaceFloor(m, step)), onAuto: () => edit('surfaces', () => setSurfaceFloor(m, '')),
         onClose: () => { pickerOpen = false; render(); root.querySelector<HTMLElement>('#p3-surf-floor')?.focus(); },
@@ -196,7 +196,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     sw.set(full);
     const caption = full ? DISABLED_SWITCH.on : DISABLED_SWITCH.off;
     b.ctl.append(sw.el, hook(subLine(caption), 'disabled-full-caption'));
-    if (full) b.setState(stateLine('At 4.5:1 a disabled label reads like body text. The disabled cue rests on fill, border and cursor.'));
+    if (full) b.setState(stateLine('At 4.5:1 disabled text looks like body text. Fill, border and cursor show the state.'));
     return [{ el: b.el, said: `${b.said} ${caption}`.toLowerCase(), key: 'disabledStrategy', block: b }];
   };
   /** The floor chips, drawn only while the switch is off: under Full the floor is 4.5:1 and the chips do nothing. */

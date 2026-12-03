@@ -969,7 +969,7 @@ let statesVisited = 0;
 // says in one literal sentence that spacing follows the brand's density. Counted, so a sweep that never met the
 // per-mode knob cannot pass silently. UI redesign S7 moved the knob to Shape's Density lever, outside this sweep's
 // legacy pages, so section 1g counts it there.
-const PER_MODE_DENSITY_SENTENCE = 'Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.';
+const PER_MODE_DENSITY_SENTENCE = 'A mode’s density changes control heights only. Spacing follows the brand’s.';
 let perModeDensityKnobs = 0;
 const perModeDensityMissing = [];
 /** Paired specimens by class (#1652), and the brand × mode cells that previewed an exempt one. */

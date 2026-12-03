@@ -55,7 +55,7 @@ export const SHAPE_COPY = {
   auto: (v: string): string => `Auto · follows Light (${v})`,
   toAuto: 'Return to Auto',
   /** The decided per-mode density sentence (owner, 2026-09-29, docs/28 §5.4.3), kept. */
-  densityMode: 'Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.',
+  densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
   padding: 'Padding is set per component.',
   paddingLink: 'Set it in Components',
   next: 'Continue to Motion',   // #4812: DRAFT, Depth's Continue (#4571) now that Depth is on this page
