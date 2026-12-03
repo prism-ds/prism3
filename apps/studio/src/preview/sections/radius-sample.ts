@@ -23,7 +23,7 @@ import { heightsIn } from './control-heights';
 
 /** The section's copy. DRAFT, pending the owner (S9.2 widened S7's draft, "Radius sample" / "The brand’s radius on a
  *  panel, a field, a button and a tag.", to cover the shadow; #2361 added the checkbox). */
-export const RADIUS_SAMPLE = { title: 'Radius and shadow sample', desc: 'The brand’s radius on a panel, a field, a button, a checkbox and a tag, and its shadow on the panel.' };
+export const RADIUS_SAMPLE = { title: 'Radius and shadow sample', desc: 'The brand’s corners on a panel, field, button, checkbox and tag, and the panel’s shadow.' };
 /** The shadow step the panel takes: the preview spec's Card binding (`packages/engine/preview.ts`). */
 export const SAMPLE_SHADOW = 'shadow.sm';
 

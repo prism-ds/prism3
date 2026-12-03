@@ -233,7 +233,7 @@ export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
   'Base radius': 'Radius',
   // Color › Contrast (#4804): the floor moves the ground Foreground is drawn on, and the strict switch the inverse labels
   // the Interactive section draws.
-  'Contrast floor': 'Foreground',
+  'Contrast background': 'Foreground',
   'Strict interactive contrast': 'Interactive',
   // Shape & depth (#4812): Shadow tint left Elevation's Show advanced for a section of its own, and still reveals the
   // preview's Elevation, which draws the shadow color (QA-B9).

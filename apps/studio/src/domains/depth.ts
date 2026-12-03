@@ -45,8 +45,8 @@ export const DEPTH_COPY = {
    *  and no tint hue is set (#2184). The pinned form is approved (owner Q58 B, Q72 A); so is the general form, for a
    *  Custom tint or Follow primary at chroma 0 (Q73 A, Q82). */
   noHue: 'None',
-  noHuePinned: 'The pinned gray has no hue, so shadows are untinted.',
-  noHueGray: 'The neutral is gray, so shadows are untinted.',
+  noHuePinned: 'Your brand gray has no hue, so shadows are untinted.',
+  noHueGray: 'The grays have no hue, so shadows are untinted.',
 } as const;
 
 /** Something drawn that search can hide and a refusal can mark. */

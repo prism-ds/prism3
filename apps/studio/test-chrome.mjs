@@ -5953,15 +5953,15 @@ for (const host of ['web', 'figma']) {
   });
   await goPlace(page, 'color-fills');
   const WANT_FLOOR = {
-    head: 'Contrast floor', label: 'Measured on', sub: 'A setting, not a token', info: false,
-    line: 'The background 48 text, icon and fill colors are checked against for contrast. A step further from the page moves them further from it too. Auto uses background.secondary.',
+    head: 'Contrast background', label: 'Measured on', sub: 'A setting, not a token', info: false,
+    line: 'The background 48 text, icon and fill colors are checked against. A step further from the page moves them too. Auto is the second page background.',
     groups: [['links', 'Links (10)', true], ['status', 'Brand and status text, icons (10)', true], ['secondary', 'Secondary and tertiary text, placeholder (5)', true],
       ['disabled', 'Disabled text, icon and border (3)', true], ['bold', 'Bold fills (5)', true], ['buttons', 'Button fills (15)', true]],
     not: 'Field borders, button borders and the focus ring are not checked against it.',
   };
   ok(JSON.stringify(copy.floor) === JSON.stringify(WANT_FLOOR),
     `${host}: #3366, #4804: on Color › Contrast the contrast floor heads its own section, its row "Measured on", and says what it checks (six groups, each with its swatch) and what it does not — read ${JSON.stringify(copy.floor)}`);
-  ok(copy.iconTip === 'The icon color set by the icon contrast floor: matches text at 4.5:1, or held to the 3:1 non-text floor.',
+  ok(copy.iconTip === 'Icons match text at 4.5:1 by default, or meet 3:1 when they stand alone.',
     `${host}: QA-I10: the icon contrast block carries Interactive's Icons description (ICONS_DESC) — read ${JSON.stringify(copy.iconTip)}`);
   const FILLS_COPY = {
     intro: 'The colors every page uses: backgrounds, fills, text, fields and gradients.',
@@ -5974,7 +5974,7 @@ for (const host of ['web', 'figma']) {
     Scrim: 'Dims the page behind a dialog.',
     // Q44: the APPROVED heading with the preview's Foreground description (Q23); Border and Icon take the preview's (Q23).
     // #1971 (APPROVED, owner 2026-10-05, superseding GR3): the preview's Foreground sits on the contrast floor, so its sentence (and the levers', Q23) says so.
-    Foreground: "Content surfaces, shown on the contrast floor they're measured against.",
+    Foreground: 'Content surfaces, shown on the background their contrast is checked against.',
     Border: 'Dividers, the focus ring and status borders.',
     'Text color': 'Every text color, on the page and on its inverse. Text on fills is set above.',
     Icon: 'Icon colors on the page, for status, and on bold fills.',
@@ -6837,7 +6837,7 @@ if (runs('18-s4f')) {
             `${where}: FL1 A: the Contrast floor's tooltip is ${emitted ? (follows ? 'the full sentence (the emission: the floor is background.secondary\'s step)' : 'its label (the emission: the floor is not background.secondary\'s step)') : 'the full sentence for the same step, or the label where it follows no tier'} — want ${JSON.stringify(wantTitle)}, read ${JSON.stringify(floor.title)}`);
           // Owner, option 1 on #2193: "Contrast floor, ‹mode›: Auto · ‹step›, follows ‹role›. Pick a step"; with no tier
           // followed, the rows' usual "‹row›, ‹mode›: ‹label›. Pick a step".
-          const wantName = `Contrast floor, ${MODE_WORD[mode] ?? mode}: ${floor.text}${follows ? ', follows background.secondary' : ''}. Pick a step`;
+          const wantName = `Contrast background, ${MODE_WORD[mode] ?? mode}: ${floor.text}${follows ? ', follows background.secondary' : ''}. Pick a step`;
           ok(floor.ax === wantName, `${where}: option 1: the Contrast floor's computed accessible name is ${JSON.stringify(wantName)} — read ${JSON.stringify(floor.ax)}`);
         }
         // WCAG 2.5.3 (label in name): each picker's computed accessible name contains its visible label as one piece.
@@ -7016,7 +7016,7 @@ for (const theme of ['light', 'dark']) {
     const WANT_NONE = 'No page background in Light sits on a neutral step, so the floor stays Auto.';
     const none = await text(`${PANE} [data-p3="surface-floor-none"]`);
     ok(none === WANT_NONE, `#2250: Primary Black: the line under the floor picker reads "${WANT_NONE}" — read ${JSON.stringify(none)}`);
-    const WANT_UNFOLLOWED = 'Contrast floor, Light: Auto · neutral 950. Pick a step';
+    const WANT_UNFOLLOWED = 'Contrast background, Light: Auto · neutral 950. Pick a step';
     const unfollowed = await floorName();
     ok(unfollowed === WANT_UNFOLLOWED, `#2228: Primary Black: the Auto floor follows no tier, and its computed accessible name is ${JSON.stringify(WANT_UNFOLLOWED)}, with no "follows" — read ${JSON.stringify(unfollowed)}`);
     await fills();
@@ -7025,7 +7025,7 @@ for (const theme of ['light', 'dark']) {
     ok(await page.locator(`${PANE} [data-p3="surface-floor-none"]`).count() === 0, '#2250: Primary back to White: the empty-picker line goes');
     await pick('surface-floor-pick', '050');
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: picking a floor shows no reset notice');
-    const WANT_PICKED = 'Contrast floor, Light: neutral 050. Pick a step';
+    const WANT_PICKED = 'Contrast background, Light: neutral 050. Pick a step';
     const picked = await floorName();
     ok(picked === WANT_PICKED, `#2228: floor picked at neutral 050: its computed accessible name is ${JSON.stringify(WANT_PICKED)}, the step and no "Auto" or "follows" — read ${JSON.stringify(picked)}`);
     await fills();
@@ -7595,7 +7595,7 @@ const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], [
  *  copy it carried on its old page (Disabled's as #4805's copy pass reworded it, I2); the preview's sections they
  *  pair with; and which section each lever sits in. Literal, never read from `pages.ts`. */
 const EXPECT_CONTRAST_SECTIONS = [
-  ['Contrast floor', null],
+  ['Contrast background', null],
   ['Strict interactive contrast', null],
   ['Disabled', 'One set of disabled colors for every control, with no inverse version.'],
 ];
@@ -7907,7 +7907,7 @@ ok(STATUS.ok.every((x) => /^#[0-9a-f]{6}$/.test(x)) && STATUS.bad.every((x) => /
 /** #3335: the set cards' separation, the settings rhythm's section (#3337, space-200), typed here. */
 const CARD_GAP_MIN = 16;
 /** QA-I8, APPROVED verbatim: the switch's label and its caption in each state. */
-const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls drop to the floor you pick.' };
+const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls dim to the contrast you pick.' };
 /** QA-I8: the two values the segmented control it replaces wrote, the manifest's option values, literal. */
 const DISABLED_WRITES = { on: 'full', off: 'reduced' };
 /** Every badge mark in the Interactive preview: its computed color, whether it marks a miss, and the composited
@@ -10464,7 +10464,7 @@ const DEPTH_COPY = {
   Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
-  note: 'Shadows paint this color at 10–14% opacity, so the hue reads far subtler than on the swatch.',
+  note: 'Shadows use this color at 10–14% opacity, so the hue looks subtler than the swatch.',
   hint: 'The six curves are fixed. Each role picks one.',
   durations: 'Each duration at this tempo, and its reduced-motion value.',
   spin: 'A loop, not a step: the same at every tempo.',
@@ -11347,7 +11347,7 @@ const EXPECT_LAYOUT_SECTIONS = ['Grid', 'Breakpoints', 'Containers'];  // #683 (
 /** #4812 (owner, 2026-12-02): after the paired sections, the read-only Spacing and Building blocks, moved from Shape's
  *  preview, with their approved descriptions (owner, 2026-10-04). Literal. */
 const LAYOUT_READ_ONLY = [
-  { title: 'Spacing', desc: 'The 8px rhythm is the same for every brand. Steps below 8px are for fine adjustments.' },
+  { title: 'Spacing', desc: 'The same 8px steps in every brand. Steps below 8px are for fine adjustments.' },
   { title: 'Building blocks', desc: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.' },
 ];
 const EXPECT_LAYOUT_SPECIMENS = [...EXPECT_LAYOUT_SECTIONS, ...LAYOUT_READ_ONLY.map((x) => x.title)];
@@ -11771,9 +11771,9 @@ const SHAPE_PAIRS = [['Density', 'Density'], ['Radius', 'Radius'], ['Base radius
 const SHAPE_COPY = {
   intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT
   Density: 'How tall controls are. Each component sets its own padding.',
-  Radius: 'How round corners are, and the shape of buttons and other pill-able controls.',
-  densityMode: 'Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.',
-  spacing: 'The 8px rhythm is the same for every brand. Steps below 8px are for fine adjustments.',
+  Radius: 'How round corners are, and the shape of buttons, fields and checkboxes.',
+  densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
+  spacing: 'The same 8px steps in every brand. Steps below 8px are for fine adjustments.',
   blocks: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.',
   usedByNone: 'No component uses this yet.',
   padding: 'Padding is set per component.', paddingLink: 'Set it in Components',
@@ -15297,7 +15297,7 @@ const EXPECT_HEADINGS = {
     L1: ['Background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
     // Heading pass 2 (BG1 A, #2181; HP5, #2218): the Background fills and Gradients levers say their names once, in their
     // section titles, and Background fills' subgroups are "Default" and "Inverse".
-    L2: ['Icon contrast floor', 'Default', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse'],
+    L2: ['Icon contrast', 'Default', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse'],
     L3: ['Inverse fill palette', 'Kind', 'Angle', 'Blend', 'Stops', 'Kind', 'Shape', 'Center X %', 'Center Y %', 'Blend', 'Stops'],
   },
   'color-interactive': {
@@ -15314,8 +15314,8 @@ const EXPECT_HEADINGS = {
   // #4804: the contrast floor, Strict interactive contrast (its lever named once, by the section) and Disabled, with
   // Disabled's two levers at L2, as they were on Interactive.
   'color-contrast': {
-    L1: ['Contrast floor', 'Strict interactive contrast', 'Disabled'],
-    L2: ['Full contrast', 'Reduced contrast floor'],
+    L1: ['Contrast background', 'Strict interactive contrast', 'Disabled'],
+    L2: ['Full contrast', 'Reduced contrast'],
   },
   type: {
     // Heading pass 2 (TY1 A and HP2, #2190): the library and the family for each text type are two sections, each titled by
@@ -16944,7 +16944,7 @@ for (const host of ['web', 'figma']) {
 // shadow still lifts off pure black by its amount (Q58 B's render).
 // Owner Q73 A widened it to ANY gray ramp: a Custom tint or Follow primary at chroma 0 too, each with its own reason line
 // (the pinned form approved in Q72 A, the general form in Q82). The case's `patch` is what replaces the brand's neutral.
-const PINNED_WHY = 'The pinned gray has no hue, so shadows are untinted.', GRAY_WHY = 'The neutral is gray, so shadows are untinted.';
+const PINNED_WHY = 'Your brand gray has no hue, so shadows are untinted.', GRAY_WHY = 'The grays have no hue, so shadows are untinted.';
 const NO_HUE_CASES = [
   { name: 'Q58 B: a pure-gray pin (#333333)', patch: { anchor: { l: 0.3211, c: 1.2e-8, h: 89.88 } }, keep: true, why: PINNED_WHY },
   { name: 'Q58 B: a pure-gray pin (#808080)', patch: { anchor: { l: 0.5999, c: 2.2e-8, h: 89.88 } }, keep: true, why: PINNED_WHY },

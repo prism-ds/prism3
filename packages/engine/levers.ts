@@ -105,7 +105,7 @@ export const leverManifest: Lever[] = [
     tip: 'The palette buttons and other actions use. Defaults to the primary color.',
     description: 'Which palette drives interactive/action color. Defaults to primary; point at neutral for near-black or gray actions (text, surfaces and borders stay as they are), or at an accent when the hero color is a poor CTA.' },
   { key: 'linkPalette', group: 'color', kind: 'value', label: 'Link palette', control: 'palette-ref',
-    tip: 'The palette links use. Defaults to the action color; links always meet the 4.5:1 floor.',
+    tip: 'The palette links use. Defaults to the button color; links always meet 4.5:1.',
     description: 'Which palette drives link color. Defaults to following the action color, including a roleColors.action override; point at primary, neutral, or an accent to give links their own color. The contrast floor holds either way. A link palette that is not color-distinct from body text (e.g. neutral) prompts a warning to underline links for WCAG 1.4.1 — pair it with an underlined link role.' },
   { key: 'status.success', group: 'color', kind: 'value', label: 'Success color', control: 'color', advanced: true,
     tip: 'Optional. Off makes a green from a standard hue.',
@@ -120,7 +120,7 @@ export const leverManifest: Lever[] = [
     tip: 'Optional. Off makes a blue from a standard hue.',
     description: 'Optional measured override; omit to synthesize from the canonical blue hue.' },
   { key: 'surfaces', group: 'color', kind: 'value', label: 'Page surfaces', control: 'object', advanced: true,
-    tip: 'Page and inverse backgrounds per mode. The contrast floor follows the second one.',
+    tip: 'Page and inverse backgrounds per mode. Contrast is checked on the second one.',
     description: 'Non-default page and inverse surfaces per mode. The contrast floor follows the second tier.' },
   // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
   // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
@@ -317,7 +317,7 @@ export const leverManifest: Lever[] = [
     description: 'Each motion preset\'s duration, easing and delay, set brand-wide. A slot names a step of the duration scale, an easing role, a curve or a spring, never a number, so one edit re-times every component motion that plays on that preset.' },
   // ---- ELEVATION ----
   { key: 'shadow.softness', group: 'elevation', kind: 'value', label: 'Shadow softness', control: 'slider', default: 1, min: 0, max: 2, step: 0.1,
-    tip: 'How soft every shadow is: low keeps edges crisp, high blurs them past their offset.',
+    tip: 'How soft every shadow is, from crisp edges (low) to a wide blur (high).',
     description: 'How soft every shadow is: low keeps edges crisp, high blurs them wider than they’re offset.' },
   { key: 'shadow.tint', group: 'elevation', kind: 'value', label: 'Shadow tint', control: 'object', advanced: true,
     tip: 'How far shadows move off pure black, and toward which hue. 0 is pure black.',
@@ -336,15 +336,15 @@ export const leverManifest: Lever[] = [
     description: 'A narrower width for long text, so lines stay a readable length.' },
 
   // ---- ADVANCED (accessibility + opt-in) ----
-  { key: 'iconContrast', group: 'advanced', kind: 'value', label: 'Icon contrast floor', control: 'enum', default: 'text',
+  { key: 'iconContrast', group: 'advanced', kind: 'value', label: 'Icon contrast', control: 'enum', default: 'text',
     options: enumOpts(['text', 'Match text (4.5:1)'], ['3:1', 'Non-text floor (3:1)']),
-    tip: 'Icons match text contrast by default, or use the 3:1 floor for icons that stand alone.',
+    tip: 'Icons match text contrast by default, or meet 3:1 when they stand alone.',
     description: 'Whether icons mirror text contrast or run against the WCAG 1.4.11 non-text floor. Matching text is the default on purpose: icons usually sit beside text, and an icon that is lighter than the label next to it reads as a mistake even though 3:1 conforms. Choose the non-text floor when icons stand alone or you want them to recede.' },
   { key: 'disabledStrategy', group: 'advanced', kind: 'value', label: 'Disabled contrast', control: 'enum', default: 'reduced',
     options: enumOpts(['full', 'Full contrast (4.5:1 — AA text)'], ['reduced', 'Reduced contrast (3:1 minimum)']),
-    tip: 'Full keeps disabled text at 4.5:1; Reduced dims it to a floor you set, at least 3:1.',
+    tip: 'Full keeps disabled text at 4.5:1; Reduced dims it to the contrast you set, at least 3:1.',
     description: 'Full guarantees AA text on disabled controls — legibility is certain, but the disabled look then rests on fill / border / cursor rather than dimming. Reduced dims it to a floor you set, never below 3:1.' },
-  { key: 'disabledMin', group: 'advanced', kind: 'value', label: 'Reduced contrast floor', control: 'slider', default: 3, min: 3, max: 4.5, step: 0.5,
+  { key: 'disabledMin', group: 'advanced', kind: 'value', label: 'Reduced contrast', control: 'slider', default: 3, min: 3, max: 4.5, step: 0.5,
     tip: 'How dim Reduced disabled text goes, at least 3:1. High-contrast modes use 4.5:1.',
     description: 'How dim Reduced goes. 3:1 is the WCAG non-text / large-text threshold, the lowest ratio still legible. Escalates to 4.5:1 in high-contrast modes. Ignored on Full.' },
   { key: 'outlineInteraction', group: 'advanced', kind: 'value', label: 'Outline hover', control: 'enum', default: 'overlay-neutral',
