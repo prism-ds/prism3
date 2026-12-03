@@ -227,8 +227,10 @@ end of the value.
 **Motion.** The registry item and the Tailwind theme carry the brand's motion presets as `@theme` keys, so each
 preset is a pair of utilities: `duration-<preset>` and `ease-<preset>`, such as `duration-fade ease-fade`. They hold
 the preset's duration and curve. The five arriving presets, `fade`, `reveal`, `surface`, `settle` and `pop`, also
-have an exit pair, such as `duration-fade-exit ease-fade-exit`, which holds the exit's duration and curve. Neither pair
-carries the preset's reduced duration or its delay.
+have an exit pair, such as `duration-fade-exit ease-fade-exit`, which holds the exit's duration and curve. When the
+user asks for reduced motion, each `duration-` utility holds the preset's reduced duration instead. The durations live in
+`--motion-duration-<preset>` and `--motion-duration-<preset>-exit` on `:root`, and a
+`@media (prefers-reduced-motion: reduce)` rule sets them to the reduced values. Neither pair carries the preset's delay.
 
 The registry item carries two rules beyond the theme variables, both for focus. Stock shadcn/ui draws the focus outline
 (`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at 50%, which is 2.0–2.8:1 against the page. The

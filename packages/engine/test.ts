@@ -46458,6 +46458,9 @@ arm: {
       put(base, role, { $type: 'dimension', $value: dim(0.5, 'rem') });
     for (const role of Object.values(TAILWIND_MOTION))
       put(base, role, role.endsWith('.duration') ? { $type: 'duration', $value: objects ? { value: 160, unit: 'ms' } : '160ms' } : { $type: 'cubicBezier', $value: [0.2, 0, 0, 1] });
+    // #4752: each duration row's reduced half, which the reduced-motion rule reads.
+    for (const role of Object.values(TAILWIND_MOTION).filter((r) => r.endsWith('.duration')))
+      put(base, `${role}-reduced`, { $type: 'duration', $value: objects ? { value: 80, unit: 'ms' } : '80ms' });
     for (const role of [...Object.values(TAILWIND_FONTS), ...Object.entries(SHADCN_THEME_VARS).filter(([k]) => k.startsWith('font-')).map(([, r]) => r)])
       put(base, role, { $type: 'fontFamily', $value: 'Inter' });
     for (const role of Object.values(TAILWIND_SHADOWS))
@@ -46507,8 +46510,22 @@ arm: {
     let xcss = '', xitem: any = {};
     const xe = refused(() => { const hh = webThemeHandoff(xtree, xth.id); xcss = tailwindThemeCss(hh); xitem = shadcnRegistryItem(hh); });
     ok(!xe && xcss.includes(`  --ease-fade-exit: ${want};\n`) && xitem.cssVars?.theme?.['ease-fade-exit'] === want
-      && /^cubic-bezier\(/.test(xitem.cssVars?.theme?.['ease-fade'] ?? '') && /^\d+ms$/.test(xitem.cssVars?.theme?.['transition-duration-fade-exit'] ?? ''),
+      && /^cubic-bezier\(/.test(xitem.cssVars?.theme?.['ease-fade'] ?? '') && xitem.cssVars?.theme?.['transition-duration-fade-exit'] === 'var(--motion-duration-fade-exit)' && /^\d+ms$/.test(xitem.cssVars?.light?.['motion-duration-fade-exit'] ?? ''),
       `#4760 a spring-eased exit half projects --ease-<preset>-exit as the spring's linear() curve, in the Tailwind theme and the registry item, and the enter row keeps its curve (${xe || (xcss.includes('--ease-fade-exit:') ? 'value differs' : 'row missing')})`);
+    // #4752: a duration row reads its `:root` variable, set to the preset's duration, and the reduced-motion rule sets it
+    // to the preset's duration-reduced, in both files. Expected: the brand's own tree, read here by path; the variable
+    // names typed from the owner decision of 2026-12-03.
+    const rp = tree[Object.keys(tree)[0]!].motion.preset;
+    const deref = (v: string): string => { let x: any = v; for (let i = 0; i < 8 && /^\{/.test(x); i++) x = x.slice(1, -1).split('.').slice(1).reduce((n: any, k: string) => n?.[k], tree[Object.keys(tree)[0]!])?.$value; return String(x); };
+    const fadeFull = deref(rp.fade.duration.$value), fadeLow = deref(rp.fade['duration-reduced'].$value), exitLow = deref(rp.fade.exit['duration-reduced'].$value);
+    const rh = webThemeHandoff(tree, th.id), rcss = tailwindThemeCss(rh), ritem = shadcnRegistryItem(rh) as any;
+    const media = rcss.slice(rcss.indexOf('@media (prefers-reduced-motion: reduce) {'), rcss.indexOf('@theme inline'));
+    const imedia = ritem.css?.['@media (prefers-reduced-motion: reduce)']?.[':root'] ?? {};
+    ok(fadeFull !== fadeLow && rcss.includes('  --transition-duration-fade: var(--motion-duration-fade);\n') && rcss.includes(`  --motion-duration-fade: ${fadeFull};\n`)
+      && media.includes(`    --motion-duration-fade: ${fadeLow};\n`) && media.includes(`    --motion-duration-fade-exit: ${exitLow};\n`)
+      && ritem.cssVars?.theme?.['transition-duration-fade'] === 'var(--motion-duration-fade)' && ritem.cssVars?.light?.['motion-duration-fade'] === fadeFull
+      && imedia['--motion-duration-fade'] === fadeLow && imedia['--motion-duration-fade-exit'] === exitLow && ritem.css?.['@layer base'] !== undefined,
+      `#4752 each duration row reads --motion-duration-<preset>, set to the preset's duration on :root and to its duration-reduced under prefers-reduced-motion, in the Tailwind theme and the registry item (fade ${fadeFull} → ${fadeLow}, exit → ${exitLow})`);
   }
   let p3 = '';
   try { toOklchCss({ colorSpace: 'display-p3', components: [1, 0, 0], hex: '#ff0000' }); } catch (e) { p3 = (e as Error).message; }
@@ -48708,8 +48725,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     for (const o of set.overlays) parts[`${o.mode}.overlay.tokens.json`] = JSON.stringify(stripTree(o.tree));
     for (const a of figmaArtifacts(th).artifacts) if (!/^motion(\.[^/]+)?\.json$/.test(a.path)) parts[`figma/${a.path}`] = JSON.stringify(a.content);
     // #4628: the web themes carry each preset's duration and easing rows. Those lines are motion; the rest of each file
-    // stays a non-motion part, held byte for byte.
-    const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease)-[a-z0-9-]+"?\s*:/;
+    // stays a non-motion part, held byte for byte. #4752: so are the duration variables the rows read, full and reduced.
+    const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease|motion-duration)-[a-z0-9-]+"?\s*:/;
     const themeMotion: string[] = [];
     for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) {
       const lines = f.text.split('\n');
