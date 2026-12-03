@@ -17153,12 +17153,14 @@ for (const host of ['figma']) for (const theme of ['light', 'dark']) {
     const c0x = await page.evaluate(() => document.querySelector('[data-p3="activity-grip"]')?.getAttribute('aria-hidden') ?? null);
     ok(!c0.open && c0.gripShown && c0.tab === -1 && c0x === 'true', `${where}: #4859 with the drawer closed, the handle is drawn but takes no focus and is hidden from the tree (open ${c0.open}, handle ${c0.gripShown}, tabIndex ${c0.tab}, aria-hidden ${c0x})`);
     const cc = await caretOf(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-closed.png`) }).catch(() => {});
     ok(cc.icon === 'chevron-down' && cc.a === -1, `${where}: #4859 the caret points up while closed (chevron-down turned a half turn: ${JSON.stringify(cc)})`);
     // A tap on the closed handle opens the drawer, as the bar row it sits on does.
     await hooks.click(page.locator(GRIP));
     await settle(page);
     ok((await gripState(page)).open, `${where}: #4859 a tap on the closed drawer's handle opens it`);
     const co = await caretOf(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-open.png`) }).catch(() => {});
     ok(co.icon === 'chevron-down' && co.a === 1, `${where}: #4859 the caret points down while open (chevron-down unturned: ${JSON.stringify(co)})`);
     const s0 = await gripState(page);
     // Today's open height, measured as it first opens with nothing kept: the least the handle may set.
@@ -17526,6 +17528,47 @@ for (const theme of ['light', 'dark']) {
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+// #4859: on a page of the shell's own (Docs, the `page` layout), the closed drawer's handle sits on the drawer's top edge,
+// centered, as it does under the panes: the drawer is its containing block there too. Mutation: the page layout's drawer
+// back to `position: static` → this arm, by name (the handle lands at the frame's top, under the top bar).
+for (const theme of ['light']) {
+  const where = `#4859 handle figma ${theme} 1280 Docs`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await hooks.click(page.locator('[data-p3="rail-documentation"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.layout === 'page', null, WAIT).catch(() => {});
+    await settle(page);
+    const at = await page.evaluate(() => {
+      const d = document.querySelector('[data-p3="activity-drawer"]')?.getBoundingClientRect();
+      const g = document.querySelector('[data-p3="activity-grip"]')?.getBoundingClientRect();
+      return { layout: document.querySelector('[data-p3="frame"]')?.dataset.layout ?? null, open: document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null,
+        d: d && { t: d.top + parseFloat(getComputedStyle(document.querySelector('[data-p3="activity-drawer"]')).borderTopWidth), l: d.left, r: d.right }, g: g && { t: g.top, l: g.left, r: g.right, w: g.width } };
+    });
+    ok(at.layout === 'page' && at.open === 'false' && !!at.g && at.g.w > 0 && near(at.g.t, at.d.t, 0.5) && near((at.g.l + at.g.r) / 2, (at.d.l + at.d.r) / 2, 1),
+      `${where}: the closed drawer's handle sits on its top edge (inside its top border), centered, in the page layout (${JSON.stringify(at)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The Listening dot's zoom, for the PR's screenshots only (its check is section 31's `#4859 …` arms): drawn at 4×.
+if (SHOTS) for (const theme of ['light', 'dark']) {
+  const { ctx, page } = await open({ host: 'figma', theme, w: 1280, h: 900, scale: 4 });
+  try {
+    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await postMsg(page, { type: 'agent-link-state', state: LINK_STATES.listeningBridge });
+    await settle(page);
+    const b = await page.locator('[data-p3="activity-toggle"] [data-p3="activity-agent-link"]').boundingBox();
+    if (b) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dot-zoom.png`), clip: { x: b.x - 8, y: b.y - 8, width: b.width + 16, height: b.height + 16 } });
+    await hooks.click(page.locator('[data-p3="activity-toggle"]'));
+    await settle(page);
+    const d = await page.locator('[data-p3="activity-agent-detail"]').boundingBox();
+    if (d) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dot-zoom-open.png`), clip: { x: d.x - 8, y: d.y - 8, width: Math.min(d.width, 420) + 16, height: d.height + 16 } });
+    const g = await page.locator('[data-p3="resize-grip"]').boundingBox();
+    if (g) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-grip-zoom.png`), clip: { x: 1280 - 48, y: 900 - 48, width: 48, height: 48 } });
+  } catch (e) { console.log(`  (#4859 dot-zoom shots not taken: ${e.message.split("\n")[0]})`); } finally { await ctx.close(); }
 }
 {
   const where = '#4859 grip web light 1280';
