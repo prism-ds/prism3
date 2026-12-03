@@ -371,7 +371,7 @@ export const DOMAINS = [
   {
     // S10: the intro is v6's with "column" taken out (owner decision D11: "columns" is for the grid only); the section
     // descriptions are the owner's, and each is also its preview section's (Q23). APPROVED (owner, S10 scope, D11–D17).
-    id: 'layout', label: 'Layout', home: 'layout', intro: 'Breakpoints, the grid and content widths.',
+    id: 'layout', label: 'Layout', home: 'layout', intro: 'Breakpoints, the grid, content widths and spacing.',
     sections: [
       // D12: each breakpoint's gutter and margin sit beside its columns, as Auto or a spacing step. Schema inputs. Grid first (#683, Q111 A).
       { title: 'Grid', desc: GRID_DESC, rows: [{ ctl: 'columns', keys: ['layout.columns'] }, { ctl: 'gridOverrides', schemaOnly: ['layout.columnOverrides', 'layout.gutterOverrides', 'layout.marginOverrides'] }] },

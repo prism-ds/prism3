@@ -11128,7 +11128,7 @@ const LAYOUT_READ_ONLY = [
 const EXPECT_LAYOUT_SPECIMENS = [...EXPECT_LAYOUT_SECTIONS, ...LAYOUT_READ_ONLY.map((x) => x.title)];
 /** The approved copy (owner, S10 scope), literal. */
 const LAYOUT_APPROVED = {
-  intro: 'Breakpoints, the grid and content widths.',
+  intro: 'Breakpoints, the grid, content widths and spacing.',
   Breakpoints: 'Where each layout starts. Names follow the count.',
   Grid: 'Columns, gutter and margin for each breakpoint. Auto follows the default steps.',
   Containers: 'Content stretches up to the maximum width. The content container is narrower, for long text.',
