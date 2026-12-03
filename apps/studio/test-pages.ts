@@ -42,7 +42,10 @@
  *   · `searchFieldStyle`'s row put back on Shape › Radius (#2952) → `manifest keys with more than one home: searchFieldStyle →
  *     Shape › Radius + Components › Search` and `#2952: searchFieldStyle's one home is Components › Search, not Shape …`;
  *   · `strictInteractiveContrast` put behind Show advanced →
- *     `strictInteractiveContrast: … placed advanced in Color › Interactive › … (every lever on this page is shown)`;
+ *     `strictInteractiveContrast: … placed advanced in Color › Contrast › … (every lever on this page is shown)`;
+ *   · #4804: the Disabled section put back on Interactive (and dropped from Contrast) → `#4804: disabledStrategy's one
+ *     home is Color › Contrast (homes: color/interactive)`; the floor's row put back on Surfaces & fills → `#4804: the
+ *     contrast floor's row is drawn on Color › Contrast only (rows on: color/fills, color/contrast)`;
  *   · #4812: Shadow tint put back behind Show advanced → `shadow.tint: manifest advanced=true, placed advanced in
  *     Shape & depth › Shadow tint (every lever on this page is shown)`; the Depth tab put back → `the tabs are IA-1's`;
  *     the tab relabelled → `#4812: the merged tab is labelled "Shape & depth"`.
@@ -68,14 +71,14 @@ const tokens = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.to
 /** IA-1's tabs and Color's sub-pages, in order. */
 // #4571 Q-ME3 A: Motion split from Depth; #4812 (owner, 2026-12-02): Depth merged into Shape, one tab.
 const IA_TABS = ['brand', 'color', 'type', 'shape', 'motion', 'layout', 'components'];
-const IA_COLOR = ['palettes', 'fills', 'interactive'];
+const IA_COLOR = ['palettes', 'fills', 'interactive', 'contrast'];   // #4804: Contrast, after Interactive (owner, 2026-12-02)
 /** Pages where the manifest flag does not decide the tier: every lever is shown (Q4, V10, v6 review #2). */
-const FIRST_CLASS = ['layout', 'color/fills', 'color/interactive', 'shape'];   // #4812: Shape & depth shows every setting
+const FIRST_CLASS = ['layout', 'color/fills', 'color/interactive', 'color/contrast', 'shape'];   // #4812: Shape & depth shows every setting
 /** #4812 (owner decisions, 2026-12-02): the merged tab, by the owner's label, and its sections in order. */
 const SHAPE_DEPTH = { label: 'Shape & depth', sections: ['Density', 'Radius', 'Base radius', 'Elevation', 'Shadow tint'] };
 /** Which Color sub-pages carry role families, and which must not (v6 review #3: palettes are primitives). No
  *  Roles toggle is drawn from them (owner decision Q31); they hold the one-page-per-role coverage below. */
-const ROLES_PAGES = ['fills', 'interactive'];
+const ROLES_PAGES = ['fills', 'interactive', 'contrast'];
 const NO_ROLES = ['palettes'];
 
 type Page = PageData & { key: string; name: string };
@@ -224,6 +227,8 @@ ok(dead.length === 0, `every Roles prefix matches an emitted role${dead.length ?
 const EXPECT_HOME: ReadonlyArray<readonly [string, string]> = [
   ['field', 'Surfaces & fills'], ['inverse.field', 'Surfaces & fills'],
   ['text.link', 'Interactive'], ['inverse.text.link', 'Interactive'], ['interactive', 'Interactive'],
+  // #4804: the disabled roles went to Contrast with the Disabled section that edits them.
+  ['disabled', 'Contrast'], ['inverse.disabled', 'Contrast'],
 ];
 for (const [fam, page] of EXPECT_HOME) {
   const members = emitted.filter((r) => r.startsWith(`${fam}.`));
@@ -237,7 +242,7 @@ console.log(`  ${Object.entries(perSub).map(([s, n]) => `${s} ${n}`).join(', ')}
 // ── 4. moved pages (S2 on) ─────────────────────────────────────────────────────────────────────────
 console.log('\n4. Moved pages (every tab since S8.2; the legacy lists went in H12, #2289)');
 /** The pages the slices moved, literally: every page, so a page added without moving fails here. */
-const MOVED = ['brand', 'color/palettes', 'color/fills', 'color/interactive', 'type', 'shape', 'motion', 'layout', 'components'];
+const MOVED = ['brand', 'color/palettes', 'color/fills', 'color/interactive', 'color/contrast', 'type', 'shape', 'motion', 'layout', 'components'];
 for (const p of PAGES) {
   ok(MOVED.includes(p.key) && p.status === 'new', `${p.name} is a moved page (status "${p.status}")`);
   ok(!('legacy' in (p as object)), `${p.name} carries no legacy page list (H12): ${JSON.stringify((p as { legacy?: unknown }).legacy)}`);
@@ -254,6 +259,19 @@ for (const [key, page] of LEVER_HOME) {
   const homes = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => (r.keys ?? []).includes(key)))).map((p) => p.key);
   ok(homes.length === 1 && homes[0] === page, `Q2909.4 A: ${key}'s one home is ${page} (homes: ${homes.join(', ') || 'none'})`);
 }
+/** #4804 (the owner's decision of 2026-12-02): the contrast controls live on Color › Contrast and nowhere else. The three
+ *  levers by their manifest keys, literally; the floor, a setting inside `surfaces` with no key of its own, by its row. */
+for (const key of ['strictInteractiveContrast', 'disabledStrategy', 'disabledMin']) {
+  const homes = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => (r.keys ?? []).includes(key)))).map((p) => p.key);
+  ok(homes.length === 1 && homes[0] === 'color/contrast', `#4804: ${key}'s one home is Color › Contrast (homes: ${homes.join(', ') || 'none'})`);
+}
+const floorPages = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => r.ctl === 'floor'))).map((p) => p.key);
+ok(JSON.stringify(floorPages) === JSON.stringify(['color/contrast']), `#4804: the contrast floor's row is drawn on Color › Contrast only (rows on: ${floorPages.join(', ') || 'none'})`);
+const contrastPage = PAGES.find((p) => p.key === 'color/contrast');
+ok(JSON.stringify(contrastPage?.sections.map((sec) => sec.title)) === JSON.stringify(['Contrast floor', 'Strict interactive contrast', 'Disabled']),
+  `#4804: Color › Contrast holds the floor, Strict interactive contrast and Disabled, in the owner's order (${contrastPage?.sections.map((sec) => sec.title).join(', ') ?? 'no page'})`);
+ok(contrastPage?.label === 'Contrast', `#4804: the tab is named "Contrast" (${JSON.stringify(contrastPage?.label)})`);
+
 /** Where each lever homed elsewhere shows its read-only line (Q2909.3 A), by the row that draws it, literally. */
 const LINES: ReadonlyArray<readonly [string, string, string]> = [
   ['controlShapeLink', 'shape', 'Radius'], ['densityLink', 'components', 'Shared by every component'], ['densityLink', 'components', 'Button'],

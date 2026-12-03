@@ -3,13 +3,12 @@
  *
  * WHAT IT DRAWS, from the page's sections in `shell/pages.ts`, titled as the preview's sections (owner decision
  * Q51): the intro, then jump links to each button set (Q33; "column" in code, never in copy, Q53);
- * **Interactive** (the page-wide settings, the action palette, the outline hover and the strict contrast switch,
- * QA-I5; then a group per button set, Primary, Neutral, Destructive, then each accent, every color it carries as a
+ * **Interactive** (the page-wide settings, the action palette and the outline hover, QA-I5; the strict contrast switch
+ * moved to Color › Contrast in #4804; then a group per button set, Primary, Neutral, Destructive, then each accent, every color it carries as a
  * row, its hover and pressed under it, the Neutral set opening on its neutral emphasis, QA-I6; then the dashed add
- * button, whose color select shows only once it is clicked, QA-I4); **Disabled** (the "Full contrast" switch, and
- * the floor chips only while it is off, QA-I8); **Links** (the link palette, the three state rungs, each select
- * on its own line, QA-I9, and the four link families' resting link). Every lever is shown (R2), except the floor
- * chips under Full. Last, the way on to Type.
+ * button, whose color select shows only once it is clicked, QA-I4); **Links** (the link palette, the three state rungs, each select
+ * on its own line, QA-I9, and the four link families' resting link). Every lever is shown (R2).
+ * Disabled moved to Color › Contrast (#4804). Last, the way on to Contrast.
  *
  * NO ICONS SECTION (S5.3, the owner's QA-I10): the icon contrast control left this page. Surfaces & fills' Icon
  * section writes `iconContrast` (Unpair and Pair), and the preview dropped its Icons section with it, so the lever
@@ -31,26 +30,27 @@
  * legacy page wrote, byte for byte on the persisted brand. The option sets are the legacy page's (owner
  * decision Q35): every anchor step, the promotable palettes without Primary. The action palette offers Neutral
  * since #3365 (it did not before, #1811). Two writes the legacy page had no control for: the link palette's Auto (Q36), which UNSETS
- * the key, and the strict contrast switch, whose off UNSETS it, so an untouched brand stays byte-identical.
+ * the key (the strict contrast switch, whose off UNSETS it too, moved to Color › Contrast), so an untouched brand stays
+ * byte-identical.
  *
  * HOW IT REPAINTS: by store subscription only (plan §5), as `domains/color-fills.ts`: a control writes and
  * calls `rebuild()`; the panel is redrawn whole, keeping focus on the element that had it. It never names a
  * legacy repaint tier and never imports `main.ts` (`test-shell-imports.ts`).
  */
-import { normalizeDisabledStrategy, contrast, hexToRgb } from '@prism3/engine';
+import { contrast, hexToRgb } from '@prism3/engine';
 import { brandState, currentMode, getPath, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived, resolvedModes } from '../state/verdict';
 import { rolesIn, stepHex, stepOfPath, stepsOf } from '../state/fills-input';
 import {
   BUILT_IN_COLUMNS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
-  REST_LABEL, overrideHeldOf, overrideLabel, pickerPalettesOf, removeAccent, setLever, setLinkPalette, setLinkRung, setStrictInteractiveContrast, stepKeyOf, writeInteractiveRow,
+  REST_LABEL, overrideHeldOf, overrideLabel, pickerPalettesOf, removeAccent, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
   type InteractiveRow, type LinkRungState,
 } from '../state/interactive-input';
 import { paletteRefOptions } from '../levers/controls';
 import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, selectField, stateLine, subLine, switchButton, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused } from '../ui/lever-kit';
+import { addRowButton, choice, jumpLabel, leverBlock, leverOf, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
@@ -105,11 +105,9 @@ export const HOVER_COPY = {
 export const BUTTON_SET_TOOLTIP = 'Make a button set from any brand color, with its own fill, text, border and states.';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'interactive')!;
-/** The page the Continue button opens: the next tab, Type, by the store's page key (moved in S6.2). */
-const NEXT = { label: 'Type', page: 'type' } as const;
+/** The page the Continue button opens: the next Color sub-page, Contrast, by the store's page key (#4804). */
+const NEXT = { label: 'Contrast', page: 'contrast' } as const;
 
-/** Owner decision Q38, verbatim (APPROVED). */
-export const STRICT_CAPTION = 'Off: inverse button labels clear 4.5:1 at rest and may dip on hover and pressed. On: they clear 4.5:1 in every state.';
 /** Owner decisions Q40 and Q53, verbatim (APPROVED). */
 export const ADD_COLUMN_HINT = 'Add a brand color on Palettes to use it for another button set.';
 /** Why "Add button set" lists a brand color disabled: a button set already carries its name, and a new set would take
@@ -122,13 +120,6 @@ export const BUTTON_SET_COPY = {
   remove: 'Remove button set',
   removeLabel: (name: string): string => `Remove the ${name} button set`,
   landmark: 'Button sets',
-} as const;
-/** The Disabled switch (the owner's QA-I8 answer, APPROVED verbatim, 2026-10-02): its label and its caption
- *  in each state. */
-export const DISABLED_SWITCH = {
-  label: 'Full contrast',
-  on: 'Disabled controls keep full contrast.',
-  off: 'Disabled controls drop to the floor you pick.',
 } as const;
 /** The link palette's Auto (owner decision Q36). */
 export const LINK_AUTO = 'Auto · follows action palette';
@@ -673,16 +664,6 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     }
     return { els, items: out };
   };
-  const strict = (): Item => {
-    const L = leverOf('strictInteractiveContrast')!;
-    const b = leverBlock('strictInteractiveContrast', { forId: 'p3-strict-switch' });
-    const sw = switchButton('p3-strict-switch', L.label, 'strict-contrast-switch',
-      (v) => edit('strictInteractiveContrast', () => setStrictInteractiveContrast(v)));
-    sw.set(!!brandState.strictInteractiveContrast);
-    b.ctl.append(sw.el, subLine(STRICT_CAPTION));
-    return { el: b.el, said: `${b.said} ${STRICT_CAPTION}`.toLowerCase(), key: 'strictInteractiveContrast', block: b };
-  };
-
   // ── Links: the rungs and the four families' resting link ─────────────────────────────────────────
   const rungs = (): Item => {
     const b = leverBlock('linkStateRungs', { group: true });
@@ -711,42 +692,13 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     return [{ el: box, said: '', key: 'linkFamilies' }, ...out];
   };
 
-  // ── Disabled: the "Full contrast" switch, and the floor as four chips while it is off (QA-I8, Q37) ─────
-  const isFull = (): boolean => normalizeDisabledStrategy(getPath(brandState, 'disabledStrategy') as string | undefined) === 'full';
-  /** On writes `'full'`, off writes `'reduced'`: the two values the segmented control it replaces wrote, so the
-   *  persisted brand is the same byte for byte. Under Full it keeps the approved Full note (#1974). */
-  const disabledSwitch = (): Item => {
-    const b = leverBlock('disabledStrategy', { label: DISABLED_SWITCH.label, forId: 'p3-disabled-switch' });
-    const full = isFull();
-    const sw = switchButton('p3-disabled-switch', DISABLED_SWITCH.label, 'disabled-full-switch',
-      (on) => edit('disabledStrategy', () => setLever('disabledStrategy', on ? 'full' : 'reduced')));
-    sw.set(full);
-    const caption = full ? DISABLED_SWITCH.on : DISABLED_SWITCH.off;
-    b.ctl.append(sw.el, hook(subLine(caption), 'disabled-full-caption'));
-    if (full) b.setState(stateLine('At 4.5:1 a disabled label reads like body text. The disabled cue rests on fill, border and cursor.'));
-    return { el: b.el, said: `${b.said} ${caption}`.toLowerCase(), key: 'disabledStrategy', block: b };
-  };
-  /** The floor chips, drawn only while the switch is off: under Full the floor is 4.5:1 and the chips do nothing. */
-  const disabledMin = (): Item[] => {
-    if (isFull()) return [];
-    const L = leverOf('disabledMin')!;
-    const b = leverBlock('disabledMin', { group: true });
-    const c = choice(L.label, 'disabled-min-chips', [3, 3.5, 4, 4.5].map((v) => ({ v: String(v), l: `${v}:1` })), (v) => edit('disabledMin', () => setLever('disabledMin', Number(v))));
-    c.set(String(getPath(brandState, 'disabledMin') ?? L.default));
-    b.ctl.append(c.el);
-    return [{ el: b.el, said: b.said, key: 'disabledMin', block: b }];
-  };
-
   const one = (f: () => Item): (() => Item[]) => () => [f()];
   const ROWS: Record<string, (row: { keys?: readonly string[] }) => Item[]> = {
     palette: (row) => [row.keys?.[0] === 'linkPalette' ? linkPalette() : actionPalette()],
     enum: (row) => [enumLever(row.keys![0])],
     outlineWash: washOpacity,
-    toggle: one(strict),
     linkStateRungs: one(rungs),
     linkFamilies,
-    disabledSwitch: one(disabledSwitch),
-    disabledMin,
   };
 
   // ── the page ──────────────────────────────────────────────────────────────────────────────────

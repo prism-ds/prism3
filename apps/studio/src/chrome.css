@@ -272,6 +272,11 @@
 }
 .p3-tab:where(:not(:disabled, [aria-disabled="true"])):hover { color: var(--p3-text); }
 .p3-tab[aria-selected="true"] { color: var(--p3-text); font-weight: var(--p3-fw-emphasis); border-bottom-color: var(--p3-text); }
+/* #4810 (the owner's option B): the top tab row's selected underline in the tool accent, Prism3's own violet, never the
+   loaded brand. The other tab rows (Documentation, Inspect, Export, Update file) keep the text ink: the decision is "top
+   tab underline only". The one rule that reads it (TOOL_ACCENT_READS, chrome/esbuild-plugin.mjs) until the owner reviews
+   the next use. */
+.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }
 .p3-tab:focus-visible { outline: none; }
 .p3-tab:focus-visible::before {
   content: ""; position: absolute; inset: var(--p3-space-150) calc(-1 * var(--p3-space-075)); pointer-events: none;

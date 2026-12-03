@@ -24,10 +24,12 @@
  *               runtime variable (RUNTIME_VARS, a literal list) is defined by the shell instead; it must be
  *               read too, and the map may not define it as well (#2176).
  *   [brand]     a chrome color resolves through the brand palette or a brand, link or focus role, in
- *               either theme (v6 check 7), except `--p3-focus-ring` on `color.border.focus`, the one
- *               exception BRAND_ALLOW names (#2144); BRAND_ALLOW itself not exactly that one entry
- *               (BRAND_ALLOW_IS, #2156); and BRAND_CANARIES, which hold that entry to that one name and
- *               that one path.
+ *               either theme (v6 check 7), except the two exceptions BRAND_ALLOW names, each on its path per
+ *               theme: `--p3-focus-ring` on `color.border.focus` (#2144) and `--p3-tool-accent` on
+ *               `core.palette.accent.600` / `.300` (#4810); BRAND_ALLOW itself not exactly those two entries
+ *               (BRAND_ALLOW_IS, #2156); BRAND_CANARIES, which hold each entry to its one name and its paths;
+ *               and `chrome.css` reading `--p3-tool-accent` anywhere but the rules TOOL_ACCENT_READS names
+ *               (#4810), with its own canaries (TOOL_ACCENT_CANARIES).
  *   [scoped]    a SCOPED_ALLOW variable (#4803) reads other paths than the light and dark ones typed there, or is read
  *               by a rule whose selector is not one typed there, word for word (so it cannot spread to a second rule
  *               unnoticed); a typed selector reads it nowhere; a read the scan cannot place in a rule; or a
@@ -145,24 +147,100 @@ export const RAW_CANARIES = [
 ];
 
 /**
- * THE BRAND EXCEPTION'S OWN CANARIES (#2144), run on every build before the map is scanned. The real map has
- * exactly one variable on a brand path, the allowed one, so it cannot show the exception is still narrow: an
- * allowlist widened to a pattern, or to every variable reading `border.focus`, would pass it unchanged. Each
- * canary is a literal row, [what, row, must fail]. A row that should fail and passes, or the allowed row
- * failing, fails [brand] by name.
+ * THE BRAND EXCEPTIONS' OWN CANARIES (#2144, #4810), run on every build before the map is scanned. The real map has
+ * exactly two variables on a brand path, the allowed ones, so it cannot show the exceptions are still narrow: an
+ * allowlist widened to a pattern, to every variable reading `border.focus` or the accent palette, or to one path for
+ * both themes, would pass it unchanged. Each canary is a literal row, [what, row, must fail]; a row's path is one
+ * string for both themes or `{ light, dark }`, and each theme is measured with its own. A row that should fail and
+ * passes, or an allowed row failing, fails [brand] by name.
  */
 /**
  * WHAT BRAND_ALLOW HOLDS, typed here (#2156). The canaries test how `brandLeaks` reads the allowlist, not what the
- * allowlist holds: a second entry (`['edge-bar', 'color.border.focus']`, with `edge-bar` pointed there) passes
- * every canary, since none of them names it. So the build compares BRAND_ALLOW with this literal, and any widening
- * fails [brand] by name until this literal changes with it, in the same diff, where review sees it.
+ * allowlist holds: a third entry (`['edge-bar', …]`, with `edge-bar` pointed there) passes every canary, since none
+ * of them names it. So the build compares BRAND_ALLOW with this literal, and any widening fails [brand] by name until
+ * this literal changes with it, in the same diff, where review sees it.
  */
-export const BRAND_ALLOW_IS = [['focus-ring', 'color.border.focus']];
+export const BRAND_ALLOW_IS = [
+  ['focus-ring', { light: 'color.border.focus', dark: 'color.border.focus' }],
+  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }],
+];
+const ACCENT = { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' };
 export const BRAND_CANARIES = [
-  ['the focus ring on Prism3\'s focus color (the one exception)', ['focus-ring', 'color.border.focus', C], false],
+  ['the focus ring on Prism3\'s focus color (an exception)', ['focus-ring', 'color.border.focus', C], false],
   ['a sibling name on the focus color', ['focus-ring-hover', 'color.border.focus', C], true],
   ['a non-focus variable on the focus color', ['ctl-edge', 'color.border.focus', C], true],
   ['the focus ring pointed at the primary palette', ['focus-ring', 'core.palette.primary.600', C], true],
+  // #4810: the tool accent, on its two steps and nowhere else.
+  ['the tool accent on Prism3\'s violet, accent 600 in light and 300 in dark (an exception)', ['tool-accent', ACCENT, C], false],
+  ['the tool accent with its two steps swapped', ['tool-accent', { light: ACCENT.dark, dark: ACCENT.light }, C], true],
+  ['the tool accent on its light step in both themes', ['tool-accent', ACCENT.light, C], true],
+  ['the tool accent pointed at the primary palette', ['tool-accent', { light: 'core.palette.primary.600', dark: 'core.palette.primary.300' }, C], true],
+  ['the tool accent on the focus color', ['tool-accent', 'color.border.focus', C], true],
+  ['a sibling name on the tool accent\'s steps (a second color)', ['tool-accent-hover', ACCENT, C], true],
+  ['a non-accent variable on the tool accent\'s steps', ['ctl-edge', ACCENT, C], true],
+  ['the focus ring on the tool accent\'s steps', ['focus-ring', ACCENT, C], true],
+];
+/** One canary row's findings, each theme measured with its own path. */
+const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mode) =>
+  brandLeaks({ [mode]: modes[mode] }, [[name, typeof path === 'string' ? path : path[mode], kind]]));
+
+/**
+ * WHERE THE TOOL ACCENT MAY BE READ (#4810, the owner's option B, 2026-12-03): the top tab row's (`.p3-nav`)
+ * selected underline, and nothing else until the owner reviews the next use: not the other tab rows. Typed here as [selector, property], the selector word for word
+ * and at the top level, never read from `chrome.css`, so a rule cannot widen the place it is held to. Every
+ * declaration in `chrome.css` whose value reads `var(--p3-tool-accent)`, at any nesting level, must be one of these;
+ * each must be read once. BRAND_ALLOW lets the variable through the brand scan; this keeps it on one rule.
+ */
+export const TOOL_ACCENT_READS = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bottom-color']];
+/** Every `var(--p3-tool-accent)` read in `css`, as { at: the enclosing preludes joined by " » ", prop }. Comments and
+ *  strings are blanked first, so neither can hide a brace or a read. */
+export function toolAccentReads(css) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(["'])(?:(?!\1)[^\\\n]|\\.)*\1/g, (m) => m.replace(/[{};:]/g, ' '));
+  const reads = [];
+  const stack = [];
+  let buf = '';
+  const decl = () => {
+    const i = buf.indexOf(':');
+    if (stack.length && i > 0 && /var\(\s*--p3-tool-accent\s*\)/.test(buf.slice(i + 1))) {
+      reads.push({ at: stack.join(' » '), prop: buf.slice(0, i).trim().toLowerCase() });
+    }
+    buf = '';
+  };
+  for (const ch of code) {
+    if (ch === '{') { stack.push(buf.trim().replace(/\s+/g, ' ')); buf = ''; }
+    else if (ch === '}') { decl(); stack.pop(); }
+    else if (ch === ';') decl();
+    else buf += ch;
+  }
+  return reads;
+}
+/** Every way `css` reads the tool accent outside TOOL_ACCENT_READS, or misses one of them. Empty when it holds. */
+export function toolAccentFindings(css, where, allowed = TOOL_ACCENT_READS) {
+  const reads = toolAccentReads(css);
+  const out = [];
+  for (const r of reads) {
+    if (!allowed.some(([sel, prop]) => sel === r.at && prop === r.prop)) out.push(`${where}: "${r.at}" reads --p3-tool-accent on ${r.prop}; TOOL_ACCENT_READS (esbuild-plugin.mjs) allows ${allowed.map(([sel, prop]) => `"${sel}" ${prop}`).join(', ')} only (#4810)`);
+  }
+  for (const [sel, prop] of allowed) {
+    const n = reads.filter((r) => r.at === sel && r.prop === prop).length;
+    if (n !== 1) out.push(`${where}: "${sel}" reads --p3-tool-accent on ${prop} ${n} times, want once (TOOL_ACCENT_READS, #4810)`);
+  }
+  return out;
+}
+/** The accent check's own canaries: [what, css, must fail]. Each is a whole stylesheet, so the "read once" half runs too. */
+const ONE = '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }';
+export const TOOL_ACCENT_CANARIES = [
+  ['the selected tab\'s underline alone', ONE, false],
+  ['the underline beside unrelated rules and a comment naming the variable', `.a { color: var(--p3-text) } /* var(--p3-tool-accent) */ ${ONE}`, false],
+  ['a second rule reading it', `${ONE} .p3-seg-tab[aria-pressed="true"] { border-color: var(--p3-tool-accent); }`, true],
+  ['every tab row\'s selected underline (the rule unscoped from the top row)', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }', true],
+  ['the top row and another tab row both reading it', `${ONE} .p3-docs-tabs .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }`, true],
+  ['the selected tab reading it on a second property', '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }', true],
+  ['a nested rule reading it', `${ONE} .p3-nav { & .p3-tab { color: var(--p3-tool-accent) } }`, true],
+  ['the same selector inside an at-rule', `${ONE} @media (min-width: 1px) { .p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent) } }`, true],
+  ['another custom property carrying it', `${ONE} .p3-frame { --p3-x: var(--p3-tool-accent); }`, true],
+  ['a selector list that includes the tab', '.p3-nav .p3-tab[aria-selected="true"], .p3-step { border-bottom-color: var(--p3-tool-accent); }', true],
+  ['the underline dropped', '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-text); }', true],
 ];
 
 /**
@@ -469,13 +547,20 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   const allowed = JSON.stringify([...BRAND_ALLOW]);
   if (allowed !== JSON.stringify(BRAND_ALLOW_IS)) fail('brand', `self-check: BRAND_ALLOW (tokens.mjs) is ${allowed}, not the one exception ${JSON.stringify(BRAND_ALLOW_IS)} (#2144); widening it changes BRAND_ALLOW_IS (esbuild-plugin.mjs) too`);
   for (const [label, row, mustFail] of BRAND_CANARIES) {
-    const got = brandLeaks(modes, [row]);
-    if (mustFail && !got.length) fail('brand', `self-check: brandLeaks no longer refuses ${label} (--p3-${row[0]} on ${row[1]}); BRAND_ALLOW (tokens.mjs) allows one variable, focus-ring, by name, on color.border.focus only`);
+    const got = canaryLeaks(modes, row);
+    if (mustFail && !got.length) fail('brand', `self-check: brandLeaks no longer refuses ${label} (--p3-${row[0]} on ${JSON.stringify(row[1])}); BRAND_ALLOW (tokens.mjs) allows two variables, by name, each on its path per theme: focus-ring on color.border.focus, tool-accent on core.palette.accent.600 (light) and core.palette.accent.300 (dark)`);
     if (!mustFail && got.length) fail('brand', `self-check: brandLeaks now refuses ${label}: ${got.join('; ')}`);
   }
   for (const mode of ['light', 'dark']) {
     for (const msg of brandLeaks({ [mode]: modes[mode] }, rows[mode])) fail('brand', msg);
   }
+  // [brand] the tool accent on its one rule (#4810): the check's canaries first (TOOL_ACCENT_CANARIES), then chrome.css.
+  for (const [label, css, mustFail] of TOOL_ACCENT_CANARIES) {
+    const got = toolAccentFindings(css, 'canary');
+    if (mustFail && !got.length) fail('brand', `self-check: the tool accent check no longer refuses ${label}`);
+    if (!mustFail && got.length) fail('brand', `self-check: the tool accent check now refuses ${label}: ${got.join('; ')}`);
+  }
+  for (const msg of toolAccentFindings(src, rel(chromeCssFile))) fail('brand', msg);
 
   // [raw] the scan itself first: its canaries (RAW_CANARIES).
   for (const [label, css, flag] of RAW_CANARIES) {
