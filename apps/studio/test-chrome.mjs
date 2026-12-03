@@ -17450,6 +17450,93 @@ const roShowMode = async (page, mode) => {
   await page.waitForFunction((m) => [...document.querySelectorAll('[data-p3="mode-option"]')].some((b) => b.dataset.mode === m && b.getAttribute('aria-checked') === 'true'), mode, { timeout: 5000 }).catch(() => {});
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
 };
+// =============================================================================================
+// #4859 — THE PLUGIN WINDOW'S RESIZE GRIP (the owner's decision on #4859, 2026-12-03: "a proper resize icon, from the
+// chrome's icon set and colors, replacing the legacy two-border corner")
+// =============================================================================================
+// The plugin, light and dark at 1280. The grip (#144, `mountResizeGrip`) sits flush in the window's bottom-right corner,
+// the 16 × 16 target #144 drew, and draws one chrome glyph: Tabler's `arrows-diagonal-2` (NW–SE, the way the corner
+// drags), at the stroke every chrome glyph draws, in the chrome's secondary glyph ink (`color.icon.secondary`), at 3:1 on
+// what it sits over. The legacy corner (an `::after` drawing two borders of a square) is gone. The web draws no grip.
+// INDEPENDENCE (docs/34): the icon's name, the stroke, the target and the role are literals typed here; the ink's hex is
+// walked from the emission (`packages/engine/out`), never from `tokens.mjs` or the stylesheet; the position is measured.
+// Mutations, each failing by name: the glyph not appended (`mountResizeGrip` back to the bare box) → `#4859 grip … draws
+// the arrows-diagonal-2 glyph`; the ink back to the legacy `--faint` (or any other) → `#4859 grip … in the emission's
+// color.icon.secondary`.
+if (runs('4859')) {
+console.log(`\n#4859 — the plugin window's resize grip\n${'='.repeat(78)}`);
+/** The emission's hex for `color.icon.secondary` in each chrome theme, aliases followed (written again here so it leans on
+ *  no other section's walk). */
+const GRIP_INK = (() => {
+  const out = join(REPO, 'packages', 'engine', 'out');
+  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8'));
+  const dark = JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8'));
+  const at = (tree, path) => path.split('.').reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
+  const walk = (mode, path, hops = 0) => {
+    const o = mode === 'dark' ? at(dark, path) : undefined;
+    const v = (o?.$value !== undefined ? o : at(base, path))?.$value;
+    const m = typeof v === 'string' && /^\{([^}]+)\}$/.exec(v);
+    if (m && hops < 16) return walk(mode, m[1], hops + 1);
+    return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null;
+  };
+  return { light: walk('light', 'pds3.color.icon.secondary'), dark: walk('dark', 'pds3.color.icon.secondary') };
+})();
+ok(/^#[0-9a-f]{6}$/.test(GRIP_INK.light ?? '') && /^#[0-9a-f]{6}$/.test(GRIP_INK.dark ?? '') && GRIP_INK.light !== GRIP_INK.dark,
+  `#4859 grip: the oracle resolved color.icon.secondary from the emission, distinct in light and dark (${JSON.stringify(GRIP_INK)})`);
+/** The target #144 drew, in CSS px; the stroke every chrome glyph draws (`glyph()`, Tabler's grid). Literals. */
+const GRIP_TARGET = 16, GLYPH_STROKE = '1.5', GRIP_ICON = 'arrows-diagonal-2';
+const gripProbe = () => {
+  const g = document.querySelector('[data-p3="resize-grip"]');
+  if (!g) return null;
+  const r = g.getBoundingClientRect();
+  const svg = g.querySelector('svg');
+  const caret = [...(document.querySelector('[data-p3="activity-toggle"]')?.children ?? [])].filter((n) => n.tagName.toLowerCase() === 'svg').pop();
+  const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const hex = (c) => `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  // What the grip sits over: the first element under its center that is not the grip, its ground composited up its tree.
+  const under = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find((n) => !g.contains(n) && n !== g);
+  const stack = [];
+  for (let x = under; x && x.nodeType === 1; x = x.parentElement) stack.push(parse(getComputedStyle(x).backgroundColor));
+  let gr = { r: 255, g: 255, b: 255, a: 1 };
+  for (const c of stack.reverse()) if (c && c.a > 0) gr = { r: c.r * c.a + gr.r * (1 - c.a), g: c.g * c.a + gr.g * (1 - c.a), b: c.b * c.a + gr.b * (1 - c.a), a: 1 };
+  const ink = parse(getComputedStyle(svg ?? g).color);
+  const ratio = ink ? Math.floor(((Math.max(lum(ink), lum(gr)) + 0.05) / (Math.min(lum(ink), lum(gr)) + 0.05)) * 100) / 100 : null;
+  return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight,
+    icon: svg?.dataset.icon ?? null, glyph: svg?.dataset.glyph ?? null, stroke: svg?.getAttribute('stroke-width') ?? null, caretStroke: caret?.getAttribute('stroke-width') ?? null,
+    ink: ink ? hex(ink) : null, ground: hex(gr), ratio, after: getComputedStyle(g, '::after').content, cursor: getComputedStyle(g).cursor, glyphs: g.querySelectorAll('svg').length };
+};
+for (const theme of ['light', 'dark']) {
+  const where = `#4859 grip figma ${theme} 1280`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await settle(page);
+    const g = await page.evaluate(gripProbe);
+    ok(!!g && near(g.r, g.vw, 0.5) && near(g.b, g.vh, 0.5) && near(g.w, GRIP_TARGET, 0.5) && near(g.h, GRIP_TARGET, 0.5) && g.cursor === 'nwse-resize',
+      `${where}: the grip sits flush in the window's bottom-right corner, the ${GRIP_TARGET} × ${GRIP_TARGET} target #144 drew, its cursor nwse-resize (${JSON.stringify(g && { l: g.l, t: g.t, r: g.r, b: g.b, vw: g.vw, vh: g.vh, cursor: g.cursor })})`);
+    ok(!!g && g.glyphs === 1 && g.icon === GRIP_ICON && g.glyph === 'resize' && g.stroke === GLYPH_STROKE && g.caretStroke === GLYPH_STROKE,
+      `${where}: the grip draws the ${GRIP_ICON} glyph, one, at the ${GLYPH_STROKE} stroke the drawer's caret draws (${JSON.stringify(g && { glyphs: g.glyphs, icon: g.icon, glyph: g.glyph, stroke: g.stroke, caret: g.caretStroke })})`);
+    ok(!!g && g.ink === GRIP_INK[theme], `${where}: the grip's glyph draws in the emission's color.icon.secondary ${GRIP_INK[theme]} (read ${g?.ink})`);
+    ok(!!g && g.ratio >= NONTEXT_MIN, `${where}: the grip holds ${NONTEXT_MIN}:1 on what it sits over (${g?.ink} on ${g?.ground}, ${g?.ratio}:1)`);
+    ok(!!g && (g.after === 'none' || g.after === 'normal'), `${where}: the legacy corner is gone: the grip draws no ::after (content ${JSON.stringify(g?.after)})`);
+    if (SHOTS) {
+      await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-grip-corner.png`), clip: { x: 1280 - 96, y: 900 - 64, width: 96, height: 64 } }).catch(() => {});
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '#4859 grip web light 1280';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    const g = await page.evaluate(() => document.querySelectorAll('[data-p3="resize-grip"], .resize-grip').length);
+    hooks.absent(ok, { seen: await page.evaluate(() => !!document.querySelector('[data-p3="frame"]')), state: 'the web frame' }, g === 0, `${where}: the web draws no window grip (${g})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } finally { await ctx.close(); }
+}
+} // 4859
 /** Under the levers pane, from the accessibility tree: the controls it reports enabled (with their hook, read off the
  *  DOM node the tree names) and how many it reports disabled, and every name it holds. */
 if (runs('35')) {
@@ -22577,7 +22664,14 @@ const strip = (page) => page.evaluate(() => {
   return { shown: !!s && !s.hidden && s.checkVisibility(), kind: s?.dataset.kind ?? null, tone: s?.dataset.tone ?? null, what: t('status-what'), n: t('status-n'), line: t('status-line'),
     bar: bar && !bar.hidden && bar.checkVisibility() ? (bar.hasAttribute('value') ? Number(bar.value) : 'indeterminate') : null,
     stop: stop && !stop.hidden && stop.checkVisibility() ? { label: stop.textContent, disabled: stop.disabled } : null,
-    inDrawer: !!s?.closest('[data-p3="activity-drawer"]') };
+    inDrawer: !!s?.closest('[data-p3="activity-drawer"]'),
+    // #4859 (E): the strip sits under the drawer's bar row, never above it.
+    belowBar: (() => { const b = document.querySelector('[data-p3="activity-toggle"]'); const r = b?.getBoundingClientRect(); return !!s && !!r && r.height > 0 ? s.getBoundingClientRect().top >= r.bottom - 0.5 : null; })() };
+});
+/** #4859: the closed drawer's height less its bar row's: its top border alone once no strip line stands. */
+const closedExtra = (page) => page.evaluate(() => {
+  const d = document.querySelector('[data-p3="activity-drawer"]'), b = d?.querySelector('[data-p3="activity-toggle"]');
+  return d?.dataset.open === 'false' && b ? Math.round((d.getBoundingClientRect().height - b.getBoundingClientRect().height) * 100) / 100 : null;
 });
 /** #4859: the bar row's result as drawn: its words, their tone, its time of day and the run's elapsed time. */
 const barRow = (page) => page.evaluate(() => {
@@ -22685,6 +22779,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.need(page, '[data-p3="update-run-row"]', WAIT);
     const rows = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-run-state"]')?.textContent]));
     const rw0 = await rows();
+    const pos = await strip(page);
+    if (w !== 380) ok(pos.shown && pos.belowBar === true, `${where}: #4859 the strip sits under the drawer's bar row while the run is out, so the bar row is the drawer's top line (${JSON.stringify({ shown: pos.shown, belowBar: pos.belowBar })})`);
     ok(JSON.stringify(rw0) === '[["button","Updating"],["tag","Due"]]', `${where}: Q3170.2 A: the rows read Button Updating, Tag Due (${JSON.stringify(rw0)})`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await settle(page);
@@ -22712,6 +22808,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const after = await offs();
     ok(after.boxes.length > 0 && after.boxes.every(([d]) => !d) && after.sw?.[1] === null && after.draw?.[0] === false, `${where}: Q3170.3 A: the run ended, every writing control is on again (${JSON.stringify({ boxes: [...new Set(after.boxes.map(String))], sw: after.sw, draw: after.draw })})`);
     ok(!(await strip(page)).shown, `${where}: #4859 no strip line stands while nothing else runs`);
+    // The closed drawer is its bar row again (and its top border), with no line above or below it.
+    if (w !== 380) {
+      if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true')) await hooks.click(page.locator('[data-p3="activity-toggle"]'), WAIT);
+      await settle(page);
+      const extra = await closedExtra(page);
+      ok(extra !== null && extra <= 1.5, `${where}: #4859 after the run the closed drawer is its bar row alone, its top border aside (${extra}px more than the bar row)`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-${w}-closed-after-run.png`) }).catch(() => {});
+    }
     // ── a run the person stops after the first set ──
     step = 'a stopped run';
     // #4762: no table stale or queued from here, so Style guides is not listed and each run below is the update alone.
