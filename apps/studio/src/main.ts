@@ -424,10 +424,13 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
   const late = effect === 'loadBrand' && m.kind === 'restore-input' && !bootRestoreSeen && userActed();
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
+  // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
+  // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
+  // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
+  if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) lastApplied = savedFrom(m.input);
   if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
-    lastApplied = null;   // #4808: the file's brand is the provenance's baseline again, which Reset is measured against
     loadBrand(storedInput(m.input), { kind: 'file' });
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
     else if (migrated) { migratedNote = migrated; syncErrorBar(); }
@@ -1385,6 +1388,7 @@ const resetWith = (saved: BrandInput | null): void => {
   replaceWorking(() => { keep = resetToSaved(saved, name); });
   undoLoad = keep;
   undoBy = 'reset';
+  lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
   // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
   if (saved && heldRestore) { heldRestore = null; heldMigrated = null; syncErrorBar(); }
   barChanged();

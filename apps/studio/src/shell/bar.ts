@@ -163,7 +163,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   undo.type = 'button';
   undo.textContent = 'Undo load';
   undo.onclick = () => act.undoLoad();
-  // #4808: the same one step back after a reset, under its own DRAFT label (`RESET_COPY.undo`).
+  // #4808: the same one step back after a reset, under its own APPROVED label (`RESET_COPY.undo`, owner 2026-12-03).
   const undoLabel = (by: 'load' | 'reset'): string => (by === 'reset' ? RESET_COPY.undo : 'Undo load');
 
   // ── paint ──────────────────────────────────────────────────────────────────────────────────────

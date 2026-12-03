@@ -680,6 +680,114 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await page.close();
 }
 
+// A failed Apply is not the last save (the fix delta of #4808, should-fix 2): the `apply-result` keeps the input an Apply
+// posted only when it is ok. The file's brand states the radius lever's value, as above. EXPECTED: an edit, an Apply whose
+// verdict is a failure, and Reset is still on with no further edit (the file still holds the loaded brand); an edit back
+// to the loaded values leaves nothing to reset. Mutation that fails here BY NAME: `m.ok &&` dropped from the
+// `apply-result` line in `main.ts` (a failed Apply counted) → `#4808 plugin: a failed Apply is not the last save` and
+// `#4808 plugin: after a failed Apply, an edit back`.
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
+  const nudge = async (key) => {
+    const range = page.locator(SLIDER).first(); const was = await range.inputValue();
+    await range.press(key);
+    await page.waitForFunction(([sel, w]) => document.querySelector(sel)?.value !== w, [SLIDER, was], { timeout: 5000 }).catch(() => {});
+    return range.inputValue();
+  };
+  const resetOn = async () => {
+    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+    await hooks.need(page, reset);
+    const on = !(await page.locator(reset).isDisabled());
+    await page.keyboard.press('Escape');
+    return on;
+  };
+  await page.evaluate(() => {
+    window.__sets = 0; window.__applied = null;
+    window.addEventListener('message', (e) => {
+      const m = e.data?.pluginMessage;
+      if (m?.type === 'file-sets-request') window.__sets++;
+      if (m?.type === 'apply-theme') window.__applied = JSON.parse(JSON.stringify(m.input));
+    });
+  });
+  const sets = () => page.evaluate(() => window.__sets);
+  const LOADED = { ...REF_LEGACY_BRAND, radiusScale: 1 };
+  await post(page, { type: 'restore-input', input: LOADED });
+  await waitStart(page, false);
+  const v0 = await slider();
+  const up = Number(await page.locator(SLIDER).first().evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight';
+  const back = up === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+  const v1 = await nudge(up);
+  let asked = await sets();
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await hooks.need(page, '[data-p3="update-dialog"]');
+  await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+  await post(page, { type: 'file-sets', present: [], setUp: true });
+  await hooks.need(page, '[data-p3="update-go"]');
+  const tick = page.locator('[data-p3="update-check-theme"]');
+  if ((await tick.getAttribute('aria-checked')) !== 'true') {
+    asked = await sets();
+    await hooks.click(tick);
+    await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+    await post(page, { type: 'file-sets', present: [], setUp: true });
+    await hooks.need(page, '[data-p3="update-go"]');
+  }
+  await hooks.click(page.locator('[data-p3="update-go"]'));
+  await page.waitForFunction(() => window.__applied !== null, null, { timeout: 4000 }).catch(() => {});
+  const posted = await page.evaluate(() => window.__applied !== null);
+  await post(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'write failed' });
+  await page.waitForTimeout(200);
+  if (await page.locator('[data-p3="update-close"]').count()) await hooks.click(page.locator('[data-p3="update-close"]'));
+  await page.keyboard.press('Escape');
+  const afterFail = await resetOn();
+  ok(posted && v1 !== v0 && afterFail,
+    `#4808 plugin: a failed Apply is not the last save, so Reset stays on with no edit (slider ${v0} → ${v1}; Apply posted ${posted}, failed; item on ${afterFail})`);
+  const vBack = await nudge(back);
+  const backOn = await resetOn();
+  ok(Number(v0) === LOADED.radiusScale && vBack === v0 && !backOn,
+    `#4808 plugin: after a failed Apply, an edit back to the file's brand leaves nothing to reset (slider ${v1} → ${vBack}, loaded at ${v0}; item on ${backOn})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
+// Before any Apply, the last save is the brand the file already stores (the fix delta of #4808, should-fix 3; the owner's
+// decision: the plugin's last save is the input stored in the file). The boot read seeds it. EXPECTED: an example loaded
+// over the file's brand, with no edit, leaves Reset on, and Reset answered with the file's brand puts it back on the
+// switcher. Mutation that fails here BY NAME: the boot read seeding no last save (`lastApplied = null` in the
+// `restore-input` branch of `handleHostMessage`) → `#4808 plugin: an example loaded over the file's brand`.
+{
+  const { page, errors } = await openPanel();
+  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
+  await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, '[data-p3="brand-menu-example"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
+  if (await page.locator('[data-p3="overwrite-replace"]').count()) await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
+  await page.waitForFunction(() => !(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  const example = await switcher();
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, reset);
+  const on = !(await page.locator(reset).isDisabled());
+  ok(!example.includes('restored-brand') && on,
+    `#4808 plugin: an example loaded over the file's brand before any Apply leaves Reset on (switcher "${example}"; item on ${on})`);
+  if (on) await hooks.click(page.locator(reset)); else await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  const asks = await page.evaluate(() => window.__asks);
+  await post(page, { type: 'saved-input', input: REF_LEGACY_BRAND });
+  await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  const back = await switcher();
+  ok(asks === 1 && back.includes('restored-brand'),
+    `#4808 plugin: Reset from that example returns to the file's brand (asks ${asks}; switcher "${back}")`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
 // ── §5 — the paths actually leave the start screen ─────────────────────────────────────────────
 console.log('\n5. each path lands in the editor');
 {

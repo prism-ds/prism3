@@ -19,7 +19,8 @@ import { needsOverwriteConfirm, provenanceOf, type Provenance } from '../provena
 import { migrateStoredInput } from './legacy-input';
 import { storedInput } from './start-input';
 
-/** DRAFT copy (#4808): the brand menu's item, and the Undo it leaves beside the switcher. Pending the owner; see the PR. */
+/** APPROVED copy (#4808, owner decision 2026-12-03, https://github.com/prism-ds/prism3/pull/4836#issuecomment-7368632907): the brand menu's item, and the Undo it leaves beside
+ *  the switcher, its tooltip and accessible name included. */
 export const RESET_COPY = {
   item: 'Reset to last save',
   undo: 'Undo reset',
