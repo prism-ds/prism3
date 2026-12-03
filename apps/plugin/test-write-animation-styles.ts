@@ -418,6 +418,30 @@ const panelDelay = host4.styles.find((st) => st.name === 'Dialog/enter/panel/def
 ok(JSON.stringify(panelDelay) === JSON.stringify([0.4, 0.4]) && JSON.stringify(toastDelay) === JSON.stringify([0, 0]) && delayValues.length === planEntries,
   `#4707: a file without the preset variables gets each delay's value in seconds (Dialog/enter/panel: ${JSON.stringify(panelDelay)}; Toast/enter: ${JSON.stringify(toastDelay)})`);
 
+console.log('\n#4759: a missing delay variable with a non-zero delay is a named miss');
+// A file that holds every preset variable but one delay. The names, the styles and the 400ms are TYPED here (delay.show,
+// as the #4707 arm above): surface/delay is missing under the delayed brand, so its styles bake 0.4 and each names the
+// variable, as a missing duration does; fade/delay is missing under the default brand, where fade's delay is zero, so
+// Toast/enter bakes 0 and names nothing.
+{
+  const SURFACE_DELAY = `${ROOT}/motion/preset/surface/delay`;
+  const FADE_DELAY = `${ROOT}/motion/preset/fade/delay`;
+  const hs = shimOf(varsOf(delayed).filter((v) => v.name !== SURFACE_DELAY), HOST_KINDS, HOST_PROPS);
+  const rs = await apply('a delayed brand without surface/delay', buildAnimationStylesPlan(delayed), hs);
+  const panel = 'Dialog/enter/panel/default';
+  const panelMisses = rs.misses.filter((m) => m.startsWith(`${panel}:`));
+  const panelBaked = hs.styles.find((st) => st.name === panel)?.animationEntries.map((e) => e.props.delay);
+  ok(panelMisses.includes(`${panel}: ${SURFACE_DELAY}`) && JSON.stringify(panelBaked) === JSON.stringify([0.4, 0.4]),
+    `#4759: delay variable missing and delay non-zero: ${panel} bakes 0.4 and names ${SURFACE_DELAY} (misses: ${JSON.stringify(panelMisses)}; delay: ${JSON.stringify(panelBaked)})`);
+  ok(panelMisses.length > 0 && panelMisses.every((m) => m === `${panel}: ${SURFACE_DELAY}`) && !rs.misses.some((m) => /\/(duration|easing)(-reduced)?$/.test(m)),
+    `#4759: duration present, delay missing: the miss names the delay only (${panel}: ${JSON.stringify(panelMisses)}; any duration or easing miss: ${rs.misses.some((m) => /\/(duration|easing)(-reduced)?$/.test(m))})`);
+  const hz = shimOf(vars.filter((v) => v.name !== FADE_DELAY), HOST_KINDS, HOST_PROPS);
+  const rz = await apply('a file without fade/delay', plan, hz);
+  const toastBaked = hz.styles.find((st) => st.name === 'Toast/enter/default')?.animationEntries.map((e) => e.props.delay);
+  ok(rz.written && vars.some((v) => v.name === FADE_DELAY) && JSON.stringify(toastBaked) === JSON.stringify([0, 0]) && !rz.misses.some((m) => m.includes(FADE_DELAY)),
+    `#4759: zero delay with its variable missing: Toast/enter bakes 0 and no miss names ${FADE_DELAY} (delay: ${JSON.stringify(toastBaked)}; misses naming it: ${rz.misses.filter((m) => m.includes(FADE_DELAY)).length})`);
+}
+
 console.log('\n#4707: a slide carries the edge it comes from, as Figma\'s direction');
 // Which patterns slide from which edge, and the Figma direction each plays as, TYPED (Q-PT16 A's starter set; the
 // Position default `left` from the 2026-11-29 Mac check). The end panels write no direction, by owner decision
