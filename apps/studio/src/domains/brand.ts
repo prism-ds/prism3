@@ -93,7 +93,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const nameB = leverBlock('name', { label: 'Brand name', forId: 'p3-brand-name' });
     const name = textField('p3-brand-name', 'brand-name', { onInput: (v) => { lastEdited = 'name'; setName(v); } });
     nameB.ctl.append(name.el);
-    const rootB = leverBlock('root', { label: 'Token namespace', forId: 'p3-brand-namespace', desc: 'Every token path starts with it. Renaming it renames every path.' });
+    const rootB = leverBlock('root', { label: 'Token namespace', forId: 'p3-brand-namespace', desc: 'The start of every token name. Renaming it renames them all.' });
     const ns = textField('p3-brand-namespace', 'brand-namespace', { mono: true, describedBy: 'p3-namespace-note', onInput: (v) => { rootDraft = v; paintNotes(); } });
     rootB.ctl.append(ns.el);
     const row = hook(h('div', 'p3-idrow'), 'identity-row');

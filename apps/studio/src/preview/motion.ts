@@ -71,10 +71,10 @@ export const MOTION_PREVIEW_COPY = {
     blocksTitle: 'Building blocks',
     blocksDesc: 'Every millisecond value the durations use.',
   } satisfies DurationsCopy,
-  springs: { title: 'Springs', desc: 'Physics presets for platforms that animate with springs. Read-only.' },
+  springs: { title: 'Springs', desc: 'For platforms that animate with springs. Read-only.' },
   transitions: {
     title: 'Presets',                                                 // DRAFT (#2857, for the owner)
-    desc: 'Each motion preset traced at this tempo, along the curve its easing uses.',   // DRAFT (#2857, for the owner)
+    desc: 'Each preset at this tempo, along its easing curve.',   // DRAFT (#2857, for the owner)
     play: 'Play', replay: 'Replay', slow: 'Slow motion', off: 'Off',
     reduced: 'Reduced motion is on: playing once on request.',
   } satisfies TransitionsCopy,
@@ -82,10 +82,10 @@ export const MOTION_PREVIEW_COPY = {
    *  the delay suffix B, and the Used by chips in human labels as in wireframe A. */
   stage: {
     title: 'In motion',
-    desc: 'Each preset playing on the patterns that use it, with one bar per moving part.',
+    desc: 'Each preset playing on the patterns that use it.',
     preset: 'Preset',
     usedBy: 'Used by',
-    specimen: 'No pattern uses this preset yet, so it plays on a specimen.',
+    specimen: 'No pattern uses this preset yet, so it plays on a sample.',
     timeline: 'Timeline',
     play: 'Play', replay: 'Replay', slow: 'Slow motion', off: 'Off',
     reduced: 'Reduced motion is on: playing once on request.',
