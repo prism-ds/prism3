@@ -132,6 +132,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | Studio shows one brand at a time with a switcher; the compare view is #4616 (Q7) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.8 | #4472 |
 | the file's original brand stays the default brand (Q8 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.9 | #4472 |
 | the contract version is settled by docs/30's policy when the build reaches it | 2026-11-26 | `docs/47-brands-as-modes.md` §2.10 | #4472 |
+| No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 
 ## Known gaps, named rather than silent
 
