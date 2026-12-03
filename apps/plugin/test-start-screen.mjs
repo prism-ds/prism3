@@ -495,6 +495,69 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   await page.close();
 }
 
+// ── §4c — Reset to last save in the plugin (#4808, owner decision 2026-12-02) ──────────────────────
+// The plugin's last save is the last Apply: the brand the file holds, which Reset asks the host for when it is chosen
+// (`saved-input-request`) and loads from the answer, not the brand read at boot. So the answer here is a brand typed to
+// differ from the boot one (its id), as a later Apply would have stored it, and EXPECTED is that brand on the switcher
+// with the Shape slider back where it opened. Then Undo reset brings the edit back, and a file that holds no brand
+// resets to the brand as it loaded. Mutations that fail here BY NAME: the request never posted (`commit.isFigma` branch
+// calling `resetWith(null)`) → `#4808 plugin: Reset asks the host for the file's brand`; the answer ignored
+// (`savedFrom` returning null) → `#4808 plugin: Reset loads the last Apply`; Undo not offered → `#4808 plugin: Undo reset`.
+console.log('\n4c. Reset to last save: the plugin returns to the brand the file holds now (#4808)');
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const APPLIED = { ...REF_LEGACY_BRAND, id: 'applied-brand' };
+  const switcherReads = (want) => page.waitForFunction((w) => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes(w), want, { timeout: 4000 }).then(() => true, () => false);
+  const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
+  await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  const booted = await switcherReads('restored-brand');
+  const v0 = await slider();
+  const range = page.locator(SLIDER).first();
+  await range.press(Number(await range.evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight');
+  await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, v0], { timeout: 5000 }).catch(() => {});
+  const v1 = await range.inputValue();
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, reset);
+  const on = !(await page.locator(reset).isDisabled());
+  await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  const asks = await page.evaluate(() => window.__asks);
+  const waiting = await page.locator(SLIDER).first().inputValue().catch(() => null);
+  ok(booted && v1 !== v0 && on && asks === 1 && waiting === v1,
+    `#4808 plugin: Reset asks the host for the file's brand, and moves nothing until it answers (booted ${booted}, slider ${v0} → ${v1}, item on ${on}, asks ${asks}, slider while waiting ${waiting})`);
+  await post(page, { type: 'saved-input', input: APPLIED });
+  const applied = await switcherReads('applied-brand');
+  const vReset = await slider();
+  ok(applied && vReset === v0, `#4808 plugin: Reset loads the last Apply, the brand the file holds now (switcher names it: ${applied}; slider ${v1} → ${vReset}, opened at ${v0})`);
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, reset);
+  const offAfter = await page.locator(reset).isDisabled();
+  await page.keyboard.press('Escape');
+  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
+  ok(offAfter && words === 'Undo reset', `#4808 plugin: nothing differs after Reset, and one Undo is offered (item disabled ${offAfter}, undo ${JSON.stringify(words)})`);
+  if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
+  const undone = await switcherReads('restored-brand');
+  const vUndo = await slider();
+  ok(undone && vUndo === v1, `#4808 plugin: Undo reset brings the edit back (switcher restored-brand: ${undone}; slider ${vUndo}, edited to ${v1})`);
+  // A file that holds no brand (never applied): Reset returns to the brand as it loaded.
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, reset);
+  await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  await post(page, { type: 'saved-input', input: null });
+  await page.waitForSelector(undo, { timeout: 4000 }).catch(() => {});
+  const vNone = await slider();
+  const name = (await readStart(page)).brandSel ?? '';
+  ok(vNone === v0 && name.includes('restored-brand'), `#4808 plugin: with no brand in the file, Reset returns to the brand as it loaded (slider ${vNone}, opened at ${v0}; switcher "${name}")`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
 // ── §5 — the paths actually leave the start screen ─────────────────────────────────────────────
 console.log('\n5. each path lands in the editor');
 {

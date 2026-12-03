@@ -162,6 +162,10 @@ export type UiToMain =
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
+  /** #4808 (owner decision 2026-12-02): the brand menu's Reset, which returns the levers to the last save. A read of the
+   *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
+   *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
+  | { type: 'saved-input-request' }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
@@ -643,6 +647,9 @@ export type MainToUi =
   /** #4469: the answer to `manifest-export`: the file's component manifest as JSON to download, or `null` when the file
    *  holds none (no set built or updated since the manifest existed), with `error` when it could not be read. */
   | { type: 'component-manifest'; text: string | null; error?: string }
+  /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
+   *  when the stored blob could not be read (this build does not recognize it). */
+  | { type: 'saved-input'; input: BrandInput | null; error?: string }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;

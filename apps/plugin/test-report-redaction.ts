@@ -450,6 +450,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['main.ts', "type: 'doc-settings'", 'data', "Docs' settings error, not Activity"],
   // The whole file: the MCP paste runtime inside `use_figma`, whose results go to the MCP caller, never the panel.
   ['mcp-steps.ts', '', 'data', 'the MCP paste runtime: results go to the MCP caller, never the panel'],
+  ['persist-figma.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the brand menu Reset's read: the engine's refusal sentence, in `saved-input`'s error, which the panel does not show; a host throw posts failureDetail"],
   ['panel-census.ts', 'node.remove?.()', 'data', "Clean up's panel tab, not Activity"],
   ['preload-fonts.ts', "'load failed'", 'data', 'the apply line names the face only'],
   ['prune-figma.ts', 'counts.failed.push', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],

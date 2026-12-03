@@ -5002,6 +5002,59 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   await ctx.close();
 }
 
+// F — RESET TO LAST SAVE (#4808, owner decision 2026-12-02). On the web the last save is the last load: the brand menu's
+// Reset puts the levers back to it at once, with no confirm, leaves nothing unsaved (the leave prompt disarms, the item
+// disables) and offers one Undo that brings the edit back. EXPECTED typed here: the Control shape the example opened on,
+// read off the page before the edit, and the one clicked. Mutations that fail here BY NAME: the menu item's click a no-op
+// (`act.reset()` dropped in `bar.ts`) → `#4808 web: Reset puts the lever back`; Reset not disabled when nothing differs
+// (`rb.disabled` dropped) → `#4808 web: Reset is off on an untouched brand`; the reset keeping the edit as its baseline
+// (`resetToSaved` rebasing on the live brand) → `#4808 web: Reset puts the lever back`; Undo kept from the reset
+// (`undoLoad = keep` dropped in `resetWith`) → `#4808 web: Undo reset brings the edit back`.
+{
+  const [atRisk] = BRANDS;
+  const { ctx, page, drain } = await openBrand(atRisk);
+  const leaveAsks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const shapeNow = () => page.evaluate(() => document.querySelector('[data-p3="lever-control-shape"] button[aria-checked="true"]')?.dataset.value ?? null);
+  const openMenu = async () => { await hooks.click(page.locator('[data-p3="brand-switcher"]')); await hooks.need(page, reset); };
+  await openMenu();
+  const offAtOpen = await page.locator(reset).isDisabled();
+  const label = ((await page.locator(reset).textContent()) ?? '').trim();
+  ok(offAtOpen && label === 'Reset to last save', `#4808 web: Reset is off on an untouched brand (disabled ${offAtOpen}, label ${JSON.stringify(label)})`);
+  await page.keyboard.press('Escape');
+  await gotoComponents(page);
+  const orig = await shapeNow();
+  const other = page.locator('[data-p3="lever-control-shape"] button[role="radio"][aria-checked="false"]').first();
+  const shape = await other.getAttribute('data-value');
+  await hooks.click(other);
+  await page.waitForFunction((v) => document.querySelector('[data-p3="lever-control-shape"] button[aria-checked="true"]')?.dataset.value === v, shape, { timeout: 5000 }).catch(() => {});
+  ok(orig !== null && (await shapeNow()) === shape && shape !== orig && await leaveAsks() === true, `#4808 web premise: a lever edit (Control shape ${orig} → ${shape}) leaves unsaved edits, so leaving asks`);
+  await openMenu();
+  const onAfterEdit = !(await page.locator(reset).isDisabled());
+  await hooks.click(page.locator(reset));
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
+  ok(await page.locator('[data-p3="brand-menu"] [data-p3="overwrite-confirm"]').count() === 0, '#4808 web: Reset asks nothing first');
+  await gotoComponents(page);
+  const back = await shapeNow();
+  ok(onAfterEdit && back === orig, `#4808 web: Reset puts the lever back to the last load (on after the edit: ${onAfterEdit}; Control shape ${shape} → ${back}, loaded ${orig})`);
+  ok(await leaveAsks() === false, '#4808 web: after Reset nothing is unsaved, so leaving no longer asks');
+  await openMenu();
+  const offAfter = await page.locator(reset).isDisabled();
+  await page.keyboard.press('Escape');
+  ok(offAfter, `#4808 web: Reset is off again once nothing differs (disabled ${offAfter})`);
+  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
+  ok(words === 'Undo reset', `#4808 web: Reset offers one Undo, named for it (${JSON.stringify(words)})`);
+  if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
+  await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
+  await gotoComponents(page);
+  const again = await shapeNow();
+  ok(again === shape && await leaveAsks() === true, `#4808 web: Undo reset brings the edit back, still unsaved (Control shape ${again}, edited to ${shape})`);
+  const errs = drain();
+  ok(errs.length === 0, `#4808 reset to last save: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+
 // C — RETIRED IN UI REDESIGN S3. It held the Examples `.cur` marker live while the menu's Name field was typed
 // into (#1075): the field patched the bar without re-rendering the menu, so a render-time marker went stale in
 // the open popover. S3 moved the Name field to Brand › Identity, so no field in the menu writes the name any

@@ -70,6 +70,7 @@ import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, type UndoLoad } from './state/undo-load';
 import { leaveGuard } from './state/leave-guard';
+import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
@@ -86,7 +87,7 @@ import {
 // bindings here: read freely, reassigned only through its setters.
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
-  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, clearOrigin, setPage,
+  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords,
   type Mode,
 } from './state/store';
@@ -385,6 +386,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
+  // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
+  // to the last load.
+  if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
   // #2700: a set's result while a multi-set run is out posts the next set, before this message's topics fire.
   if (m.kind === 'component-result' && prev.componentState === 'pending') runAfterResult(m, prev.componentDef);
   // #3128: a set the run posted that the host refused gets no verdict, so the run ends on the refusal.
@@ -1283,6 +1287,11 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
 /** The brand the last load replaced, with its edits, offered back as Undo load until the next edit or load (#1037,
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
+/** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
+let undoBy: 'load' | 'reset' = 'load';
+/** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
+ *  before it lands supersedes it (`replaceWorking`). */
+let resetAsked = false;
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
 
@@ -1333,6 +1342,7 @@ const replaceWorking = (put: () => void): void => {
   // subscriber still waits for `loading` to clear, because the `build()` below is this file's one render.
   loading = true;
   undoLoad = null;
+  resetAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
   migratedNote = null;   // #4206: the note is about the brand this load replaces
@@ -1349,6 +1359,28 @@ const loadReplacing = (input: BrandInput, origin: Origin): void => {
   const keep = stashForLoad(shownName(brandState));
   loadBrand(input, origin);
   undoLoad = keep;
+  undoBy = 'load';
+  barChanged();
+};
+
+/** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
+ *  The web returns to the last load or import, which it holds. The plugin asks the host for the brand the file holds now
+ *  (the last Apply) and resets when it answers (`handleHostMessage`, `saved-input`). */
+const resetBrand = (): void => {
+  if (!canReset(brandState, provenance)) return;
+  brandMenuOpen = false; importOpen = false; pendingLoad = null;
+  if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
+  else resetWith(null);
+};
+/** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
+const resetWith = (saved: BrandInput | null): void => {
+  const name = shownName(brandState);
+  let keep: UndoLoad | null = null;
+  replaceWorking(() => { keep = resetToSaved(saved, name); });
+  undoLoad = keep;
+  undoBy = 'reset';
+  // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
+  if (saved && heldRestore) { heldRestore = null; heldMigrated = null; syncErrorBar(); }
   barChanged();
 };
 
@@ -1567,7 +1599,8 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits` } : null,
+  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
+  canReset: !resetAsked && canReset(brandState, provenance),
 });
 
 /** The export dialog's content (#723, implementing #720), from `export-settings.ts`, which is pure and tested under
@@ -1675,6 +1708,7 @@ const barActions: BarActions = {
   saveBrief: () => exportDesignMd(),
   saveTokens: () => exportTokens(),
   undoLoad: () => undoLastLoad(),
+  reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; importOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },
   artifact: (id) => { exportArtifact = id as ArtifactId; barChanged(); },

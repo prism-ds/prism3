@@ -164,6 +164,12 @@ accepts('restore-input-library with no evidence, as restore-input-empty (the sta
 accepts('restore-input-library with no library, as restore-input-empty', { type: 'restore-input-library' }, { kind: 'restore-input-empty' });
 accepts('restore-input-error', { type: 'restore-input-error', message: 'old shape' },
   { kind: 'restore-input-error', message: 'old shape' });
+// #4808: Reset's read of the file's brand. A brand passes through for the panel to validate; none, or a value that is not
+// an object, is no brand; a read the host could not make carries its reason.
+accepts('saved-input', { type: 'saved-input', input: { name: 'b' } }, { kind: 'saved-input', input: { name: 'b' }, error: null });
+accepts('saved-input with no brand', { type: 'saved-input', input: null }, { kind: 'saved-input', input: null, error: null });
+accepts('saved-input with a brand that is not an object, and the host\'s reason', { type: 'saved-input', input: 'x', error: 'old shape' },
+  { kind: 'saved-input', input: null, error: 'old shape' });
 accepts('font-list, with a non-string family dropped together with its count', { type: 'font-list', families: ['Inter', 7, 'Roboto'], styles: [9, 3, 36] },
   { kind: 'font-list', families: ['Inter', 'Roboto'], styles: [9, 36] });
 // #3138: the style names, zipped with the families, so a dropped family takes its names with it.

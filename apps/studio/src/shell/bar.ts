@@ -29,6 +29,7 @@
  */
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
+import { RESET_COPY } from '../state/reset-brand';
 import { glyph, h, hook, isLeaving, leave, unleave } from './dom';
 import { must } from '../must';
 
@@ -50,8 +51,11 @@ export type BarView = {
    *  is no brand in the file to switch or write. Null for the studio. */
   readonly home: { readonly name: string; readonly badge: string | null } | null;
   /** #1037: Undo load, offered after a load replaced unsaved edits, until the next edit or load. `hint` names the
-   *  brand it puts back. Null when there is nothing to undo. */
-  readonly undo: { readonly hint: string } | null;
+   *  brand it puts back. Null when there is nothing to undo. #4808: Reset offers the same one step back, `by` saying
+   *  which put the brand there, so the button names it. */
+  readonly undo: { readonly hint: string; readonly by: 'load' | 'reset' } | null;
+  /** #4808: Reset to the last save, offered while the brand differs from it (`state/reset-brand.ts` `canReset`). */
+  readonly canReset: boolean;
 };
 
 /** One block of the export dialog's right column, in order. */
@@ -92,8 +96,10 @@ export type BarActions = {
   /** #3982: the confirm's downloads, the Export area's design.md and token set. Neither closes the confirm. */
   readonly saveBrief: () => void;
   readonly saveTokens: () => void;
-  /** #1037: put back the brand the last load replaced. */
+  /** #1037: put back the brand the last load replaced; #4808: or the edits the last reset dropped. */
   readonly undoLoad: () => void;
+  /** #4808: the levers back to the last save (the plugin's last Apply, the web's last load or import), at once. */
+  readonly reset: () => void;
   readonly toggleExport: () => void;
   readonly closeExport: () => void;
   readonly artifact: (id: string) => void;
@@ -157,6 +163,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   undo.type = 'button';
   undo.textContent = 'Undo load';
   undo.onclick = () => act.undoLoad();
+  // #4808: the same one step back after a reset, under its own DRAFT label (`RESET_COPY.undo`).
+  const undoLabel = (by: 'load' | 'reset'): string => (by === 'reset' ? RESET_COPY.undo : 'Undo load');
 
   // ── paint ──────────────────────────────────────────────────────────────────────────────────────
   let wasOpen = false;
@@ -188,7 +196,11 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // #2909 (round 4): the brand, then the Agent tile and Update file, the one global action, in the plugin. Q731
     // (2026-10-26): Agent took Minimize's place here, and Minimize Agent's at the rail's foot. #2879: a home keeps Agent,
     // which needs no brand. The shell's nodes are placed, never re-minted, so one that holds focus keeps it.
-    if (v.undo && undo.title !== v.undo.hint) { undo.title = v.undo.hint; undo.setAttribute('aria-label', `Undo load. ${v.undo.hint}`); }
+    if (v.undo && (undo.title !== v.undo.hint || undo.textContent !== undoLabel(v.undo.by))) {
+      undo.title = v.undo.hint;
+      undo.textContent = undoLabel(v.undo.by);
+      undo.setAttribute('aria-label', `${undoLabel(v.undo.by)}. ${v.undo.hint}`);
+    }
     const order: (HTMLElement | null)[] = v.home ? [homeName, spacer, placed.agent] : [brandWrap, v.undo ? undo : null, spacer, placed.agent, placed.update];
     const want = order.filter((n): n is HTMLElement => !!n);
     if (want.length !== root.children.length || want.some((n, i) => root.children[i] !== n)) root.replaceChildren(...want);
@@ -250,6 +262,14 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // Beneath the list it belongs to, so the sentence sits where the click was.
     if (v.confirm?.at === 'example') menu.append(confirmBox(v.confirm.text));
     menu.append(h('div', 'p3-menu-div'));
+    // #4808: Reset to the last save, first of the actions on the brand in hand; disabled, and skipped by the arrow keys
+    // (`menuItems`), while nothing differs from it.
+    const rb = hook(h('button', 'p3-menu-item'), 'brand-menu-reset');
+    rb.append(glyph('reset'), h('span', 'p3-menu-label', RESET_COPY.item));
+    rb.type = 'button';
+    rb.disabled = !v.canReset;
+    rb.onclick = () => act.reset();
+    menu.append(rb);
     // #3553 Q-UI8 A: the vendored icons, not text glyphs ("+", "↑"), as Add brand color draws its plus.
     const nb = hook(h('button', 'p3-menu-item'), 'brand-menu-new');
     nb.append(glyph('plus'), h('span', 'p3-menu-label', 'New brand'));

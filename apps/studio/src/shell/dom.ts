@@ -111,6 +111,8 @@ const GLYPHS = {
   dash: 'minus',
   x: 'x',
   plus: 'plus',
+  // #4808 (DRAFT, the owner's call): the brand menu's Reset to last save.
+  reset: 'arrow-back-up',
   // #3553 Q-UI8 A: the actions that drew "↑" and "↓" as text (Import, Upload, Brand brief, Download) draw Tabler's.
   upload: 'upload',
   download: 'download',

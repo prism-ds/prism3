@@ -30,7 +30,8 @@ import { brandTheme, type BrandInput, type Theme, resolvePreview, type ResolvedP
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { resolvedModes } from './verdict';
 import { stashBefore, type UndoLoad } from './undo-load';
-import { provenanceOf, noOrigin, type Origin, type Provenance } from '../provenance';
+import { provenanceOf, noOrigin, isDirty, type Origin, type Provenance } from '../provenance';
+import { resetProvenance } from './reset-brand';
 import type { PageKey } from '../shell/pages';
 import { studioMessage } from './floor-refusal';
 import { brandWords, mergeWords, type BrandWord } from './report';
@@ -325,6 +326,20 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
   invalidate('brand');
   invalidate('mode');
   invalidate('page');
+};
+
+/** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
+ *  last Apply), or, with `saved` null, to the baseline of the last load or import. Through `restoreInput`, so it resolves,
+ *  saves and resets the view as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it.
+ *
+ *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), or null when the
+ *  reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
+ *  loaded and equals the one the file holds, so the reset only makes the file's brand the baseline. */
+export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad | null => {
+  const to = resetProvenance(provenance, saved);
+  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput) : null;
+  restoreInput(to.baseline, to, to.baseline);
+  return keep;
 };
 
 /** Return to the start moment without touching the working brand: the origin becomes `none`, so
