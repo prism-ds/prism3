@@ -488,7 +488,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     const bar = hook(h('div', 'p3-sg-runbar'), 'sg-runbar');
     // #4480 (Q1 A): what you see is drawn. The summary counts, and Draw sends, the selected tables in the collection in view.
     const drawn = cat ? drawnOf(cat, S.sel, S.view) : new Set<number>();
-    const c = cat ? countsOf(cat, drawn) : { tables: 0, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0 };
+    const c = cat ? countsOf(cat, drawn) : { tables: 0, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 0 };
     const verdict = r.state && r.state !== 'pending' && r.run ? r.state : null;
     if (verdict) {
       const pill = hook(h('button', verdict.ok ? 'p3-pill' : 'p3-pill p3-pill-bad'), 'sg-verdict');
