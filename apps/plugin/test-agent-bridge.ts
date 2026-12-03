@@ -19,7 +19,10 @@
  * resources/list · resources/resolve · resources/public-only · served/no-file-keys (#3300) · pair/on-demand · no-plugin · origin/refused · pair/secret-file · pair/expiry · pair/cap · pair/challenge · pair/wrong-code · pair/replay · pair/limit · pair/no-request · pair/no-evict ·
  * handshake · fragmented · ping · run · stream · progress · big-frame · timeout · unmasked · disconnect · reconnect ·
  * resend/hand · server-proof/<arm> · forget-code/<arm> · pair/relay · pair/not-in-file · pair/refused · e2e/routes · e2e/parity · resend/e2e · resend/running ·
- * mcp/args (#2639; mutation: the hand-typed args line back → `mcp/args`) · e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
+ * mcp/args (#2639; mutation: the hand-typed args line back → `mcp/args`) · mcp/build-claim (#4690; mutation: the old timeoutMs text back → `mcp/build-claim`) ·
+ * status/commands-none · status/commands-dev · status/commands-release · status/accepted-dev · status/accepted-release (#4690; mutation: run-code dropped
+ * from the dev build's list → `status/commands-dev`) · status/commands-after-disconnect (#4690 review; mutation: the `plugin ? pluginState : null` guard
+ * dropped → `status/commands-after-disconnect`) · e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
  * arm/0-starts · arm/1-starts · arm/<n>-context · arm/<n>-resources · arm/no-leak · arm/1-note · record/calls · record/args · arm/bad-value (#3440;
  * mutation: one sentence of the note leaked into arm 0's figma_status description → `arm/no-leak: arm 0's tools/list …`;
  * one appended to the context refusal's message → `arm/no-leak: arm 0's context refusal …`)
@@ -31,7 +34,7 @@
  * itself and compares every file byte for byte, #4661 review. MUTATIONS: consistency-audit.js served stale →
  * `skills/files: skill://prism3-rebind/consistency-audit.js is …`; it dropped from the served set → `skills/files: skills/get
  * lists exactly the files in skills/prism3-rebind/`; the -32002 recode dropped from `bridgeTransport` → `skills/unknown`.
- * prism3-bridge, Q3 A of 2026-11-28: one word of its SKILL.md body changed, or its save line (#4754 decision 3) dropped → `skills/bridge-note`; prism3-bridge dropped from
+ * prism3-bridge, Q3 A of 2026-11-28: one word of its SKILL.md body changed, its save line (#4754 decision 3) dropped, or its hung-run sentence dropped (#4646 owner decision, 2026-12-02) → `skills/bridge-note`; prism3-bridge dropped from
  * `BRIDGE_SKILLS` → `skills/list`, `skills/bridge-description`; prism3-build-screens dropped from `BRIDGE_SKILLS` → `skills/list`,
  * `skills/read: skill://prism3-build-screens/SKILL.md …`; skills served below arm 2 → `arm/<n>-skills`; prism3-motion or
  * prism3-theme dropped from `BRIDGE_SKILLS` → `skills/list`, `skills/read: skill://prism3-<name>/SKILL.md …`, owner decision
@@ -379,8 +382,16 @@ const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) =>
 
 const state = (on = true): AgentLinkState => ({
   v: 1, on, since: new Date().toISOString(), engineVersion: ENGINE_VERSION, build: 'test', pollMs: 1000,
-  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null,
+  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null, commands: [],
 });
+
+/** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
+ *  from `AGENT_COMMANDS` or `main.ts` (docs/34 shape 1). A release build answers the stable ones; a dev build adds
+ *  `run-code` and `scan-facts` after them. Moving a command means editing this list, which is the point. */
+const RELEASE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components',
+  'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
+  'context', 'set-override'];
+const DEV_BUILD_COMMANDS = [...RELEASE_COMMANDS, 'run-code', 'scan-facts'];
 
 /* ── mcp ────────────────────────────────────────────────────────────────────────────────────────────── */
 section('mcp — the stdio loop');
@@ -404,6 +415,17 @@ section('mcp — the stdio loop');
   ok(unnamed.length === 0 && argsDesc.includes('update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }')
     && argsDesc.includes('style-guide: StyleGuideOptions') && argsDesc.includes('adopt-members: { def?: string }') && argsDesc.includes('snapshot: { id: string; scale?: number }'),
     `mcp/args: figma_run's args description names every command with its args (${AGENT_COMMANDS.length - unnamed.length}/${AGENT_COMMANDS.length}${unnamed.length ? `, missing ${unnamed.join(', ')}` : ''})`);
+  // #4690 item 1 (owner decision: reword, wording 2026-12-03): build-components builds the named def and the sets it
+  // needs, so no agent-facing text promises a full catalog build. The pattern is written here; it reads every tool's text and the served reference and README.
+  const promise = /catalog build|full catalog|full-catalog|full `?build-components/i;
+  const toolsText = JSON.stringify(list.result?.tools ?? []);
+  const refText = readFileSync(resolve(HERE, '../../docs/public/reference/commands.json'), 'utf8');
+  const readmeText = readFileSync(resolve(HERE, '../../tools/figma-bridge/README.md'), 'utf8');
+  const promised = ([['tools/list', toolsText], ['commands.json', refText], ['tools/figma-bridge/README.md', readmeText]] as const)
+    .filter(([, t]) => promise.test(t)).map(([w, t]) => `${w}: "${promise.exec(t)?.[0]}"`);
+  const timeoutDesc: string = list.result?.tools?.find((t: { name: string }) => t.name === 'figma_run')?.inputSchema?.properties?.timeoutMs?.description ?? '';
+  ok(promised.length === 0 && timeoutDesc.includes('build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes.'),
+    `#4690 mcp/build-claim: no agent-facing text promises a full catalog build, and figma_run's timeoutMs says what build-components builds (${promised.length ? promised.join('; ') : JSON.stringify(timeoutDesc)})`);
   const bad = await rpc('tools/call', { name: 'figma_paint' });
   ok(bad.error?.code === -32602, 'an unknown tool is a protocol error');
   // #4652: the SDK says a bare "Method not found"; the bridge's -32601 names the method, as before the SDK. Written here.
@@ -459,6 +481,8 @@ section('no-plugin');
 {
   const s = await call('figma_status');
   ok(s.value?.connected === false, 'figma_status: not connected');
+  ok(JSON.stringify(s.value?.commands) === JSON.stringify(RELEASE_COMMANDS),
+    `#4690 status/commands-none: with no plugin connected, figma_status lists the commands every build answers (${JSON.stringify(s.value?.commands)})`);
   const r = await call('figma_run', { cmd: 'status' });
   ok(r.isError && /no plugin is connected/.test(r.value?.error), `figma_run with no plugin → isError (${r.value?.error?.slice(0, 40)})`);
 }
@@ -1261,6 +1285,45 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
   const rce = await call('figma_run', { cmd: 'run-code', args: { code: 'return missingName;' }, timeoutMs: 8000 });
   ok((rce.value as AgentResult).ok === false && (rce.value as AgentResult).error?.code === 'handler-threw' && /missingName/.test((rce.value as AgentResult).error?.message ?? ''),
     `e2e/run-code: a throw comes back over the bridge as handler-threw with its message (${JSON.stringify((rce.value as AgentResult).error)})`);
+
+  // #4690 item 2: figma_status lists what the connected build answers. A dev build's run-code ran through figma_run and was
+  // missing from that list. EXPECTED is the hand-typed list per build; ACTUAL twice: figma_status's `commands`, and the
+  // names the build accepts. Each name goes out with args that are not an object: a command the build accepts answers
+  // bad-args and one it lacks unknown-command, so nothing runs. `PRISM3_DEV` is read at call time, as in test-agent-link.ts.
+  {
+    const probe = [...DEV_BUILD_COMMANDS, 'paint-it-blue'];
+    for (const [build, dev, want] of [['dev', true, DEV_BUILD_COMMANDS], ['release', false, RELEASE_COMMANDS]] as const) {
+      g.PRISM3_DEV = dev;
+      await call('figma_run', { cmd: 'status', timeoutMs: 8000 });   // the link publishes its state after each command
+      let listed: unknown = null;
+      for (let n = 0; n < 50; n++) { listed = (await call('figma_status')).value?.commands; if (JSON.stringify(listed) === JSON.stringify(want)) break; await sleep(20); }
+      const accepted: string[] = [];
+      for (const c of probe) {
+        const e = ((await call('figma_run', { cmd: c, args: 'not-an-object', timeoutMs: 8000 })).value as AgentResult).error?.code;
+        if (e === 'bad-args') accepted.push(c); else if (e !== 'unknown-command') accepted.push(`${c} (${e ?? 'ran'})`);
+      }
+      ok(JSON.stringify(listed) === JSON.stringify(want),
+        `#4690 status/commands-${build}: with a ${build} build connected, figma_status lists ${want.length} commands${dev ? ', run-code and scan-facts last' : ', no dev command'} (${JSON.stringify(listed)})`);
+      ok(JSON.stringify(accepted) === JSON.stringify(want),
+        `#4690 status/accepted-${build}: and those are exactly the commands the ${build} build accepts (${JSON.stringify(accepted)})`);
+    }
+    g.PRISM3_DEV = true;
+    await call('figma_run', { cmd: 'status', timeoutMs: 8000 });
+    // #4690 review should-fix 2: the dev build disconnects. `detach` keeps the last published state, so only the
+    // `plugin ? … : null` guard in `status()` keeps run-code out of the list now. EXPECTED: the hand-typed stable list,
+    // as with no plugin ever connected; the dev build's list is checked first, so the drop is what moves it.
+    let before: unknown = null;
+    for (let n = 0; n < 50; n++) { before = (await call('figma_status')).value?.commands; if (JSON.stringify(before) === JSON.stringify(DEV_BUILD_COMMANDS)) break; await sleep(20); }
+    refuse = true;
+    sock!.close();
+    let gone: any = null;
+    for (let n = 0; n < 100; n++) { gone = (await call('figma_status')).value; if (gone?.connected === false) break; await sleep(20); }
+    ok(JSON.stringify(before) === JSON.stringify(DEV_BUILD_COMMANDS) && gone?.connected === false
+      && JSON.stringify(gone?.commands) === JSON.stringify(RELEASE_COMMANDS),
+      `#4690 status/commands-after-disconnect: once a dev build disconnects, figma_status lists the commands every build answers (${JSON.stringify(before)} → connected ${gone?.connected}, ${JSON.stringify(gone?.commands)})`);
+    refuse = false;
+    ok(await until(() => relay!.connected()), 'status/commands-after-disconnect: the relay reconnects');
+  }
 
   // #2853: the dev build's scan-facts, through the real server (its figma_run takes any cmd) and the real relay into the
   // real main.ts, over this suite's own file. EXPECTED: the one-pass scan of the same host, and the bridge's own text
@@ -2158,7 +2221,8 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
     }
   }
   // skills/bridge-note (Q3 A, 2026-11-28): the prism3-bridge skill's body is the approved note verbatim, then the long-run
-  // line figma_run's description carries, then the save line (#4754 owner decision 3, 2026-11-30). Each side is read on its
+  // line figma_run's description carries, followed on the same line by the hung-run sentence as figma_run carries it (#4646
+  // owner decision, 2026-12-02), then the save line (#4754 owner decision 3, 2026-11-30). Each side is read on its
   // own (docs/34): the body from the file on disk, the note from what initialize serves, the long-run line from what
   // tools/list serves, the save line written here by hand. A word changed on any side fails here.
   const bridgeFile = readFileSync(resolve(HERE, '../../skills/prism3-bridge/SKILL.md'), 'utf8');
@@ -2167,16 +2231,18 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
   const runDesc: string = ((await rpc('tools/list')).result?.tools ?? []).find((t: { name: string }) => t.name === 'figma_run')?.description ?? '';
   // The approved long-run line (Q3 A), written here by hand: the skill's line must be exactly this, and figma_run must carry it.
   const LONG_RUN = "A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands.";
+  // #4656 owner decision 2 (A, 2026-12-02), carried into the skill by the #4646 owner decision of 2026-12-02: the hung-run
+  // sentence, written here by hand. figma_run's description and the skill's long-run line both follow LONG_RUN with it.
+  const HUNG_LINE = "The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace.";
   // The approved save line (#4754 owner decision 3), written here by hand: the skill's last line must be exactly this.
   const SAVE_LINE = "Save each `scan-facts` slice with figma_run's `saveTo`, to a file under the bridge's `--save-root`, instead of copying it out of the reply.";
   const tail = bridgeBody.startsWith(`${servedNote}\n`) ? bridgeBody.slice(servedNote.length + 1).replace(/\n$/, '').split('\n') : [];
   const [longRun = '', saveLine = ''] = tail;
   ok(servedNote.length > 0 && bridgeBody !== bridgeFile && bridgeBody === `${servedNote}\n${longRun}\n${saveLine}\n` && tail.length === 2
-    && longRun === LONG_RUN && runDesc.includes(longRun) && saveLine === SAVE_LINE,
-    `skills/bridge-note: skills/prism3-bridge/SKILL.md's body is the served note verbatim, then the approved long-run line, which figma_run's description carries word for word, then the approved save line (${tail.length ? `${tail.length} lines after the note; long-run line ${longRun === LONG_RUN ? 'is' : 'is not'} the approved one; in figma_run: ${runDesc.includes(longRun)}; save line ${saveLine === SAVE_LINE ? 'is' : 'is not'} the approved one` : 'the body does not start with the note'})`);
+    && longRun === `${LONG_RUN} ${HUNG_LINE}` && runDesc.includes(longRun) && saveLine === SAVE_LINE,
+    `skills/bridge-note: skills/prism3-bridge/SKILL.md's body is the served note verbatim, then the approved long-run line and hung-run sentence, which figma_run's description carries word for word, then the approved save line (${tail.length ? `${tail.length} lines after the note; long-run line ${longRun === `${LONG_RUN} ${HUNG_LINE}` ? 'is' : 'is not'} the approved one; in figma_run: ${runDesc.includes(longRun)}; save line ${saveLine === SAVE_LINE ? 'is' : 'is not'} the approved one` : 'the body does not start with the note'})`);
   // #4656 owner decision 2 (A, 2026-12-02): figma_run's description says, right after the approved long-run line, that the
-  // run can still end timed out. Written here by hand.
-  const HUNG_LINE = "The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace.";
+  // run can still end timed out.
   ok(runDesc.includes(`${LONG_RUN} ${HUNG_LINE} `), `figma_run/hung-line: figma_run's description follows the long-run line with the hung-run sentence (${runDesc.includes(HUNG_LINE) ? 'present' : 'absent'})`);
   const bridgeSkill = (await rpc('skills/get', { uri: 'skill://prism3-bridge/SKILL.md' })).result?.skill;
   ok(bridgeSkill?.frontmatter?.name === 'prism3-bridge'

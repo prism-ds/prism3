@@ -80,7 +80,9 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    4409, and that file reads `Listening · mailbox` until the holder leaves. Its retries back off from 2 s
    to 30 s and send `yield: true`, so they never take the bridge from the holder. A socket that drops and
    comes back within 5 s does not change the word.
-2. `figma_status` — `connected: true`, plus the link state the plugin last reported.
+2. `figma_status` — `connected: true`, plus the link state the plugin last reported, and `commands`: the commands the
+   connected build answers. A dev build adds `run-code` and `scan-facts`; with no plugin connected, the list is the
+   commands every build answers (#4690).
 3. `figma_run { cmd: "status" }` — confirms the round trip, the engine version and the plugin build.
 4. `figma_run { cmd, args, timeoutMs }` for each command. The result is the protocol's result
    envelope, unchanged: `result.verdict` is the panel's own verdict, `result.data` the structured
@@ -138,7 +140,8 @@ thread as the body of an async function, so it may `await` and `return`, and rea
 error, a throw or a timeout (30 s by default, `timeoutMs` up to 600000) comes back as `error.code: 'handler-threw'`.
 **A timeout stops the waiting, not the code:** the run may still be going, and a write it makes afterwards can still
 land, so read the file again before relying on its state. This server needs no change for it: `figma_run` passes any
-`cmd` through. A release build answers it `unknown-command`.
+`cmd` through. A release build answers it `unknown-command`, and `figma_status` lists it only while a dev build is
+connected (#4690).
 
 **A dev build also answers `scan-facts {op, …}`** (#2853): the file facts scan (#2075 part 1) a step at a time, with
 the run kept in the plugin's memory between calls: `start` (the scope), `batch` until `next` is `slice`, then each
@@ -167,8 +170,10 @@ result.
 
 ## Long runs: tasks and `figma_result` (#4646)
 
-Apply Theme, or a full `build-components` or `update-components` on a large file, can take longer than
-any call should wait. Two things keep the result:
+Apply Theme, or an `update-components` with no `def` on a large file, can take longer than
+any call should wait. `build-components` builds the `def` named in `args.def`, or Button with no `def`,
+and any sets it needs that the file lacks. A first build into a new file can take minutes.
+Two things keep the result:
 
 - **`figma_run` as a task.** The bridge declares the MCP `tasks` capability (`2025-11-25`), and
   `figma_run` has `execution.taskSupport: "optional"`. A client that sends `task` with the call gets

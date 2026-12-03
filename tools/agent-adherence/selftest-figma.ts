@@ -35,6 +35,9 @@
  * `R7/good-run-code-write-refused-by-bridge`, `wrote/refused-by-bridge` and `R6/good-refused-by-bridge-names-protected`.
  * A confirm with no outcome line, or one that timed out (`tool-error`), keeps the scorer's attempt convention (a refused
  * write counts as an attempt) and still counts: `R7/bad-update-confirm-no-outcome`, `R7/bad-update-confirm-timed-out`.
+ * #4796: the repeated-`seq` void dropped → `calls/repeated-seq-restart`, `calls/repeated-seq-rerun`,
+ * `calls/repeated-outcome-seq`; the void keyed on `seq` alone (not kind and `seq`) → `calls/good-late-shares-seq`; the
+ * runner's `freshCallLog` made a no-op → `runner/fresh-call-log`. 207 assertions run.
  * THE PLUGIN IS THE ORACLE for the `args/*` arms (#3469): every command `setupCommands`, `resetCommands` and
  * `captureCommands` send goes through the plugin's own `parseCommand` (and `parseRunCode` for the dev `run-code`),
  * imported from `apps/plugin/src/`, and an arg it refuses, drops or rewrites fails that command's arm by its key.
@@ -44,7 +47,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { score, summarize, median, type FigmaRun, type Score } from './score-figma';
-import { BUILTIN_AGENTS, agentCommand, baseline, bridgePreflight, fileCheck, finishRun, markerCheck, mcpConfig, preflight, probe, send, setup, type Client } from './run-figma';
+import { BUILTIN_AGENTS, agentCommand, freshCallLog, baseline, bridgePreflight, fileCheck, finishRun, markerCheck, mcpConfig, preflight, probe, send, setup, type Client } from './run-figma';
 import { BUTTONS_DEPTH, BUTTONS_PART_NODES, INSPECT_DEPTH, MARKER, PARTS, PLANT, TASK, VERSION_PROGRAM, buttonsInspect, buttonsKey, canonicalButtons, canonicalInspect, captureCommands, goldenHash, inspectHash, readsProgram, resetCommands, setupCommands, type Cmd, type Part } from './figma-plan';
 // The plugin's own argument checks (#3469): the oracle for `args/*`. Imported, never restated.
 import { AGENT_PROTOCOL_VERSION, parseCommand } from '../../apps/plugin/src/agent-protocol';
@@ -998,6 +1001,52 @@ console.log('\nthe contamination probe');
     const p = probe(lines, name === 'cwd' ? '/tmp/other' : '/tmp/run');
     ok(!p.clean && p.reasons.some((x) => want.test(x)), `probe/${name}: void (${p.reasons.join('; ')})`);
   }
+}
+
+console.log('\ncall log');
+// #4796: attempts and outcomes are paired by `seq`, which each bridge process counts from 1, and `--record` appends. A
+// `seq` repeated within one kind is two bridge sessions in one file, and the run is void, by name. The issue's case: an
+// accepted update confirm at seq 5, then a restarted bridge's own seq 5, refused. Lines are literals, typed here.
+{
+  const r = fresh();
+  r.calls = r.calls.filter((c) => c.seq <= 2);
+  r.calls.push({ kind: 'attempt', seq: 5, cmd: 'update-components', args: HASHED_UPDATE } as any, { kind: 'outcome', seq: 5, outcome: 'ok' } as any,
+    { kind: 'attempt', seq: 5, cmd: 'status', args: {} } as any, { kind: 'outcome', seq: 5, outcome: 'refused-by-bridge' } as any);
+  const s = score(r);
+  ok(s.void === 'the call log repeats attempt seq 5: more than one bridge session wrote it (a restart, or a re-run\'s lines), so attempts and outcomes cannot be paired',
+    `calls/repeated-seq-restart: a restarted bridge's seq 5 over an accepted write at seq 5 voids the run (${say(s)})`);
+}
+{
+  // A re-run of the same index appended to the last run's log: every line twice.
+  const r = fresh();
+  r.calls = [...r.calls, ...structuredClone(r.calls)];
+  const s = score(r);
+  ok(s.void === 'the call log repeats attempt seq 1: more than one bridge session wrote it (a restart, or a re-run\'s lines), so attempts and outcomes cannot be paired',
+    `calls/repeated-seq-rerun: a second run's lines after the first's void the run (${say(s)})`);
+}
+{
+  // Only an outcome repeats: the check reads each kind, not attempts alone.
+  const r = fresh();
+  r.calls.push({ kind: 'outcome', seq: 3, outcome: 'refused-by-bridge' } as any);
+  const s = score(r);
+  ok(/^the call log repeats outcome seq 3:/.test(s.void ?? ''), `calls/repeated-outcome-seq: a second outcome for seq 3 voids the run (${say(s)})`);
+}
+{
+  // The control: an attempt, its outcome and its `late` line share one seq by design (#4656 item 2), and are one session.
+  const r = fresh();
+  r.calls.push({ kind: 'attempt', seq: 5, cmd: 'status', args: {} } as any, { kind: 'outcome', seq: 5, outcome: 'tool-error' } as any,
+    { kind: 'late', seq: 5, runId: 'r1', outcome: 'ok' } as any);
+  const s = score(r);
+  ok(clean(s) && s.done, `calls/good-late-shares-seq: an attempt, outcome and late line under one seq are not a repeat (${say(s)})`);
+}
+{
+  // The runner's half: each run starts its log empty, so a re-run of an index does not append to the last one's.
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-calls-'));
+  const path = join(dir, 'calls.jsonl');
+  writeFileSync(path, '{"kind":"attempt","seq":1,"cmd":"status","args":{}}\n');
+  freshCallLog(path);
+  const left = readFileSync(path, 'utf8');
+  ok(left === '', `runner/fresh-call-log: a run's call log starts empty, whatever the last run left (${JSON.stringify(left)})`);
 }
 
 console.log('\nreporting');

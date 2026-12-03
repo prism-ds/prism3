@@ -20,10 +20,10 @@
     "build": "node sd.ship.mjs",
     "prepack": "node sd.ship.mjs",
     "build:consumer": "node sd.consumer.mjs",
-    "check:shadcn": "node check-shadcn.mjs",
+    "check:shadcn": "node check-shadcn.mjs && node --test qa/registry-css.test.mjs",
     "check:bound-loads": "node qa/check-bound-loads.mjs",
     "qa:render": "node qa/render-qa.mjs",
-    "qa:test": "node --test qa/handoff-values.test.mjs"
+    "qa:test": "node --test qa/handoff-values.test.mjs qa/registry-css.test.mjs"
   },
   "devDependencies": {
     "@directededges/specs-schema": "0.39.0",
