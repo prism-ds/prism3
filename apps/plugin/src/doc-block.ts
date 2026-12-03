@@ -84,17 +84,8 @@ export const BLOCK_COLORS = {
 } as const;
 /** CODE IN THE BLOCKS' PROSE (#3552 Q-UG2 A): a backtick span in any text a block shows is drawn in the brand's inline
  *  code style, over the block's own style for that range, so `<button>` and `htmlFor` read as code. The panel applies it
- *  by range (`doc-panel.ts` `codeRuns`); a file without the style draws the span in the tool's own mono (`TOOL_MONO`). */
+ *  by range (`doc-panel.ts` `codeRuns`); a file without the style keeps the text in the block's face and names the miss. */
 export const CODE_STYLE = 'code/inline/default';
-/** THE TOOL'S OWN MONO (#4806, owner decision 2026-12-02): code styles ship only for a brand that names a code face, so
- *  a brand without one has no `CODE_STYLE`. Its code spans are drawn in a neutral system monospace that belongs to the
- *  plugin, not to the brand: no token, no variable, no text style. The first face the host loads wins: the macOS and
- *  Windows system monos first, then Roboto Mono, which Figma serves on every host. */
-export const TOOL_MONO: readonly { family: string; style: string }[] = [
-  { family: 'Menlo', style: 'Regular' },
-  { family: 'Consolas', style: 'Regular' },
-  { family: 'Roboto Mono', style: 'Regular' },
-];
 const STYLE: Record<'heading' | 'body' | 'label' | 'caption', Record<DocBlockSize, string>> = {
   heading: { sm: 'title/xs/strong', md: 'title/sm/strong', lg: 'title/md/strong' },
   body: { sm: 'body/sm/default', md: 'body/md/default', lg: 'body/lg/default' },

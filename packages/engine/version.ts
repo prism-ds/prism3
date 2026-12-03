@@ -744,16 +744,7 @@ export const ENGINE_VERSION = '0.240.0';
  * and `motion.delay.skip` join, at 300ms, with the `motion.duration-ms.300` primitive under them. Added paths only;
  * `move`'s default step moving to normal changes a value, not a name.
  */
-/**
- * 17.0.0 (#4806, owner decision 2026-12-02): MAJOR. Code styles ship only for a brand that names a code face. An
- * omitted `typography.families.code` now means what `code: null` meant, so the `minimal` corpus member emits no code
- * category, and two paths leave the guaranteed surface: `core.font.family.code` and the default face's primitive,
- * `core.font.typeface.jetbrains-mono`. Both are demoted to `brandDependent`, still emitted for every brand that names
- * that code face (the Prism3 template and Aurora do). `type.code.*` was brand-dependent already (13.0.0). A guaranteed
- * removal with no migration, so MAJOR (726 guaranteed). The 7.0.0 `DEPRECATIONS` entries that point at the two paths stay:
- * their targets still exist, conditionally, and the gate reports them as conditional migrations.
- */
-export const CONTRACT_VERSION = '17.0.0';
+export const CONTRACT_VERSION = '16.1.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,

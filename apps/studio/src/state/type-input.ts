@@ -73,13 +73,12 @@ export const removeLibraryFace = (slug: string): void => {
   const next = libraryFaces().filter((n) => typefaceSlug(n) !== slug);
   setPath(brandState, 'typography.typefaceLibrary', next.length ? next : undefined);
 };
-/** A category's face. In Light: a face name writes `typography.families.<cat>`, `null` means "no code
- *  styles" (only `code` offers it) and removes the key, since an omitted code face ships no code styles (#4806), and
- *  an empty string writes nothing. In another mode: a face writes `modeLevers[mode].families.<cat>`, and `''` or
- *  `undefined` (Auto) clears it, pruned. */
+/** A category's face. In Light: a face name writes `typography.families.<cat>`, `null` writes "no code
+ *  styles" (only `code` offers it), and an empty string writes nothing. In another mode: a face writes
+ *  `modeLevers[mode].families.<cat>`, and `''` or `undefined` (Auto) clears it, pruned. */
 export const setFamily = (mode: string, cat: string, face: string | null | undefined): void => {
   if (mode === 'light') {
-    if (face === null) { setPath(brandState, `typography.families.${cat}`, undefined); return; }
+    if (face === null) { setPath(brandState, `typography.families.${cat}`, null); return; }
     if (!face) return;
     setPath(brandState, `typography.families.${cat}`, face);
     return;

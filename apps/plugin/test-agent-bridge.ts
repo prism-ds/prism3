@@ -15,7 +15,7 @@
  *      then travels MCP → server → socket → relay → main thread → the `ACTIONS` table → back, and the
  *      suite spies on the table to prove the command reached the UI's own handler.
  *
- * Arms, by name: mcp · relay/url · instructions/length · instructions/rules · instructions/same · resources/capability ·
+ * Arms, by name: mcp · relay/url · instructions/length · instructions/rules · instructions/activity · instructions/status-activity · instructions/same · resources/capability ·
  * resources/list · resources/resolve · resources/public-only · served/no-file-keys (#3300) · pair/on-demand · no-plugin · origin/refused · pair/secret-file · pair/expiry · pair/cap · pair/challenge · pair/wrong-code · pair/replay · pair/limit · pair/no-request · pair/no-evict ·
  * handshake · fragmented · ping · run · stream · progress · big-frame · timeout · unmasked · disconnect · reconnect ·
  * resend/hand · server-proof/<arm> · forget-code/<arm> · pair/relay · pair/not-in-file · pair/refused · e2e/routes · e2e/parity · resend/e2e · resend/running ·
@@ -2104,6 +2104,14 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
   ] as const;
   for (const [needle, why] of MUST_NAME) ok(inst.includes(needle), `instructions/rules: the note names ${why} (\`${needle}\`)`);
   ok(!/\b(MUST|SHALL|SHOULD)\b/.test(inst), 'instructions/rules: the note uses no RFC 2119 words (the product-agent channel, docs/voice-standard.md §4)');
+  // #4875 (owner decision 2026-12-03 A): the note, and figma_status's description, point an agent at `activity` before it
+  // asks the owner to paste a result. The sentence is written here by hand (DRAFT wording, the owner's to change).
+  // (mutation: the line dropped from BRIDGE_INSTRUCTIONS → `instructions/activity`)
+  const ACTIVITY_LINE = 'After a run the owner started from the panel, or when they mention Activity or a result, run `activity` instead of asking them to paste it.';
+  ok(inst.split('\n').includes(ACTIVITY_LINE), `instructions/activity: the note tells an agent to run \`activity\` rather than ask the owner to paste a result`);
+  const statusDesc: string = ((await rpc('tools/list')).result?.tools ?? []).find((t: { name: string }) => t.name === 'figma_status')?.description ?? '';
+  ok(statusDesc.includes('or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it'),
+    `instructions/status-activity: figma_status's description points at \`activity\` the same way`);
   ok(typeof note === 'string' && initNew.result?.instructions === note && disc.result?.instructions === note && st?.readFirst === note,
     `instructions/same: initialize (2024-11-05 and 2025-11-25), server/discover and figma_status's readFirst carry the identical note (${[initNew.result?.instructions, disc.result?.instructions, st?.readFirst].map((x) => x === note ? 'same' : 'differs').join(', ')})`);
   ok(init.result?.capabilities?.resources?.listChanged === false && JSON.stringify(disc.result?.capabilities) === JSON.stringify(init.result?.capabilities),

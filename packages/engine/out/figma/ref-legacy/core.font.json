@@ -87,6 +87,20 @@
       }
     },
     {
+      "name": "refds/core/font/family/code",
+      "resolvedType": "STRING",
+      "scopes": [
+        "FONT_FAMILY"
+      ],
+      "description": "Code font — JetBrains Mono; falls back to ui-monospace, SFMono-Regular, Menlo, Consolas, …",
+      "value": "JetBrains Mono",
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--refds-core-font-family-code)"
+      }
+    },
+    {
       "name": "refds/core/font/size/10",
       "resolvedType": "FLOAT",
       "scopes": [],
@@ -573,6 +587,15 @@
       "scopes": [],
       "description": "Font style for eyebrow emphasis text styles",
       "value": "Semi Bold",
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "refds/core/font/style/code/default",
+      "resolvedType": "STRING",
+      "scopes": [],
+      "description": "Font style for code default text styles",
+      "value": "Regular",
       "alias": null,
       "hiddenFromPublishing": true
     }

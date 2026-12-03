@@ -67,9 +67,6 @@
  *                          the declaration is a false record and the clean line's "every rung the
  *                          studio omits is declared" is printed over it. Added with #1852, whose
  *                          container rungs sit in `omits` until #1881 renders them.
- *   E  UNEMITTED OPTIONAL — a step a ramp declares `optional` (a brand may legitimately not emit it: #4806's code
- *                          group) that no exercised brand emits, or that the list no longer holds (STALE OPTIONAL).
- *                          Arm A admits an optional step's absence from one brand's ladder, never from all.
  *   D  UNKNOWN OMISSION  — an `omits` entry naming no rung of any exercised brand's ladder: a typo, or
  *                          a rung the engine removed. It excuses nothing, so it is an entry nobody can
  *                          check.
@@ -179,9 +176,6 @@ type Ramp =
       ladder: (b: Brand) => string[] | null;
       /** Ladder rungs this ramp deliberately does not render, each with the reason it is a decision. */
       omits?: Record<string, string>;
-      /** Steps the authored list holds that a brand may legitimately not emit, each with the reason (#4806). Arm A
-       *  admits such a step's absence from one brand's ladder; arm E fails one no exercised brand emits at all. */
-      optional?: Record<string, string>;
     }
   | { name: string; exempt: string };
 
@@ -218,10 +212,6 @@ const RAMPS: Ramp[] = [
     name: 'TYPE_GROUP_ORDER',
     label: 'the typography group list',
     source: 'theme.typography.families[].group',
-    optional: {
-      code: '#4806 (owner decision 2026-12-02): code styles ship only for a brand that names a code face, so a brand '
-        + 'without one binds no code group. The studio still lists code: its Code family select is where a face is named.',
-    },
     ladder: (b) => {
       const fams = (b.theme as unknown as { typography?: { families?: { group?: string }[] } }).typography?.families;
       const groups = [...new Set((fams ?? []).map((f) => f.group).filter((g): g is string => !!g))];
@@ -442,7 +432,7 @@ for (const ramp of RAMPS) {
 
     // ARM A — an authored step the ladder does not have. This is #1177.
     for (const step of steps) {
-      if (!rungs.has(step) && !(ramp.optional && step in ramp.optional)) {
+      if (!rungs.has(step)) {
         failures.push(
           `UNRESOLVABLE STEP — ${STUDIO_LABEL}'s \`${ramp.name}\` lists '${step}', which is NOT a rung of ` +
             `${ramp.source} for brand '${b.id}'. ${ramp.label} will resolve it to nothing and render ` +
@@ -484,17 +474,6 @@ for (const ramp of RAMPS) {
         `UNKNOWN OMISSION — \`${ramp.name}\`'s \`omits\` declares '${rung}', which is not a rung of ` +
           `${ramp.source} for any of the ${exercised} theme(s) compared. A typo, or a rung the engine ` +
           `removed: it excuses nothing, so remove it or fix the name.`,
-      );
-    }
-  }
-  // ARM E — an optional step no exercised brand emits: it excuses an absence that is now universal, which is a
-  // rename or a removal, not a brand's choice (#4806). And one the list no longer holds is stale.
-  for (const step of Object.keys(ramp.optional ?? {})) {
-    if (!steps.includes(step)) failures.push(`STALE OPTIONAL — \`${ramp.name}\`'s \`optional\` declares '${step}', which ${STUDIO_LABEL}'s list no longer holds: remove it.`);
-    else if (exercised && !everyRung.has(step)) {
-      failures.push(
-        `UNEMITTED OPTIONAL — \`${ramp.name}\` lists optional '${step}', and no theme of the ${exercised} compared emits it, so ` +
-          `${ramp.label} can resolve it for no brand. A rename or a removal in the engine, not a brand's choice.`,
       );
     }
   }

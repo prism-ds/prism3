@@ -28,6 +28,7 @@ import type { WriteCmd } from './run-guard';
 import type { LibraryFile } from './file-kind';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
+import type { ActivityStep, ActivityRunning } from './activity-log';
 
 /** Messages the UI iframe sends TO the main thread. Wrapped in `{ pluginMessage }` on the wire. */
 export type UiToMain =
@@ -162,10 +163,6 @@ export type UiToMain =
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
-  /** #4808 (owner decision 2026-12-02): the bar's Reset, which returns the levers to the last save. A read of the
-   *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
-   *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
-  | { type: 'saved-input-request' }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
@@ -191,7 +188,13 @@ export type UiToMain =
   /** #3309: the panel's own summary of a run of several writes, which only the panel computes: a build of several sets
    *  (`components`) or Update file's run (`update`), as the Activity drawer and the status strip show it. Kept in the
    *  main thread's activity log for the agent link's `activity` command. Writes nothing; never refused. */
-  | { type: 'activity-note'; op: 'components' | 'update'; ok: boolean; headline: string; lines: string[] }
+  | { type: 'activity-note'; op: 'components' | 'update'; ok: boolean; headline: string; lines: string[];
+      /** #4875: the run's causes as the drawer draws them (a build of several sets), and Update file's steps (`update`),
+       *  from the reading the drawer draws the run from. */
+      causes?: Cause[]; steps?: ActivityStep[] }
+  /** #4875: what the Activity drawer shows running now, each row with its phase and progress, posted by the panel each
+   *  time the list changes, for the agent link's `activity`. Writes nothing; never refused. */
+  | { type: 'activity-running'; rows: ActivityRunning[] }
   /** #533 (Q110 A): a run the panel started has ended, and `line` is the Activity drawer's short line for it. The main
    *  thread shows it through `figma.notify` only while the window is the link strip (`run-notice.ts`). Writes nothing. */
   | { type: 'run-ended'; line: string }
@@ -649,9 +652,6 @@ export type MainToUi =
   /** #4469: the answer to `manifest-export`: the file's component manifest as JSON to download, or `null` when the file
    *  holds none (no set built or updated since the manifest existed), with `error` when it could not be read. */
   | { type: 'component-manifest'; text: string | null; error?: string }
-  /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
-   *  when the stored blob could not be read (this build does not recognize it). */
-  | { type: 'saved-input'; input: BrandInput | null; error?: string }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;

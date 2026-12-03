@@ -29,7 +29,7 @@ import { emToPercentLabel } from './em-percent';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab } from './shell/pages';
 import type { StyleGuidesLend } from './shell/style-guides';
-import { kindOf, OP_TITLE, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import type { UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
@@ -70,7 +70,6 @@ import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, type UndoLoad } from './state/undo-load';
 import { leaveGuard } from './state/leave-guard';
-import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
@@ -87,7 +86,7 @@ import {
 // bindings here: read freely, reassigned only through its setters.
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
-  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
+  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords,
   type Mode,
 } from './state/store';
@@ -386,9 +385,6 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
-  // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
-  // to the last load.
-  if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
   // #2700: a set's result while a multi-set run is out posts the next set, before this message's topics fire.
   if (m.kind === 'component-result' && prev.componentState === 'pending') runAfterResult(m, prev.componentDef);
   // #3128: a set the run posted that the host refused gets no verdict, so the run ends on the refusal.
@@ -405,7 +401,6 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
-  if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; barChanged(); } applyPosted = null; }
   if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
@@ -424,11 +419,6 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
   const late = effect === 'loadBrand' && m.kind === 'restore-input' && !bootRestoreSeen && userActed();
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
-  // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
-  // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
-  // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
-  // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
-  if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
   if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
@@ -1293,17 +1283,6 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
 /** The brand the last load replaced, with its edits, offered back as Undo load until the next edit or load (#1037,
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
-/** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
-let undoBy: 'load' | 'reset' = 'load';
-/** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
- *  before it lands supersedes it (`replaceWorking`). */
-let resetAsked = false;
-/** #4808: the plugin's last save, which Reset is measured against (`canReset`): seeded by the boot read of the file's
- *  brand (loaded or held) and by a host restore, through `savedFrom`; moved by each successful Apply (`applyPosted` is the
- *  brand an Apply out posted; its `apply-result` keeps it only when it is ok) and by a reset, to the brand it read. Null
- *  (the web, or no brand this build takes) means the last load. */
-let lastApplied: BrandInput | null = null;
-let applyPosted: BrandInput | null = null;
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
 
@@ -1354,7 +1333,6 @@ const replaceWorking = (put: () => void): void => {
   // subscriber still waits for `loading` to clear, because the `build()` below is this file's one render.
   loading = true;
   undoLoad = null;
-  resetAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
   migratedNote = null;   // #4206: the note is about the brand this load replaces
@@ -1371,29 +1349,6 @@ const loadReplacing = (input: BrandInput, origin: Origin): void => {
   const keep = stashForLoad(shownName(brandState));
   loadBrand(input, origin);
   undoLoad = keep;
-  undoBy = 'load';
-  barChanged();
-};
-
-/** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
- *  The web returns to the last load or import, which it holds. The plugin asks the host for the brand the file holds now
- *  (the last Apply) and resets when it answers (`handleHostMessage`, `saved-input`). */
-const resetBrand = (): void => {
-  if (!canReset(brandState, provenance, lastApplied)) return;
-  brandMenuOpen = false; importOpen = false; pendingLoad = null;
-  if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
-  else resetWith(null);
-};
-/** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
-const resetWith = (saved: BrandInput | null): void => {
-  const name = shownName(brandState);
-  let keep: UndoLoad | null = null;
-  replaceWorking(() => { keep = resetToSaved(saved, name); });
-  undoLoad = keep;
-  undoBy = 'reset';
-  lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
-  // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
-  if (saved && heldRestore) { heldRestore = null; heldMigrated = null; syncErrorBar(); }
   barChanged();
 };
 
@@ -1402,8 +1357,7 @@ const resetWith = (saved: BrandInput | null): void => {
 const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
-  // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
-  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood));
 };
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).
@@ -1613,8 +1567,7 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
-  canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
+  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits` } : null,
 });
 
 /** The export dialog's content (#723, implementing #720), from `export-settings.ts`, which is pure and tested under
@@ -1722,7 +1675,6 @@ const barActions: BarActions = {
   saveBrief: () => exportDesignMd(),
   saveTokens: () => exportTokens(),
   undoLoad: () => undoLastLoad(),
-  reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; importOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },
   artifact: (id) => { exportArtifact = id as ArtifactId; barChanged(); },
@@ -1936,6 +1888,19 @@ const activityReading = (): ActivityReading => {
   };
 };
 
+/** #4875: what the drawer shows running now, posted to the main thread whenever it changes, for the agent link's
+ *  `activity`. Read on the topics the drawer repaints on, through the same reading (`runningRows`). */
+let runningSent = '[]';
+const postRunning = (): void => {
+  if (!commit.isFigma) return;
+  const rows = runningRows(activityReading());
+  const key = JSON.stringify(rows);
+  if (key === runningSent) return;
+  runningSent = key;
+  commit.noteRunning(rows);
+};
+for (const topic of ['host', 'host:detail', 'host:progress', 'host:update'] as const) subscribe(topic, postRunning);
+
 // ── the writes the bar's controls and the Figma menu run (S1.4) ─────────────────────────────────────
 // One function per write, called by its control and by its Figma menu item, so the two cannot drift.
 // Each sets its own pending state and says so through `hostChanged`; the bar, the detail row and the
@@ -2051,7 +2016,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted());
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); commit.postTheme(posted());
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2061,7 +2026,7 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted(), all);
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); commit.postTheme(posted(), all);
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };
@@ -2133,7 +2098,7 @@ const runAfterResult = (m: Extract<Parameters<typeof reduce>[1], { kind: 'compon
   if (ended.ids.length > 1) {
     setHost({ componentState: { ok: verdict.ok, headline: verdict.headline, summary: verdict.lines.join(' '), lines: verdict.lines, causes: verdict.causes }, openDetail: verdict.ok ? null : 'components' });
     // #3309: the run's one result, which only the panel computes, for the agent link's `activity`.
-    commit.noteActivity('components', verdict.ok, verdict.headline, verdict.lines);
+    commit.noteActivity('components', verdict.ok, verdict.headline, verdict.lines, { causes: verdict.causes });
   }
 };
 /** #3128: the host refused the set the run posted, so no verdict will answer it: the run ends there, that set failed with
@@ -2149,7 +2114,7 @@ const runRefused = (message: string): void => {
   const verdict = { ok: false, headline: v.headline, lines: [...v.lines, message], causes: v.causes };
   lastRun = { run: ended, verdict };
   setHost({ componentState: { ok: false, headline: verdict.headline, summary: verdict.lines.join(' '), lines: verdict.lines, causes: verdict.causes }, componentProgress: null, componentDef: null, openDetail: 'components' });
-  commit.noteActivity('components', false, verdict.headline, verdict.lines);
+  commit.noteActivity('components', false, verdict.headline, verdict.lines, { causes: verdict.causes });
 };
 /** Prune is unavailable while a prune runs AND while a theme apply runs, panel or agent: a prune reads the
  *  same variables an apply writes, so overlapping the two would race a delete against a create. */
@@ -2283,12 +2248,15 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #3170 Q3170.6 A: the strip becomes the verdict line, until the next action.
     if (stripRun) stripLine = stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: Date.now(), nameOf: setName });
     // #3309: Update file's run as the strip words it, and each step's verdict, for the agent link's `activity`.
-    if (stripRun && stripLine) commit.noteActivity('update', stripLine.tone === 'ok', stripLine.what, [stripLine.n, stripLine.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)]);
     // #3326 PR 2: the run's row reads the strip's verdict, its tone and its words (#3170), or, with no strip, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
       activityRun = { ...activityRun, done: true, kind: stripLine?.tone ?? worst, verdict: stripLine?.what ?? null };
     }
+    // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
+    // description, so the agent link's `activity` reads the run the drawer shows.
+    if (stripRun && stripLine) commit.noteActivity('update', stripLine.tone === 'ok', stripLine.what, [stripLine.n, stripLine.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
+      { steps: activitySteps(runReading()) });
     stripRun = null;
     updateRun = null;
     updatePhase = null;

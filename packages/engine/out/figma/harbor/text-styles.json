@@ -2550,6 +2550,56 @@
           "value": "NONE"
         }
       }
+    },
+    {
+      "name": "code/inline/default",
+      "description": "code inline default — 14px JetBrains Mono, normal line-height, for code.",
+      "properties": {
+        "fontFamily": {
+          "bound": true,
+          "variable": "hds/core/font/family/code",
+          "collection": "core",
+          "resolvedType": "STRING"
+        },
+        "fontStyle": {
+          "bound": true,
+          "variable": "hds/core/font/style/code/default",
+          "collection": "core",
+          "resolvedType": "STRING"
+        },
+        "fontSize": {
+          "bound": true,
+          "variable": "hds/core/font/size/14",
+          "collection": "core",
+          "resolvedType": "FLOAT"
+        },
+        "fontWeight": {
+          "bound": false,
+          "value": 400
+        },
+        "lineHeight": {
+          "bound": false,
+          "value": {
+            "unit": "PERCENT",
+            "value": 150
+          }
+        },
+        "letterSpacing": {
+          "bound": false,
+          "value": {
+            "unit": "PERCENT",
+            "value": 0
+          }
+        },
+        "textCase": {
+          "bindable": false,
+          "value": "ORIGINAL"
+        },
+        "textDecoration": {
+          "bindable": false,
+          "value": "NONE"
+        }
+      }
     }
   ]
 }

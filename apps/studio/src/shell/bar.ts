@@ -29,8 +29,7 @@
  */
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
-import { RESET_COPY } from '../state/reset-brand';
-import { glyph, h, hook, isLeaving, leave, tile, unleave } from './dom';
+import { glyph, h, hook, isLeaving, leave, unleave } from './dom';
 import { must } from '../must';
 
 /** The brand menu's state, read from `main.ts` on every repaint. */
@@ -51,11 +50,8 @@ export type BarView = {
    *  is no brand in the file to switch or write. Null for the studio. */
   readonly home: { readonly name: string; readonly badge: string | null } | null;
   /** #1037: Undo load, offered after a load replaced unsaved edits, until the next edit or load. `hint` names the
-   *  brand it puts back. Null when there is nothing to undo. #4808: Reset offers the same one step back, `by` saying
-   *  which put the brand there, so the button names it. */
-  readonly undo: { readonly hint: string; readonly by: 'load' | 'reset' } | null;
-  /** #4808: Reset to the last save, offered while the brand differs from it (`state/reset-brand.ts` `canReset`). */
-  readonly canReset: boolean;
+   *  brand it puts back. Null when there is nothing to undo. */
+  readonly undo: { readonly hint: string } | null;
 };
 
 /** One block of the export dialog's right column, in order. */
@@ -96,10 +92,8 @@ export type BarActions = {
   /** #3982: the confirm's downloads, the Export area's design.md and token set. Neither closes the confirm. */
   readonly saveBrief: () => void;
   readonly saveTokens: () => void;
-  /** #1037: put back the brand the last load replaced; #4808: or the edits the last reset dropped. */
+  /** #1037: put back the brand the last load replaced. */
   readonly undoLoad: () => void;
-  /** #4808: the levers back to the last save (the plugin's last Apply, the web's last load or import), at once. */
-  readonly reset: () => void;
   readonly toggleExport: () => void;
   readonly closeExport: () => void;
   readonly artifact: (id: string) => void;
@@ -163,18 +157,6 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   undo.type = 'button';
   undo.textContent = 'Undo load';
   undo.onclick = () => act.undoLoad();
-  // #4808: the same one step back after a reset, under its own APPROVED label (`RESET_COPY.undo`, owner 2026-12-03).
-  const undoLabel = (by: 'load' | 'reset'): string => (by === 'reset' ? RESET_COPY.undo : 'Undo load');
-
-  // #4808 (owner decision B, 2026-12-03): Reset to last save, an icon tile on the bar immediately right of the brand
-  // switcher, Tabler's Restore. Always drawn beside the switcher; `aria-disabled` while nothing differs from the last save,
-  // so it keeps its place in the tab order and its tooltip, and takes the chrome's disabled skin. Its name and tooltip
-  // are the APPROVED label (`RESET_COPY.item`). `start`: its tooltip hangs from its left edge, as a left-side tile's does.
-  const reset = tile('bar-reset', null, true);
-  reset.mark.append(glyph('reset'));
-  reset.tip.textContent = RESET_COPY.item;
-  reset.btn.setAttribute('aria-label', RESET_COPY.item);
-  reset.btn.onclick = () => { if (reset.btn.getAttribute('aria-disabled') !== 'true') act.reset(); };
 
   // ── paint ──────────────────────────────────────────────────────────────────────────────────────
   let wasOpen = false;
@@ -186,13 +168,6 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // Only when it differs (#2487 A9): a same-value write still replaces the text node, and the frame's observer then
     // re-measures the whole bar, which every brand repaint (a slider's every step) did.
     if (name.textContent !== v.brand.name) name.textContent = v.brand.name;
-    // #4808: Reset's state follows every edit (the `brand` and `identity` topics land here, not in `paint`), written only
-    // when it changes, as the name is.
-    const off = v.canReset ? null : 'true';
-    if (reset.btn.getAttribute('aria-disabled') !== off) {
-      if (off) reset.btn.setAttribute('aria-disabled', off);
-      else reset.btn.removeAttribute('aria-disabled');
-    }
   };
   const paint = (): void => {
     const v = lend.read();
@@ -213,12 +188,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // #2909 (round 4): the brand, then the Agent tile and Update file, the one global action, in the plugin. Q731
     // (2026-10-26): Agent took Minimize's place here, and Minimize Agent's at the rail's foot. #2879: a home keeps Agent,
     // which needs no brand. The shell's nodes are placed, never re-minted, so one that holds focus keeps it.
-    if (v.undo && (undo.title !== v.undo.hint || undo.textContent !== undoLabel(v.undo.by))) {
-      undo.title = v.undo.hint;
-      undo.textContent = undoLabel(v.undo.by);
-      undo.setAttribute('aria-label', `${undoLabel(v.undo.by)}. ${v.undo.hint}`);
-    }
-    const order: (HTMLElement | null)[] = v.home ? [homeName, spacer, placed.agent] : [brandWrap, reset.btn, v.undo ? undo : null, spacer, placed.agent, placed.update];
+    if (v.undo && undo.title !== v.undo.hint) { undo.title = v.undo.hint; undo.setAttribute('aria-label', `Undo load. ${v.undo.hint}`); }
+    const order: (HTMLElement | null)[] = v.home ? [homeName, spacer, placed.agent] : [brandWrap, v.undo ? undo : null, spacer, placed.agent, placed.update];
     const want = order.filter((n): n is HTMLElement => !!n);
     if (want.length !== root.children.length || want.some((n, i) => root.children[i] !== n)) root.replaceChildren(...want);
 

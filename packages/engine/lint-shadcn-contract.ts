@@ -38,7 +38,6 @@ import { fileURLToPath } from 'node:url';
 import { PROJECTION_TARGETS } from './projections/targets.ts';
 import { renderUncommitted, UNCOMMITTED_OUT } from './regen.ts';
 import { isEntry } from './entry-point';
-import { OPTIONAL_FONT_ROWS } from './web-themes.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -88,25 +87,9 @@ const sameWhere = (a: Record<string, string>, b: Record<string, string>): boolea
 export const bindingOf = (contract: Contract, a: Anchor): string | undefined =>
   contract.components[a.def]?.spec?.colors?.find((r) => sameWhere(r.where, a.where))?.parts.find((p) => p.part === a.part)?.[a.channel];
 
-/**
- * #4806 (owner decision 2026-12-02): code styles ship only for a brand that names a code face, and the shadcn/Tailwind
- * themes OMIT `font-mono` for a brand without one, so the consumer's default monospace applies. That row is the one
- * row allowed a brand-dependent role. Typed here with its role, never read from the projector: the row must map
- * exactly this role, the role must be in the baseline's `brandDependent` (a typo or a dropped role still fails), and
- * the projector's own omission list (`OPTIONAL_FONT_ROWS`) must name exactly these rows, both ways, so a projector
- * that stops omitting the row (and would throw for a brand without it) or omits another fails here by name.
- */
-export const OPTIONAL_ROWS: Readonly<Record<string, string>> = { 'font-mono': 'core.font.family.code' };
-
-export const optionalRowFailures = (projectorOptional: ReadonlySet<string>, optional = OPTIONAL_ROWS): string[] => [
-  ...Object.keys(optional).filter((k) => !projectorOptional.has(k)).map((k) => `OPTIONAL ROW NOT OMITTED ${k} (the projector's OPTIONAL_FONT_ROWS lacks it, so a brand without its role throws)`),
-  ...[...projectorOptional].filter((k) => !(k in optional)).map((k) => `UNDECLARED OPTIONAL ROW ${k} (the projector omits it; declare it in OPTIONAL_ROWS here, with its role)`),
-];
-
 export const contractFailures = (
   contract: Contract, map: Readonly<Record<string, string>>, themeMap: Readonly<Record<string, string>>,
   unanchored: readonly string[], guaranteed: ReadonlySet<string>, anchors = ANCHORS,
-  brandDependent: ReadonlySet<string> = new Set(), optional = OPTIONAL_ROWS,
 ): string[] => {
   const out: string[] = [];
   for (const def of new Set(Object.values(anchors).flat().map((a) => a.def))) {
@@ -129,11 +112,6 @@ export const contractFailures = (
   }
   for (const k of un) if (!(k in map)) out.push(`STALE UNANCHORED ${k} (not a map key)`);
   for (const [k, role] of [...Object.entries(map), ...Object.entries(themeMap)]) {
-    if (k in optional) {
-      if (role !== optional[k]) out.push(`OPTIONAL ROW MOVED ${k} → ${role} (declared ${optional[k]})`);
-      else if (!brandDependent.has(role) && !guaranteed.has(role)) out.push(`OPTIONAL ROW UNEMITTED ${k} → ${role} (in neither the guaranteed nor the brand-dependent set)`);
-      continue;
-    }
     if (!guaranteed.has(role)) out.push(`NOT GUARANTEED ${k} → ${role}`);
   }
   return out;
@@ -144,21 +122,19 @@ if (isEntry(import.meta.url)) {
   if ('error' in r) { console.error(`✗ cannot read the component contract: ${r.error}`); process.exit(1); }
   const file = r.files[UNCOMMITTED_OUT.indexOf('components/component-contracts.json')]!;
   const contract = JSON.parse(readFileSync(file, 'utf8')) as Contract;
-  const baseline = JSON.parse(readFileSync(resolve(here, 'schema', 'token-contract.json'), 'utf8')) as { guaranteed: Record<string, string>; brandDependent: string[] };
-  const guaranteed = new Set(Object.keys(baseline.guaranteed));
-  const brandDependent = new Set(baseline.brandDependent);
+  const guaranteed = new Set(Object.keys((JSON.parse(readFileSync(resolve(here, 'schema', 'token-contract.json'), 'utf8')) as { guaranteed: Record<string, string> }).guaranteed));
   const ids = PROJECTION_TARGETS.map((t) => t.id);
-  const failures = [...targetFailures(ids), ...optionalRowFailures(OPTIONAL_FONT_ROWS)];
+  const failures = targetFailures(ids);
   const lines: string[] = [];
   for (const t of PROJECTION_TARGETS) {
     const anchors = ANCHORS_BY_TARGET[t.id];
     if (!anchors) continue;
-    const own = contractFailures(contract, t.vars, t.themeVars, t.unanchored, guaranteed, anchors, brandDependent);
+    const own = contractFailures(contract, t.vars, t.themeVars, t.unanchored, guaranteed, anchors);
     failures.push(...own.map((f) => (ids.length > 1 ? `${t.id}: ${f}` : f)));
     const bindings = Object.values(anchors).flat().length;
     const roles = Object.keys(t.vars).length + Object.keys(t.themeVars).length;
     lines.push(`${t.id}: ${Object.keys(anchors).length} anchored variables held to ${bindings} contract bindings, ` +
-      `${t.unanchored.length} declared unanchored, ${roles} mapped roles, all guaranteed but ${Object.keys(OPTIONAL_ROWS).length} optional row(s) the projector omits (#4806)`);
+      `${t.unanchored.length} declared unanchored, ${roles} mapped roles all guaranteed`);
   }
   if (failures.length) {
     console.error(`✗ projection maps vs the component contract: ${failures.length} failure(s)`);

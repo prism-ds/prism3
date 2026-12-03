@@ -79,7 +79,7 @@ import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
 import { readSpecTag } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
-import { CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
+import { CAPTION, CHIP_SLOTS, CODE_STYLE, DOC_BLOCK_SET, DO_ROWS, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
 
 export const DOC_PANEL_NS = 'prism3';
 export const DOC_PANEL_KEY = 'docPanel';
@@ -245,8 +245,7 @@ export const nameInFamily = (name: string, page: string): string => (name.starts
 const sentence = (s: string): string => { const t = s.replace(/-/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 /** Prose as the panel plans it: whitespace folded, code spans kept in their backticks (#3552 Q-UG2 A). The draw writes
  *  each line without them and draws each span in the brand's inline code style (`CODE_STYLE`, `codeRuns`), so
- *  `<button>` reads as code; a file without the style, a brand with no code face (#4806), draws it in the tool's own
- *  mono (`TOOL_MONO`). */
+ *  `<button>` reads as code; a file without the style gets the text plain, and the run names the style. */
 export const plain = (s: string): string => s.replace(/\s+/g, ' ').trim();
 /** CODE AS CODE (#3552 Q-UG2 A): a planned line as the panel writes it, its backticks removed, with the range of each code
  *  span in the written text. A backtick with no partner is dropped and starts no span. */
@@ -500,7 +499,6 @@ export interface PNode {
   setRangeListOptions?(start: number, end: number, options: { type: 'ORDERED' | 'UNORDERED' | 'NONE' }): void;
   setRangeTextDecoration?(start: number, end: number, decoration: 'NONE' | 'UNDERLINE' | 'STRIKETHROUGH'): void;
   setRangeTextStyleIdAsync?(start: number, end: number, styleId: string): Promise<void>;
-  setRangeFontName?(start: number, end: number, fontName: { family: string; style: string }): void;
   visible?: boolean;
   fills?: unknown;
   strokes?: unknown;
@@ -1227,27 +1225,18 @@ export const drawDocPanel = async (
     return f;
   };
   const fill = (n: PNode): void => { try { n.layoutSizingHorizontal = 'FILL'; } catch { /* outside auto layout */ } };
-  /** How a code span is drawn, looked up once, at the first code span (#3552 Q-UG2 A): the file's code style with its font
-   *  loaded; else, when the file has no code style because the brand names no code face (#4806), the tool's own mono
-   *  (`TOOL_MONO`, the first face the host loads); null when neither can be drawn, a miss named once. */
-  type CodeDraw = { style: string } | { font: { family: string; style: string } };
-  let codeDraw: CodeDraw | null | undefined;
-  const codeDrawOf = async (): Promise<CodeDraw | null> => {
-    if (codeDraw !== undefined) return codeDraw;
+  /** The file's code style and its font loaded, looked up once, at the first code span (#3552 Q-UG2 A); null when the
+   *  file lacks it or its font, a miss named once. */
+  let codeStyle: { id: string } | null | undefined;
+  const codeStyleOf = async (): Promise<{ id: string } | null> => {
+    if (codeStyle !== undefined) return codeStyle;
     const s = byTail((await api.getLocalTextStylesAsync?.()) ?? [], CODE_STYLE);
-    if (s) {
-      codeDraw = { style: s.id };
-      if (s.fontName) {
-        try { await api.loadFontAsync(s.fontName); } catch { out.misses.push(`${s.fontName.family} ${s.fontName.style} unavailable, so code is drawn as plain text`); codeDraw = null; }
-      }
-      return codeDraw;
+    codeStyle = s ?? null;
+    if (!s) out.misses.push(`the ${CODE_STYLE} text style, so code is drawn as plain text`);
+    else if (s.fontName) {
+      try { await api.loadFontAsync(s.fontName); } catch { out.misses.push(`${s.fontName.family} ${s.fontName.style} unavailable, so code is drawn as plain text`); codeStyle = null; }
     }
-    for (const font of TOOL_MONO) {
-      try { await api.loadFontAsync(font); codeDraw = { font }; return codeDraw; } catch { /* the next face */ }
-    }
-    out.misses.push(`no monospace face (${TOOL_MONO.map((f) => f.family).join(', ')}), so code is drawn as plain text`);
-    codeDraw = null;
-    return codeDraw;
+    return codeStyle;
   };
   /** Write `text` into a layer, and when `type` is given, its size and letter-spacing over the block's text style. A code
    *  span in it is written without its backticks and drawn in the code style (#3552 Q-UG2 A). */
@@ -1259,13 +1248,9 @@ export const drawDocPanel = async (
     const shown = codeRuns(text);
     n.characters = shown.text;
     if (shown.runs.length) {
-      const code = await codeDrawOf();
+      const code = await codeStyleOf();
       if (code) for (const [a, b] of shown.runs) {
-        if ('style' in code) {
-          try { await n.setRangeTextStyleIdAsync?.(a, b, code.style); } catch { out.misses.push(`${what}: code not drawn in ${CODE_STYLE}`); }
-        } else {
-          try { n.setRangeFontName?.(a, b, code.font); } catch { out.misses.push(`${what}: code not drawn in ${code.font.family}`); }
-        }
+        try { await n.setRangeTextStyleIdAsync?.(a, b, code.id); } catch { out.misses.push(`${what}: code not drawn in ${CODE_STYLE}`); }
       }
     }
     if (type) {

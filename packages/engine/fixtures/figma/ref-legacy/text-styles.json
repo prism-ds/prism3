@@ -2614,6 +2614,73 @@
           "value": "UPPER"
         }
       }
+    },
+    {
+      "name": "text/code/inline/default",
+      "description": "code inline default",
+      "properties": {
+        "fontFamily": {
+          "bound": true,
+          "variable": "font/family/code",
+          "collection": "font",
+          "type": "STRING",
+          "resolvedByMode": {
+            "Default": "JetBrains Mono"
+          }
+        },
+        "fontStyle": {
+          "bound": false,
+          "value": "Regular"
+        },
+        "fontSize": {
+          "bound": true,
+          "variable": "font/size/14",
+          "collection": "font",
+          "type": "FLOAT",
+          "resolvedByMode": {
+            "Default": 14
+          }
+        },
+        "fontWeight": {
+          "bound": true,
+          "variable": "font/weight-role/default",
+          "collection": "font",
+          "type": "FLOAT",
+          "resolvedByMode": {
+            "Default": 400
+          }
+        },
+        "lineHeight": {
+          "bound": false,
+          "value": {
+            "unit": "PIXELS",
+            "value": 21
+          }
+        },
+        "letterSpacing": {
+          "bound": false,
+          "value": {
+            "unit": "PIXELS",
+            "value": 0
+          }
+        },
+        "paragraphSpacing": {
+          "bound": false,
+          "value": 0
+        },
+        "paragraphIndent": {
+          "bound": false,
+          "value": 0
+        },
+        "textDecoration": {
+          "bindable": false,
+          "value": "NONE"
+        },
+        "textCase": {
+          "bindable": false,
+          "value": "ORIGINAL"
+        }
+      }
     }
   ],
   "revisions": [

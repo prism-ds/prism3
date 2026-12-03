@@ -2861,6 +2861,30 @@
                 }
               }
             }
+          },
+          "jetbrains-mono": {
+            "$type": "fontFamily",
+            "$value": "JetBrains Mono",
+            "$description": "typeface — JetBrains Mono",
+            "$extensions": {
+              "prism3": {
+                "generated": true,
+                "variable": false,
+                "fallbackStack": [
+                  "ui-monospace",
+                  "SFMono-Regular",
+                  "Menlo",
+                  "Consolas",
+                  "Liberation Mono",
+                  "monospace"
+                ],
+                "figma": {
+                  "kind": "style-part",
+                  "field": "fontFamily",
+                  "scope": "FONT_FAMILY"
+                }
+              }
+            }
           }
         },
         "family": {
@@ -2964,6 +2988,24 @@
                 "role": "semantic",
                 "aliasOf": "refds.core.font.typeface.inter",
                 "face": "Inter",
+                "figma": {
+                  "kind": "style-part",
+                  "field": "fontFamily",
+                  "scope": "FONT_FAMILY"
+                }
+              }
+            }
+          },
+          "code": {
+            "$type": "fontFamily",
+            "$value": "{refds.core.font.typeface.jetbrains-mono}",
+            "$description": "font family — code → JetBrains Mono",
+            "$extensions": {
+              "prism3": {
+                "generated": true,
+                "role": "semantic",
+                "aliasOf": "refds.core.font.typeface.jetbrains-mono",
+                "face": "JetBrains Mono",
                 "figma": {
                   "kind": "style-part",
                   "field": "fontFamily",
@@ -22489,6 +22531,47 @@
                     "lineHeight",
                     "letterSpacing",
                     "textCase"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "code": {
+        "inline": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{refds.core.font.family.code}",
+              "fontSize": "{refds.core.font.size.14}",
+              "fontWeight": "{refds.core.font.weight-role.default}",
+              "lineHeight": "{refds.core.font.line-height-role.normal}",
+              "letterSpacing": "{refds.core.font.letter-spacing-role.normal}"
+            },
+            "$description": "code inline default — 14px JetBrains Mono, normal line-height, default weight, normal tracking",
+            "$extensions": {
+              "prism3": {
+                "role": "composite",
+                "group": "code",
+                "variant": "inline",
+                "weightRole": "default",
+                "sizePx": 14,
+                "responsive": {
+                  "fluid": false,
+                  "px": 14
+                },
+                "figma": {
+                  "kind": "text-style",
+                  "styleType": "TEXT",
+                  "binds": [
+                    "fontFamily",
+                    "fontSize",
+                    "fontStyle"
+                  ],
+                  "baked": [
+                    "lineHeight",
+                    "letterSpacing"
                   ]
                 }
               }

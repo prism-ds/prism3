@@ -191,6 +191,10 @@ before you search the file's whole library listing: one call answers what a sear
   throws with the phase name, and a catch that returns the timings. Catch with `String(e)`: some failures
   aren't Error objects. After any timeout, inspect the file's state before rerunning; the stall may have
   happened before anything was written, or the bridge connection may have dropped.
+- **Read the plugin's Activity yourself.** After a run the owner started from the panel, or when they mention
+  Activity or a result, run `activity` instead of asking them to paste it. It returns what the Activity drawer
+  shows: each run's verdict, lines and causes (why, what stays, what to do), Update file's steps, and what is
+  running now with its phase.
 - **Log per screen:** what was placed, every snap (value → step), every override, every gray or color snapped
   to a role (for owner review), and everything left unbound. The left list is a to-do list with expected false
   positives (paints the run itself has bound).

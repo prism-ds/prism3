@@ -47,7 +47,7 @@ const plain = (s: HostSession): unknown => ({ ...s, hostFontStyles: [...s.hostFo
 /** Every kind the UI's handler receives, written out here rather than read from the code under test. */
 const KINDS = [
   'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'style-guide-result', 'component-progress', 'style-guide-progress',
-  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'saved-input', 'file-sets',
+  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'file-sets',
   'hand-edits', 'hand-edits-done', 'update-check', 'update-check-progress', 'file-due', 'add-queue', 'updates-off', 'set-in-file', 'panels-clean-result',
   'agent-started', 'agent-progress', 'agent-finished', 'refused',
   'style-guide-catalog', 'style-guide-tables', 'style-guide-table', 'style-guide-cleanup-result',
@@ -468,12 +468,6 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(done.next.manifestExport === 'done' && none.next.manifestExport === 'empty' && bad.next.manifestExport === 'error',
     `#4469 component-manifest: a manifest reads done, none empty, a failed read error (${done.next.manifestExport}, ${none.next.manifestExport}, ${bad.next.manifestExport})`);
   ok(same(done.topics, ['host']) && same(none.topics, ['host']), '#4469 component-manifest: only host is invalidated');
-}
-{
-  // #4808: Reset's read of the file's brand is the brand session's (`main.ts` resets with it): no host state moves, no
-  // host topic fires, and it is no boot load (`brandEffectFor`), so it never takes the restore paths.
-  const r = step(init, { kind: 'saved-input', input: { name: 'b' }, error: null });
-  ok(r.next === init && same(r.topics, []) && r.effect === null, `#4808 saved-input: the host session is unchanged, no topic, no brand effect (${JSON.stringify({ topics: r.topics, effect: r.effect })})`);
 }
 {
   // #2909: Update file's checklist read lands in its own slot and moves only the overlay's topic.

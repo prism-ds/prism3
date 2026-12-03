@@ -17,6 +17,7 @@
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind } from '../../plugin/src/messages';
+import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
@@ -107,9 +108,6 @@ export type HostMessage =
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
   | { kind: 'component-manifest'; text: string | null; error: string | null }
-  // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
-  // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
-  | { kind: 'saved-input'; input: unknown; error: string | null }
   // #2909 — Update file's checklist: the def ids whose set the file holds, whether Set up file has run, and (Q2909.8 A)
   // what the as-built ledger says each present set is: current, due and why, or not recorded.
   // #3110: `partial` when the host read it from the ledger alone at open, before any page loaded.
@@ -237,9 +235,6 @@ export interface HostCommit {
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
   requestManifest(): void;
-  /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
-   *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
-  requestSavedInput(): void;
   /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. */
   saveDocSettings(settings: unknown): void;
   /** #2909: ask which sets the file holds (`file-sets-request`), and what is due against `input`, the brand the panel
@@ -259,7 +254,12 @@ export interface HostCommit {
   postShowSet(def: string): void;
   /** #3309: the panel's own summary of a run of several writes (`activity-note`), kept by the main thread for the agent
    *  link's `activity` command. Figma only; inert on the web. */
-  noteActivity(op: 'components' | 'update', ok: boolean, headline: string, lines: readonly string[]): void;
+  noteActivity(op: 'components' | 'update', ok: boolean, headline: string, lines: readonly string[],
+    /** #4875: the run's causes and, for Update file's run, its steps, as the drawer draws them. */
+    more?: { readonly causes?: readonly Cause[]; readonly steps?: readonly ActivityStep[] }): void;
+  /** #4875: what the Activity drawer shows running now (`activity-running`), for the agent link's `activity`. Figma only;
+   *  inert on the web. */
+  noteRunning(rows: readonly ActivityRunning[]): void;
   /** #533 (Q110 A): a run the panel started has ended (`run-ended`), with the Activity drawer's short line; the main
    *  thread shows it only while the window is the link strip. Figma only; inert on the web. */
   noteRunEnded(line: string): void;
@@ -657,8 +657,6 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   },
   // #4469. A text that is not a string reads as no manifest.
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
-  // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
-  'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
   'file-sets': (m) => ({ kind: 'file-sets', present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
     error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued), ...(Array.isArray(m.docBlockLacks) ? { docBlockLacks: idsOf(m.docBlockLacks) } : {}), ...(Array.isArray(m.setupIncomplete) ? { setupIncomplete: idsOf(m.setupIncomplete) } : {}), ...(m.partial === true ? { partial: true } : {}), ...(m.atOpen === true ? { atOpen: true } : {}),
@@ -787,8 +785,11 @@ const figmaCommit = (): HostCommit => ({
   postShowSet(def) {
     post({ type: 'show-set', def });
   },
-  noteActivity(op, ok, headline, lines) {
-    post({ type: 'activity-note', op, ok, headline, lines: [...lines] });
+  noteActivity(op, ok, headline, lines, more) {
+    post({ type: 'activity-note', op, ok, headline, lines: [...lines], ...(more?.causes ? { causes: [...more.causes] } : {}), ...(more?.steps ? { steps: [...more.steps] } : {}) });
+  },
+  noteRunning(rows) {
+    post({ type: 'activity-running', rows: [...rows] });
   },
   noteRunEnded(line) {
     post({ type: 'run-ended', line });
@@ -813,9 +814,6 @@ const figmaCommit = (): HostCommit => ({
   },
   requestManifest() {
     post({ type: 'manifest-export' });
-  },
-  requestSavedInput() {
-    post({ type: 'saved-input-request' });
   },
   onHostMessage(cb) {
     window.addEventListener('message', (e: MessageEvent) => {
@@ -847,7 +845,6 @@ const webCommit = (): HostCommit => ({
   saveDocSettings() {/* no file on web (#2909) */},
   postDrawSpecs() {/* no canvas on web (#2830) */},
   requestManifest() {/* no file on web (#4469) */},
-  requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
   requestFileSets() {/* no file on web (#2909) */},
   requestDue() {/* no file on web (#3081) */},
   requestHandEdits() {/* no file on web (#2909) */},
@@ -855,6 +852,7 @@ const webCommit = (): HostCommit => ({
   postUpdatesOff() {/* no file on web */},
   postShowSet() {/* no file on web */},
   noteActivity() {/* no main thread on web (#3309) */},
+  noteRunning() {/* no main thread on web (#4875) */},
   noteRunEnded() {/* no main thread on web (#533) */},
   requestUpdateCheck() {/* no file on web (#2909) */},
   postUpdateSets() {/* no file on web (#2909) */},

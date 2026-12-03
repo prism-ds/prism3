@@ -2027,6 +2027,11 @@
             "$type": "fontFamily",
             "$value": "Inter",
             "$description": "typeface — Inter"
+          },
+          "jetbrains-mono": {
+            "$type": "fontFamily",
+            "$value": "JetBrains Mono",
+            "$description": "typeface — JetBrains Mono"
           }
         },
         "family": {
@@ -2059,6 +2064,11 @@
             "$type": "fontFamily",
             "$value": "{refds.core.font.typeface.inter}",
             "$description": "font family — eyebrow → Inter"
+          },
+          "code": {
+            "$type": "fontFamily",
+            "$value": "{refds.core.font.typeface.jetbrains-mono}",
+            "$description": "font family — code → JetBrains Mono"
           }
         },
         "size": {
@@ -5929,6 +5939,24 @@
               "textCase": "uppercase"
             },
             "$description": "eyebrow lg emphasis — 18→20px fluid Inter, snug line-height, emphasis weight, wide tracking, uppercase"
+          }
+        }
+      },
+      "code": {
+        "inline": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{refds.core.font.family.code}",
+              "fontSize": "{refds.core.font.size.14}",
+              "fontWeight": "{refds.core.font.weight-role.default}",
+              "lineHeight": "{refds.core.font.line-height-role.normal}",
+              "letterSpacing": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            "$description": "code inline default — 14px JetBrains Mono, normal line-height, default weight, normal tracking"
           }
         }
       }

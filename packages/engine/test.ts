@@ -10412,9 +10412,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     // binding the light build has no counterpart for — and the emitter walks the LIGHT bindings, so it
     // would vanish rather than fail.
     ok(thr(() => mk({ code: 'Georgia' }, { families: { code: null } })), '[#415] a per-mode family on a category the brand opted out of (code: null) throws');
-    ok(!thr(() => mk({ code: 'Georgia' }, { families: { code: 'JetBrains Mono' } })), '[#415] …and is accepted when the brand does ship code');
-    // #4806: an OMITTED code face opts out the same way, so a dark code face on such a brand throws too.
-    ok(thr(() => mk({ code: 'Georgia' })), '[#4806] a per-mode code face on a brand that names no code face throws');
+    ok(!thr(() => mk({ code: 'Georgia' })), '[#415] …and is accepted when the brand does ship code');
   }
   // #349 review — a module imported for its EXPORTS must not run its CLI as a side effect. `regen.ts`
   // shipped its dispatch unguarded at top level, so `import { SCHEMA_ARTIFACTS } from './regen'` ran a
@@ -11151,44 +11149,15 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(!variantThrew, 'two DISTINCT faces in the library are accepted');
 }
 
-// ---- code is optional (#269, re-keyed by #415), and OFF unless named (#4806) ----
+// ---- code is optional (#269, re-keyed by #415) ----
 // Most brands have no mono face. `families.code: null` opts the category out; it used to be
 // `families.mono: null`, saying the same thing one tier up. `code` is the ONLY category that may opt
 // out — nulling any other would silently delete a tier of the type system, so it is refused.
-// #4806 (owner decision 2026-12-02): an OMITTED code face means the same as `null` — code styles ship
-// only for a brand that names a code face.
 {
-  const withCode = tBrand('code-on', { families: { body: 'Inter', code: 'JetBrains Mono' } });
+  const withCode = tBrand('code-on', { families: { body: 'Inter' } });
   const noCode = tBrand('code-off', { families: { body: 'Inter', code: null } });
-  const omitted = tBrand('code-omitted', { families: { body: 'Inter' } });
-  const omittedTree = buildTree(omitted).tree;
-  const omRoot = Object.keys(omittedTree)[0];
-  ok(!omitted.typography.families.some((f: any) => f.group === 'code') && !omitted.typography.composites.some((c: any) => c.group === 'code')
-    && !(omittedTree[omRoot] as any).core.font.family.code && !(omittedTree[omRoot] as any).type?.code,
-    '#4806: an omitted code face ships no code family, no core.font.family.code and no type.code.* styles');
-  const named = buildTree(withCode).tree;
-  ok(!!(named[Object.keys(named)[0]] as any).core.font.family.code && !!(named[Object.keys(named)[0]] as any).type?.code?.inline,
-    '#4806: a named code face ships core.font.family.code and the type.code.* styles');
-  ok(withCode.typography.families.find((f: any) => f.group === 'code')?.stack.at(-1) === 'monospace', '#4806: a named code face keeps the mono fallback tail');
+  ok(withCode.typography.families.some((f: any) => f.group === 'code'), 'omitted code keeps the default mono face (existing brands unaffected)');
   ok(!noCode.typography.families.some((f: any) => f.group === 'code'), 'code: null drops the code family binding');
-  // The template names its code face, so it keeps the category; the reference brand names none, so it drops it.
-  const hasCode = (t: any): boolean => t.typography.families.some((f: any) => f.group === 'code') && t.typography.composites.some((c: any) => c.group === 'code');
-  ok(hasCode(brandTheme(readExampleBrand('./examples/prism3.design.md'))), '#4806: the Prism3 template names a code face and keeps its code styles');
-  ok(!hasCode(refLegacyTheme()), '#4806: the reference brand names no code face and ships no code styles');
-  // The exports: a brand with no code face leaves `font-mono` out of the shadcn/ui registry item and the Tailwind theme,
-  // so the consumer's default monospace applies; a brand that names one carries it. Literal key names, not the maps.
-  {
-    const { webThemeHandoff, shadcnThemeVars, tailwindThemeCss } = await import('./web-themes');
-    const without = webThemeHandoff(buildTree(omitted).tree, 'code-omitted');
-    const withMono = webThemeHandoff(buildTree(withCode).tree, 'code-on');
-    // A projector that throws on the missing role reads as a failure here, by name, not as a crash.
-    const keys = (h: any): string[] => { try { return shadcnThemeVars(h).map(([k]) => k); } catch { return ['(threw)']; } };
-    const tw = (h: any): string => { try { return tailwindThemeCss(h); } catch { return '(threw)'; } };
-    ok(!keys(without).includes('font-mono') && keys(without).includes('font-sans') && !/--font-mono:/.test(tw(without)) && /--font-sans:/.test(tw(without)),
-      '#4806: a brand with no code face omits font-mono from the shadcn/ui theme and the Tailwind theme, and keeps font-sans');
-    ok(keys(withMono).includes('font-mono') && /--font-mono: "JetBrains Mono"/.test(tw(withMono)),
-      '#4806: a brand that names a code face carries font-mono in both exports');
-  }
   ok(withCode.typography.composites.some((c: any) => c.group === 'code'), 'a brand with a code face ships the code category');
   ok(!noCode.typography.composites.some((c: any) => c.group === 'code'), 'a brand without one ships NO code category');
   ok(!noCode.typography.typefaces.some((t: any) => t.slug === 'jetbrains-mono'), 'no code binding ⇒ no orphan mono typeface primitive');
@@ -33212,11 +33181,10 @@ arm: {
   // NOTHING here and `fontTargets.size === 5` would be the only thing that noticed.
   // #4741: the alias list is followed by the row's code syntax field (0, 1 or a string), then the row closes.
   for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\],(?:0|1|"[^"]*")\]/g)) fontTargets.add(m[1]);
-  // 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
-  // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot, (label, default) among them,
-  // which every brand ships since Q226 A (2026-10-10). 6 families and 9 cuts, not 7 and 10: the reference brand names no
-  // code face, so it ships no `font/family/code` and no (code, default) cut (#4806).
-  ok(fontCreated.size === 58, `materialise: font-vars creates all 58 typography variables incl. the 9 #1485 cut vars (${fontCreated.size})`);
+  // 60 = 50 pre-#1485 (7 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 10 STRING
+  // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot. The tenth is (label, default),
+  // which every brand ships since Q226 A (2026-10-10).
+  ok(fontCreated.size === 60, `materialise: font-vars creates all 60 typography variables incl. the 10 #1485 cut vars (${fontCreated.size})`);
   ok(fontTargets.size === 5 && [...fontTargets].every((x) => fontCreated.has(x)),
     `materialise: every weight-role alias target is created by the same pass (${fontTargets.size} roles)`);
 
@@ -33578,8 +33546,7 @@ arm: {
     const swapMsg = refusal({ eyebrow: ['strong'], code: ['emphasis'] });
     ok(swapMsg === '', `#1639 eyebrow and code may swap their single weight (got: ${swapMsg || 'accepted'})`);
     if (!swapMsg) {
-      // #4806: code ships only when the brand names a code face, so the swap names one.
-      const swapped = pathsOf(brandTheme({ ...MINIMAL_BRAND, typography: { families: { code: 'JetBrains Mono' }, weights: { eyebrow: ['strong'], code: ['emphasis'] } } } as BrandInput));
+      const swapped = pathsOf(brandTheme({ ...MINIMAL_BRAND, typography: { weights: { eyebrow: ['strong'], code: ['emphasis'] } } } as BrandInput));
       ok(swapped.has('type.eyebrow.md.strong') && !swapped.has('type.eyebrow.md.emphasis') && swapped.has('type.code.inline.emphasis') && !swapped.has('type.code.inline.default'),
         '#1639 the swap is real: the swapped roles are emitted and the default roles are not');
     }
@@ -38197,8 +38164,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     'label.sm': '12/12 1% snug 1.2', 'label.md': '14/14 1% snug 1.2', 'label.lg': '18/18 1% snug 1.2',
     'caption.md': '10/10 1% cozy 1.4', 'caption.lg': '12/12 1% cozy 1.4',
     'eyebrow.sm': '12/12 2% snug 1.2', 'eyebrow.md': '14/14 2% snug 1.2', 'eyebrow.lg': '20/18 2% snug 1.2',
-    // No `code.inline` row: the reference brand names no code face, so it ships no code styles (#4806, owner decision
-    // 2026-12-02). The diff's second arm fails a code row that comes back.
+    'code.inline': '14/14 0% normal 1.5',
   };
   const diff = (got: Map<string, string>, want: Record<string, string>): string[] => [
     ...Object.entries(want).filter(([k, v]) => got.get(k) !== v).map(([k, v]) => `${k}: ${got.get(k) ?? 'missing'} ≠ ${v}`),
@@ -39611,7 +39577,7 @@ arm: {
         for (const d of MATERIALIZATION_DELETIONS) if (d.domain(collection, name, root)) revived.push(`[delete:${d.id}] ${brand} ${key}`);
       }
     }
-    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806' && revived.length === 0,
+    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604' && revived.length === 0,
       `materialization deletions check 2: no name a recorded deletion claims is emitted by any of ${brands.length} brands (deletions: ${MATERIALIZATION_DELETIONS.map((d) => d.id).join(', ')})${revived.length ? ` — STILL EMITTED: ${revived.slice(0, 4).join(' · ')}` : ''}`);
   }
   // THE DELETION ARM OF THE ACCOUNTING, driven directly with literal fixtures: honored, contradicted, and
@@ -39668,11 +39634,12 @@ arm: {
       && styleKeysFromEmittedFile({ $collection: 'color', variables: [{ name: 'x' }] }, 'fixture').length === 0,
       `#1040: the style reader throws on a style file with no \`styles\` array (${threw || 'did not throw'}) and reads nothing from grid styles or variable files`);
 
-    // `STYLE_RENAMES` SHIPS EMPTY, for #1039's reason, and the arm pins it so the first real rule changes this line on
-    // purpose. When you add it: pin its id and stamp here, as `EXPECTED_SINCE` does for the variable rules, and add
-    // `STYLE_RENAMES` to `rename-stamp-audit.ts`'s tables. The deletions' first entry is #4806's, already in the audit.
-    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(',') === 'code-styles-off-by-default-4806@' + '{{' + 'ENGINE_VERSION}}' && STYLE_DELETIONS.every((d) => d.why.length > 120),
-      `#1040/#4806: the style register holds no rule and exactly #4806's deletion, stamped for the fold (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(', ') || 'none'})`);
+    // SHIPS EMPTY, for #1039's reason, and the arm pins it so the first real entry changes this line on purpose.
+    // When you add the first rule: replace this arm with one pinning the ids and their stamps, as `EXPECTED_SINCE`
+    // does for the variable rules, and add `STYLE_RENAMES` to `rename-stamp-audit.ts`'s tables. Not done while the
+    // register is empty: the audit reads the merge base too, and a base without the table is a CANNOT RUN.
+    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.length === 0,
+      `#1040: the style register ships empty (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => d.id).join(', ') || 'none'})`);
 
     // CHECK 2 for the register: no rule's domain member is still emitted, every image is, and no deletion's name
     // is emitted. Vacuous while the register is empty, which is why the floor above is asserted first.
@@ -39685,7 +39652,7 @@ arm: {
           stale.push(`[${r.id}] ${brand} ${key} is still emitted`);
           if (!keys.has(varKey(collection, r.map(collection, name)))) stale.push(`[${r.id}] ${brand} ${key} → its image is not emitted`);
         }
-        for (const d of STYLE_DELETIONS) if (d.domain(collection, name, brand)) stale.push(`[delete:${d.id}] ${brand} ${key} is still emitted`);
+        for (const d of STYLE_DELETIONS) if (d.domain(collection, name)) stale.push(`[delete:${d.id}] ${brand} ${key} is still emitted`);
       }
     ok(stale.length === 0, `#1040 check 2: no style rule or deletion points at a live name, and every style image is emitted${stale.length ? ` — ${stale.slice(0, 4).join(' · ')}` : ''}`);
 
@@ -40777,8 +40744,6 @@ arm: {
     "    id: 'old-deletion',",
     `    since: ${deletionSince},`,
     '  },',
-    '];',
-    'export const STYLE_DELETIONS: StyleDeletion[] = [',
     '];',
   ].join('\n');
   const collectionsSrc = "export const COLLECTION_RENAMES: CollectionRename[] = [\n  { from: 'a.b', to: 'a', since: '0.30.0' },\n];";

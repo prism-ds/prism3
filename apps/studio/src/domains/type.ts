@@ -76,8 +76,7 @@ const PAGE = DOMAINS.find((d) => d.id === 'type') as PageData;
 /** The page the Continue button opens: the next tab, Shape & depth (#4812), by the store's page key (moved in S7). */
 const NEXT = { label: 'Shape & depth', page: 'shape' } as const;
 
-/** Code's opt-out (owner decision Q75, APPROVED: today's wording, the em dash kept). Since #4806 it is also what a brand
- *  that names no code face reads as. */
+/** Code's opt-out (owner decision Q75, APPROVED: today's wording, the em dash kept). */
 export const CODE_NONE = 'None — no code styles';
 /** A select's or a picker's Auto in a mode other than Light (owner decision Q62, APPROVED). */
 export const familyAuto = (face: string): string => `Auto · follows Light (${face})`;
@@ -441,9 +440,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const baseFace = (g: string): string => ty.families.find((f) => f.group === g)?.stack[0] ?? '';
     for (const g of TYPE_GROUP_ORDER) {
       const base = baseFace(g);
-      // #4806: code ships only when the brand names a code face, so "None — no code styles" is what an omitted face
-      // (or the older explicit `null`) reads as: the brand binds no code family.
-      const unbound = g === 'code' && !base;
+      const unbound = g === 'code' && getPath(brandState, 'typography.families.code') === null;
       const id = `p3-family-${g}`;
       const fld = hook(h('div', 'p3-field'), 'family-row');
       fld.dataset.group = g;

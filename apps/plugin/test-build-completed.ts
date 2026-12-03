@@ -93,7 +93,6 @@ import type { Node } from './component-shim';
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import type { BrandInput } from '@prism3/engine';
-import { serializeBrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { materializeForBrand, materializerFor } from './src/brand-def';
 import { entryFor } from './src/as-built-ledger';
@@ -290,19 +289,6 @@ ok(!!mBuilt && mBuilt.id === set?.id && mBuilt.properties.some((p) => p.type ===
 ok(!!mBuilt && Object.prototype.hasOwnProperty.call(mBuilt, 'key') && mBuilt.key === null, `#4469 manifest/key unpublished: the build lists unpublished Badge with key null (${JSON.stringify(mBuilt && { key: mBuilt.key })})`);
 const exported = (await ask({ type: 'manifest-export' }, 'component-manifest'))[0];
 ok(typeof exported?.text === 'string' && JSON.parse(exported.text).sets?.some((s: { def: string }) => s.def === 'badge'), `#4469 manifest/export: Export manifest posts the file's record back (${String(exported?.text).slice(0, 60)})`);
-// #4808: Reset's read through the real `main.ts`: `saved-input-request` posts back the brand the file holds now, as the
-// last Apply stored it. The brand is written into the file here, at compact density, so the answer must be read from the
-// file at the time of the ask. The file's own brand key is put back after. Mutation that fails here by name: the
-// `saved-input-request` case posting nothing, or posting the brand read at boot → `#4808 saved-input/main`.
-{
-  const before = sharedData.get('prism3:brandInput');
-  const appliedLater: BrandInput = { ...brandA, density: 'compact' };
-  sharedData.set('prism3:brandInput', serializeBrandInput(appliedLater));
-  const got = (await ask({ type: 'saved-input-request' }, 'saved-input'))[0];
-  ok(got?.input?.density === 'compact' && got?.input?.id === brandA.id && got?.error === undefined,
-    `#4808 saved-input/main: Reset's read answers with the brand the file holds now (${JSON.stringify(got && { id: got.input?.id, density: got.input?.density, error: got.error })})`);
-  if (before === undefined) sharedData.delete('prism3:brandInput'); else sharedData.set('prism3:brandInput', before);
-}
 ok(sharedData.get('prism3:addQueue.badge') === '', `queue/build: the build that lands Badge whole clears its add-queue key, where the ledger records it (${JSON.stringify(sharedData.get('prism3:addQueue.badge'))})`);
 const fs1 = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 const fs1Entry = ledger().badge as (Record<string, unknown> & { panel?: number }) | undefined;

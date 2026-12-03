@@ -74,7 +74,7 @@ import { type AnatomyPlan, checkAnatomySet, figmaAnatomyMembers, figmaAnatomySet
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
-import { restoreInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { restoreInput, holdsInput, canon } from './persist-figma';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { setNodeOf, showSetNode } from './show-set';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
@@ -2780,7 +2780,12 @@ onUiMessage((msg: UiToMain) => {
     case 'activity-note':
       // #3309: the panel's summary of a run of several writes, for the agent link's `activity`. Writes nothing.
       if ((msg.op === 'components' || msg.op === 'update') && typeof msg.headline === 'string')
-        activityLog.note({ op: msg.op, ok: msg.ok === true, headline: msg.headline, lines: Array.isArray(msg.lines) ? msg.lines.filter((x): x is string => typeof x === 'string') : [] });
+        activityLog.note({ op: msg.op, ok: msg.ok === true, headline: msg.headline, lines: Array.isArray(msg.lines) ? msg.lines.filter((x): x is string => typeof x === 'string') : [],
+          causes: msg.causes, steps: msg.steps });
+      return;
+    case 'activity-running':
+      // #4875: what the drawer shows running now, for the agent link's `activity`. Writes nothing.
+      activityLog.setRunning(msg.rows);
       return;
     case 'run-ended': {
       // #533 (Q110 A): a short completion notice, only while minimized to the strip; the detail stays in Activity.
@@ -2809,10 +2814,6 @@ onUiMessage((msg: UiToMain) => {
     case 'manifest-export':
       // #4469: a read of the file's component manifest, to download. Never guarded.
       exportManifest();
-      return;
-    case 'saved-input-request':
-      // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.
-      postToUi(savedInputReply(figma.root));
       return;
     case 'draw-specs':
       // #2830 Q2830.3 A: Documentation › Specs, the panel's Draw specs, for the sets on the current page. The agent's

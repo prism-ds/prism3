@@ -71,11 +71,8 @@ reset();
 T.setFamily('light', 'body', '');
 ok(pristine(), 'setFamily(light, body, "") writes nothing (an empty face is never written)');
 T.setFamily('light', 'code', null);
-ok(!('code' in (store.brandState.typography as any).families) && takes() && !engine().composites.some((c) => c.group === 'code') && !engine().families.some((f) => f.group === 'code'),
-  '#4806: setFamily(light, code, null) removes families.code (an omitted code face is "None"), and the engine ships no code family or styles');
-T.setFamily('light', 'code', 'JetBrains Mono');
-ok((store.brandState.typography as any).families.code === 'JetBrains Mono' && engine().composites.some((c) => c.group === 'code'),
-  '#4806: naming a code face again writes families.code, and the engine ships the code styles');
+ok((store.brandState.typography as any).families.code === null && takes() && !engine().composites.some((c) => c.group === 'code'),
+  'setFamily(light, code, null) writes families.code null, and the engine ships no code styles');
 reset();
 T.setFamily('dark', 'body', 'JetBrains Mono');
 ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"families":{"body":"JetBrains Mono"}}}' && ty() === JSON.stringify(P3) && takes(),
