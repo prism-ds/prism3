@@ -415,8 +415,8 @@ section('mcp — the stdio loop');
   ok(unnamed.length === 0 && argsDesc.includes('update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }')
     && argsDesc.includes('style-guide: StyleGuideOptions') && argsDesc.includes('adopt-members: { def?: string }') && argsDesc.includes('snapshot: { id: string; scale?: number }'),
     `mcp/args: figma_run's args description names every command with its args (${AGENT_COMMANDS.length - unnamed.length}/${AGENT_COMMANDS.length}${unnamed.length ? `, missing ${unnamed.join(', ')}` : ''})`);
-  // #4690 item 1 (owner decision: reword): build-components builds one set, so no agent-facing text promises a full
-  // catalog build. The pattern is written here; it reads every tool's text and the served reference and README.
+  // #4690 item 1 (owner decision: reword, wording 2026-12-03): build-components builds the named def and the sets it
+  // needs, so no agent-facing text promises a full catalog build. The pattern is written here; it reads every tool's text and the served reference and README.
   const promise = /catalog build|full catalog|full-catalog|full `?build-components/i;
   const toolsText = JSON.stringify(list.result?.tools ?? []);
   const refText = readFileSync(resolve(HERE, '../../docs/public/reference/commands.json'), 'utf8');
@@ -424,8 +424,8 @@ section('mcp — the stdio loop');
   const promised = ([['tools/list', toolsText], ['commands.json', refText], ['tools/figma-bridge/README.md', readmeText]] as const)
     .filter(([, t]) => promise.test(t)).map(([w, t]) => `${w}: "${promise.exec(t)?.[0]}"`);
   const timeoutDesc: string = list.result?.tools?.find((t: { name: string }) => t.name === 'figma_run')?.inputSchema?.properties?.timeoutMs?.description ?? '';
-  ok(promised.length === 0 && timeoutDesc.includes('build-components builds one set: the def named in args.def, or Button with no def.'),
-    `#4690 mcp/build-claim: no agent-facing text promises a full catalog build, and figma_run's timeoutMs says build-components builds one set (${promised.length ? promised.join('; ') : JSON.stringify(timeoutDesc)})`);
+  ok(promised.length === 0 && timeoutDesc.includes('build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes.'),
+    `#4690 mcp/build-claim: no agent-facing text promises a full catalog build, and figma_run's timeoutMs says what build-components builds (${promised.length ? promised.join('; ') : JSON.stringify(timeoutDesc)})`);
   const bad = await rpc('tools/call', { name: 'figma_paint' });
   ok(bad.error?.code === -32602, 'an unknown tool is a protocol error');
   // #4652: the SDK says a bare "Method not found"; the bridge's -32601 names the method, as before the SDK. Written here.

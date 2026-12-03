@@ -1147,7 +1147,7 @@ export const TOOLS = [
       properties: {
         cmd: { type: 'string', enum: [...AGENT_COMMANDS] },
         args: { type: 'object', description: argsDescription(AGENT_COMMANDS) },
-        timeoutMs: { type: 'number', description: 'Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds one set: the def named in args.def, or Button with no def.' },
+        timeoutMs: { type: 'number', description: 'Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes.' },
         saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists." },
         overwrite: { type: 'boolean', description: 'With saveTo: replace a file that already exists. Default false.' },
       },

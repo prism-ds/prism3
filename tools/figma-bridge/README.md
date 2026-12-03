@@ -171,7 +171,8 @@ result.
 ## Long runs: tasks and `figma_result` (#4646)
 
 Apply Theme, or an `update-components` with no `def` on a large file, can take longer than
-any call should wait. `build-components` builds one set: the `def` named, or Button with no `def`.
+any call should wait. `build-components` builds the `def` named in `args.def`, or Button with no `def`,
+and any sets it needs that the file lacks. A first build into a new file can take minutes.
 Two things keep the result:
 
 - **`figma_run` as a task.** The bridge declares the MCP `tasks` capability (`2025-11-25`), and

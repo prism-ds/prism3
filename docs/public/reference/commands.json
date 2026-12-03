@@ -845,7 +845,7 @@
               },
               "timeoutMs": {
                 "type": "number",
-                "description": "Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds one set: the def named in args.def, or Button with no def."
+                "description": "Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes."
               },
               "saveTo": {
                 "type": "string",
