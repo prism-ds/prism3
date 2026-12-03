@@ -1297,8 +1297,10 @@ let undoBy: 'load' | 'reset' = 'load';
 /** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
  *  before it lands supersedes it (`replaceWorking`). */
 let resetAsked = false;
-/** #4808: the plugin's last save, the brand the panel's last successful Apply stored in the file, which Reset is measured
- *  against (`canReset`). `applyPosted` is the brand an Apply out posted; its `apply-result` keeps it only when it is ok. */
+/** #4808: the plugin's last save, which Reset is measured against (`canReset`): seeded by the boot read of the file's
+ *  brand (loaded or held) and by a host restore, through `savedFrom`; moved by each successful Apply (`applyPosted` is the
+ *  brand an Apply out posted; its `apply-result` keeps it only when it is ok) and by a reset, to the brand it read. Null
+ *  (the web, or no brand this build takes) means the last load. */
 let lastApplied: BrandInput | null = null;
 let applyPosted: BrandInput | null = null;
 /** True while `loadBrand` is inside `loadInput` — see there. */

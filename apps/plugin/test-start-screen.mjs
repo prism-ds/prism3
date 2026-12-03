@@ -788,6 +788,41 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await page.close();
 }
 
+// A held boot read seeds the last save too (the fix delta of #4808, review should-fix 1): an example picked before the
+// boot read lands keeps the screen (#3697 R9), and the file's brand it holds back is still the last save. EXPECTED: the
+// example stays on the switcher, Reset is on with no edit, and Reset answered with the file's brand puts it on the
+// switcher. Mutation that fails here BY NAME: the held read seeding nothing (`effect === 'loadBrand' && !late` in place
+// of `(effect === 'loadBrand' || late)` on the seed line in `main.ts`) → `#4808 plugin: a held boot read`.
+{
+  const { page, errors } = await openPanel();
+  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
+  await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, '[data-p3="brand-menu-example"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
+  await page.waitForTimeout(150);
+  const example = await switcher();
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await page.waitForTimeout(200);
+  const held = await switcher();
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, reset);
+  const on = !(await page.locator(reset).isDisabled());
+  ok(example !== '' && !example.includes('restored-brand') && held === example && on,
+    `#4808 plugin: a held boot read is the last save, so Reset is on over the example picked first (example "${example}", after the read "${held}"; item on ${on})`);
+  if (on) await hooks.click(page.locator(reset)); else await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  const asks = await page.evaluate(() => window.__asks);
+  await post(page, { type: 'saved-input', input: REF_LEGACY_BRAND });
+  await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  const back = await switcher();
+  ok(asks === 1 && back.includes('restored-brand'),
+    `#4808 plugin: Reset after a held boot read returns to the held brand (asks ${asks}; switcher "${back}")`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
 // ── §5 — the paths actually leave the start screen ─────────────────────────────────────────────
 console.log('\n5. each path lands in the editor');
 {

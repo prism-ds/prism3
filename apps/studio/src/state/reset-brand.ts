@@ -27,8 +27,10 @@ export const RESET_COPY = {
 } as const;
 
 /** Whether Reset is offered: the brand differs from what it would return to, by the replace confirm's own rule. In the
- *  plugin, once the panel has applied, that is the brand its last successful Apply stored in the file (`applied`), which
- *  an Apply does not make the provenance (#3081); else the provenance's baseline, the last load or import. */
+ *  plugin that is the last save (`applied`): the brand the file stored at boot (the boot read, loaded or held), then the
+ *  input of each successful Apply, which an Apply does not make the provenance (#3081), and the brand a reset read. With
+ *  no last save (the web, or a file with no brand this build takes) it is the provenance's baseline, the last load or
+ *  import. */
 export const canReset = (current: BrandInput, p: Provenance, applied: BrandInput | null = null): boolean =>
   needsOverwriteConfirm(current, resetProvenance(p, applied));
 
