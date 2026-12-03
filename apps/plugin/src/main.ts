@@ -2590,6 +2590,10 @@ export const ACTIONS: AgentActions = {
 let agentCmd: string | null = null;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: NotificationHandler | null } | null = null;
+/** #4690: every command this build answers, in `status`'s order. A dev build answers its dev commands after the stable
+ *  ones (#2530); a release build's list has none. Read at call time, like every `PRISM3_DEV` branch. The link publishes
+ *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
+const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS]);
 const dispatch = createDispatcher({
   actions: ACTIONS,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
@@ -2672,7 +2676,7 @@ const dispatch = createDispatcher({
         themed: colorVars > 0,
       },
       sets,
-      commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS],
+      commands: acceptedCommands(),
     };
   },
   status: async () => {
@@ -2687,7 +2691,7 @@ const dispatch = createDispatcher({
         file: { name: figma.root.name, currentPage: figma.currentPage.name, brandInput: brand, colorVars, themed: (colorVars ?? 0) > 0 },
         link: agentLink.state(),
         // #2530: a dev build answers its dev command too; a release build's list has none.
-        commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS],
+        commands: acceptedCommands(),
       },
     };
   },
@@ -2698,6 +2702,7 @@ export const agentLink = createAgentLink({
   dispatch: (raw, transport) => dispatch(raw, transport),
   engineVersion: ENGINE_VERSION,
   build: PRISM3_BUILD,
+  commands: () => acceptedCommands(),
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   onState: (state) => {

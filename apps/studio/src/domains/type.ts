@@ -73,8 +73,8 @@ import { chipChoice, choice, leverBlock, leverOf, promoteLever, refuseOption, se
 import type { PageLends } from '../preview/brand';
 
 const PAGE = DOMAINS.find((d) => d.id === 'type') as PageData;
-/** The page the Continue button opens: the next tab, Shape, by the store's page key (moved in S7). */
-const NEXT = { label: 'Shape', page: 'shape' } as const;
+/** The page the Continue button opens: the next tab, Shape & depth (#4812), by the store's page key (moved in S7). */
+const NEXT = { label: 'Shape & depth', page: 'shape' } as const;
 
 /** Code's opt-out (owner decision Q75, APPROVED: today's wording, the em dash kept). */
 export const CODE_NONE = 'None — no code styles';
@@ -102,7 +102,7 @@ export const TYPE_COPY = {
   allLightOnly: 'Apply to all sets the Light font families. Preview Light to use it.',
   usedBy: (types: readonly string[]): string => `Used by ${types.join(', ')}`,
   unused: 'Not used',
-  next: 'Continue to Shape',
+  next: 'Continue to Shape & depth',   // #4812: the tab's name, DRAFT
 } as const;
 /** The S6.3 controls' copy, in the owner's plain words (Q70: step, line height, letter spacing, weight, text type,
  *  font style, swap, one step looser or tighter, Light; never "face", Q77, or "column", Q53). Every string here

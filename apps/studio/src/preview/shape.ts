@@ -1,12 +1,13 @@
 /**
- * Shape, the preview (UI redesign S7; owner decision D1 A).
+ * Shape & depth, the preview (UI redesign S7; owner decision D1 A; #4812 merged Depth's into it).
  *
  * WHAT IT SHOWS, in the legacy Style guide's markup (the owner's direction for the domain previews, as Type's): one
  * section per lever section, headed and described as its lever section is (Q23): **Density** (every control height
- * for the previewed mode, each named by what uses it, D6) and **Radius** (every radius size the engine emits, each
- * with what uses it, then the four control shapes; the Base radius levers reveal it too); then, read-only,
- * **Spacing** (the fixed 8px rhythm) and **Building blocks** (border widths, icon sizes and the 4px grid). All of it
- * in the previewed mode only, and drawn in a derived mode too (Q59 holds the controls, not the preview).
+ * for the previewed mode, each named by what uses it, D6), **Radius** (every radius size the engine emits, each
+ * with what uses it, then the four control shapes; the Base radius levers reveal it too) and **Elevation** (the
+ * shadows and the shadow color, `preview/depth.ts`; the Shadow tint levers reveal it too). #4812 (owner decision,
+ * 2026-12-02) moved the read-only Spacing and Building blocks sections to Layout's preview (`preview/layout.ts`). All
+ * of it in the previewed mode only, and drawn in a derived mode too (Q59 holds the controls, not the preview).
  *
  * LEGACY MARKUP IN A LIGHT-PINNED HOST, SPECIMENS ON THE BRAND'S PAGE (plan §9.1), as `preview/type.ts`: each
  * section's ground is a specimen root painted with the brand's own `background.primary` for the mode the preview
@@ -24,7 +25,8 @@ import { h, hook } from '../shell/dom';
 import { DOMAINS, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import type { PageLends } from './brand';
-import { controlHeightsSection, radiusSection, shapeBuildingBlocksSection, spacingSection, SHAPE_BUILDING_BLOCKS, SPACING_PREVIEW } from './sections/index';
+import { controlHeightsSection, radiusSection } from './sections/index';
+import { elevationSection } from './depth';
 import { heightsIn } from './sections/control-heights';
 import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { must } from '../must';
@@ -35,7 +37,7 @@ const copyOf = (title: string): { title: string; desc: string } => ({ title, des
 /** The four control shapes, by the manifest's own option labels. */
 const shapeLabels = (): { v: string; l: string }[] => (leverManifest.find((l) => l.key === 'controlShape')?.options ?? []).map((o) => ({ v: String(o.value), l: o.label }));
 
-/** Mount the Shape preview into `host`. Subscriptions are released through `cleanups`. */
+/** Mount the Shape & depth preview into `host`. Subscriptions are released through `cleanups`. */
 export const mountShapePreview = (host: HTMLElement, cleanups: (() => void)[], _lend: PageLends): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'shape-preview');
   const card = hook(h('div', 'p3-legacy-card'), 'shape-style-guide');
@@ -56,8 +58,7 @@ export const mountShapePreview = (host: HTMLElement, cleanups: (() => void)[], _
     const secs = [
       controlHeightsSection(c, dims, cur, copyOf('Density')),
       radiusSection(c, { dims, modes: theme.modes, mode: cur, shape: brandControlShape(), shapeLabels: shapeLabels(), heightPx: md, copy: copyOf('Radius') }),
-      spacingSection(c, dims, SPACING_PREVIEW),
-      shapeBuildingBlocksSection(c, dims, SHAPE_BUILDING_BLOCKS),
+      elevationSection(c, cur, copyOf('Elevation')),
     ];
     // Q24: each section's container on the levers panel's gray, as the other previews' are.
     for (const s of secs) s.classList.add('p3-sgsec');

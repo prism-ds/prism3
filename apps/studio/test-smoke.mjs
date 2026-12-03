@@ -1004,8 +1004,7 @@ const SWEEP_PLACES = {
   'color-fills': ['[data-p3="tab-color"]', '[data-p3="color-sub-fills"]'],
   'color-interactive': ['[data-p3="tab-color"]', '[data-p3="color-sub-interactive"]'],
   type: ['[data-p3="tab-type"]'],
-  shape: ['[data-p3="tab-shape"]'],
-  depth: ['[data-p3="tab-depth"]'],
+  shape: ['[data-p3="tab-shape"]'],   // #4812: Shape & depth, Depth merged in
   // #4571 (Q-ME3 A): Motion, split from Depth & motion.
   motion: ['[data-p3="tab-motion"]'],
   layout: ['[data-p3="tab-layout"]'],
@@ -2713,19 +2712,43 @@ for (const brand of BRANDS) {
 // =============================================================================================
 // 1i. Layout — moved to the two panes (UI redesign S10), its preview against each brand's emission
 // =============================================================================================
-// The Layout preview draws Breakpoints, Grid and Containers (`preview/sections/`). Per corpus brand and per mode,
-// against the brand's COMMITTED EMISSION, never the page:
+// The Layout preview draws Grid, Breakpoints and Containers, then (#4812, from Shape's preview) the read-only Spacing and
+// Building blocks (`preview/sections/`). Per corpus brand and per mode, against the brand's COMMITTED EMISSION, never
+// the page:
 //   · the sections are exactly the listed ones, in order, each a specimen root on the emission's `background.primary`
 //     in that mode, and each carries the marker only its module stamps;
 //   · every breakpoint the emission carries (`breakpoint.<bp>`) is drawn, at its emitted px; every grid's columns,
 //     gutter and margin read the emitted `grid.<bp>.*` (an alias followed to its space step); the two container
 //     widths read `container.max` and `container.narrow`;
+//   · #4812: Spacing draws every `space.*`, and Building blocks every `border-width.*` and `icon.size.*`, at its
+//     emitted px, each sample painted its role's emitted hex (moved here from the Shape sweep, with the sections);
 //   · every text node clears its floor (the legibility probe), and inline ink is marked a specimen.
 console.log(`\nLayout — the moved page, against each brand's emission\n${'='.repeat(78)}`);
 const SG_LAYOUT = '[data-p3="preview-body"] [data-p3="layout-style-guide"]';
 /** The Layout preview's sections, by title, in order, with the marker each module stamps. Literal (S10). */
-const EXPECT_LAYOUT_SECTIONS = ['Grid', 'Breakpoints', 'Containers'];  // #683 (Q111 A): Grid first.
-const EXPECT_LAYOUT_MARKER = { Breakpoints: 'breakpoints', Grid: 'grid', Containers: 'containers' };
+// #683 (Q111 A): Grid first. #4812 (owner, 2026-12-02): Spacing and Building blocks moved here from Shape's preview.
+const EXPECT_LAYOUT_SECTIONS = ['Grid', 'Breakpoints', 'Containers', 'Spacing', 'Building blocks'];
+const EXPECT_LAYOUT_MARKER = { Breakpoints: 'breakpoints', Grid: 'grid', Containers: 'containers', Spacing: 'spacing', 'Building blocks': 'shape-building-blocks' };
+/** The dimension rows a preview draws, by row hook: `[step, token pill, px, label]` each. */
+const readDimRows = (page, hostSel) => page.evaluate((sel) => Object.fromEntries(['radius-row', 'height-row', 'space-row', 'border-width-row', 'icon-size-row'].map((hk) =>
+  [hk, [...document.querySelectorAll(`${sel} [data-p3="${hk}"]`)].map((r) => {
+    const label = r.querySelector('[data-p3="shape-row-label"]')?.textContent ?? '';
+    // A pill size reads "Pill", no px (#2078): its value is read off the sample it draws instead.
+    const px = label === 'Pill' ? /^(\d+(?:\.\d+)?)px$/.exec(r.querySelector('.shp-sw')?.style.borderRadius ?? '')?.[1] : /(\d+(?:\.\d+)?)px/.exec(label)?.[1];
+    return [r.dataset.step, r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', Number(px), label];
+  })])), hostSel);
+/** One group of dimension rows against the emission: every token drawn, in its order, each at its emitted px. */
+const dimsAgainst = (where, mode, rows, label, hk, prefix, suffix, want) => {
+  const drawn = rows[hk];
+  const missing = want.filter(([k]) => !drawn.some(([st]) => st === k)).map(([k]) => `${prefix}${k}${suffix}`);
+  const extra = drawn.filter(([st]) => !want.some(([k]) => k === st)).map(([st]) => `${prefix}${st}${suffix}`);
+  const order = JSON.stringify(drawn.map(([st]) => st)) === JSON.stringify(want.map(([k]) => k));
+  const off = drawn.filter(([st, tok, v]) => { const w = want.find(([k]) => k === st); return w && (tok !== `${prefix}${st}${suffix}` || v !== w[1]); })
+    .map(([st, tok, v]) => `${tok} reads ${v}px, emitted ${want.find(([k]) => k === st)?.[1]}px`);
+  ok(want.length > 0 && missing.length === 0 && extra.length === 0 && order,
+    `${where}: ${label} draws every ${prefix}*${suffix} the emission carries, in its order (${want.length})${missing.length ? ` — missing ${missing.join(', ')}` : ''}${extra.length ? ` — extra ${extra.join(', ')}` : ''}${!order && !missing.length && !extra.length ? ` — out of order: ${drawn.map(([st]) => st).join(', ')}` : ''}`);
+  ok(off.length === 0, `${where}: each ${label} row is its emitted value in ${mode}${off.length ? ` — ${off.slice(0, 3).join(' | ')}` : ''}`);
+};
 /** The emitted layout tokens of `brand`: `{ bp: px }`, `{ bp: { columns, gutter, margin } }` (px), and the containers. */
 const emittedLayout = async (brand) => {
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
@@ -2758,6 +2781,7 @@ for (const brand of BRANDS) {
   const emission = await loadEmission(brand);
   const want = await emittedLayout(brand);
   const wantType = await figmaTypeModes(brand);
+  const dims = await emittedDims(brand);
   ok(Object.keys(wantType).length === Object.keys(want.bps).length,
     `${brand} / Layout: the committed Figma emission describes ${Object.keys(wantType).length} breakpoints, the tokens carry ${Object.keys(want.bps).length} (the #2935 oracle)`);
   ok(Object.keys(want.bps).length >= 2 && Object.keys(want.grid).length === Object.keys(want.bps).length && want.max > 0,
@@ -2810,6 +2834,15 @@ for (const brand of BRANDS) {
       .map((k) => `breakpoint.${bp} ${k === 'text' ? 'reads' : 'is marked'} ${shown.types[bp]?.[k] ?? 'no'} type, Figma says ${t ?? 'none'}`));
     ok(typeOff.length === 0, `${where}: every breakpoint names the type mode the committed Figma description names (#2935)${typeOff.length ? ` — ${typeOff.slice(0, 4).join(' | ')}` : ''}`);
     ok(off.length === 0 && extra.length === 0, `${where}: every breakpoint, grid and container value reads the emission's${off.length || extra.length ? ` — ${[...off, ...extra.map((b) => `${b} drawn, not emitted`)].slice(0, 4).join(' | ')}` : ''}`);
+    // #4812: the read-only Spacing and Building blocks, moved here from Shape's preview, against the emission.
+    const dimRows = await readDimRows(page, SG_LAYOUT);
+    dimsAgainst(where, mode, dimRows, 'Spacing', 'space-row', 'space.', '', dims.space());
+    dimsAgainst(where, mode, dimRows, 'Building blocks (border widths)', 'border-width-row', 'border-width.', '', dims.border());
+    dimsAgainst(where, mode, dimRows, 'Building blocks (icon sizes)', 'icon-size-row', 'icon.size.', '', dims.icon());
+    const moved = [...(await readSections(page, `${SG_LAYOUT} [data-sg-section="spacing"]`)).paint, ...(await readSections(page, `${SG_LAYOUT} [data-sg-section="shape-building-blocks"]`)).paint];
+    const offMoved = moved.filter((n) => { const w = emission?.role(n.role, mode)?.hex; return !w || rgbHex(n.css) !== w; })
+      .map((n) => `${n.role} ${n.prop} ${rgbHex(n.css) ?? n.css} (emitted ${emission?.role(n.role, mode)?.hex})`);
+    ok(moved.length >= 10 && offMoved.length === 0, `${where}: every Spacing and Building blocks sample is painted its role's emitted hex (${moved.length} read)${offMoved.length ? ` — ${offMoved.slice(0, 3).join(' | ')}` : ''}`);
     await settle(page, where);
     const probe = await page.evaluate(LEGIBILITY_PROBE, SG_LAYOUT);
     assertParsed(where, probe.unparsed);
@@ -2832,14 +2865,14 @@ ok(typeSampleLines >= BRANDS.length * 2 * 2 * 5, `the type sample check read ${t
 // =============================================================================================
 // 1g. Shape — moved to the two panes (UI redesign S7), its preview against each brand's emission
 // =============================================================================================
-// The Shape preview draws Density, Radius, Spacing and Building blocks from `preview/sections/`. Per corpus brand and
-// per mode, against the brand's COMMITTED EMISSION, never the page:
+// The Shape & depth preview draws Density, Radius and Elevation from `preview/sections/` (#4812: Depth's Elevation
+// joined it, and Spacing and Building blocks moved to Layout's, swept in 1i; Elevation's pieces are held in 1h). Per
+// corpus brand and per mode, against the brand's COMMITTED EMISSION, never the page:
 //   · the sections are exactly the listed ones, in order, each a specimen root on the emission's `background.primary`
 //     in that mode, and each carries the marker only its module stamps;
 //   · Radius draws every `radius.*` the emission carries, in its order, each at its emitted px in that mode (the
 //     mode's own value where the leaf carries one) — #1881's done-when, with #2053's hairline;
-//   · Density draws every `size.*.height`, each at its emitted px in that mode, and Building blocks every
-//     `border-width.*` and `icon.size.*` at its emitted px, and Spacing every `space.*`;
+//   · Density draws every `size.*.height`, each at its emitted px in that mode;
 //   · every painted sample is its role's emitted hex in that mode (D2 A);
 //   · in every mode but Light, the Density lever says the decided per-mode sentence (moved from the sweep).
 //
@@ -2848,11 +2881,11 @@ ok(typeSampleLines >= BRANDS.length * 2 * 2 * 5, `the type sample check read ${t
 console.log(`\nShape — the moved page, against each brand's emission\n${'='.repeat(78)}`);
 const SG_SHAPE = '[data-p3="preview-body"] [data-p3="shape-style-guide"]';
 /** The Shape preview's sections, by title, in order, with the marker each module stamps. Literal (owner decision D1 A). */
-const EXPECT_SHAPE_SECTIONS = ['Density', 'Radius', 'Spacing', 'Building blocks'];
-const EXPECT_SHAPE_MARKER = { Density: 'control-heights', Radius: 'radius', Spacing: 'spacing', 'Building blocks': 'shape-building-blocks' };
+const EXPECT_SHAPE_SECTIONS = ['Density', 'Radius', 'Elevation'];   // #4812
+const EXPECT_SHAPE_MARKER = { Density: 'control-heights', Radius: 'radius' };
 /** The dimension tokens the emission carries, by group, each with its px in a mode: the leaf's own, or the mode's
  *  override where the leaf carries one. From the committed tree, never the page. */
-const emittedDims = async (brand) => {
+async function emittedDims(brand) {   // a declaration, so the Layout sweep (1i, above) reads it too
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
   const root = tree[Object.keys(tree)[0]];
   const px = (leaf, mode) => leaf?.$extensions?.prism3?.modes?.[mode]?.px ?? leaf?.$extensions?.prism3?.px;
@@ -2865,7 +2898,7 @@ const emittedDims = async (brand) => {
     border: () => leaves(root['border-width']).map(([k, v]) => [k, px(v)]),
     icon: () => leaves(root.icon?.size).map(([k, v]) => [k, px(v)]),
   };
-};
+}
 /** Open Shape through the tab row and wait for its levers. */
 const gotoShape = async (page) => {
   await tabClick(page, 'shape');
@@ -2900,24 +2933,8 @@ for (const brand of BRANDS) {
       .map((n) => `${n.role} ${n.prop} ${rgbHex(n.css) ?? n.css} (emitted ${emission?.role(n.role, mode)?.hex})`);
     ok(got.paint.length >= 20 && offPaint.length === 0, `${where}: every sample is painted its role's emitted hex (${got.paint.length} read)${offPaint.length ? ` — ${offPaint.slice(0, 3).join(' | ')}` : ''}`);
     // The rows against the emission, by group.
-    const rows = await page.evaluate((sel) => Object.fromEntries(['radius-row', 'height-row', 'space-row', 'border-width-row', 'icon-size-row'].map((hk) =>
-      [hk, [...document.querySelectorAll(`${sel} [data-p3="${hk}"]`)].map((r) => {
-        const label = r.querySelector('[data-p3="shape-row-label"]')?.textContent ?? '';
-        // A pill size reads "Pill", no px (#2078): its value is read off the sample it draws instead.
-        const px = label === 'Pill' ? /^(\d+(?:\.\d+)?)px$/.exec(r.querySelector('.shp-sw')?.style.borderRadius ?? '')?.[1] : /(\d+(?:\.\d+)?)px/.exec(label)?.[1];
-        return [r.dataset.step, r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', Number(px), label];
-      })])), SG_SHAPE);
-    const against = (label, hk, prefix, suffix, want) => {
-      const drawn = rows[hk];
-      const missing = want.filter(([k]) => !drawn.some(([s]) => s === k)).map(([k]) => `${prefix}${k}${suffix}`);
-      const extra = drawn.filter(([s]) => !want.some(([k]) => k === s)).map(([s]) => `${prefix}${s}${suffix}`);
-      const order = JSON.stringify(drawn.map(([s]) => s)) === JSON.stringify(want.map(([k]) => k));
-      const off = drawn.filter(([s, tok, v]) => { const w = want.find(([k]) => k === s); return w && (tok !== `${prefix}${s}${suffix}` || v !== w[1]); })
-        .map(([s, tok, v]) => `${tok} reads ${v}px, emitted ${want.find(([k]) => k === s)?.[1]}px`);
-      ok(want.length > 0 && missing.length === 0 && extra.length === 0 && order,
-        `${where}: ${label} draws every ${prefix}*${suffix} the emission carries, in its order (${want.length})${missing.length ? ` — missing ${missing.join(', ')}` : ''}${extra.length ? ` — extra ${extra.join(', ')}` : ''}${!order && !missing.length && !extra.length ? ` — out of order: ${drawn.map(([s]) => s).join(', ')}` : ''}`);
-      ok(off.length === 0, `${where}: each ${label} row is its emitted value in ${mode}${off.length ? ` — ${off.slice(0, 3).join(' | ')}` : ''}`);
-    };
+    const rows = await readDimRows(page, SG_SHAPE);
+    const against = (label, hk, prefix, suffix, want) => dimsAgainst(where, mode, rows, label, hk, prefix, suffix, want);
     against('Radius', 'radius-row', 'radius.', '', dims.radius(mode));
     // #2078 (owner, 2026-10-04, per #1177): the two pill sizes read "Pill", by which size each is (oracle: the names
     // round and capsule, literal), in every mode, wireframe's 0px included; every other size reads its px.
@@ -2926,9 +2943,9 @@ for (const brand of BRANDS) {
     ok(PILL_SIZES.every((p) => rows['radius-row'].some(([s]) => s === p)) && offLabel.length === 0,
       `${where}: Radius labels radius.round and radius.capsule "Pill" and every other size its px${offLabel.length ? ` — ${offLabel.join(' | ')}` : ''}`);
     against('Density', 'height-row', 'size.', '.height', dims.height(mode));
-    against('Spacing', 'space-row', 'space.', '', dims.space());
-    against('Building blocks (border widths)', 'border-width-row', 'border-width.', '', dims.border());
-    against('Building blocks (icon sizes)', 'icon-size-row', 'icon.size.', '', dims.icon());
+    // #4812: Spacing and Building blocks are Layout's now; Shape & depth draws none of their rows.
+    const strays = ['space-row', 'border-width-row', 'icon-size-row'].filter((hk) => rows[hk].length);
+    ok(strays.length === 0, `${where}: #4812 Shape & depth draws no Spacing or Building blocks row (Layout's)${strays.length ? ` — drew ${strays.join(', ')}` : ''}`);
     // The decided per-mode density sentence, in every mode but Light (the sweep counted it on the legacy page).
     const sentence = await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="shape-density-mode"]')?.textContent ?? null);
     if (mode === 'light') hooks.absent(ok, { seen: (await page.locator('[data-p3="lever-density"]').count()) === 1, state: 'Shape\'s Density lever' }, sentence === null, `${where}: in Light the Density lever carries no per-mode sentence`);
@@ -2962,13 +2979,13 @@ ok(perModeDensityKnobs >= BRANDS.length && perModeDensityMissing.length === 0,
 //   · each curve's role tags are the roles the emission points at it in that mode;
 //   · the preview's text and form controls through the legibility probe, at the bars the sweep above holds.
 console.log(`\nDepth & motion — the moved page, against each brand's emission\n${'='.repeat(78)}`);
-const SG_DEPTH = '[data-p3="preview-body"] [data-p3="depth-style-guide"]';
 /** #4571 (owner decision Q-ME3 A): Depth & motion split in two tabs, each with its own preview. */
 const SG_MOTION = '[data-p3="preview-body"] [data-p3="motion-style-guide"]';
 /** Each tab's preview sections, by title, in order (V4), and the marker each piece stamps, by the section it sits in.
  *  Literal. `fields` is whether the preview draws a form control (Motion's Slow motion select; Depth draws none). */
 const EXPECT_SPLIT = [
-  { tab: 'depth', sel: SG_DEPTH, sections: ['Elevation'], pieces: { 'shadow-ramp': 'Elevation', 'shadow-tint': 'Elevation' }, fields: false },
+  // #4812: Depth merged into Shape & depth, whose preview draws Elevation after Density and Radius.
+  { tab: 'shape', sel: SG_SHAPE, sections: ['Density', 'Radius', 'Elevation'], pieces: { 'shadow-ramp': 'Elevation', 'shadow-tint': 'Elevation' }, fields: false },
   { tab: 'motion', sel: SG_MOTION, sections: ['Motion'], pieces: { 'motion-stage': 'Motion', 'motion-curves': 'Motion', 'duration-ramp': 'Motion', springs: 'Motion', 'motion-transitions': 'Motion' }, fields: true },
 ];
 /** Open Depth or Motion through the tab row (S9.2: it left the Pages menu for the two panes). */
@@ -3064,7 +3081,7 @@ for (const brand of BRANDS) {
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   for (const mode of modes) {
     await chooseMode(page, mode);
-    const where = `${brand} / ${x.tab === 'depth' ? 'Depth' : 'Motion'} / ${mode}`;
+    const where = `${brand} / ${x.tab === 'shape' ? 'Shape & depth' : 'Motion'} / ${mode}`;
     depthStates++;
     const errs = drain();
     ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
@@ -5312,10 +5329,11 @@ for (const brand of BRANDS) {
   // Depth & motion (UI redesign S9.2): the shadow, duration, easing, transition and spring pills the legacy Elevation and
   // Motion pages drew, in its preview now.
   // #4571 (Q-ME3 A): split in two, Depth's shadow pills and Motion's duration, easing, transition and spring pills.
+  // #4812: Depth's shadow pills are on Shape & depth's preview now.
   await gotoSplit(page, EXPECT_SPLIT[0]);
-  await hooks.need(page, '[data-p3="depth-style-guide"] [data-p3="token-pill"]');
+  await hooks.need(page, '[data-p3="shape-style-guide"] [data-p3="token-pill"]');
   await walkPills();
-  pages.push('Depth');
+  pages.push('Shape & depth');
   await gotoMotion(page);
   await hooks.need(page, '[data-p3="motion-style-guide"] [data-p3="token-pill"]');
   await walkPills();
