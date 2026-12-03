@@ -77,8 +77,6 @@ import { mountInteractiveLevers } from '../domains/color-interactive';
 import { mountInteractivePreview } from '../preview/interactive';
 import { mountTypeLevers } from '../domains/type';
 import { mountTypePreview } from '../preview/type';
-import { mountDepthLevers } from '../domains/depth';
-import { mountDepthPreview } from '../preview/depth';
 import { mountMotionLevers } from '../domains/motion';
 import { mountMotionPreview } from '../preview/motion';
 import { mountShapeLevers } from '../domains/shape';
@@ -112,7 +110,6 @@ const NEW_PAGES: Record<NewPageKey, {
   fills: { levers: mountFillsLevers, preview: mountSurfacesPreview, derivedReadOnly: true },
   interactive: { levers: mountInteractiveLevers, preview: mountInteractivePreview, derivedReadOnly: true },
   type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true },
-  depth: { levers: mountDepthLevers, preview: mountDepthPreview, derivedReadOnly: true },
   motion: { levers: mountMotionLevers, preview: mountMotionPreview, derivedReadOnly: true },
   shape: { levers: mountShapeLevers, preview: mountShapePreview, derivedReadOnly: true },
   layout: { levers: mountLayoutLevers, preview: mountLayoutPreview, derivedReadOnly: true },

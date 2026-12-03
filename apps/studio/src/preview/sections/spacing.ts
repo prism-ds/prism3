@@ -1,4 +1,4 @@
-/** The Shape preview's Spacing section (UI redesign S7, owner decision D1 A): the spacing steps, read-only. The 8px
+/** The Layout preview's Spacing section (UI redesign S7, owner decision D1 A; Shape's until #4812 moved it): the spacing steps, read-only. The 8px
  *  rhythm is fixed for every brand (`scale.ts`'s `SPACE_BASE`), so no lever pairs with it; it lifts the legacy Size &
  *  radius page's Spacing grid specimen (`main.ts`' `paintSpacingPreview`), every `space.*` step at its true width.
  *  Read off the theme, never `rp.dims`, which holds only the steps preview components bind.
