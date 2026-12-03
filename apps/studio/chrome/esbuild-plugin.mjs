@@ -32,7 +32,8 @@
  *               declaration in `chrome.css` that is not one of its typed [selector, property] reads, word for word with
  *               its enclosing at-rules and nesting (so it cannot spread to a second rule unnoticed); a typed read does
  *               not read it exactly once; a read the walk cannot place in a declaration; its map row reads other paths
- *               than the light and dark ones typed there; another mapped variable sits on either of them; or a
+ *               than the light and dark ones typed there; another mapped color variable resolves to either typed
+ *               palette step in its theme, by the same path or through an alias; or a
  *               SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
  *   [offline]   the output would make a network request: a remote `url()`, an `@import`, or an
  *               `@font-face` that is not a `data:` URI (v6 check 10).
@@ -195,10 +196,15 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  *   · a typed read that does not read it exactly once;
  *   · a read the walk cannot place in a declaration of a rule (at the top level, or inside a selector);
  *   · the variable's map row (`spec.mjs`) on another path than the typed one in either theme, or missing;
- *   · another mapped variable on either typed path in its theme, so the value cannot be copied under a second name
- *     (#4830's review nit);
+ *   · another mapped color variable whose path resolves, in that theme's tree, to either typed palette step: a copy
+ *     spelled with the same `core.palette` path, or one through a semantic alias that lands on that step (a row on
+ *     `color.foreground.tertiary` resolves to `neutral.150` / `.800`, the held fill's two steps), so the value cannot be
+ *     copied under a second name through the token tree (#4830's review nit; the alias case is #4857's review);
  *   · a SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
  * Widening an entry changes this literal in the same diff, where review sees it, and needs the owner's decision.
+ * NOT COVERED, on purpose: a value-only copy. A raw color literal in `chrome.css` is `[raw]`'s to refuse, not this
+ * check's; a different palette step, or another palette, whose hex happens to equal a typed step's passes here, since
+ * the binding is to the step, not the value.
  * BRAND_ALLOW (`tokens.mjs`) separately lets `tool-accent` through the brand scan; this keeps it on one rule.
  *
  * Entries: [name, { light, dark } path, [[selector, property], ...], what the owner decided].
@@ -265,16 +271,22 @@ export function scopedFindings(css, where, [name, , allowed, why]) {
   }
   return out;
 }
-/** The [scoped] findings for one SCOPED_ALLOW entry over the map's rows ({ light, dark }, as `shellRows` gives them):
- *  its row on another path than the typed one, or missing; another row on either typed path in its theme. */
-export function scopedPathFindings(rows, [name, paths]) {
+/** The palette step a map path resolves to in one theme's tree: the last token on its alias chain, below `pds3.`. */
+export const stepOf = (tree, path) => resolve(tree, P(path)).chain.at(-1).slice(P('').length);
+/** The [scoped] findings for one SCOPED_ALLOW entry over the map's rows ({ light, dark }, as `shellRows` gives them)
+ *  and the trees they resolve in ({ light, dark }): its row on another path than the typed one, or missing; another
+ *  color row whose path resolves, in that theme, to either typed step. */
+export function scopedPathFindings(rows, trees, [name, paths]) {
   const out = [];
   for (const mode of ['light', 'dark']) {
     const row = rows[mode].find((r) => Array.isArray(r) && r[0] === name);
     if (!row) out.push(`SCOPED_ALLOW (esbuild-plugin.mjs) names --p3-${name}, which no ${mode} row maps`);
     else if (row[1] !== paths[mode]) out.push(`--p3-${name} reads ${row[1]} in ${mode}, not ${paths[mode]}, the path SCOPED_ALLOW (esbuild-plugin.mjs) binds it to; moving it changes that literal too`);
     for (const r of rows[mode]) {
-      if (Array.isArray(r) && r[0] !== name && r[1] === paths[mode]) out.push(`--p3-${r[0]} reads ${paths[mode]} in ${mode}, the path SCOPED_ALLOW (esbuild-plugin.mjs) binds to --p3-${name} alone; a second variable on it is --p3-${name}'s value under another name`);
+      if (!Array.isArray(r) || r[0] === name || r[2] !== C) continue;
+      const step = stepOf(trees[mode], r[1]);
+      const via = step === r[1] ? '' : `, which resolves to ${step},`;
+      if (step === paths[mode]) out.push(`--p3-${r[0]} reads ${r[1]}${via} in ${mode}, the step SCOPED_ALLOW (esbuild-plugin.mjs) binds to --p3-${name} alone; a second variable on it is --p3-${name}'s value under another name`);
     }
   }
   return out;
@@ -316,10 +328,21 @@ export const SCOPED_CANARIES = [
   ['a sibling name of the held fill passes', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill-2); }`, undefined],
 ];
 /**
- * THE PATH BINDING'S OWN CANARIES: literal map rows ({ light, dark }), measured against every SCOPED_ALLOW entry at
- * once. The real map holds each variable on its paths and nothing else there, so it cannot show the binding still
- * bites. [what, rows, flag]: `flag` text a finding must carry, or undefined for rows that must pass.
+ * THE PATH BINDING'S OWN CANARIES: literal map rows ({ light, dark }), resolved in the hand-typed trees below and
+ * measured against every SCOPED_ALLOW entry at once. The real map holds each variable on its paths and nothing else
+ * there, so it cannot show the binding still bites. [what, rows, flag]: `flag` text a finding must carry, or
+ * undefined for rows that must pass. The trees are typed here, never read from `packages/engine/out`: an alias in
+ * them is the shape the check must see through, not the engine's current mapping.
  */
+const leaf = (v) => ({ $type: 'color', $value: v });
+const canaryTree = (tertiary, text) => ({ pds3: {
+  core: { palette: {
+    accent: Object.fromEntries(['300', '400', '600'].map((s) => [s, leaf(`#a${s}`)])),
+    neutral: Object.fromEntries(['150', '200', '800', '850'].map((s) => [s, leaf(`#e${s}`)])),
+  } },
+  color: { foreground: { tertiary: leaf(`{pds3.core.palette.${tertiary}}`) }, text: { primary: leaf(`{pds3.core.palette.${text}}`) } },
+} });
+const PATH_TREES = { light: canaryTree('neutral.150', 'neutral.850'), dark: canaryTree('neutral.800', 'neutral.200') };
 const pathRows = (over = {}) => {
   const base = { 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.300'], 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.800'], text: ['color.text.primary', 'color.text.primary'], ...over };
   const rowsOf = (i) => Object.entries(base).filter(([, p]) => p).map(([n, p]) => [n, p[i], C]);
@@ -335,6 +358,8 @@ export const SCOPED_PATH_CANARIES = [
   ['a second variable on the held fill\'s two steps', pathRows({ 'chip-gray': ['core.palette.neutral.150', 'core.palette.neutral.800'] }), '--p3-chip-gray reads core.palette.neutral.150 in light'],
   ['a second variable on the held fill\'s dark step only', pathRows({ 'chip-gray': ['core.palette.neutral.200', 'core.palette.neutral.800'] }), '--p3-chip-gray reads core.palette.neutral.800 in dark'],
   ['a second variable on the tool accent\'s two steps', pathRows({ 'tab-mark': ['core.palette.accent.600', 'core.palette.accent.300'] }), '--p3-tab-mark reads core.palette.accent.600 in light'],
+  ['a second variable on a semantic alias that resolves to the held fill\'s steps', pathRows({ 'seg-gray': ['color.foreground.tertiary', 'color.foreground.tertiary'] }), '--p3-seg-gray reads color.foreground.tertiary, which resolves to core.palette.neutral.150, in light'],
+  ['a semantic alias on another step passes', pathRows({ 'seg-ink': ['color.text.primary', 'color.text.primary'] }), undefined],
 ];
 
 /**
@@ -633,12 +658,12 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
     if (flag === undefined && got.length) fail('scoped', `self-check: the scoped check now refuses ${label} on --p3-${name}: ${got.map((g) => g.msg).join('; ')}`);
   }
   for (const [label, canaryRows, flag] of SCOPED_PATH_CANARIES) {
-    const got = SCOPED_ALLOW.flatMap((entry) => scopedPathFindings(canaryRows, entry));
+    const got = SCOPED_ALLOW.flatMap((entry) => scopedPathFindings(canaryRows, PATH_TREES, entry));
     if (flag !== undefined && !got.some((g) => g.includes(flag))) fail('scoped', `self-check: the path binding no longer refuses ${label} (want "${flag}", got ${JSON.stringify(got)})`);
     if (flag === undefined && got.length) fail('scoped', `self-check: the path binding now refuses ${label}: ${got.join('; ')}`);
   }
   for (const entry of SCOPED_ALLOW) {
-    for (const msg of scopedPathFindings(rows, entry)) fail('scoped', msg);
+    for (const msg of scopedPathFindings(rows, modes, entry)) fail('scoped', msg);
     for (const { msg } of scopedFindings(src, where, entry)) fail('scoped', msg);
   }
 
