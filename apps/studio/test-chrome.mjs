@@ -10490,7 +10490,8 @@ for (const host of ['web', 'figma']) {
     await chooseModeAny(page, 'hc-light');
     const held = (guide) => page.evaluate((g) => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
-      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && n.dataset.p3 !== 'preset-exit-toggle');
+      // #4812: Shape & depth's way to Components and Control shape's line only navigate, so they stay live (RX1 A).
+      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && !['preset-exit-toggle', 'shape-see-components', 'shape-control-shape-link'].includes(n.dataset.p3));
       return { n: ctl.length, enabled: ctl.filter((n) => !n.matches(':disabled')).map((n) => n.dataset.p3), line: !!document.querySelector('[data-p3="levers-derived-note"]'),
         preview: document.querySelectorAll(`[data-p3="${g}"] .psec`).length };
     }, guide);
@@ -11488,7 +11489,8 @@ for (const host of ['web', 'figma']) {
       ok(d.n >= LAYOUT_DERIVED_FLOOR && d.enabled.length === 0, `Q59: previewing ${label}, every control on Layout is disabled (${d.n - d.enabled.length}/${d.n}, floor ${LAYOUT_DERIVED_FLOOR})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
       for (const hk of ['bp-input', 'bp-remove', 'bp-add', 'layout-columns-pick', 'bp-cols-pick', 'bp-gutter-pick', 'bp-margin-pick', 'container-max-range', 'container-narrow-range'])
         ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control on Layout is among those held disabled`);
-      ok(d.sections === 3, `Q59: previewing ${label}, the Layout preview still draws its three sections (${d.sections})`);
+      // #4812: five, Spacing and Building blocks having joined from Shape's preview.
+      ok(d.sections === 5, `Q59: previewing ${label}, the Layout preview still draws its five sections (${d.sections})`);
     }
     await chooseAnyMode(page, 'light');
     const back = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="levers-derived-note"]'), add: document.querySelector('[data-p3="bp-add"]')?.disabled, pick: document.querySelector('[data-p3="layout-columns-pick"]')?.disabled }));
@@ -11803,7 +11805,9 @@ for (const host of ['web', 'figma']) {
   } finally { await ctx.close(); }
 }
 // #3700: a mode chosen while the header's fit is still owed. S7 Shape edits goes from Brand, where five modes put the
-// select in the header at 1280, to Shape, where the radios fit, and chooses the custom mode at once. On CI the choice
+// select in the header at 1280, to Shape, where the radios fit, and chooses the custom mode at once. #4812: since the
+// tab is "Shape & depth", its longer title leaves five radios no room at 1280 (the select, as on Brand; #4422 is the
+// header's room for five), so this arm crosses from Brand to Type, whose short title still fits them. On CI the choice
 // could land before the fit: it read the select, the fit then hid it, and `selectOption` waited 30 s. Natural speed
 // hits that window only some of the time, so here every frame is slowed 600 ms from Brand on, which holds the fit
 // back (`data-fit-pending` set) when Shape opens, every run. EXPECTED: the window is there (the first check, so a
@@ -11820,11 +11824,11 @@ for (const host of ['web', 'figma']) {
 // owed: Shape opens with Brand's select still shown and its fit still owed — fit radios, data-fit-pending false`,
 // 10 runs of 10; with the recorded transition, 0 of 30 under the same pause.
 {
-  const where = '#3700 web light 1280, Brand to Shape with the fit owed';
+  const where = '#3700 web light 1280, Brand to Type with the fit owed';
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'brand');
-    // Brand B (#1729) removed first: this case needs five modes, the count at which Shape's header fits radios once the
+    // Brand B (#1729) removed first: this case needs five modes, the count at which Type's header fits radios once the
     // fit has run, so the window it holds open is the one #3700 found. Six never fit radios at 1280.
     await hooks.click(page.locator('[data-p3="custom-mode-remove"]'));
     await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));   // it carries a swap and a face, so it asks first
@@ -11838,7 +11842,7 @@ for (const host of ['web', 'figma']) {
       window.cancelAnimationFrame = (id) => clearTimeout(id);
     });
     // #4605: the window is the app's own signal, read at the moment it is raised, never at a moment the test picks. The
-    // header sets `data-fit-pending` when its observer sees Shape's header, and clears it once the fit has run (600 ms
+    // header sets `data-fit-pending` when its observer sees Type's header, and clears it once the fit has run (600 ms
     // later here). A read after `goPlace` landed on either side of that on a slow runner: before the flag was set
     // ("fit select, data-fit-pending false") or after the fit had run ("fit radios"). So the transition is recorded as it
     // happens, with the control's state at that instant, and the arm waits on the record.
@@ -11846,17 +11850,17 @@ for (const host of ['web', 'figma']) {
       window.__p3FitOwed = null;
       const mo = new MutationObserver(() => {
         const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
-        if (window.__p3FitOwed || document.querySelector('[data-p3="frame"]')?.dataset.place !== 'shape' || !w?.hasAttribute('data-fit-pending')) return;
+        if (window.__p3FitOwed || document.querySelector('[data-p3="frame"]')?.dataset.place !== 'type' || !w?.hasAttribute('data-fit-pending')) return;
         window.__p3FitOwed = { fit: w.dataset.fit ?? null, pending: true };
         mo.disconnect();
       });
       mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-fit-pending', 'data-place'] });
     });
-    await goPlace(page, 'shape');
+    await goPlace(page, 'type');
     // `requestAnimationFrame` is slowed above, so the wait polls on an interval rather than on frames.
     await page.waitForFunction(() => window.__p3FitOwed !== null, null, { polling: 50, timeout: 10000 }).catch(() => {});
     const owed = await page.evaluate(() => window.__p3FitOwed ?? { fit: null, pending: false });
-    ok(owed.fit === 'select' && owed.pending, `${where}: Shape opens with Brand's select still shown and its fit still owed — fit ${owed.fit}, data-fit-pending ${owed.pending}`);
+    ok(owed.fit === 'select' && owed.pending, `${where}: Type opens with Brand's select still shown and its fit still owed — fit ${owed.fit}, data-fit-pending ${owed.pending}`);
     await chooseAnyMode(page, 'custom-1');
     const now = await page.evaluate(() => { const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
       return { fit: w?.dataset.fit ?? null, checked: document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null }; });
@@ -25730,14 +25734,19 @@ if (runs('markup-audit')) {
       // each Shape section's wrappers are read here, grouped by section. EXPECTED (typed here): the four Shape sections
       // each hold at least one wrapper, and every wrapper is a Tab stop and a named group. Mutation that fails here BY
       // NAME: `shapeTable`'s `scrollBox(name)` back to `el('div', 'mtbl-scroll')` → `#4223 … Shape`.
+      // #4812: Spacing and Building blocks moved to Layout's preview, so the four sections are read on two pages: Density
+      // and Radius on Shape & depth, Spacing and Building blocks on Layout.
       step = 'Shape, the preview tables';
-      await goPlace(page, 'shape');
-      await hooks.need(page, '.mtbl-scroll');
-      const sh = await page.evaluate(() => [...document.querySelectorAll('[data-p3="section-head"]')].map((h) => h.parentElement)
-        .filter((sec) => sec.querySelector('.mtbl-scroll')).map((sec) => ({
-          section: sec.querySelector('[data-p3="section-title"]')?.textContent ?? '',
-          scrolls: [...sec.querySelectorAll('.mtbl-scroll')].map((s) => ({ tab: s.tabIndex, role: s.getAttribute('role'), name: s.getAttribute('aria-label') ?? '' })),
-        })));
+      const tablesIn = async (place, want) => {
+        await goPlace(page, place);
+        await hooks.need(page, '.mtbl-scroll');
+        return page.evaluate((w) => [...document.querySelectorAll('[data-p3="section-head"]')].map((h) => h.parentElement)
+          .filter((sec) => w.includes(sec.querySelector('[data-p3="section-title"]')?.textContent ?? '') && sec.querySelector('.mtbl-scroll')).map((sec) => ({
+            section: sec.querySelector('[data-p3="section-title"]')?.textContent ?? '',
+            scrolls: [...sec.querySelectorAll('.mtbl-scroll')].map((s) => ({ tab: s.tabIndex, role: s.getAttribute('role'), name: s.getAttribute('aria-label') ?? '' })),
+          })), want);
+      };
+      const sh = [...await tablesIn('shape', ['Density', 'Radius']), ...await tablesIn('layout', ['Spacing', 'Building blocks'])];
       const shOff = sh.filter((s) => s.scrolls.some((x) => x.tab !== 0 || x.role !== 'group' || !x.name.trim()));
       ok(sh.length >= 4 && shOff.length === 0, `#4223 ${where}: each Shape section's table wrappers are Tab stops and named groups (${sh.length} section(s); off ${JSON.stringify(shOff.slice(0, 2))})`);
       // #4221: Export's settings are radio groups. EXPECTED (typed here): each named by its label, one checked radio, one
