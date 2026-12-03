@@ -5,7 +5,7 @@ import { SEM, palSection, subHead, type SgCtx } from './kit';
 import { iconCard } from './cards';
 
 export const iconSection = (c: SgCtx): HTMLElement => {
-  const secIcon = palSection('Icon', 'Icon color at the neutral tiers, the semantic set, and the on-color icons that sit on bold fills.');
+  const secIcon = palSection('Icon', 'Icon colors on the page, for status, and on bold fills.');
   secIcon.dataset.sgSection = 'icon';   // the shared-section marker (`kit.ts`'s header)
   secIcon.append(subHead('Neutral'), c.grid(3, ['icon.primary', 'icon.secondary', 'icon.tertiary'].map((k) => iconCard(c, k))));
   secIcon.append(subHead('Semantic'), c.grid(5, SEM.map(([, s]) => iconCard(c, `icon.${s}`))));

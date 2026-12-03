@@ -84,17 +84,19 @@ const enumOpts = (...pairs: [string | number, string][]): { value: string | numb
 export const leverManifest: Lever[] = [
   // ---- COLOR ----
   { key: 'primary', group: 'color', kind: 'value', label: 'Primary brand color', control: 'color', required: true,
-    tip: 'The brand\'s exact color, placed on its ramp by its lightness and never shifted.',
+    tip: 'The brand’s exact color, never shifted. Its shades are built around it.',
     description: 'The exact brand anchor. Pinned, never shifted; the engine places it on the ramp by its lightness.' },
   { key: 'neutral.hue', group: 'color', kind: 'value', label: 'Neutral hue', control: 'slider', required: true, min: 0, max: 360, step: 1, unit: '°',
+    tip: 'The hue the grays lean toward, to tie them to the brand.',
     description: 'Hue the grays lean toward (a small chroma tints them to the brand for cohesion).' },
   { key: 'neutral.chroma', group: 'color', kind: 'value', label: 'Neutral tint strength', control: 'slider', required: true, min: 0, max: 0.03, step: 0.001,
+    tip: 'How strongly the grays lean toward their hue. 0 is pure gray.',
     description: 'Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends. 0 = pure gray.' },
   { key: 'neutral.anchor', group: 'color', kind: 'value', label: 'Pin a neutral', control: 'color',
-    tip: 'A brand gray kept exactly; the gray ramp is built around it. Leave off to derive one.',
+    tip: 'A brand gray, kept exactly. The other grays are built around it.',
     description: 'Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma.' },
   { key: 'brandColors', group: 'color', kind: 'value', label: 'Additional brand colors', control: 'list', itemLabel: 'brand color (a name and an OKLCH color)',
-    tip: 'Secondary and accent colors. Each gets its own ramp and can drive buttons.',
+    tip: 'Secondary and accent colors. Each gets its own shades and can make a button set.',
     description: 'Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions.' },
   // #3365 — the description is a DRAFT for the owner (Q3365.1 on the build PR): it names neutral, which the Studio and
   // the plugin now offer, and says what choosing it leaves alone (held by test.ts's #3365 block).
@@ -105,12 +107,16 @@ export const leverManifest: Lever[] = [
     tip: 'The palette links use. Defaults to the action color; links always meet the 4.5:1 floor.',
     description: 'Which palette drives link color. Defaults to following the action color, including a roleColors.action override; point at primary, neutral, or an accent to give links their own color. The contrast floor holds either way. A link palette that is not color-distinct from body text (e.g. neutral) prompts a warning to underline links for WCAG 1.4.1 — pair it with an underlined link role.' },
   { key: 'status.success', group: 'color', kind: 'value', label: 'Success color', control: 'color', advanced: true,
+    tip: 'Optional. Off makes a green from a standard hue.',
     description: 'Optional measured override; omit to let the engine synthesize from a canonical hue.' },
   { key: 'status.warning', group: 'color', kind: 'value', label: 'Warning color', control: 'color', advanced: true,
+    tip: 'Optional. Off makes an amber from a standard hue.',
     description: 'Optional measured override; omit to synthesize.' },
   { key: 'status.danger', group: 'color', kind: 'value', label: 'Danger color', control: 'color', advanced: true,
+    tip: 'Optional. Off reuses the brand red, if there is one, or makes a red.',
     description: 'Optional measured override; omit to reuse the brand red (if red) or carve a dedicated one.' },
   { key: 'status.info', group: 'color', kind: 'value', label: 'Info color', control: 'color', advanced: true,
+    tip: 'Optional. Off makes a blue from a standard hue.',
     description: 'Optional measured override; omit to synthesize from the canonical blue hue.' },
   { key: 'surfaces', group: 'color', kind: 'value', label: 'Page surfaces', control: 'object', advanced: true,
     tip: 'Page and inverse backgrounds per mode. The contrast floor follows the second one.',
@@ -146,7 +152,7 @@ export const leverManifest: Lever[] = [
     tip: 'Keeps inverse button labels at 4.5:1 on hover and pressed, not only at rest.',
     description: 'Opt-in (off by default). The inverse filled button steps its fill per state; the primary and destructive labels’ colored ink clears AA at rest but dips on the transient hover/pressed steps. On swaps both inverse labels to the neutral high-contrast ink so every state clears AA over brand color.' },
   { key: 'linkStateRungs', group: 'color', kind: 'value', label: 'Link states', control: 'object', advanced: true,
-    tip: 'How far hover, pressed and visited links step from the resting link, in ramp steps.',
+    tip: 'How far hover, pressed and visited links shift from the resting link, in shades.',
     description: 'Optional. Set how far each engaged link state — hover, pressed, visited — steps from the resting link, one state at a time, as a count of ramp steps. An unset state keeps the tuned walk; the resting link and its focus follow the link palette. Each step is held to the link’s contrast floor, so it respaces a state without dropping the link below 4.5:1.' },
 
   // ---- FORM ----

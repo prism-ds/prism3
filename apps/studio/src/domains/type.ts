@@ -83,15 +83,15 @@ export const familyAuto = (face: string): string => `Auto · follows Light (${fa
 /** The page's own copy (S6.2). APPROVED by the owner on 2026-10-02 unless marked otherwise. */
 export const TYPE_COPY = {
   libraryLabel: 'Typeface library',
-  libraryTip: 'The font families the brand can use: those a text type uses, and any you add.',
+  libraryTip: 'Fonts the brand can use: those in use, and any you add.',
   familiesLabel: 'Font family for each text type',
-  familiesTip: 'The family each text type uses. Swapping it keeps every reference to the token.',
+  familiesTip: 'The font family each text type uses. Text styles follow a change.',
   faceHead: 'Family',
   addPlaceholder: 'Font family name',
   addLabel: 'Add a font family to the library',
   add: 'Add font family',
   remove: (face: string): string => `Remove ${face} from the library`,
-  spellWeb: 'Type the name exactly as the font names itself. A name this device lacks still saves, and the preview shows a fallback.',
+  spellWeb: 'Use the font’s exact name. A font this device lacks still saves, with a fallback preview.',
   spellFigma: (n: number): string => `Pick one of the ${n.toLocaleString('en-US')} fonts this Figma can load, or type any name. A name not on the list still saves, but its text styles can’t apply here.`,
   missingWeb: (faces: readonly string[]): string => `Not installed on this device: ${faces.join(', ')}. The preview shows a fallback.`,
   missingFigma: (faces: readonly string[]): string => `Not in this Figma: ${faces.join(', ')}. Text styles using it can’t apply.`,
@@ -132,8 +132,8 @@ export const S63 = {
   mobile: 'Mobile',
   mobileBrandWide: 'Mobile sizes apply to every mode.',
   outside: (px: number): string => `Outside the range · ${px}px`,
-  sizeHint: 'Sizes stay in order, largest first, on the size ladder.',
-  mobileHint: 'A mobile size is at most its desktop size, and stays in order with its neighbors.',
+  sizeHint: 'Sizes stay in order, largest first.',
+  mobileHint: 'A mobile size is no larger than its desktop size, and stays in order.',
   followScale: 'Follow the scale again',
   belowFloor: (g: string, px: number): string => `Below the ${g.toLowerCase()} floor, ${px}px.`,
   notAbove: (name: string, px: number): string => `Not above ${name} (${px}px). Sizes stay in order.`,
@@ -153,7 +153,7 @@ export const S63 = {
   maxVp: 'Max viewport, px',
   dependsLayout: 'Depends on Layout: breakpoints',
   ceilingLabel: 'Largest display size',
-  ceilingTip: 'The largest display size the brand makes. Display sizes above it are left out.',
+  ceilingTip: 'The largest display size. Larger ones are left out.',
   /** A ceiling that would trim a display size set individually (owner, 2026-10-04, #2044). */
   ceilingPinned: (size: string): string => `Smaller than display ${size}, which you set individually.`,
   titleFloorLabel: 'Smallest title size',
@@ -166,7 +166,7 @@ export const S63 = {
   eightWarn: '8px is below the sizes the contrast floors were set for. Use it only for fine print that has an accessible alternative.',
   // Weights and styles
   weightsLabel: 'Weights',
-  weightsTip: 'The weight number behind each name. The names read in order, from subtle to max.',
+  weightsTip: 'The number behind each weight name, from subtle to max.',
   weightHint: 'Each weight stays between the names before and after it.',
   toDefault: 'Return to the default',
   lighterThan: (r: string, n: number): string => `Lighter than ${r} (${n}). Weights stay in order.`,
@@ -183,8 +183,8 @@ export const S63 = {
   underlineSwitch: 'Custom underline',
   underlineThickness: 'Underline thickness, %',
   underlineOffset: 'Underline offset, %',
-  underlineThicknessHint: 'Share of the font size: 5% is 0.8px on 16px text. Auto leaves it to the font.',
-  underlineOffsetHint: 'Space between the text and the line, as a share of the font size: 25% is 4px on 16px text. Auto leaves it to the font.',
+  underlineThicknessHint: 'Share of font size: 5% is 0.8px on 16px text. Auto uses the font’s own.',
+  underlineOffsetHint: 'Gap below the text: 25% of font size is 4px on 16px text. Auto uses the font’s own.',
   underlineRange: (lo: number, hi: number): string => `A whole number from ${lo} to ${hi}. A value outside it is set to the nearest end.`,
   italicsLabel: 'Italic styles',
   italicsTip: 'Upright ships no italic; Upright + italic adds one per weight; Italic only is italic.',
@@ -199,8 +199,8 @@ export const S63 = {
   // Line height and letter spacing
   lhLabel: 'Line height',
   lsLabel: 'Letter spacing',
-  lhTip: 'The step each line height name uses. Every text style with that name moves with it.',
-  lsTip: 'The step each letter spacing name uses. Every text style with that name moves with it.',
+  lhTip: 'The value each line height name uses. Text styles with that name follow it.',
+  lsTip: 'The value each letter spacing name uses. Text styles with that name follow it.',
   swapLine: (m: string): string => `Editing ${m}, the mode the preview shows. A swap uses another name’s step in ${m} only; the steps apply to every mode.`,
   spaceHint: 'The names stay in order, so a step past a neighbor is unavailable.',
   crossBelow: (k: string, v: string): string => `Below ${k} (${v}). The names stay in order.`,
@@ -212,9 +212,9 @@ export const S63 = {
  *  approval. (Its letter spacing pin's own control went with #3079: each card's Letter spacing menu writes the pin.) */
 export const TYPE_PIN_COPY = {
   captionLabel: 'Caption sizes',
-  captionTip: 'Set caption md or lg directly. A caption keeps one size on every screen and in every mode.',
+  captionTip: 'Set caption md or lg directly. Captions keep one size on every screen and mode.',
   captionName: (v: string): string => `Caption ${v}`,
-  captionHint: 'Caption sizes stay in order, on the size ladder, at 10px or more.',
+  captionHint: 'Caption sizes stay in order, at 10px or more.',
 } as const;
 /** #3079 (owner decision 2026-11-18 A): the Type view laid out around the text types. Every string here is a DRAFT,
  *  pending the owner's approval (the wireframe's copy table); approved strings that moved are reused from `S63`. */
@@ -237,7 +237,7 @@ export const TYPE_VIEW_COPY = {
   fontStyleFor: (weight: string): string => `Font style for ${weight}`,
   addExtra: (g: string, v: string, px: number): string => `Add ${g} ${v}, ${px}px`,
   captionSmRefused: 'Caption md is already 10px. Sizes stay in order.',
-  xsNote: 'Also adds 8px to the font size ladder.',
+  xsNote: 'Also adds 8px to the font sizes.',
 } as const;
 /** The italic chips (owner decision Q6, APPROVED). */
 const ITALIC_CHIPS: readonly { v: ItalicStyle; l: string }[] = [{ v: 'upright', l: 'Upright' }, { v: 'both', l: 'Upright + italic' }, { v: 'only', l: 'Italic only' }];
