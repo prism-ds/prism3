@@ -679,9 +679,10 @@ const RAIL_SELECTED = (() => {
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
  *  live white fill. The live selected segment's fill and ink are the roles the chrome's page and its body text take,
  *  `color.background.primary` and `color.text.primary`; the dimmed edge is the hairline role, `color.border.primary`
- *  (every `color.disabled.*` edge is the live edge's own step in light, so none would dim it). The held fill is the step
- *  between the track and the live fill: `core.palette.neutral.025` in light (track `color.background.secondary`, neutral
- *  050) and `color.background.secondary` in dark (track `color.background.tertiary`, neutral 850). Typed here and
+ *  (every `color.disabled.*` edge is the live edge's own step in light, so none would dim it). The held fill (the owner on
+ *  the fix, 2026-12-03, comment 7368325758) is a gray visibly darker than the live white fill and apart from the track,
+ *  read off the neutral ramp: `core.palette.neutral.150` in light (track `color.background.secondary`, neutral 050) and
+ *  `core.palette.neutral.800` in dark (track `color.background.tertiary`, neutral 850). Typed here and
  *  resolved in Node from the committed emission per chrome theme, as `PRISM3_DISABLED` resolves its roles; never read
  *  from the studio's CSS or `chrome/spec.mjs` (docs/34). `HELD_HEX` pins the resolved values by hand, so a move in the
  *  emission is seen here too. */
@@ -703,14 +704,17 @@ const LIVE_SELECTED = (() => {
   // `border.tertiary` in dark, so the held edge can be held to differ from it.
   const two = (tree, live, held, track) => ({ fill: hex(tree, `${root}.color.background.primary`), ink: hex(tree, `${root}.color.text.primary`), edge: hex(tree, `${root}.color.border.primary`),
     live: hex(tree, `${root}.color.${live}`), held: hex(tree, `${root}.${held}`), track: hex(tree, `${root}.color.${track}`) });
-  return { light: two(base, 'field.border.rest', 'core.palette.neutral.025', 'background.secondary'), dark: two(dark, 'border.tertiary', 'color.background.secondary', 'background.tertiary') };
+  return { light: two(base, 'field.border.rest', 'core.palette.neutral.150', 'background.secondary'), dark: two(dark, 'border.tertiary', 'core.palette.neutral.800', 'background.tertiary') };
 })();
-/** #4803: the held selected segment's values, typed by hand from the review's measurement and the fix lane's choice
- *  (2026-12-03): the gray fill, the hairline edge, the ink, and the track and live fill it sits between. */
+/** #4803: the held selected segment's values, typed by hand from the review's measurement and the second fix's choice
+ *  (2026-12-03): the gray fill, the hairline edge, the ink, and the track and live fill it is held apart from. */
 const HELD_HEX = {
-  light: { held: '#f7f7f7', edge: '#dbdbdc', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
-  dark: { held: '#171718', edge: '#37383a', ink: '#f7f7f7', track: '#212123', fill: '#0d0d0e' },
+  light: { held: '#cececf', edge: '#dbdbdc', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
+  dark: { held: '#2c2c2e', edge: '#37383a', ink: '#f7f7f7', track: '#212123', fill: '#0d0d0e' },
 };
+/** #4803's floors, typed: the held fill against the live fill (the owner's "visibly darker than the live white fill"),
+ *  against the track ("distinct from the track"), and the hairline edge against the held fill ("still visible"). */
+const HELD_FLOOR = { live: 1.25, track: 1.1, edge: 1.1 };
 /** WCAG relative luminance and contrast of two `#rrggbb` colors. */
 const relLum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrastOf = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
@@ -736,7 +740,7 @@ const DISABLED_APPEARANCE = (o) => {
   // selected draws an edge, so outline; the others draw none, so text (as X4 A maps the outline and ghost buttons).
   // #2366 (owner decision A): every other segmented choice takes the same mapping when a derived mode holds it.
   // #4803 (the owner, 2026-12-02 and 2026-12-03): the selected one keeps the live ink, its edge dims to the hairline
-  // role, and its fill stays gray, a step between the track and the live fill: `held-selected`.
+  // role, and its fill stays a gray past the track, away from the live fill: `held-selected`.
   if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'held-selected' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
   if (['p3-btn-ghost', 'p3-check'].some((k) => c.has(k))) return 'text';
@@ -747,7 +751,7 @@ const DISABLED_SKIN = (appearance, scheme) => {
   const live = LIVE_SELECTED[scheme];
   if (!d || !live) return null;
   return {
-    'held-selected': { fill: live.held, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'a gray fill between the track and the live fill (light core.palette.neutral.025, dark color.background.secondary), a dimmed solid edge color.border.primary, label color.text.primary, glyph color.disabled.icon (#4803)' },
+    'held-selected': { fill: live.held, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'a gray fill past the track (light core.palette.neutral.150, dark core.palette.neutral.800), a dimmed solid edge color.border.primary, label color.text.primary, glyph color.disabled.icon (#4803)' },
     field: { fill: d.fill, edge: d.edge, ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, a solid edge color.disabled.border, ink color.disabled.on-fill' },
     filled: { fill: d.fill, edge: 'none', ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, no edge, label and glyph color.disabled.on-fill' },
     outline: { fill: 'none', edge: d.icon, ink: d.text, glyph: d.icon, roles: 'no fill, a solid edge color.disabled.icon, label color.disabled.text, glyph color.disabled.icon' },
@@ -17688,10 +17692,11 @@ for (const host of ['web', 'figma']) {
           ok(r.reads?.startsWith(PM_LABEL) && JSON.stringify(r.checked) === '["light"]' && r.value === 'light',
             `${at}: the held mode control reads ${PM_LABEL} (shows the ${r.showing}, reading ${JSON.stringify(r.reads)}; checked ${JSON.stringify(r.checked)}, select ${r.value})`);
           // #4803 (the owner, 2026-12-02; on the review, 2026-12-03): the held selected segment keeps the live ink, its
-          // edge dims to the hairline role, and its interior stays gray, opaque on the oracle's held fill: a step between
-          // the track and the live white fill, never the live fill itself. Read where the radios are drawn (at 380 the
-          // select stands in, a field). Held to the emission's roles AND to the hand-typed `HELD_HEX`.
-          // MUTATION: the rule's `background-color: var(--p3-levers-bg)` back to `var(--p3-bg-page)` in `chrome.css` →
+          // edge dims to the hairline role, and its interior stays gray, opaque on the oracle's held fill (the owner on the
+          // fix, 2026-12-03): visibly darker than the live white fill and apart from the track, never the live fill itself.
+          // Read where the radios are drawn (at 380 the select stands in, a field). Held to the emission's roles AND to
+          // the hand-typed `HELD_HEX` and `HELD_FLOOR`.
+          // MUTATION: the rule's `background-color: var(--p3-held-fill)` back to `var(--p3-bg-page)` in `chrome.css` →
           // `#4803 … the held selected segment's interior stays gray … — drew {"fill":"#ffffff", …}`, by name.
           if (r.showing === 'radios') {
             const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
@@ -17703,12 +17708,18 @@ for (const host of ['web', 'figma']) {
             ok(/^#[0-9a-f]{6}$/.test(drew.fill) && drew.fill === want.fill && drew.edge === want.edge && drew.ink === want.ink
               && drew.fill === H.held && drew.edge === H.edge && drew.ink === H.ink && drew.fill !== L.fill,
               `#4803 ${at}: the held selected segment's interior stays gray, opaque, not the live selected fill (${L.fill}, white in light), with the live ink and only its edge dimmed (want ${JSON.stringify(want)}, typed ${JSON.stringify({ fill: H.held, edge: H.edge, ink: H.ink })} — drew ${JSON.stringify({ ...drew, raw: seg.fill })})`);
-            // It still reads as the selected one: its fill is a step strictly between the track and the live fill, the
-            // track and live fill being what the emission resolves and what was typed; and its ink clears 4.5:1 on it.
-            const lum = (h) => (/^#[0-9a-f]{6}$/.test(h ?? '') ? relLum(h) : NaN);
+            // It reads as pinned and still as the selected one: its fill sits past the track, away from the live fill
+            // (the track's luminance lies between the two), clears HELD_FLOOR against the live fill and the track, and
+            // the hairline edge still shows on it; the track and live fill are what the emission resolves and what was
+            // typed. Its ink clears 4.5:1 on it (below).
+            const hexy = (h) => /^#[0-9a-f]{6}$/.test(h ?? '');
+            const lum = (h) => (hexy(h) ? relLum(h) : NaN);
             const [lt, lh, lf] = [lum(L.track), lum(drew.fill), lum(L.fill)];
-            ok(L.track === H.track && L.fill === H.fill && Math.min(lt, lf) < lh && lh < Math.max(lt, lf),
-              `#4803 ${at}: the held selected fill (${drew.fill}) is a step between the track (${L.track}, typed ${H.track}) and the live fill (${L.fill}, typed ${H.fill}), so it still stands off the track`);
+            const cr = (a, b) => (hexy(a) && hexy(b) ? contrastOf(a, b) : 0);
+            const vs = { live: cr(drew.fill, L.fill), track: cr(drew.fill, L.track), edge: cr(drew.edge, drew.fill) };
+            ok(L.track === H.track && L.fill === H.fill && Math.min(lh, lf) < lt && lt < Math.max(lh, lf)
+              && vs.live >= HELD_FLOOR.live && vs.track >= HELD_FLOOR.track && vs.edge >= HELD_FLOOR.edge,
+              `#4803 ${at}: the held selected fill (${drew.fill}) sits past the track (${L.track}, typed ${H.track}), away from the live fill (${L.fill}, typed ${H.fill}): ${vs.live.toFixed(2)}:1 off the live fill (floor ${HELD_FLOOR.live}), ${vs.track.toFixed(2)}:1 off the track (floor ${HELD_FLOOR.track}), its edge ${vs.edge.toFixed(2)}:1 on it (floor ${HELD_FLOOR.edge})`);
             const inkRatio = /^#[0-9a-f]{6}$/.test(drew.fill) && /^#[0-9a-f]{6}$/.test(drew.ink) ? contrastOf(drew.ink, drew.fill) : 0;
             ok(inkRatio >= 4.5, `#4803 ${at}: the held selected segment's ink (${drew.ink}) clears 4.5:1 on its gray fill (${drew.fill}): ${inkRatio.toFixed(2)}:1`);
             const liveEdge = L.live;

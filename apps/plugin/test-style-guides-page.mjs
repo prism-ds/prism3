@@ -401,15 +401,15 @@ const runGuides = async (page, catalog = CAT) => {
   // #2366 (owner decision A; #4086 review): while the run holds Style guides' Options (`fieldset.p3-sg-plain` disabled),
   // every segmented choice in it draws Prism3's disabled skin by the `.p3-mode` mapping, as every other held control
   // does: the others the text skin (disabled text, no edge); the checked one, since #4803 (the owner, 2026-12-02 and
-  // 2026-12-03), keeps the body ink with its edge dimmed to the hairline `line-1` on a gray fill, `levers-bg`, the step
-  // between the track and the live page fill (never the live fill itself). Expected
+  // 2026-12-03), keeps the body ink with its edge dimmed to the hairline `line-1` on a gray fill, `held-fill`, the one
+  // chrome value made for it, visibly darker than the live page fill (never the live fill itself). Expected
   // colors come from the roles, resolved on a probe, never from the rule under test. On main's CSS these choices drew
   // their live skin while held.
   const held = await page.evaluate(() => {
     const probe = document.createElement('span');
     document.body.append(probe);
     const role = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
-    const want = { text: role('--p3-disabled-text'), selFill: role('--p3-levers-bg'), liveFill: role('--p3-bg-page'), selInk: role('--p3-text'), selEdge: role('--p3-line-1') };
+    const want = { text: role('--p3-disabled-text'), selFill: role('--p3-held-fill'), liveFill: role('--p3-bg-page'), selInk: role('--p3-text'), selEdge: role('--p3-line-1') };
     probe.remove();
     const tabs = [...document.querySelectorAll('[data-p3^="sg-opt-"].p3-seg-tab')];
     const clear = (c) => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
