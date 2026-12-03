@@ -271,8 +271,8 @@ ok(u2?.ok === true && f2?.due?.['radio-control']?.state === 'current' && ringBou
 
   `main/overwrite chosen: Overwrite chosen for the kept set alone replaces its edits: the 12 rings Prism3 binds to the indicator hold it, and the set reads current (${JSON.stringify({ headline: u2?.headline, state: f2?.due?.['radio-control']?.state, ringBound })})`);
 
-// 6. #3870 — THE PANELS SWITCH TURNED ON MID-RUN: Documentation's usage panels off, tag checked and updated, and the
-// switch turned on while the update runs (`doc-settings-save` is never guarded). The run drew no panel for tag, so the
+// 6. #3870 — USAGE PANELS ADDED MID-RUN (#4809: the switch's "on" is now Docs' add): usage panels not added, tag checked
+// and updated, and the panels added while the update runs (`doc-settings-save` is never guarded). The run drew no panel for tag, so the
 // entry it writes must not claim today's panel format: tag reads due for its panel, as it does when the switch turns on
 // after the run. Before the fix, `ledgerNow` read the switch a second time, after the apply, and recorded `panel`.
 // The world: tag's entry carries no panel stamp yet, as a set recorded before its panel was ever checked (the run above
@@ -283,7 +283,10 @@ if (stored.sets?.tag) { delete stored.sets.tag.panel; delete stored.sets.tag.cha
 pluginData.set(LEDGER_KEY, JSON.stringify(stored));
 ok(readLedger(root as never).tag?.panel === undefined, 'fixture: tag recorded with no panel format before the run');
 const post = (m: unknown): void => (shim.ui as { onmessage: (m: unknown) => void }).onmessage(m);
-post({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } });
+// #4809: nothing un-adds panels, so a Docs save cannot turn them off (`saveDocSettings`). The not-added record is the
+// fixture's state, as a file whose panels were turned off before #4809 holds it, written to the root's shared data
+// directly; the save mid-run below is Docs' add.
+sharedData.set('prism3:prism3:docSettings', JSON.stringify({ panels: false, cover: true, styleGuide: null, panelsAdded: false }));
 const cOff = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
 posted.length = 0;
 post({ type: 'update-sets', defs: ['tag'], previewHash: cOff?.previewHash, handEdits: 'overwrite' });
