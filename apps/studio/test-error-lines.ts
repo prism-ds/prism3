@@ -19,10 +19,22 @@
  *   · EACH CATCH PATH, read off the suites: every suite that imports `test-hooks.mjs` (read off `apps/studio/` and
  *     `apps/plugin/`) is placed in the typed SCOPE, scanned or held for a named issue (`test-chrome.mjs`, #4708). Each
  *     known catch, found by words of its own, routes its error through `firstLineAndWhy`, and no line of a scanned suite
- *     formats an error by its first line alone: a split on a newline taking `[0]`, `.shift()` or `.at(0)`, with any
- *     binding, `/\r?\n/` and a limit argument included, or a slice up to the first newline (#4733). The pattern is
- *     pinned by hand-typed lines it must match and lines it must not. These catches run only against a built bundle in
- *     Chromium, so they are read here, not run.
+ *     formats an error by its first line alone: a split on a newline taking `[0]`, `.shift()`, `.at(0)` or
+ *     `.slice(0, 1)`, with any binding, `/\r?\n/` and a limit argument included, a slice up to the first newline, or a
+ *     declaration destructuring the split's first element alone (#4733, #4790). The pattern is pinned by hand-typed lines
+ *     it must match and lines it must not. These catches run only against a built bundle in Chromium, so they are read
+ *     here, not run.
+ *
+ * LEFT OUT OF `FIRST_ONLY`, on purpose (#4790). The pattern reads one line at a time, so:
+ *   · a cut on a local that holds the message, `const msg = String(e); … msg.split('\n')[0]`. The subject and the cut sit
+ *     on different lines, and matching the cut on any bare identifier would flag every first-line split in the suites,
+ *     error or not. The per-catch arms above, which pin each known catch by its words, are what hold this case;
+ *   · a slice whose `indexOf` subject nests parentheses more than two deep. Two levels cover `String(e?.message ?? e)`
+ *     and `String((e as Error).message)`; deeper would need a parser, not a pattern;
+ *   · destructuring without a declaration, `[head] = e.message.split('\n');`. Requiring `const`, `let` or `var` keeps an
+ *     index assignment, `lines[0] = …`, from matching;
+ *   · spellings no suite or issue has shown (`substring`, `splice`, a slice to a stored index). Each joins with its own
+ *     typed line when one turns up, rather than being guessed at here.
  *   · `bounded()`'s THREW PATH (test-bounded.mjs), run against a stand-in page: a caller's action, `hooks.click(…)`
  *     among them, can throw with a WHY line, and the failure it reports keeps that line whole (#4733).
  *
@@ -39,6 +51,10 @@
  *   · a new suite importing `test-hooks.mjs` left out of SCOPE → `#4710 every suite that imports test-hooks.mjs is placed
  *     in SCOPE`;
  *   · `FIRST_ONLY` put back to its #4730 form → each `#4733 the first-line-only pattern matches …` arm, by spelling;
+ *   · `FIRST_ONLY` put back to its #4789 form → each `#4790 the first-line-only pattern matches …` arm, by spelling;
+ *   · `BALANCED` widened to `.*` → `#4790 the first-line-only pattern does not match a length cap, then an indexOf on
+ *     another value`; `TAKES_FIRST`'s `.slice(0, 1)` widened to any count → `… does not match a slice that keeps two
+ *     lines`; the destructure's brackets let take a comma → `… does not match a destructure that keeps a second line`;
  *   · `bounded()`'s threw path put back to `String(out?.message ?? out).split('\n')[0]` → `#4733 bounded() reports a
  *     thrown input with its why line, whole`.
  */
@@ -128,9 +144,19 @@ for (const [tag, file, what, words] of CATCHES) {
 
 // No scanned line formats an error by its first line alone, in any of the spellings below. The subject is an error's
 // `.message` or any value closed in parentheses (`String(err)`, `(x as Error)`), under any binding name (#4733); the cut
-// is a split on '\n', "\n", /\n/ or /\r?\n/, with or without a limit, taking [0], .shift() or .at(0), or a slice up to
-// the first '\n' (#4733).
-const FIRST_ONLY = /(?:\.message\b|\b[A-Za-z_$][\w$]*\)).*(?:\.split\(\s*(?:['"`](?:\\r)?\\n['"`]|\/(?:\\r\?)?\\n\/)\s*(?:,\s*\d+\s*)?\)\s*(?:\[0\]|\.shift\(\)|\.at\(\s*0\s*\))|\.slice\(\s*0\s*,[^)]*\.indexOf\(\s*(?:['"`](?:\\r)?\\n['"`]|\/(?:\\r\?)?\\n\/)\s*\)\s*\))/;
+// is a split on '\n', "\n", /\n/ or /\r?\n/, with or without a limit, taking [0] (spaces inside the brackets allowed),
+// .shift(), .at(0) or .slice(0, 1) (#4790), or a slice up to the first '\n' whose indexOf may sit on a subject closed
+// in up to two levels of parentheses, `String(e?.message ?? e)` among them (#4790). A declaration that destructures the
+// split's first element alone, `const [head] = e.message.split('\n');`, counts too (#4790).
+const NL = String.raw`(?:['"${'`'}](?:\\r)?\\n['"${'`'}]|\/(?:\\r\?)?\\n\/)`;
+const SPLIT = String.raw`\.split\(\s*${NL}\s*(?:,\s*\d+\s*)?\)`;
+const SUBJECT = String.raw`(?:\.message\b|\b[A-Za-z_$][\w$]*\))`;
+const TAKES_FIRST = String.raw`(?:\[\s*0\s*\]|\.shift\(\)|\.at\(\s*0\s*\)|\.slice\(\s*0\s*,\s*1\s*\))`;
+// The slice's second argument up to its indexOf: no parenthesis left open, nested at most two deep, so a length cap
+// (`slice(0, 120)`) closes the slice before any later indexOf on the line can be reached.
+const BALANCED = String.raw`(?:[^()]|\((?:[^()]|\([^()]*\))*\))*`;
+const FIRST_ONLY = new RegExp(String.raw`${SUBJECT}.*(?:${SPLIT}\s*${TAKES_FIRST}|\.slice\(\s*0\s*,${BALANCED}\.indexOf\(\s*${NL}\s*\)\s*\))`
+  + String.raw`|\b(?:const|let|var)\s+\[\s*[A-Za-z_$][\w$]*\s*\]\s*=.*${SUBJECT}.*${SPLIT}\s*(?:[;,]|$)`);
 for (const [file, how] of Object.entries(SCOPE)) {
   if (how !== 'scan') continue;
   const firstOnly = lines(file).flatMap((l, i) => (FIRST_ONLY.test(l) ? [`line ${i + 1}: ${l.trim().slice(0, 100)}`] : []));
@@ -153,6 +179,11 @@ const SPELLINGS: Array<[string, string, string]> = [
   ['#4733', "split('\\n', 1)[0], a limit argument", "ok(false, `x — ${e.message.split('\\n', 1)[0]}`);"],
   ['#4733', "split('\\n').at(0)", "ok(false, `x — ${e.message.split('\\n').at(0)}`);"],
   ['#4733', "slice(0, indexOf('\\n'))", "ok(false, `x — ${e.message.slice(0, e.message.indexOf('\\n'))}`);"],
+  ['#4790', "slice(0, indexOf('\\n')) on String(e?.message ?? e)", "ok(false, `x — ${String(e?.message ?? e).slice(0, String(e?.message ?? e).indexOf('\\n'))}`);"],
+  ['#4790', "slice(0, indexOf('\\n')) on String((e as Error).message), two levels deep", "ok(false, `x — ${String((e as Error).message).slice(0, String((e as Error).message).indexOf('\\n'))}`);"],
+  ['#4790', "split('\\n')[ 0 ], spaces inside the brackets", "ok(false, `x — ${e.message.split('\\n')[ 0 ]}`);"],
+  ['#4790', "split('\\n').slice(0, 1)", "ok(false, `x — ${e.message.split('\\n').slice(0, 1)}`);"],
+  ['#4790', "const [head] = split('\\n'), destructured", "const [head] = e.message.split('\\n');"],
 ];
 for (const [tag, what, line] of SPELLINGS) ok(FIRST_ONLY.test(line), `${tag} the first-line-only pattern matches ${what} (${line})`);
 // And it stays quiet on lines that keep the why line, or that cut a string without taking its first line.
@@ -163,6 +194,10 @@ const NOT_FIRST_ONLY: Array<[string, string, string]> = [
   ['#4733', 'every line, counted', "const n = String(e).split('\\n').length;"],
   ['#4733', 'a split on another separator', "const head = String(e).split(',')[0];"],
   ['#4733', "the last line, .at(-1)", "const last = e.message.split('\\n').at(-1);"],
+  ['#4790', 'a slice that keeps two lines, .slice(0, 2)', "const two = e.message.split('\\n').slice(0, 2);"],
+  ['#4790', 'a destructure that keeps a second line', "const [head, why] = e.message.split('\\n');"],
+  ['#4790', 'a destructure of a split that drops the first line', "const [head] = e.message.split('\\n').slice(1);"],
+  ['#4790', 'a length cap, then an indexOf on another value', "report(e.message.slice(0, 120), text.indexOf('\\n'));"],
 ];
 for (const [tag, what, line] of NOT_FIRST_ONLY) ok(!FIRST_ONLY.test(line), `${tag} the first-line-only pattern does not match ${what} (${line})`);
 
@@ -179,5 +214,5 @@ ok(!went && reported.length === 1 && boundedSaid.startsWith('the Remove click: t
   `#4733 bounded() reports a thrown input with its why line, whole (${boundedSaid.slice(0, 260)})`);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 46) { console.error(`expected 46 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 55) { console.error(`expected 55 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
