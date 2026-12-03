@@ -159,6 +159,12 @@ export const PRODUCT_VARS = [
   // #2144 (owner decision FR1 A, 2026-10-05): every chrome focus ring draws in Prism3's focus color. It resolves
   // through `core.palette.primary`, so `brandLeaks` lets it through by this name only (BRAND_ALLOW, `tokens.mjs`).
   ['focus-ring', 'color.border.focus', 'color.border.focus', C, 'every chrome focus ring (#2144)'],
+  // #4810 (the owner's option B, 2026-12-03): the tool's own accent, Prism3's violet, a step per theme: `accent.600` in
+  // light, `accent.300` in dark. Read from the default theme the chrome is built from, never the loaded brand, so the
+  // tool's color does not move with the brand beside it. It reads the accent palette, so `brandLeaks` lets it through
+  // by this name, on these two paths, only (BRAND_ALLOW, `tokens.mjs`). One rule reads it, the selected tab's
+  // underline (TOOL_ACCENT_READS, `esbuild-plugin.mjs`), until the owner reviews the next use.
+  ['tool-accent', 'core.palette.accent.600', 'core.palette.accent.300', C, 'the selected tab\'s underline (#4810)'],
   // S12: the start window's width unit, from the dimension grid: the window is five of these (640px, the mockup's) and
   // the guard over it three and three quarters (480px).
   ['dlg-unit', 'core.dimension.128', 'core.dimension.128', D, 'the start window\'s and the guard\'s widths'],
@@ -210,6 +216,11 @@ export const PRODUCT_PAIRS = [
   ['focus-ring', 'levers-bg', 3, 'focus ring on the levers panel'],
   ['focus-ring', 'bar-bg', 3, 'focus ring on the top bar'],
   ['focus-ring', 'fill-1', 3, 'focus ring on an inset'],
+  // #4810: the selected tab's underline, a non-text indicator, on the ground of every tab row (the levers header on
+  // `levers-bg`; Documentation's, Inspect's, Export's and Update file's on the page) and against the hairline under it.
+  ['tool-accent', 'levers-bg', 3, 'selected tab underline on the levers header'],
+  ['tool-accent', 'bg-page', 3, 'selected tab underline on a page or dialog tab row'],
+  ['tool-accent', 'line-1', 3, 'selected tab underline against the tab row\'s hairline'],
 ];
 export const PRODUCT_FOR = (mode) => PRODUCT_VARS.map(([n, l, d, k]) => [n, mode === 'light' ? l : d, k]);
 
@@ -222,6 +233,8 @@ export const SHELL_VARS = [
   'ok-icon', 'bad-icon', 'dot',
   // edges (B1), hover and focus
   'edge', 'edge-bar', 'field-edge-hover', 'ctl-edge', 'focus-ring', 'focus-width', 'focus-offset',
+  // #4810: the tool accent, on the selected tab's underline only.
+  'tool-accent',
   // the inverse fill: Apply, and nothing else
   'inv-bg', 'inv-bg-2', 'inv-text',
   // geometry
