@@ -231,6 +231,10 @@ export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
   'Every text type': 'Weights and styles',
   // Shape (S7, owner decision D1 A): the base radius moves every radius size, so it reveals the preview's Radius.
   'Base radius': 'Radius',
+  // Color › Contrast (#4804): the floor moves the ground Foreground is drawn on, and the strict switch the inverse labels
+  // the Interactive section draws.
+  'Contrast floor': 'Foreground',
+  'Strict interactive contrast': 'Interactive',
 };
 
 /** The preview section headed as the lever section `title` pairs with, in `body`, or null. */

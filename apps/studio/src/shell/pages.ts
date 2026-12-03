@@ -34,6 +34,10 @@ export const LINKS_DESC = 'The link color in each state, on the page and on the 
  *  separate change restyles, so it stays here for that change to read. */
 export const ICONS_DESC = 'The icon color set by the icon contrast floor: matches text at 4.5:1, or held to the 3:1 non-text floor.';
 /** The Disabled copy, the Style guide's own, shared by the shared Disabled section and the levers' (Q23, Q51). */
+/** #4804: Color › Contrast's intro. DRAFT for the owner. */
+export const CONTRAST_INTRO = 'The floors every color is checked against, and how strictly buttons and disabled controls meet them.';
+/** #4804: the contrast floor's heading (#3366's sub-heading, unchanged), now its section's title on Color › Contrast. */
+export const FLOOR_HEADING = 'Contrast floor';
 export const DISABLED_DESC = 'Disabled uses one set of colors for every control and button set, with no inverse version.';
 /** The Interactive levers section's intro (owner decision Q53, APPROVED). */
 /** Color › Interactive's settings card (#3335, the owner's Q3335.1 A). DRAFT, for the owner's final read. */
@@ -116,7 +120,7 @@ export type Host = 'web' | 'figma';
 
 /** The views a page can call home, with their titles (the preview header shows the title). */
 export const VIEWS = [
-  ['guide', 'Brand overview'], ['palettes', 'Palettes'], ['surfaces', 'Surfaces & fills'], ['interactive', 'Interactive'],  // #4184 decision 8 A: "Brand overview" (DRAFT), so "Style guide" names only the token tables Docs draws into Figma.
+  ['guide', 'Brand overview'], ['palettes', 'Palettes'], ['surfaces', 'Surfaces & fills'], ['interactive', 'Interactive'], ['floors', 'Contrast'],  // #4804: Color › Contrast's preview (its id is not `contrast`, Inspect's view).  // #4184 decision 8 A: "Brand overview" (DRAFT), so "Style guide" names only the token tables Docs draws into Figma.
   ['type', 'Type'], ['shape', 'Shape'], ['depth', 'Depth'], ['motion', 'Motion'], ['layout', 'Layout'], ['comps', 'Components'],  // #4571 Q-ME3 A: Depth and Motion split (both DRAFT)
 ] as const;
 /** The views behind Inspect (F1). They open over any page's preview and are never a page's home. The Decisions log, the
@@ -227,7 +231,8 @@ export const DOMAINS = [
       },
       {
         id: 'interactive', label: 'Interactive', home: 'interactive', intro: 'How actions, links and disabled states draw from the palettes, and the floors they meet.',
-        roles: ['interactive', 'inverse.interactive', 'text.link', 'icon.link', 'inverse.text.link', 'inverse.icon.link', 'disabled', 'inverse.disabled'],
+        // #4804: `disabled` and `inverse.disabled` moved to Contrast with the Disabled section.
+        roles: ['interactive', 'inverse.interactive', 'text.link', 'icon.link', 'inverse.text.link', 'inverse.icon.link'],
         // NOT CONCEPT V6'S (S5.2, owner decision Q51): the sections are the preview's, Interactive, Disabled and
         // Links. v6's Actions and Interactive palettes are Interactive; its Legibility splits into Disabled and
         // Icons, and S5.3 removed Icons (the owner's QA-I10): `iconContrast` is homed on Surfaces & fills' Icon.
@@ -239,7 +244,7 @@ export const DOMAINS = [
               { ctl: 'enum', keys: ['outlineInteraction'], drive: 'action' },
               // #3335 (Q3335.3 A, Q3335.4 A): the wash's opacity, under every method that draws a wash.
               { ctl: 'outlineWash', keys: ['outlineWash.hover', 'outlineWash.pressed'], drive: 'action' },
-              { ctl: 'toggle', keys: ['strictInteractiveContrast'], drive: 'inverse' },
+              // #4804: Strict interactive contrast moved to Color › Contrast.
             ],
           },
           {
@@ -254,14 +259,7 @@ export const DOMAINS = [
               { ctl: 'interactivePalettes', keys: ['interactivePalettes', 'neutralEmphasis'], schemaOnly: ['modeAnchors', 'overrides'], drive: 'action' },
             ],
           },
-          {
-            // S5.3 (the owner's QA-I8): the disabled contrast is the "Full contrast" switch, and the floor chips show
-            // only while it is off.
-            title: 'Disabled', desc: DISABLED_DESC, rows: [
-              { ctl: 'disabledSwitch', keys: ['disabledStrategy'], drive: 'disabled' },
-              { ctl: 'disabledMin', keys: ['disabledMin'], drive: 'disabled' },
-            ],
-          },
+          // #4804: the Disabled section moved to Color › Contrast.
           {
             // NOT CONCEPT V6'S (S5.2): a description, the preview's Links section's own (owner decision Q23:
             // the levers and the preview section they drive say the same thing).
@@ -275,6 +273,30 @@ export const DOMAINS = [
           },
         ],
         // S5.2: moved. Its levers are `domains/color-interactive.ts`, its preview `preview/interactive.ts`.
+        status: 'new',
+      },
+      {
+        // #4804 (owner decision of 2026-12-02 on the issue): a 4th Color tab, "Contrast", after Interactive, gathering the
+        // contrast controls in the owner's order: the contrast floor (out of Surfaces & fills' Background fills, where
+        // Q3366.1 A had put it between Default and Inverse; reversed on purpose), Strict interactive contrast (out of
+        // Interactive settings) and Disabled (out of Interactive, whole). Each section keeps its heading and copy; the
+        // intro is a DRAFT for the owner. The Strict interactive contrast section takes its lever's own name, said once
+        // (`promoteLever`), as Gradients does.
+        id: 'contrast', label: 'Contrast', home: 'floors', intro: CONTRAST_INTRO,
+        roles: ['disabled', 'inverse.disabled'],
+        sections: [
+          { title: FLOOR_HEADING, rows: [{ ctl: 'floor', schemaOnly: ['surfaces'], drive: 'surface' }] },
+          { title: 'Strict interactive contrast', rows: [{ ctl: 'toggle', keys: ['strictInteractiveContrast'], drive: 'inverse' }] },
+          {
+            // S5.3 (the owner's QA-I8): the disabled contrast is the "Full contrast" switch, and the floor chips show
+            // only while it is off.
+            title: 'Disabled', desc: DISABLED_DESC, rows: [
+              { ctl: 'disabledSwitch', keys: ['disabledStrategy'], drive: 'disabled' },
+              { ctl: 'disabledMin', keys: ['disabledMin'], drive: 'disabled' },
+            ],
+          },
+        ],
+        // #4804: its levers are `domains/color-contrast.ts`, its preview `preview/contrast.ts`.
         status: 'new',
       },
     ],

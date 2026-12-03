@@ -1003,6 +1003,8 @@ const SWEEP_PLACES = {
   'color-palettes': ['[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]'],
   'color-fills': ['[data-p3="tab-color"]', '[data-p3="color-sub-fills"]'],
   'color-interactive': ['[data-p3="tab-color"]', '[data-p3="color-sub-interactive"]'],
+  // #4804 (owner, 2026-12-02): Color › Contrast, after Interactive.
+  'color-contrast': ['[data-p3="tab-color"]', '[data-p3="color-sub-contrast"]'],
   type: ['[data-p3="tab-type"]'],
   shape: ['[data-p3="tab-shape"]'],
   depth: ['[data-p3="tab-depth"]'],
@@ -2111,9 +2113,14 @@ const chooseMode = async (page, mode) => {
 console.log(`\nColor › Interactive — the moved page, against each brand's emission\n${'='.repeat(78)}`);
 const SG_INTERACTIVE = '[data-p3="preview-body"] [data-p3="interactive-style-guide"]';
 /** The preview's specimen roots, by title, in order. Literal (S5.2; Icons gone in S5.3, QA-I10). */
-const EXPECT_INTERACTIVE_ROOTS = ['Interactive', 'Disabled', 'Links'];
+const EXPECT_INTERACTIVE_ROOTS = ['Interactive', 'Links'];   // #4804: Disabled moved to Color › Contrast
 /** The shared sections Color › Interactive draws, by title, with the marker each module stamps. Literal. */
-const EXPECT_INTERACTIVE_MARKER = { Interactive: 'interactive', Disabled: 'disabled', Links: 'links' };
+const EXPECT_INTERACTIVE_MARKER = { Interactive: 'interactive', Links: 'links' };
+/** #4804: Color › Contrast's preview (DRAFT for the owner): Foreground on the contrast floor, then Interactive and Disabled
+ *  on the page, each the shared module's. Literal. */
+const SG_CONTRAST = '[data-p3="preview-body"] [data-p3="contrast-style-guide"]';
+const EXPECT_CONTRAST_ROOTS = ['Foreground', 'Interactive', 'Disabled'];
+const EXPECT_CONTRAST_MARKER = { Foreground: 'foreground', Interactive: 'interactive', Disabled: 'disabled' };
 /** The Text row's ink per column, as drawn: [column name, [rest, hover, pressed] computed colors]. */
 const READ_TEXT_ROWS = (sel) => [...document.querySelectorAll(`${sel} [data-p3="style-guide-palette"]`)]
   .map((b) => [b.querySelector('.sg-rn')?.textContent, [...(b.querySelector('[data-p3="style-guide-text"]')?.querySelectorAll('[data-p3="style-guide-button"]') ?? [])].map((x) => getComputedStyle(x).color)])
@@ -2156,8 +2163,9 @@ for (const brand of BRANDS) {
       if (!want) continue;
       if (rgbHex(n.css) !== want) offPaint.push(`${n.role} ${n.prop} is ${rgbHex(n.css) ?? n.css} (emitted ${want})`);
     }
-    // Floor 22: the links and the disabled cards. It was 25 until S5.3 took the Icons section's three cards out (QA-I10).
-    ok(got.paint.length >= 22 && offPaint.length === 0, `${where}: every painted link and card is its emitted hex (${got.paint.length} read)${offPaint.length ? ` — ${offPaint.slice(0, 3).join(' | ')}` : ''}`);
+    // Floor 20: the links. It was 25 until S5.3 took the Icons section's three cards out (QA-I10), and 22 until #4804 took
+    // the disabled cards to Color › Contrast (held below).
+    ok(got.paint.length >= 20 && offPaint.length === 0, `${where}: every painted link and card is its emitted hex (${got.paint.length} read)${offPaint.length ? ` — ${offPaint.slice(0, 3).join(' | ')}` : ''}`);
     // Paired specimens (#1652), as the sweep holds them on the Style guide.
     const probe = await page.evaluate(LEGIBILITY_PROBE, SG_INTERACTIVE);
     assertParsed(where, probe.unparsed);
@@ -2182,6 +2190,28 @@ for (const brand of BRANDS) {
       else if (b.below !== wantBelow) offBadge.push(`${b.role} is ${b.below ? '' : 'not '}marked below floor at ${want.toFixed(2)}:1 against min ${r.min}`);
     }
     ok(got.badges.length >= 60 && offBadge.length === 0, `${where}: every one of ${got.badges.length} ratio badges prints the emitted pair's ratio and marks its floor${offBadge.length ? ` — ${offBadge.slice(0, 3).join(' | ')}` : ''}`);
+    // #4804: Color › Contrast's preview in the same mode: the shared sections it draws, Interactive and Disabled on the
+    // emission's page color (Foreground sits on the contrast floor), and every painted card its emitted hex, the
+    // disabled cards (which left Interactive's preview) among them.
+    await hooks.click(page.locator('[data-p3="color-sub-contrast"]'));
+    await hooks.need(page, SG_CONTRAST);
+    const con = await readSections(page, SG_CONTRAST);
+    const cw = `${brand} / Contrast / ${mode}`;
+    ok(JSON.stringify(con.sections.map((x) => x.name)) === JSON.stringify(EXPECT_CONTRAST_ROOTS), `${cw}: the preview draws exactly ${EXPECT_CONTRAST_ROOTS.join(', ')}, in order — drew ${con.sections.map((x) => x.name).join(', ')}`);
+    for (const name of ['Interactive', 'Disabled']) {
+      const sx = con.sections.find((x) => x.name === name);
+      ok(!!sx && sx.root && sx.ground === page0, `${cw}: section ${name} is a specimen root on the emission's background.primary ${page0}${!sx ? ' — not drawn' : !sx.root ? ' — not a specimen root' : sx.ground !== page0 ? ` — on ${sx.ground}` : ''}`);
+    }
+    checkSharedMarkers(cw, con, EXPECT_CONTRAST_MARKER);
+    const offCon = [];
+    for (const n of con.paint) {
+      const want = emission?.role(n.role, mode)?.hex;
+      if (want && rgbHex(n.css) !== want) offCon.push(`${n.role} ${n.prop} is ${rgbHex(n.css) ?? n.css} (emitted ${want})`);
+    }
+    const disabledPainted = con.paint.filter((n) => /^(inverse\.)?disabled\./.test(n.role)).length;
+    ok(disabledPainted >= 1 && offCon.length === 0, `${cw}: every painted card is its emitted hex, ${disabledPainted} disabled among them${offCon.length ? ` — ${offCon.slice(0, 3).join(' | ')}` : ''}`);
+    await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+    await hooks.need(page, SG_INTERACTIVE);
   }
   await ctx.close();
 }
@@ -2292,6 +2322,14 @@ const SURF_HOOKS = { base: '[data-p3="levers-pane"] [data-p3="surface-base-pick"
   'inverse-secondary': '[data-p3="levers-pane"] [data-p3="surface-inverse-secondary-pick"]', 'inverse-tertiary': '[data-p3="levers-pane"] [data-p3="surface-inverse-tertiary-pick"]' };
 const PICKED = new Set(['base', 'floor', 'band-step', 'secondary', 'tertiary', 'inverse-secondary', 'inverse-tertiary']);
 const SURF = (k) => SURF_HOOKS[k];
+/** #4804: the floor is on Color › Contrast, every other surface control on Surfaces & fills. Open the Color sub-page a
+ *  control `k` is on, if it is not the one shown (the mode is the store's, so it carries across). */
+const surfPage = async (page, k) => {
+  const [sub, levers] = k === 'floor' ? ['[data-p3="color-sub-contrast"]', '[data-p3="contrast-levers"]'] : ['[data-p3="color-sub-fills"]', '[data-p3="fills-levers"]'];
+  if (await page.locator(levers).count()) return;
+  await hooks.click(page.locator(sub));
+  await hooks.need(page, levers);
+};
 s4cArm: for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'color');
@@ -2306,6 +2344,7 @@ s4cArm: for (const brand of BRANDS) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4cArm; continue; }
     for (const [k, field, pick] of [['base', 'base', 3], ['floor', 'floorStep', 5], ['band-step', 'inverseBase', 4],
       ['secondary', 'secondary', 4], ['tertiary', 'tertiary', 6], ['inverse-secondary', 'inverseSecondary', 3], ['inverse-tertiary', 'inverseTertiary', 5]]) {
+      await surfPage(page, k);
       const before = (await inputAt(page))?.surfaces ?? {};
       let v;
       if (PICKED.has(k)) {
@@ -2336,8 +2375,10 @@ s4cArm: for (const brand of BRANDS) {
   const derived = modes.find((m) => m.startsWith('hc-'));
   if (derived) {
     if (await previewMode(page, derived)) {
-      const dis = await page.evaluate((sels) => sels.map((x) => document.querySelector(x)?.disabled ?? null), Object.keys(SURF_HOOKS).map(SURF));
-      ok(dis.every((d) => d === true), `S4c ${brand}: previewing ${derived}, every surface control is disabled (${JSON.stringify(dis)})`);
+      const dis = [];
+      for (const k of Object.keys(SURF_HOOKS)) { await surfPage(page, k); dis.push(await page.evaluate((x) => document.querySelector(x)?.disabled ?? null, SURF(k))); }
+      await surfPage(page, 'base');
+      ok(dis.every((d) => d === true), `S4c ${brand}: previewing ${derived}, every surface control is disabled, the floor on Contrast included (${JSON.stringify(dis)})`);
     } else if (deadPages.has(page)) continue s4cArm;
   }
   // Every Fields row, in Dark and then in Light, writes its own role and no other (review of #1980: a row
@@ -2426,7 +2467,13 @@ s4eArm: for (const brand of BRANDS) {
   const wasStep = (/\.neutral\.([0-9]+)\}$/.exec(wasAlias) ?? [])[1] ?? null;
   // The floor's Auto label, in full: since FL1 A (#2197) the floor's picker button shows "Auto · ‹step›" and carries the
   // full sentence, the tier it follows included, as its tooltip (each read below is with the floor on Auto, as the brand loads).
-  const floorAuto = () => page.evaluate(() => { const b = document.querySelector('[data-p3="levers-pane"] [data-p3="surface-floor-pick"]'); return b?.getAttribute('title') ?? null; });
+  // #4804: read on Color › Contrast, the floor's page, then back to Surfaces & fills, where the arm edits.
+  const floorAuto = async () => {
+    await surfPage(page, 'floor');
+    const t = await page.evaluate(() => { const b = document.querySelector('[data-p3="levers-pane"] [data-p3="surface-floor-pick"]'); return b?.getAttribute('title') ?? null; });
+    await surfPage(page, 'base');
+    return t;
+  };
   const TEXT_SEC = '[data-p3="levers-pane"] [data-p3="text-rows"] .p3-fillrow[data-role="text.secondary"] [data-p3="fill-pick"]';
   // Every input in this arm bounded (#2589): a stall fails one check by name. A helper returns null (or false) when
   // an input failed; its caller skips the brand when the page was retired (`deadPages`), else carries on and the
@@ -4054,7 +4101,9 @@ const readNewChips = (sel) => {
     ok(String(await persistedAt(page, key)) === 'solid-tint', `${where}: ArrowRight from None moves Hover fill to Wash, back on the wash color last shown, and writes solid-tint (wrote ${await persistedAt(page, key)})`);
   }
   // The reduced floor (Q37): four chips, written as numbers, drawn while the Full contrast switch is off (QA-I8),
-  // and not drawn while it is on.
+  // and not drawn while it is on. On Color › Contrast since #4804.
+  await hooks.click(page.locator('[data-p3="color-sub-contrast"]'));
+  await hooks.need(page, '[data-p3="contrast-levers"]');
   const dm = '[data-p3="lever-disabled-min"]';
   const fullSwitch = '[data-p3="disabled-full-switch"]';
   const fullOn = () => page.evaluate((s) => document.querySelector(s)?.getAttribute('aria-checked'), fullSwitch);
@@ -4087,10 +4136,19 @@ const readNewChips = (sel) => {
   // wide tier, this check would be passing on the two-pane layout squeezed to 380, not the narrow one.
   await page.setViewportSize({ width: 380, height: 900 });
   await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow', null, { timeout: 5000 }).catch(() => {});
-  const { tier, over } = await page.evaluate(() => ({
+  // #4804: the disabled floor chips on Contrast, then Interactive's own chip groups.
+  const chipFit = (levers) => page.evaluate((lv) => ({
     tier: document.querySelector('[data-p3="frame"]')?.dataset.w,
-    over: [...document.querySelectorAll('[data-p3="interactive-levers"] [role="radiogroup"]')].map((g) => g.scrollWidth - g.clientWidth).filter((x) => x > 1).length,
-  }));
+    groups: document.querySelectorAll(`[data-p3="${lv}"] [role="radiogroup"]`).length,
+    over: [...document.querySelectorAll(`[data-p3="${lv}"] [role="radiogroup"]`)].map((g) => g.scrollWidth - g.clientWidth).filter((x) => x > 1).length,
+  }), levers);
+  if (await fullOn() === 'true') await hooks.click(page.locator(fullSwitch));
+  await page.waitForFunction((s) => !!document.querySelector(s), dm, { timeout: 5000 }).catch(() => {});
+  const cf = await chipFit('contrast-levers');
+  ok(cf.tier === 'narrow' && cf.groups >= 1 && cf.over === 0, `${brand} / Contrast at 380: every chip group fits its panel (${cf.groups} group(s), ${cf.over} overflow, frame tier ${cf.tier})`);
+  await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+  await hooks.need(page, '[data-p3="interactive-levers"]');
+  const { tier, over } = await chipFit('interactive-levers');
   ok(tier === 'narrow' && over === 0, `${brand} / Interactive at 380: every chip group fits its panel (${over} overflow, frame tier ${tier})`);
   const errs = drain();
   ok(errs.length === 0, `${brand}: driving the Interactive chips raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
