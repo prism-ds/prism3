@@ -30,8 +30,8 @@
  *    transition, the colors keep each preset's `.duration-reduced`, and the press resolves to none. Which token is bound is held by
  *    `check-parity.ts`'s sentinels; this holds the values.
  *
- * SELF-TEST: eight mutants, each must fail by name — the label tracking rebound, a rest fill rebound to the hover
- * token, a ring drawn on any `:focus` (so a mouse click shows it), the medium hit target shrunk to 24px, the
+ * SELF-TEST: nine mutants, each must fail by name — the label tracking rebound, a rest fill rebound to the hover
+ * token, a fill on the outline hover under Hover fill None (#4845), a ring drawn on any `:focus` (so a mouse click shows it), the medium hit target shrunk to 24px, the
  * transitions removed, the press played on the release's preset (#4629), the press kept under reduced motion, and a
  * disabled button that scales on press.
  */
@@ -61,6 +61,8 @@ const resolved = (mode: string, token: string): string => {
   return val;
 };
 
+/** A sample's want when it is no token: the part paints nothing. Written here, not read from the spec. */
+const TRANSPARENT = '(transparent)';
 type Sample = { demo: string; force?: string; part?: string; prop: string; token: string; kind: 'color' | 'length' };
 const S = (demo: string, prop: string, token: string, kind: Sample['kind'], more: Partial<Sample> = {}): Sample => ({ demo, prop, token, kind, ...more });
 /** `<surface>/<appearance>/<inset>/<size>/<state>` under a theme. */
@@ -84,7 +86,10 @@ const samples = (theme: string): Sample[] => {
     S(d('default/filled/default/medium/icons'), 'padding-left', 'space.150', 'length'),
     S(d('default/filled/default/medium/icons'), 'width', 'icon.size.sm', 'length', { part: '.p3-button__leading-visual' }),
     S(d('default/outline/default/medium/rest'), 'border-top-color', 'color.interactive.primary.border.rest', 'color'),
-    S(d('default/outline/default/medium/rest'), 'background-color', 'color.interactive.primary.overlay.hover', 'color', { force: 'hover' }),
+    // Hover fill None (#4681, option A on #4845): the outline button keeps its rest look, so no fill on hover or press.
+    S(d('default/outline/default/medium/rest'), 'background-color', TRANSPARENT, 'color', { force: 'hover' }),
+    S(d('default/outline/default/medium/rest'), 'background-color', TRANSPARENT, 'color', { force: 'active' }),
+    S(d('inverse/outline/default/medium/rest'), 'background-color', TRANSPARENT, 'color', { force: 'hover' }),
     S(d('default/outline/default/medium/disabled'), 'border-top-color', 'color.disabled.border', 'color'),
     S(d('default/text/default/medium/rest'), 'color', 'color.interactive.primary.text.hover', 'color', { part: '.p3-button__label', force: 'hover' }),
     S(d('default/text/flush/medium/rest'), 'padding-left', 'space.0', 'length'),
@@ -139,7 +144,7 @@ export const run = async (browser: any, extraCss = '', colorScheme: 'light' | 'd
         const node = el && (part ? el.querySelector(part) : el);
         return node ? getComputedStyle(node).getPropertyValue(prop) : null;
       }, [sel, s.part ?? '', s.prop]);
-      const want = await normalize(s.kind, resolved(mode, s.token));
+      const want = await normalize(s.kind, s.token === TRANSPARENT ? 'transparent' : resolved(mode, s.token));
       ok(got === want, `${s.demo}${s.force ? ` :${s.force}` : ''}${s.part ? ` ${s.part}` : ''} ${s.prop} is ${got}, ${s.token} resolves to ${want} in ${mode}`);
       if (s.force) {
         const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: docId, selector: sel });
@@ -275,6 +280,9 @@ const MUTANTS: { name: string; css: string; mustName: RegExp }[] = [
   { name: 'a rest fill rebound to the hover token',
     css: '.p3-button[data-prop-appearance="filled"][data-prop-surface="default"]:not(:hover) { background-color: var(--pds3-color-interactive-primary-fill-hover) !important; }',
     mustName: /default\/filled\/default\/medium\/rest background-color is .*color\.interactive\.primary\.fill\.rest/ },
+  { name: 'the outline hover takes a fill under Hover fill None',
+    css: '.p3-button[data-prop-appearance="outline"]:hover { background-color: var(--pds3-color-interactive-primary-fill-hover) !important; }',
+    mustName: /default\/outline\/default\/medium\/rest :hover background-color is .*\(transparent\) resolves to rgba\(0, 0, 0, 0\)/ },
   { name: 'the transitions removed',
     css: '.p3-button, .p3-button > * { transition: none !important; }',
     mustName: /light filled rest \(the release\) background-color transitions not at all, motion\.preset\.state\.duration and/ },

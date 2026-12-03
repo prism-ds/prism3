@@ -33,10 +33,14 @@
  * press with the button forced `:active`, the release at rest. Its presets come from the emitted sidecar's
  * `motion_patterns`, not from the def, so a def and a CSS that agree on the wrong preset still fail.
  *
- * SELF-TEST. After the real run, ten mutants must each FAIL BY NAME, or this check fails: a swapped token, a dropped
+ * HOVER FILL NONE (#4681, option A on #4845). EXPECTED follows the house brand's outline hover method: under `none`
+ * each wash binding in `specs.json` is held to the part's rest paint (below, with a typed case run first).
+ *
+ * SELF-TEST. After the real run, eleven mutants must each FAIL BY NAME, or this check fails: a swapped token, a dropped
  * state, a dropped prop value in the CSS, a dropped prop value in the markup contract, dropped tracking, the press
  * rebound to the reduced duration, the reduced-motion transition dropped, the press on the release's preset, the
- * release on the press's, and the reduced press's colors on the release's reduced duration.
+ * release on the press's, the reduced press's colors on the release's reduced duration, and a fill on the outline
+ * hover under Hover fill None. Before it, the typed case's mutant (the wash entry put back) must fail it by name.
  */
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -55,8 +59,66 @@ const README = readFileSync(resolve(HERE, 'README.md'), 'utf8');
 const CSS = readFileSync(resolve(HERE, 'button.css'), 'utf8');
 
 const ID = 'button';
-const SPEC = specs[ID];
 const API = ai[ID];
+
+// ------------------------------------------------------------------------------------------------ the brand's outline hover
+// `specs.json` is materialized at the default outline method, `overlay-neutral`, so the outline button's hover and
+// pressed rows name the interactive wash. The house brand's method is `none` since #4681 ("Hover fill" None): it emits
+// no wash, and a control keeps its rest look on hover and press. So EXPECTED is the spec with each wash binding held to
+// what the same part paints at rest, and to unpainted where rest paints nothing (orchestrator option A on #4845).
+// The method is read off the brand input with this file's own pattern, never through the engine's parser or the
+// generator's `residual.ts`, and the rule is stated as "rest", not as the generator's "drop" (docs/34).
+type ColorRow = { where: Record<string, string>; parts: Record<string, string>[] };
+const HOUSE_INPUT = readFileSync(resolve(HERE, '../engine/examples/prism3.design.md'), 'utf8');
+const methodLines = [...HOUSE_INPUT.matchAll(/^outlineInteraction:\s*([\w-]+)\s*$/gm)];
+if (methodLines.length > 1) throw new Error(`prism3.design.md states outlineInteraction ${methodLines.length} times`);
+/** The house brand's outline hover method; unset is the engine's documented default. */
+export const OUTLINE_METHOD = methodLines[0]?.[1] ?? 'overlay-neutral';
+const WASH = /^color\.(?:inverse\.)?interactive\.[a-z0-9-]+\.(?:overlay|subtle-fill)\.[a-z-]+$/;
+/** The color rows a brand's outline method expects. */
+export const expectedColors = (rows: ColorRow[], method: string): ColorRow[] => {
+  if (method === 'overlay-neutral') return rows;
+  if (method !== 'none') throw new Error(`outline method "${method}": this check holds overlay-neutral and none only (#4845, option A)`);
+  const restOf = (row: ColorRow) => rows.find((r) => r.where.state === 'rest' && Object.entries(row.where).every(([k, x]) => k === 'state' || r.where[k] === x));
+  return rows.map((row) => ({
+    where: row.where,
+    parts: row.parts.map((p) => {
+      const out: Record<string, string> = { part: p.part };
+      for (const [k, t] of Object.entries(p)) {
+        if (k === 'part') continue;
+        if (!WASH.test(t)) { out[k] = t; continue; }
+        const atRest = restOf(row)?.parts.find((q) => q.part === p.part)?.[k];
+        if (atRest !== undefined && !WASH.test(atRest)) out[k] = atRest;
+      }
+      return out;
+    }).filter((p) => Object.keys(p).length > 1),
+  }));
+};
+/**
+ * A TYPED CASE, an outline button under Hover fill None, with its answer written out by hand: a wash on a part that
+ * paints nothing at rest goes unpainted, a wash on a part that has a rest fill takes it, and every other binding stays.
+ * Run before the browser; the mutant puts the wash entry back, and the case must fail by name.
+ */
+const OUTLINE_NONE_CASE: { rows: ColorRow[]; want: ColorRow[] } = {
+  rows: [
+    { where: { appearance: 'outline', surface: 'default', state: 'rest' }, parts: [{ part: 'container', stroke: 'color.interactive.primary.border.rest' }] },
+    { where: { appearance: 'outline', surface: 'default', state: 'hover' }, parts: [{ part: 'container', fill: 'color.interactive.primary.overlay.hover', stroke: 'color.interactive.primary.border.hover' }, { part: 'container/label', ink: 'color.interactive.primary.text.hover' }] },
+    { where: { appearance: 'outline', surface: 'inverse', state: 'rest' }, parts: [{ part: 'container', fill: 'color.inverse.surface.default' }] },
+    { where: { appearance: 'outline', surface: 'inverse', state: 'pressed' }, parts: [{ part: 'container', fill: 'color.inverse.interactive.primary.overlay.pressed' }] },
+  ],
+  want: [
+    { where: { appearance: 'outline', surface: 'default', state: 'rest' }, parts: [{ part: 'container', stroke: 'color.interactive.primary.border.rest' }] },
+    { where: { appearance: 'outline', surface: 'default', state: 'hover' }, parts: [{ part: 'container', stroke: 'color.interactive.primary.border.hover' }, { part: 'container/label', ink: 'color.interactive.primary.text.hover' }] },
+    { where: { appearance: 'outline', surface: 'inverse', state: 'rest' }, parts: [{ part: 'container', fill: 'color.inverse.surface.default' }] },
+    { where: { appearance: 'outline', surface: 'inverse', state: 'pressed' }, parts: [{ part: 'container', fill: 'color.inverse.surface.default' }] },
+  ],
+};
+export const outlineCaseFailures = (expect: typeof expectedColors = expectedColors): string[] => {
+  const got = expect(OUTLINE_NONE_CASE.rows, 'none');
+  return OUTLINE_NONE_CASE.want.flatMap((w, i) => JSON.stringify(got[i]) === JSON.stringify(w) ? [] : [`outline under Hover fill None, ${where(w.where)}: expected ${JSON.stringify(w.parts)}, got ${JSON.stringify(got[i]?.parts)}`]);
+};
+
+const SPEC = { ...specs[ID], colors: expectedColors(specs[ID].colors, OUTLINE_METHOD) };
 
 // ------------------------------------------------------------------------------------------------ the markup contract
 // This package's README states it; this is the check's own copy, written apart from the generator. An attribute value
@@ -425,6 +487,10 @@ const MUTANTS: { name: string; css: string; markup: Markup; mustName: RegExp }[]
   { name: 'the reduced press keeps its colors on the release preset',
     css: CSS.replace(/(\.p3-button:active:not\([^)]*\) > \.p3-button__label \{\n +transition: color var\(--pds3-motion-preset-)press-duration-reduced\) var\(--pds3-motion-preset-press-easing\)/, '$1state-duration-reduced) var(--pds3-motion-preset-state-easing)'),
     markup: MARKUP, mustName: /state=pressed .*pattern pressed control\.color on motion\.preset\.press \(container\/label color duration, reduced motion\) binds motion\.preset\.state\.duration-reduced, the spec names motion\.preset\.press\.duration-reduced/ },
+  // #4845 option A: under Hover fill None the outline button keeps its rest fill (none) on hover.
+  { name: 'the outline hover takes a fill under Hover fill None',
+    css: CSS.replace(/(\.p3-button\[data-prop-appearance="outline"\]:is\(:not\(\[data-prop-surface\]\), \[data-prop-surface="default"\]\):is\(:not\(\[data-prop-inset\]\), \[data-prop-inset="default"\]\):hover:not\([^)]*\]\) \{\n)/, '$1    background-color: var(--pds3-color-interactive-primary-fill-hover);\n'),
+    markup: MARKUP, mustName: /appearance=outline surface=default inset=default state=hover .*container background-color binds color\.interactive\.primary\.fill\.hover, the spec names \(transparent\)/ },
   { name: 'drop the tracking (every letter-spacing declaration)',
     css: CSS.replace(/\n\s*letter-spacing: [^;]+;/g, ''), markup: MARKUP, mustName: /container\/label letterSpacing binds \(no token: ls:NaN\), the spec names core\.font\.letter-spacing-role\.normal/ },
 ];
@@ -434,6 +500,13 @@ if (isEntry(import.meta.url)) {
   const browser = await chromium.launch();
   let bad = 0;
   try {
+    // The typed case first: the expectation itself, and the mutant that puts the wash entry back.
+    const cased = outlineCaseFailures();
+    if (cased.length) { bad++; for (const f of cased) console.error(`FAIL typed case: ${f}`); }
+    else console.log(`OK typed case: an outline button under Hover fill None keeps its rest fill on hover and press (this brand: ${OUTLINE_METHOD})`);
+    const washBack = outlineCaseFailures((rows) => rows);
+    if (washBack.some((f) => /state=hover: expected .*got .*color\.interactive\.primary\.overlay\.hover/.test(f))) console.log(`OK self-test: mutant "the wash entry put back" fails the typed case by name (${washBack.length} failures)`);
+    else { bad++; console.error(`FAIL self-test: mutant "the wash entry put back" was not caught by name${washBack[0] ? `; first failure: ${washBack[0]}` : ' (no failures)'}`); }
     const real = await runParity(browser, CSS, MARKUP);
     if (real.failures.length) {
       bad++;

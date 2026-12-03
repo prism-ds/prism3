@@ -618,7 +618,6 @@
     color: var(--pds3-color-interactive-primary-icon-rest);
   }
   .p3-button[data-prop-appearance="outline"]:is(:not([data-prop-surface]), [data-prop-surface="default"]):is(:not([data-prop-inset]), [data-prop-inset="default"]):hover:not(:disabled, [aria-disabled="true"]) {
-    background-color: var(--pds3-color-interactive-primary-overlay-hover);
     border-color: var(--pds3-color-interactive-primary-border-hover);
   }
   .p3-button[data-prop-appearance="outline"]:is(:not([data-prop-surface]), [data-prop-surface="default"]):is(:not([data-prop-inset]), [data-prop-inset="default"]):hover:not(:disabled, [aria-disabled="true"]) > .p3-button__label {
@@ -631,7 +630,6 @@
     color: var(--pds3-color-interactive-primary-icon-hover);
   }
   .p3-button[data-prop-appearance="outline"]:is(:not([data-prop-surface]), [data-prop-surface="default"]):is(:not([data-prop-inset]), [data-prop-inset="default"]):active:not(:disabled, [aria-disabled="true"]) {
-    background-color: var(--pds3-color-interactive-primary-overlay-pressed);
     border-color: var(--pds3-color-interactive-primary-border-pressed);
   }
   .p3-button[data-prop-appearance="outline"]:is(:not([data-prop-surface]), [data-prop-surface="default"]):is(:not([data-prop-inset]), [data-prop-inset="default"]):active:not(:disabled, [aria-disabled="true"]) > .p3-button__label {
@@ -680,7 +678,6 @@
     color: var(--pds3-color-inverse-interactive-primary-icon-rest);
   }
   .p3-button[data-prop-appearance="outline"][data-prop-surface="inverse"]:is(:not([data-prop-inset]), [data-prop-inset="default"]):hover:not(:disabled, [aria-disabled="true"]) {
-    background-color: var(--pds3-color-inverse-interactive-primary-overlay-hover);
     border-color: var(--pds3-color-inverse-interactive-primary-border-hover);
   }
   .p3-button[data-prop-appearance="outline"][data-prop-surface="inverse"]:is(:not([data-prop-inset]), [data-prop-inset="default"]):hover:not(:disabled, [aria-disabled="true"]) > .p3-button__label {
@@ -693,7 +690,6 @@
     color: var(--pds3-color-inverse-interactive-primary-icon-hover);
   }
   .p3-button[data-prop-appearance="outline"][data-prop-surface="inverse"]:is(:not([data-prop-inset]), [data-prop-inset="default"]):active:not(:disabled, [aria-disabled="true"]) {
-    background-color: var(--pds3-color-inverse-interactive-primary-overlay-pressed);
     border-color: var(--pds3-color-inverse-interactive-primary-border-pressed);
   }
   .p3-button[data-prop-appearance="outline"][data-prop-surface="inverse"]:is(:not([data-prop-inset]), [data-prop-inset="default"]):active:not(:disabled, [aria-disabled="true"]) > .p3-button__label {
