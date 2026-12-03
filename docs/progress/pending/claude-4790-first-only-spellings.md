@@ -19,4 +19,4 @@ scanned suite used any of them. This PR closes the four that fit on one line. No
 - **No new hits anywhere.** A probe of the widened pattern over every `.mjs`/`.ts` file in `apps/studio/` and
   `apps/plugin/` finds exactly the lines the #4789 pattern found.
 - The composed pattern is now built from named parts (`NL`, `SPLIT`, `SUBJECT`, `TAKES_FIRST`, `BALANCED`), so each
-  widening is one readable edit. The arm count goes from 46 to 55, and the suite's floor in `suites.json` moves with it.
+  widening is one readable edit. The arm count goes from 46 to 56, and the suite's floor in `suites.json` moves with it.

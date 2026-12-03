@@ -32,7 +32,7 @@
  *   · a slice whose `indexOf` subject nests parentheses more than two deep. Two levels cover `String(e?.message ?? e)`
  *     and `String((e as Error).message)`; deeper would need a parser, not a pattern;
  *   · destructuring without a declaration, `[head] = e.message.split('\n');`. Requiring `const`, `let` or `var` keeps an
- *     index assignment, `lines[0] = …`, from matching;
+ *     index assignment of the whole split, `lines[i] = e.message.split('\n');`, from matching;
  *   · spellings no suite or issue has shown (`substring`, `splice`, a slice to a stored index). Each joins with its own
  *     typed line when one turns up, rather than being guessed at here.
  *   · `bounded()`'s THREW PATH (test-bounded.mjs), run against a stand-in page: a caller's action, `hooks.click(…)`
@@ -198,6 +198,7 @@ const NOT_FIRST_ONLY: Array<[string, string, string]> = [
   ['#4790', 'a destructure that keeps a second line', "const [head, why] = e.message.split('\\n');"],
   ['#4790', 'a destructure of a split that drops the first line', "const [head] = e.message.split('\\n').slice(1);"],
   ['#4790', 'a length cap, then an indexOf on another value', "report(e.message.slice(0, 120), text.indexOf('\\n'));"],
+  ['#4790', 'an index assignment of the whole split', "lines[i] = e.message.split('\\n');"],
 ];
 for (const [tag, what, line] of NOT_FIRST_ONLY) ok(!FIRST_ONLY.test(line), `${tag} the first-line-only pattern does not match ${what} (${line})`);
 
@@ -214,5 +215,5 @@ ok(!went && reported.length === 1 && boundedSaid.startsWith('the Remove click: t
   `#4733 bounded() reports a thrown input with its why line, whole (${boundedSaid.slice(0, 260)})`);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 55) { console.error(`expected 55 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 56) { console.error(`expected 56 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
