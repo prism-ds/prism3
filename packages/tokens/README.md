@@ -53,6 +53,11 @@ npm install ./prism3-tokens-<version>.tgz       # in the client project
 under `@media (prefers-color-scheme: dark)` on `:root:not([data-theme])`, with no script and no flash of light. A page
 or subtree that sets `data-theme` keeps the theme it asked for. The high-contrast modes are opt-in only, by attribute.
 
+**With the shadcn/ui theme.** The shadcn/ui theme the engine exports switches on the `.dark` class, not on
+`data-theme`, and doesn't follow the system setting. On a page that uses both, set `class="dark"` and
+`data-theme="dark"` together on the same element ([The shadcn/ui theme](https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme)).
+In light, set `data-theme="light"` (or remove both), so the token CSS doesn't follow a dark system.
+
 The CSS defines custom properties only, so it can't set `color-scheme`, which native form controls and scrollbars read.
 Add it beside the import:
 
@@ -267,7 +272,7 @@ a manifest of which files belong to a distribution. Membership is a separate con
 
 ## Scope — every brand, and why that mattered
 
-The gate originally measured **one** brand (`nb`), which answered "can a stranger consume `nb`?" and
+The gate originally measured **one** brand (`ref-legacy`), which answered "can a stranger consume `ref-legacy`?" and
 was silent on the other three. #635 widened it to the whole corpus.
 
 Brands are **discovered** from `packages/engine/out/`, so a new one is covered the day it lands. Every
@@ -278,14 +283,14 @@ the corpus unnoticed. The table below is that list; `[SCOPE-DOC]` fails if it an
 
 | brand | what it exercises that the others do not |
 |---|---|
-| `nb` | the legacy `nbds.*` dialect, and the hand-authored regression target |
+| `ref-legacy` | the legacy `refds.*` dialect, and the hand-authored regression target |
 | `prism3` | the canonical default theme (#1296): an italic-default heading category, one weight on two family spellings, gradients on a primary-action brand |
 | `aurora` | gradients (Paint Styles) + a decoupled action palette |
 | `harbor` | a third input profile |
-| `wendys` | the standard-dialect front door (`parseStandard` + classifier) |
+| `ref-standard` | the standard-dialect front door (`parseStandard` + classifier) |
 
 **Every expectation is derived per brand.** Leaf counts, mode lists and the token root all differ —
-`nb` roots at `nbds`, `prism3` at `pds3`, and each other brand at its own root — so a shared literal
+`ref-legacy` roots at `refds`, `prism3` at `pds3`, and each other brand at its own root — so a shared literal
 would be one measurement standing in for all of them. The page-background check reads the root off each brand's own tree and compares the
 canonical build against that brand's dark projection, rather than asserting a hard-coded color.
 
@@ -299,7 +304,7 @@ string `[object Object]` — Style Dictionary's output for a composite type it h
 | `spring` | all four | 3 each | a Prism3 type with no DTCG equivalent, so no consumer has a transform for it |
 | `gradient` | `aurora` | 2 | a **standard DTCG composite type** — a conforming consumer reading a conforming type gets garbage |
 
-**Three of them were in `nb`, the brand the gate already measured.** It reported 556 leaves → 556
+**Three of them were in `ref-legacy`, the brand the gate already measured.** It reported 556 leaves → 556
 variables, a perfect 1:1, while three of those 556 were unusable. The count was right and the output
 was broken — which is the precise shape of defect a count is structurally unable to see, and the
 reason the value-integrity assertion exists at all.
@@ -405,7 +410,7 @@ compile, would not parse, or states the wrong number) or **lost** (absent).
 
 ### What it found
 
-The full tables are in [`sd-version-matrix.md`](sd-version-matrix.md). In short:
+The full tables are in [`sd-version-matrix.md`](https://github.com/prism-ds/prism3/blob/main/packages/tokens/sd-version-matrix.md). In short:
 
 - **Web is whole.** CSS, SCSS and JavaScript carry every type usably except gradient on CSS and
   SCSS, the known consumer gap above.

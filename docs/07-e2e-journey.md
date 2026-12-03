@@ -25,7 +25,7 @@ deterministic shell + template composition fed by real system context, not freef
 |---|---|---|
 | 1 — **DTCG tokens + descriptions** | the themed token layer, machine-readable | ✅ the engine emits this today (DTCG + `.ai.json` + Figma directives) |
 | 2 — **Component metadata** (`.ai.json` per component) | anatomy, when-to-use, slot contracts | 🔶 started — the engine emits `out/components/components.ai.json` and a doc per component (`out/components/*.md`) from the component defs; the code component library is still future |
-| 3 — **Agent instructions** (`CLAUDE.md` + skills) | how an agent should use layers 1–2 | 🔶 started — `CLAUDE.md` and five shipped skills (`skills/prism3-theme`, `prism3-build-ui`, `prism3-motion`, `prism3-rebind`, `prism3-build-component`); no `AGENTS.md`; the per-brand payload instructions an ejected repo carries are #668, not built |
+| 3 — **Agent instructions** (`CLAUDE.md` + skills) | how an agent should use layers 1–2 | 🔶 started — `CLAUDE.md` and six shipped skills (`skills/prism3-theme`, `prism3-build-ui`, `prism3-motion`, `prism3-rebind`, `prism3-build-screens`, `prism3-build-component`); no `AGENTS.md`; the per-brand payload instructions an ejected repo carries are #668, not built |
 | 4 — **MCP exposure / Figma pipeline** | the surface agents actually call | ✅ built — `packages/engine/mcp.ts` (6 tools, CI-gated by `mcp-test.ts`) and the Figma plugin write path (`apps/plugin/src/write-figma.ts`) both exist |
 
 The whole E2E vision reduces to one sentence: **Prism3 built layer 1; the journey is to
@@ -83,7 +83,7 @@ It is a **pure, dependency-free core** that is bundled into whichever surface ne
 **Evidence it's portable today.** The theming brain — `color.ts`, `ramp.ts`, `scale.ts`,
 `modes.ts`, and the `build*` functions in the `theme-*.ts` modules — is pure computation with no Node
 dependencies. Only two things touch `node:fs`: the **emit layer** (writing DTCG/HTML files)
-and **two NB-regression fixture loaders**. Neither is on the theming path. So making the
+and **two Ref Legacy-regression fixture loaders**. Neither is on the theming path. So making the
 core runnable inside a browser/Figma-plugin sandbox is a **bounded refactor** (split pure
 core from I/O shell), not a rewrite.
 
@@ -102,7 +102,7 @@ have all the engine's options" problem — the plugin *is* the engine, wearing a
 ### The design principle to hold from here on
 **Pure core / I/O shell separation.** No file reads, no `node:*`, no environment
 assumptions inside the theming core. Every surface (plugin, CLI, MCP, API) is a thin
-adapter that feeds the core an input and does something with the output. Keep the NB
+adapter that feeds the core an input and does something with the output. Keep the Ref Legacy
 regression's fixture-loading in the CLI shell, not in `theme.ts`.
 
 ---
@@ -201,7 +201,7 @@ yet parsed. (Alternatives considered and rejected: JSON frontmatter — uglier t
 
 **Build shape for step A (the CLI adapter):**
 - `packages/engine/design-md.ts` — the YAML-subset parser + `parseDesignMd(text) → BrandInput`.
-- `packages/engine/cli.ts` — `tsx cli.ts <design.md> [--out <dir>]`: parse → schema-validate → `brandTheme(input)` (the pure core) → reuse the existing emit (`emit-dtcg`) + `ai-metadata` + optional `visualize`. No new token logic; it's a new *entry point* over the core, replacing the hardcoded `nb`/`aurora` themes with a file-driven one.
+- `packages/engine/cli.ts` — `tsx cli.ts <design.md> [--out <dir>]`: parse → schema-validate → `brandTheme(input)` (the pure core) → reuse the existing emit (`emit-dtcg`) + `ai-metadata` + optional `visualize`. No new token logic; it's a new *entry point* over the core, replacing the hardcoded `ref-legacy`/`aurora` themes with a file-driven one.
 - A worked `examples/aurora.design.md` whose frontmatter reproduces the current `aurora` `BrandInput`, so the CLI output can be diffed against `out/aurora.tokens.json` as the acceptance test (the **faithfulness** check — CLI path ≡ hardcoded path, byte-for-byte).
 - A **second, net-new brand** authored from scratch through the CLI (the **coverage** check — the engine has never seen it via this path). It should deliberately exercise the *complementary* corner of the input space from Aurora, so between the two the levers are well covered:
 
@@ -336,7 +336,7 @@ The three Figma plugins are confirmed **separate** codebases → the consolidati
 **[`google-labs-code/design.md`](https://github.com/google-labs-code/design.md)** (an open
 standard). `brand-skills` already emits it; the engine will **consume** it. We stay
 spec-conformant so the pipeline is portable, not bespoke. Verified against a real extraction
-(a Wendy's `design.md`): the base spec carries `colors` / `typography` / `rounded` / `spacing`
+(the ref-standard `design.md`): the base spec carries `colors` / `typography` / `rounded` / `spacing`
 / `elevation` as resolved values + `##` prose.
 
 ### 11.3 One generator (and why `brand-skills` still stands alone)
@@ -345,7 +345,7 @@ spec-conformant so the pipeline is portable, not bespoke. Verified against a rea
 the anchor-level values (primary, neutral hue, brand + status colours, families), generates
 its *complete* verified system (light/dark/HC modes, contrast contracts, `on-*` pairs,
 gradients, motion — everything extraction can't produce), pins the exact brand anchor, and
-reports where its generated ramp diverges from the provided values (the NB-regression pattern —
+reports where its generated ramp diverges from the provided values (the Ref Legacy-regression pattern —
 nothing changes silently).
 
 **The "one generator" principle does NOT strip `brand-skills`.** It stays a *complete
@@ -380,7 +380,7 @@ Two shared vocabularies make the bridge deterministic (no guessing in the classi
   `caption` / `button`; it moves to the engine's set (`mega`→top of `display`; `button`→`label`).
   **(Decision: align, not map.)**
 
-### 11.6 The Wendy's spike (validation before rework) — ✅ DONE (2026-07-01)
+### 11.6 The ref-standard spike (validation before rework) — ✅ DONE (2026-07-01)
 
 Built **here** (prism3-tokens), additive to the shipped step-A pipeline:
 - `packages/engine/standard-design-md.ts` — reader for the STANDARD (brand-skills / google-labs) `design.md`
@@ -398,12 +398,12 @@ Built **here** (prism3-tokens), additive to the shipped step-A pipeline:
   engine-native) and runs either through the same core — `standardToBrandInput` (classify + families +
   `x-prism3` levers) → `brandTheme` → `emitTheme`; `--fidelity` writes `out/<id>-fidelity-report.md`. The
   `x-prism3` map (radiusScale/typeScale/density/motionTempo/actionPalette/iconContrast/surfaces/gradients
-  → `BrandInput`) closes the round-trip: brand-skills emits the block, the engine CLI consumes it (Wendy's
-  carries none → engine defaults, the §11.4 plain-spec guarantee). The bespoke `spike-wendys.ts` runner
+  → `BrandInput`) closes the round-trip: brand-skills emits the block, the engine CLI consumes it (ref-standard's
+  carries none → engine defaults, the §11.4 plain-spec guarantee). The bespoke `spike-ref-standard.ts` runner
   was retired; its self-verify folded into `test.ts` (189 → 202).
-  Run: `npx tsx packages/engine/cli.ts packages/engine/examples/wendys.design.md --fidelity`.
+  Run: `npx tsx packages/engine/cli.ts packages/engine/examples/ref-standard.design.md --fidelity`.
 
-Input: a **real** `brand-skills` Wendy's `design.md` (`examples/wendys.design.md`). **Result:** anchor
+Input: a **real** `brand-skills` `design.md` (`examples/ref-standard.design.md`). **Result:** anchor
 reproduced at **ΔE00 0.00**, 627/627 aliases, 248/248 contrasts, `error`→`danger` carved distinct; aggregate
 colour ΔE00 **2.02** across 24 swatches (divergence on regenerated ramp/status/neutral is the point — Decision A).
 The report is a full-parity pass across **every** axis (colour ΔE00, typography role-map, spacing, radius,
@@ -422,6 +422,6 @@ Spec: `brand-skills/docs/superpowers/specs/2026-07-01-prism3-engine-alignment-de
 no version bump. The engine side already consumes it (§11.6) and the CLI now speaks both dialects. Both
 tools speak one contract. The evidence that drove the spec — the classification log, the `error`→`danger`
 rename, the observed `info`/`error` dups, and the `x-prism3` lever candidates — is regenerated in the
-fidelity report (`packages/engine/out/wendys-fidelity-report.md`, §6). **Token Press** provisioning was deferred at the time (it was a private, different-org repo and sits
+fidelity report (`packages/engine/out/ref-standard-fidelity-report.md`, §6). **Token Press** provisioning was deferred at the time (it was a private, different-org repo and sits
 at the *export* stage, downstream of this work); its I/O is captured in §11.1 so the contract
 accounted for it without needing its code. It has since been ported into this repo as `apps/tokenpress/`.

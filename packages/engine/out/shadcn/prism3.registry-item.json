@@ -13,7 +13,41 @@
       "radius-2xl": "12px",
       "radius-3xl": "16px",
       "font-sans": "Inter, sans-serif",
-      "font-mono": "\"JetBrains Mono\", monospace"
+      "font-mono": "\"JetBrains Mono\", monospace",
+      "transition-duration-state": "100ms",
+      "ease-state": "cubic-bezier(0.2, 0, 0, 1)",
+      "transition-duration-fade": "200ms",
+      "ease-fade": "cubic-bezier(0, 0, 0.2, 1)",
+      "transition-duration-fade-exit": "100ms",
+      "ease-fade-exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "transition-duration-crossfade": "200ms",
+      "ease-crossfade": "cubic-bezier(0.2, 0, 0, 1)",
+      "transition-duration-move": "200ms",
+      "ease-move": "cubic-bezier(0.2, 0, 0, 1)",
+      "transition-duration-reveal": "500ms",
+      "ease-reveal": "cubic-bezier(0, 0, 0.2, 1)",
+      "transition-duration-reveal-exit": "300ms",
+      "ease-reveal-exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "transition-duration-draw": "500ms",
+      "ease-draw": "cubic-bezier(0.2, 0, 0, 1)",
+      "transition-duration-surface": "300ms",
+      "ease-surface": "cubic-bezier(0, 0, 0.2, 1)",
+      "transition-duration-surface-exit": "200ms",
+      "ease-surface-exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "transition-duration-expand": "200ms",
+      "ease-expand": "cubic-bezier(0.2, 0, 0, 1)",
+      "transition-duration-step": "300ms",
+      "ease-step": "cubic-bezier(0.2, 0, 0, 1)",
+      "transition-duration-settle": "500ms",
+      "ease-settle": "cubic-bezier(0, 0, 0.2, 1)",
+      "transition-duration-settle-exit": "300ms",
+      "ease-settle-exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "transition-duration-pop": "100ms",
+      "ease-pop": "cubic-bezier(0, 0, 0.2, 1)",
+      "transition-duration-pop-exit": "50ms",
+      "ease-pop-exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "transition-duration-press": "50ms",
+      "ease-press": "cubic-bezier(0.2, 0, 0, 1)"
     },
     "light": {
       "background": "oklch(1 0 0)",
@@ -95,5 +129,5 @@
       }
     }
   },
-  "docs": "Focus rings draw at full strength. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme"
+  "docs": "Focus rings draw at full strength. The theme names the brand's sans and mono fonts but doesn't load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme"
 }

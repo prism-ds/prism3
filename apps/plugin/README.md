@@ -46,8 +46,8 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   required under `dynamic-page`). Three passes: `core-palette` (hidden primitives) → `color` create
   (N modes, literal fallbacks) → `color` aliases (**per-mode** binding — the collapse-guard).
 - ✅ **Colour only** (`core-palette` + `color`), #108's scope when it landed. Today's write is listed in
-  [What gets written](../../docs/public/guides/apply-a-theme.md#what-gets-written). The theme is the bundled NB
-  fixture (`nbThemeFrom(nbMeasured)`, JSON inlined) — `buildFigmaColor` bundles with **zero `node:`
+  [What gets written](../../docs/public/guides/apply-a-theme.md#what-gets-written). The theme is the bundled Ref Legacy
+  fixture (`refLegacyThemeFrom(refLegacyMeasured)`, JSON inlined) — `buildFigmaColor` bundles with **zero `node:`
   builtins** thanks to the node-free `packages/engine/emit-figma-color.ts`. A UI button fires `apply-theme`.
 - ✅ **Tested** without a live Figma: `test-write.ts` drives the executor against an in-memory
   `figma.variables` shim (twice — idempotency), asserting the materialisation contract. `npm test`.
@@ -76,7 +76,7 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   Both hosts paint the preview the same way, in a full DOM; the COMMIT seam (`hostCommit`,
   `apps/studio/src/write-adapter.ts`) differs — web downloads via the export bar, figma posts the live
   `BrandInput` to the main thread. esbuild DCEs the unused branch.
-- ✅ **Write path = #108 verbatim**, only the theme source changed (bundled NB → live UI knobs):
+- ✅ **Write path = #108 verbatim**, only the theme source changed (bundled Ref Legacy → live UI knobs):
   `apply-theme` carries a `BrandInput`; the main thread runs `buildWritePlan(buildFigmaColor(brandTheme(input)))`
   → `applyWritePlan`. On boot it runs #109 read-back → a `seed-info` panel.
 - ✅ **Read-SEED is informational** — the `seed-info` panel reports whether an existing theme's contract
@@ -448,6 +448,20 @@ The iframe entry is now `src/ui/entry.ts`: it imports the studio entry `apps/stu
 no fork) and mounts the Agent switch into the top bar's `bar-agent` slot, Minimize into the rail's `rail-minimize` slot
 and the library home's Agent link switch into `home-agent`, which only the plugin's frame renders, so the web build
 carries none of it.
+
+## Scope (#4469 — the component manifest, for agents)
+
+- ✅ **`src/component-manifest.ts`** — after Build, Update file and Set up file, the plugin keeps a list of the
+  component sets it built in the file's root **shared** plugin data (`prism3` / `componentManifest`, draft names):
+  each set's def, name and node id, its component key once published (`null` until then; owner decision Q2 A,
+  read off the host at each write, never committed here), and each property with its allowed values and its
+  default (owner decision A).
+  Shared, so an agent's own plugin run can read it; nothing is drawn on the canvas. Generated from the plans the
+  executor builds from, never written by hand; a variant's default is the set's first member, its `defaultVariant`.
+- ✅ **Parity** — `test-component-manifest.ts` lays the whole catalog's manifest against the committed component
+  contract, and `test-build-completed.ts` proves the real `main.ts` writes it on a build and an update and answers
+  Export manifest (Docs › Spec drawings). How an agent reads it: `skills/prism3-rebind`, section 2.
+- Standalone components (the icons, the spinner) have no set, so they are not listed.
 
 ## Run
 

@@ -32,13 +32,23 @@
  * button-default background-color`; `radius-xl` dropped from `cssVars.theme`, so the skeleton's derived
  * `calc(var(--radius) + 4px)` wins → `shadcn prism3 light card border-top-left-radius: renders 10px, want 8px`. (Dropping
  * `radius-md` passes for prism3, and rightly: its derived 6 − 2 = 4px is the handoff's `radius.md`.)
+ *
+ * EVERY EVALUATE HAS A BOUND (#4657). Playwright sends `page.evaluate` with no timeout, so a page that stopped answering
+ * held the run with no name. Each read here goes through the engine's `boundedEvaluate` (`shadcn-browser.ts`, #4709),
+ * the bound the shadcn gates use, which rejects after 30 s naming the read: `shadcn-browser: the probe read on shadcn
+ * prism3 light did not answer within 30000 ms …`. It is imported, not copied: this package cannot import `apps/`, where
+ * `boundEvaluates` lives, and a third bound would be one more to keep in step. It is timing code, not an oracle, so the
+ * independence above is untouched. `lint-chrome-bounds` (test-chrome section 20) fails by name on an evaluate here that
+ * goes around it.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { boundedEvaluate } from '@prism3/engine/shadcn-browser';
 import { parseColor, px } from './handoff-values.mjs';
+import { cssText } from './registry-css.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
@@ -156,9 +166,6 @@ const SKELETON_THEME = {
     'sidebar-border', 'sidebar-ring'].map((k) => [`color-${k}`, `var(--${k})`])),
 };
 const block = (sel, vars) => `${sel} {\n${Object.entries(vars).map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}\n`;
-/** A registry item's `css` object as CSS text (nested rules, `@apply` keys with empty bodies). */
-const cssText = (o, ind = '') => Object.entries(o).map(([k, v]) => (isObj(v) && Object.keys(v).length
-  ? `${ind}${k} {\n${cssText(v, `${ind}  `)}${ind}}\n` : `${ind}${k};\n`)).join('');
 const shadcnInput = (brand, fragment) => {
   const item = JSON.parse(readFileSync(join(engineOut, 'shadcn', `${brand}.registry-item.json`), 'utf8'));
   return [
@@ -296,9 +303,9 @@ for (const { brand, surface, mode, file } of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 });
   const pg = await ctx.newPage();
   await pg.goto(pathToFileURL(file).href);
-  await pg.evaluate(() => document.fonts.ready);
-  const got = await pg.evaluate(probe, { reads, families });
   const label = `${surface} ${brand} ${mode}`;
+  await boundedEvaluate(pg, 'document.fonts.ready.then(() => true)', `the fonts-ready read on ${label}`);
+  const got = await boundedEvaluate(pg, `(${probe})(${JSON.stringify({ reads, families })})`, `the probe read on ${label}`);
   for (const qa of got.missing) failures.push(`${label} ${qa}: element not on the page`);
 
   for (const [qa, prop0, e] of expect) {
@@ -351,7 +358,7 @@ for (const { brand, surface, mode, file } of pages) {
   if (surface === 'shadcn') {
     await pg.keyboard.press('Tab');
     await pg.waitForTimeout(400); // the stock button's `transition-all` animates the ring in; read the settled state
-    const f = await pg.evaluate(focusProbe);
+    const f = await boundedEvaluate(pg, `(${focusProbe})()`, `the focus read on ${label}`);
     const ring = f.boxShadow && f.boxShadow !== 'none' ? f.boxShadow : null;
     checks++;
     if (f.qa !== 'button-default') failures.push(`${label} focus: Tab lands on ${f.qa}, not button-default`);
@@ -372,7 +379,7 @@ for (const { brand, surface, mode, file } of pages) {
       } else report.push(`- ${label}: no ring layer; outline ${f.outlineStyle} ${f.outlineWidth} ${f.outlineColor}`);
     }
     await pg.screenshot({ path: join(OUT, 'screens', `${surface}-${brand}-${mode}-focus.png`), clip: { x: 0, y: 0, width: 1200, height: 160 } });
-    await pg.evaluate(() => document.activeElement?.blur());
+    await boundedEvaluate(pg, 'document.activeElement?.blur()', `the blur on ${label}`);
     await pg.waitForTimeout(400); // let the ring transition out before the full-page shot
   }
   await pg.screenshot({ path: join(OUT, 'screens', `${surface}-${brand}-${mode}.png`), fullPage: true });

@@ -19,6 +19,7 @@
  * cross-axis links are emitted as VARIABLE_ALIAS-by-name (space→dimension, size→dimension/space,
  * radius→dimension, layout grid→space), resolved by the executor's global name map.
  */
+import { withCodeSyntax } from './code-syntax';
 import { Theme, defaultTypeMode } from './theme';
 import { buildTree, at } from './tree';
 import {
@@ -46,7 +47,7 @@ const pxFromValue = (tree: any, v: unknown): number => {
   }
   return 0;
 };
-/** DTCG alias `{nbds.core.dimension.8}` → Figma name `nbds/core/dimension/8`. Uses `figName`, so the
+/** DTCG alias `{refds.core.dimension.8}` → Figma name `refds/core/dimension/8`. Uses `figName`, so the
  *  brand namespace AND the primitive tier come along on their own (#1097, #1102) — the alias string
  *  already carries both, which is why every `alias:` site below needs no help while the `name:` sites,
  *  assembled from bare keys, each have to say which tier they are in. */
@@ -242,7 +243,7 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
     { $collection: 'radius', $mode: 'Default', variables: radiusVarsFor('Default') },
     ...(wireframe ? [{ $collection: 'radius', $mode: 'wireframe', variables: radiusVarsFor('wireframe') }] : []),
     ...radiusModes.map((mode) => ({ $collection: 'radius', $mode: mode, variables: radiusVarsFor(mode) })),
-  ];
+  ].map((f) => withCodeSyntax(tree, f)); // #4667
 
   // size — nested { <tShirt>: { height } }, plus `md.min-height`. Emit one FLOAT per leaf, aliasing
   // dimension. No padding: a component binds its spacing from `space/*` (the spacing model).
@@ -481,7 +482,8 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
     }
   }
 
-  const c = (name: string, variables: FigmaVar[]): FigmaCollectionFile => ({ $collection: name, $mode: 'Default', variables });
+  // #4667: each variable's shipped CSS name, where it has one.
+  const c = (name: string, variables: FigmaVar[]): FigmaCollectionFile => withCodeSyntax(tree, { $collection: name, $mode: 'Default', variables });
   return {
     dimension: c(CORE_COLLECTION, dimVars),
     space: c('space', spaceVars),
@@ -717,7 +719,7 @@ export const buildFigmaMotion = (theme: Theme): FigmaCollectionFile[] => {
     }));
     return [...prims, ...sems, ...curves, ...roles, ...springs, ...settles, ...presets];
   };
-  return modes.map((mode) => ({ $collection: 'motion', $mode: mode, variables: varsFor(mode) }));
+  return modes.map((mode) => withCodeSyntax(tree, { $collection: 'motion', $mode: mode, variables: varsFor(mode) })); // #4667
 };
 
 // ---------------------------------------------------------------------------
@@ -841,6 +843,6 @@ export const buildFigmaLayout = (theme: Theme): FigmaCollectionFile[] => {
       });
     }
 
-    return { $collection: 'layout', $mode: mode, variables };
+    return withCodeSyntax(tree, { $collection: 'layout', $mode: mode, variables }); // #4667
   });
 };

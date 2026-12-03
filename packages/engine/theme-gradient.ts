@@ -19,7 +19,7 @@ const must = <T>(x: T | undefined, what: string): T => {
 // gradient spec (2025.10) + the Figma round-trip research. Decisions:
 //  - OFF by default: most mature systems abstain (Material/Carbon/Atlassian/
 //    Primer/USWDS), and gradients are contextual. A brand opts in — `true` ships
-//    ONE default brand gradient; an explicit array ships exactly those. NB ships
+//    ONE default brand gradient; an explicit array ships exactly those. Ref Legacy ships
 //    none (it had none). This is NOT a derived-for-everyone axis like colour.
 //  - DTCG `gradient` composite is the spine: $value = stops [{color, position}],
 //    and stop COLOURS ALIAS the colour ramp (the Fluent/Carbon model; themeable),

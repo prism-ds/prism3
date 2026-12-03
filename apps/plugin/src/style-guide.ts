@@ -38,7 +38,7 @@
  * numerically.
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
-import { STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
+import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
@@ -440,7 +440,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
     const vars = catalog.variables.filter((v) => v.variableCollectionId === col.id && v.resolvedType === 'COLOR');
     if (!vars.length) continue;
     const primitive = vars.every((v) => col.modes.every((m) => aliasId(v.valuesByMode[m.modeId]) === null));
-    // ROOTS. A collection can hold the same tree under more than one root (`nbds/color/…` and `pds3/color/…`):
+    // ROOTS. A collection can hold the same tree under more than one root (`refds/color/…` and `pds3/color/…`):
     // no prefix is shared, but one is shared BELOW the first segment. Each root is then grouped on its own,
     // and a title names its root. A collection with no such shared sub-prefix is one tree, as before.
     const whole = commonPrefix(vars.map((v) => v.name.split('/').slice(0, -1)));
@@ -479,7 +479,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
       };
       // RAMP ORDER for a scale (the owner's plugin sorted 10, 11, 112, 12); file order for roles.
       if (primitive) members.sort((a, b) => stepCompare(display(a), display(b)));
-      // A collection holding more than one root names the root in every title ("Text — nbds", "Core — nbds base"),
+      // A collection holding more than one root names the root in every title ("Text — refds", "Core — refds base"),
       // since both roots draw the same families onto the same page.
       // An inverse family is "Inverse text": its own title, apart from "Text" (the tables filter matches a title).
       const family = !primitive && g.includes('/') ? g.split('/').join(' ') : g.split('/').pop()!;
@@ -813,7 +813,7 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
       return own?.modes.find((x) => x.name === m.name)?.modeId ?? defaultMode(own) ?? m.modeId;
     };
     for (const [type, members] of buckets) {
-      // ROOTS, as for color: the same tree under two first segments (`nbds/space/…`, `pds3/space/…`) is one table each.
+      // ROOTS, as for color: the same tree under two first segments (`refds/space/…`, `pds3/space/…`) is one table each.
       const firsts = [...new Set(members.map((m) => m.v.name.split('/')[0]))];
       const whole = commonPrefix(members.map((m) => m.v.name.split('/').slice(0, -1)));
       const multiRoot = whole.length === 0 && firsts.length > 1 && commonPrefix(members.map((m) => m.v.name.split('/').slice(1, -1))).length > 0;
@@ -1142,8 +1142,14 @@ const planGradientStyles = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
 
 /** The pseudo-collection the animation table's key names (#2857 motion phase 3): styles belong to no collection. */
 export const ANIMATION_STYLES_ID = 'animation-styles';
-/** Every pattern is a folder holding its `default` and `reduced` styles (Q-PT20 as revised 2026-11-26). */
-const DEFAULT_LEAF = / \/ default$/;
+/** Every pattern is a folder holding its `default` and `reduced` styles (Q-PT20 as revised 2026-11-26), its segments
+ *  joined by a plain slash (#4764, owner decision B). */
+const ANIM_SEP = ANIMATION_STYLE_SEPARATOR;
+/** A style's name as this build spells it (#4777). A file an earlier build themed holds every style under its former,
+ *  spaced name until Apply Theme renames it, and building the style guide is not gated on that: so a name is read with
+ *  either separator. */
+const currentAnimationName = (name: string): string => name.split(FORMER_ANIMATION_STYLE_SEPARATOR).join(ANIM_SEP);
+const DEFAULT_LEAF = new RegExp(`${ANIM_SEP.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}default$`);
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /**
@@ -1153,17 +1159,20 @@ const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') 
  * names "Plays" and "Reduced", "Style guide only", and "—".
  */
 const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): SgTable[] => {
-  const all = catalog.animationStyles ?? [];
+  // Either spelling (#4777). Where a file holds both spellings of one name, the plain one wins, as it does on Apply Theme.
+  const read = (catalog.animationStyles ?? []).map((s) => ({ ...s, name: currentAnimationName(s.name), former: s.name !== currentAnimationName(s.name) }));
+  const plain = new Set(read.filter((s) => !s.former).map((s) => s.name));
+  const all = read.filter((s) => !s.former || !plain.has(s.name));
   if (!all.length) return [];
   const byName = new Map(all.map((s) => [s.name, s] as const));
   // A row is a folder: its default style is the specimen, and its reduced sibling's words sit in the same row.
   const styles = all.filter((s) => DEFAULT_LEAF.test(s.name)).map((s) => ({ ...s, folder: s.name.replace(DEFAULT_LEAF, '') }));
-  const guide = animationGuideOnlyRows().filter((g) => !byName.has(`${g.name} / default`));
-  const prefix = commonPrefix([...styles.map((s) => s.folder), ...guide.map((g) => g.name)].map((n) => n.split(' / ').slice(0, -1)));
+  const guide = animationGuideOnlyRows().filter((g) => !byName.has(`${g.name}${ANIM_SEP}default`));
+  const prefix = commonPrefix([...styles.map((s) => s.folder), ...guide.map((g) => g.name)].map((n) => n.split(ANIM_SEP).slice(0, -1)));
   const row = (id: string, name: string, plays: string, reduced: string, description: string): SgRow => {
-    const token = name.split(' / ').slice(prefix.length).join(' / ');
+    const token = name.split(ANIM_SEP).slice(prefix.length).join(ANIM_SEP);
     return {
-      variableId: id, name, token, tokenCell: tokenCellOf(options, name, token), label: humanizeName(name.split(' / ').slice(prefix.length), prefix[prefix.length - 1]),
+      variableId: id, name, token, tokenCell: tokenCellOf(options, name, token), label: humanizeName(name.split(ANIM_SEP).slice(prefix.length), prefix[prefix.length - 1]),
       description, display: 'default', specimen: { kind: 'animation' },
       cells: [{ modeId: STYLE_SPECIMEN.modeId, modeName: STYLE_SPECIMEN.name, value: plays, alias: null, raw: JSON.stringify([id, plays]), groundId: null, contrast: null }],
       extra: [{ value: plays, alias: null, always: true }, { value: reduced, alias: null, always: true }],
@@ -1174,14 +1183,14 @@ const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): Sg
     // says what reduced motion does to its element (the owner's decision of 2026-11-26 on #4608). DRAFT copy.
     ...styles.map((s) => {
       const plays = `${s.entries.join(' · ') || '—'}${s.notCarried?.length ? ` (not carried yet: ${listOf(s.notCarried)})` : ''}`;
-      const reduced = byName.get(`${s.folder} / reduced`)?.description || animationReducedWords(s.folder) || '—';
+      const reduced = byName.get(`${s.folder}${ANIM_SEP}reduced`)?.description || animationReducedWords(s.folder) || '—';
       return row(s.id, s.folder, plays, reduced, s.description ?? '');
     }),
     ...guide.map((g) => row('', g.name, 'Style guide only', g.reduced, g.description)),
   ];
   const n = styles.length;
   return [{
-    key: `animation|${ANIMATION_STYLES_ID}|${prefix.join(' / ')}`,
+    key: `animation|${ANIMATION_STYLES_ID}|${prefix.join(ANIM_SEP)}`,
     type: 'animation',
     kind: 'semantic',
     page: SEMANTIC_PAGE,
@@ -1331,7 +1340,7 @@ export const humanizeName = (segs: readonly string[], context?: string): string 
 };
 
 /**
- * THE TABLES FILTER (#1778): keep the tables named, each by its title as drawn ("Primary — nbds") or its key, in
+ * THE TABLES FILTER (#1778): keep the tables named, each by its title as drawn ("Primary — refds") or its key, in
  * any case. A name that matches nothing is reported by name, with the titles this run could draw, so a typo is
  * never a silent no-op. Applied after the plan is built, so a title means what it means in an unfiltered run.
  */
@@ -2232,6 +2241,23 @@ const framesIn = (p: SgPage): SgNode[] => {
 const sitsOn = (n: SgNode, p: SgPage): boolean => { const par = n.parent as { id?: unknown } | null | undefined; return !!par && (par === p || (p.id !== undefined && par.id === p.id)); };
 /** Its mark names its own id: the frame the generator wrote, not a designer's copy that carries its plugin data. */
 const markedOwn = (n: SgNode, key: string): boolean => { const mark = n.getPluginData?.(key) || ''; return !!mark && mark.slice(mark.lastIndexOf('|') + 1) === String(n.id); };
+/** #4762: the rows each table Prism3 drew last wrote (`ROWS_KEY`), by table key, from the pages named in `names`. A frame
+ *  counts only where its mark names its own id (`markedOwn`); the first one found for a key wins. A record that does not
+ *  parse reads as no rows, so the table reads as one a run would redraw. */
+export const drawnRowsIn = (pages: readonly SgPage[], names: ReadonlySet<string>): Map<string, RowsSnapshot> => {
+  const out = new Map<string, RowsSnapshot>();
+  for (const p of pages) {
+    if (!names.has(p.name)) continue;
+    for (const f of framesIn(p)) {
+      const key = f.getPluginData?.(TABLE_KEY) || '';
+      if (!key || out.has(key) || !markedOwn(f, MARK_KEY)) continue;
+      let rows: RowsSnapshot = {};
+      try { const v: unknown = JSON.parse(f.getPluginData?.(ROWS_KEY) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) rows = v as RowsSnapshot; } catch { /* unreadable: no rows */ }
+      out.set(key, rows);
+    }
+  }
+  return out;
+};
 /** A table that is where the generator puts one: directly on the page, or inside a group Prism3 drew there. */
 const whereDrawn = (f: SgNode, p: SgPage): boolean => {
   if (sitsOn(f, p)) return true;
@@ -2403,7 +2429,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   };
 
   // A text cell HUGS its words, never clips them (live, 2026-09-28: the owner's cells are a fixed 120px, and
-  // "nbds/core/palette/primary/02" was cut off inside it). Every text node sizes to its words with truncation
+  // "refds/core/palette/primary/02" was cut off inside it). Every text node sizes to its words with truncation
   // off; every auto-layout frame from the inside out hugs; a root outside auto layout is widened to its content.
   // Nothing wraps, ever (owner decision, 2026-09-29): the cell then FILLs a HUG track, which takes this width.
   const fit = (inst: SgNode): void => {
@@ -3323,7 +3349,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (!types.has(type.toLowerCase()) || (wantIds && !wantIds.has(colId))) continue;
     if (partial) continue;
     // A key that is an ANCESTOR of a planned one is a table this run now draws as narrower tables — an earlier
-    // build drew one table per root where a collection holds two (`…|nbds` → `…|nbds/color/text`).
+    // build drew one table per root where a collection holds two (`…|refds` → `…|refds/color/text`).
     if ([...planned].some((q) => q.startsWith(`${k}/`))) replaced.push(String(f.name));
     else stale.push(String(f.name));
     const v = await verdictOf(f, p, colId);
@@ -3965,9 +3991,22 @@ const LENGTH_KINDS: ReadonlySet<VarKind> = new Set<VarKind>(['spacing', 'size', 
  * table an UNFILTERED run would draw it in, from the same planner the run uses, so a title on the page is a title the
  * `tables` option matches. A variable no phase draws has table -1: the page shows it, tagged and not pickable (P5).
  * PURE: the caller reads the catalog and decides `setUp`.
+ *
+ * #4762 (owner decision B, 2026-12-02): with the file's pages passed (`pages`), each table also says how the file holds it
+ * (`drawn`): absent while no table Prism3 drew holds its key, `current` while the rows it last wrote (`ROWS_KEY`) are the
+ * rows this plan draws, else `changed`. Update file offers Style guides from that alone, as it offers usage panels only
+ * once they are drawn and one needs drawing. Only the pages a table is drawn on are read (`TABLE_PAGE` too), and a frame
+ * counts only where its mark names it, so a designer's copy carrying the record is never the table.
  */
-export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setUp: boolean): StyleGuideCatalog => {
+export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setUp: boolean, pages: readonly SgPage[] | null = null): StyleGuideCatalog => {
   const plan = planStyleGuide(catalog, contract, {});
+  const drawn = pages ? drawnRowsIn(pages, new Set([...plan.tables.map((t) => t.page), ...Object.values(TABLE_PAGE)])) : null;
+  const drawnOf = (t: SgTable): { drawn?: 'current' | 'changed' } => {
+    const was = drawn?.get(t.key);
+    if (!was) return {};
+    const d = diffRows(was, snapshotOf(t));
+    return { drawn: d.added.length || d.removed.length || d.changed.length || d.renamed.length ? 'changed' : 'current' };
+  };
   const tableOf = new Map<string, number>();
   plan.tables.forEach((t, i) => { for (const r of t.rows) if (!tableOf.has(r.variableId)) tableOf.set(r.variableId, i); });
   // A text style's bound font size with no table of its own (the responsive collection's, #2371), and its bound font
@@ -4012,7 +4051,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
   return {
     setUp,
     collections,
-    tables: plan.tables.map((t) => ({ key: t.key, title: t.title, kind: KIND_OF_TYPE(t.type), page: t.page.replace(/^↳\s*/, ''), rows: t.rows.length })),
+    tables: plan.tables.map((t) => ({ key: t.key, title: t.title, kind: KIND_OF_TYPE(t.type), page: t.page.replace(/^↳\s*/, ''), rows: t.rows.length, ...drawnOf(t) })),
     notes: plan.notes,
   };
 };

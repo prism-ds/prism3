@@ -36,7 +36,7 @@
 import { readFileSync } from 'node:fs';
 import { applyIconMap, applyOutlineInteraction, applyButtonLayout, applyCurrentIndicator, DEFAULT_BUTTON_LAYOUT, figmaAnatomySet, planComponentName, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, componentDefs, diffAnatomy, unclassifiedFields, fieldCoverage, type Divergence, type HostNode, type ReadPorts, componentSpec, specMaterialize, type ComponentSpec, figmaVarName, figmaTextStyleName, brandMaterializer, type ComponentDef, validateComponentDef } from '@prism3/engine/components';
 import { buildFigmaColor, buildFigmaTextStyles, tailOf } from '@prism3/engine/figma';
-import { nbTheme } from '@prism3/engine/harness';
+import { refLegacyTheme } from '@prism3/engine/harness';
 import { sizeRefPx, type BrandInput } from '@prism3/engine';
 import { applyComponentPlan } from './src/write-components';
 import { makeShim, varValue } from './component-shim';
@@ -495,15 +495,15 @@ const builtPages: Page[] = [];
 // tinted-wash variable (`interactive.<c>.subtle-fill.<state>`, #1646) where the default binds the neutral
 // overlay, so these rows are the ones that read a wash binding back off the host.
 const TINTED = PROJECTED.flatMap((d) => { const m = applyOutlineInteraction(d, 'solid-tint'); return m === d ? [] : [{ ...m, id: `${d.id}@solid-tint` }]; });
-// …and every def the BUTTON levers materialize (#1667), against nb's heights: the derived floor (`minWidth`,
+// …and every def the BUTTON levers materialize (#1667), against ref-legacy's heights: the derived floor (`minWidth`,
 // per size), "Locked to edges" (the pinned icons' `pin` — ABSOLUTE, constrained MIN/MAX, at the inset — and
 // the root's reserved `paddingPx`) and "One step smaller". No default def carries the edges fields, so without
 // these rows their predicates compare nothing.
-const nbPx = sizeRefPx(nbTheme().dims.sizes);
+const refLegacyPx = sizeRefPx(refLegacyTheme().dims.sizes);
 const BUTTON_LAID = PROJECTED.flatMap((d) => ([
   ['edges', { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }],
   ['smaller', { ...DEFAULT_BUTTON_LAYOUT, content: 'smaller' }],
-] as const).flatMap(([tag, layout]) => { const m = applyButtonLayout(d, layout, nbPx); return m === d ? [] : [{ ...m, id: `${d.id}@${tag}` }]; }));
+] as const).flatMap(([tag, layout]) => { const m = applyButtonLayout(d, layout, refLegacyPx); return m === d ? [] : [{ ...m, id: `${d.id}@${tag}` }]; }));
 // …and every def the `currentIndicator` lever materializes at Partial (#3345, #3380 review). Partial is the engine
 // default (Q10 B), yet `footShare` reaches a def only through `applyCurrentIndicator`, so without these rows every foot
 // bar this gate builds is full-width and `footPin`'s SCALE branch, the one a brand that sets nothing draws, compares
@@ -960,7 +960,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 // a literal per-coordinate table of the OWNER-DECIDED style each component text node must carry (button labels
 // take the emphasis LABEL style at their size rung; form controls and messages take the BODY / CAPTION reading
 // styles). A `type` flipped in a def diverges from THIS and fails by name. The INDEPENDENT floor is the emitted
-// style set (`buildFigmaTextStyles(nbTheme())` — the emitter, a code path separate from the projection, the same
+// style set (`buildFigmaTextStyles(refLegacyTheme())` — the emitter, a code path separate from the projection, the same
 // independence #1429 uses with `buildFigmaColor`): every style the contract names must really be emitted, so a
 // green is not "the def and the oracle agree on a name nothing emits".
 {
@@ -996,7 +996,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   };
 
   // THE INDEPENDENT ORACLE — the emitted style names, from the emitter and never from any plan.
-  const emittedStyleNames = new Set(buildFigmaTextStyles(nbTheme()).styles.map((s) => s.name));
+  const emittedStyleNames = new Set(buildFigmaTextStyles(refLegacyTheme()).styles.map((s) => s.name));
   ok(emittedStyleNames.size > 0, `#1514 the emitter produced composite text styles (independent-oracle floor: ${emittedStyleNames.size})`);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- recursive node walk over the shim tree
@@ -1627,11 +1627,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 // dropped from the PROJECTION fails the reachability floor by name, and a wash dropped from (or renamed in)
 // the EMISSION fails the resolution check by name. Neither is derivable from the other.
 {
-  // THE INDEPENDENT ORACLE — an overlay-neutral brand's emitted color-variable tails. `nbTheme()` is a real
+  // THE INDEPENDENT ORACLE — an overlay-neutral brand's emitted color-variable tails. `refLegacyTheme()` is a real
   // brand on the default `overlay-neutral`, measured 0-dangling; its variables come from the emitter, never
   // from any plan, which is the whole point (docs/34 shape 11). Tail space because a plan binds root-relative
   // and every emitted variable is `<root>/<tail>` — the same `tailOf` the paste executor keys `byName` on.
-  const { palette, color } = buildFigmaColor(nbTheme());
+  const { palette, color } = buildFigmaColor(refLegacyTheme());
   const emittedTails = new Set<string>();
   for (const c of [palette, ...color]) for (const v of c.variables ?? []) emittedTails.add(tailOf(v.name));
   ok(emittedTails.size > 0, `#1429 the overlay-neutral oracle emitted color variables (independent-oracle floor: ${emittedTails.size})`);
@@ -2205,6 +2205,248 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   // axis since Q-CC1 A, #3554), the Counter's outline 3.
   ok(focusMembers === 163 && off.length === 0,
     `#3399 focus edge as built: in all ${focusMembers} of 163 focus members of the 8 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
+}
+
+
+// ── #4599: THE BORDER IN LAYOUT, BUILT AND READ BACK — FOOTPRINT AND FOCUS ─────────────────────────────────────
+// Owner decisions Q1 A and Q2 A on #4674: a bordered auto-layout part lays its border out as CSS's `border-box` does.
+// Every member draws a stroke (a transparent one where the def paints none), so the footprint holds across the axis
+// the paint or the weight varies along; a heavier state draws inside, with the rest weight held as a literal reserve,
+// so the content does not move. Each bordered def is built by the real executor into the host shim and read off the
+// NODES, never off the plan: each side's INSET is its padding (bound value, else literal) plus its stroke weight where
+// the host lays the stroke out, by the Mac check of 2026-11-26 (a stroke drawn, the flag true, INSIDE). A frame with
+// `strokes: []` takes no space, by the Mac check of 2026-11-28 (72x56 with the child at 16,16 without a paint, 74x58
+// with the child at 17,17 with one), so the transparent stroke is required. Along every axis the part's
+// stroke varies on, members that differ only on that axis must read the same four insets, and the same outer size on
+// each hugging axis whose flow content measures the same. The axes are found from the plans: an axis on which two
+// otherwise identical members differ in stroke paint or weight.
+{
+  type N = Node & { children?: N[] };
+  const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
+  const WEIGHTS = ['strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
+  const walkN = (n: N): N[] => [n, ...(n.children ?? []).flatMap(walkN)];
+  const walkP = (n: AnatomyPlan['root']): AnatomyPlan['root'][] => [n, ...n.children.flatMap(walkP)];
+  const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
+  const insetsOf = (f: N): number[] => {
+    const bv = (f.boundVariables ?? {}) as Record<string, { value?: number }>;
+    const drawn = ((f.strokes as unknown[] | undefined) ?? []).length > 0 && f.strokesIncludedInLayout === true && f.strokeAlign === 'INSIDE';
+    return SIDES.map((side) => (bv[`padding${side}`]?.value ?? num(f[`padding${side}`]) ?? 0)
+      + (drawn ? (bv[`stroke${side}Weight`]?.value ?? num(f[`stroke${side}Weight`]) ?? num(f.strokeWeight) ?? 0) : 0));
+  };
+  const flowOf = (f: N): N[] => (f.children ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE' && c.visible !== false);
+  const bordered = (n: AnatomyPlan['root']): boolean => !!n.layoutMode && (WEIGHTS.some((k) => n.bound?.[k]) || !!n.paints?.strokes || !!n.literalPaints?.strokes);
+  const sigOf = (n: AnatomyPlan['root'] | undefined): string => (n ? JSON.stringify([!!(n.paints?.strokes || n.literalPaints?.strokes), WEIGHTS.map((k) => n.bound?.[k] ?? '')]) : 'absent');
+  const coordKey = (p: AnatomyPlan, drop: string): string => JSON.stringify([p.size, p.slots, Object.entries(p.coord).filter(([k]) => k !== drop).sort()]);
+  // A pair whose part BINDS different paddings is a different design on that axis (Badge's inline style against its
+  // contained one), not a footprint the border may move, so it is not compared. A member holding a literal reserve binds
+  // none on those sides and is compared, which is the case Q2 A is about.
+  const PADS = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
+  const padsOf = (n: AnatomyPlan['root'] | undefined): string | undefined => (n && PADS.every((k) => n.bound?.[k]) ? PADS.map((k) => n.bound[k]).join() : undefined);
+
+  /** Builds `plans` and returns each footprint miss, named `<def>/<part> <axis>: <member> … vs <member> …`. */
+  const footprintOf = async (id: string, plans: AnatomyPlan[]): Promise<{ off: string[]; parts: Map<string, string[]>; compared: number; designs: number; members: Map<string, N> }> => {
+    const page: Page = { children: [] };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
+    await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+    const members = new Map(((page.children[0]?.children ?? []) as N[]).map((m) => [String(m.name), m] as const));
+    const partNames = [...new Set(plans.flatMap((p) => walkP(p.root).filter(bordered).map((n) => n.name)))];
+    const def = componentDefs.find((d) => d.id === id);
+    const rest: Record<string, string | undefined> = { state: def?.figmaProperties?.stateAxis?.values[0], selection: def?.variants?.selection?.[0] };
+    const restKey = (p: AnatomyPlan): string => JSON.stringify([p.size, p.slots, Object.entries({ ...p.coord, ...Object.fromEntries(Object.entries(rest).filter(([k, v]) => v !== undefined && k in p.coord)) }).sort()]);
+    const byRest = new Map(plans.map((p) => [JSON.stringify([p.size, p.slots, Object.entries(p.coord).sort()]), p] as const));
+    const restOf = (p: AnatomyPlan): AnatomyPlan | undefined => byRest.get(restKey(p));
+    const parts = new Map<string, string[]>();
+    const off: string[] = [];
+    let compared = 0, designs = 0;
+    for (const part of partNames) {
+      const planOf = (p: AnatomyPlan) => walkP(p.root).find((n) => n.name === part);
+      const axes = [...new Set(plans.flatMap((p) => Object.keys(p.coord)))].filter((ax) => {
+        const groups = new Map<string, Set<string>>();
+        for (const p of plans) { const k = coordKey(p, ax); groups.set(k, (groups.get(k) ?? new Set()).add(sigOf(planOf(p)))); }
+        return [...groups.values()].some((g) => g.size > 1);
+      });
+      if (!axes.length) continue;
+      parts.set(`${id}/${part}`, axes);
+      for (const ax of axes) {
+        const groups = new Map<string, AnatomyPlan[]>();
+        for (const p of plans) if (planOf(p)) { const k = coordKey(p, ax); groups.set(k, [...(groups.get(k) ?? []), p]); }
+        for (const g of groups.values()) {
+          const read = g.map((p) => {
+            // A member holding a literal reserve binds no padding; its design's is its REST sibling's (the first state,
+            // and the first selection), so Counter's ghost and outline focus members still read as two designs.
+            const pads = padsOf(planOf(p)) ?? padsOf(planOf(restOf(p) ?? p));
+            // …and its design's BORDER is its rest sibling's weights: Banner's full-bleed edge draws no sides, by design, and
+            // lays them out as drawn (Q2 A: "as CSS's border-left: 0 would be"), so it is a different design, not drift.
+            const restWeights = JSON.stringify(WEIGHTS.map((k) => planOf(restOf(p) ?? p)?.bound?.[k] ?? ''));
+            const m = members.get(planComponentName(p));
+            const f = m && (p.root.name === part ? m : walkN(m).find((n) => n.name === part));
+            return f ? { name: planComponentName(p), f, pads, restWeights, ins: insetsOf(f), content: JSON.stringify(flowOf(f).map((c) => [c.width, c.height])) } : undefined;
+          });
+          const [a] = read;
+          if (!a) { off.push(`${id}/${part} ${ax}: ${planComponentName(g[0]!)} not built`); continue; }
+          for (const b of read.slice(1)) {
+            if (!b) { off.push(`${id}/${part} ${ax}: a member not built`); continue; }
+            if ((a.pads !== undefined && b.pads !== undefined && a.pads !== b.pads) || a.restWeights !== b.restWeights) { designs++; continue; }
+            compared++;
+            const sameContent = a.content === b.content;
+            const hugX = (a.f.layoutMode === 'VERTICAL' ? a.f.counterAxisSizingMode : a.f.primaryAxisSizingMode) === 'AUTO';
+            const hugY = (a.f.layoutMode === 'VERTICAL' ? a.f.primaryAxisSizingMode : a.f.counterAxisSizingMode) === 'AUTO';
+            if (a.ins.join() !== b.ins.join() || (sameContent && ((hugX && a.f.width !== b.f.width) || (hugY && a.f.height !== b.f.height))))
+              off.push(`${id}/${part} ${ax}: ${b.name} insets [${b.ins.join(' ')}] ${String(b.f.width)}x${String(b.f.height)} vs ${a.name} insets [${a.ins.join(' ')}] ${String(a.f.width)}x${String(a.f.height)}`);
+          }
+        }
+      }
+    }
+    return { off, parts, compared, designs, members };
+  };
+
+  const allOff: string[] = [];
+  const allParts = new Map<string, string[]>();
+  const built = new Map<string, AnatomyPlan[]>();
+  let pairs = 0, designPairs = 0;
+  let anchor = 'button not built';
+  for (const def of componentDefs) {
+    let plans: AnatomyPlan[];
+    try { plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET }); } catch { continue; }
+    if (!plans.some((p) => walkP(p.root).some(bordered))) continue;
+    built.set(def.id, plans);
+    const r = await footprintOf(def.id, plans);
+    allOff.push(...r.off);
+    pairs += r.compared; designPairs += r.designs;
+    for (const [k, v] of r.parts) allParts.set(k, v);
+    // ONE FIXED REFERENCE (N1 of the #4674 review): every comparison above is member against member, so a projector that
+    // dropped the flag on a whole part would pass them all. On the medium filled Button at rest with no slots, the
+    // container's first flow child sits at its left padding plus the 1px hairline border: CSS's border-box, as a number.
+    if (def.id === 'button') {
+      const p = plans.find((q) => q.size === 'medium' && q.coord.appearance === 'filled' && q.coord.state === 'rest' && !q.slots.leading && !q.slots.trailing
+        && Object.entries(q.coord).every(([k, v]) => k === 'appearance' || k === 'state' || v === 'default'));
+      const m = p && r.members.get(planComponentName(p));
+      const pad = m && ((m.boundVariables ?? {}) as Record<string, { value?: number }>).paddingLeft?.value;
+      const x = m && flowOf(m)[0]?.x;
+      anchor = !p || !m ? 'the medium filled button at rest was not built'
+        : typeof pad === 'number' && pad > 0 && x === pad + 1 ? '' : `${planComponentName(p)}: first child at x=${String(x)}, padding ${String(pad)} + 1 = ${String(typeof pad === 'number' ? pad + 1 : '?')}`;
+    }
+  }
+  // 32 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 29 vary.
+  ok(allParts.size === 29 && pairs > 1000 && allOff.length === 0 && anchor === '',
+    `#4599 footprint: every member of each of the ${allParts.size} of 29 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  // MUTATION, in the gate's own terms: ONE filled button draws no transparent stroke. Its weight leaves the layout, so it
+  // reads 1px less inset per side than its outline sibling, and the footprint check names that member.
+  {
+    const plans = built.get('button')!.map((p) => structuredClone(p));
+    const victim = plans.find((p) => p.coord.appearance === 'filled' && p.root.clearStroke)!;
+    delete victim.root.clearStroke;
+    const r = await footprintOf('button', plans);
+    const named = r.off.filter((m) => m.startsWith('button/container appearance:') && m.includes(planComponentName(victim)));
+    ok(named.length > 0,
+      `#4599 footprint MUTATION: one filled button without its transparent stroke fails the footprint check by name, ${planComponentName(victim)} (${named[0] ?? `got ${JSON.stringify(r.off.slice(0, 2))}`})`);
+  }
+
+  // THE FOCUS CHECK (Q2 A): a field's content sits where it sits at rest, at focus. Read off the shim's layout (each flow
+  // child's x and y, which the host derives from padding and the border it lays out), focus-visible against rest and
+  // focus-visible-filled against filled, on every focus member of the eight field sets.
+  const FIELDS: [string, string | null, string][] = [
+    ['text-field', 'control', ''], ['textarea', 'control', ''], ['select', 'control', ''], ['password-field', 'control', ''],
+    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
+  ];
+  const focusOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
+    const off: string[] = [];
+    let n = 0;
+    for (const [id, frame, pin] of FIELDS) {
+      const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }).map((p) => structuredClone(p));
+      if (mutate) plans.forEach(mutate);
+      const page: Page = { children: [] };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
+      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+      const members = (page.children[0]?.children ?? []) as N[];
+      const coordOf = (m: N) => Object.fromEntries(String(m.name).split(', ').map((kv) => kv.split('=') as [string, string]));
+      const frameOf = (m: N) => (frame === null ? m : walkN(m).find((x) => x.name === frame));
+      for (const m of members) {
+        const c = coordOf(m);
+        if (pin && !String(m.name).split(', ').includes(pin)) continue;
+        if (!String(c.state).startsWith('focus-visible')) continue;
+        n++;
+        const restState = c.state === 'focus-visible' ? 'rest' : 'filled';
+        const rest = members.find((x) => JSON.stringify({ ...coordOf(x), state: '' }) === JSON.stringify({ ...c, state: '' }) && coordOf(x).state === restState);
+        const f = frameOf(m), r = rest && frameOf(rest);
+        if (!f || !r) { off.push(`${id} ${String(m.name)}: no ${restState} sibling`); continue; }
+        // The FIRST flow child: where the content starts. Textarea's focus member adds a caret cell after it. In a COLUMN
+        // (the Code cell) only its x: the cell's content changes height at focus, and the shim centers each child of a
+        // column on its own rather than stacking them, so a y there would measure the shim, not the border.
+        const at = (x: N) => JSON.stringify(flowOf(x).slice(0, 1).map((k) => (x.layoutMode === 'VERTICAL' ? [k.x] : [k.x, k.y])));
+        if (at(f) !== at(r)) off.push(`${id} ${String(m.name)}: content at ${at(f)}, at ${restState} ${at(r)}`);
+      }
+    }
+    return { n, off };
+  };
+  const focus = await focusOf();
+  ok(focus.n === 163 && focus.off.length === 0,
+    `#4599 focus: in all ${focus.n} of 163 focus members of the 8 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
+  // MUTATION: the flag left ON at focus. The 2px edge then takes layout space on top of the reserve, and the content moves.
+  const flagOn = await focusOf((p) => {
+    if (!String(p.coord.state).startsWith('focus-visible')) return;
+    for (const n of walkP(p.root)) if (n.paddingPx && WEIGHTS.some((k) => n.bound?.[k])) n.strokeInLayout = true;
+  });
+  ok(flagOn.off.length > 0 && flagOn.off.some((m) => m.startsWith('text-field ')),
+    `#4599 focus MUTATION: the flag left on at focus fails the focus check by name (${flagOn.off.length} off — ${flagOn.off[0] ?? 'none'})`);
+
+  // #4706 CARET: the focus caret takes no layout space. In every member at state=focus-visible of each def that draws a
+  // caret before a placeholder, the placeholder sits where it sits at state=rest (x and y, from the member's origin, as
+  // the shim lays it out), and the caret sits where it sat before the fix, in the flow: `CARET_ON_MAIN`, measured off
+  // this shim on main at 6ecfd7af (every member of these defs built with `applyComponentPlan`, the caret's offset summed
+  // up its parent chain) and typed here, so the oracle is not the placement under test (docs/34). Centered in Text
+  // field's `entry` row, at the top of Textarea's; it varies by def and size only, never by status. The scope is read
+  // from the paint, not from the placement under test: every def with a part painting the `caret` slot and a
+  // `placeholder` part, which must be the five text-entry defs (docs/34: a scope derived from `atNextStart` would shrink
+  // with the defect).
+  const CARET_DEFS = componentDefs.filter((d) => {
+    const parts = Object.values(d.anatomy?.parts ?? {}) as { paintSlots?: string[] }[];
+    return parts.some((q) => q.paintSlots?.includes('caret')) && !!d.anatomy?.parts.placeholder;
+  }).map((d) => d.id).sort();
+  const TF_CARET: Record<string, string> = { small: '53,6', medium: '53,8', large: '61,-2' };
+  const CARET_ON_MAIN: Record<string, Record<string, string>> = {
+    'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
+    textarea: { small: '25,7', medium: '25,9', large: '33,9' },
+  };
+  const caretOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
+    const off: string[] = [];
+    let n = 0;
+    for (const id of CARET_DEFS) {
+      const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }).map((p) => structuredClone(p));
+      if (mutate) plans.forEach(mutate);
+      const page: Page = { children: [] };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
+      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+      const members = (page.children[0]?.children ?? []) as N[];
+      const coordOf = (m: N) => Object.fromEntries(String(m.name).split(', ').map((kv) => kv.split('=') as [string, string]));
+      // A node's offset from its member's origin: the sum of the x/y the host reports up the parent chain.
+      const at = (m: N, name: string): [number, number] | null => {
+        const k = walkN(m).find((x) => x.name === name);
+        if (!k) return null;
+        let x = 0, y = 0;
+        for (let q: N | null = k; q && q !== m; q = (q.parent as N | null) ?? null) { x += (q.x as number) || 0; y += (q.y as number) || 0; }
+        return [x, y];
+      };
+      for (const m of members) {
+        const c = coordOf(m);
+        if (c.state !== 'focus-visible') continue;
+        n++;
+        const rest = members.find((x) => JSON.stringify({ ...coordOf(x), state: '' }) === JSON.stringify({ ...c, state: '' }) && coordOf(x).state === 'rest');
+        const ph = at(m, 'placeholder'), rph = rest && at(rest, 'placeholder'), caret = at(m, 'caret');
+        if (!ph || !rph || !caret) { off.push(`${id} ${String(m.name)}: no ${!rest ? 'rest sibling' : !ph || !rph ? 'placeholder' : 'caret'}`); continue; }
+        if (ph.join() !== rph.join()) off.push(`${id} ${String(m.name)}: placeholder at ${ph.join(',')}, at rest ${rph.join(',')}`);
+        else if (caret.join() !== CARET_ON_MAIN[id]?.[c.size]) off.push(`${id} ${String(m.name)}: caret at ${caret.join(',')}, on main ${CARET_ON_MAIN[id]?.[c.size] ?? 'not measured'}`);
+      }
+    }
+    return { n, off };
+  };
+  const caret = await caretOf();
+  ok(CARET_DEFS.join() === 'card-number-field,password-field,search-field,text-field,textarea' && caret.n > 0 && caret.off.length === 0,
+    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 5 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret where it sat on main${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
+  // MUTATION: the caret back in the flow. It takes its hairline of width and the placeholder moves right of its rest x.
+  const inFlow = await caretOf((p) => { for (const q of walkP(p.root)) delete q.atNextStart; });
+  ok(inFlow.off.some((m) => m.startsWith('text-field ') && m.includes('placeholder at')) && inFlow.off.some((m) => m.startsWith('textarea ')),
+    `#4706 caret MUTATION: the caret left in the flow fails the caret check by name (${inFlow.off.length} off — ${inFlow.off[0] ?? 'none'})`);
 }
 
 
@@ -2887,7 +3129,13 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   if (counterDef) {
     const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const page: Page = { children: [] };
-    const shim = makeShim({ ...fullFor(all), comps: [SWAP_TARGET], liveRoot: true, page, layoutModel: true, identities: true });
+    // THE BUTTONS' OWN SIZES AT Ref Legacy'S PX (#4599): since the shim resolves `space/*` at its real px, the gaps no longer pad
+    // the distance with hashed values, so the buttons' sizes (`size/<rung>/height`, `icon/size/<rung>`) are given their
+    // real px too, the same `refLegacyPx` the corner arm reads. The claim is about real hit areas, so it is measured on real ones.
+    const sizePx = Object.fromEntries([...new Set(all.flatMap((p) => planBoundVars(p.root)))]
+      .filter((v) => /^(size\/[^/]+\/height|icon\/size\/[^/]+)$/.test(v)).map((v) => [v, refLegacyPx(v.replace(/\//g, '.'))] as const)
+      .filter((e): e is readonly [string, number] => typeof e[1] === 'number'));
+    const shim = makeShim({ ...fullFor(all), comps: [SWAP_TARGET], liveRoot: true, page, layoutModel: true, identities: true, varPx: sizePx });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural

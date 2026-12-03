@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { UPDATE_COPY, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 
@@ -65,8 +65,28 @@ const t1 = defaultTicks(CAT, SET_UP, null, { present: ['button'], theme: true, e
 ok(t1.theme === true && t1.setup === false && t1.guides === false && !('sets' in t1),
   'ticks: on a set-up file whose variables differ from the brand the theme is ticked, and no set is ticked to add (#3129: the queue is the file\'s)');
 const t2 = defaultTicks(CAT, FRESH);
-ok(t2.setup && t2.theme && t2.guides && !('sets' in t2),
-  'Q3129.10 A ticks: on a file that is not set up, the setup, the theme and the style guides are ticked, and no set is (Q668 A)');
+ok(t2.setup && t2.theme && !('sets' in t2),
+  'Q3129.10 A ticks: on a file that is not set up, the setup and the theme are ticked, and no set is (Q668 A)');
+// #4762 (owner decisions, 2026-12-02): Style guides open ticked exactly while listed, that is while the step would draw a
+// table (`guides`, the count `guidesRunOf` gives): queued, as To add runs, or stale, as Due opens ticked. With nothing
+// added and nothing drawn the count is 0 and a first run draws none. A tick left on once the row is no longer listed is
+// dropped (`listedTicks`). Literals. (mutations: `guidesTickedOf` false → `#4762 ticked when listed`; `defaultTicks`
+// ticking them on a fresh file → `#4762 first run ticks` and `#4762 first run steps`; `listedTicks` returning its ticks
+// unchanged → `#4762 stale tick dropped`)
+ok(t2.guides === false && defaultTicks(CAT, FRESH, ['tag'], null, 0).guides === false && t1.guides === false && defaultTicks(CAT, FRESH, null, null, null).guides === false,
+  '#4762 first run ticks: with nothing to draw (0, or the tables not listed yet), Style guides are not ticked, on a file not set up or set up');
+ok(same(stepsOf(t2, FRESH, []), ['setup', 'theme', 'cover']),
+  `#4762 first run steps: a fresh file's defaults draw no style guides (${stepsOf(t2, FRESH, []).join(', ')})`);
+ok(defaultTicks(CAT, FRESH, null, null, 2).guides === true && defaultTicks(CAT, SET_UP, null, null, 1).guides === true && guidesTickedOf(3) === true,
+  '#4762 ticked when listed: two queued tables on a file not set up, or one stale table on a set-up file, open Style guides ticked');
+ok(same(stepsOf(defaultTicks(CAT, FRESH, null, null, 2), FRESH, []), ['setup', 'theme', 'guides', 'cover']),
+  `#4762 ticked when listed: the first run draws the queued tables after the theme (${stepsOf(defaultTicks(CAT, FRESH, null, null, 2), FRESH, []).join(', ')})`);
+{
+  const on = { ...t1, guides: true };
+  ok(listedTicks(on, 0).guides === false && listedTicks(on, null).guides === false && listedTicks(on, 2).guides === true && listedTicks(t1, 2).guides === false,
+    '#4762 stale tick dropped: a Style guides tick left on runs no step once nothing is listed, and an unticked row stays unticked');
+  ok(same(stepsOf(listedTicks(on, 0), SET_UP, []), ['theme']), `#4762 stale tick dropped: the run then has no Style guides step (${stepsOf(listedTicks(on, 0), SET_UP, []).join(', ')})`);
+}
 
 ok(same(stepsOf(t1, SET_UP, []), ['theme']), 'steps: a set-up file with the defaults and an empty queue writes the theme only');
 // #3467 (Q3 A, Q4 A): a set-up file whose read lists something Set up file owns offers it, unticked; it runs first when
@@ -115,11 +135,16 @@ ok(UPDATE_COPY.setupMissing(['_Label', '_Doc-block']) === 'Builds what this file
     `Q44 A badge = ticks: a file that matches the brand counts 2 (1 due, 1 to add) and opens 2 ticked (${badgeCount(CAT, DF, liveM, ['badge'])} / ${ticked(tM, ['badge'])})`);
   ok(badgeCount(CAT, DF, liveD, ['badge']) === 3 && ticked(tD, ['badge']) === 3,
     `Q44 A badge = ticks: a file that differs counts 3 (theme, 1 due, 1 to add) and opens 3 ticked (${badgeCount(CAT, DF, liveD, ['badge'])} / ${ticked(tD, ['badge'])})`);
+  // #4762: Style guides count as one item while listed, as they open ticked, so badge = ticks still holds; not before
+  // the host has listed the tables, nor with none to draw. (mutation: `badgeParts` dropping `guides` → this arm)
+  const tG = defaultTicks(CAT, DF, ['badge'], liveD, 4);
+  ok(badgeCount(CAT, DF, liveD, ['badge'], 4) === 4 && ticked(tG, ['badge']) + (tG.guides ? 1 : 0) === 4 && badgeCount(CAT, DF, liveD, ['badge'], 0) === 3 && badgeCount(CAT, DF, liveD, ['badge'], null) === 3,
+    `#4762 badge = ticks: four tables to draw count one item, 4 in all, and open ticked; none, or not listed yet, count nothing (${badgeCount(CAT, DF, liveD, ['badge'], 4)} / ${ticked(tG, ['badge']) + (tG.guides ? 1 : 0)})`);
 }
 ok(same(stepsOf({ ...t1, setup: true }, SET_UP, []), ['theme']), 'steps: Set up file is never a step on a set-up file');
-ok(same(stepsOf(t2, FRESH, ['tag']), ['setup', 'theme', 'sets', 'guides', 'cover']), 'steps: the first run sets up, then writes the theme, the queued sets and the style guides, in that order, and ends with the cover (#3308 Q3308.4 A)');
-ok(same(stepsOf(t2, FRESH, []), ['setup', 'theme', 'guides', 'cover']), 'Q3129.10 A steps: a fresh file with nothing queued adds no set; the sets step runs while the queue holds a set');
-ok(same(stepsOf({ ...t2, theme: false }, FRESH, []), ['setup', 'guides']), 'steps: an unticked item is not a step');
+ok(same(stepsOf({ ...t2, guides: true }, FRESH, ['tag']), ['setup', 'theme', 'sets', 'guides', 'cover']), 'steps: the first run sets up, then writes the theme, the queued sets and the style guides, in that order, and ends with the cover (#3308 Q3308.4 A)');
+ok(same(stepsOf({ ...t2, guides: true }, FRESH, []), ['setup', 'theme', 'guides', 'cover']), 'Q3129.10 A steps: a fresh file with nothing queued adds no set; the sets step runs while the queue holds a set');
+ok(same(stepsOf({ ...t2, theme: false, guides: true }, FRESH, []), ['setup', 'guides']), 'steps: an unticked item is not a step');
 
 let r = startUpdate(['setup', 'theme', 'sets'], ['tag']);
 ok(stepOf(r) === 'setup' && !r.done, 'run: starts on its first step');
@@ -211,9 +236,9 @@ ok(same(queuedOf(CATQ, FILEQ, ['focus-ring', 'retired', 'tag', 'tag']), ['tag'])
 ok(same(queuedOf(CATQ, null, ['tag']), []) && same(queuedOf(CATQ, FILEQ, null), []), 'queue: nothing before the host has read the file or the queue');
 ok(same(newSetsOf(CATQ, FILEQ), ['tag', 'badge']), 'queue: Add all and the boxes offer the buildable sets the file lacks');
 const DUEQ = { present: ['button'], setUp: true, error: null, due: { button: { state: 'due', reason: 'definition' } } } as const;
-ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
+ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false, guides: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
   'Q3129.11 A badge: the queue counts, the sets the file lacks only, beside the due sets (2 to add, 1 due: 3)');
-ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false }),
+ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false, guides: false }),
   'Q3129.11 A badge: against the live recount, the queue counts the sets that recount found missing, and Theme counts as its own part');
 ok(UPDATE_COPY.badgeName({ add: 7, due: 3, theme: false }) === 'Update file, 7 to add, 3 due' && UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true }) === 'Update file, 7 to add, 3 due, theme'
   && UPDATE_COPY.badgeName({ add: 0, due: 2, theme: false }) === 'Update file, 2 due' && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: true }) === 'Update file, theme',
@@ -276,13 +301,16 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   ok(same(stepsOf({ ...tp, update: new Set(updateDefsOf({ ...tp, update: new Set() }, check, ['badge'])) }, FP, []).includes('update'), true),
     'Q3137.2 A steps: with only the panels ticked, the in-place update step runs');
   const bp = badgeParts(CATP, FP, null, null);
-  ok(same(bp, { add: 0, due: 1, theme: false, panels: true }) && badgeCount(CATP, FP, null, null) === 2,
+  ok(same(bp, { add: 0, due: 1, theme: false, panels: true, guides: false }) && badgeCount(CATP, FP, null, null) === 2,
     `Q3137.4 A badge: the group counts as one item however many sets it lists (${JSON.stringify(bp)}: ${badgeCount(CATP, FP, null, null)})`);
   const live = { present: FP.present, theme: false, error: null, due: FP.due, unpaneled: [] as string[] };
   ok(badgeParts(CATP, FP, live, null).panels === false, 'Q3137.4 A badge: the live recount\'s census replaces the read\'s, so a group it finds empty does not count');
   ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Update file, 2 to add, 2 due, usage panels'
     && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Update file, usage panels',
     `Q3137.4 A badge name: ", usage panels" when the group counts (${UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true })})`);
+  // #4762 (DRAFT, held for the owner): ", style guides" when the Style guides row counts. Literal.
+  ok(UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true }) === 'Update file, 1 to add, style guides',
+    `#4762 badge name: ", style guides" when the row counts (${UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true })})`);
   ok(UPDATE_COPY.panelsTick(35) === 'Draw 35 usage panels' && UPDATE_COPY.panelsTick(1) === 'Draw 1 usage panel', 'Q3137.1 A tick: "Draw {n} usage panels", singular for one');
 }
 

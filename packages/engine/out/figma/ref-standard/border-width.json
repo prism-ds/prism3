@@ -1,0 +1,86 @@
+{
+  "$collection": "border-width",
+  "$mode": "Default",
+  "variables": [
+    {
+      "name": "rsds/border-width/none",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "STROKE_FLOAT"
+      ],
+      "description": "No stroke — 0px",
+      "value": 0,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-border-width-none)"
+      }
+    },
+    {
+      "name": "rsds/border-width/hairline",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "STROKE_FLOAT"
+      ],
+      "description": "1px stroke",
+      "value": 1,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/1"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-border-width-hairline)"
+      }
+    },
+    {
+      "name": "rsds/border-width/thick",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "STROKE_FLOAT"
+      ],
+      "description": "2px stroke",
+      "value": 2,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-border-width-thick)"
+      }
+    },
+    {
+      "name": "rsds/border-width/heavy",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "STROKE_FLOAT"
+      ],
+      "description": "4px stroke",
+      "value": 4,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/4"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-border-width-heavy)"
+      }
+    },
+    {
+      "name": "rsds/border-width/x-heavy",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "STROKE_FLOAT"
+      ],
+      "description": "6px stroke",
+      "value": 6,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/6"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-border-width-x-heavy)"
+      }
+    }
+  ]
+}

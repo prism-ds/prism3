@@ -34,5 +34,5 @@ labels: type:finding
 
 ## Blast radius
 
-<!-- Does this move out/*? Does it affect the NB regression or a committed fixture?
+<!-- Does this move out/*? Does it affect the Ref Legacy regression or a committed fixture?
      Which brands/modes are affected vs. clean? -->

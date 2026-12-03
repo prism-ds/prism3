@@ -84,6 +84,7 @@ import type { HandBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
 import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
+import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, SWAP_TARGET, labelAfterBuilds } from './build-deps';
 import type { DepHost } from './build-deps';
@@ -188,7 +189,11 @@ let beforeStrip: { width: number; height: number } | null = null;
  * The strip's last spot is kept per file and per person: `clientStorage` is per person and per machine but not per
  * file, so the key carries an id for the file. `figma.root.id` cannot be that id, because the document node's id is
  * `0:0` in every file, and `figma.fileKey` is for private plugins only. So the file's id is a random one, kept in the
- * file's root plugin data under `FILE_ID_KEY` and made the first time a strip spot is kept in it.
+ * file's root plugin data under `FILE_ID_KEY`.
+ * #4720: the id is made only by a session that has already written to the file (a write held the run guard, any of
+ * Apply Theme, build, update, setup, style guides, prune). In a read-only session the strip writes nothing to the file
+ * (the agent link's mailbox records are its own, `agent-link.ts`): with no id it keeps the strip's spot for this session only, in memory. A file that
+ * already holds an id (either build's, #4154) is read as before, and its spot is kept in `clientStorage` as before.
  * The spot is the strip's top-left in window space, read with `figma.ui.getPosition()` at Restore, so it is wherever
  * the user last dragged the strip. It is read from storage once at start, so Minimize answers at once.
  */
@@ -242,7 +247,7 @@ const setMinimized = (minimized: boolean): void => {
     const was = windowAt();
     if (was) {
       stripSpot = was.window;
-      const id = fileId(true);
+      const id = fileId(guard.ran());   // #4720: a read-only session makes no id
       if (id) void figma.clientStorage.setAsync(STRIP_AT_KEY + id, stripSpot).catch(() => {/* best-effort */});
     }
     const back = beforeStrip as { width: number; height: number };
@@ -342,24 +347,41 @@ void (async (): Promise<void> => {
  * panel starts posts `run-progress` at every boundary it has (a page of the read after open, a set of the update, a
  * stage of Apply Theme) and hands the thread back there, and again after about `PACE_MS` of work inside a set or a stage
  * (Q3170.5 A; #3208 brought every Apply Theme stage onto the same clock), posting the same reading again so the panel can
- * tell a long set from a stalled panel. Never through an agent's sink, which collects every post as a verdict: an agent's update and Apply
- * Theme post no readings, and its Capture baseline and Adopt (#3189) post theirs to the panel directly (`postProgress`),
- * a reading at each def, for the status strip.
+ * tell a long set from a stalled panel. An agent's Capture baseline and Adopt (#3189) post theirs to the panel directly
+ * (`postProgress`), a reading at each def, for the status strip.
  */
 const postProgress = (run: RunProgressKind, p: ApplyProgress, throttled = false): void => postToUi({ type: 'run-progress', run, ...p, ...(throttled ? { throttled: true as const } : {}) });
+/**
+ * #4656: AN AGENT'S UPDATE AND APPLY THEME REPORT OVER THE AGENT LINK. The bridge times out a run it hears nothing from
+ * for the call's timeoutMs plus its grace, so a long write that reports nothing could be cut off while it is healthy.
+ * Their readings go to the agent's own sink as `run-progress`, which the dispatcher streams as progress, never as a
+ * verdict, and never to the panel. A boundary reading always goes; one said again inside a long stage or set goes at most
+ * once every `AGENT_SAY_MS`, so the link is not sent a reading every `PACE_MS`.
+ */
+const AGENT_SAY_MS = 1000;
+const agentReadings = (sink: ActionSink, run: 'apply-theme' | 'update') => {
+  let last = 0;
+  return (p: ApplyProgress, again = false): void => {
+    const t = Date.now();
+    if (again && t - last < AGENT_SAY_MS) return;
+    last = t;
+    sink.post({ type: 'run-progress', run, ...p });
+  };
+};
 /** Apply Theme's pacing: a reading and a hand-back before each of its seven stages, and inside every stage the cadence a
  *  component write keeps (#3208): the executors offer a `tick` after each variable or style, and it hands the thread back
- *  once about `PACE_MS` of work has run since the last hand-back. The thread is handed back for an agent's apply too; only
- *  the panel's posts. */
+ *  once about `PACE_MS` of work has run since the last hand-back. The thread is handed back for an agent's apply too, and
+ *  its readings go to its own sink (#4656, `agentReadings`). */
 const themePace = (sink: ActionSink): ThemePace => {
-  const panel = sink === uiSink;
+  const agent = sink === uiSink ? null : agentReadings(sink, 'apply-theme');
+  const post = (p: ApplyProgress, again: boolean): void => { if (agent) agent(p, again); else postProgress('apply-theme', p); };
   let at: { stage: ApplyStage; done: number } | null = null;
-  const say = (): void => { if (panel && at) postProgress('apply-theme', { phase: 'work', item: at.stage, done: at.done, total: APPLY_STAGES.length }); };
+  const say = (again: boolean): void => { if (at) post({ phase: 'work', item: at.stage, done: at.done, total: APPLY_STAGES.length }, again); };
   let last = Date.now();
   return {
-    check: () => { if (panel) postProgress('apply-theme', { phase: 'check', item: null, done: 0, total: APPLY_STAGES.length }); },
-    stage: async (stage, done) => { at = { stage, done }; say(); await breathe(); last = Date.now(); },
-    tick: async () => { if (Date.now() - last < PACE_MS) return; say(); await breathe(); last = Date.now(); },
+    check: () => { post({ phase: 'check', item: null, done: 0, total: APPLY_STAGES.length }, false); },
+    stage: async (stage, done) => { at = { stage, done }; say(false); await breathe(); last = Date.now(); },
+    tick: async () => { if (Date.now() - last < PACE_MS) return; say(true); await breathe(); last = Date.now(); },
   };
 };
 /** #3170 Q3170.4 A: the panel's "Stop after <set>" (`update-stop`), read by its running update at each set boundary. */
@@ -576,7 +598,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
           effects: { total: s.effects.total, created: s.effects.created, bound: s.effects.bound },
           gradients: { total: s.paints.total, created: s.paints.created, stopsBound: s.paints.bound },
           gridStyles: { total: gs.total, created: gs.created, renamed: gs.renamed, skipped: gs.skipped },
-          animationStyles: { written: as.written, total: as.total, created: as.created, entries: as.entries, bound: as.bound, ...(as.skipped ? { skipped: as.skipped } : {}) },
+          animationStyles: { written: as.written, total: as.total, created: as.created, ...(as.renamed ? { renamed: as.renamed } : {}), entries: as.entries, bound: as.bound, ...(as.skipped ? { skipped: as.skipped } : {}), ...(as.listed !== undefined ? { listed: as.listed } : {}) },
           fontsLoaded: pf.brandLoaded, fontVars: { total: fontVarTotal, created: fontVarCreated },
           motion: { total: motionTotal, created: motionCreated, replaced: mv.replaced },
           textStyles: { total: ts.total, created: ts.created }, bindings: r.bound + f.bound + tv.bound + mv.bound + ts.bound,
@@ -889,7 +911,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // plugin knows the brand — by materializing the def BEFORE projection, which is what keeps
     // `figmaAnatomySet` itself brand-agnostic (`materializeForBrand`, `brand-def.ts`). Both come from the SAME
     // persisted `BrandInput` the knobs rehydrate from (`restoreInput`), read ONCE, so a pill-built button and
-    // an NB-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
+    // a Ref Legacy-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
     // `null` — the identity on both levers, so a themeless file builds byte-identically to before.
     let brandInput: BrandInput | null = null;
     try { brandInput = restoreInput(figma.root); } catch { /* untrusted/absent → defaults */ }
@@ -1009,6 +1031,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
       // runs, stays queued. A set made first as a nested set (#1633), or by the agent's build, clears here too.
       if (built.id && built.stale === 0) { try { clearQueued(queueRoot(), [target.id]); } catch { /* cleared by the next queue write */ } }
+      // #4469: the set, listed in the file's component manifest from the plans it was just built from.
+      if (built.id && !target.figmaProperties?.emitAsComponents) await noteManifest(() => [manifestSetOf(target.id, project(target), built.id)]);
       // AFTER the set lands and BEFORE the run's headers, so a first build's header measures the labels too.
       const drawn = await furnishSet(target.id, built.id, project(target));
       if (drawn) furniture.push(drawn);
@@ -1903,7 +1927,10 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     if (unknown !== null) return unknownDef(unknown, sink);
     // #3177: the check and the apply each load and search the file a page per turn, once, for every set they read.
     if (previewHash === null) {
-      const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe);
+      // #4656: an agent's check reports each set it has read over the agent link, as its apply below reports each set.
+      const agent = sink === uiSink ? null : agentReadings(sink, 'update');
+      const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, undefined,
+        agent ? (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }) : undefined);
       r.refused.push(...refused);
       // The hash a confirm must echo, over the file as this check read it (#2265 PR 2).
       sink.data({ update: { mode: 'preview', previewHash: previewHashOf(r), ...r } });
@@ -1927,18 +1954,21 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       furniture.push(...await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, file as PanelApi) : undefined));
     };
     // #3170: the panel's own update reports each set boundary and hands the thread back after about `PACE_MS` inside a
-    // set (`chunk: 1`, the run's `handBack`, #4476), and reads its Stop at each boundary. An agent's update posts nothing.
+    // set (`chunk: 1`, the run's `handBack`, #4476), and reads its Stop at each boundary. An agent's update reports its
+    // set boundaries to its own sink (#4656, `agentReadings`), and has no Stop.
     const panel = sink === uiSink;
     if (panel) updateStopAsked = false;
+    const agent = panel ? null : agentReadings(sink, 'update');
     let last: ApplyProgress | null = null;
     // #4476: the run's one hand-back. Its reads and set boundaries hand back at every pass as before (`every`), and its
     // members once `PACE_MS` of work has run (the panel's run asks after every member, `chunk: 1`), saying the last reading
     // again first; all of it spaced out while a hidden window throttles it, which the readings then say. An agent's run
-    // hands back by it too, and posts nothing.
+    // hands back by it too.
     let hand: HandBack | null = null;
-    const progress = (p: ApplyProgress): void => { last = p; postProgress('update', p, !!hand?.throttled); };
-    hand = handBack(undefined, panel ? () => { if (last) postProgress('update', last, !!hand?.throttled); } : undefined);
-    const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : {};
+    const say = (p: ApplyProgress, again: boolean): void => { if (agent) agent(p, again); else postProgress('update', p, !!hand?.throttled); };
+    const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
+    hand = handBack(undefined, () => { if (last) say(last, true); });
+    const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress };
     const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...pacing });
     r.refused.push(...refused);
     // THE AS-BUILT LEDGER (#2909 Q2909.8 A): each set the apply acted on is recorded as built from today's def, under the
@@ -1956,6 +1986,12 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       return e && plans ? { ...e, print: printOf(plans) } : null;
     }, was);
     try { recordSets(figma.root, acted); } catch { /* read as due again; the next update records it */ }
+    // #4469: every set the apply read and did not refuse, stop or leave off, listed in the file's component manifest from
+    // the plans the apply laid. A set left alone is listed too, so a set built before the manifest is listed by its first update.
+    await noteManifest(() => r.outcomes.filter((o) => !o.refused && !o.off && !o.stopped && r.ids?.[o.set]).flatMap((o) => {
+      const t = targets.find((x) => x.def === o.def && !x.single);
+      return t ? [manifestSetOf(o.def, t.plans, r.ids![o.set])] : [];
+    }));
     // Q811 A: the apply is a write, so the sets that are current by their print are recorded now too. Not the check above.
     restampQuiet();
     sink.data({ update: { mode: 'apply', ...r, furniture } });
@@ -2063,6 +2099,33 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page', sink
  * Its own action, not part of `apply-theme` or `build-components`, for the #652 reason every canvas write
  * on this bridge is its own action: a distinct designer choice with its own trigger and its own verdict.
  */
+/**
+ * THE COMPONENT MANIFEST (#4469, owner decision A; `component-manifest.ts`): the sets `sets` lists replace their
+ * entries in the file's record, every entry whose set is no longer in the file is dropped, every entry takes the set's
+ * component key as the host has it now (owner decision Q2 A: `null` while unpublished), and the record is written
+ * back. `sets` is a thunk so its projection's throw is caught here too. CAUGHT, as the ledger is: the sets are built, and
+ * the record is bookkeeping; a record that could not be written is logged, and the next build or update writes it.
+ */
+const noteManifest = async (sets: () => readonly ManifestEntry[]): Promise<void> => {
+  try {
+    const add = sets();
+    const was = readManifest(figma.root);
+    const keys = new Map<string, string | null>();
+    for (const id of new Set([...(was?.sets ?? []), ...add].map((s) => s.id))) {
+      try { const k = await liveKeyOf(await figma.getNodeByIdAsync(id) as KeyedNode | null); if (k !== undefined) keys.set(id, k); } catch { /* gone */ }
+    }
+    writeManifest(figma.root, mergeManifest(was, add, ENGINE_VERSION, (id) => keys.get(id)));
+  } catch (e) { console.warn('[prism3 #4469] the component manifest was not written', e); }
+};
+
+/** #4469: Export manifest's answer: the file's record, laid out to read, or `null` when the file holds none. */
+const exportManifest = (): void => {
+  try {
+    const m = readManifest(figma.root);
+    postToUi({ type: 'component-manifest', text: m ? JSON.stringify(m, null, 2) : null });
+  } catch { postToUi({ type: 'component-manifest', text: null, error: 'the file\'s plugin data could not be read' }); }
+};
+
 const fileSetup = async (sink: ActionSink): Promise<void> => {
   try {
     await loadPagesYielding();
@@ -2127,6 +2190,8 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     else try { cover = await drawCover(figma as unknown as CoverApi, figma.root as unknown as CoverRoot); }
     catch (e) { cover = { did: 'none', skipped: `not drawn, Figma refused the write (${failureDetail(e)})`, fontMisses: [] }; }
     const coverNote = coverLine(cover);
+    // #4469: the component manifest, written so a set-up file holds one, its sets that are gone dropped.
+    await noteManifest(() => []);
     const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
     sink.data({ fileSetup: { pagesCreated: scaffold.created, fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
     sink.post({ type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: appendBuildNote(summary, PRISM3_BUILD) });
@@ -2208,7 +2273,10 @@ const styleGuideCatalog = async (): Promise<void> => {
     // search of the whole file in one turn.
     const read = await readPresent();
     const { catalog } = await readCatalog(figma.variables, () => figma.getLocalTextStylesAsync(), { effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync(), animation: typeof figma.getLocalCustomAnimationStylesAsync === 'function' ? () => figma.getLocalCustomAnimationStylesAsync() : undefined });
-    postToUi({ type: 'style-guide-catalog', catalog: catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0])) });
+    postToUi({ type: 'style-guide-catalog', catalog: catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
+      // #4762: the token pages too, every one loaded by the read above, so each table says whether the file holds it and
+      // whether a run would redraw it (Update file offers Style guides from that).
+      figma.root.children as unknown as Parameters<typeof catalogFor>[3]) });
   } catch (e) {
     postToUi({ type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: (e as Error)?.message ?? String(e) });
   }
@@ -2442,7 +2510,8 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   if (panelInput && !holdsInput(figma.root, panelInput)) { refused(wholeRunRefusal('theme-unsaved')); return; }
   // The Theme write, through the table: the same function object the panel's Apply reaches, read at call time.
   const posts: MainToUi[] = [];
-  const inner: ActionSink = { post: (m) => { posts.push(m); }, data: (d) => { sink.data({ theme: d }); } };
+  // #4656: the write's readings go on to the agent's sink, so the bridge hears the run is alive while the Theme writes.
+  const inner: ActionSink = { post: (m) => { if (m.type === 'run-progress') sink.post(m); else posts.push(m); }, data: (d) => { sink.data({ theme: d }); } };
   // The panel's brand as the write starts: an edit the designer makes while it runs must not be reloaded over.
   const asked = panelInput ? canon(panelInput) : null;
   let threw: string | null = null;
@@ -2521,6 +2590,10 @@ export const ACTIONS: AgentActions = {
 let agentCmd: string | null = null;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: NotificationHandler | null } | null = null;
+/** #4690: every command this build answers, in `status`'s order. A dev build answers its dev commands after the stable
+ *  ones (#2530); a release build's list has none. Read at call time, like every `PRISM3_DEV` branch. The link publishes
+ *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
+const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS]);
 const dispatch = createDispatcher({
   actions: ACTIONS,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
@@ -2565,6 +2638,8 @@ const dispatch = createDispatcher({
   census: () => componentCensus(figma as unknown as Parameters<typeof componentCensus>[0], ENGINE_VERSION),
   // #3147 Phase 2a: what the read-only node commands read. They only read it (`agent-reads.ts`).
   host: () => figma as unknown as ReadHost,
+  // #2853, dev builds only: what `scan-facts` reads. It only reads it (`scan-facts.ts`); a release build never asks.
+  factsHost: () => figma,
   // #3300 B: the read-only `context` command's facts. Each read is caught on its own, so one that fails leaves the rest.
   contextFacts: async (): Promise<ContextFacts> => {
     let input: BrandInput | null = null;
@@ -2601,7 +2676,7 @@ const dispatch = createDispatcher({
         themed: colorVars > 0,
       },
       sets,
-      commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code'] : [...AGENT_COMMANDS],
+      commands: acceptedCommands(),
     };
   },
   status: async () => {
@@ -2616,16 +2691,18 @@ const dispatch = createDispatcher({
         file: { name: figma.root.name, currentPage: figma.currentPage.name, brandInput: brand, colorVars, themed: (colorVars ?? 0) > 0 },
         link: agentLink.state(),
         // #2530: a dev build answers its dev command too; a release build's list has none.
-        commands: PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code'] : [...AGENT_COMMANDS],
+        commands: acceptedCommands(),
       },
     };
   },
 });
 export const agentLink = createAgentLink({
   root: figma.root,
+  fileName: () => figma.root.name,
   dispatch: (raw, transport) => dispatch(raw, transport),
   engineVersion: ENGINE_VERSION,
   build: PRISM3_BUILD,
+  commands: () => acceptedCommands(),
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   onState: (state) => {
@@ -2639,7 +2716,7 @@ export const agentLink = createAgentLink({
     try { figma.notify(done.message, { timeout: done.timeout }); } catch { /* a notice; see above */ }
   },
 });
-// Closing the plugin ends the session, so the link record says so — an agent reading `link` then knows
+// Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
 // nobody is listening rather than waiting on a poll that will never come.
 figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } });
 
@@ -2728,6 +2805,10 @@ onUiMessage((msg: UiToMain) => {
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.
       if (guard.holding('build-components')) updateStopAsked = true;
+      return;
+    case 'manifest-export':
+      // #4469: a read of the file's component manifest, to download. Never guarded.
+      exportManifest();
       return;
     case 'draw-specs':
       // #2830 Q2830.3 A: Documentation › Specs, the panel's Draw specs, for the sets on the current page. The agent's

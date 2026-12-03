@@ -56,7 +56,8 @@ import { missingDependencies, SWAP_TARGET } from './src/build-deps';
 import { leafForDef, leafPageName } from './src/file-taxonomy';
 import { figmaAnatomySet, figmaVarName, planComponentName, planSetChunks, planSetLayout, planToPluginJs, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { type BrandInput, ENGINE_VERSION, parseDesignMd, parseStandardDesignMd, isStandardDesignMd, standardToBrandInput, brandTheme, buildTree, pxOf, subNode } from '@prism3/engine';
-import type { WritePlan, FloatCollectionPlan, StylesPlan, GridStylePlan, TextStylePlan } from '@prism3/engine/figma';
+import type { WritePlan, FloatCollectionPlan, VarCollectionPlan, StylesPlan, GridStylePlan, TextStylePlan } from '@prism3/engine/figma';
+import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -210,6 +211,30 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   const add = (s: Omit<Script, 'js'>, exportName: string, data: Record<string, unknown>, jsOf?: (d: Record<string, unknown>) => string) =>
     out.push({ ...s, js: jsOf ? jsOf(data) : assemble(exportName, data) });
   const common = (label: string) => ({ step: 0, of: 0, label, ...ledger });
+  // WHAT A WRITE STEP'S LEDGER CARRIES (#4749): the records it reads, and no others. A write step reads no record on the
+  // root (the pre-flight reads the persisted brand there, for its legacy presumption, and the read-back reads whether
+  // one is set; both keep the whole ledger), and it reads a collection's records only for a collection it writes
+  // (`upsertCollection` → `ownedModeIds`, `reconcileModes`). So it carries the records of the collections it names, under
+  // the name each was last stamped with, or under a name the rename pass (`beginMigration`) moves to one of them. The
+  // persisted brand on the root was most of a baked ledger, and every record rode in every script, the indivisible font
+  // and motion scripts too, where a ledger run of the house brand went over the ceiling. Nothing a step writes changes,
+  // and neither does the merged ledger: a step returns its own writes, and `report.ts` merges them over the ledger it
+  // baked (`mergeLedgers`, seeded). The rename-source carriage is pinned by `test-mcp-paste.ts`, `ledger/rename source`.
+  // The one read that can differ is a collection someone renamed by hand to the name of another collection the step
+  // writes: the step reads it as unstamped, so `stampOwnedModes` seeds its stamp with every mode it holds now (the
+  // pre-#1581 presumption), a designer's mode included, and `mergeLedgers` unions that seed into the merged ledger. No
+  // mode is duplicated or removed (`claimModes` matches by name), and the pre-flight still reads the ledger whole. The
+  // over-claim reaches nothing that reads mode ids: in a ledger the paste steps read a stamp only as present or absent,
+  // and the plugin's opt-in mode prune reads the stamp on the live collection, never a ledger (#4770). The one presence
+  // read in a write step, the motion retype (`replacesOnRetype`), reads it absent and refuses rather than replaces.
+  const renames = renameMap().collections;
+  const ledgerFor = (names: readonly string[]): { ledger?: Ledger } => {
+    if (!opts.ledger) return {};
+    const keep = new Set(names);
+    for (let grew = true; grew;) { grew = false; for (const r of renames) if (keep.has(r.to) && !keep.has(r.from)) { keep.add(r.from); grew = true; } }
+    return { ledger: { root: {}, collections: Object.fromEntries(Object.entries(opts.ledger.collections).filter(([, c]) => keep.has(c.name))) } };
+  };
+  const writeCommon = (label: string, collections: readonly string[] = []) => ({ step: 0, of: 0, label, ...ledgerFor(collections) });
   const ceil = Math.min(opts.sliceCeiling ?? SCRIPT_CEILING, SCRIPT_CEILING);
   const slice = <T>(items: readonly T[], make: (s: T[]) => string, what: string) => sliceBy(items, make, what, ceil);
 
@@ -238,7 +263,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   const fItems: FItem[] = p.floatPlan.flatMap((c, col) => [{ col }, ...c.create.map((row) => ({ col, row }))]);
   const fCreate = (slice: FItem[]): FloatCollectionPlan[] =>
     p.floatPlan.flatMap((c, col) => (slice.some((i) => i.col === col) ? [{ ...c, create: slice.flatMap((i) => (i.col === col && i.row ? [i.row] : [])), aliases: [] }] : []));
-  const floatData = (label: string, plans: FloatCollectionPlan[]) => ({ ...common(label), fonts, plans });
+  const floatData = (label: string, plans: FloatCollectionPlan[]) => ({ ...writeCommon(label, plans.map((c) => c.name)), fonts, plans });
   const fcs = slice(fItems, (s) => assemble('runFloat', floatData('float create', fCreate(s))), 'float create');
   fcs.forEach((s, i) => {
     const label = `float create ${i + 1}/${fcs.length}`;
@@ -259,7 +284,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   // COLOR — three passes.
   const { modes } = p.colorPlan.color;
   // `bindIn` rides only where a wash can bind (#1904): the alias pass. The palette and create passes bind nothing.
-  const colorData = (label: string, plan: WritePlan) => ({ ...common(label), fonts, plan, ...(plan.color.aliases.length ? { bindIn } : {}) });
+  const colorData = (label: string, plan: WritePlan) => ({ ...writeCommon(label, [CORE_COLLECTION, 'color']), fonts, plan, ...(plan.color.aliases.length ? { bindIn } : {}) });
   const colorPass = (name: string, rows: unknown[], planOf: (rows: never[]) => WritePlan, purpose: string) => {
     const slices = slice(rows, (s) => assemble('runColor', colorData(name, planOf(s as never[]))), name);
     slices.forEach((s, i) => {
@@ -278,20 +303,20 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   type SItem = { effect: StylesPlan['effects'][number] } | { paint: StylesPlan['paints'][number] };
   const sItems: SItem[] = [...p.stylesPlan.effects.map((effect) => ({ effect })), ...p.stylesPlan.paints.map((paint) => ({ paint }))];
   const sPlan = (s: SItem[]): StylesPlan => ({ effects: s.flatMap((i) => ('effect' in i ? [i.effect] : [])), paints: s.flatMap((i) => ('paint' in i ? [i.paint] : [])) });
-  const sSlices = slice(sItems, (s) => assemble('runStyles', { ...common('styles'), fonts, plan: sPlan(s), bindIn }), 'styles');
+  const sSlices = slice(sItems, (s) => assemble('runStyles', { ...writeCommon('styles'), fonts, plan: sPlan(s), bindIn }), 'styles');
   sSlices.forEach((s, i) => {
     const label = `effect + paint styles ${i + 1}/${sSlices.length}`;
-    add({ phase: 'theme', kind: 'styles', label, purpose: 'Creates or updates the shadow (effect) and gradient (paint) styles.', expect: '{ ok: true, misses: [] }' }, 'runStyles', { ...common(label), fonts, plan: sPlan(s), bindIn });
+    add({ phase: 'theme', kind: 'styles', label, purpose: 'Creates or updates the shadow (effect) and gradient (paint) styles.', expect: '{ ok: true, misses: [] }' }, 'runStyles', { ...writeCommon(label), fonts, plan: sPlan(s), bindIn });
   });
-  const gSlices = slice(p.gridPlan, (s) => assemble('runGrid', { ...common('grid'), fonts, plan: s as GridStylePlan }), 'grid styles');
+  const gSlices = slice(p.gridPlan, (s) => assemble('runGrid', { ...writeCommon('grid'), fonts, plan: s as GridStylePlan }), 'grid styles');
   gSlices.forEach((s, i) => {
     const label = `grid styles ${i + 1}/${gSlices.length}`;
-    add({ phase: 'theme', kind: 'grid', label, purpose: 'Creates or updates one grid style per breakpoint.', expect: '{ ok: true }' }, 'runGrid', { ...common(label), fonts, plan: s });
+    add({ phase: 'theme', kind: 'grid', label, purpose: 'Creates or updates one grid style per breakpoint.', expect: '{ ok: true }' }, 'runGrid', { ...writeCommon(label), fonts, plan: s });
   });
 
   // FONT — one script, by construction (see the header).
   // #3861: the text plan's cut → family pairing rides along, so the step writes each cut in its family's own spelling.
-  const fontData = { ...common('font variables'), fonts, plans: p.fontPlan, cutPairs: cutPairsOf(p.textPlan) };
+  const fontData = { ...writeCommon('font variables', p.fontPlan.map((c) => c.name)), fonts, plans: p.fontPlan, cutPairs: cutPairsOf(p.textPlan) };
   const fontJs = assemble('runFont', fontData);
   if (fontJs.length + NUMBER_SLACK > SCRIPT_CEILING) throw new Error(`font variables: the one font script is ${fontJs.length} characters, over the ${SCRIPT_CEILING} ceiling, and it cannot be split (its aliases cross its two collections)`);
   out.push({ phase: 'theme', kind: 'font', label: 'font variables', purpose: 'Writes the font family/size/weight variables (`core` font group) and the fluid type sets.', expect: '{ ok: true, misses: [], refused: [] }', js: fontJs });
@@ -309,20 +334,20 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   for (const [label, purpose, keep] of motionSteps) {
     const plans = (p.motionPlan as VarCollectionPlan[]).map((pl) => ({ ...pl, rows: pl.rows.filter((r) => keep(r.name)) })).filter((pl) => pl.rows.length);
     if (!plans.length) continue;
-    const js = assemble('runMotion', { ...common(label), fonts, plans });
+    const js = assemble('runMotion', { ...writeCommon(label, plans.map((c) => c.name)), fonts, plans });
     if (js.length + NUMBER_SLACK > SCRIPT_CEILING) throw new Error(`${label}: the motion script is ${js.length} characters, over the ${SCRIPT_CEILING} ceiling, and it cannot be split further (its roles alias its curves)`);
     out.push({ phase: 'theme', kind: 'motion', label, purpose, expect: '{ ok: true, misses: [], refused: [] }', js });
   }
 
   // TEXT styles.
-  const tSlices = slice(p.textPlan, (s) => assemble('runText', { ...common('text'), fonts, plan: s, bindIn }), 'text styles');
+  const tSlices = slice(p.textPlan, (s) => assemble('runText', { ...writeCommon('text'), fonts, plan: s, bindIn }), 'text styles');
   tSlices.forEach((s, i) => {
     const label = `text styles ${i + 1}/${tSlices.length}`;
-    add({ phase: 'theme', kind: 'text', label, purpose: 'Creates or updates the text styles and binds them to the font variables.', expect: '{ ok: true, misses: [] } — `skipped` lists styles whose font this Figma lacks; that is a warning, not a failure.' }, 'runText', { ...common(label), fonts, plan: s, bindIn });
+    add({ phase: 'theme', kind: 'text', label, purpose: 'Creates or updates the text styles and binds them to the font variables.', expect: '{ ok: true, misses: [] } — `skipped` lists styles whose font this Figma lacks; that is a warning, not a failure.' }, 'runText', { ...writeCommon(label), fonts, plan: s, bindIn });
   });
 
   // PERSIST.
-  add({ phase: 'theme', kind: 'persist', label: 'persist brand', purpose: 'Stores the brand input on the file (shared plugin data, #131), and the print of what was written (#3422), as the plugin does after a clean apply.', expect: '{ ok: true }' }, 'runPersist', { ...common('persist brand'), input, emission: emissionOf(p) });
+  add({ phase: 'theme', kind: 'persist', label: 'persist brand', purpose: 'Stores the brand input on the file (shared plugin data, #131), and the print of what was written (#3422), as the plugin does after a clean apply.', expect: '{ ok: true }' }, 'runPersist', { ...writeCommon('persist brand'), input, emission: emissionOf(p) });
 
   // READ-BACK — enough variable pages for the plan plus headroom for orphans; `total` in each result says
   // whether the pages covered the file (report.ts checks it).

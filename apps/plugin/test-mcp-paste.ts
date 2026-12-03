@@ -40,6 +40,12 @@
  *   · pack: the transport encoding round-trips every example brand's plans
  *   · components: dependency order, every script compiles, the `loadAllPagesAsync` adapter
  *   · size: every script for every example brand is ≤ SCRIPT_CEILING
+ *   · headroom (#4749): every script the generator cannot cut keeps HEADROOM_MARGIN under a ceiling stated here, with
+ *     and without a real baked ledger
+ *   · ledger/second run (#4749): a second paste with the ledger baked in succeeds, and each write step reads the
+ *     records of the collections it writes (a planted stamp survives in each step's own returned record)
+ *   · ledger/rename source (#4770): a ledger record stamped under a `COLLECTION_RENAMES` source name is carried to the
+ *     step that writes the rename's target, which keeps its planted stamp after the rename pass moves the collection
  *   · size/one member (#3418): a set member that will not fit in a chunk alone is a thrown error naming it
  *   · size/pages (#3414): no chunk script carries the file taxonomy, so a new component page costs a chunk nothing;
  *     each set is placed once, by its own script, before its first chunk
@@ -54,6 +60,7 @@ import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pack, unpack, componentFigma, runComponentEmit } from './src/mcp-steps';
 import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
 import { NS } from './src/persist-figma';
+import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
 import { fixHostMethods } from './component-shim';
 import { FileShim } from './file-shim';
 import type { FileShimOpts as Opts } from './file-shim';
@@ -143,7 +150,7 @@ const firstDiff = (a: unknown[], b: unknown[]): string => {
 
 /** The named projections compared by the parity arms — one per thing an executor writes. */
 const arms = (a: Snap, b: Snap, plans: ReturnType<typeof themePlans>): [string, boolean, string][] => {
-  // An arm may be empty on both sides only when the PLAN emits nothing for it (nb-redesign has no
+  // An arm may be empty on both sides only when the PLAN emits nothing for it (ref-legacy-redesign has no
   // gradients); an arm empty where the plan has rows would be two empty files agreeing, which proves nothing.
   const planned: Record<string, number> = {
     'effect styles': plans.stylesPlan.effects.length, 'paint styles': plans.stylesPlan.paints.length,
@@ -188,7 +195,7 @@ const fresh = (opts: Opts = {}) => { const f = new FileShim(opts); f.faces = FAC
 // The third member is the owner's own case (#1646): a `solid-tint` brand, whose tinted washes are color variables
 // aliasing the fill at an `opacity/<n>` variable — so the plugin's Apply Theme must write the FLOAT axes before
 // color, and the paste path in the same order, or every wash is a named miss.
-const PARITY: [string, BrandInput][] = [['nb-redesign', designMd('nb-redesign')], ['aurora', designMd('aurora')], ['nb-redesign@solid-tint', { ...designMd('nb-redesign'), outlineInteraction: 'solid-tint' }]];
+const PARITY: [string, BrandInput][] = [['ref-legacy-redesign', designMd('ref-legacy-redesign')], ['aurora', designMd('aurora')], ['ref-legacy-redesign@solid-tint', { ...designMd('ref-legacy-redesign'), outlineInteraction: 'solid-tint' }]];
 
 console.log('MCP paste (#111/#1553) — the paste-in Apply Theme against the plugin\'s own, on one file model\n');
 
@@ -288,10 +295,12 @@ await section('slicing', async () => {
   // 30,000 since #1909: the color executor's `names` argument grew its one-item script past 29,500 less the numbering
   // slack, where it had about 100 characters to spare. 30,000 still cuts the aliases into six scripts, so the arm below
   // keeps its point, and sits about 500 over the largest one-item script. 31,000 since #1904: the binding-target index
-  // grew the bundle every script carries, and the largest one-item script with it, past 30,000 less the slack.
-  const scripts = number(themeScripts(input, { sliceCeiling: 31_000 })).filter((s) => s.phase === 'preflight' || s.phase === 'theme');
+  // grew the bundle every script carries, and the largest one-item script with it, past 30,000 less the slack. 31,500
+  // since #4667: the code syntax write and its transport column grew the bundle again, the largest one-item script (a
+  // color create row) to 30,992, past 31,000 less the slack.
+  const scripts = number(themeScripts(input, { sliceCeiling: 31_500 })).filter((s) => s.phase === 'preflight' || s.phase === 'theme');
   const floatAliasScripts = scripts.filter((s) => s.label.startsWith('float aliases')).length;
-  ok(floatAliasScripts >= 3, `slicing/${id}: a 31,000-character slice ceiling cuts the float aliases into ${floatAliasScripts} scripts (${scripts.length} in all)`);
+  ok(floatAliasScripts >= 3, `slicing/${id}: a 31,500-character slice ceiling cuts the float aliases into ${floatAliasScripts} scripts (${scripts.length} in all)`);
   const res = await runAll(scripts, B);
   ok(res.every((r) => r.ok), `slicing/${id}: every step of the finely-cut run is ok${res.filter((r) => !r.ok).slice(0, 2).map((r) => ` — ${r.label}: ${r.threw ?? J(r.misses).slice(0, 120)}`).join('')}`);
   for (const [name, pass, why] of arms(snapshot(A), snapshot(B), themePlans(input))) ok(pass, `slicing/${id}: ${name}${why}`);
@@ -379,6 +388,92 @@ await section('ledger', async () => {
   ok(without.some((r) => !r.ok), `ledger/${id}: WITHOUT the ledger, a second run's pre-flight refuses the file it just wrote (the fallback is load-bearing)`);
   const withLedger = await runAll(writes(input, ledger).filter((s) => s.phase === 'preflight'), C);
   ok(withLedger.every((r) => r.ok), `ledger/${id}: WITH the merged ledger baked in, the second run's pre-flight passes`);
+});
+
+/* ── ledger/second run (#4749): each write step reads the records of the collections it writes ─────── */
+// A write step carries only part of a baked ledger: no root records, and only the records of the collections it writes
+// (`mcp-paste.ts`, `ledgerFor`). The narrowing must not drop a record a step reads. THE ORACLE is planted, not derived:
+// every collection's ownership stamp in the baked ledger gains a mode id no run wrote (`mode:prior`, a mode an earlier run
+// owned and has since removed). The stamp is append-only (`stampOwnedModes` unions the prior stamp), so a step that read
+// its collection's record returns a stamp still holding the planted id, and a step that did not read it returns one
+// without. Read off each step's OWN returned record, before any merge: `mergeLedgers` unions over the baked ledger, so the
+// merged ledger would hold the planted id either way. Mutation: `ledgerFor` carrying no collection records →
+// `ledger/second run: every collection a write step writes keeps its planted stamp`.
+await section('ledger/second run', async () => {
+  const [id, input] = PARITY[1];
+  const C = fresh({ refuseSharedData: true });
+  const first = mergeLedgers(await runAll(writes(input), C))!;
+  const PLANTED = 'mode:prior';
+  const baked: Ledger = JSON.parse(J(first));
+  for (const c of Object.values(baked.collections)) {
+    const owned = JSON.parse(c.data['prism3/modes:owned'] ?? '[]') as string[];
+    c.data['prism3/modes:owned'] = J([...owned, PLANTED]);
+  }
+  const res = await runAll(writes(input, baked), C);
+  ok(res.length > 0 && res.every((r) => r.ok), `ledger/second run/${id}: with the ledger baked in, every step of a whole second paste succeeds${res.filter((r) => !r.ok).map((r) => ` — ${r.label}: ${r.threw ?? J(r.misses ?? r.refused ?? r.conflicts)}`).join('')}`);
+  // Every collection the file holds is stamped by at least one write step's own record, and every such record keeps the
+  // planted id. A collection no step returned would make the second check vacuous for it, so both are asserted.
+  const returned = new Map<string, string[]>();
+  const lost: string[] = [];
+  for (const r of res.filter((x) => x.kind !== 'preflight')) {
+    for (const [cid, rec] of Object.entries(r.ledger?.collections ?? {})) {
+      const owned = rec.data['prism3/modes:owned'];
+      if (owned === undefined) continue;
+      returned.set(cid, [...(returned.get(cid) ?? []), r.label]);
+      if (!(JSON.parse(owned) as string[]).includes(PLANTED)) lost.push(`${r.label}: ${rec.name}`);
+    }
+  }
+  const unstamped = C.collections.filter((c) => !returned.has(c.id)).map((c) => c.name);
+  ok(C.collections.length > 0 && unstamped.length === 0, `ledger/second run/${id}: every collection in the file is stamped by a write step's own returned record (${returned.size}/${C.collections.length}${unstamped.length ? `; none for ${unstamped.join(', ')}` : ''})`);
+  ok(returned.size > 0 && lost.length === 0, `ledger/second run/${id}: every collection a write step writes keeps its planted stamp, so the step read the record it was carried (${lost.length} lost${lost.length ? `: ${lost.slice(0, 4).join('; ')}` : ''})`);
+  // And the root records never ride with a write step: the persisted brand is the pre-flight's and the read-back's.
+  const scripts = writes(input, baked);
+  const carrying = scripts.filter((s) => s.phase === 'theme' && s.js.includes('prism3/brandInput'));
+  ok(scripts.some((s) => s.phase === 'preflight' && s.js.includes('prism3/brandInput')) && carrying.length === 0,
+    `ledger/second run/${id}: the pre-flight carries the persisted brand and no write step does (${carrying.length} do${carrying.length ? `: ${carrying.map((s) => s.label).slice(0, 3).join(', ')}` : ''})`);
+});
+
+/* ── ledger/rename source (#4770): a record stamped under a name the rename pass moves is still carried ── */
+// `ledgerFor` filters a baked ledger by each record's RECORDED name, and a file stamped before a `COLLECTION_RENAMES`
+// entry landed holds its record under the entry's `from` (today `color.appearance`, stamped before #1148). The rename
+// pass (`beginMigration`) moves the collection onto `to` inside the step, so the step reads that record only if
+// `ledgerFor` carried it under `from` too. THE ORACLE is planted, as in `ledger/second run`: the record of the collection
+// planted under the source name gains `mode:prior`, and the step that writes its modes must return a stamp still holding
+// it. Without the carriage the step reads the collection as unstamped, and `stampOwnedModes` seeds the stamp from the
+// modes the collection holds, which do not include the planted id. Mutation: drop the closure over `renames` in
+// `ledgerFor` → `ledger/rename source: the step that writes <to> keeps the stamp recorded under <from>`.
+await section('ledger/rename source', async () => {
+  const [id, input] = PARITY[1];
+  const p = themePlans(input);
+  const written = new Set([CORE_COLLECTION, 'color', ...p.floatPlan.map((c) => c.name), ...p.fontPlan.map((c) => c.name), ...p.motionPlan.map((c) => c.name)]);
+  const live = renameMap().collections.filter((r) => written.has(r.to));
+  // Premise: the arm has a rename to drive. An empty map is a legitimate state for the engine, and then the carriage is
+  // dead code; this failure says to delete both rather than let the arm pass over nothing.
+  ok(live.length > 0, `ledger/rename source/${id}: the rename map moves at least one collection onto a collection a write step writes (${renameMap().collections.map((r) => `${r.from} → ${r.to}`).join(', ') || 'none'}; if none, the carriage in \`ledgerFor\` is dead code: delete it with this arm)`);
+  for (const r of live) {
+    const C = fresh({ refuseSharedData: true });
+    const baked: Ledger = JSON.parse(J(mergeLedgers(await runAll(writes(input), C))!));
+    // The file as a run before the rename left it: the collection under its old name, its record under that name too.
+    const col = C.collections.find((c) => c.name === r.to);
+    const rec = col && baked.collections[col.id];
+    ok(!!col && !!rec?.data['prism3/modes:owned'], `ledger/rename source/${id}: premise — the first run stamped '${r.to}' in the ledger`);
+    if (!col || !rec) continue;
+    col.name = r.from;
+    rec.name = r.from;
+    const PLANTED = 'mode:prior';
+    rec.data['prism3/modes:owned'] = J([...(JSON.parse(rec.data['prism3/modes:owned']) as string[]), PLANTED]);
+    const res = await runAll(writes(input, baked), C);
+    ok(res.length > 0 && res.every((x) => x.ok), `ledger/rename source/${id}: with '${r.to}' renamed back to '${r.from}', every step of a second paste succeeds${res.filter((x) => !x.ok).map((x) => ` — ${x.label}: ${x.threw ?? J(x.misses ?? x.refused ?? x.conflicts)}`).join('')}`);
+    ok(col.name === r.to, `ledger/rename source/${id}: premise — the rename pass moved '${r.from}' onto '${r.to}' (it is named '${col.name}')`);
+    // Each step's OWN returned record for that collection, before any merge (`mergeLedgers` would union the planted id
+    // back in from the baked ledger whatever the step read).
+    const stamps = res.filter((x) => x.kind !== 'preflight').flatMap((x) => {
+      const owned = x.ledger?.collections[col.id]?.data['prism3/modes:owned'];
+      return owned === undefined ? [] : [{ label: x.label, owned: JSON.parse(owned) as string[] }];
+    });
+    const lost = stamps.filter((s) => !s.owned.includes(PLANTED)).map((s) => s.label);
+    ok(stamps.length > 0 && lost.length === 0, `ledger/rename source/${id}: the step that writes '${r.to}' keeps the stamp recorded under '${r.from}' (${stamps.length} step(s) stamped it${lost.length ? `; ${lost.length} read it as unstamped: ${lost.slice(0, 3).join(', ')}` : ''})`);
+  }
 });
 
 /* ── cleanup ────────────────────────────────────────────────────────────────────────────────────────── */
@@ -567,6 +662,63 @@ for (const [id, input] of ALL_BRANDS) { await section(`size/${id}`, async () => 
   const over = scripts.filter((s) => s.js.length > SCRIPT_CEILING);
   ok(over.length === 0, `size/${id}: all ${scripts.length} scripts are ≤ ${SCRIPT_CEILING} characters (largest: ${worst.label}, ${worst.js.length})${over.length ? ` — OVER: ${over.map((s) => `${s.label} ${s.js.length}`).join(', ')}` : ''}`);
 }); }
+
+/* ── headroom (#4749) ───────────────────────────────────────────────────────────────────────────────── */
+// A script the generator cannot cut is a thrown error the day it outgrows the ceiling, so each one must keep a stated
+// margin below it, and the arm names the first that does not. Two kinds of script are exempt, because they are PACKED:
+// the generator fills each slice of a sliced pass, and each chunk of a set, as close to the ceiling as it will go, and
+// growth there adds a slice rather than a throw. Every other script is HELD to the margin: the font and motion scripts,
+// the persist, cleanup and read-back scripts, and a set's place and reactions scripts.
+//
+// INDEPENDENCE (docs/34). The ceiling and the margin are stated here, not read from `mcp-paste.ts`; the generator's own
+// constant is checked against this one. The measure is the length of the finished, numbered script text, which is what
+// `use_figma` is handed, not any estimate the generator makes. Which passes are packed is a literal list, and a packed
+// script must also carry its slice number (`<pass> i/n`), so a pass put back into one script is held again. Each script is
+// measured as an agent would get it: with no ledger, and with the real ledger a host that refuses shared plugin data
+// leaves (a whole paste run on that host, merged as `report.ts` merges it), because a baked ledger rides in every script.
+// Mutations: the motion runtime grown past the margin → `headroom/<brand>: motion variables`; the write steps carrying the
+// whole ledger again → `headroom/prism3.design.md (ledger)`, where the font script goes over the ceiling.
+const PASTE_CEILING: number = 45_000;   // `use_figma` takes 50,000 characters; 5,000 stay back for what a count cannot see
+const HEADROOM_MARGIN: number = 2_000;
+const PACKED_PASSES: readonly string[] = ['pre-flight', 'float create', 'float aliases', 'palette', 'color create', 'color aliases', 'effect + paint styles', 'grid styles', 'text styles'];
+const PACKED_KINDS: readonly string[] = ['component-chunk', 'component-emit'];
+const isPacked = (s: { kind: string; label: string }): boolean =>
+  PACKED_KINDS.includes(s.kind) || PACKED_PASSES.some((p) => s.label.startsWith(`${p} `) && /^\d+\/\d+$/.test(s.label.slice(p.length + 1)));
+const HELD_THEME: readonly string[] = ['font variables', 'motion variables', 'motion presets', 'persist brand', 'clean up theme'];
+await section('headroom', async () => {
+  ok(SCRIPT_CEILING <= PASTE_CEILING, `headroom: the generator's ceiling (${SCRIPT_CEILING}) is at most the ${PASTE_CEILING} this gate states`);
+  const seen = new Map<string, { label: string; room: number }[]>();
+  const ledgers = new Map<string, Ledger>();
+  for (const [id, input] of ALL_BRANDS) {
+    const key = J(input);
+    for (const withLedger of [false, true]) {
+      const name = `headroom/${id}${withLedger ? ' (ledger)' : ''}`;
+      let scripts: { kind: string; label: string; js: string }[];
+      let ledger: Ledger | undefined;
+      try {
+        if (withLedger && !ledgers.has(key)) {
+          const L = fresh({ refuseSharedData: true });
+          ledgers.set(key, mergeLedgers(await runAll(writes(input), L))!);
+        }
+        ledger = withLedger ? ledgers.get(key) : undefined;
+        scripts = number([...themeScripts(input, { ledger }), themeCleanupScript(input, { ledger }), ...(ledger ? [] : [...componentScripts(input, 'all'), ...componentCleanupScripts(input, 'all')])]);
+      } catch (e) { ok(false, `${name}: the scripts could not be built — ${(e as Error).message.slice(0, 200)}`); continue; }
+      const held = scripts.filter((s) => !isPacked(s)).map((s) => ({ label: s.label, room: PASTE_CEILING - s.js.length }));
+      const short = held.filter((h) => h.room < HEADROOM_MARGIN).sort((a, b) => a.room - b.room);
+      const least = held.reduce((w, h) => (h.room < w.room ? h : w), held[0]);
+      ok(held.length > 0 && short.length === 0, `${name}: every script the generator cannot cut keeps ${HEADROOM_MARGIN} characters under ${PASTE_CEILING} (${held.length} held; least: ${least?.label}, ${least?.room})${short.length ? ` — SHORT: ${short.slice(0, 4).map((h) => `${h.label} ${h.room}`).join(', ')}` : ''}`);
+      seen.set(name, held);
+      // The packed list must still name passes the generator emits: a stale entry would exempt nothing, and say so here.
+      if (!ledger) {
+        const missing = PACKED_PASSES.filter((p) => !scripts.some((s) => isPacked(s) && s.label.startsWith(`${p} `)));
+        ok(missing.length === 0, `${name}: every packed pass is emitted, sliced, so each exemption is in use${missing.length ? ` — not emitted: ${missing.join(', ')}` : ''}`);
+      }
+    }
+  }
+  // Represented: the scripts the margin exists for are held, on every brand, with and without a ledger.
+  const absent = [...seen].flatMap(([name, held]) => HELD_THEME.filter((l) => !held.some((h) => h.label === l)).map((l) => `${name}: ${l}`));
+  ok(seen.size === ALL_BRANDS.length * 2 && absent.length === 0, `headroom: the font, motion, persist and cleanup scripts are held on every brand, with and without a ledger (${seen.size} runs${absent.length ? `; not held: ${absent.slice(0, 3).join('; ')}` : ''})`);
+});
 
 /* ── size/pages (#3414) ──────────────────────────────────────────────────────────────────────────────── */
 // A chunk script's headroom must not shrink as the file taxonomy gains pages. It did: every chunk's bundle carried the

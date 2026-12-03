@@ -4,8 +4,8 @@ Measures how far apart prism3's DTCG emitter and TokenPress's DTCG exporter actu
 same brand. #697's Verify section asks for exactly this and notes it does not exist; this is it.
 
 ```bash
-npx tsx tools/exporter-comparison/compare.ts            # nb + aurora
-npx tsx tools/exporter-comparison/compare.ts nb          # one brand
+npx tsx tools/exporter-comparison/compare.ts            # ref-legacy + aurora
+npx tsx tools/exporter-comparison/compare.ts ref-legacy          # one brand
 npx tsx tools/exporter-comparison/compare.ts --json      # machine-readable
 npx tsx tools/exporter-comparison/gate.ts                # the assertable subset, in CI
 ```
@@ -73,7 +73,7 @@ A predicate like that is true in both worlds, so the verdict could not have stop
 Auditing the rest for the same shape found two more: the axis verdict tested `tokenpressDirs.length > 3`
 while claiming *three different kinds* of axis are peers (one axis with four values satisfies the count),
 and the collision verdict counted all 184 multi-file paths while claiming they had *different values*
-(11 of nb's are identical in every file). All three now read the artifact their claim names. The #709
+(11 of ref-legacy's are identical in every file). All three now read the artifact their claim names. The #709
 verdict needed no change and is left as the worked contrast — `kind: 'scale'` is computed from the
 measured values, so the fix made it false and it stopped printing by itself.
 
@@ -120,7 +120,7 @@ with no floor passes when the scan returns nothing).
 | **type-blind pairs** — a pairing that compares no types at all (#747) | RULE | 0 |
 | **axes** — every emitted collection's axis is declared, and every declaration still emitted (#697) | RULE | 0 unclassified, 0 stale |
 | **unpaired, tokenpress-only** | RULE | 0 |
-| **unpaired, prism3-only** | MEMORY, per path, with a cause and an issue | nb's underline thickness and offset (#3085); aurora's 2 gradients until #731 |
+| **unpaired, prism3-only** | MEMORY, per path, with a cause and an issue | ref-legacy's underline thickness and offset (#3085); aurora's 2 gradients until #731 |
 | **float32 leak** — the cleanup changed a value | RULE | 0 |
 | **scale** — the #709 opacity 100× | RULE | 0 |
 
@@ -140,7 +140,7 @@ fixed.
 `$type` only over paths that appear verbatim on **both** sides. Retyping TokenPress's grid branch left
 the gate green, because `grid.<breakpoint>.<prop>` vs `grid.<prop>` is an axis collapse and never enters
 that shared set; the same mutation on `FONT_SIZE`, which does pair verbatim, produced 66 failures. The
-blind set spanned all four pairing rules — **71 paths on nb, 73 on aurora, 71 on wendys**, ~14% of each
+blind set spanned all four pairing rules — **71 paths on ref-legacy, 73 on aurora, 71 on ref-standard**, ~14% of each
 brand's paired surface. Filed as **#747**, with that non-failing mutation as its acceptance test.
 
 Closed. Each rule now declares a **`counterpart`** — a whole token, or a named *field* of a composite —
@@ -163,7 +163,7 @@ Two findings from doing it are worth more than the arm itself:
   error *changes a type* — which font-fluid's did by luck. Probed on the shipped `grid.*` rule, pointing
   `grid.<bp>.gutter` at `grid.margin` fails through the **unpaired** arm (it orphans the real
   `grid.gutter`) with `paired types` still 0, and **swapping** `gutter`↔`margin` — no orphans, both sides
-  `dimension` — passes **fully green**, though nb's two values differ at 3 of its 5 breakpoints. So:
+  `dimension` — passes **fully green**, though ref-legacy's two values differ at 3 of its 5 breakpoints. So:
   **the arm verifies that a rule's two sides agree on type, not that the rule paired the right two
   things.** Closing that needs values compared across rule-paired pairs, which the report does not carry
   for them today. Do not read a green `paired types` as "the pairings are correct".

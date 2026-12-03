@@ -13,7 +13,7 @@ import { iconMapErrors } from './icon-map';
 import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
 import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
-import { buildMotion, checkCurveForRole, REDUCED_CAP_MS, type MotionAxis } from './theme-motion';
+import { buildMotion, modeEasings, REDUCED_CAP_MS, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
@@ -73,7 +73,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // enforced it right here, on `input.root`. Wrong scope, three ways: it refused the ~235 harness
   // fixtures that spell `root: 'prism'` for clarity, it made a policy about four example brands into a
   // validation every host and client caller passes through, and it could not have covered the brand
-  // that actually needed covering — wendys declared no root at all and reached `prism` through the
+  // that actually needed covering — ref-standard declared no root at all and reached `prism` through the
   // fallback one line above, which no check on `input.root` can see.
   //
   // The check lives in `test.ts`'s #1283 block instead and keys off the SHIPPED BRAND CATALOG: every
@@ -632,23 +632,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     }
   }
   if (Object.keys(motionByMode).length) motion.motionByMode = motionByMode;
-  // Per-mode EASING RE-POINT (#522) — role → another curve, validated against what actually exists so a
-  // typo cannot resolve to nothing. Self-maps are dropped, the same no-diff suppression every other axis
-  // uses, so an inert declaration cannot mint a mode entry or a spurious override.
-  const CURVES = Object.keys(motion.easing);
-  const ROLES = motion.easingRoles.map((r) => r.role);
-  const easingRolesByMode: Record<string, Record<string, string>> = {};
-  for (const [m, lev] of Object.entries(modeLevers)) {
-    const pairs = Object.entries(lev?.easings ?? {}).filter(([, v]) => v) as [string, string][];
-    for (const [role, curve] of pairs) {
-      if (!ROLES.includes(role)) throw new Error(`modeLevers.${m}.easings: unknown motion role '${role}' (have: ${ROLES.join(', ')})`);
-      if (!CURVES.includes(curve)) throw new Error(`modeLevers.${m}.easings.${role}: unknown easing curve '${curve}' (have: ${CURVES.join(', ')})`);
-      checkCurveForRole(role, curve, motion.easing, motion.brandCurves, `modeLevers.${m}.easings.${role}`);
-    }
-    const base = Object.fromEntries(motion.easingRoles.map((r) => [r.role, r.curve]));
-    const diff = pairs.filter(([role, curve]) => curve !== base[role]);
-    if (diff.length) easingRolesByMode[m] = Object.fromEntries(diff);
-  }
+  // Per-mode EASING RE-POINT (#522): each mode's role → curve, checked, and the modes whose curve differs
+  // (`modeEasings`, beside `buildMotion` so the motion editor's `motionRefusal` runs the same check).
+  const easingRolesByMode = modeEasings(motion, modeLevers);
   if (Object.keys(easingRolesByMode).length) {
     motion.easingRolesByMode = easingRolesByMode;
     notes.push(`motion: easing roles use a different curve per mode — ${Object.entries(easingRolesByMode).map(([m, r]) => `${m} (${Object.entries(r).map(([k, v]) => `${k} → ${v}`).join(', ')})`).join('; ')}; the curves themselves are the same in every mode.`);
@@ -1009,7 +995,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   }
 
   // Action anchor step (M-06): honour the brand's PINNED accent when `actionPalette` names a
-  // brandColor — resolve the action role at that accent's own step (matching the nbTheme fixture's
+  // brandColor — resolve the action role at that accent's own step (matching the refLegacyTheme fixture's
   // semantics, action=550=accent step), not the hardcoded 500 pivot which silently discarded the
   // brand's chosen shade while the note claimed the decision was honoured. `pickBrand` still nudges
   // to clear AA on the floor, so accessibility is preserved regardless. 'primary' → the primary

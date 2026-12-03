@@ -52,12 +52,12 @@ eq(tree.kind, 'tree', 'a string with a space is the plugin form');
 eq(tree.kind === 'tree' ? tree.builtAt : null, '2026-08-26T14:03:07Z', 'the timestamp is everything before the first space');
 eq(tree.kind === 'tree' ? tree.tree : null, '/tmp/p3-buildid', 'the tree is everything after it');
 
-// THE REASON THE TIMESTAMP GOES FIRST. This repo contains `reference/New Balance/`, so a tree path can
-// hold spaces; a parse that split on the LAST space, or searched for a separator from the right, would
+// THE REASON THE TIMESTAMP GOES FIRST. A checkout can sit under a folder with a space in its name, so a
+// tree path can hold spaces; a parse that split on the LAST space, or searched for a separator from the right, would
 // truncate exactly the field that identifies the checkout. Splitting on the first space makes the
 // path's own content irrelevant, which is why this is a total function and not a heuristic.
-const spacey = parseBuildId('2026-08-26T14:03:07Z /Users/me/New Balance/p3 lane');
-eq(spacey.kind === 'tree' ? spacey.tree : null, '/Users/me/New Balance/p3 lane',
+const spacey = parseBuildId('2026-08-26T14:03:07Z /Users/me/My Projects/p3 lane');
+eq(spacey.kind === 'tree' ? spacey.tree : null, '/Users/me/My Projects/p3 lane',
   'a tree path containing spaces survives the parse whole');
 eq(spacey.kind === 'tree' ? spacey.builtAt : null, '2026-08-26T14:03:07Z',
   'and its timestamp is still just the head');

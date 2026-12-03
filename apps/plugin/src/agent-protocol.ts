@@ -27,7 +27,8 @@
  * (`inboxError`) instead.
  *
  * NO EVAL IN THE RELEASE BUILD. A command is data mapped to a handler by name (`agent-dispatch.ts`). A dev build adds
- * `run-code` (#2544), which runs its `code` in the main thread; `lint-release-bundle.ts` keeps it out of `release/`.
+ * `run-code` (#2544), which runs its `code` in the main thread, and `scan-facts` (#2853), the file facts scan a step at
+ * a time; `lint-release-bundle.ts` keeps both out of `release/`.
  */
 import type { RunCodeArgs } from './dev-commands';
 import type { BrandInput } from '@prism3/engine';
@@ -43,10 +44,13 @@ export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'fil
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
-/** #2530: the dev-only commands (`dev-commands.ts`). Named here for the TYPES only: `parseCommand` answers them
+/** #2530: the dev-only commands (`dev-commands.ts`; #2853 `scan-facts.ts`). Named here for the TYPES only: `parseCommand` answers them
  *  `unknown-command`, and the dispatcher accepts one only in a `PRISM3_DEV &&` branch, so a release build neither
  *  lists nor runs one, and the Node-side tools that import this file see no dev code. */
-export type DevCmd = 'run-code';
+export type DevCmd = 'run-code' | 'scan-facts';
+/** #2853: the dev-only file facts scan's name (`scan-facts.ts`), here so the engine's reference emitter can name it without
+ *  importing main-thread code. It writes nothing, so `context` lists it as a read in a dev build. */
+export const SCAN_FACTS = 'scan-facts' as const;
 export type AgentCmd = (typeof AGENT_COMMANDS)[number] | DevCmd;
 
 /** Each command's `args`, exactly as the UI sends the matching message (`messages.ts` `UiToMain`). */
@@ -99,7 +103,17 @@ export type AgentArgs = {
   'set-override': { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
+  /** #2853, dev builds only: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
+  'scan-facts': ScanFactsArgs;
 };
+
+/** #2853, dev builds only: `scan-facts`'s args as `parseScanFacts` (`scan-facts.ts`) hands them on. Written here, not
+ *  imported, because this file is context-neutral and `scan-facts.ts` is main-thread code. */
+export type ScanFactsArgs =
+  | { op: 'start'; scope: { from: 'whole-file' } | { from: 'selection' } | { from: 'ids'; ids: string[] }; budgetMs: number; sliceBytes: number }
+  | { op: 'batch'; run: string }
+  | { op: 'slice'; run: string; k: number }
+  | { op: 'clear'; run?: string };
 
 /** #3147 Phase 2a — `inspect`'s optional facts, and the args of the four read commands as `parseCommand` hands them on. */
 export const INSPECT_FIELDS = ['props', 'bindings', 'styles', 'layout', 'text'] as const;
@@ -186,8 +200,10 @@ export type AgentErrorCode =
 export type AgentError = { code: AgentErrorCode; message: string };
 
 /** One `component-progress` reading, as the UI's pill receives it, with when it arrived. A `style-guide-progress`
- *  reading (#1778) arrives as phase `table`: `done` of `total` tables drawn, `chunkMs` what the last one cost. */
-export type AgentProgress = { at: string; phase: 'build' | 'wire' | 'retry' | 'table'; done: number; total: number; chunkMs: number };
+ *  reading (#1778) arrives as phase `table`: `done` of `total` tables drawn, `chunkMs` what the last one cost. An agent's
+ *  Apply Theme and update (#4656) send their `run-progress` readings as phase `apply-theme` (`done` of its `total` stages)
+ *  and `update` (`done` of `total` sets), `chunkMs` 0: the bridge reads each reading as the run being alive. */
+export type AgentProgress = { at: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'apply-theme' | 'update'; done: number; total: number; chunkMs: number };
 
 /** Which transport delivered the command. The protocol is the same on both; this is provenance only. */
 export type AgentTransport = 'mailbox' | 'bridge';
@@ -238,6 +254,15 @@ export type AgentLinkState = {
   lastCommand: { id: string; cmd: string; ok: boolean; finishedAt: string; headline: string } | null;
   /** An inbox the plugin could not read, or entries it could not answer by id. */
   inboxError: string | null;
+  /** #4646 (Q2 A on #4677): the open file's name (`figma.root.name`), read on each publish so a rename shows; null when
+   *  the host gives none. The bridge names the file in the question it asks before a write. Added without a version bump:
+   *  no field changes meaning and no command's args change shape (the header's rule). A plugin from before it omits the
+   *  field, and a reader takes that as unknown, the same as null. */
+  fileName: string | null;
+  /** #4690: every command this build answers, in the order `status` lists them: `AGENT_COMMANDS`, then, in a dev build,
+   *  `run-code` and `scan-facts`. The bridge's `figma_status` reports this list, since only the plugin knows its build.
+   *  Added without a version bump, like `fileName`; a plugin from before it omits the field. */
+  commands: string[];
 };
 
 /** Ids go into shared-plugin-data KEY names (`result:<id>`), so they are kept to a key-safe alphabet. */
@@ -426,7 +451,8 @@ export const failedResult = (
  *   · `result:<id>`       — PLUGIN writes: the result envelope, or a chunk manifest when it is too big.
  *   · `result:<id>:<n>`   — PLUGIN writes: chunk n of an oversized result.
  *   · `results`           — PLUGIN writes: the ids that have a stored result, oldest first (retention).
- *   · `link`              — PLUGIN writes: an `AgentLinkState`, on switch on/off and after each command.
+ *   · `link`              — PLUGIN writes: an `AgentLinkState`, on switch-on and after each command; removed at
+ *                           switch-off and close, so it exists only while the link is on (#4735).
  */
 export const MAILBOX = {
   ns: 'prism3agent',

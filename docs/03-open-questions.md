@@ -15,16 +15,16 @@ place:** a stale contract count in the README (248→268), and `focus.ring.style
 emitting a non-standard `$type:"string"` → now DTCG `strokeStyle` (Style-Dictionary
 -supported, confirmed via the Style Dictionary docs). **Strong:** cross-mode role
 parity 89/89 in both brands, 0 contract failures, *identical* top-level groups and
-semantic role sets across NB and aurora (a real white-label signal), no stubs/TODOs,
+semantic role sets across Ref Legacy and aurora (a real white-label signal), no stubs/TODOs,
 clean renames, regression stable (ΔE00 1.95, 11/11, 23/23) across all the churn.
 Three findings left to decide:
 
 ### Item 6 — Schema ↔ BrandInput drift  ·  **RESOLVED (2026-06-27)**
 
 > **Resolved:** `theme-schema.json` rewritten to faithfully describe the actual
-> `BrandInput` (the documented "brand input contract" is now true); the NB
-> measurement fixture renamed `theme-schema.example.json` → `nb-measured.json`
-> (it's a different shape, consumed only by `nbTheme`); a new
+> `BrandInput` (the documented "brand input contract" is now true); the Ref Legacy
+> measurement fixture renamed `theme-schema.example.json` → `ref-legacy-measured.json`
+> (it's a different shape, consumed only by `refLegacyTheme`); a new
 > `theme-schema.example.json` is a worked BrandInput (aurora). A dependency-free
 > conformance validator now runs on every emit — both the aurora input and the
 > example file are validated against the contract, so the schema and the input
@@ -37,14 +37,14 @@ engine's actual `BrandInput` type have diverged. The schema uses `primaryColor` 
 `displayP3` / `typography`; `BrandInput` uses `primary` / `neutral` / `status` /
 open `brandColors[]` / `actionPalette` / `surfaces` / `baseUnit…`. Only the newest
 fields (`disabledStrategy`, `disabledMin`, `iconContrast`, `motionPersonality`) and
-`density` are shared by name. The schema is in fact only consumed for NB's
+`density` are shared by name. The schema is in fact only consumed for Ref Legacy's
 *measured anchors* (`loadSpecs`); the white-label path (aurora) is hand-authored as
 `BrandInput` and never validated against the schema. So the documented contract and
 the real contract are two different shapes. **Why it matters:** the engine's whole
 thesis is "a brand is a small input set" — that set needs ONE canonical definition.
 **Options:** (a) regenerate the schema from `BrandInput` so it's the faithful
 contract + validate the white-label path against it; (b) keep them as two named
-artifacts (NB-measurement vs engine API) with an explicit mapping + corrected doc
+artifacts (Ref Legacy-measurement vs engine API) with an explicit mapping + corrected doc
 labels. Lean: (a).
 
 ### Item 7 — `spring` is a non-standard DTCG type  ·  **RESOLVED (2026-06-27)**
@@ -258,12 +258,12 @@ from-scratch as the bootstrap case.
 - **Usage is near-universal, though:** dark bases are **tinted near-black, not pure** — Carbon `#161616`, Fluent dark base `#292929`, Spectrum dark `gray-25` `#111`, M3 tonal. Pure black dark surfaces cause eye strain and kill elevation legibility.
 - **Pure-white cards on a tinted page is a blessed pattern:** Polaris page `bg` = `#f1f1f1` with `bg-surface` = `#fff`; Spectrum/Fluent/Carbon light *bases* are `#fff`. So white *is* used — for the base or top card, not for every tier.
 
-**Current Prism3 state.** We ship both pure `.white`/`.black` *and* tinted ramp ends (`neutral.025` `#f7f7f7`, `neutral.950` `#0d0d0e`). Light `raised`/`overlay` resolve to pure `.white`; dark base is the tinted `neutral.950` (good). Aurora's config (page `neutral.050`, cards white) actually *is* the blessed Polaris pattern; NB's (white page + white cards) is the degenerate case where the tier collapses.
+**Current Prism3 state.** We ship both pure `.white`/`.black` *and* tinted ramp ends (`neutral.025` `#f7f7f7`, `neutral.950` `#0d0d0e`). Light `raised`/`overlay` resolve to pure `.white`; dark base is the tinted `neutral.950` (good). Aurora's config (page `neutral.050`, cards white) actually *is* the blessed Polaris pattern; Ref Legacy's (white page + white cards) is the degenerate case where the tier collapses.
 
 **Recommendation.**
 1. **Keep exposing pure `.white`/`.black` as primitives** (Fluent/Carbon precedent) — they're needed for scrim, shadow, and on-colour text regardless.
 2. **Policy: surfaces route through the neutral ramp by default.** Reserve pure white/black for: the page base *when a brand chooses a white page*, scrim/shadow (black), and on-colour text. **Never** pure black for dark surfaces (we already use tinted `neutral.950` — good).
-3. **Reconsider `raised` = pure white when the page is also white** (the NB degenerate case): either step it to `neutral.025`, or accept that in a white-page system the lift is shadow-only (no colour change) — which loops back to Item 1's surface/elevation split.
+3. **Reconsider `raised` = pure white when the page is also white** (the Ref Legacy degenerate case): either step it to `neutral.025`, or accept that in a white-page system the lift is shadow-only (no colour change) — which loops back to Item 1's surface/elevation split.
 
 ---
 

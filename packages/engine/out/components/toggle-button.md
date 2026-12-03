@@ -80,7 +80,7 @@ Use for an action or mode that stays on until pressed again, usually in a comman
 
 - **Enter:** none (present on mount)
 - **Exit:** none
-- **Reduced motion:** The selected change (tint and outline) and the other state changes run on motion.duration.fast with motion.easing-role.default. The press is Button's subtle scale (0.98) on the same duration and curve, and it stays separate from the selected look. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.duration-reduced.fast, so the state stays perceivable.
+- **Reduced motion:** The selected change (tint and outline) and the other state changes run on the motion.preset.state preset. The press is Button's subtle scale (0.98) and its color change, on the motion.preset.press preset, and it stays separate from the selected look; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable.
 
 ## Content guidelines
 
@@ -178,39 +178,39 @@ Keyed by `size`, `leading`, `selection`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.height` | — | 104px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.height` | — | 104px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
 
 **size=medium, leading=true, selection=selected**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.200` / `space.100` / `space.150` | `space.100` | `size.md.height` | — | 104px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 13px (derived: padding + border) | `space.100` | `size.md.height` | — | 104px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
 | `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=small, leading=false, selection=selected**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.sm.height` | — | 88px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.sm.height` | — | 88px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
 
 **size=small, leading=true, selection=selected**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | `size.sm.height` | — | 88px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 13px (derived: padding + border) | `space.100` | `size.sm.height` | — | 88px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
 | `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=large, leading=false, selection=selected**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.300` / `space.100` / `space.300` | `space.150` | `size.lg.height` | — | 128px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 9px (derived: padding + border) / 25px (derived: padding + border) / 9px (derived: padding + border) / 25px (derived: padding + border) | `space.150` | `size.lg.height` | — | 128px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
 
 **size=large, leading=true, selection=selected**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.300` / `space.100` / `space.200` | `space.150` | `size.lg.height` | — | 128px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 9px (derived: padding + border) / 25px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.150` | `size.lg.height` | — | 128px (derived: height × multiplier, rounded up to 8px) | radius `radius.md`; stroke `border-width.thick` |
 | `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 ### Type

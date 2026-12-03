@@ -13,6 +13,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-focus-ring-width)"
       }
     },
     {
@@ -26,6 +29,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-focus-ring-offset)"
       }
     },
     {
@@ -39,6 +45,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-focus-ring-offset-field)"
       }
     }
   ]

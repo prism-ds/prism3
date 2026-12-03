@@ -105,7 +105,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The brand family\'s border role: its full role set (see `color.text.*-subtle`).' },
   { match: 'color.foreground.brand-subtle', count: 1,
     reason: 'The brand family\'s subtle fill: its full role set (see `color.text.*-subtle`).' },
-  { match: 'core.palette.**', count: 16,
+  { match: 'core.palette.**', count: 15,
     reason: 'Ramp steps no semantic role aliases in any corpus brand. A ramp is emitted whole (`lint-ramp-steps`), so a brand\'s own roles and a consumer\'s own layouts can reach any step.' },
   { match: 'core.dimension.*', count: 12,
     reason: 'Steps of the dimension scale no semantic token aliases. The scale is emitted whole, as a ramp is, for consumers\' own layouts.' },
@@ -120,7 +120,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
   { match: 'grid.**', count: 5,
     reason: 'The layout grid\'s columns, gutter and margin per breakpoint: for consumers\' page layouts. No component lays out a page grid.' },
   { match: 'motion.**', count: 47,
-    reason: 'Steps of the motion scale (durations, reduced-motion durations, easing, springs and their CSS curves and settle times, delays, the nudge distance, stagger) no component names, among them the long steps (#2857) a brand can map a preset to, and each preset\'s composite and reduced slot (#2857 phase 1), and, since phase 2, the composites and reduced slots of `pop`, `press` and the exit halves: a pattern names a preset, not its slots one by one. Emitted whole for consumers\' own motion.' },
+    reason: 'Steps of the motion scale (durations, reduced-motion durations, easing, springs and their CSS curves and settle times, delays, the nudge distance, stagger) no component names, among them the long steps (#2857) a brand can map a preset to, and each preset\'s composite and reduced slot (#2857 phase 1), and, since phase 2, the composites of `pop` and `press` (their reduced slots are read since #4625: Spinner and the press bind them) and the composites and reduced slots of the exit halves: a pattern names a preset, not its slots one by one. Emitted whole for consumers\' own motion.' },
   { match: 'opacity.*', count: 11,
     reason: 'Steps of the opacity scale no component or role uses. Emitted whole for consumers.' },
   { match: 'radius.*', count: 2,
@@ -187,7 +187,7 @@ const walk = (v: unknown, path: readonly string[]): void => {
 };
 for (const d of componentDefs) walk(d, []);
 
-// Reader 2: every alias in every committed emission. An alias carries the brand's root (`nbds.pds.`, `pds3.`), so a
+// Reader 2: every alias in every committed emission. An alias carries the brand's root (`refds.pds.`, `pds3.`), so a
 // contract path is read when an alias ENDS in it at a segment boundary.
 const OUT = resolve(HERE, 'out');
 const emissions = readdirSync(OUT).filter((f) => f.endsWith('.tokens.json'));

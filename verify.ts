@@ -648,9 +648,9 @@ export const GATES: Gate[] = [
     cmd: engine('mcp-test.ts'),
   },
   {
-    id: 'nb-regression',
-    ciStep: 'NB regression',
-    cmd: engine('nb-regression.ts'),
+    id: 'ref-legacy-regression',
+    ciStep: 'Ref Legacy regression',
+    cmd: engine('ref-legacy-regression.ts'),
   },
   {
     id: 'drift',
@@ -918,6 +918,16 @@ export const GATES: Gate[] = [
     precondition: chromiumPrecondition,
   },
   {
+    // #4571 PR 3: each element the Motion stage moves plays the transition its track's preset resolves to in the
+    // emitted token tree, in every mode. It drives the built dist/main.js, so it runs after the web build.
+    id: 'plays-the-data',
+    ciStep: 'The motion stage plays the emitted presets (#4571)',
+    cmd: ws('@prism3/studio', 'test:plays-the-data'),
+    after: ['build-web'],
+    why: 'it drives the built dist/main.js in a browser',
+    precondition: chromiumPrecondition,
+  },
+  {
     // #2201: a live styles.css rule is not removed without an explicit accept. STATIC at check time — it
     // parses the current styles.css with Chromium's CSS parser (hence the precondition) and compares it to
     // apps/studio/live-css.json, the rules the browser suites' pages were seen to draw. It reads neither
@@ -997,6 +1007,12 @@ export const GATES: Gate[] = [
     id: 'tailwind-theme',
     ciStep: 'The Tailwind v4 theme compiles in a stock Tailwind (#2997)',
     cmd: ws('@prism3/tokens', 'check:shadcn'),
+  },
+  {
+    // #4657 — loads @prism3/engine/shadcn-browser under plain node, as qa/render-qa.mjs does. Needs no build.
+    id: 'bound-loads',
+    ciStep: "The render QA's borrowed bound loads under plain node (#4657)",
+    cmd: ws('@prism3/tokens', 'check:bound-loads'),
   },
   {
     // #3408 S2 — button.css and demo.html are generated from the emission and committed; reads no build.
@@ -1394,6 +1410,19 @@ export const GATES: Gate[] = [
     cmd: engine('lint-format-history.ts'),
   },
   {
+    // #4645 — reads every tracked file's path and contents and the deny-list in `client-ids.ts`; needs no build
+    // and no `after`.
+    id: 'lint-client-ids',
+    ciStep: 'No client name or fixture id outside the allowlist (#4645)',
+    cmd: engine('lint-client-ids.ts'),
+  },
+  {
+    // #4703 — reads the JSON files under `reference/` and `git ls-files`; needs no build and no `after`.
+    id: 'lint-reference-trees',
+    ciStep: 'The reference trees parse, resolve and link (#4703)',
+    cmd: engine('lint-reference-trees.ts'),
+  },
+  {
     // #2997 gate 3 — reads the role map and the pinned shadcn variable set; needs no build and no `after`.
     id: 'shadcn-vars',
     ciStep: 'The shadcn map covers the pinned shadcn variable set (#2997)',
@@ -1447,6 +1476,20 @@ export const GATES: Gate[] = [
     id: 'all-gates-aggregator',
     ciStep: 'The gates aggregator fails on any result but success (#3736)',
     cmd: ['bash', '.github/scripts/test-all-gates.sh'],
+  },
+  {
+    // #4634 — the test for the daily production-freshness monitor (`deploy-freshness.mjs`), which is not a merge gate:
+    // its decision by literal cases and its git half in a throwaway repo in $TMPDIR. No network, no `after`.
+    id: 'deploy-freshness',
+    ciStep: 'The production-freshness check decides by the commits Vercel would build (#4634)',
+    cmd: ['npx', 'tsx', '.github/scripts/test-deploy-freshness.ts'],
+  },
+  {
+    // #4660 — the test for the daily registry-served check (`registry-served.mjs`), which is not a merge gate: its
+    // verdict against a local server on 127.0.0.1 and its git half in a throwaway repo in $TMPDIR. No `after`.
+    id: 'registry-served',
+    ciStep: 'The registry-served check names each missing or stale item (#4660)',
+    cmd: ['npx', 'tsx', '.github/scripts/test-registry-served.ts'],
   },
   {
     id: 'smoke',

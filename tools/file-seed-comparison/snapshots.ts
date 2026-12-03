@@ -2,7 +2,7 @@
  * The repo-derived half of the #2075 part 2 test set: plain-data `FactsSnapshot`s built from what the repo already
  * holds, so the comparison runs with no Figma at all.
  *
- *   · `reference-brand` — the reference brand's legacy Figma variable export, `reference/New Balance/tokens/raw-figma/`.
+ *   · `reference-brand` — the reference brand's legacy Figma variable export, `reference/ref-legacy/tokens/raw-figma/`.
  *   · `prism2`          — Prism 2's Figma variable export, `reference/Prism2/tokens/raw-figma/`.
  *   · `emission-prism3` — the engine's own Figma emission for the default theme, `packages/engine/out/figma/prism3/`.
  *   · `emission-aurora` — the same for the maximal example brand, `packages/engine/out/figma/aurora/`.

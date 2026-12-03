@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A group becomes a transition only when it is one.** A group whose
+  variables were named `duration`, `duration-reduced`, `easing` and `delay`
+  exported as a single `transition`, with the reduced duration as its
+  duration, and its four variables were left out. A group now becomes a
+  `transition` only when every variable in it is `duration`, `delay`, or
+  `timingFunction` or `easing`, in any name case, and it has both a duration
+  and an easing. Any other group exports its variables as they are.
+- **A transition's curve follows an easing alias.** When a transition's
+  easing was an alias to an easing variable, its `timingFunction` was
+  `[0, 0, 1, 1]` (linear). It is now the curve the alias resolves to.
+
 ## [3.0.3] - 2026-11-25
 
 A patch release: library bindings inside composites say where they came from,

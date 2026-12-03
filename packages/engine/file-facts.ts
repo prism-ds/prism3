@@ -56,6 +56,26 @@
  * SCHEMA. `schema/file-facts.schema.json`, authored by hand; `format` equals its `$id`. The plugin suite validates
  * every fixture's report against it, so a field added here without the schema moving fails there.
  *
+ * SCOPE (0.2, #2853 Q5 A). A scan reads the pages its source holds, and the report names that set in `scope`. The
+ * whole file is `{ kind: 'file' }`. `scopePages` narrows it, the one place the rule lives, so the plugin, the capture
+ * script and the CLI scope alike:
+ *   · `selection` (owner decision Q1 A): the layers selected on the current page; with nothing selected, the current page.
+ *   · `ids`: an explicit list of page ids, or of layer ids (a frame or section anywhere). Not both in one list.
+ * A layer inside another named layer is covered by it, and only the outer one is a root. Ids are reported in file
+ * order, so the order of a selection does not move the bytes. An id the file does not hold refuses the scan by name
+ * (`ScopeError`): a scope that silently lost a frame would read as a smaller file. Variable and style definitions stay
+ * file-wide, since a library is. Everything outside the scope is unread by the usage walk; the scope search reads
+ * only ids and child lists to find the roots. LIMIT: the walk starts fresh at each root, so a root nested inside an
+ * icon, a button or an instance does not inherit that ancestor's role or its `inInstances` count. Scope to frames,
+ * sections or pages, which have no such ancestor.
+ *
+ * INVENTORY (0.2, the spike's §5.3 step 2). One row per visible FRAME, SECTION or COMPONENT_SET at the top of the
+ * scope: a page's own children, or the roots themselves, and a section's children in turn (a section groups frames).
+ * Each row reads the node's geometry, its topmost visible solid fill, its explicit variable modes, its layout mode
+ * and grid count, and a walk of its visible subtree: a structural fingerprint (FNV-1a over each layer's depth and
+ * type in order; names, text and colors excluded, so a light and a dark copy of one screen share it), counts, the
+ * font families, and the most-used solid fills. Evidence for mode pairing and concept clusters; it pairs nothing.
+ *
  * UNSTABLE: 0.x (owner decision D3685.1 C). The format id is `prism3-file-facts/0.<n>` until #2075 part 2's findings
  * are in. Under 0.x any field may be added, renamed or removed, and each such change raises `<n>`; nothing here is a
  * promise yet. A reader checks the exact id and refuses one it does not know. Leaving 0.x (`/1.0`) is the owner's
@@ -63,7 +83,17 @@
  */
 import { ENGINE_VERSION } from './version';
 
-export const FILE_FACTS_FORMAT = 'prism3-file-facts/0.1';
+export const FILE_FACTS_FORMAT = 'prism3-file-facts/0.2';
+/**
+ * The ids a reader of this engine accepts, oldest first. 0.2 only adds `scope` and `inventory` and narrows what
+ * `coverage.pages` counts to the pages in scope, so a 0.1 report reads as a whole-file scan with no inventory. Any
+ * other id is refused by name (`requireFactsFormat`), never read on trust.
+ */
+export const FACTS_FORMATS_READ = ['prism3-file-facts/0.1', FILE_FACTS_FORMAT] as const;
+export const requireFactsFormat = (format: unknown): void => {
+  if (!(FACTS_FORMATS_READ as readonly unknown[]).includes(format))
+    throw new Error(`file facts report format ${JSON.stringify(format)} is not one this engine reads (${FACTS_FORMATS_READ.join(', ')})`);
+};
 export const ROLE_RULE = 'name-and-type/1';
 
 /* ── the source: the slice of the plugin API the scan reads ─────────────────────────────────────────────────────────── */
@@ -103,6 +133,8 @@ export type FactsNode = {
   readonly itemSpacing?: unknown; readonly counterAxisSpacing?: unknown;
   readonly paddingTop?: unknown; readonly paddingRight?: unknown; readonly paddingBottom?: unknown; readonly paddingLeft?: unknown;
   readonly fontName?: unknown; readonly fontWeight?: unknown; readonly fontSize?: unknown; readonly lineHeight?: unknown;
+  readonly x?: unknown; readonly y?: unknown; readonly width?: unknown; readonly height?: unknown;
+  readonly explicitVariableModes?: unknown; readonly layoutGrids?: unknown;
 };
 export type FactsPage = { readonly id: string; readonly name: string; readonly children: readonly FactsNode[] };
 
@@ -119,6 +151,15 @@ export type FactsSource = {
   mainComponent(node: FactsNode): Promise<FactsComponent | null>;
   /** A mixed text layer's runs, when the host can give them (Figma's `getStyledTextSegments`). */
   textRuns?(node: FactsNode): readonly TextRun[] | null;
+  /** What `pages` holds, from `scopePages`. Absent: `pages` is the whole file. */
+  scope?: FactsScope;
+};
+/** The scan's scope, as the report states it. `ids` are the roots (pages or layers), in file order; empty for a file. */
+export type FactsScope = {
+  kind: 'file' | 'pages' | 'nodes';
+  from: 'whole-file' | 'selection' | 'current-page' | 'ids';
+  ids: string[];
+  pages: { id: string; name: string; index: number }[];
 };
 export type TextRun = {
   fontName?: unknown; fontWeight?: unknown; fontSize?: unknown; lineHeight?: unknown;
@@ -145,7 +186,9 @@ export type FileFactsReport = {
   format: typeof FILE_FACTS_FORMAT;
   engineVersion: string;
   roleRule: typeof ROLE_RULE;
+  scope: FactsScope;
   coverage: { pages: number; layers: number; hiddenLayers: number; unreadableLayers: number; textLayers: number; instances: number };
+  inventory: InventoryRow[];
   variables: {
     collections: { id: string; name: string; key: string | null; remote: boolean; modes: { modeId: string; name: string }[]; defaultMode: string; variables: number }[];
     variables: {
@@ -180,6 +223,19 @@ export type FileFactsReport = {
   bindingSummary: Record<'paints' | 'typography' | 'radii' | 'spacing', { variable: number; style: number; raw: number }>;
 };
 type StyleBase = { id: string; name: string; key: string | null; remote: boolean; description: string; layers: number };
+export type InventoryRow = {
+  page: string; pageIndex: number; id: string; type: string; name: string;
+  /** The section this row sits in, when it is a section's child; null at the top of the scope. */
+  section: string | null;
+  x: number | null; y: number | null; width: number | null; height: number | null;
+  background: string | null;
+  explicitModes: { collectionId: string; collection: string | null; modeId: string; mode: string | null }[];
+  layoutMode: string | null; layoutGrids: number;
+  fingerprint: string;
+  descendants: number; textLayers: number; instances: number; hiddenLayers: number; unreadableLayers: number;
+  families: string[];
+  fills: { color: string; layers: number }[];
+};
 type TypeRow = { value: string | number; binding: Binding } & Use;
 
 /* ── value helpers ──────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -260,7 +316,49 @@ const VECTOR_TYPES = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'POLYGON'])
 
 /* ── the scan ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * THE RESUMABLE SCAN (#2853). `scanFileFacts` is three steps, and each is exported so a host with an execution deadline
+ * can run the scan in pieces and join them elsewhere, to the same bytes:
+ *   · `scanFactsPart(src, { definitions })` walks `src.pages` and returns the counts as a `FactsPart`, unsorted.
+ *     `definitions: true` also lists every local variable, collection and style; `false` lists only what the walk
+ *     reached (a library variable, collection or style, or a local one with a layer count), so a part for one page or
+ *     one run of a page's top-level layers stays small. The walk starts fresh at every top-level layer, so a page's
+ *     children can be split anywhere between two of them.
+ *   · `mergeFactsParts(parts)` adds parts together: rows with one identity (the same key the walk tallies by) sum their
+ *     counts, a component's pages union, and the inventory concatenates in part order.
+ *   · `assembleFacts(part, scope)` sorts, recounts and summarizes: the report.
+ * So `scanFileFacts(src)` is `assembleFacts(scanFactsPart(src, { definitions: true }), scope)`, and a definitions part
+ * over no pages merged with one usage part per page, or per run of top-level layers, in file order, assembles to the
+ * same report. The engine test holds that equality over a multi-page fixture.
+ */
+export const FACTS_PART_FORMAT = 'prism3-file-facts-part/1';
+type CoverageCounts = Omit<FileFactsReport['coverage'], 'pages'>;
+type CollectionRow = Omit<FileFactsReport['variables']['collections'][number], 'variables'>;
+export type FactsPart = {
+  format: typeof FACTS_PART_FORMAT;
+  coverage: CoverageCounts;
+  inventory: InventoryRow[];
+  variables: FileFactsReport['variables']['variables'];
+  collections: CollectionRow[];
+  styles: FileFactsReport['styles'];
+  usage: FileFactsReport['usage'];
+  components: { used: FileFactsReport['components']['used']; missingMain: number; localDefinitions: { components: number; componentSets: number } };
+};
+
+/** The scope a source states, or the whole of its pages when it states none. */
+const scopeOf = (src: FactsSource): FactsScope => src.scope ?? { kind: 'file', from: 'whole-file', ids: [], pages: src.pages.map((p, index) => ({ id: p.id, name: p.name, index })) };
+
 export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> {
+  return assembleFacts(await scanFactsPart(src, { definitions: true }), scopeOf(src));
+}
+
+/* The identity a usage row is tallied by: the walk adds to a key, and `mergeFactsParts` sums by the same key. */
+const bindKey = (b: Binding): string => (b.kind === 'raw' ? 'raw' : `${b.kind}:${b.id}`);
+const paintKey = (r: { property: string; role: string; paint: string; color: string | null; binding: Binding }): string => `${r.property}|${r.role}|${r.paint}|${r.color}|${bindKey(r.binding)}`;
+const valueKey = (r: { value: string | number; binding: Binding }): string => `${r.value}|${bindKey(r.binding)}`;
+const spacingKey = (r: { property: string; value: number | 'auto'; binding: Binding }): string => `${r.property}|${r.value}|${bindKey(r.binding)}`;
+
+export async function scanFactsPart(src: FactsSource, opts: { definitions: boolean }): Promise<FactsPart> {
   // Every variable, collection and style the scan meets, local first; library ones join as bindings reach them.
   const vars = new Map<string, FactsVariable | null>(src.variables.map((v) => [v.id, v]));
   const colls = new Map<string, FactsCollection | null>(src.collections.map((c) => [c.id, c]));
@@ -309,11 +407,10 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
   const styleLayers = new Map<string, number>();
   const varLayers = new Map<string, number>();
   const compRows = new Map<string, { comp: FactsComponent; pages: Set<string> } & Use>();
-  const coverage = { pages: src.pages.length, layers: 0, hiddenLayers: 0, unreadableLayers: 0, textLayers: 0, instances: 0 };
+  const coverage: CoverageCounts = { layers: 0, hiddenLayers: 0, unreadableLayers: 0, textLayers: 0, instances: 0 };
   let missingMain = 0;
   const localDefs = { components: 0, componentSets: 0 };
 
-  const bindKey = (b: Binding): string => (b.kind === 'raw' ? 'raw' : `${b.kind}:${b.id}`);
   // A layer's counts wait here and reach the report only once every read of that layer has succeeded (`walk`), so a
   // layer that throws partway leaves no row behind.
   let pending: (() => void)[] = [];
@@ -340,7 +437,7 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
       else binding = { kind: 'raw' };
       const property = prop === 'fills' ? 'fill' : 'stroke';
       const row = { property, role, paint: shown.type as string, color: shown.color as string | null, binding } as const;
-      add(paintRows, `${property}|${role}|${row.paint}|${row.color}|${bindKey(binding)}`, row, seen, inInstance);
+      add(paintRows, paintKey(row), row, seen, inInstance);
     }
   };
 
@@ -362,7 +459,7 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
     for (const [table, field, value] of fields) {
       if (value === null) continue;
       const binding = await typeBinding(styleId, run.boundVariables, field);
-      add(typeRows[table], `${value}|${bindKey(binding)}`, { value, binding }, seen, inInstance);
+      add(typeRows[table], valueKey({ value, binding }), { value, binding }, seen, inInstance);
     }
   };
 
@@ -375,7 +472,7 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
       const vid = boundIn(node.boundVariables, corner);
       if (value === 0 && !vid) continue;            // a square corner nobody set is not a radius
       const binding: Binding = vid ? await varBinding(vid) : { kind: 'raw' };
-      add(radiusRows, `${value}|${bindKey(binding)}`, { value, binding }, seen, inInstance);
+      add(radiusRows, valueKey({ value, binding }), { value, binding }, seen, inInstance);
     }
   };
 
@@ -387,7 +484,7 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
       if (value === null) return;
       const vid = auto ? null : boundIn(node.boundVariables, field);
       const binding: Binding = vid ? await varBinding(vid) : { kind: 'raw' };
-      add(spacingRows, `${property}|${value}|${bindKey(binding)}`, { property, value, binding }, seen, inInstance);
+      add(spacingRows, spacingKey({ property, value, binding }), { property, value, binding }, seen, inInstance);
     };
     await one('gap', 'itemSpacing', node.itemSpacing, node.primaryAxisAlignItems === 'SPACE_BETWEEN');
     if (node.layoutWrap === 'WRAP') await one('wrap-gap', 'counterAxisSpacing', node.counterAxisSpacing);
@@ -480,6 +577,73 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
 
   for (const page of src.pages) for (const n of page.children) await walk(n, page.name, { icon: false, buttonParent: false, inInstance: false });
 
+  // ── inventory: the frame-like nodes at the top of the scope (header, INVENTORY) ──
+  const scope = scopeOf(src);
+  const pageIndex = new Map(scope.pages.map((p) => [p.id, p.index]));
+  // Its own cache, so a collection reached only through a frame's explicit modes does not join `variables`.
+  const invColls = new Map<string, FactsCollection | null>();
+  const collOf = async (id: string): Promise<FactsCollection | null> => {
+    if (colls.has(id)) return colls.get(id) ?? null;
+    if (!invColls.has(id)) invColls.set(id, await src.collectionById(id).catch(() => null));
+    return invColls.get(id) ?? null;
+  };
+  const solids = (paints: unknown): string[] => (Array.isArray(paints) ? paints : [])
+    .filter((p): p is Record<string, unknown> => isObj(p) && p.visible !== false && p.type === 'SOLID' && isRgb(p.color))
+    .map((p) => colorHex(p.color as Rgb, num(p.opacity) ?? 1));
+  const inventory: InventoryRow[] = [];
+  const inventoryRow = async (node: FactsNode, page: FactsPage, index: number, section: string | null): Promise<void> => {
+    let type: string;
+    try { if (node.visible === false) return; type = node.type; } catch { return; }   // counted in `coverage` already
+    if (!FRAME_LIKE.has(type)) return;
+    let kids: readonly FactsNode[] = [];
+    try {
+      const sub = { descendants: 0, textLayers: 0, instances: 0, hiddenLayers: 0, unreadableLayers: 0 };
+      const families = new Set<string>();
+      const fills = new Map<string, number>();
+      let print = '';
+      const visit = (n: FactsNode, depth: number): void => {
+        let t: string;
+        let children: readonly FactsNode[];
+        try { if (n.visible === false) { sub.hiddenLayers++; return; } t = n.type; } catch { sub.unreadableLayers++; print += `${depth}:?;`; return; }
+        try {
+          const runs = t === 'TEXT' && src.textRuns && (isMixed(n.fontName) || isMixed(n.fills)) ? src.textRuns(n) : null;
+          const fams = runs ? runs.map((r) => r.fontName) : [n.fontName];
+          const paints = runs && isMixed(n.fills) ? runs.flatMap((r) => (Array.isArray(r.fills) ? r.fills : [])) : n.fills;
+          children = n.children ?? [];
+          print += `${depth}:${t};`;
+          if (depth > 0) sub.descendants++;
+          if (t === 'TEXT') {
+            sub.textLayers++;
+            for (const f of fams) { const fam = isObj(f) ? str(f.family) : null; if (fam) families.add(fam); }
+          }
+          if (t === 'INSTANCE') sub.instances++;
+          for (const c of new Set(solids(paints))) fills.set(c, (fills.get(c) ?? 0) + 1);
+        } catch { sub.unreadableLayers++; print += `${depth}:?;`; return; }
+        for (const k of children) visit(k, depth + 1);
+      };
+      visit(node, 0);
+      const explicitModes: InventoryRow['explicitModes'] = [];
+      const evm = node.explicitVariableModes;
+      if (isObj(evm)) for (const [collectionId, modeId] of Object.entries(evm)) {
+        const c = await collOf(collectionId);
+        explicitModes.push({ collectionId, collection: c?.name ?? null, modeId: String(modeId), mode: c?.modes.find((m) => m.modeId === modeId)?.name ?? null });
+      }
+      explicitModes.sort((a, b) => cmp(a.collection ?? '', b.collection ?? '') || cmp(a.collectionId, b.collectionId));
+      const bg = solids(node.fills);
+      inventory.push({
+        page: page.name, pageIndex: index, id: node.id, type, name: String(node.name ?? ''), section,
+        x: num(node.x), y: num(node.y), width: num(node.width), height: num(node.height),
+        background: bg.length ? bg[bg.length - 1] : null,           // the last paint is the topmost
+        explicitModes, layoutMode: str(node.layoutMode), layoutGrids: Array.isArray(node.layoutGrids) ? node.layoutGrids.length : 0,
+        fingerprint: fnv1a(print), ...sub, families: [...families].sort(cmp),
+        fills: [...fills.entries()].sort((a, b) => b[1] - a[1] || cmp(a[0], b[0])).slice(0, INVENTORY_FILLS).map(([color, layers]) => ({ color, layers })),
+      });
+      if (type === 'SECTION') kids = node.children ?? [];
+    } catch { return; }                                                   // an unreadable root: counted in `coverage`
+    for (const k of kids) await inventoryRow(k, page, index, node.id);
+  };
+  for (const [i, page] of src.pages.entries()) for (const n of page.children) await inventoryRow(n, page, pageIndex.get(page.id) ?? i, null);
+
   // ── variables: every collection and variable the file holds, plus the library ones a binding or alias reached ──
   const resolveValue = async (v: FactsVariable, modeId: string): Promise<Omit<ModeValue, 'mode' | 'modeId'>> => {
     const stored = v.valuesByMode[modeId];
@@ -509,11 +673,14 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
   // Resolve first, so a library variable the alias chains reach is in the maps before they are listed.
   const varRows: FileFactsReport['variables']['variables'] = [];
   const done = new Set<string>();
+  // A usage part lists a local variable only when a layer here binds it; the definitions part lists the rest.
+  const localVars = new Set(src.variables.map((v) => v.id));
+  const listed = (id: string): boolean => opts.definitions || !localVars.has(id) || (varLayers.get(id) ?? 0) > 0;
   for (let pending = [...vars.keys()]; pending.length; pending = [...vars.keys()].filter((id) => !done.has(id))) {
     for (const id of pending) {
       done.add(id);
       const v = vars.get(id);
-      if (!v) continue;
+      if (!v || !listed(id)) continue;
       const c = colls.get(v.variableCollectionId) ?? null;
       const values: ModeValue[] = [];
       const modes = c?.modes.length ? c.modes : Object.keys(v.valuesByMode).map((modeId) => ({ modeId, name: modeId }));
@@ -525,20 +692,20 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
       });
     }
   }
-  varRows.sort((a, b) => cmp(a.collection ?? '', b.collection ?? '') || cmp(a.name, b.name) || cmp(a.id, b.id));
-  const collRows = [...colls.values()].filter((c): c is FactsCollection => !!c).map((c) => ({
+  const localColls = new Set(src.collections.map((c) => c.id));
+  const collections: CollectionRow[] = [...colls.values()].filter((c): c is FactsCollection => !!c && (opts.definitions || !localColls.has(c.id))).map((c) => ({
     id: c.id, name: c.name, key: c.key ?? null, remote: !!c.remote,
     modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })),
     defaultMode: c.modes.find((m) => m.modeId === (c.defaultModeId ?? c.modes[0]?.modeId))?.name ?? '',
-    variables: varRows.filter((v) => v.collectionId === c.id).length,
-  })).sort((a, b) => cmp(a.name, b.name) || cmp(a.id, b.id));
+  }));
 
   // ── styles: local ones, and the library ones a layer uses ──
   for (const id of styleLayers.keys()) await style(id);
+  const localStyles = new Set(KINDS.flatMap((k) => src.styles[k].map((s) => s.id)));
   const base = (s: FactsStyle): StyleBase => ({ id: s.id, name: s.name, key: s.key ?? null, remote: !!s.remote, description: s.description ?? '', layers: styleLayers.get(s.id) ?? 0 });
-  const allStyles = [...styles.values()].filter((s): s is FactsStyle => !!s).sort((a, b) => cmp(a.name, b.name) || cmp(a.id, b.id));
   const styleOut: FileFactsReport['styles'] = { paint: [], text: [], effect: [], grid: [] };
-  for (const s of allStyles) {
+  for (const s of styles.values()) {
+    if (!s || !(opts.definitions || !localStyles.has(s.id) || (styleLayers.get(s.id) ?? 0) > 0)) continue;
     const kind = kindOf.get(s.id);
     if (kind === 'paint') styleOut.paint.push({ ...base(s), paints: (s.paints ?? []).filter(isObj).map(paintOf) });
     else if (kind === 'effect') styleOut.effect.push({ ...base(s), effects: (s.effects ?? []).filter(isObj).map(effectOf) });
@@ -551,30 +718,112 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
     });
   }
 
-  // ── usage rows, sorted by count then identity ──
-  const rows = <T>(m: Map<string, Row<T>>): (T & Use)[] =>
-    [...m.entries()].sort((a, b) => b[1].layers - a[1].layers || cmp(a[0], b[0])).map(([, r]) => ({ ...r.row, layers: r.layers, inInstances: r.inInstances }));
-  const paints = rows(paintRows);
-  const typography = {
-    fontFamilies: rows(typeRows.fontFamilies), fontStyles: rows(typeRows.fontStyles), fontWeights: rows(typeRows.fontWeights),
-    fontSizes: rows(typeRows.fontSizes), lineHeights: rows(typeRows.lineHeights),
+  const rows = <T>(m: Map<string, Row<T>>): (T & Use)[] => [...m.values()].map((r) => ({ ...r.row, layers: r.layers, inInstances: r.inInstances }));
+  return {
+    format: FACTS_PART_FORMAT,
+    coverage,
+    inventory,
+    variables: varRows,
+    collections,
+    styles: styleOut,
+    usage: {
+      paints: rows(paintRows),
+      typography: {
+        fontFamilies: rows(typeRows.fontFamilies), fontStyles: rows(typeRows.fontStyles), fontWeights: rows(typeRows.fontWeights),
+        fontSizes: rows(typeRows.fontSizes), lineHeights: rows(typeRows.lineHeights),
+      },
+      radii: rows(radiusRows),
+      spacing: rows(spacingRows),
+    },
+    components: {
+      used: [...compRows.values()].map((r) => ({
+        id: r.comp.id, key: r.comp.key ?? null, name: r.comp.name, set: r.comp.setName ?? null, remote: !!r.comp.remote,
+        pages: [...r.pages].sort(), layers: r.layers, inInstances: r.inInstances,
+      })),
+      missingMain,
+      localDefinitions: localDefs,
+    },
   };
-  const radii = rows(radiusRows);
-  const spacing = rows(spacingRows);
+}
 
-  const used = [...compRows.values()].map((r) => ({
-    id: r.comp.id, key: r.comp.key ?? null, name: r.comp.name, set: r.comp.setName ?? null, remote: !!r.comp.remote,
-    pages: [...r.pages].sort(), layers: r.layers, inInstances: r.inInstances,
-  })).sort((a, b) => b.layers - a.layers || cmp(a.set ?? '', b.set ?? '') || cmp(a.name, b.name) || cmp(a.id, b.id));
+/** Add parts together (header, THE RESUMABLE SCAN). Pure; the first part to name a row gives its fields, counts sum. */
+export const mergeFactsParts = (parts: readonly FactsPart[]): FactsPart => {
+  for (const p of parts) if (p.format !== FACTS_PART_FORMAT) throw new Error(`file facts part format ${JSON.stringify(p.format)} is not ${FACTS_PART_FORMAT}`);
+  const by = <T>(lists: T[][], key: (r: T) => string, add: (into: T, r: T) => T): T[] => {
+    const m = new Map<string, T>();
+    for (const list of lists) for (const r of list) { const k = key(r); const had = m.get(k); m.set(k, had ? add(had, r) : r); }
+    return [...m.values()];
+  };
+  const uses = <T extends Use>(a: T, b: T): T => ({ ...a, layers: a.layers + b.layers, inInstances: a.inInstances + b.inInstances });
+  const layered = <T extends { layers: number }>(a: T, b: T): T => ({ ...a, layers: a.layers + b.layers });
+  const first = <T>(a: T): T => a;
+  const id = (r: { id: string }): string => r.id;
+  const sum = <T extends Record<string, number>>(list: T[]): T => {
+    const out = { ...list[0] };
+    for (const r of list.slice(1)) for (const k of Object.keys(out) as (keyof T)[]) (out[k] as number) += r[k];
+    return out;
+  };
+  const kinds = ['paint', 'text', 'effect', 'grid'] as const;
+  const types = ['fontFamilies', 'fontStyles', 'fontWeights', 'fontSizes', 'lineHeights'] as const;
+  const empty: FactsPart = {
+    format: FACTS_PART_FORMAT, coverage: { layers: 0, hiddenLayers: 0, unreadableLayers: 0, textLayers: 0, instances: 0 }, inventory: [],
+    variables: [], collections: [], styles: { paint: [], text: [], effect: [], grid: [] },
+    usage: { paints: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] }, radii: [], spacing: [] },
+    components: { used: [], missingMain: 0, localDefinitions: { components: 0, componentSets: 0 } },
+  };
+  const all = [empty, ...parts];
+  return {
+    format: FACTS_PART_FORMAT,
+    coverage: sum(all.map((p) => p.coverage)),
+    inventory: all.flatMap((p) => p.inventory),
+    variables: by(all.map((p) => p.variables), id, (a, b) => ({ ...a, boundLayers: a.boundLayers + b.boundLayers })),
+    collections: by(all.map((p) => p.collections), id, first),
+    styles: Object.fromEntries(kinds.map((k) => [k, by(all.map((p) => p.styles[k] as { id: string; layers: number }[]), id, layered)])) as FileFactsReport['styles'],
+    usage: {
+      paints: by(all.map((p) => p.usage.paints), paintKey, uses),
+      typography: Object.fromEntries(types.map((t) => [t, by(all.map((p) => p.usage.typography[t]), valueKey, uses)])) as FileFactsReport['usage']['typography'],
+      radii: by(all.map((p) => p.usage.radii), valueKey, uses),
+      spacing: by(all.map((p) => p.usage.spacing), spacingKey, uses),
+    },
+    components: {
+      used: by(all.map((p) => p.components.used), id, (a, b) => ({ ...uses(a, b), pages: [...new Set([...a.pages, ...b.pages])].sort() })),
+      missingMain: all.reduce((n, p) => n + p.components.missingMain, 0),
+      localDefinitions: sum(all.map((p) => p.components.localDefinitions)),
+    },
+  };
+};
+
+/** A part as the report (header, THE RESUMABLE SCAN): every list sorted by its stated key, the derived counts filled in. */
+export const assembleFacts = (part: FactsPart, scope: FactsScope): FileFactsReport => {
+  if (part.format !== FACTS_PART_FORMAT) throw new Error(`file facts part format ${JSON.stringify(part.format)} is not ${FACTS_PART_FORMAT}`);
+  const varRows = [...part.variables].sort((a, b) => cmp(a.collection ?? '', b.collection ?? '') || cmp(a.name, b.name) || cmp(a.id, b.id));
+  const collRows = part.collections.map((c) => ({ ...c, variables: varRows.filter((v) => v.collectionId === c.id).length }))
+    .sort((a, b) => cmp(a.name, b.name) || cmp(a.id, b.id));
+  const byName = <T extends { name: string; id: string }>(list: T[]): T[] => [...list].sort((a, b) => cmp(a.name, b.name) || cmp(a.id, b.id));
+  const styleOut: FileFactsReport['styles'] = { paint: byName(part.styles.paint), text: byName(part.styles.text), effect: byName(part.styles.effect), grid: byName(part.styles.grid) };
+
+  // ── usage rows, sorted by count then identity ──
+  const rows = <T extends Use>(list: T[], key: (r: T) => string): T[] =>
+    list.map((r) => [key(r), r] as const).sort((a, b) => b[1].layers - a[1].layers || cmp(a[0], b[0])).map(([, r]) => r);
+  const u = part.usage;
+  const paints = rows(u.paints, paintKey);
+  const typography = {
+    fontFamilies: rows(u.typography.fontFamilies, valueKey), fontStyles: rows(u.typography.fontStyles, valueKey), fontWeights: rows(u.typography.fontWeights, valueKey),
+    fontSizes: rows(u.typography.fontSizes, valueKey), lineHeights: rows(u.typography.lineHeights, valueKey),
+  };
+  const radii = rows(u.radii, valueKey);
+  const spacing = rows(u.spacing, spacingKey);
+
+  const used = [...part.components.used].sort((a, b) => b.layers - a.layers || cmp(a.set ?? '', b.set ?? '') || cmp(a.name, b.name) || cmp(a.id, b.id));
 
   const summarize = (list: { binding: Binding; layers: number }[]) => {
     const s = { variable: 0, style: 0, raw: 0 };
     for (const r of list) s[r.binding.kind] += r.layers;
     return s;
   };
-  const remoteKinds = KINDS.map((kind) => {
-    const list = allStyles.filter((s) => kindOf.get(s.id) === kind && s.remote);
-    return { kind, remote: list.length, boundLayers: list.reduce((n, s) => n + (styleLayers.get(s.id) ?? 0), 0) };
+  const remoteKinds = (['paint', 'text', 'effect', 'grid'] as const).map((kind) => {
+    const list = styleOut[kind].filter((s) => s.remote);
+    return { kind, remote: list.length, boundLayers: list.reduce((n, s) => n + s.layers, 0) };
   });
   const remoteColls = collRows.filter((c) => c.remote).map((c) => ({
     id: c.id, key: c.key, name: c.name, variables: c.variables,
@@ -586,11 +835,13 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
     format: FILE_FACTS_FORMAT,
     engineVersion: ENGINE_VERSION,
     roleRule: ROLE_RULE,
-    coverage,
+    scope,
+    coverage: { pages: scope.pages.length, ...part.coverage },
+    inventory: part.inventory,
     variables: { collections: collRows, variables: varRows },
     styles: styleOut,
     usage: { paints, typography, radii, spacing },
-    components: { used, missingMain, localDefinitions: localDefs },
+    components: { used, missingMain: part.components.missingMain, localDefinitions: part.components.localDefinitions },
     libraries: {
       variableCollections: remoteColls,
       styles: remoteKinds,
@@ -603,9 +854,72 @@ export async function scanFileFacts(src: FactsSource): Promise<FileFactsReport> 
       spacing: summarize(spacing),
     },
   };
-}
+};
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const FRAME_LIKE = new Set(['FRAME', 'SECTION', 'COMPONENT_SET']);
+/** How many of a row's most-used solid fills the inventory lists. */
+const INVENTORY_FILLS = 5;
+/** FNV-1a over UTF-16 code units, as 8 hex digits: the inventory's structural fingerprint. */
+const fnv1a = (s: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+};
+
+/* ── the scope: which pages and layers a scan reads (header, SCOPE) ────────────────────────────────────────────────── */
+
+export type ScopeRequest =
+  | { from: 'whole-file' }
+  | { from: 'ids'; ids: readonly string[] }
+  /** The current page's id and the ids selected on it (owner decision Q1 A). */
+  | { from: 'selection'; page: string; ids: readonly string[] };
+export class ScopeError extends Error {}
+
+/**
+ * Narrow a file's pages to a scope. Pure over the page trees: it reads ids and child lists, nothing else, and returns
+ * the pages to scan (a page in scope as itself; a page holding named layers as a plain `{ id, name, children }` of
+ * those layers) with the `FactsScope` the report states. Throws `ScopeError`, by name, for an id the file does not
+ * hold, a list naming both pages and layers, an empty explicit list, or a current page that is not in the file.
+ */
+export const scopePages = (all: readonly FactsPage[], req: ScopeRequest): { pages: FactsPage[]; scope: FactsScope } => {
+  const ref = (p: FactsPage) => ({ id: p.id, name: p.name, index: all.indexOf(p) });
+  if (req.from === 'whole-file') return { pages: [...all], scope: { kind: 'file', from: 'whole-file', ids: [], pages: all.map(ref) } };
+  let search: readonly FactsPage[] = all;
+  if (req.from === 'selection') {
+    const current = all.find((p) => p.id === req.page);
+    if (!current) throw new ScopeError(`scope: the current page ${req.page} is not a page of this file`);
+    if (!req.ids.length) return { pages: [current], scope: { kind: 'pages', from: 'current-page', ids: [current.id], pages: [ref(current)] } };
+    search = [current];
+  } else if (!req.ids.length) throw new ScopeError('scope: an explicit scope names no ids');
+  const wanted = new Set(req.ids);
+  const pageHits = req.from === 'ids' ? all.filter((p) => wanted.has(p.id)) : [];
+  const found = new Set(pageHits.map((p) => p.id));
+  const roots = new Map<FactsPage, FactsNode[]>();
+  const childrenOf = (n: FactsNode): readonly FactsNode[] => { try { return n.children ?? []; } catch { return []; } };
+  const idOf = (n: FactsNode): string | null => { try { return n.id; } catch { return null; } };
+  /** Mark every wanted id under a root as covered by it. */
+  const cover = (n: FactsNode): void => { for (const k of childrenOf(n)) { const id = idOf(k); if (id && wanted.has(id)) found.add(id); cover(k); } };
+  const find = (n: FactsNode, page: FactsPage): void => {
+    const id = idOf(n);
+    if (id && wanted.has(id)) { found.add(id); roots.get(page)!.push(n); cover(n); return; }
+    for (const k of childrenOf(n)) find(k, page);
+  };
+  if (pageHits.length < wanted.size) for (const page of search) {
+    roots.set(page, []);
+    for (const n of page.children) find(n, page);
+  }
+  const missing = req.ids.filter((id) => !found.has(id));
+  if (missing.length) throw new ScopeError(`scope: no ${req.from === 'selection' ? 'layer on the current page' : 'page or layer'} with id ${[...new Set(missing)].join(', ')}`);
+  const layerPages = [...roots.entries()].filter(([, r]) => r.length);
+  if (pageHits.length && layerPages.length)
+    throw new ScopeError(`scope: name pages or layers, not both (pages ${pageHits.map((p) => p.id).join(', ')}; layers ${layerPages.flatMap(([, r]) => r.map((n) => n.id)).join(', ')})`);
+  if (pageHits.length) return { pages: pageHits, scope: { kind: 'pages', from: 'ids', ids: pageHits.map((p) => p.id), pages: pageHits.map(ref) } };
+  return {
+    pages: layerPages.map(([p, r]) => ({ id: p.id, name: p.name, children: r })),
+    scope: { kind: 'nodes', from: req.from, ids: layerPages.flatMap(([, r]) => r.map((n) => n.id)), pages: layerPages.map(([p]) => ref(p)) },
+  };
+};
 
 /* ── the snapshot: the same source as plain data, for a CLI ────────────────────────────────────────────────────────── */
 

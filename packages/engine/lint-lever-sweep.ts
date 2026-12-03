@@ -16,7 +16,7 @@
  *     removed paths the contract called guaranteed. #895 retired the lever; #957 demoted the 30 paths to
  *     `brandDependent` via the `minimal-levers` corpus member (docs/30, the two `Decided` headings).
  *   · COMPONENTS (#1608): `outlineInteraction: 'solid-tint' | 'none'` stops emitting the overlay wash
- *     that `button` and three other defs bound by name — 96 misses on the owner's NB file, found by
+ *     that `button` and three other defs bound by name — 96 misses on the owner's Ref Legacy file, found by
  *     building a button, not by any gate. #1601 added a `type.*` cross-check over the corpus at its own
  *     settings; this generalizes both to EVERY toggle and enum option.
  *
@@ -29,7 +29,7 @@
  *   · `minimal`     — `MINIMAL_BRAND`, the sparsest input (every lever at its default). A contract corpus member.
  *   · `harbor`      — an engine-native brief with its own lever choices (compact type scale, relaxed
  *                     tempo). A contract corpus member.
- *   · `nb-redesign` — the owner's NB shape: `body: [default, emphasis]` weights (the #1601 case), a
+ *   · `ref-legacy-redesign` — the owner's Ref Legacy shape: `body: [default, emphasis]` weights (the #1601 case), a
  *                     strong neutral emphasis. Not a corpus member, but its weight sets are: the contract's
  *                     `minimal-weights` carries them, so its declined `strong` roles are brand-dependent (#1632).
  *
@@ -117,14 +117,14 @@ import { applyIconMap } from './icon-map';
 const here = dirname(fileURLToPath(import.meta.url));
 type Value = string | number | boolean | readonly number[] | readonly unknown[];
 const same = (a: Value, b: Value): boolean => JSON.stringify(a) === JSON.stringify(b);
-type BrandId = 'minimal' | 'harbor' | 'nb-redesign';
+type BrandId = 'minimal' | 'harbor' | 'ref-legacy-redesign';
 
 // ── THE BRANDS ──────────────────────────────────────────────────────────────────────────────────────
 const brief = (f: string): BrandInput => parseDesignMd(readFileSync(resolve(here, 'examples', f), 'utf8')).input;
 const BRANDS: { id: BrandId; input: BrandInput; contractCorpus: boolean }[] = [
   { id: 'minimal', input: MINIMAL_BRAND, contractCorpus: true },
   { id: 'harbor', input: brief('harbor.design.md'), contractCorpus: true },
-  { id: 'nb-redesign', input: brief('nb-redesign.design.md'), contractCorpus: false },
+  { id: 'ref-legacy-redesign', input: brief('ref-legacy-redesign.design.md'), contractCorpus: false },
 ];
 const ALL_BRANDS: BrandId[] = BRANDS.map((b) => b.id);
 
@@ -193,14 +193,14 @@ const REFUSALS: Refusal[] = [
     reason: 'harbor runs the compact type scale, which already places a title at 16px (the lever description says so)' },
   // #3077: the seed's title ramp starts at a 20px title.2xs (titleFloor 16), so compact is refused for that pairing,
   // and its pinned sizes leave expressive room to build, so expressive is no longer a refusal.
-  { brand: 'nb-redesign', lever: 'typography.typeScale', value: 'compact', message: /titleFloor 16 is incompatible with typeScale 'compact'/,
-    reason: 'nb-redesign sets titleFloor 16 (its 20px title.2xs), and compact already places a title at 16px' },
-  { brand: 'nb-redesign', lever: 'typography.titleFloor', value: 18, message: /typography\.sizes\.title\.2xs: that rung is not in this brand's title set/,
-    reason: 'nb-redesign sets `sizes.title.2xs` (20px), and titleFloor 18 leaves that rung out, so the size names nothing' },
-  { brand: 'nb-redesign', lever: 'typography.captionFloor', value: 10, message: /caption\.md resolves to 10px, which is not larger than the previous rung \(10px\)/,
-    reason: 'nb-redesign sets caption.md to 10px (#3077), and captionFloor 10 adds a 10px caption.sm below it: two rungs on one px' },
-  { brand: 'nb-redesign', lever: 'typography.displayCeiling', value: 'sm', message: /typography\.sizes\.display\.md: that rung is not in this brand's display set \(sm\)/,
-    reason: 'nb-redesign sets `sizes.display.md`, and a ceiling of sm trims that rung, so the override names nothing' },
+  { brand: 'ref-legacy-redesign', lever: 'typography.typeScale', value: 'compact', message: /titleFloor 16 is incompatible with typeScale 'compact'/,
+    reason: 'ref-legacy-redesign sets titleFloor 16 (its 20px title.2xs), and compact already places a title at 16px' },
+  { brand: 'ref-legacy-redesign', lever: 'typography.titleFloor', value: 18, message: /typography\.sizes\.title\.2xs: that rung is not in this brand's title set/,
+    reason: 'ref-legacy-redesign sets `sizes.title.2xs` (20px), and titleFloor 18 leaves that rung out, so the size names nothing' },
+  { brand: 'ref-legacy-redesign', lever: 'typography.captionFloor', value: 10, message: /caption\.md resolves to 10px, which is not larger than the previous rung \(10px\)/,
+    reason: 'ref-legacy-redesign sets caption.md to 10px (#3077), and captionFloor 10 adds a 10px caption.sm below it: two rungs on one px' },
+  { brand: 'ref-legacy-redesign', lever: 'typography.displayCeiling', value: 'sm', message: /typography\.sizes\.display\.md: that rung is not in this brand's display set \(sm\)/,
+    reason: 'ref-legacy-redesign sets `sizes.display.md`, and a ceiling of sm trims that rung, so the override names nothing' },
   // #3335 (Q3335.3 A): pressed must sit above hover. Swept one at a time, the other step is the method's default: every
   // brand here runs a neutral wash (10 hover, 20 pressed), so a pressed of 5 or 10 lands on or under hover, and a hover
   // of 40, the top step, leaves no step above it for pressed.

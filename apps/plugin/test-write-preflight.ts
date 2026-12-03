@@ -13,7 +13,7 @@
  *   · FOREIGN-ADOPT — a same-named collection with no #1581 stamp (and a same-named effect style with a
  *     hand-typed description): reported, not adopted — its modes and variables are exactly as they were.
  *   · IDEMPOTENT — a Prism3-provenance file (the output of a real apply) re-applies with 0 conflicts and 0
- *     created, across every committed example brand and the NB regression theme. This is the arm that says the floor did not break
+ *     created, across every committed example brand and the Ref Legacy regression theme. This is the arm that says the floor did not break
  *     case (a): an engine description the style signature failed to recognize would surface here.
  *   · LEGACY — a Prism3 file from before #1581 (no stamps, persisted brand on the root) is presumed ours;
  *     the same file without the persisted brand is not.
@@ -36,8 +36,8 @@
  * each mutating method, so a write the list below does not anticipate is still counted.
  */
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildFontVarPlan, buildMotionVarPlan, buildStylesPlan, buildGridStylePlan, buildTextStylePlan, rootOf } from '@prism3/engine/figma';
-import { brandTheme, nbThemeFrom, type BrandInput } from '@prism3/engine';
-import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
+import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
+import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration } from './src/write-figma';
 import { applyStylesPlan } from './src/write-styles';
@@ -65,6 +65,8 @@ class FileShim {
   collections: any[] = [];
   vars: any[] = [];
   styles: Record<'effect' | 'paint' | 'grid' | 'text', any[]> = { effect: [], paint: [], grid: [], text: [] };
+  /** #4667: the variable type whose `setVariableCodeSyntax` this host refuses, or none (every write accepted). */
+  refuseCodeSyntaxOn: VarType | null = null;
   private seq = 0;
   private rootData = new Map<string, string>();
   root = {
@@ -125,6 +127,14 @@ class FileShim {
     const v = {
       id: this.id('v'), name, variableCollectionId: collection.id, resolvedType, scopes: [] as string[], description: '',
       hiddenFromPublishing: false, valuesByMode: {} as Record<string, unknown>,
+      // #4667: a write like any other, so the unguarded control counts it.
+      codeSyntax: {} as Record<string, string>,
+      setVariableCodeSyntax(platform: string, value: string): void {
+        shim.writes.push(`setVariableCodeSyntax ${this.name}`);
+        // A stand-in host refusal (#4667): the real host's handling on TIMING and EASING is unmeasured off a real file.
+        if (shim.refuseCodeSyntaxOn === this.resolvedType) throw new Error(`in setVariableCodeSyntax: refused on ${this.resolvedType} (stand-in)`);
+        this.codeSyntax = { ...this.codeSyntax, [platform]: value };
+      },
       setValueForMode(modeId: string, value: any): void {
         shim.writes.push(`setValueForMode ${this.name}`);
         // Figma's own check: the value must match the variable's type (an alias is accepted here — the
@@ -304,7 +314,7 @@ const colorVar = plans.color.color.create[0].name;
 // ── IDEMPOTENT: a Prism3-provenance file re-applies clean, every committed brand ───────────────────────
 const themes: [string, ReturnType<typeof brandTheme>][] = [
   ...brands.map(([id, input]) => [id, brandTheme(input)] as [string, ReturnType<typeof brandTheme>]),
-  ['nb', nbThemeFrom(nbMeasured)],
+  ['ref-legacy', refLegacyThemeFrom(refLegacyMeasured)],
 ];
 for (const [id, theme] of themes) {
   const p = plansFor(theme);
@@ -481,6 +491,13 @@ const foreignFile = (): { f: FileShim; col: any; v: any; mine: any; style: any }
 };
 const KEYS = ['collection:color', `variable:color:${VAR}`, 'effect style:shadow/xs'];
 const choose = (c: 'skip' | 'rename'): CollisionChoices => Object.fromEntries(KEYS.map((k) => [k, c]));
+/** The house brand on the default wash. It ships Hover fill None since #4604, which emits no wash, so a block whose
+ *  subject is a wash (its opacity alias, #3556 and #1904) applies this instead: the subject is the wash, not the lever. */
+const WASH_BRAND = { ...PRISM3, outlineInteraction: 'overlay-neutral' } as BrandInput;
+const applyWash = async (f: FileShim) => {
+  try { return (await runApplyTheme(WASH_BRAND, f as any)).guarded; }
+  catch (e) { return { ok: false as const, conflicts: [], threw: (e as Error).message }; }
+};
 const applyWith = async (f: FileShim, choices: CollisionChoices) => {
   try { return await runApplyTheme(PRISM3, f as any, undefined, undefined, choices); }
   catch (e) { return { guarded: { ok: false as const, conflicts: [], threw: (e as Error).message }, chose: null, applied: {} } as any; }
@@ -738,6 +755,11 @@ for (const c of ['skip', 'rename'] as const) {
 // variable) must leave the wash's literal, the fill at its opacity, never a plain alias to the solid fill at 100%. The
 // wash and its opacity variable are literals here. Expected per mode: a literal color whose alpha is below 1.
 {
+  const apply = applyWash;
+  const applyWith = async (f: FileShim, choices: CollisionChoices) => {
+    try { return await runApplyTheme(WASH_BRAND, f as any, undefined, undefined, choices); }
+    catch (e) { return { guarded: { ok: false as const, conflicts: [], threw: (e as Error).message }, chose: null, applied: {} } as any; }
+  };
   const WASH = 'pds3/color/interactive/primary/subtle-fill/selected';
   const modesOf = (f: FileShim): any[] => Object.values(f.vars.find((v) => v.name === WASH)?.valuesByMode ?? {});
   const literalWash = (vs: any[]): boolean => vs.length > 0 && vs.every((x) => typeof x?.r === 'number' && typeof x?.a === 'number' && x.a < 1);
@@ -802,6 +824,7 @@ for (const c of ['skip', 'rename'] as const) {
 // writes. File-wide by-name lookups, last listed winning, bind each to the stranded copy instead. Same type, so nothing
 // throws and the pre-flight passes: the defect is a silent stale binding, which is why each kind is counted by name.
 {
+  const apply = applyWash;   // the wash opacity is one of the kinds counted
   const f = new FileShim();
   const first = await apply(f);
   const stranded = f.addCollection('stranded-1904', 'stamp');
@@ -877,6 +900,33 @@ for (const c of ['skip', 'rename'] as const) {
   const g = await run(f);
   ok(g.ok && createdOf(g) === 0,
     `#1908 pre-mark gradient: a file applied before the mark, with a -45° and a 1e-7° gradient, re-applies with 0 conflicts${g.ok ? '' : ` — ${'threw' in g ? `threw: ${g.threw}` : conflictSummary(g.conflicts, 3)}`}`);
+}
+
+// ── CODE SYNTAX REFUSED (#4667, the #680 posture): a host that refuses `setVariableCodeSyntax` on EASING ─────────────
+// A code syntax is metadata, so a refused one is recorded in the run's misses, named, and Apply Theme writes every other
+// token. MUTATION: `writeCodeSyntax` without its try/catch → the apply throws and every arm here fails, by name.
+{
+  const f = new FileShim();
+  f.refuseCodeSyntaxOn = 'EASING';
+  const g = await apply(f);
+  ok(g.ok, `code syntax refused on EASING (#4667): Apply Theme completes${g.ok ? '' : ` — ${'threw' in g ? `threw: ${g.threw}` : conflictSummary(g.conflicts, 3)}`}`);
+  const pp = plansFor(brandTheme(PRISM3));
+  const motion = pp.motion.flatMap((p) => p.rows);
+  // prism3's literal (#4667 review): 27 EASING variables carry a code syntax; the 4 springs carry none, so are never written.
+  const easing = motion.filter((r) => r.resolvedType === 'EASING' && r.codeSyntax?.WEB).map((r) => r.name);
+  const missed = g.ok ? [...g.result.r.misses, ...g.result.f.misses, ...g.result.tv.misses, ...g.result.mv.misses].filter((m) => m.startsWith('code syntax ')) : [];
+  ok(easing.length === 27 && missed.length === easing.length && easing.every((n) => missed.includes(`code syntax ${n}`)),
+    `code syntax refused on EASING (#4667): each of the ${easing.length} refusals is named in the run's misses (${missed.length} named${missed[0] ? `, e.g. ${missed[0]}` : ''})`);
+  const byName = new Map(f.vars.map((v) => [v.name, v]));
+  const motionCol = f.collections.find((c) => c.name === 'motion');
+  const easingHeld = easing.filter((n) => { const v = byName.get(n); return v && motionCol && motionCol.modes.every((m: any) => v.valuesByMode[m.modeId] !== undefined) && !v.codeSyntax.WEB; });
+  ok(easingHeld.length === easing.length,
+    `code syntax refused on EASING (#4667): every refused EASING variable is still created with a value in every mode, and no code syntax (${easingHeld.length} of ${easing.length})`);
+  const all = [...pp.color.palette, ...pp.color.color.create, ...pp.float.flatMap((p) => p.create), ...pp.font.flatMap((p) => p.rows), ...motion]
+    .filter((r) => r.codeSyntax?.WEB && !easing.includes(r.name));
+  const stamped = all.filter((r) => byName.get(r.name)?.codeSyntax.WEB === r.codeSyntax!.WEB);
+  ok(all.length > 0 && all.some((r) => motion.includes(r as any)) && stamped.length === all.length,
+    `code syntax refused on EASING (#4667): every other variable, TIMING included, still carries its code syntax (${stamped.length} of ${all.length})`);
 }
 
 console.log(`${failed ? `\n✗ ${failed} check(s) failed` : '\n✓ apply pre-flight: all checks passed'} — ${executed} assertions executed`);

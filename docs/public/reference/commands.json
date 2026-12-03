@@ -730,16 +730,71 @@
     {
       "server": "prism3-figma-bridge",
       "run": "npx tsx tools/figma-bridge/server.ts [--port 17331]",
+      "requires": "@modelcontextprotocol/server@2.4.0, installed by npm ci at the repository root",
       "transport": "stdio, newline-delimited JSON-RPC 2.0; drives the running plugin over a WebSocket on 127.0.0.1:17331",
       "protocolVersions": [
         "2026-07-28",
-        "2024-11-05"
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+        "2024-11-05",
+        "2024-10-07"
+      ],
+      "capabilities": {
+        "tools": {
+          "listChanged": false
+        },
+        "resources": {
+          "listChanged": false
+        },
+        "logging": {},
+        "tasks": {
+          "list": {},
+          "requests": {
+            "tools": {
+              "call": {}
+            }
+          }
+        },
+        "extensions": {
+          "io.modelcontextprotocol/skills": {}
+        }
+      },
+      "capabilitiesByRevision": {
+        "tasks": "Offered only to a session that negotiated 2025-11-25. An older session gets no tasks capability, no execution field on figma_run, and no tasks/* methods, and a figma_run sent with task runs as a plain call."
+      },
+      "elicitation": "Before an update-components confirm that overwrites hand edits, or a prune confirm, the bridge asks the person with a form elicitation naming what it discards, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated 2025-06-18 or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.",
+      "skills": [
+        {
+          "uri": "skill://prism3-rebind/SKILL.md",
+          "source": "skills/prism3-rebind/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-build-ui/SKILL.md",
+          "source": "skills/prism3-build-ui/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-bridge/SKILL.md",
+          "source": "skills/prism3-bridge/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-build-screens/SKILL.md",
+          "source": "skills/prism3-build-screens/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-motion/SKILL.md",
+          "source": "skills/prism3-motion/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-theme/SKILL.md",
+          "source": "skills/prism3-theme/SKILL.md"
+        }
       ],
       "source": "tools/figma-bridge/server.ts#isMain",
       "tools": [
         {
           "name": "figma_status",
-          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run.",
+          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run. `commands` lists the commands the connected plugin's build answers: a dev build adds run-code and scan-facts, which a release build refuses. With no plugin connected, it lists the commands every build answers.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -753,7 +808,10 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "execution": {
+            "taskSupport": "optional"
+          },
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -787,7 +845,15 @@
               },
               "timeoutMs": {
                 "type": "number",
-                "description": "Default 600000 (a full catalog build takes minutes)."
+                "description": "Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes."
+              },
+              "saveTo": {
+                "type": "string",
+                "description": "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists."
+              },
+              "overwrite": {
+                "type": "boolean",
+                "description": "With saveTo: replace a file that already exists. Default false."
               }
             },
             "required": [
@@ -821,6 +887,28 @@
             "text": "a JSON object in content[0].text; this tool declares no outputSchema"
           },
           "source": "tools/figma-bridge/server.ts#name: 'figma_logs'"
+        },
+        {
+          "name": "figma_result",
+          "description": "A figma_run command's result, by its run id: the result envelope once the plugin has answered, or the run's status and last progress while it is still running. Use it after a figma_run that timed out, whose error names the id, rather than sending the command again.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The run's id: the id a figma_run timeout names, or a result envelope's id."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "output": {
+            "structuredContent": null,
+            "text": "a JSON object in content[0].text; this tool declares no outputSchema"
+          },
+          "source": "tools/figma-bridge/server.ts#name: 'figma_result'"
         }
       ]
     }
@@ -1271,6 +1359,48 @@
           }
         ],
         "devOnly": true
+      },
+      {
+        "name": "scan-facts",
+        "args": "{ op: 'start'; scope: 'file' | 'selection' | string[]; budgetMs?: number; sliceBytes?: number } | { op: 'batch'; run: string } | { op: 'slice'; run: string; k: number } | { op: 'clear'; run?: string }",
+        "description": "Dev builds only: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload.",
+        "source": "apps/plugin/src/scan-facts.ts#parseScanFacts",
+        "writes": "Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin's memory until clear or a reload; pages are loaded, never switched to. Dev builds only; a release build answers unknown-command.",
+        "refuses": [
+          {
+            "message": "scan-facts start needs args.scope: 'file', 'selection', or a non-empty array of page or layer ids",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts takes args.budgetMs: a whole number from 100 to 20000",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts takes args.sliceBytes: a whole number from 1000 to 40000",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts batch needs args.run: the run id its start returned",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts slice needs args.run: the run id its start returned",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts slice needs args.k: a slice number from 0",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts clear takes args.run: the run id its start returned, or none for any run",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts needs args.op: 'start', 'batch', 'slice' or 'clear'",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          }
+        ],
+        "devOnly": true
       }
     ]
   },
@@ -1570,13 +1700,17 @@
       "summary": "figma-bridge — the agent link's TRANSPORT B: a local MCP server that drives the RUNNING Prism3 plugin in the owner's Figma desktop app over a localhost WebSocket.",
       "usage": [
         {
-          "text": "npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG)",
+          "text": "npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000] [--save-root <dir>]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG, PRISM3_BRIDGE_SAVE_ROOT)",
           "source": "tools/figma-bridge/server.ts#header"
         }
       ],
       "flags": [
         {
           "flag": "--config",
+          "source": "tools/figma-bridge/server.ts#argv"
+        },
+        {
+          "flag": "--elicit-timeout-ms",
           "source": "tools/figma-bridge/server.ts#argv"
         },
         {
@@ -1597,6 +1731,10 @@
         },
         {
           "flag": "--rotate",
+          "source": "tools/figma-bridge/server.ts#argv"
+        },
+        {
+          "flag": "--save-root",
           "source": "tools/figma-bridge/server.ts#argv"
         }
       ]

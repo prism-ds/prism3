@@ -115,8 +115,9 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
-import { hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const UI = join(ROOT, 'dist/ui.html');
@@ -156,7 +157,10 @@ const openStyleGuides = async (page) => {
 let failed = 0;
 let executed = 0;
 const failures = [];
+/** The label of the last check made, for a bounded call's failure (#4647). */
+let lastCheck = '';
 const ok = (cond, label) => {
+  lastCheck = label;
   executed++;
   if (cond) return;
   failed++;
@@ -198,6 +202,11 @@ const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it.
 const browser = await launchWithoutWebFonts(chromium);
+/** #4647: every evaluate, raw input and CDP command on every page this suite opens is bounded (`boundEvaluates`,
+ *  test-bounded.mjs, as in test-chrome), so a busy page fails the call by name, with its call site and the last check
+ *  reached, in 60 s, not at the job timeout. Installed before any page; `lint-chrome-bounds` holds it there. */
+const evalBounds = await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
+process.on('exit', () => console.log(`bounded calls (#4647): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the 60s bound — ${evalBounds.slowestSite}`));
 
 /** Post a main-thread → UI message in the wire shape `bridge-main.ts` puts on the bus. */
 /** Wait for every finite running animation to finish: what stays on screen, never a frame mid-move (#3150). CAPPED, and a
@@ -361,7 +370,7 @@ const runSets = async (page, ids, label = 'build') => {
     await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
     return true;
   } catch (e) {
-    ok(false, `${label}: Update file's checklist could not be driven — ${String(e).split('\n')[0]}`);
+    ok(false, `${label}: Update file's checklist could not be driven — ${firstLineAndWhy(e)}`);
     return false;
   }
 };
@@ -836,11 +845,11 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const first = await page.evaluate(() => ({
     setup: document.querySelector('[data-p3="update-check-setup"]')?.getAttribute('aria-checked') ?? null,
     theme: document.querySelector('[data-p3="update-check-theme"]')?.getAttribute('aria-checked') ?? null,
-    guides: document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked') ?? null,
     sets: [...document.querySelectorAll('[data-p3="update-add-row"]')].map((b) => b.dataset.id),
     go: document.querySelector('[data-p3="update-go"]')?.textContent ?? null,
   }));
-  ok(first.setup === 'true' && first.theme === 'true' && first.guides === 'true' && JSON.stringify(first.sets) === '["button"]' && first.go === 'Set up and update',
+  // #4762 (owner decision B): Style guides are not offered on a fresh file (`test-style-guides-page.mjs` measures that).
+  ok(first.setup === 'true' && first.theme === 'true' && JSON.stringify(first.sets) === '["button"]' && first.go === 'Set up and update',
     `Q668 A, Q3129.10 A: on a file not set up the first checklist is the setup, its items ticked, the queued set under To add, its action "Set up and update" — read ${JSON.stringify(first)}`);
   // #4480 (Q2 A): opening the checklist asks for the file's style-guide tables, to count them on the Style guides row.
   // These arms read the run's own posts, so the log starts at Update file's action.
@@ -852,8 +861,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     `#1845 the run starts with Set up file alone, Update file busy and the run's row running on "Setting up file…", with no Set up file row of its own — posted ${JSON.stringify(await posts())}, busy ${pending.busy}, row ${pending.state}, ${JSON.stringify(pending.pending)}`);
   await reopen(page);
   const line = await page.locator('[data-p3="update-running"]').textContent().catch(() => null);
-  // #3308 (Q3308.4 A): Set up file, Theme, To add, Style guides, then the cover.
-  ok(line === 'Step 1 of 5 · Set up file', `#2909 reopened while it runs, Update file says the step it is on — read ${JSON.stringify(line)}`);
+  // #3308 (Q3308.4 A): Set up file, Theme, To add, then the cover (#4762: no Style guides on a fresh file).
+  ok(line === 'Step 1 of 4 · Set up file', `#2909 reopened while it runs, Update file says the step it is on — read ${JSON.stringify(line)}`);
   await hooks.click(page.locator('[data-p3="update-close"]'));
   await post(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: '6 pages added, 2 template assets built' });
   await page.waitForFunction(() => window.__posts.includes('apply-theme'), null, { timeout: 4000 }).catch(() => {});
@@ -2053,8 +2062,9 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok(t.deleteOff === true && t.posted.length === 0,
       `#1994 rejected: nothing reaches the plugin, Clean up's Delete included — Delete off ${t.deleteOff}, posted ${JSON.stringify(t.posted)}`);
     // A demo EDIT rebuilds cleanly, and must not turn the writes back on: only a brand loading does.
-    // The tempo chips moved from the legacy Motion page to the Depth & motion tab in UI redesign S9.2.
-    await gotoTheme(page, '[data-p3="tab-depth"]');
+    // The tempo chips moved from the legacy Motion page to the Depth & motion tab in UI redesign S9.2, and to the
+    // Motion tab when #4571 split it (Q-ME3 A).
+    await gotoTheme(page, '[data-p3="tab-motion"]');
     const tempo = page.locator('[data-p3="lever-motion-personality-tempo"] [role="radio"][aria-checked="false"]').first();
     const edited = await tempo.count() > 0;
     if (edited) await hooks.click(tempo, { force: true, timeout: 4000 }).catch(() => {});
@@ -2536,6 +2546,69 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   await page.close();
 }
 
+// ── #4571 PR 7 (Q-ME4 A): the motion editor's edits, made in the panel, are what Apply Theme writes ─────────────────
+//
+// In the plugin a motion edit is not stored anywhere until Update file's Theme step posts `apply-theme` with the brand,
+// which the main thread writes as variables and animation styles and stores in the file (`persistInput`). So the
+// panel's own end of that path is the subject here: a preset slot picked on the levers, a brand curve added, and a
+// track override set from the stage's timeline, each through its own control, must all be in the brand the Theme step
+// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow and the stage sits behind
+// Preview. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
+//
+// Independence (docs/34): EXPECTED is the `motionPersonality` typed here: each edit's path and value, from the
+// approved writes (#4701, #4724: a track key written whole, a new curve a copy of `standard`, [0.2, 0, 0, 1]). ACTUAL is
+// the message the bundle posts toward the main thread. Nothing reads the panel's brand state.
+//
+// MUTATION: the Theme step posting the brand with `motionPersonality` dropped → `#4571 PR 7 <w>: Update file's Theme step
+// posts the motion edits made in the panel`, at both sizes.
+for (const w of [1280, 380]) {
+  const at = `#4571 PR 7 ${w}`;
+  const { page, errors } = await openPanel();
+  await page.setViewportSize({ width: w, height: w === 380 ? 640 : 900 });
+  await page.evaluate(() => {
+    window.__applied = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage; if (m && m.type === 'apply-theme') window.__applied.push(JSON.parse(JSON.stringify(m.input))); });
+  });
+  const narrow = w === 380;
+  await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, narrow ? 'narrow' : 'wide', { timeout: 5000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="rail-theme"]'));
+  if (narrow) await page.locator('[data-p3="tab-select"]').selectOption('motion');
+  else await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.need(page, '[data-p3="motion-levers"]');
+  // A preset slot, from its picker.
+  await hooks.click(page.locator('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]'));
+  await hooks.need(page, '[data-p3="value-picker"]');
+  await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-path="duration.slow"]') }).first());
+  await page.waitForFunction(() => (document.querySelector('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]')?.textContent ?? '').startsWith('duration.slow'), null, { timeout: 5000 }).catch(() => {});
+  // A brand curve, from the add row.
+  await page.fill('[data-p3="curve-add-name"]', 'brisk');
+  await hooks.click(page.locator('[data-p3="curve-add"]'));
+  await hooks.need(page, '[data-p3="curve-row"]');
+  // A track override, from the stage's timeline: toast enter's transform slides 32px.
+  if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+  await hooks.need(page, '[data-p3="motion-stage-preset"]');
+  await page.locator('[data-p3="motion-stage-preset"]').selectOption('fade');
+  await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+  await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+  await hooks.need(page, '[data-p3="motion-track-distance"]');
+  await page.locator('[data-p3="motion-track-distance"]').selectOption('space.400');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
+  // Update file, Theme ticked, run.
+  await openUpdate(page);
+  await tickTheme(page);
+  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await page.waitForFunction(() => window.__applied.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const sent = await page.evaluate(() => window.__applied.map((i) => {
+    const m = i.motionPersonality ?? {};
+    return { presets: m.presets ?? null, curves: m.curves ?? null, patterns: m.patterns ?? null };
+  }));
+  const WANT = { presets: { surface: { duration: 'duration.slow' } }, curves: { brisk: [0.2, 0, 0, 1] }, patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } };
+  ok(sent.length === 1 && JSON.stringify(sent[0]) === JSON.stringify(WANT),
+    `${at}: Update file's Theme step posts the motion edits made in the panel: a preset slot, a brand curve and a track override — posted ${JSON.stringify(sent)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
 await browser.close();
 server.close();
 
@@ -2548,7 +2621,7 @@ if (failed) {
 }
 // #1066 M23: the count above was printed and read by nothing, so a neutered `ok()` read "0 of 0 assertions pass" at exit
 // 0. An authored floor, the suite's count when it was written: lower it only in the PR that shrinks the suite, saying why.
-const MIN_ASSERTIONS = 425;
+const MIN_ASSERTIONS = 430;
 if (executed < MIN_ASSERTIONS) {
   console.error(`\n❌ only ${executed} assertions ran, below this suite's floor of ${MIN_ASSERTIONS} — the suite shrank or collapsed (#1066)`);
   process.exit(1);

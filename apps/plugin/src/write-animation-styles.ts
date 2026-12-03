@@ -11,37 +11,101 @@
  * uses it, and replaces its ENTRIES: every entry the style holds is removed, then the plan's are added. A re-apply with
  * nothing changed writes the same entries again; the style the layers point at never changes.
  *
+ * RENAMED IN PLACE (#4764). The names lost the spaces around their slashes ("Toast / enter / default" became
+ * "Toast/enter/default", owner decision B, 2026-12-01). Since a style is found by name, a file written before that holds
+ * every style under its former name. A row whose name the file lacks is looked for under `formerAnimationStyleName`,
+ * and a style found there is renamed, not replaced: it keeps its id and key, so every frame that plays it still does,
+ * and the file holds one style per row, not two. Only a style carrying the ownership mark is renamed (#4777): one
+ * without it is someone else's, and is left under the name they gave it. The mark alone decides, with no description
+ * fallback as #1040's pass (`rename-styles.ts`) has, because every animation style Prism3 wrote carries it: the stage
+ * came after the mark (#1884). That pass is not reused: it renames by a recorded rule table, one rule per name, and
+ * this is one rule over every name (the separator), applied by the row loop where it finds the style.
+ *
  * NOT EVERY FIGMA HAS IT. `supportsAnimationStyles` reads the host for the API; a host without it (an older Figma, the
  * paste harness) skips the stage and says so, and every other stage of the apply is unaffected.
  *
- * THE HOST'S NAMES. Figma offers exactly seven animations an entry can be added from: `Position`, `Scale`, `Rotation`,
- * `Size`, `Opacity`, `Path` and `TextStagger` (the 2026-11-26 check on #2857). None animates a fill, so a color track has
+ * THE HOST'S IDS. Figma offers exactly seven animations an entry can be added from: `Position`, `Scale`, `Rotation`,
+ * `Size`, `Opacity`, `Path` and `TextStagger` (the 2026-11-26 check on #2857). Those are each animation's `styleId`, the
+ * argument `addAnimationEntryAsync` takes: both app checks passed them there (`addAnimationEntryAsync('Position', …)`),
+ * and a refused one answered "No available animation found with presetId". An animation's `name` is its label, which the
+ * checks never recorded, so it is never matched: matching it wrote 59 empty styles on a real host (#4690). None animates a fill, so a color track has
  * no entry (`FIGMA_ENTRY_KINDS.color` is null, and the engine's plan writes none). Each value is written under the
- * property `FIGMA_ENTRY_PROPS` names; the 2026-11-24 check bound an entry's distance, duration and easing. The executor
+ * property `FIGMA_ENTRY_PROPS` names, a scale under `FIGMA_SCALE_PROPS`'s (#4690: Figma's `Scale` has no `scale`), and a
+ * fade's direction under `FIGMA_OPACITY_PROPS`'s (#4690: an exit left at the host's default faded in), and a slide's
+ * under `FIGMA_POSITION_PROPS`'s (#4755: an exit left at the host's default slid in);
+ * the 2026-11-24 check bound an entry's distance, duration and easing. The executor
  * reads each animation's own property list from `figma.motion.figmaAnimationStyles()` and names a property the
  * animation does not have as a miss, rather than write it blind. A kind this Figma does not list is a miss too.
  *
  * Compiled under `tsconfig.main.json`. The `AnimationStylesApi` port is the slice of `figma` this touches, so it runs
  * against the in-memory shim in `test-write-animation-styles.ts`; the real `figma` satisfies it structurally.
  */
-import type { AnimationEntryKind, AnimationStylesPlan } from '@prism3/engine/figma';
+import type { AnimationEntryKind, AnimationEntryRow, AnimationStylesPlan } from '@prism3/engine/figma';
+import { formerAnimationStyleName } from '@prism3/engine/figma';
 import { bindingTargets } from './binding-targets';
-import { markOwned, type Markable } from './provenance';
+import { failureDetail } from './host-detail';
+import { isMarkedOwned, markOwned, type Markable } from './provenance';
 
-/** The Figma animation each entry kind is added from, by its name in `figma.motion.figmaAnimationStyles()` (the seven the
- *  2026-11-26 check found). `null`: no animation does it, so the kind has no entry. */
+/** The Figma animation each entry kind is added from, by its `styleId` in `figma.motion.figmaAnimationStyles()` (the seven
+ *  the 2026-11-26 check found; #4690: an id, not a name). `null`: no animation does it, so the kind has no entry. */
 export const FIGMA_ENTRY_KINDS: Record<AnimationEntryKind, string | null> = {
   opacity: 'Opacity', scale: 'Scale', slide: 'Position', travel: 'Position', turn: 'Rotation', size: 'Size', color: null,
 };
-/** The property each value is written under on an entry. `null` is a value this build does not write: a preset's delay
- *  (0 for every default preset; a delayed preset plays at once in Figma until its property is named), and the edge a
- *  self-sized slide comes from (`Dialog / bottom`, `Dialog / end`). */
-export const FIGMA_ENTRY_PROPS: { duration: string; easing: string; delay: string | null; distance: string; scale: string; from: string | null } = {
-  duration: 'duration', easing: 'easing', delay: null, distance: 'distance', scale: 'scale', from: null,
+/** The property each value is written under on an entry. The 2026-11-29 Mac check on #4694 (issue comment 7260597183)
+ *  read `delay` on all seven animations and `direction` on `Position` (#4707). A delay binds the preset's delay variable
+ *  (`<root>/motion/preset/<name>[/exit]/delay`, TIMING in seconds, as duration is); a file without it gets the value, in
+ *  seconds (the Mac probe on #4694, comment 7283831907: `delay: number // default: 0 (s)`). A slide's edge is written
+ *  under `direction`, as `FIGMA_SLIDE_DIRECTIONS` maps it. */
+export const FIGMA_ENTRY_PROPS = {
+  duration: 'duration', easing: 'easing', delay: 'delay', distance: 'distance', from: 'direction',
+} as const;
+/** The `direction` a slide's edge is written as on Figma's `Position` (#4707). The host's default is `left`, so an
+ *  entry written without it slid in from the left (the 2026-11-29 Mac check). Recorded on the real host, RESULT 112,
+ *  2026-12-01 (#4758 comment 7328674251): `direction` takes `left, right, top, bottom, top_left, top_right, bottom_left,
+ *  bottom_right`, and names the side the element slides from or to. `bottom` is the sheet's edge; `below` is the toast's
+ *  nudge up from under its rest, which plays as a slide from the bottom. `end` is `null` by owner decision Q-4707-1 C
+ *  (2026-12-01, #4758 comment 7301245923): an inline end is the right in a left-to-right product and the left in a
+ *  right-to-left one, and a Figma style holds one direction, so an `end` slide's edge stays a named not-carried miss. */
+export const FIGMA_SLIDE_DIRECTIONS: Record<NonNullable<AnimationEntryRow['from']>, string | null> = {
+  bottom: 'bottom', below: 'bottom', end: null,
 };
+/** How a scale is written on Figma's `Scale` animation (#4690). It has no `scale` property: the 2026-11-29 Mac check on
+ *  #4694 (issue comment 7260597183) read its props as `type, axis, amount, wStartWithDivider, wEndWithoutDivider,
+ *  hStartWithoutDivider, wEndWithDivider, hStartWithDivider, hEndWithoutDivider, delay, duration, easing`, and an entry
+ *  added without them played Figma's default, `type: scaleIn, amount: 120`, width and height from 120 to 100
+ *  (comment 7260611251). So `amount` is the scale the element moves away from, in percent, and the start and end fields
+ *  are the two ends of the move in percent. The engine's `scale` is that same away-from scale as a fraction (0.96).
+ *  An enter scales in from it to 100 (`scaleIn`, the observed default); an exit scales out from 100 to it (`scaleOut`,
+ *  not yet seen on a host). Every start and end field is written, with and without its divider, since the check did not
+ *  say which ones Figma plays. */
+export const FIGMA_SCALE_PROPS = {
+  type: 'type', amount: 'amount',
+  start: ['wStartWithDivider', 'hStartWithoutDivider', 'hStartWithDivider'],
+  end: ['wEndWithoutDivider', 'wEndWithDivider', 'hEndWithoutDivider'],
+  scaleIn: 'scaleIn', scaleOut: 'scaleOut',
+} as const;
+/** How a fade's direction is written on Figma's `Opacity` animation (#4690). The owner's replay on 2026-11-30 (#4719,
+ *  comment 7283745987) saw "Dialog / exit / panel / default" (now "Dialog/exit/panel/default") fade IN: an entry added with only its duration and easing
+ *  plays the host's default, `type: fadeIn`. The Mac probe on #4694 (comment 7283831907) read the props as `type, amount,
+ *  startFrame, endFrame, delay, duration, easing`, with `type` one of `fadeIn` (0 → 1), `fadeOut` (1 → 0) or `custom`.
+ *  So an enter writes `fadeIn` and an exit `fadeOut`. `amount` (the opacity at the faded end, default 0) is left at the
+ *  host's default: no motion token holds a start or end opacity other than 0, so there is nothing to write. `startFrame`
+ *  and `endFrame` are read only by `custom`, which this build never writes. A `change` half (a cross-fade) writes no
+ *  `type`, so it still plays the host's default: which way it should play is the owner's call, not this build's. */
+export const FIGMA_OPACITY_PROPS = { type: 'type', fadeIn: 'fadeIn', fadeOut: 'fadeOut' } as const;
+/** How a slide's direction of play is written on Figma's `Position` animation (#4755). Recorded on the real host, RESULT
+ *  112, 2026-12-01 (#4755): `Position.props.type` is `slide_in`, `slide_out` or `custom`, default `slide_in`, and
+ *  the sheet's exit panel style read `slide_in`, so an exit written without it slid IN, as a fade did before #4690.
+ *  So a slide on an enter writes `slide_in` and one on an exit `slide_out`. `custom` (which reads `startX`…`endY`) is
+ *  never written. Only a `slide` entry takes it: a `travel` entry (the Tabs underline, the Switch thumb, the Segmented
+ *  pill) is a `change` half that also lands on `Position`, and which `type` it plays is not settled, so it writes none
+ *  and plays the host's default, as the Tabs cross-fade does (raised, not guessed: #4765). */
+export const FIGMA_POSITION_PROPS = { type: 'type', slideIn: 'slide_in', slideOut: 'slide_out' } as const;
+/** A fraction as Figma's percent, to a tenth (0.96 → 96). */
+const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 
 /** What a style doesn't carry, in the plain words the style guide's row says them in (DRAFT copy, #2857). */
-export const NOT_CARRIED = { delay: 'its delay', edge: 'the edge it slides from', distance: 'its own-size distance' } as const;
+export const NOT_CARRIED = { edge: 'the edge it slides from', distance: 'its own-size distance' } as const;
 /** Where the list rides on the style: Prism3's shared plugin data, as the ownership mark does. */
 export const NOT_CARRIED_NS = 'prism3';
 export const NOT_CARRIED_KEY = 'animation-not-carried';
@@ -79,8 +143,13 @@ export type AnimationStylesResult = {
   /** False when the host has no animation styles: nothing was written, and `skipped` says why. */
   written: boolean;
   skipped?: string;
+  /** Set when the host has the API but lists none of the animations the plan's entries are added from (#4690): nothing was
+   *  created, and the summary says so once. How many animations the host did list, for the report. */
+  listed?: number;
   total: number;
   created: number;
+  /** Styles found under their former, spaced name and renamed in place (#4764). */
+  renamed?: number;
   /** Entries added, across every style, after the style's old entries were removed. */
   entries: number;
   /** Entry values bound to a variable. */
@@ -94,14 +163,34 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     return { written: false, skipped: 'this Figma has no animation styles, so none were written', total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
   }
   const api = host;
+  // Each animation, by its id, and the properties it takes where the host lists them (a host that lists none is not
+  // second-guessed). Keyed by `styleId`, never `name` (#4690).
+  const listed = api.motion.figmaAnimationStyles();
+  const kinds = new Map(listed.map((s) => [s.styleId, { styleId: s.styleId, props: s.props ? new Set(Object.keys(s.props)) : null }] as const));
+  // A HOST THAT LISTS NONE OF THEM (#4690). Say it once, up front, and create nothing, rather than an empty style per row
+  // and a miss per entry. One kind it does list is enough to go on: each one it lacks is then a named miss, as before.
+  const wanted = new Set(plan.styles.flatMap((r) => r.entries.map((e) => FIGMA_ENTRY_KINDS[e.kind]).filter((k): k is string => !!k)));
+  if (wanted.size && ![...wanted].some((k) => kinds.has(k))) {
+    return { written: false, skipped: `This Figma lists none of the animations they're built from (${[...wanted].join(', ')}).`, listed: listed.length, total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
+  }
   const varByName = await bindingTargets(api.variables, bindIn);
-  // Each animation's id, and the properties it takes where the host lists them (a host that lists none is not second-guessed).
-  const kinds = new Map(api.motion.figmaAnimationStyles().map((s) => [s.name, { styleId: s.styleId, props: s.props ? new Set(Object.keys(s.props)) : null }] as const));
   const byName = new Map((await api.getLocalCustomAnimationStylesAsync()).map((s) => [s.name, s] as const));
   const misses: string[] = [];
-  let created = 0, entries = 0, bound = 0;
+  let created = 0, renamed = 0, entries = 0, bound = 0;
   for (const row of plan.styles) {
     let s = byName.get(row.name);
+    // #4764: a style written under the former name is renamed in place, keeping its id and every frame that plays it.
+    // Only Prism3's own (#4777): renaming moves a name someone chose, so a style without the ownership mark is left alone
+    // and the row gets a new style, as #1040's pass leaves a client's style (`rename-styles.ts`).
+    const former = formerAnimationStyleName(row.name);
+    const formerStyle = byName.get(former);
+    if (!s && former !== row.name && formerStyle && isMarkedOwned(formerStyle)) {
+      s = formerStyle;
+      s.name = row.name;
+      byName.delete(former);
+      byName.set(row.name, s);
+      renamed++;
+    }
     if (!s) { s = api.createCustomAnimationStyle(); s.name = row.name; byName.set(row.name, s); created++; }
     markOwned(s);   // the ownership mark (#1884), as every style this plugin writes carries
     s.description = row.description;
@@ -119,6 +208,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       const kind = kindName ? kinds.get(kindName) : undefined;
       if (!kindName || !kind) { misses.push(`${row.name}: this Figma has no ${kindName ? `'${kindName}' animation` : 'animation'} for its ${entry.kind} entry`); continue; }
       const props: Record<string, unknown> = {};
+      const boundBefore = bound;
       const takes = (key: string): boolean => {
         if (!kind.props || kind.props.has(key)) return true;
         misses.push(`${row.name}: the '${kindName}' animation has no '${key}' property`);
@@ -133,30 +223,69 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       };
       bind(FIGMA_ENTRY_PROPS.duration, entry.duration);
       bind(FIGMA_ENTRY_PROPS.easing, entry.easing);
-      // A delay of 0 plays the same unwritten; any other is a miss until the host names a delay property.
-      if (FIGMA_ENTRY_PROPS.delay) bind(FIGMA_ENTRY_PROPS.delay, entry.delay);
-      else if (entry.delayMs > 0) unwritten(NOT_CARRIED.delay, `its ${entry.delayMs}ms delay (${entry.delay})`);
+      // The delay binds its preset's variable, zero or not, so a brand that re-points a preset's delay re-times every style
+      // on it with none rewritten (#4707). A file without the variable gets the value, in seconds, rather than a miss.
+      if (takes(FIGMA_ENTRY_PROPS.delay)) {
+        const v = varByName.get(entry.delay);
+        if (v) { props[FIGMA_ENTRY_PROPS.delay] = api.variables.createVariableAlias(v); bound++; }
+        else props[FIGMA_ENTRY_PROPS.delay] = entry.delayMs / 1000;
+      }
       // A distance is written as its px (no motion distance variable exists in Figma yet, #4589). A self-sized slide has
       // no px: it is a miss until the host names how a slide takes its own size.
       if (entry.distance && 'px' in entry.distance && takes(FIGMA_ENTRY_PROPS.distance)) props[FIGMA_ENTRY_PROPS.distance] = entry.distance.px;
       if (entry.distance && 'self' in entry.distance) unwritten(NOT_CARRIED.distance, 'its own-size distance');
-      if (entry.from && FIGMA_ENTRY_PROPS.from && takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = entry.from;
-      else if (entry.from && !FIGMA_ENTRY_PROPS.from) unwritten(NOT_CARRIED.edge, `the edge it slides from (${entry.from})`);
-      if (entry.scale !== undefined && takes(FIGMA_ENTRY_PROPS.scale)) props[FIGMA_ENTRY_PROPS.scale] = entry.scale;
-      await s.addAnimationEntryAsync(kind.styleId, props);
+      // The edge, as Figma's `direction` (#4707). An edge with no mapping (`end`, owner decision Q-4707-1 C) is a miss, as before.
+      if (entry.from) {
+        const direction = FIGMA_SLIDE_DIRECTIONS[entry.from];
+        if (!direction) unwritten(NOT_CARRIED.edge, `the edge it slides from (${entry.from})`);
+        else if (takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = direction;
+      }
+      if (entry.scale !== undefined) {
+        // In on an enter, out on an exit (a `change` half has no scale entry today: hover and press are style-guide only).
+        const away = percentOf(entry.scale), out = row.half === 'exit';
+        const P = FIGMA_SCALE_PROPS;
+        if (takes(P.type)) props[P.type] = out ? P.scaleOut : P.scaleIn;
+        if (takes(P.amount)) props[P.amount] = away;
+        for (const k of P.start) if (takes(k)) props[k] = out ? 100 : away;
+        for (const k of P.end) if (takes(k)) props[k] = out ? away : 100;
+      }
+      if (entry.kind === 'slide' && row.half !== 'change') {
+        // In on an enter, out on an exit (#4755, RESULT 112: an exit left at the host's default slid in).
+        const P = FIGMA_POSITION_PROPS;
+        if (takes(P.type)) props[P.type] = row.half === 'exit' ? P.slideOut : P.slideIn;
+      }
+      if (entry.kind === 'opacity' && row.half !== 'change') {
+        // In on an enter, out on an exit (#4690, the 2026-11-30 replay). A `change` half is left at the host's default.
+        const O = FIGMA_OPACITY_PROPS;
+        if (takes(O.type)) props[O.type] = row.half === 'exit' ? O.fadeOut : O.fadeIn;
+      }
+      // ONE ENTRY THE HOST REFUSES IS ONE MISS (#4690 review, should-fix 1). A throw here would end Apply Theme before the
+      // brand input is saved; instead it is named, the host's reason in `failureDetail` form after a head the report cuts at
+      // (#4253), and the other entries are still written.
+      try {
+        await s.addAnimationEntryAsync(kind.styleId, props);
+      } catch (err) {
+        bound = boundBefore;   // its bindings never landed
+        misses.push(`${row.name}: the ${entry.kind} entry ('${kindName}') was not added, Figma refused the write (${failureDetail(err)})`);
+        continue;
+      }
       entries++;
     }
-    // In one stated order, delay, edge, distance, whatever order the entries met them in.
+    // In one stated order, edge then distance, whatever order the entries met them in.
     const said = Object.values(NOT_CARRIED).filter((w) => notCarried.has(w));
     try { s.setSharedPluginData?.(NOT_CARRIED_NS, NOT_CARRIED_KEY, said.length ? JSON.stringify(said) : ''); } catch { /* best-effort, as the ownership mark is */ }
     await tick?.();
   }
-  return { written: true, total: plan.styles.length, created, entries, bound, misses };
+  return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses };
 };
 
 /** Apply Theme's summary line for this stage (DRAFT copy, #2857): how many styles, and how many values they don't carry
- *  yet, the first three named. Empty when this Figma has no animation styles, as for a host that skips them. */
+ *  yet, the first three named. Empty when this Figma has no animation styles API at all; one line when it has the API but
+ *  lists none of the animations (#4690, wording approved as AS-4690-2 A). */
 export const animationStylesNote = (r: AnimationStylesResult): string => {
+  // #4690: the API is there but lists none of the animations, so the stage says so, once (the owner's wording, AS-4690-2 A,
+  // 2026-11-29). The list is the plan's own kinds, in `skipped`.
+  if (!r.written && r.listed !== undefined) return `Animation styles: none written. ${r.skipped}`;
   if (!r.written) return '';
   const head = `Animation styles: ${r.total} (+${r.created})`;
   if (!r.misses.length) return head;

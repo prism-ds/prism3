@@ -173,10 +173,10 @@ vary:
 
 | corpus member | what it varies |
 |---|---|
-| `nb` | the hand-built legacy system — `nbds.*` dialect, `rgb()` color format |
+| `ref-legacy` | the hand-built legacy system — `refds.*` dialect, `rgb()` color format |
 | `aurora` | engine-native brief, an extra brand color, 3:1 icon contrast (compact density until #1215) |
 | `harbor` | engine-native brief, a different lever combination |
-| `wendys` | **standard dialect** — a flat `colors:` map classified into anchors; a different typeface |
+| `ref-standard` | **standard dialect** — a flat `colors:` map classified into anchors; a different typeface |
 | `minimal` | the three required fields and **nothing else** — the sparsest input the engine accepts |
 | `minimal-levers` | the sparsest input with `outlineInteraction: 'none'` and `displayCeiling: 'sm'` — the two levers that remove paths (#957, below) |
 | `minimal-bp2` | the sparsest input with a **two-breakpoint layout**, demoting the upper breakpoint and grid tiers (#1479) |
@@ -190,20 +190,20 @@ of it in prose goes stale (see #1180 below).
 
 Two details are load-bearing:
 
-**Paths are compared *below* the configurable root.** The root is itself a lever (`nbds`, `ads`,
+**Paths are compared *below* the configurable root.** The root is itself a lever (`refds`, `ads`,
 `hds`), so comparing with it included yields an intersection of exactly zero — which is how this was
 nearly defined into meaninglessness on the first pass. A gate that computes an empty set passes
 everything.
 
 ### The root namespace: `prism` and `pds3` are RESERVED, and moving one is contract-invisible (#1283)
 
-Every brand roots its tokens at a single segment. New Balance has always used `nbds`, and the
-`<brand>ds` convention now holds across the whole shipped catalog: **aurora is `ads`, harbor is `hds`,
-wendys is `wds`**. All three had been sitting on `prism` — none of them by choosing it. Aurora and
-harbor inherited the engine default; wendys is a *standard-spec* brief, and that dialect had no way to
+Every brand roots its tokens at a single segment. Ref Legacy uses `refds`, and each shipped brand
+takes a `<brand>ds` root of its own: **aurora is `ads`, harbor is `hds`, ref-standard is `rsds`**.
+Before #1283, all three sat on `prism` — none of them by choosing it. Aurora and
+harbor inherited the engine default; ref-standard is a *standard-spec* brief, and that dialect had no way to
 declare a root at all until this change added one to its `x-prism3` extension block. Three of the four
 brands sharing one namespace is what made a read path that hardcoded `prism/` correct in three cases
-out of four: the #1097 defect class, one layer up, with `nbds` the only thing keeping any of it honest.
+out of four: the #1097 defect class, one layer up, with `refds` the only thing keeping any of it honest.
 
 `prism` and `pds3` are now held for a future **canonical default theme**. The default theme is
 deliberately **not** authored here — this is the reservation, so the namespace is not taken before it
@@ -230,7 +230,7 @@ naming policy over the brands this repo publishes, not an input validation, so i
   none is reserved and each is *declared* rather than inherited. A fifth brand joins the check by
   existing.
 - **It reads the EMITTED root, not the declared one.** That is what makes it cover the case that needed
-  covering: wendys declared nothing and arrived at `prism` through the fallback, which no reading of
+  covering: ref-standard declared nothing and arrived at `prism` through the fallback, which no reading of
   `input.root` can see.
 
 **Moving a brand's root does not move the contract, and that is a property rather than a coincidence.**
@@ -249,7 +249,7 @@ for renames the contract cannot see. See `docs/44` and that module's header.
 **`minimal` is what stops the number over-claiming.** Without it the intersection would be "whatever
 four richly-specified brands happen to share", which is a much weaker promise wearing the same
 label. It is worth recording that adding `minimal` removed **zero** paths: every one of the 485
-survived the sparsest possible input. `wendys` earns its place by removing exactly one —
+survived the sparsest possible input. `ref-standard` earns its place by removing exactly one —
 `font.typeface.inter`, a slug derived from a *value* — which is precisely the class of path that
 should never have been promised.
 
@@ -292,15 +292,15 @@ below, demotes it with the other weight roles a brand can decline.)
 `typography.weights` says which weight roles each type category ships. Narrowing a set is the lever's
 purpose, so a brand that doesn't use a weight gets no styles for it. The owner's rule: "if we are
 removing anything we are removing unused weights." No corpus member pulled this lever, so the default
-sets' `strong` composites stayed guaranteed, and nb-redesign missed 17 of them at its own settings:
+sets' `strong` composites stayed guaranteed, and ref-legacy-redesign missed 17 of them at its own settings:
 `type.{body,caption}.<size>.strong` and `-strong-link`, `type.display.sm.strong`, and
 `type.title.<size>.strong`. They're `brandDependent` now. The `minimal-weights` corpus member carries
-nb-redesign's weight sets verbatim on the sparse input, so the demotion is exactly the case that was
+ref-legacy-redesign's weight sets verbatim on the sparse input, so the demotion is exactly the case that was
 found. Landed under `CONTRACT_VERSION` 12.0.0 (MAJOR, a guaranteed removal with no migration).
 
 Components already cope: `field-label` resolves its `bold`/`regular` weight by intent against the roles
 the brand ships (#1601/#1602), and every other def binds `body.*.default`, `caption.md.default` or
-`label.*.emphasis`, which this member keeps. `lint-lever-sweep.ts` arm (b) checks nb-redesign's
+`label.*.emphasis`, which this member keeps. `lint-lever-sweep.ts` arm (b) checks ref-legacy-redesign's
 materialized bindings against its own emission under every setting.
 
 The residual: the `label`, `eyebrow` and `code` defaults (`emphasis`, `emphasis`, `default`) are

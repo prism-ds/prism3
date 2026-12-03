@@ -8,7 +8,14 @@
  *   - `createCustomAnimationStyle` mints a style with a stable `id` and `key`, `name`, `description` and its entries;
  *   - `addAnimationEntryAsync(styleId, props)` appends an entry, built from one of `figma.motion.figmaAnimationStyles()`,
  *     and an entry's props CANNOT be edited after it is added (the shim freezes them);
- *   - `removeAnimationEntry(id)` removes one, and throws for an id the style does not hold.
+ *   - `removeAnimationEntry(id)` removes one, and throws for an id the style does not hold;
+ *   - each of `figma.motion.figmaAnimationStyles()` has a `styleId` (`Position`, `Opacity`, …: the ids both app checks
+ *     passed to `addAnimationEntryAsync`) and a `name` that is NOT its id (#4690: on a real host, matching the seven by
+ *     `name` found none, and 59 styles were written empty). The 2026-11-29 Mac check on #4694 (issue comment 7260597183)
+ *     recorded the real ones: each `name` is a localization key (`motion.preset_name.scale`), and each animation lists
+ *     its props. The shim's host lists exactly those (`HOST_NAMES`, `HOST_PROPS`), so an entry property the real host
+ *     does not have is a miss here too (#4690: `scale` on `Scale` was one, on the real host and not in the old shim);
+ *     an unknown id throws the host's own words.
  * Its variables are the motion collection the plugin writes (`buildMotionVarPlan`), each with the published or hidden
  * flag the plan gives it, so "no primitive is bound" is read off the same flags Figma gets.
  *
@@ -16,9 +23,12 @@
  * read from `figma-animation-styles.ts` or `MOTION_PATTERNS`. What is read back is what landed in the shim.
  */
 import { buildAnimationStylesPlan, buildMotionVarPlan } from '@prism3/engine/figma';
-import { brandTheme, type BrandInput } from '@prism3/engine';
-import { applyAnimationStylesPlan } from './src/write-animation-styles';
+import { brandTheme, type BrandInput, EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
+import { applyAnimationStylesPlan, animationStylesNote, type AnimationStylesResult } from './src/write-animation-styles';
 import { planStyleGuide } from './src/style-guide';
+import { FileShim } from './file-shim';
+import { runApplyTheme, themePlans } from './src/apply-theme';
+import { themeDue, emissionOf } from './src/theme-emission';
 
 let failed = 0;
 let executed = 0;
@@ -27,9 +37,52 @@ const ok = (cond: boolean, label: string): void => {
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
 };
+/** Every apply goes through here, so a throw that escapes the executor fails by name rather than crashing the suite
+ *  (#4690 review: a host throw used to end the run with no assertion naming it). */
+const THREW: AnimationStylesResult = { written: false, skipped: 'the apply threw', total: 0, created: 0, entries: 0, bound: 0, misses: [] };
+const apply = async (what: string, ...args: Parameters<typeof applyAnimationStylesPlan>): Promise<AnimationStylesResult> => {
+  try { return await applyAnimationStylesPlan(...args); } catch (e) {
+    ok(false, `${what}: the apply completes rather than throwing (threw: ${e instanceof Error ? e.message : String(e)})`);
+    return THREW;
+  }
+};
 
 // ---- the shim ----------------------------------------------------------------------------------------------------
 type Entry = { id: string; name: string; styleId: string; props: Readonly<Record<string, unknown>> };
+/** Each animation's `name` as the real host gives it, a localization key, never its id (the 2026-11-29 Mac check on #4694,
+ *  issue comment 7260597183), typed. Never derived by the executor. */
+const HOST_NAMES: Record<string, string> = {
+  TextStagger: 'motion.preset_name.text_stagger', Position: 'motion.preset_name.position', Scale: 'motion.preset_name.scale',
+  Rotation: 'motion.preset_name.rotation', Size: 'motion.preset_name.size', Opacity: 'motion.preset_name.opacity', Path: 'motion.preset_name.path',
+};
+const LABEL_OF = (styleId: string): string => HOST_NAMES[styleId] ?? `motion.preset_name.${styleId.toLowerCase()}`;
+/** Each animation's props, in the order the real host listed them (same check, same comment), typed. */
+const HOST_PROPS: Record<string, string[]> = {
+  TextStagger: ['positionEnabled', 'positionVisible', 'rotationEnabled', 'rotationVisible', 'scaleEnabled', 'scaleVisible', 'opacityEnabled', 'opacityVisible',
+    'blurEnabled', 'blurVisible', 'animationDirection', 'direction', 'distance', 'rotationDirection', 'rotationAmount', 'scaleAmount', 'opacityAmount', 'blurAmount',
+    'delay', 'duration', 'easing', 'textDelayGrouping', 'presetStaggerOverlap', 'textDelayOrder', 'clipContent', 'elementTransformOriginMode',
+    'elementTransformOriginX', 'elementTransformOriginY'],
+  Position: ['type', 'direction', 'distance', 'axis', 'startX', 'startY', 'endX', 'endY', 'delay', 'duration', 'easing'],
+  Scale: ['type', 'axis', 'amount', 'wStartWithDivider', 'wEndWithoutDivider', 'hStartWithoutDivider', 'wEndWithDivider', 'hStartWithDivider', 'hEndWithoutDivider', 'delay', 'duration', 'easing'],
+  Rotation: ['type', 'direction', 'amount', 'start', 'end', 'delay', 'duration', 'easing'],
+  Size: ['type', 'amount', 'axis', 'startWidth', 'startHeight', 'endWidth', 'endHeight', 'delay', 'duration', 'easing'],
+  Opacity: ['type', 'amount', 'startFrame', 'endFrame', 'delay', 'duration', 'easing'],
+  Path: ['type', 'direction', 'axis', 'segment', 'pathStartStartFrame', 'pathStartEndWithoutDivider', 'pathEndStartWithoutDivider', 'pathStartEndWithDivider',
+    'pathEndStartWithDivider', 'pathEndEndFrame', 'delay', 'duration', 'easing'],
+};
+/** The values an animation's enum prop takes, where a host check recorded them, typed: Opacity's `type` (the 2026-11-30 Mac
+ *  probe on #4694, comment 7283831907), Position's `direction` (#4707) and Position's `type` (#4755). A value outside it is refused, as a host
+ *  refuses a bad write. */
+const HOST_ENUMS: Record<string, Record<string, readonly string[]>> = {
+  Opacity: { type: ['fadeIn', 'fadeOut', 'custom'] },
+  // Recorded on the real host, RESULT 112, 2026-12-01 (#4758 comment 7328674251): `figma.motion.figmaAnimationStyles()`
+  // → `Position.props.direction`, default `left`, described as the side the element slides from or to.
+  // `type` likewise, RESULT 112, 2026-12-01 (#4755): `Position.props.type`, default `slide_in`.
+  Position: {
+    direction: ['left', 'right', 'top', 'bottom', 'top_left', 'top_right', 'bottom_left', 'bottom_right'],
+    type: ['slide_in', 'slide_out', 'custom'],
+  },
+};
 let nextId = 0;
 class ShimAnimationStyle {
   readonly id = `S:${++nextId}`;
@@ -38,11 +91,17 @@ class ShimAnimationStyle {
   description = '';
   #entries: Entry[] = [];
   #plugin = new Map<string, string>();
-  constructor(private readonly kinds: ReadonlyMap<string, string>) {}
+  /** `refuse`: the host's throw for one style's entry, or null (#4690 review: a host that refuses one entry). */
+  constructor(private readonly kinds: ReadonlyMap<string, string>, private readonly refuse?: (style: string, styleId: string) => string | null) {}
   get animationEntries(): readonly Entry[] { return [...this.#entries]; }
   async addAnimationEntryAsync(styleId: string, props: Record<string, unknown> = {}): Promise<Entry> {
     const name = this.kinds.get(styleId);
-    if (!name) throw new Error(`no Figma animation with styleId ${styleId}`);
+    if (!name) throw new Error(`No available animation found with presetId ${styleId}`);
+    const refused = this.refuse?.(this.name, styleId);
+    if (refused) throw new Error(refused);
+    for (const [k, allowed] of Object.entries(HOST_ENUMS[styleId] ?? {})) {
+      if (k in props && !allowed.includes(props[k] as string)) throw new Error(`Invalid value for ${styleId}.${k}: ${JSON.stringify(props[k])}, expected one of ${allowed.join(', ')}`);
+    }
     const e: Entry = Object.freeze({ id: `E:${++nextId}`, name, styleId, props: Object.freeze({ ...props }) });
     this.#entries.push(e);
     return e;
@@ -56,14 +115,14 @@ class ShimAnimationStyle {
   setSharedPluginData(ns: string, k: string, v: string): void { this.#plugin.set(`${ns}:${k}`, v); }
 }
 type ShimVar = { id: string; name: string; hidden: boolean; variableCollectionId: string };
-const shimOf = (vars: ShimVar[], kindNames: readonly string[], propsOf: Record<string, string[]> = {}) => {
-  const kinds = new Map(kindNames.map((n, i) => [`A:${i}`, n] as const));
+const shimOf = (vars: ShimVar[], kindIds: readonly string[], propsOf: Record<string, string[]> = {}, refuse?: (style: string, styleId: string) => string | null) => {
+  const kinds = new Map(kindIds.map((id) => [id, LABEL_OF(id)] as const));
   const styles: ShimAnimationStyle[] = [];
   return {
     styles,
     getLocalCustomAnimationStylesAsync: async () => [...styles],
-    createCustomAnimationStyle: () => { const s = new ShimAnimationStyle(kinds); styles.push(s); return s; },
-    motion: { figmaAnimationStyles: () => [...kinds].map(([styleId, name]) => ({ styleId, name, ...(propsOf[name] ? { props: Object.fromEntries(propsOf[name].map((k) => [k, 'number'])) } : {}) })) },
+    createCustomAnimationStyle: () => { const s = new ShimAnimationStyle(kinds, refuse); styles.push(s); return s; },
+    motion: { figmaAnimationStyles: () => [...kinds].map(([styleId, name]) => ({ styleId, name, ...(propsOf[styleId] ? { props: Object.fromEntries(propsOf[styleId].map((k) => [k, 'number'])) } : {}) })) },
     variables: {
       getLocalVariablesAsync: async () => vars,
       getLocalVariableCollectionsAsync: async () => [{ id: 'C:motion', name: 'motion' }],
@@ -81,17 +140,17 @@ const input: BrandInput = { id: 'probe', primary: { l: 0.55, c: 0.15, h: 262 }, 
 /** Every style, by name, as the decisions name them: the pattern a folder, its component capitalized, "State /" for a
  *  state change (Q-PT17, Q-PT19 A), each folder holding `default` and `reduced` (Q-PT20 as revised 2026-11-26); a style per
  *  moving element of a pattern that moves several (this build's grain); and no color entries (the 2026-11-26 check). */
-const pair = (folder: string) => [`${folder} / default`, `${folder} / reduced`];
+const pair = (folder: string) => [`${folder}/default`, `${folder}/reduced`];
 const EXPECTED_STYLES = [
-  ...['Dialog / enter', 'Dialog / exit', 'Dialog / bottom / enter', 'Dialog / bottom / exit'].flatMap((p) => ['scrim', 'panel', 'content'].flatMap((e) => pair(`${p} / ${e}`))),
-  ...['Dialog / end / enter', 'Dialog / end / exit'].flatMap((p) => ['scrim', 'panel'].flatMap((e) => pair(`${p} / ${e}`))),
-  ...['Toast / enter', 'Toast / exit', 'Tooltip / show', 'Tooltip / hide', 'Popover / open', 'Popover / close', 'Fade / in', 'Fade / out'].flatMap(pair),
-  ...pair('Accordion / expand / panel'), 'Accordion / expand / indicator / default',
-  ...pair('Accordion / collapse / panel'), 'Accordion / collapse / indicator / default',
-  'Tabs / select / underline / default', ...pair('Tabs / select / panel'),
-  'Switch / toggle / thumb / default', 'Segmented / select / pill / default',
+  ...['Dialog/enter', 'Dialog/exit', 'Dialog/bottom/enter', 'Dialog/bottom/exit'].flatMap((p) => ['scrim', 'panel', 'content'].flatMap((e) => pair(`${p}/${e}`))),
+  ...['Dialog/end/enter', 'Dialog/end/exit'].flatMap((p) => ['scrim', 'panel'].flatMap((e) => pair(`${p}/${e}`))),
+  ...['Toast/enter', 'Toast/exit', 'Tooltip/show', 'Tooltip/hide', 'Popover/open', 'Popover/close', 'Fade/in', 'Fade/out'].flatMap(pair),
+  ...pair('Accordion/expand/panel'), 'Accordion/expand/indicator/default',
+  ...pair('Accordion/collapse/panel'), 'Accordion/collapse/indicator/default',
+  'Tabs/select/underline/default', ...pair('Tabs/select/panel'),
+  'Switch/toggle/thumb/default', 'Segmented/select/pill/default',
 ];
-/** The seven animations Figma offers an entry (the 2026-11-26 check on #2857), typed: the shim's host. */
+/** The seven animations Figma offers an entry, by `styleId` (the 2026-11-26 check on #2857; #4690), typed: the shim's host. */
 const HOST_KINDS = ['Position', 'Scale', 'Rotation', 'Size', 'Opacity', 'Path', 'TextStagger'];
 /** The 22 starter patterns (Q-PT16 A). */
 const PATTERNS = ['dialog/enter', 'dialog/exit', 'dialog/bottom/enter', 'dialog/bottom/exit', 'dialog/end/enter', 'dialog/end/exit', 'toast/enter', 'toast/exit',
@@ -108,8 +167,8 @@ const theme = brandTheme(input);
 const plan = buildAnimationStylesPlan(theme);
 const vars = varsOf(theme);
 const byId = new Map(vars.map((v) => [v.id, v] as const));
-const host = shimOf(vars, HOST_KINDS);
-const first = await applyAnimationStylesPlan(plan, host);
+const host = shimOf(vars, HOST_KINDS, HOST_PROPS);
+const first = await apply('the first apply', plan, host);
 const written = host.styles.map((s) => s.name);
 
 console.log('\nanimation styles: one per pattern (or moving element), and its reduced sibling');
@@ -117,12 +176,12 @@ const missing = EXPECTED_STYLES.filter((n) => !written.includes(n));
 const extra = written.filter((n) => !EXPECTED_STYLES.includes(n));
 ok(first.written && missing.length === 0 && extra.length === 0 && written.length === EXPECTED_STYLES.length,
   `every expected animation style is written, and nothing else (${written.length} written, ${EXPECTED_STYLES.length} expected; missing: ${missing.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'})`);
-// A written name's pattern, read back from its folder: "Dialog / bottom / enter / panel / default" → dialog/bottom/enter.
-const pathOf = (name: string) => name.split(' / ').map((seg) => seg.toLowerCase()).join('/');
+// A written name's pattern, read back from its folder: "Dialog/bottom/enter/panel/default" → dialog/bottom/enter.
+const pathOf = (name: string) => name.split('/').map((seg) => seg.toLowerCase()).join('/');
 const patternOf = (name: string) => PATTERNS.filter((p) => pathOf(name).startsWith(`${p}/`) || pathOf(name).startsWith(`state/${p}/`)).sort((a, b) => b.length - a.length)[0];
-const noStyle = PATTERNS.filter((p) => !GUIDE_ONLY.includes(p) && !written.some((n) => patternOf(n) === p && n.endsWith(' / default')));
-const noReduced = PATTERNS.filter((p) => !GUIDE_ONLY.includes(p) && !REDUCED_GUIDE_ONLY.includes(p) && !written.some((n) => patternOf(n) === p && n.endsWith(' / reduced')));
-ok(written.every((n) => / \/ (default|reduced)$/.test(n)), `every style sits in its pattern's folder as default or reduced, with nothing loose beside it (loose: ${written.filter((n) => !/ \/ (default|reduced)$/.test(n)).join(', ') || 'none'})`);
+const noStyle = PATTERNS.filter((p) => !GUIDE_ONLY.includes(p) && !written.some((n) => patternOf(n) === p && n.endsWith('/default')));
+const noReduced = PATTERNS.filter((p) => !GUIDE_ONLY.includes(p) && !REDUCED_GUIDE_ONLY.includes(p) && !written.some((n) => patternOf(n) === p && n.endsWith('/reduced')));
+ok(written.every((n) => /\/(default|reduced)$/.test(n)), `every style sits in its pattern's folder as default or reduced, with nothing loose beside it (loose: ${written.filter((n) => !/\/(default|reduced)$/.test(n)).join(', ') || 'none'})`);
 ok(noStyle.length === 0 && noReduced.length === 0,
   `every pattern has a style and a reduced style, but the style-guide-only ones (no style: ${noStyle.join(', ') || 'none'}; no reduced style: ${noReduced.join(', ') || 'none'})`);
 const guide = new Set(plan.guideOnly.map((g) => `${g.pattern}${g.reduced ? ' (reduced)' : ''}`));
@@ -140,26 +199,81 @@ const offPreset = entries.flatMap(({ style, e }) => aliasesOf(e.props).filter(([
 ok(offPreset.length === 0, `every bound variable is a preset slot, motion/preset/<name>[/exit]/<slot> (off: ${offPreset.slice(0, 4).join('; ') || 'none'})`);
 const primitives = entries.flatMap(({ style, e }) => aliasesOf(e.props).filter(([, v]) => v?.hidden).map(([k, v]) => `${style} ${k} → ${v!.name}`));
 ok(primitives.length === 0, `no entry binds a hidden primitive (bound: ${primitives.slice(0, 4).join('; ') || 'none'})`);
-const reducedOff = host.styles.filter((s) => s.name.endsWith(' / reduced')).flatMap((s) => s.animationEntries.filter((e) => !String(byId.get((e.props.duration as { id: string })?.id)?.name).endsWith('/duration-reduced')).map(() => s.name));
-const fullOff = host.styles.filter((s) => s.name.endsWith(' / default')).flatMap((s) => s.animationEntries.filter((e) => !String(byId.get((e.props.duration as { id: string })?.id)?.name).endsWith('/duration')).map(() => s.name));
+const reducedOff = host.styles.filter((s) => s.name.endsWith('/reduced')).flatMap((s) => s.animationEntries.filter((e) => !String(byId.get((e.props.duration as { id: string })?.id)?.name).endsWith('/duration-reduced')).map(() => s.name));
+const fullOff = host.styles.filter((s) => s.name.endsWith('/default')).flatMap((s) => s.animationEntries.filter((e) => !String(byId.get((e.props.duration as { id: string })?.id)?.name).endsWith('/duration')).map(() => s.name));
 ok(reducedOff.length === 0 && fullOff.length === 0,
   `a reduced style plays on each preset's duration-reduced, and a full one on its duration (wrong: ${[...new Set([...reducedOff, ...fullOff])].join(', ') || 'none'})`);
-const panel = host.styles.find((s) => s.name === 'Dialog / enter / panel / default');
-ok(JSON.stringify(panel?.animationEntries.map((e) => [e.name, byId.get((e.props.duration as { id: string }).id)?.name, e.props.scale ?? null])) === JSON.stringify([
-  ['Opacity', `${ROOT}/motion/preset/surface/duration`, null], ['Scale', `${ROOT}/motion/preset/surface/duration`, 0.96]]),
-`Dialog / enter / panel / default fades (Opacity) and scales up from 0.96, both on the surface preset (got ${JSON.stringify(panel?.animationEntries.map((e) => e.name))})`);
-const toast = host.styles.find((s) => s.name === 'Toast / enter / default');
-ok(toast?.animationEntries.find((e) => e.name === 'Position')?.props.distance === 8,
-  `Toast / enter / default slides (Position) by distance.nudge's 8px (got ${JSON.stringify(toast?.animationEntries.map((e) => e.props.distance ?? null))})`);
-const exitPanel = host.styles.find((s) => s.name === 'Dialog / exit / panel / default');
+const panel = host.styles.find((s) => s.name === 'Dialog/enter/panel/default');
+ok(JSON.stringify(panel?.animationEntries.map((e) => [e.styleId, byId.get((e.props.duration as { id: string }).id)?.name])) === JSON.stringify([
+  ['Opacity', `${ROOT}/motion/preset/surface/duration`], ['Scale', `${ROOT}/motion/preset/surface/duration`]]),
+`Dialog/enter/panel/default fades (Opacity) and scales (Scale), both on the surface preset (got ${JSON.stringify(panel?.animationEntries.map((e) => e.styleId))})`);
+// #4690 (the 2026-11-29 Mac check on #4694, comment 7260611251): Figma's Scale has no `scale` property, and an entry
+// without its own values plays Figma's default, in from 120% (`type: scaleIn, amount: 120`, width and height 120 → 100).
+// Each of the three scale entries carries its token's start scale instead, as a percent: in from it on an enter, out to
+// it on an exit. Typed: dialog 0.96 and popover 0.95 are the owner's (Q-PT10 A).
+const START = ['wStartWithDivider', 'hStartWithoutDivider', 'hStartWithDivider'], END = ['wEndWithoutDivider', 'wEndWithDivider', 'hEndWithoutDivider'];
+const scaleWant = (type: string, amount: number, from: number, to: number) => ({ type, amount, ...Object.fromEntries(START.map((k) => [k, from])), ...Object.fromEntries(END.map((k) => [k, to])) });
+const SCALE_WANT: Record<string, ReturnType<typeof scaleWant>> = {
+  'Dialog/enter/panel/default': scaleWant('scaleIn', 96, 96, 100),
+  'Dialog/exit/panel/default': scaleWant('scaleOut', 96, 100, 96),
+  'Popover/open/default': scaleWant('scaleIn', 95, 95, 100),
+};
+/** The props an entry binds to its preset's timing (#4707 added `delay`), dropped where an arm reads the rest. */
+const TIMING = ['duration', 'easing', 'delay'];
+const scaleGot = (name: string) => { const e = host.styles.find((st) => st.name === name)?.animationEntries.find((x) => x.styleId === 'Scale'); return e ? Object.fromEntries(Object.entries(e.props).filter(([k]) => !TIMING.includes(k))) : null; };
+const scaleOff = Object.entries(SCALE_WANT).filter(([n, w]) => JSON.stringify(scaleGot(n)) !== JSON.stringify(w)).map(([n]) => `${n}: ${JSON.stringify(scaleGot(n))}`);
+const scaleStyles = host.styles.filter((st) => st.animationEntries.some((e) => e.styleId === 'Scale')).map((st) => st.name);
+ok(scaleOff.length === 0 && scaleStyles.length === Object.keys(SCALE_WANT).length && !first.misses.some((m) => /'Scale' animation has no/.test(m)),
+  `#4690: each Scale entry carries its token's start scale in Figma's own props, never Figma's 120 default (off: ${scaleOff.join('; ') || 'none'}; ${scaleStyles.length} scale styles; Scale misses: ${first.misses.filter((m) => /'Scale'/.test(m)).length})`);
+// #4690 (the owner's replay, 2026-11-30, #4719 comment 7283745987): "Dialog/exit/panel/default" faded IN, since an
+// Opacity entry with only its duration and easing plays the host's default, `fadeIn`. The fade's direction is written by
+// the pattern's half, and nothing else is: `amount` stays at the host's default 0, since no token holds another opacity.
+// Typed (the Mac probe on #4694, comment 7283831907).
+const opacityGot = (name: string) => { const e = host.styles.find((st) => st.name === name)?.animationEntries.find((x) => x.styleId === 'Opacity'); return e ? Object.fromEntries(Object.entries(e.props).filter(([k]) => !TIMING.includes(k))) : null; };
+const OPACITY_WANT: Record<string, Record<string, string>> = {
+  'Dialog/enter/panel/default': { type: 'fadeIn' },
+  'Dialog/exit/panel/default': { type: 'fadeOut' },
+};
+const opacityOff = Object.entries(OPACITY_WANT).filter(([n, w]) => JSON.stringify(opacityGot(n)) !== JSON.stringify(w)).map(([n]) => `${n}: ${JSON.stringify(opacityGot(n))}`);
+ok(opacityOff.length === 0 && !first.misses.some((m) => /'Opacity'/.test(m)),
+  `#4690: the dialog panel's exit fades out (Opacity fadeOut) and its enter fades in (fadeIn), with no other Opacity prop written (off: ${opacityOff.join('; ') || 'none'})`);
+// Every exit's fades, counted from the plan's entries, with which patterns are exits TYPED here (Q-PT16 A's starter set),
+// never read from the plan's `half`, which is what the executor reads. Enters likewise, the other way.
+const EXIT_PATTERNS = ['dialog/exit', 'dialog/bottom/exit', 'dialog/end/exit', 'toast/exit', 'tooltip/hide', 'popover/close', 'accordion/collapse', 'fade/out'];
+const ENTER_PATTERNS = ['dialog/enter', 'dialog/bottom/enter', 'dialog/end/enter', 'toast/enter', 'tooltip/show', 'popover/open', 'accordion/expand', 'fade/in'];
+const fadesIn = (pats: string[]) => plan.styles.filter((st) => pats.includes(patternOf(st.name))).reduce((n, st) => n + st.entries.filter((e) => e.kind === 'opacity').length, 0);
+const typesIn = (pats: string[]) => host.styles.filter((st) => pats.includes(patternOf(st.name))).flatMap((st) => st.animationEntries.filter((e) => e.styleId === 'Opacity').map((e) => `${st.name}=${String(e.props.type)}`));
+const exitTypes = typesIn(EXIT_PATTERNS), enterTypes = typesIn(ENTER_PATTERNS);
+const exitWant = fadesIn(EXIT_PATTERNS), enterWant = fadesIn(ENTER_PATTERNS);
+const exitOff = exitTypes.filter((t) => !t.endsWith('=fadeOut')), enterOff = enterTypes.filter((t) => !t.endsWith('=fadeIn'));
+ok(exitWant > 0 && exitTypes.length === exitWant && exitOff.length === 0,
+  `#4690: every exit's Opacity entry fades out (${exitTypes.length - exitOff.length} fadeOut of ${exitWant} exit fades in the plan; off: ${exitOff.slice(0, 3).join(', ') || 'none'})`);
+ok(enterWant > 0 && enterTypes.length === enterWant && enterOff.length === 0,
+  `#4690: every enter's Opacity entry fades in (${enterTypes.length - enterOff.length} fadeIn of ${enterWant} enter fades in the plan; off: ${enterOff.slice(0, 3).join(', ') || 'none'})`);
+// HELD for the owner (#4694 fix-delta review S1, comment 7286293204): the Tabs panel's cross-fade is a `change` half,
+// and which way its Opacity entry fades is the owner's open question. Until they answer, both of its Opacity entries
+// carry no `type` at all: exactly `{}` once duration and easing are dropped (a missing entry reads `null` and fails).
+// Typed by hand, never read from `half`. The owner's answer lands as an explicit edit to this arm, never a silent
+// change in the executor.
+const HELD_CHANGE_WANT: Record<string, Record<string, string>> = {
+  'Tabs/select/panel/default': {},
+  'Tabs/select/panel/reduced': {},
+};
+const heldOff = Object.entries(HELD_CHANGE_WANT).filter(([n, w]) => JSON.stringify(opacityGot(n)) !== JSON.stringify(w)).map(([n]) => `${n}: ${JSON.stringify(opacityGot(n))}`);
+ok(heldOff.length === 0,
+  `#4690: HELD owner decision: the Tabs panel cross-fade (a change half) writes no Opacity type, default and reduced, until the owner answers (off: ${heldOff.join('; ') || 'none'})`);
+const toast = host.styles.find((s) => s.name === 'Toast/enter/default');
+ok(toast?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance === 8,
+  `Toast/enter/default slides (Position) by distance.nudge's 8px (got ${JSON.stringify(toast?.animationEntries.map((e) => e.props.distance ?? null))})`);
+const exitPanel = host.styles.find((s) => s.name === 'Dialog/exit/panel/default');
 ok(byId.get((exitPanel?.animationEntries[0]?.props.easing as { id: string })?.id)?.name === `${ROOT}/motion/preset/surface/exit/easing`,
-  'an exit pattern binds its preset\'s exit half (Dialog / exit / panel on surface/exit/easing)');
+  'an exit pattern binds its preset\'s exit half (Dialog/exit/panel on surface/exit/easing)');
 ok(host.styles.every((s) => s.description.length > 0 && !/motion\.|preset/.test(s.description)),
   'every style has a plain-words description that names no token (Q-PT21 A)');
 
 console.log('\nan update replaces the entries and keeps each style');
 const idsBefore = new Map(host.styles.map((s) => [s.name, { id: s.id, key: s.key, entries: s.animationEntries.map((e) => e.id) }]));
-const second = await applyAnimationStylesPlan(plan, host);
+const second = await apply('the second apply', plan, host);
 const kept = host.styles.filter((s) => idsBefore.get(s.name)?.id === s.id && idsBefore.get(s.name)?.key === s.key).length;
 const stale = host.styles.filter((s) => s.animationEntries.some((e) => idsBefore.get(s.name)?.entries.includes(e.id))).map((s) => s.name);
 ok(second.created === 0 && host.styles.length === EXPECTED_STYLES.length && kept === EXPECTED_STYLES.length,
@@ -171,24 +285,58 @@ console.log('\nre-pointing a preset re-times the styles without touching them');
 // A brand whose surface preset is re-pointed to a longer step: the styles bind the same preset variables, so nothing in
 // them changes. Only the variables' values would, and they are the motion stage's.
 const slower = brandTheme({ ...input, motionPersonality: { presets: { surface: { duration: 'duration.slow' } } } } as BrandInput);
-const host2 = shimOf(varsOf(slower), HOST_KINDS);
-await applyAnimationStylesPlan(buildAnimationStylesPlan(slower), host2);
+const host2 = shimOf(varsOf(slower), HOST_KINDS, HOST_PROPS);
+await apply('the re-pointed brand', buildAnimationStylesPlan(slower), host2);
 const bindings = (h: typeof host, vs: ShimVar[]) => { const m = new Map(vs.map((v) => [v.id, v.name])); return JSON.stringify(h.styles.map((s) => [s.name, s.animationEntries.map((e) => [e.name, ...aliasesOf(e.props).map(([k, v]) => `${k}=${v && m.get(v.id)}`)])])); };
 ok(bindings(host, vars) === bindings(host2, varsOf(slower)),
   'a brand that re-points the surface preset writes the same styles, bound to the same preset variables');
 
 console.log('\nwhat is reported');
-const noKinds = await applyAnimationStylesPlan(plan, shimOf(vars, ['Opacity']));
+const noKinds = await apply('a Figma that lists one kind', plan, shimOf(vars, ['Opacity']));
 ok(noKinds.misses.some((m) => /this Figma has no 'Scale' animation for its scale entry/.test(m)) && noKinds.misses.every((m) => !/'Opacity'/.test(m)),
   `an entry kind this Figma does not list is a miss, named, and the rest are written (${noKinds.misses.length} misses, e.g. ${JSON.stringify(noKinds.misses[0])})`);
-const noVars = await applyAnimationStylesPlan(plan, shimOf([], HOST_KINDS));
+const noVars = await apply('a file without the preset variables', plan, shimOf([], HOST_KINDS));
 ok(noVars.bound === 0 && noVars.misses.some((m) => m.endsWith(`${ROOT}/motion/preset/surface/duration`)),
   `a file without the preset variables reports each binding it could not make (${noVars.misses.length} misses)`);
-// An animation that lists the properties it takes is held to them: Scale without a `scale` property is a named miss.
-const noScaleProp = await applyAnimationStylesPlan(plan, shimOf(vars, HOST_KINDS, { Scale: ['duration', 'easing'] }));
-ok(noScaleProp.misses.some((m) => m === "Dialog / enter / panel / default: the 'Scale' animation has no 'scale' property"),
-  `a property an animation does not list is a miss, named, not written blind (${JSON.stringify(noScaleProp.misses[0])})`);
-const skipped = await applyAnimationStylesPlan(plan, { variables: host.variables });
+// An animation that lists the properties it takes is held to them: a Scale without an `amount` property is a named miss.
+const noScaleProp = await apply('a Scale with no amount property', plan, shimOf(vars, HOST_KINDS, { ...HOST_PROPS, Scale: ['duration', 'easing'] }));
+ok(noScaleProp.misses.some((m) => m === "Dialog/enter/panel/default: the 'Scale' animation has no 'amount' property"),
+  `a property an animation does not list is a miss, named, not written blind (${JSON.stringify(noScaleProp.misses.find((m) => /'Scale'/.test(m)))})`);
+// #4690: a host with the API that lists none of the animations the entries are added from says so once, and creates
+// nothing: no empty style per row, no miss per entry.
+const unlistedHost = shimOf(vars, []);
+const unlisted = await apply('a Figma that lists none', plan, unlistedHost);
+ok(!unlisted.written && unlisted.created === 0 && unlistedHost.styles.length === 0 && unlisted.misses.length === 0
+  && unlisted.listed === 0 && /lists none of the animations/.test(unlisted.skipped ?? '') && animationStylesNote(unlisted).includes(unlisted.skipped ?? '\u0000'),
+`#4690: a Figma that lists none of the animations creates no empty style and says so once (${unlistedHost.styles.length} styles, ${unlisted.misses.length} misses, note ${JSON.stringify(animationStylesNote(unlisted))})`);
+// AS-4690-2 A (owner, 2026-11-29): the line's approved wording, typed here, never read from the source.
+ok(animationStylesNote(unlisted) === "Animation styles: none written. This Figma lists none of the animations they're built from (Opacity, Scale, Position, Size, Rotation).",
+  `#4690 AS-4690-2: the none-listed line reads the owner's approved wording (${JSON.stringify(animationStylesNote(unlisted))})`);
+// #4690: an entry is found by the animation's styleId, never its label, and every one of the 65 is written on a host whose
+// labels are not its ids.
+ok(first.written && first.entries === plan.styles.reduce((n, r) => n + r.entries.length, 0) && host.styles.every((s) => s.animationEntries.length > 0)
+  && !first.misses.some((m) => /has no '.*' animation/.test(m)),
+`#4690: every entry is added by the animation's styleId, not its label, so no style is empty (${first.entries} entries; empty: ${host.styles.filter((s) => !s.animationEntries.length).length})`);
+// #4690 review, should-fix 1: the host throws on ONE entry (Dialog/enter/panel's Scale). That entry is a named miss in
+// the host's words, its bindings are not counted, and every other entry is still written. The throw is caught here too,
+// so the mutation that drops the executor's catch fails by THIS name, not by a crash.
+const REFUSED_STYLE = 'Dialog/enter/panel/default';
+const REFUSAL = 'in addAnimationEntryAsync: test host refuses this entry';
+const refuseOne = (style: string, styleId: string): string | null => (style === REFUSED_STYLE && styleId === 'Scale' ? REFUSAL : null);
+const refusingHost = shimOf(vars, HOST_KINDS, {}, refuseOne);
+let refusedThrew = '';
+let refused = THREW;
+try { refused = await applyAnimationStylesPlan(plan, refusingHost); } catch (e) { refusedThrew = e instanceof Error ? e.message : String(e); }
+const allEntries = plan.styles.reduce((n, r) => n + r.entries.length, 0);
+const refusedStyle = refusingHost.styles.find((st) => st.name === REFUSED_STYLE);
+const refusalMisses = refused.misses.filter((m) => m.includes(REFUSAL));
+const emptyElsewhere = refusingHost.styles.filter((st) => st !== refusedStyle && !st.animationEntries.length).map((st) => st.name);
+ok(!refusedThrew && refused.written && refused.entries === allEntries - 1 && refusingHost.styles.length === EXPECTED_STYLES.length && emptyElsewhere.length === 0
+  && JSON.stringify(refusedStyle?.animationEntries.map((e) => e.styleId)) === JSON.stringify(['Opacity'])
+  && JSON.stringify(refusalMisses) === JSON.stringify([`${REFUSED_STYLE}: the scale entry ('Scale') was not added, Figma refused the write (Error: ${REFUSAL})`])
+  && refused.bound === first.bound - 3 && refused.misses.length === first.misses.length + 1,
+`#4690: an entry the host throws on is a named miss, and every other entry is still written (threw: ${refusedThrew || 'no'}; ${refused.entries} of ${allEntries - 1} entries; ${REFUSED_STYLE} holds ${JSON.stringify(refusedStyle?.animationEntries.map((e) => e.styleId))}; empty elsewhere: ${emptyElsewhere.length}; misses ${JSON.stringify(refusalMisses)}; bound ${refused.bound} of ${first.bound - 3})`);
+const skipped = await apply('a Figma with no animation styles', plan, { variables: host.variables });
 ok(!skipped.written && /no animation styles/.test(skipped.skipped ?? ''),
   `a Figma with no animation styles skips them and says so (${JSON.stringify(skipped.skipped)})`);
 
@@ -197,44 +345,129 @@ console.log('\nAS-1 (owner, 2026-11-26): an element level only where a pattern m
 const MULTI = ['dialog/enter', 'dialog/exit', 'dialog/bottom/enter', 'dialog/bottom/exit', 'dialog/end/enter', 'dialog/end/exit', 'accordion/expand', 'accordion/collapse', 'tabs/select', 'switch/toggle', 'segmented/select'];
 const depthOff = written.filter((n) => {
   const p = patternOf(n);
-  const levels = n.split(' / ').length - 1;   // the folder's segments, less the default or reduced leaf
+  if (!p) return true;   // a name no pattern reads back from is off, named, rather than a crash
+  const levels = n.split('/').length - 1;   // the folder's segments, less the default or reduced leaf
   const want = p.split('/').length + (MULTI.includes(p) ? 1 : 0);
   return levels !== want;
 });
-ok(depthOff.length === 0, `a single-element pattern is <Pattern> / <half> / default|reduced, and a multi-element one adds its element (off: ${depthOff.join(', ') || 'none'})`);
+ok(depthOff.length === 0, `a single-element pattern is <Pattern>/<half>/default|reduced, and a multi-element one adds its element (off: ${depthOff.join(', ') || 'none'})`);
 
 console.log('\nnothing the plan carries is dropped silently (#4608 review, finding 3)');
-// What the host has no property for yet (#2857): a slide's edge, a self-sized slide's distance, a non-zero delay. Each one
-// the executor drops must be a named miss, and must ride on the style. Typed for the default brand: the four self-sized
-// panel slides carry an edge and their own-size distance; the toast's slide carries its edge.
+// What is not written yet (#2857): a self-sized slide's distance (no property for it is named), and the `end` edge, not
+// carried by owner decision Q-4707-1 C (2026-12-01, #4758 comment 7301245923). Each one the executor drops must be a named miss, and must ride on the style. Typed for the
+// default brand: the four self-sized panel slides carry their own-size distance, and the two end panels their edge too.
+// The bottom sheet's and the toast's edges are written now (#4707), so they are not here.
 const NOT_CARRIED_WANT: Record<string, string[]> = {
-  'Dialog / bottom / enter / panel / default': ['the edge it slides from', 'its own-size distance'],
-  'Dialog / bottom / exit / panel / default': ['the edge it slides from', 'its own-size distance'],
-  'Dialog / end / enter / panel / default': ['the edge it slides from', 'its own-size distance'],
-  'Dialog / end / exit / panel / default': ['the edge it slides from', 'its own-size distance'],
-  'Toast / enter / default': ['the edge it slides from'],
+  'Dialog/bottom/enter/panel/default': ['its own-size distance'],
+  'Dialog/bottom/exit/panel/default': ['its own-size distance'],
+  'Dialog/end/enter/panel/default': ['the edge it slides from', 'its own-size distance'],
+  'Dialog/end/exit/panel/default': ['the edge it slides from', 'its own-size distance'],
 };
 const stamped = (h: typeof host, name: string): string[] => { const raw = h.styles.find((s) => s.name === name)?.getSharedPluginData('prism3', 'animation-not-carried'); return raw ? JSON.parse(raw) : []; };
 const stampOff = host.styles.filter((s) => JSON.stringify(stamped(host, s.name).sort()) !== JSON.stringify([...(NOT_CARRIED_WANT[s.name] ?? [])].sort())).map((s) => `${s.name}: ${JSON.stringify(stamped(host, s.name))}`);
-ok(stampOff.length === 0, `each style carries the list of what it doesn't carry yet, and only those five do (off: ${stampOff.slice(0, 3).join('; ') || 'none'})`);
+ok(stampOff.length === 0, `each style carries the list of what it doesn't carry yet, and only those four do (off: ${stampOff.slice(0, 3).join('; ') || 'none'})`);
 const missFor = (r: { misses: string[] }, style: string, what: RegExp) => r.misses.some((m) => m.startsWith(`${style}: `) && what.test(m) && /not written yet, because Figma's property for it is not named \(#2857\)/.test(m));
-const missOff = Object.entries(NOT_CARRIED_WANT).flatMap(([style, whats]) => whats.filter((w) => !missFor(first, style, w.startsWith('the edge') ? /the edge it slides from \((bottom|end|below)\)/ : /its own-size distance/)).map((w) => `${style}: ${w}`));
-ok(missOff.length === 0 && first.misses.length === 9, `every edge and own-size distance the executor can't write is a named miss in its report, 9 in all (missing: ${missOff.join('; ') || 'none'}; ${first.misses.length} misses)`);
-// No silent drop, read off the plan the executor was given: every entry with an edge, a self-sized distance or a non-zero
-// delay has a miss naming its style.
-const silent = plan.styles.flatMap((st) => st.entries.filter((e) => e.from || (e.distance && 'self' in e.distance) || e.delayMs > 0)
-  .filter(() => !first.misses.some((m) => m.startsWith(`${st.name}: `))).map(() => st.name));
-ok(silent.length === 0, `no entry's edge, own-size distance or delay is dropped without a miss (silent: ${[...new Set(silent)].join(', ') || 'none'})`);
-// A brand that re-points a preset's delay: every style playing on that preset names the delay it can't carry.
+const missOff = Object.entries(NOT_CARRIED_WANT).flatMap(([style, whats]) => whats.filter((w) => !missFor(first, style, w.startsWith('the edge') ? /the edge it slides from \(end\)/ : /its own-size distance/)).map((w) => `${style}: ${w}`));
+ok(missOff.length === 0 && first.misses.length === 6, `every edge and own-size distance the executor can't write is a named miss in its report, 6 in all (missing: ${missOff.join('; ') || 'none'}; ${first.misses.length} misses)`);
+// No silent drop, read off the plan the executor was given: every entry with an edge or a self-sized distance has, in
+// what landed, either the value or a miss naming its style.
+const silent = plan.styles.flatMap((st) => st.entries.filter((e) => (e.from || (e.distance && 'self' in e.distance)))
+  .filter((e) => {
+    const landed = host.styles.find((h) => h.name === st.name)?.animationEntries.find((x) => x.styleId === 'Position');
+    const edgeOk = !e.from || landed?.props.direction !== undefined || first.misses.some((m) => m.startsWith(`${st.name}: the edge it slides from`));
+    const sizeOk = !(e.distance && 'self' in e.distance) || first.misses.some((m) => m.startsWith(`${st.name}: its own-size distance`));
+    return !edgeOk || !sizeOk;
+  }).map(() => st.name));
+ok(silent.length === 0, `no entry's edge or own-size distance is dropped without a miss (silent: ${[...new Set(silent)].join(', ') || 'none'})`);
+
+console.log('\n#4707: each entry binds its preset\'s delay');
+// Every entry's `delay` binds the delay variable of the same preset its duration binds, zero or not, so re-pointing a
+// preset's delay re-times every style on it. Counted from the plan's entries, against what landed; the slot name is
+// typed (`delay`), never read from the executor's table.
+const delayVarOf = (e: Entry) => byId.get((e.props.delay as { id?: string } | undefined)?.id ?? '')?.name;
+const durVarOf = (e: Entry) => byId.get((e.props.duration as { id?: string } | undefined)?.id ?? '')?.name;
+const delayOffAll = entries.filter(({ e }) => !durVarOf(e) || delayVarOf(e) !== durVarOf(e)!.replace(/\/duration(-reduced)?$/, '/delay')).map(({ style, e }) => `${style} ${e.styleId}: ${delayVarOf(e) ?? JSON.stringify(e.props.delay)}`);
+const planEntries = plan.styles.reduce((n, r) => n + r.entries.length, 0);
+ok(entries.length === planEntries && delayOffAll.length === 0,
+  `#4707: every entry binds its preset's delay variable (${entries.length - delayOffAll.length} of ${planEntries} plan entries; off: ${delayOffAll.slice(0, 3).join('; ') || 'none'})`);
+// Typed, two by hand: an enter on the fade preset, an exit on surface's exit half.
+const DELAY_WANT: Record<string, string> = {
+  'Toast/enter/default': `${ROOT}/motion/preset/fade/delay`,
+  'Dialog/exit/panel/default': `${ROOT}/motion/preset/surface/exit/delay`,
+};
+const delayTyped = Object.entries(DELAY_WANT).filter(([n, w]) => { const es = host.styles.find((st) => st.name === n)?.animationEntries ?? []; return !es.length || es.some((e) => delayVarOf(e) !== w); }).map(([n]) => n);
+ok(delayTyped.length === 0, `#4707: Toast/enter binds fade/delay, Dialog/exit/panel binds surface/exit/delay (off: ${delayTyped.join(', ') || 'none'})`);
+ok(!first.misses.some((m) => /delay/.test(m)) && host.styles.every((st) => !stamped(host, st.name).includes('its delay')),
+  `#4707: no delay is a miss or a not-carried note any more (${first.misses.filter((m) => /delay/.test(m)).length} delay misses)`);
+// A brand that delays the surface preset by delay.show (400ms): every style on surface binds surface/delay, and none
+// names a delay it can't carry. On a file without the preset variables, the value is written in seconds: 0.4 on
+// surface, 0 elsewhere (typed: delay.show is 400ms, the Mac probe's unit is seconds).
 const delayed = brandTheme({ ...input, motionPersonality: { presets: { surface: { delay: 'delay.show' } } } } as BrandInput);
-const host3 = shimOf(varsOf(delayed), HOST_KINDS);
-const r3 = await applyAnimationStylesPlan(buildAnimationStylesPlan(delayed), host3);
+const host3 = shimOf(varsOf(delayed), HOST_KINDS, HOST_PROPS);
+const r3 = await apply('a delayed brand', buildAnimationStylesPlan(delayed), host3);
 const byId3 = new Map(varsOf(delayed).map((v) => [v.id, v.name] as const));
 const onSurface = host3.styles.filter((st) => st.animationEntries.some((e) => /\/motion\/preset\/surface\/duration(-reduced)?$/.test(byId3.get((e.props.duration as { id: string })?.id) ?? ''))).map((st) => st.name);
-const delayOff = onSurface.filter((n) => !missFor(r3, n, /its 400ms delay \(prism\/motion\/preset\/surface\/delay\)/) || !stamped(host3, n).includes('its delay'));
-ok(onSurface.length >= 10 && delayOff.length === 0,
-  `a brand that delays the surface preset by delay.show gets a named delay miss on every style that plays on surface, and each says so (${onSurface.length} styles; off: ${delayOff.slice(0, 3).join(', ') || 'none'})`);
-ok(stamped(host3, 'Toast / exit / default').length === 0, 'a style on a preset with no delay carries no delay note');
+const delayOff = onSurface.filter((n) => host3.styles.find((st) => st.name === n)!.animationEntries.some((e) => byId3.get((e.props.delay as { id?: string })?.id ?? '') !== `${ROOT}/motion/preset/surface/delay`) || stamped(host3, n).length !== stamped(host, n).length);
+ok(onSurface.length >= 10 && delayOff.length === 0 && !r3.misses.some((m) => /delay/.test(m)),
+  `#4707: a brand that delays the surface preset binds surface/delay on every style that plays on surface, with no delay miss (${onSurface.length} styles; off: ${delayOff.slice(0, 3).join(', ') || 'none'})`);
+const host4 = shimOf([], HOST_KINDS, HOST_PROPS);
+await apply('a delayed brand, no variables', buildAnimationStylesPlan(delayed), host4);
+const delayValues = host4.styles.flatMap((st) => st.animationEntries.filter((e) => typeof e.props.delay === 'number'));
+const toastDelay = host4.styles.find((st) => st.name === 'Toast/enter/default')?.animationEntries.map((e) => e.props.delay);
+const panelDelay = host4.styles.find((st) => st.name === 'Dialog/enter/panel/default')?.animationEntries.map((e) => e.props.delay);
+ok(JSON.stringify(panelDelay) === JSON.stringify([0.4, 0.4]) && JSON.stringify(toastDelay) === JSON.stringify([0, 0]) && delayValues.length === planEntries,
+  `#4707: a file without the preset variables gets each delay's value in seconds (Dialog/enter/panel: ${JSON.stringify(panelDelay)}; Toast/enter: ${JSON.stringify(toastDelay)})`);
+
+console.log('\n#4707: a slide carries the edge it comes from, as Figma\'s direction');
+// Which patterns slide from which edge, and the Figma direction each plays as, TYPED (Q-PT16 A's starter set; the
+// Position default `left` from the 2026-11-29 Mac check). The end panels write no direction, by owner decision
+// Q-4707-1 C (2026-12-01, #4758 comment 7301245923).
+const DIRECTION_OF: Record<string, string> = { 'dialog/bottom/enter': 'bottom', 'dialog/bottom/exit': 'bottom', 'toast/enter': 'bottom' };
+const HELD_EDGE = ['dialog/end/enter', 'dialog/end/exit'];
+// Counted from the plan's slide entries on those patterns, never from `from`, which is what the executor reads.
+const slidesIn = (pats: string[]) => plan.styles.filter((st) => pats.includes(patternOf(st.name))).reduce((n, st) => n + st.entries.filter((e) => e.kind === 'slide').length, 0);
+const positions = host.styles.flatMap((st) => st.animationEntries.filter((e) => e.styleId === 'Position').map((e) => ({ style: st.name, pattern: patternOf(st.name), direction: e.props.direction })));
+const dirWant = slidesIn(Object.keys(DIRECTION_OF));
+const dirGot = positions.filter((p) => p.pattern in DIRECTION_OF);
+const dirOff = dirGot.filter((p) => p.direction !== DIRECTION_OF[p.pattern]).map((p) => `${p.style}=${String(p.direction)}`);
+ok(dirWant > 0 && dirGot.length === dirWant && dirOff.length === 0,
+  `#4707: every bottom-sheet and toast slide writes direction 'bottom' (${dirGot.length - dirOff.length} of ${dirWant} slides in the plan; off: ${dirOff.slice(0, 3).join(', ') || 'none'})`);
+const heldWant = slidesIn(HELD_EDGE);
+const heldGot = positions.filter((p) => HELD_EDGE.includes(p.pattern));
+const heldDir = heldGot.filter((p) => p.direction !== undefined).map((p) => `${p.style}=${String(p.direction)}`);
+ok(heldWant > 0 && heldGot.length === heldWant && heldDir.length === 0,
+  `#4707: owner decision Q-4707-1 C: an end panel's slide writes no direction, 'end' stays not carried (${heldGot.length} of ${heldWant}; written: ${heldDir.join(', ') || 'none'})`);
+const strayDir = positions.filter((p) => !(p.pattern in DIRECTION_OF) && !HELD_EDGE.includes(p.pattern) && p.direction !== undefined).map((p) => `${p.style}=${String(p.direction)}`);
+ok(strayDir.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
+  `#4707: no other slide writes a direction, and the host refuses none (stray: ${strayDir.join(', ') || 'none'})`);
+
+console.log('\n#4755: a slide plays in on an enter and out on an exit, as Figma\'s Position type');
+// RESULT 112 (2026-12-01, #4755): `Dialog/bottom/exit/panel` read Position `type: slide_in`, the host's default, so
+// the exit slid in. Typed: the bottom panel's two halves, by hand.
+const positionTypeOf = (name: string) => host.styles.find((st) => st.name === name)?.animationEntries.find((x) => x.styleId === 'Position')?.props.type;
+const SLIDE_TYPE_WANT: Record<string, string> = {
+  'Dialog/bottom/enter/panel/default': 'slide_in',
+  'Dialog/bottom/exit/panel/default': 'slide_out',
+};
+const slideTypeOff = Object.entries(SLIDE_TYPE_WANT).filter(([n, w]) => positionTypeOf(n) !== w).map(([n]) => `${n}=${String(positionTypeOf(n))}`);
+ok(slideTypeOff.length === 0,
+  `#4755: the bottom panel's exit slides out (Position slide_out) and its enter slides in (slide_in) (off: ${slideTypeOff.join('; ') || 'none'})`);
+// Every exit's and enter's slides, counted from the plan's slide entries on the patterns TYPED above (EXIT_PATTERNS,
+// ENTER_PATTERNS), never from `half`, which is what the executor reads.
+const slideTypes = (pats: string[]) => host.styles.filter((st) => pats.includes(patternOf(st.name))).flatMap((st) => st.animationEntries.filter((e) => e.styleId === 'Position').map((e) => `${st.name}=${String(e.props.type)}`));
+const exitSlides = slideTypes(EXIT_PATTERNS), enterSlides = slideTypes(ENTER_PATTERNS);
+const exitSlideWant = slidesIn(EXIT_PATTERNS), enterSlideWant = slidesIn(ENTER_PATTERNS);
+const exitSlideOff = exitSlides.filter((t) => !t.endsWith('=slide_out')), enterSlideOff = enterSlides.filter((t) => !t.endsWith('=slide_in'));
+ok(exitSlideWant > 0 && exitSlides.length === exitSlideWant && exitSlideOff.length === 0,
+  `#4755: every exit's slide plays out (${exitSlides.length - exitSlideOff.length} slide_out of ${exitSlideWant} exit slides in the plan; off: ${exitSlideOff.slice(0, 3).join(', ') || 'none'})`);
+ok(enterSlideWant > 0 && enterSlides.length === enterSlideWant && enterSlideOff.length === 0,
+  `#4755: every enter's slide plays in (${enterSlides.length - enterSlideOff.length} slide_in of ${enterSlideWant} enter slides in the plan; off: ${enterSlideOff.slice(0, 3).join(', ') || 'none'})`);
+// RAISED, not guessed (#4765): a `change` half's travel (the Tabs underline, the Switch thumb, the Segmented pill) also lands on
+// Position, and which `type` it plays is not settled. Until it is, it writes none. Typed by hand, never read from `half`.
+const TRAVEL_STYLES = ['Tabs/select/underline/default', 'Switch/toggle/thumb/default', 'Segmented/select/pill/default'];
+const travelOff = TRAVEL_STYLES.filter((n) => !host.styles.find((st) => st.name === n)?.animationEntries.some((e) => e.styleId === 'Position') || positionTypeOf(n) !== undefined).map((n) => `${n}=${String(positionTypeOf(n))}`);
+ok(travelOff.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
+  `#4755: HELD: a change half's travel writes no Position type until it is settled, and the host refuses none (off: ${travelOff.join('; ') || 'none'})`);
 
 console.log('\nthe style guide: one row per pattern, its reduced sibling in the same row (Q-PT22 A)');
 // The catalog is built from what landed in the shim, as `readCatalog` reads a file: each style's name, description and
@@ -246,29 +479,155 @@ const catalog = {
 const sg = planStyleGuide(catalog, null, { types: ['animation'] });
 const table = sg.tables.find((t) => t.type === 'animation');
 const rowOf = (name: string) => table?.rows.find((r) => r.name === name);
-const folders = EXPECTED_STYLES.filter((n) => n.endsWith(' / default')).map((n) => n.replace(/ \/ default$/, ''));
+const folders = EXPECTED_STYLES.filter((n) => n.endsWith('/default')).map((n) => n.replace(/\/default$/, ''));
 const rowNames = table?.rows.map((r) => r.name) ?? [];
-const wantRows = [...folders, 'State / hover', 'State / pressed', 'State / pressed / release'];
+const wantRows = [...folders, 'State/hover', 'State/pressed', 'State/pressed/release'];
 ok(sg.tables.length === 1 && rowNames.length === wantRows.length && wantRows.every((n) => rowNames.includes(n)),
   `one animation table, a row per pattern folder, its default style the specimen, and one per style-guide-only pattern (${rowNames.length} rows, ${wantRows.length} expected; missing: ${wantRows.filter((n) => !rowNames.includes(n)).join(', ') || 'none'})`);
-const toastRow = rowOf('Toast / enter');
-ok(toastRow?.extra?.[0]?.value === 'Opacity · Position (not carried yet: the edge it slides from)' && toastRow?.extra?.[1]?.value === 'The toast fades in quickly, with no slide.' && toastRow?.specimen?.kind === 'animation',
-  `a row names what its style plays and carries its reduced sibling's words in the same row (Toast / enter: ${JSON.stringify(toastRow?.extra?.map((x) => x.value))})`);
-const hoverRow = rowOf('State / hover');
+const toastRow = rowOf('Toast/enter');
+ok(toastRow?.extra?.[0]?.value === `${LABEL_OF('Opacity')} · ${LABEL_OF('Position')}` && toastRow?.extra?.[1]?.value === 'The toast fades in quickly, with no slide.' && toastRow?.specimen?.kind === 'animation',
+  `a row names what its style plays and carries its reduced sibling's words in the same row (Toast/enter: ${JSON.stringify(toastRow?.extra?.map((x) => x.value))})`);
+const hoverRow = rowOf('State/hover');
 ok(hoverRow?.variableId === '' && hoverRow?.extra?.[0]?.value === 'Style guide only' && hoverRow?.description === 'The control changes color.',
-  `a style-guide-only pattern is a row with no style, saying what it does (State / hover: ${JSON.stringify([hoverRow?.extra?.[0]?.value, hoverRow?.description])})`);
+  `a style-guide-only pattern is a row with no style, saying what it does (State/hover: ${JSON.stringify([hoverRow?.extra?.[0]?.value, hoverRow?.description])})`);
 // The owner's decision of 2026-11-26 on #4608: an element reduced motion turns off has no reduced style, and its row
 // still says what reduced motion does to it. Typed for the five.
 const REDUCED_WORDS: Record<string, string> = {
-  'Accordion / expand / indicator': "The indicator doesn't turn.", 'Accordion / collapse / indicator': "The indicator doesn't turn.",
-  'Tabs / select / underline': 'The underline takes its new place at once.', 'Switch / toggle / thumb': 'The thumb takes its new place at once.',
-  'Segmented / select / pill': 'The pill takes its new place at once.',
+  'Accordion/expand/indicator': "The indicator doesn't turn.", 'Accordion/collapse/indicator': "The indicator doesn't turn.",
+  'Tabs/select/underline': 'The underline takes its new place at once.', 'Switch/toggle/thumb': 'The thumb takes its new place at once.',
+  'Segmented/select/pill': 'The pill takes its new place at once.',
 };
 const reducedWordsOff = Object.entries(REDUCED_WORDS).filter(([f, w]) => rowOf(f)?.extra?.[1]?.value !== w).map(([f]) => `${f}: ${JSON.stringify(rowOf(f)?.extra?.[1]?.value)}`);
 ok(reducedWordsOff.length === 0, `a folder with no reduced style says in its row what reduced motion does to its element (off: ${reducedWordsOff.join('; ') || 'none'})`);
-const sheetRow = rowOf('Dialog / bottom / enter / panel');
-ok(sheetRow?.extra?.[0]?.value === 'Position (not carried yet: the edge it slides from and its own-size distance)',
-  `a row says what its style doesn't carry yet (Dialog / bottom / enter / panel: ${JSON.stringify(sheetRow?.extra?.[0]?.value)})`);
+const sheetRow = rowOf('Dialog/end/enter/panel');
+ok(sheetRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: the edge it slides from and its own-size distance)`,
+  `a row says what its style doesn't carry yet (Dialog/end/enter/panel: ${JSON.stringify(sheetRow?.extra?.[0]?.value)})`);
+const bottomRow = rowOf('Dialog/bottom/enter/panel');
+ok(bottomRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
+  `#4707: a style whose edge is written no longer says it isn't (Dialog/bottom/enter/panel: ${JSON.stringify(bottomRow?.extra?.[0]?.value)})`);
+
+console.log('\nApply Theme completes when the host throws on one animation entry (#4690 review, should-fix 1)');
+// The whole Apply Theme, on the file shim with this suite's animation-style host grafted on: the stage runs after the
+// motion stage made the preset variables, the host throws on one entry, and the apply still reaches its last steps
+// (the brand input saved and the print stamped), read back with `themeDue` as `main.ts` reads it.
+{
+  const brand = (exampleBrands as Record<string, BrandInput>).harbor;
+  const file = new FileShim();
+  const faces = new Map<string, { family: string; style: string }>();
+  for (const r of themePlans(brand).textPlan) faces.set(`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle });
+  file.faces = [...faces.values()];
+  const anim = shimOf([], HOST_KINDS, {}, refuseOne);
+  Object.assign(file, { createCustomAnimationStyle: anim.createCustomAnimationStyle, getLocalCustomAnimationStylesAsync: anim.getLocalCustomAnimationStylesAsync, motion: anim.motion });
+  let threw = '';
+  let run: Awaited<ReturnType<typeof runApplyTheme>> | null = null;
+  try { run = await runApplyTheme(brand, file as any); } catch (e) { threw = e instanceof Error ? e.message : String(e); }
+  const as = run?.guarded.ok ? run.guarded.result.as : null;
+  const wantEntries = themePlans(brand).animationPlan.styles.reduce((n, r) => n + r.entries.length, 0);
+  const saved = !!run && !themeDue(file.root as any, brand, () => emissionOf(themePlans(brand)));
+  ok(!threw && !!as && as.written && as.entries === wantEntries - 1 && as.misses.filter((m) => m.includes(REFUSAL)).length === 1 && saved,
+    `#4690: Apply Theme completes and saves the brand when the host throws on one animation entry, which is a named miss (threw: ${threw || 'no'}; ${as?.entries ?? 0} of ${wantEntries - 1} entries; refusal misses: ${as?.misses.filter((m) => m.includes(REFUSAL)).length ?? 0}; brand saved: ${saved})`);
+}
+
+console.log('\n#4764: plain slashes, and a file holding the former spaced names is renamed in place');
+// Owner decision B (2026-12-01, #4764): the segments are joined by a plain slash. Typed, two by hand.
+ok(written.includes('Toast/enter/default') && written.includes('Dialog/bottom/exit/panel/reduced') && !written.some((n) => / /.test(n)),
+  `#4764: names join their segments with a plain slash, "Toast/enter/default" and "Dialog/bottom/exit/panel/reduced", with no space in any (spaced: ${written.filter((n) => / /.test(n)).slice(0, 3).join(', ') || 'none'})`);
+/** A name as a file written before #4764 holds it, typed here: the same segments joined by " / ". */
+const SPACED = (name: string): string => name.split('/').join(' / ');
+ok(SPACED('Toast/enter/default') === 'Toast / enter / default', 'the former spelling, as typed: "Toast / enter / default"');
+/** A frame plays a style by its id, as a layer holds any style; the shim's frame is that id and nothing else. */
+type ShimFrame = { name: string; animationStyleId: string };
+/** Seeds `h` with every expected style under its former spaced name, each holding one entry, and a frame playing the
+ *  former Toast enter style. */
+const seedFormer = async (h: { createCustomAnimationStyle(): ShimAnimationStyle }): Promise<{ frame: ShimFrame; ids: Map<string, string> }> => {
+  const ids = new Map<string, string>();
+  for (const n of EXPECTED_STYLES) {
+    const st = h.createCustomAnimationStyle();
+    st.name = SPACED(n);
+    st.setSharedPluginData('prism3', 'owned', '1');   // as every style an earlier build wrote carries (#1884), typed here
+    await st.addAnimationEntryAsync('Opacity', {});
+    ids.set(n, st.id);
+  }
+  return { frame: { name: 'Toast frame', animationStyleId: ids.get('Toast/enter/default')! }, ids };
+};
+/** What a seeded file reads after an apply: the style count, any name not expected or held twice, any former name left,
+ *  any style whose id changed, and the frame's style. */
+const migrated = (styles: readonly ShimAnimationStyle[], ids: Map<string, string>, frame: ShimFrame) => {
+  const names = styles.map((st) => st.name);
+  const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+  const unexpected = names.filter((n) => !EXPECTED_STYLES.includes(n));
+  const moved = EXPECTED_STYLES.filter((n) => styles.find((st) => st.name === n)?.id !== ids.get(n));
+  const plays = styles.find((st) => st.id === frame.animationStyleId);
+  return { count: styles.length, dup, unexpected, moved, plays };
+};
+{
+  const h = shimOf(vars, HOST_KINDS, HOST_PROPS);
+  const { frame, ids } = await seedFormer(h);
+  const r = await apply('a file holding the former names', plan, h);
+  const m = migrated(h.styles, ids, frame);
+  ok(r.written && r.created === 0 && r.renamed === EXPECTED_STYLES.length && m.count === EXPECTED_STYLES.length && !m.dup.length && !m.unexpected.length && !m.moved.length,
+    `#4764: a file holding every style under its former spaced name has each renamed in place, none created, none duplicated (${m.count} styles; created ${r.created}; renamed ${r.renamed}; duplicated: ${m.dup.join(', ') || 'none'}; not expected: ${m.unexpected.slice(0, 3).join(', ') || 'none'}; id changed: ${m.moved.slice(0, 3).join(', ') || 'none'})`);
+  ok(m.plays?.name === 'Toast/enter/default' && JSON.stringify(m.plays.animationEntries.map((e) => e.styleId)) === JSON.stringify(['Opacity', 'Position']),
+    `#4764: a frame playing "Toast / enter / default" still plays it, now "Toast/enter/default" with the plan's entries (${JSON.stringify([m.plays?.name, m.plays?.animationEntries.map((e) => e.styleId)])})`);
+}
+
+console.log('\n#4764: Apply Theme over a file holding the 59 former spaced names');
+// The whole Apply Theme, on the file shim with this suite's animation-style host grafted on, as above. The file already
+// holds the 59 styles under their former names, and one frame plays one of them.
+{
+  const brand = (exampleBrands as Record<string, BrandInput>).harbor;
+  const file = new FileShim();
+  const faces = new Map<string, { family: string; style: string }>();
+  for (const r of themePlans(brand).textPlan) faces.set(`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle });
+  file.faces = [...faces.values()];
+  const anim = shimOf([], HOST_KINDS, HOST_PROPS);
+  const { frame, ids } = await seedFormer(anim);
+  Object.assign(file, { createCustomAnimationStyle: anim.createCustomAnimationStyle, getLocalCustomAnimationStylesAsync: anim.getLocalCustomAnimationStylesAsync, motion: anim.motion });
+  let threw = '';
+  let run: Awaited<ReturnType<typeof runApplyTheme>> | null = null;
+  try { run = await runApplyTheme(brand, file as any); } catch (e) { threw = e instanceof Error ? e.message : String(e); }
+  const as = run?.guarded.ok ? run.guarded.result.as : null;
+  const m = migrated(anim.styles, ids, frame);
+  ok(!threw && !!as && as.written && m.count === 59 && EXPECTED_STYLES.length === 59 && !m.dup.length && !m.unexpected.length && !m.moved.length && as.created === 0,
+    `#4764: Apply Theme over the 59 former spaced names ends with exactly 59 styles, every one with its new name, none duplicated (threw: ${threw || 'no'}; ${m.count} styles; created ${as?.created}; duplicated: ${m.dup.join(', ') || 'none'}; not expected: ${m.unexpected.slice(0, 3).join(', ') || 'none'}; id changed: ${m.moved.slice(0, 3).join(', ') || 'none'})`);
+  ok(m.plays?.name === 'Toast/enter/default' && (m.plays?.animationEntries.length ?? 0) > 0,
+    `#4764: after Apply Theme the frame still plays its animation, now named "Toast/enter/default" (${JSON.stringify([m.plays?.name, m.plays?.animationEntries.length])})`);
+}
+
+console.log('\n#4777: the style guide reads a file that still holds the former spaced names');
+// Building the style guide is not gated on Apply Theme, so a file an earlier build themed is read under its spaced names.
+// The counts are typed by hand: 35 rows (32 folders with a style, 3 style-guide only), as the new names give.
+{
+  const spacedCatalog = { ...catalog, animationStyles: catalog.animationStyles.map((st) => ({ ...st, name: SPACED(st.name) })) };
+  const read = (c: typeof catalog) => {
+    const t = planStyleGuide(c, null, { types: ['animation'] }).tables.find((x) => x.type === 'animation');
+    return { key: t?.key, rows: t?.rows.length ?? 0, styled: t?.rows.filter((r) => r.variableId !== '').length ?? 0, names: t?.rows.map((r) => r.name) ?? [] };
+  };
+  const plainRead = read(catalog), spacedRead = read(spacedCatalog);
+  ok(plainRead.rows === 35 && plainRead.styled === 32 && spacedRead.rows === 35 && spacedRead.styled === 32 && spacedRead.key === plainRead.key && rowNames.every((n) => spacedRead.names.includes(n)),
+    `#4777: the style guide draws every animation row from the former spaced names, under the same table key (new names: ${plainRead.rows} rows, ${plainRead.styled} with a style; spaced: ${spacedRead.rows} rows, ${spacedRead.styled} with a style; 35 and 32 expected; key ${JSON.stringify(spacedRead.key)})`);
+  // Both spellings of one name, as a teammate on an older build re-applying can leave: the plain one wins, one row each.
+  const bothCatalog = { ...catalog, animationStyles: [...catalog.animationStyles, ...spacedCatalog.animationStyles.map((st) => ({ ...st, id: `old:${st.id}` }))] };
+  const bothRead = read(bothCatalog);
+  const toastRowBoth = planStyleGuide(bothCatalog, null, { types: ['animation'] }).tables[0]?.rows.find((r) => r.name === 'Toast/enter');
+  ok(bothRead.rows === 35 && bothRead.styled === 32 && !!toastRowBoth && !toastRowBoth.variableId.startsWith('old:'),
+    `#4777: a file holding both spellings draws one row per folder, from the plain-slash style (${bothRead.rows} rows, ${bothRead.styled} with a style; Toast/enter from ${JSON.stringify(toastRowBoth?.variableId)})`);
+}
+
+console.log('\n#4777: a style under a former spaced name that is not Prism3\'s is never renamed');
+{
+  const h = shimOf(vars, HOST_KINDS, HOST_PROPS);
+  const theirs = h.createCustomAnimationStyle();
+  theirs.name = 'Toast / enter / default';   // typed; no ownership mark
+  theirs.description = 'a team\'s own toast';
+  await theirs.addAnimationEntryAsync('Scale', {});
+  const r = await apply('a file holding an unmarked spaced style', plan, h);
+  const ours = h.styles.find((st) => st.name === 'Toast/enter/default');
+  ok(r.written && r.renamed === 0 && theirs.name === 'Toast / enter / default' && theirs.description === "a team's own toast"
+    && JSON.stringify(theirs.animationEntries.map((e) => e.styleId)) === '["Scale"]' && theirs.getSharedPluginData('prism3', 'owned') === ''
+    && !!ours && ours.id !== theirs.id && r.created === EXPECTED_STYLES.length,
+    `#4777: an unmarked style named "Toast / enter / default" keeps its name, entries, description and lack of a mark, and the row gets a new style (renamed ${r.renamed}; created ${r.created}; theirs: ${JSON.stringify([theirs.name, theirs.animationEntries.map((e) => e.styleId), theirs.getSharedPluginData('prism3', 'owned')])}; new style: ${ours ? (ours.id === theirs.id ? 'same id' : 'separate') : 'none'})`);
+}
 
 console.log(`\nplugin ANIMATION STYLES write-adapter: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);
 if (failed) process.exit(1);

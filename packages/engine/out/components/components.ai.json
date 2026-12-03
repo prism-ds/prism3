@@ -3851,7 +3851,7 @@
       "motion": {
         "enter": "none (present on mount)",
         "exit": "none",
-        "reduceMotion": "The selected change (tint and outline) and the other state changes run on motion.duration.fast with motion.easing-role.default. The press is Button's subtle scale (0.98) on the same duration and curve, and it stays separate from the selected look. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.duration-reduced.fast, so the state stays perceivable."
+        "reduceMotion": "The selected change (tint and outline) and the other state changes run on the motion.preset.state preset. The press is Button's subtle scale (0.98) and its color change, on the motion.preset.press preset, and it stays separate from the selected look; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable."
       },
       "composition": {
         "composesWith": [
@@ -4085,7 +4085,7 @@
       "motion": {
         "enter": "none (present on mount)",
         "exit": "none",
-        "reduceMotion": "The selected change (tint and outline) and the other state changes run on motion.duration.fast with motion.easing-role.default. The press is Button's subtle scale (0.98) on the same duration and curve, and it stays separate from the selected look. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.duration-reduced.fast, so the state stays perceivable."
+        "reduceMotion": "The selected change (tint and outline) and the other state changes run on the motion.preset.state preset. The press is Button's subtle scale (0.98) and its color change, on the motion.preset.press preset, and it stays separate from the selected look; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable."
       },
       "composition": {
         "composesWith": [
@@ -7844,9 +7844,9 @@
         "generationPriority": 3
       },
       "motion": {
-        "enter": "A quick fade in on mount: opacity over `motion.duration.fast` on the `motion.easing-role.enter` curve. The host decides when to mount it.",
+        "enter": "A quick fade in on mount: opacity on the `motion.preset.pop` preset. The host decides when to mount it.",
         "exit": "none",
-        "reduceMotion": "The turn runs `motion.duration.spin` per turn, linear and infinite. Under prefers-reduced-motion it runs `motion.duration-reduced.spin` per turn instead — slower, never stopped. The enter fade stays, on `motion.duration-reduced.fast` — a change of opacity is not vestibular motion."
+        "reduceMotion": "The turn runs `motion.duration.spin` per turn, linear and infinite. Under prefers-reduced-motion it runs `motion.duration-reduced.spin` per turn instead — slower, never stopped. The enter fade stays, on `motion.preset.pop.duration-reduced` — a change of opacity is not vestibular motion."
       },
       "composition": {
         "composesWith": [],
@@ -14541,7 +14541,7 @@
         "generationPriority": 2
       },
       "motion": {
-        "enter": "Fades in. A banner inserted at the top of a page reserves its space, so the content below does not jump.",
+        "enter": "Fades in on motion.preset.fade. A banner inserted at the top of a page reserves its space, so the content below does not jump.",
         "exit": "Collapses its height and fades on motion.duration.fast with motion.easing-role.exit, so the content below moves up smoothly.",
         "reduceMotion": "Under prefers-reduced-motion it fades only, on motion.preset.fade.duration-reduced to appear and motion.preset.fade.exit.duration-reduced to go, and its height changes at once when it is dismissed."
       },

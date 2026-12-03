@@ -70,7 +70,7 @@
  * `tailOf` is imported from `figma-names.ts`, and is deliberately an import of the SUBJECT's
  * NAMING CONVENTION rather than of the expected value — the same posture `lint-overlay-completeness`
  * takes with `overlayModes`. The brand root is the first name segment and is brand-specific
- * (`nbds/…`, `prism/…`), so no read path here may spell it; `figma-names.ts` strips it positionally
+ * (`refds/…`, `prism/…`), so no read path here may spell it; `figma-names.ts` strips it positionally
  * and this gate uses that one helper rather than re-deriving a rule about roots. WHICH collection,
  * WHICH modes and WHICH variable — the actual claims — are imported from nothing.
  *

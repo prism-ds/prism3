@@ -10,7 +10,7 @@ id: aurora
 name: Aurora
 
 # ROOT NAMESPACE (#1283) — every token this brand emits sits under `ads.*`.
-# `ads` is "Aurora Design System", the same <brand>ds convention New Balance already uses (`nbds`).
+# `ads` is "Aurora Design System", following the <brand>ds convention.
 # Declared rather than defaulted: `prism` and `pds3` are RESERVED for a future canonical
 # default theme, so a named brand states its own root instead of borrowing the default.
 root: ads
@@ -48,7 +48,7 @@ density: comfortable
 # lighter than the matching text.
 iconContrast: "3:1"
 
-# A snappy tempo compresses the duration ramp vs NB's standard.
+# A snappy tempo compresses the duration ramp vs Ref Legacy's standard.
 motionPersonality: { tempo: snappy }
 
 # A distinct variable display face on the heading categories, a remapped emphasis weight (500, not

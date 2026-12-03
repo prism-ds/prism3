@@ -26,7 +26,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { brandTheme, Theme, CORE_TIER } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { readExampleBrand } from './emit-dtcg';
 import { resolvePreview } from './resolve-preview';
 import { previewSpec } from './preview';
@@ -42,7 +42,7 @@ const pageDir = outFlag >= 0 && process.argv[outFlag + 1] ? resolve(process.argv
 // Themes for the live component preview (B1b): the preview renders from the shared
 // preview spec + resolvePreview, dogfooding the same model the plugin/playground use.
 const themeFor: Record<string, Theme> = {
-  nb: nbTheme(),
+  'ref-legacy': refLegacyTheme(),
   prism3: brandTheme(readExampleBrand('./examples/prism3.design.md')),
   aurora: brandTheme(readExampleBrand('./examples/aurora.design.md')),
   harbor: brandTheme(readExampleBrand('./examples/harbor.design.md')),
@@ -82,7 +82,7 @@ const textOn = (hex: string) => {
 };
 
 // ---------------------------------------------------------------------------
-const brands = [load('nb'), load('prism3'), load('aurora'), load('harbor')];
+const brands = [load('ref-legacy'), load('prism3'), load('aurora'), load('harbor')];
 const txt: string[] = [];
 const html: string[] = [];
 

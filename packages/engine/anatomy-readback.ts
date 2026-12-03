@@ -356,7 +356,7 @@ export const FIELDS: Record<string, FieldCheck> = {
   // `test-roundtrip.ts`'s focused aspect-lock block, authored there rather than derived from the def.
   //
   // A VECTOR, NOT A NUMBER (#2295). Figma types it `targetAspectRatio: Vector | null`, an `{x, y}` pair whose
-  // ratio is `x / y` (the NB master reads `{x: 1.3333334, y: 1}` on its 4:3 frame, float32). This check read
+  // ratio is `x / y` (the Ref Legacy master reads `{x: 1.3333334, y: 1}` on its 4:3 frame, float32). This check read
   // a number, as both offline shims modeled one, so on the real host it failed on every locked frame: all
   // three image-placeholder members read "differs from the plan in 1 place" with nothing edited. A number is
   // refused rather than tolerated, because no host returns one and a reader that accepts it can only be
@@ -430,6 +430,25 @@ export const FIELDS: Record<string, FieldCheck> = {
       const want = p as Record<string, number>;
       const off = Object.keys(want).filter((k) => n[k] !== want[k]);
       return off.length ? off.map((k) => `${k} ${str(n[k])}`).join(', ') : null;
+    },
+  },
+  // ── the border in layout and the transparent stroke (#4599) ───────────────────────────────────
+  // The flag alone is not proof of effect: the host accepts `true` under CENTER and OUTSIDE and lays out as if it were
+  // `false` (the Mac check of 2026-11-26). So the alignment is read with it; the content's offset is the round-trip
+  // gate's to measure (`test-roundtrip.ts`, the footprint check).
+  strokeInLayout: {
+    show: () => 'stroke INSIDE, in layout',
+    check: (_p, n) => (n.strokesIncludedInLayout === true && n.strokeAlign === 'INSIDE' ? null : `stroke ${str(n.strokeAlign)}, in layout ${str(n.strokesIncludedInLayout)}`),
+  },
+  // One SOLID at opacity 0, bound to nothing: CSS's `border-color: transparent`. A frame that came back with no stroke
+  // takes no layout space for its weight, which is the footprint drift this paint exists to prevent.
+  clearStroke: {
+    show: () => 'one transparent stroke',
+    check: (_p, n) => {
+      const arr = Array.isArray(n.strokes) ? (n.strokes as { type?: string; opacity?: number; boundVariables?: Record<string, unknown> }[]) : [];
+      const g = arr[0];
+      return arr.length === 1 && g?.type === 'SOLID' && g.opacity === 0 && !(g.boundVariables && Object.keys(g.boundVariables).length)
+        ? null : `${arr.length} stroke(s) ${JSON.stringify(arr.map((x) => ({ type: x?.type, opacity: x?.opacity })))}`;
     },
   },
   // ── wrapping label (#1424) ─────────────────────────────────────────────────────────────────────
@@ -609,6 +628,18 @@ export const FIELDS: Record<string, FieldCheck> = {
   // A PARTIAL foot bar (#3345): its share decides the constraint, read by `footPin` above. The width and the centering
   // are geometry against the parent's live size, gated by `#3345 page-nav indicator` in `packages/engine/test.ts`.
   footShare: { reason: 'a modifier on `footPin`: it picks the SCALE constraint `footPin` reads back, and sets the bar\'s width and x, which are geometry gated in `packages/engine/test.ts` (#3345)' },
+  // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): out of the flow AND anchored top-left. Both halves are plain
+  // properties the host echoes: a caret left in the flow reads `AUTO` and pushes the placeholder 1px. Its x/y are
+  // geometry against the sibling's live position, gated by `#4706 caret` in `apps/plugin/test-roundtrip.ts`.
+  atNextStart: {
+    show: () => 'ABSOLUTE, constraints MIN/MIN',
+    check: (_p, n) => {
+      const c = n.constraints as { horizontal?: unknown; vertical?: unknown } | undefined;
+      return n.layoutPositioning === 'ABSOLUTE' && c?.horizontal === 'MIN' && c?.vertical === 'MIN'
+        ? null
+        : `${str(n.layoutPositioning)}, constraints ${str(c)}`;
+    },
+  },
   absoluteStrokeInset: { reason: 'a modifier on `absoluteInset`\'s arithmetic, not a property the host holds separately' },
   absoluteCenterOn: { reason: 'names the node to center ON; the resulting coordinates are geometry, which `docs/40` §7 step 6 checks visually' },
 

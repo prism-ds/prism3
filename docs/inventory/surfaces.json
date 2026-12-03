@@ -13,7 +13,7 @@
       },
       {
         "File": "`packages/engine/package.json`",
-        "Scripts": "**No `scripts`**, and no build step on purpose (`packages/engine/package.json` \"//\"). `exports` maps 37 subpaths to `.ts` sources plus 2 schema JSONs (`example-brands.json`, `nb-measured.json`). `\"version\": \"0.5.0\"`."
+        "Scripts": "**No `scripts`**, and no build step on purpose (`packages/engine/package.json` \"//\"). `exports` maps 37 subpaths to `.ts` sources plus 2 schema JSONs (`example-brands.json`, `ref-legacy-measured.json`). `\"version\": \"0.5.0\"`."
       }
     ],
     "entryPoints": [
@@ -43,7 +43,7 @@
         "Purpose": "Regenerates every committed generated artifact, plus the drift gate (`regen.ts:1-17`)",
         "Args / flags (parsed from source)": "`--check` (`:186`). The check snapshots, regenerates, byte-compares, then restores (`:117-160`)",
         "Reads": "runs the 10 STEPS (`:33-46`)",
-        "Writes": "All of `packages/engine/out/**`, `SCHEMA_ARTIFACTS` (3, `:72`), `MAINTAINER_ARTIFACTS` (1, `:81`), `ENGINE_ARTIFACTS` (3: `modes-report.md`, `nb-regression-report.md`, `icon-glyphs.ts`, `:53`)"
+        "Writes": "All of `packages/engine/out/**`, `SCHEMA_ARTIFACTS` (3, `:72`), `MAINTAINER_ARTIFACTS` (1, `:81`), `ENGINE_ARTIFACTS` (3: `modes-report.md`, `ref-legacy-regression-report.md`, `icon-glyphs.ts`, `:53`)"
       },
       {
         "Script": "`packages/engine/emit-dtcg.ts`",
@@ -67,11 +67,11 @@
         "Writes": "`out/figma/<brand>/*.json` (`:288-290`). `figmaArtifacts()` (`:173`) is exported and reused by MCP"
       },
       {
-        "Script": "`packages/engine/nb-regression.ts`",
+        "Script": "`packages/engine/ref-legacy-regression.ts`",
         "Purpose": "Regression: generated ramps vs the hand-built legacy reference (ΔE00, contracts) (`:1-12`)",
         "Args / flags (parsed from source)": "none",
         "Reads": "`reference/<ref>/…/core-color.json` (`:23,65`), `reference/Prism2/…/space-size.json` (`:178`), `reference/<ref>/…/radius.json` (`:179`)",
-        "Writes": "`packages/engine/nb-regression-report.md` (`:247-248`)"
+        "Writes": "`packages/engine/ref-legacy-regression-report.md` (`:247-248`)"
       },
       {
         "Script": "`packages/engine/visualize.ts`",
@@ -4248,8 +4248,8 @@
       },
       {
         "Family": "Regression report",
-        "Files": "`packages/engine/nb-regression-report.md`",
-        "Writer (file:line)": "`nb-regression.ts:248`",
+        "Files": "`packages/engine/ref-legacy-regression-report.md`",
+        "Writer (file:line)": "`ref-legacy-regression.ts:248`",
         "Consumers (file:line)": "regen only (`ours`)"
       },
       {
@@ -4328,9 +4328,9 @@
         "Writer": "none"
       },
       {
-        "File": "nb-measured",
+        "File": "ref-legacy-measured",
         "Class": "hand-authored measured legacy input (`$comment`)",
-        "Writer": "none (read by `nb-fixture.ts`, `theme.ts`)"
+        "Writer": "none (read by `ref-legacy-fixture.ts`, `theme.ts`)"
       }
     ]
   },
@@ -4946,7 +4946,7 @@
     },
     {
       "group": "Engine and artifacts",
-      "edge": "nb-fixture.ts / schema/nb-measured.json → emit-dtcg.ts : the <ref> theme via nbTheme() (emit-dtcg.ts:152)"
+      "edge": "ref-legacy-fixture.ts / schema/ref-legacy-measured.json → emit-dtcg.ts : the <ref> theme via refLegacyTheme() (emit-dtcg.ts:152)"
     },
     {
       "group": "Engine and artifacts",
@@ -4962,7 +4962,7 @@
     },
     {
       "group": "Engine and artifacts",
-      "edge": "examples + nbTheme → emit-figma.ts → out/figma/<brand>/ (emit-figma.ts:262-290)"
+      "edge": "examples + refLegacyTheme → emit-figma.ts → out/figma/<brand>/ (emit-figma.ts:262-290)"
     },
     {
       "group": "Engine and artifacts",
@@ -5014,7 +5014,7 @@
     },
     {
       "group": "Engine and artifacts",
-      "edge": "reference/** → nb-regression.ts → nb-regression-report.md (nb-regression.ts:23,178-179,248)"
+      "edge": "reference/** → ref-legacy-regression.ts → ref-legacy-regression-report.md (ref-legacy-regression.ts:23,178-179,248)"
     },
     {
       "group": "Engine and artifacts",
@@ -5428,7 +5428,7 @@
       "doc": "`docs/07-e2e-journey.md`",
       "id": "14",
       "docSays": "\"Only two things touch `node:fs`: the emit layer … and two legacy-regression fixture loaders\" (`docs/07:85-86`)",
-      "codeSays": "16 non-lint, non-test engine files import `node:fs` (cli, emit-*, materialise-to-figma, mcp, nb-fixture, nb-regression, regen, token-contract, typecheck-components, visualize), 52 counting lints and tests (`grep \"from 'node:fs'\"`)"
+      "codeSays": "16 non-lint, non-test engine files import `node:fs` (cli, emit-*, materialise-to-figma, mcp, ref-legacy-fixture, ref-legacy-regression, regen, token-contract, typecheck-components, visualize), 52 counting lints and tests (`grep \"from 'node:fs'\"`)"
     },
     {
       "group": "10.1 Engine README, root README, docs/07 (engine and artifacts)",

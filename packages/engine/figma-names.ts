@@ -2,7 +2,7 @@
  * Prism3 engine — FIGMA VARIABLE NAME PARSING, the read direction (#1097).
  *
  * Every Figma variable this engine emits is named `<root>/<tail>`, where `<root>` is the brand's own
- * `theme.root` (`prism` by default, `nbds` for New Balance, whatever a client picks) and `<tail>` is the
+ * `theme.root` (`prism` by default, `refds` for Ref Legacy, whatever a client picks) and `<tail>` is the
  * variable's DTCG path below that root with `/` for `.`. Primitives carry one more fixed segment:
  * `<root>/core/<group>/…`, the `core` tier (#1102).
  *
@@ -29,7 +29,7 @@
  * gates and reports a pass.
  *
  * Unlike the tier, the ROOT is never spelled anywhere in a read path — not here, not literally, not at
- * all. That asymmetry is the point: `core` is the same word for every brand, `nbds` is not.
+ * all. That asymmetry is the point: `core` is the same word for every brand, `refds` is not.
  *
  * PURE — no `node:*`, no `figma.*`, no I/O, and no imports at all. Bundles into the plugin main thread
  * and the browser.
@@ -44,7 +44,7 @@ export const rootOf = (name: string): string => name.split('/')[0] ?? '';
 
 /**
  * A variable name with its brand root removed — the brand-INVARIANT part, which is the variable's DTCG
- * path below the configurable root. `nbds/color/appearance/background/primary` →
+ * path below the configurable root. `refds/color/appearance/background/primary` →
  * `color/appearance/background/primary`.
  *
  * This is what a name contract compares against: the expected-name lists in `read-back.ts` are tails, so

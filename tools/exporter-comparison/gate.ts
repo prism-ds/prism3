@@ -120,8 +120,8 @@
  * compared `$type` over the SHARED path set only, so a retype on a path that a pairing RULE explains
  * was invisible. Changing TokenPress's grid branch from `dimension` to `number` (`exporter.ts:714`)
  * left this gate GREEN, because prism3's `grid.<breakpoint>.<prop>` and TokenPress's `grid.<prop>` are
- * an axis collapse and never enter the shared set. Measured blind set: 71 paths on nb, 73 on aurora,
- * 71 on wendys — roughly 14% of each brand's paired surface, across four rules.
+ * an axis collapse and never enter the shared set. Measured blind set: 71 paths on ref-legacy, 73 on aurora,
+ * 71 on ref-standard — roughly 14% of each brand's paired surface, across four rules.
  *
  * The mechanism is worth keeping, because it is a shape and not a bug: `analyze` built
  * `shared = prism3 ∩ tokenpress` and type-compared over `shared`. The PATH was invisible, not the type
@@ -186,7 +186,7 @@
  *   · point `grid.<bp>.gutter` at `grid.margin` → fails, but through ARM 2a (it orphans the real
  *     `grid.gutter`), with `paired types` still 0.
  *   · SWAP `gutter`↔`margin` → orphans nothing, both sides `dimension`, and the gate passes FULLY
- *     GREEN — while nb's two values genuinely differ at 3 of its 5 breakpoints
+ *     GREEN — while ref-legacy's two values genuinely differ at 3 of its 5 breakpoints
  *     (`2xl` space.400/600, `md` 200/300, `xl` 300/400).
  *
  * So state it exactly: **this arm verifies that a rule's two sides agree on TYPE, not that the rule
@@ -213,10 +213,10 @@ const FIGMA_OUT = 'packages/engine/out/figma';
  *
  *  #707 recommended gating "once the harness runs on more than the two brands here", so 3 is that
  *  recommendation as an assertion. It is a floor and not an equality on purpose: a fourth brand
- *  gaining a Figma emission should extend this gate's coverage, not fail it. `wendys` is the third
+ *  gaining a Figma emission should extend this gate's coverage, not fail it. `ref-standard` is the third
  *  and was already emitting when this gate was written — the floor was met, not waived.
  *
- *  #1119 raised it to 5: nb, prism3, aurora, harbor and wendys all emit, and harbor's emission exists so that this
+ *  #1119 raised it to 5: ref-legacy, prism3, aurora, harbor and ref-standard all emit, and harbor's emission exists so that this
  *  gate covers it (owner decision, 2026-11-18). A floor still at 3 would pass with harbor's directory gone. */
 const MIN_BRANDS = 5;
 
@@ -264,7 +264,7 @@ const KNOWN_UNREACHABLE: Record<string, { path: string; why: string; owner: stri
   // as `textDecorationThickness` / `textDecorationOffset` inside each style's typography composite, but prism3's
   // brand-wide path has no Figma counterpart for it to read back, and the gate pairs by path. Only the reference brand
   // sets it; every other brand emits neither path.
-  nb: [
+  'ref-legacy': [
     {
       path: 'core.font.underline.thickness',
       why: 'a per-style literal PERCENT inside each -link TEXT style (Figma has no variable for text decoration); TokenPress reads it into each composite as textDecorationThickness, and prism3\'s brand-wide path has no Figma counterpart',
@@ -300,7 +300,7 @@ const KNOWN_UNREACHABLE: Record<string, { path: string; why: string; owner: stri
  * (a guest-surface follow-up); it does not change this by-design representation gap.
  *
  * Read the emitted cut-variable names, strip the brand root (first segment), dot-join — the same
- * normalized shape the unpaired arms compare (`nbds/core/font/style/body/default` -> `core.font.style.body.default`).
+ * normalized shape the unpaired arms compare (`refds/core/font/style/body/default` -> `core.font.style.body.default`).
  */
 const prism3CutPaths = (brand: string): Set<string> => {
   // `core.font.json`, or the per-mode `core.font.<mode>.json` a brand with per-mode typography emits (prism3's Brand B,
@@ -333,34 +333,6 @@ const prism3SpringPaths = (brand: string): Set<string> => {
     const doc = JSON.parse(readFileSync(join(dir, f), 'utf8')) as { variables?: Array<{ name?: string; resolvedType?: string; value?: { type?: string } }> };
     for (const v of doc.variables ?? []) {
       if (v.name && v.resolvedType === 'EASING' && v.value?.type === 'CUSTOM_SPRING') out.add(v.name.split('/').slice(1).join('.'));
-    }
-  }
-  return out;
-};
-
-/**
- * #4593 — A KNOWN TOKENPRESS FOLD. TokenPress turns any group whose token children's names contain "duration", "delay"
- * or "easing" into one `transition` composite, so each motion preset (#2857) comes back as a tokenpress-only
- * `motion.preset.<name>` composite, and its four slots as prism3-only paths. The exempt set is read from prism3's OWN
- * Figma emission (`motion*.json`, never from TokenPress) and held as a BIJECTION in both arms: each preset prism3 emits
- * must come back folded, and nothing else is exempted. The day TokenPress stops folding, both arms fail by name.
- * Since #2857 phase 2 an arriving preset also nests its exit half, `motion.preset.<name>.exit.*`. The fold drops that
- * nested group with the preset, so the exit slots count as the preset's own folded slots, held in the same bijection.
- */
-const prism3PresetFolds = (brand: string): Map<string, string[]> => {
-  const dir = join(FIGMA_OUT, brand);
-  const out = new Map<string, string[]>();
-  if (!existsSync(dir)) return out;
-  for (const f of readdirSync(dir).filter((n) => /^motion(\.[^.]+)?\.json$/.test(n))) {
-    const doc = JSON.parse(readFileSync(join(dir, f), 'utf8')) as { variables?: Array<{ name?: string }> };
-    for (const v of doc.variables ?? []) {
-      const m = /^[^/]+\/motion\/preset\/([a-z0-9-]+)\/((?:exit\/)?[a-z-]+)$/.exec(v.name ?? '');
-      if (!m) continue;
-      const g = `motion.preset.${m[1]}`;
-      const slot = `${g}.${m[2].replace('/', '.')}`;
-      const slots = out.get(g) ?? [];
-      if (!slots.includes(slot)) slots.push(slot);
-      out.set(g, slots);
     }
   }
   return out;
@@ -470,10 +442,7 @@ const main = async (): Promise<void> => {
     // as a BIJECTION so it cannot mask an invented or dropped token.
     const cutPaths = prism3CutPaths(brand);
     const springPaths = prism3SpringPaths(brand);
-    const presetFolds = prism3PresetFolds(brand);
-    const foldedSlots = new Set([...presetFolds.values()].flat());
     for (const p of r.paths.unpairedTokenPress) {
-      if (presetFolds.has(p)) continue; // #4593 known fold: TokenPress writes each preset's slots as one composite; see `prism3PresetFolds`.
       if (springPaths.has(p)) continue; // #2412 by-design: the conforming projection omits `spring` (#642); see `prism3SpringPaths`.
       if (cutPaths.has(p)) continue; // #1485 by-design: prism3 emits this cut as a Figma STRING variable with no DTCG token; TokenPress faithfully exports the variable (#1489 aligns the Text-Style reader).
       failures.push(
@@ -505,12 +474,6 @@ const main = async (): Promise<void> => {
         );
       }
     }
-    // #4593's BIJECTION: each preset prism3 emits comes back as a TokenPress composite, and its slots are gone.
-    for (const [g, slots] of presetFolds) {
-      if (!r.paths.unpairedTokenPress.includes(g) || !slots.every((sl) => r.paths.unpairedPrism3.includes(sl)))
-        failures.push(`[${brand}] PRESET FOLD GONE: TokenPress no longer folds '${g}' into a composite (or kept a slot) — if #4593 is fixed, delete the exemption (prism3PresetFolds).`);
-    }
-    if (presetFolds.size === 0) failures.push(`[${brand}] PRESET FOLD EXEMPTION EMPTY: prism3's Figma motion emission holds no preset slot — the #2857 preset emission may have broken (motion.json).`);
     if (springPaths.size === 0) {
       failures.push(`[${brand}] SPRING EXEMPTION EMPTY: prism3's Figma motion emission holds no EASING spring — the #2412 spring emission may have broken (motion.json).`);
     }
@@ -529,7 +492,6 @@ const main = async (): Promise<void> => {
     const known = KNOWN_UNREACHABLE[brand] ?? [];
     const knownPaths = new Set(known.map((k) => k.path));
     for (const p of r.paths.unpairedPrism3) {
-      if (foldedSlots.has(p)) continue; // #4593 known fold, held as a bijection in ARM 2a.
       if (!knownPaths.has(p)) {
         failures.push(
           `[${brand}] UNPAIRED (prism3-only), NOT IN THE MEMORY: ${p} — prism3 emits a path TokenPress cannot produce, ` +
@@ -566,7 +528,7 @@ const main = async (): Promise<void> => {
     // Independence: `prism3Root` is read off the DTCG projection's own top-level key, `rootKeys` off
     // the trees TokenPress built from the FIGMA emission. Two artifacts, two emitters, neither
     // authored from the other — the only way they agree is if the root really did travel through the
-    // Figma variable name. Note what is NOT asserted: the root's spelling. `prism`/`nbds`/`wendys` is
+    // Figma variable name. Note what is NOT asserted: the root's spelling. `prism`/`refds`/`ref-standard` is
     // a brand's own choice and naming it here would make this gate brand-specific (#1097's rule).
     // WHICH TYPES A FIGMA STYLE CAN CARRY — this gate's own expectation, authored here and not imported
     // from either exporter. prism3 emits three style channels TokenPress reads (text styles ->

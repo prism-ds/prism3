@@ -25,7 +25,7 @@
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
 import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, booleanPinnedAt, figmaVariantCount, figmaAxisNames, isExcludedCoordinate, WEIGHT_INTENTS } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
-import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, visibleGapStep } from './scale';
+import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
 // weight INTENT against a brand's available roles. Value + type imports from `theme.ts`, which imports
 // nothing back from here (no cycle); `theme.ts` already bundles into the plugin alongside this file.
@@ -40,7 +40,7 @@ import { outlineFillRole } from './modes';
 import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-glyphs';
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS, PROVIDER_LOGO_NAMES } from './provider-logo-glyphs';
 // Geometry a component owns and the icon set deliberately does not hold — the spinner (#1670).
-import { COMPONENT_GLYPHS } from './component-glyphs';
+import { componentGlyph } from './component-glyphs';
 // The catalogue, read only to name the member an overlay swaps in (`nestedSwapTarget`, #1670).
 import { componentDefs } from './components';
 // #1318 — the CSS angle → Figma matrix conversion the brand gradient Paint Styles already use (via
@@ -407,6 +407,14 @@ export type FigmaNodePlan = {
    *  variable: the share is a brand setting the materializer writes, and `x`/`y`/width take no binding anyway.
    *  Carried ONLY on such a bar, so a full-width bar's plan is byte-identical to before. */
   footShare?: number;
+  /** For a `FRAME` drawn over the START OF ITS NEXT IN-FLOW SIBLING (`PartDef.atNextStart`, #4706, the focus caret):
+   *  lifted out of the auto-layout flow as it is appended, so it takes no cell and the sibling sits where it sits on a
+   *  member without it, then placed at that sibling's `x` after the flow pass (on the cross axis centered on it in a
+   *  `CENTER` row, at its top otherwise) and constrained `MIN`/`MIN`. A FIFTH
+   *  out-of-flow placement: the ring is sized from its parent, the spinner centered, the grip in a corner, the bar
+   *  across the foot, and this at a sibling. A boolean: the position is the live sibling's, nothing to carry. Carried
+   *  ONLY on such a box, so every other plan is byte-identical. */
+  atNextStart?: true;
   /** Rendered at zero opacity — in the flow and in the accessibility tree, but not visible.
    *
    *  The only node property here that exists to preserve GEOMETRY rather than to express a design
@@ -532,7 +540,20 @@ export type FigmaNodePlan = {
    *  executors write it as is. Both write it inside the `layoutMode` branch, BEFORE the children are built
    *  (the end pin is measured off the parent's width), and their default passes leave these sides alone.
    *  Carried ONLY on such a box, so every other plan is byte-identical. */
-  paddingPx?: { paddingLeft?: number; paddingRight?: number };
+  paddingPx?: { paddingLeft?: number; paddingRight?: number; paddingTop?: number; paddingBottom?: number };
+  /** THE BORDER IN LAYOUT (#4599, owner decisions Q1 A and Q2 A on #4674): on an auto-layout frame that carries a
+   *  stroke, `true` where the stroke takes layout space as a CSS `border-box` border does. Both executors write
+   *  `strokesIncludedInLayout` from it (absent means `false`) with `strokeAlign: 'INSIDE'`, the one alignment the
+   *  host honors the flag under (the Mac check of 2026-11-26). Absent at a member whose weight differs from the
+   *  part's REST weight (a focused field, a selected tag): there the heavier stroke draws inside, out of layout,
+   *  and the rest weight is held as a literal reserve in `paddingPx`, so the content sits where it sits at rest.
+   *  Carried ONLY on a bordered auto-layout frame, so every other plan is byte-identical. */
+  strokeInLayout?: true;
+  /** A TRANSPARENT STROKE (#4599, Q1 A): a member of a bordered part whose def paints no stroke there still draws
+   *  one, a solid at opacity 0, so the border's weight is in layout at every member and the footprint does not move
+   *  across the axis (a filled button against its outline sibling). CSS's `border-color: transparent`, line for
+   *  line. Carried ONLY where the frame binds a weight and resolves no stroke paint. */
+  clearStroke?: true;
   /** For a child of an auto-layout row: OUT OF FLOW, pinned to one inline edge (#1667, `PartDef.pin`). The
    *  PARENT applies it after its flow pass, as it does every absolute child: `layoutPositioning: 'ABSOLUTE'`,
    *  `x` at `inset` px from the `edge` (`MIN` left, `MAX` right), vertically centered, and
@@ -944,7 +965,7 @@ const glyphSvgFor = (defId: string, part: string, glyph: string | undefined, bra
   // in the icon set (the spinner), composed of several filled layers, each carrying its own layer opacity.
   // Same artboard, same `fill="currentColor"` convention, one `<path>` per layer in drawing order; `id`
   // names the layer the importer builds.
-  const layers = glyph ? COMPONENT_GLYPHS[glyph] : undefined;
+  const layers = glyph ? componentGlyph(glyph) : undefined;
   if (layers) {
     const ab = glyphArtboard();
     return `<svg width="${ab.dims[0]}" height="${ab.dims[1]}" viewBox="${ab.viewBox}" fill="none" xmlns="http://www.w3.org/2000/svg">` +
@@ -1588,7 +1609,7 @@ export const figmaAnatomyPlan = (
    * contract from ink on the page: the token tier emits BOTH (`disabled.text`, gated against the page
    * floor, and `disabled.on-fill`, gated against `disabled.fill` — Carbon's `text-on-color-disabled`),
    * and this branch only ever asked for one. So a disabled FILLED button painted page ink on a fill:
-   * 2.14:1 on wendys, 2.55:1 on harbor, against a 3.04-3.08:1 contract that already existed, was
+   * 2.14:1 on ref-standard, 2.55:1 on harbor, against a 3.04-3.08:1 contract that already existed, was
    * already gated per mode, and was bound by the def and reached at no coordinate in the grid.
    *
    * So the ink asks for the ON-FILL form where a disabled fill actually lands, and the plain form
@@ -2310,7 +2331,7 @@ export const figmaAnatomyPlan = (
     // is deliberately not in the icon set, and the `icon` def's own glyph, which IS the component instanced
     // here. `glyphPath` runs first so a name outside the vocabulary still throws with its own message.
     const glyphName = p.kind === 'vector' ? resolveGlyph(def.id, name, p.glyph, paintCoord) : undefined;
-    const iconTarget = glyphName !== undefined && !COMPONENT_GLYPHS[glyphName] && def.id !== ICON_DEF_ID && def.id !== PROVIDER_LOGO_DEF_ID
+    const iconTarget = glyphName !== undefined && !componentGlyph(glyphName) && def.id !== ICON_DEF_ID && def.id !== PROVIDER_LOGO_DEF_ID
       ? (glyphPath(def.id, name, glyphName, def.brandGlyphs), iconComponentName(glyphName))
       : undefined;
     // The provider-logo def's own glyph is drawn inline from the MARK vocabulary, on the mark's own artboard (#2343).
@@ -2325,6 +2346,53 @@ export const figmaAnatomyPlan = (
     if (scale !== undefined && !iconTarget)
       throw new Error(`${def.id}: anatomy part '${name}' declares glyphScale, but its glyph '${glyphName}' is not an icon-set glyph — the inset is applied to an instance of the icon component, so only an icon-set glyph can carry it`);
     const glyphInset = iconTarget ? scale : undefined;
+
+    // THE BORDER IN LAYOUT (#4599, owner decisions Q1 A and Q2 A on #4674). A part that binds a stroke weight or
+    // paints a stroke is BORDERED. On an auto-layout frame its weight takes layout space at REST, as CSS lays out a
+    // `border-box` border: `strokeInLayout`. Where the def paints no stroke the member draws a transparent one
+    // (`clearStroke`), so the weight is in layout at every member and the footprint holds across the axis. At a
+    // member whose side weights differ from the rest weights (a focused field's 2px edge, a selected tag's thick
+    // one) the heavier stroke draws inside, out of layout, and each side's rest weight is added to that side's
+    // padding as a literal reserve (`paddingPx`, the #1667 precedent), so the content sits where it sits at rest.
+    // REST is the member's own coordinate with the interaction state at its first value and `selection` at its
+    // first: the two axes one instance moves along at runtime. Any other axis (Banner's `edge`) is a different
+    // border, laid out as drawn, as CSS's `border-left: 0` would be.
+    // A bordered part WITHOUT auto layout cannot take the flag (the host throws), so it is listed by name in
+    // `STROKE_OUTSIDE_LAYOUT`; one that is not listed throws here rather than being skipped.
+    const weightBound = STROKE_WEIGHT_SIDES.some((k) => bound[k]) || !!bound.strokeWeight;
+    const bordered = weightBound || !!paints.strokes || !!literalPaints.strokes;
+    let strokeInLayout = false;
+    let clearStroke = false;
+    if (bordered && !p.layout) {
+      if (!STROKE_OUTSIDE_LAYOUT[`${def.id}/${name}`])
+        throw new Error(`${def.id}: anatomy part '${name}' carries a stroke and has no auto layout, so its border cannot take layout space (#4599: the host refuses strokesIncludedInLayout off auto layout) — give it a layout, or list it in STROKE_OUTSIDE_LAYOUT with the reason`);
+    } else if (bordered) {
+      const keys = p.kind !== 'box' ? undefined
+        : p.strokeEdges ? [p.strokeEdges.top, p.strokeEdges.right, p.strokeEdges.bottom, p.strokeEdges.left]
+        : p.strokeWidth ? [p.strokeWidth, p.strokeWidth, p.strokeWidth, p.strokeWidth] : undefined;
+      if (!keys) throw new Error(`${def.id}: anatomy part '${name}' paints a stroke on an auto-layout frame and binds no weight — #4599 lays the border out at its weight, so the part names one (strokeWidth or strokeEdges)`);
+      const stateAxis = def.figmaProperties?.stateAxis;
+      const selection = variantsOf(def).selection?.[0];
+      const restCoord: Record<string, string | undefined> = { ...paintCoord, ...(stateAxis?.values[0] ? { [stateAxis.name]: stateAxis.values[0] } : {}), ...(selection ? { selection } : {}) };
+      const restRef = (key: string): string => {
+        const k = fillKey(key, restCoord);
+        return k !== undefined && def.tokens[k] ? def.tokens[k]! : resolveKey(key, 'strokeWidth');
+      };
+      // The refs first: a member at its rest weights needs no px (and a synthetic def's own token names have none).
+      const atRefs = keys.map((k) => resolveKey(k, 'strokeWidth'));
+      const restRefs = keys.map(restRef);
+      const rest = atRefs.every((r, i) => r === restRefs[i]) ? undefined : restRefs.map(strokeWeightPx);
+      if (!rest || atRefs.map(strokeWeightPx).every((w, i) => w === rest[i])) strokeInLayout = true;
+      else
+        STROKE_PADDING_SIDES.forEach((side, i) => {
+          const base = rest![i]!;
+          if (!base) return;
+          const was = paddingPx[side] ?? (bound[side] ? spacePx(bound[side]!.replace(/\//g, '.')) : 0);
+          paddingPx[side] = was + base;
+          delete bound[side];
+        });
+      clearStroke = !paints.strokes && !literalPaints.strokes;
+    }
 
     const out: FigmaNodePlan = {
       name,
@@ -2386,6 +2454,9 @@ export const figmaAnatomyPlan = (
       ...(p.kind === 'box' && p.minWidth !== undefined && !isFlush(p) ? { minWidth: minWidthAt(name, p.minWidth) } : {}),
       // THE RESERVED SIDES (#1667), computed with the padding above — see `paddingPx`.
       ...(Object.keys(paddingPx).length ? { paddingPx } : {}),
+      // THE BORDER IN LAYOUT and THE TRANSPARENT STROKE (#4599), computed above — see the two fields.
+      ...(strokeInLayout ? { strokeInLayout: true as const } : {}),
+      ...(clearStroke ? { clearStroke: true as const } : {}),
       // THE PIN (#1667), on a filled pinned slot, or on the overlay that took a pinned cell — the spinner
       // stands in for the icon, so it sits where the icon sat, out of flow.
       ...(pinOf(name) ? { pin: pinOf(name) } : {}),
@@ -2487,6 +2558,8 @@ export const figmaAnatomyPlan = (
       ...(p.kind === 'box' && p.foot ? { footPin: true } : {}),
       // A PARTIAL foot bar (#3345): its share of the parent's width. Only on such a bar.
       ...(p.kind === 'box' && p.foot && p.footShare !== undefined ? { footShare: p.footShare } : {}),
+      // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): out of the flow, over its sibling. Only on such a box.
+      ...(p.kind === 'box' && p.atNextStart ? { atNextStart: true as const } : {}),
       // A GLYPH THAT SCALES WITH ITS ASPECT-LOCKED PARENT (#2345, `PartDef.scaleWithParent`): lifted and
       // centered by the overlay's own path, then constrained SCALE/SCALE. Only on such a vector, so every
       // other plan is byte-identical.
@@ -3062,7 +3135,7 @@ const appearanceKeyPrefixes = (def: ComponentDef): string[] => ['', ...(def.vari
 const borderWeightKeys = (def: ComponentDef): string[] => appearanceKeyPrefixes(def).map((p) => `${p}${BORDER_WEIGHT_KEY}`);
 
 /** "One step smaller" (#1667): the ONE size whose content moves, and the size it borrows from. Medium only,
- *  and deliberately: New Balance's 44px button (our `size.md.height`) carries a 12px label and a 16px icon,
+ *  and deliberately: Ref Legacy's 44px button (our `size.md.height`) carries a 12px label and a 16px icon,
  *  which is small's content at medium's height. Small is excluded because one step below it would be a 10px
  *  label; large keeps its own. `keys` are the two content bindings — the label's type and the icon artboard
  *  (the spinner reads the icon key too, so it shrinks with the icon it stands in for). */
@@ -3110,7 +3183,7 @@ export const TEXT_FILL_STATES = ['hover', 'pressed'] as const;
  *      from its edge, constraints `MIN` (the slot before the label) or `MAX` (after it). The side it sits
  *      on reserves `inset + icon + gap` as literal padding, so the label never runs under it. The label is
  *      untouched — HUG text in a `justify: center` row — so it centers in the space BESIDE the icons at
- *      every width: with only a trailing icon it sits left of the button's center (New Balance's layout).
+ *      every width: with only a trailing icon it sits left of the button's center (Ref Legacy's layout).
  *      `attached` leaves the icons in flow, exactly as authored.
  *   3. "One step smaller" (`content: 'smaller'`). Medium's label type and icon bind small's
  *      (`CONTENT_OFFSET`). Height, padding, gap and the other two sizes are untouched, and no token moves —
@@ -3279,8 +3352,8 @@ export const applyMinWidthRatio = (def: ComponentDef, px: (ref: string) => numbe
 // what that intent resolves to, exactly as `controlShape` above lets the brand decide a corner. Two
 // surfaces split here (research in #1599/#1601): the numeric `font.weight-role.*` primitives are a
 // guaranteed 5-role core, but the TEXT STYLES a category ships are brand-configurable via
-// `typography.weights`. NB ships `body: [default, emphasis]` — its heaviest body cut is Medium/500, a
-// deliberate choice — so a def that hard-bound `type.body.*.strong` named a style NB never emits and
+// `typography.weights`. Ref Legacy ships `body: [default, emphasis]` — its heaviest body cut is Medium/500, a
+// deliberate choice — so a def that hard-bound `type.body.*.strong` named a style Ref Legacy never emits and
 // resolved to nothing at paste time (#1601, the 252 discards). Resolving by intent instead of by role
 // name is what stops Prism3 fabricating a weight a brand does not want.
 
@@ -3302,7 +3375,7 @@ export const DEFAULT_WEIGHT_AVAILABILITY: WeightAvailability = TYPE_WEIGHTS_DEFA
  *
  *   · `regular` → the brand's `default` body role (the reading weight).
  *   · `bold`    → the brand's HEAVIEST available role AT OR ABOVE `default` — "the boldest the brand
- *                 offers", not "one step above default". NB `[default, emphasis]` → `emphasis`; a
+ *                 offers", not "one step above default". Ref Legacy `[default, emphasis]` → `emphasis`; a
  *                 default brand `[default, strong]` → `strong`.
  *
  * Falls back to the lightest available role when `default` itself is not shipped (a category that omits
@@ -3434,7 +3507,7 @@ export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailabil
 // neither. Button and Icon button bind the wash by name (the fields bound it too until #2926 removed
 // every field wash: a field hovers by its border alone, whatever this lever says), which is right
 // for the default and names a variable that does not exist for the other two methods — the owner's
-// NB file, at `solid-tint` or `none`, built `button` with 96 misses on `container.fills`.
+// Ref Legacy file, at `solid-tint` or `none`, built `button` with 96 misses on `container.fills`.
 
 /** The page-ground wash ref a def binds: `color.interactive.<color>.overlay.<state>`. Deliberately
  *  anchored — `color.inverse.interactive.*` is never AUTHORED (the projector's surface rewrite
@@ -3475,7 +3548,7 @@ const OUTLINE_SUBTLE_REF = /^color\.interactive\.([^.]+)\.subtle-fill\.([^.]+)$/
  * `color.inverse.…` twin on a `surface=inverse` member, which carries the band's own step. The paint is OPAQUE:
  * until the tint moved into the variable it was the fill variable at a PAINT opacity, and the host resets a
  * bound paint's opacity whenever Apply Theme rewrites the variable it is bound to, so one re-apply turned every
- * tinted hover into the solid fill (288 paints on the owner's NB file, 2026-09-25).
+ * tinted hover into the solid fill (288 paints on the owner's Ref Legacy file, 2026-09-25).
  */
 /*
  * The defs whose outline/text hover takes the OPAQUE fill under `opaque-fill` (#3071, owner Q3071.3 A, Q3071.4 A) say so
@@ -3534,6 +3607,25 @@ export const applyOutlineInteraction = (def: ComponentDef, method: Theme['outlin
  * a slot is a fact about the FILE, not about the component. The same def builds in a file whose
  * placeholder icon is called anything, so the caller that knows the file nominates it.
  */
+/** The per-side weight keys a `strokeWidth` or `strokeEdges` binding lands on (#1332, #2695), in CSS order, and the
+ *  padding each one's reserve is added to (#4599). */
+const STROKE_WEIGHT_SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'] as const;
+const STROKE_PADDING_SIDES = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const;
+
+/** THE BORDERED PARTS WITHOUT AUTO LAYOUT (#4599), by name, each with why its stroke stays out of layout. The host
+ *  allows `strokesIncludedInLayout` only on an auto-layout frame and throws on any other (the Mac check of
+ *  2026-11-26, and #1266's crash), and none of these has a footprint for a border to grow: each is drawn at a size
+ *  its parent or its artwork fixes. The projector throws on a bordered part without auto layout that is not here,
+ *  and `test.ts` checks every entry is still such a part, read off the def and its projected members
+ *  (`#4599 STROKE_OUTSIDE_LAYOUT`), so the list can neither hide a new one nor go stale. */
+export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
+  'provider-logo/glyph': "the tile's edge, on the mark's artboard: a frame sized to the artwork, with no auto layout",
+  'focus-ring/ring': 'the standalone ring: an absolute frame its host sizes around the target, with no auto layout',
+  'divider/rule': 'a line drawn as a stroke on a frame its row stretches, with no auto layout',
+  "divider/leadingRule": "the rule before a labeled divider's text, drawn as divider/rule is",
+  "divider/trailingRule": "the rule after a labeled divider's text, drawn as divider/rule is",
+};
+
 export const figmaAnatomySet = (def: ComponentDef, opts: { swapTarget?: string } = {}): AnatomyPlan[] =>
   checkAnatomySet(def, [...figmaAnatomyMembers(def, opts)]);
 
@@ -4738,6 +4830,27 @@ const PAYLOAD_PIN = `  for(const c of n.children){
   }`;
 const hasPin = (n: FigmaNodePlan): boolean => n.pin !== undefined || n.children.some(hasPin);
 /**
+ * AT THE START OF THE NEXT SIBLING (#4706, the focus caret), in two splices, ONLY for a payload whose plans carry
+ * `atNextStart`, the corner pin's budget reason (#1798). LIFTED as it is appended (`NEXT_LIFT_SLOT`, in the child loop),
+ * so it never counts in the hug and the sibling after it sits where it sits without it; PLACED last (`NEXT_SLOT`, beside
+ * the pins), at that sibling's live `x`, `MIN`/`MIN`; on the cross axis centered on the sibling in a `CENTER` row, at its top
+ * otherwise, as the row placed it in the flow. The next sibling is the next built child the plan does not lift out of the
+ * flow. Lockstep with the plugin executor (`write-components.ts`), miss wording included.
+ */
+const NEXT_LIFT_SLOT = '__NEXT_LIFT__';
+const PAYLOAD_NEXT_LIFT = `    if(c.atNextStart){const P='ABSOLUTE';kid.layoutPositioning=P;}`;
+const NEXT_SLOT = '__NEXT__';
+const PAYLOAD_NEXT = `  n.children.forEach((c,i)=>{
+    const kid=c.atNextStart&&boxes.get(c.name);if(!kid)return;
+    const nc=n.children.slice(i+1).find((q)=>boxes.get(q.name)&&!q.atNextStart&&!q.pin&&!q.absoluteInset&&!q.absoluteCenter&&!q.cornerInset&&!q.footPin);
+    const nx=nc&&boxes.get(nc.name);
+    if(!nx){misses.push(c.name+'.atNextStart -> NO NEXT SIBLING (nothing in the flow after it to start at)');return;}
+    kid.x=nx.x;kid.y=nx.y+(node.layoutMode==='HORIZONTAL'&&node.counterAxisAlignItems==='CENTER'?(nx.height-kid.height)/2:0);
+    kid.constraints={horizontal:'MIN',vertical:'MIN'};
+    if(kid.layoutPositioning!=='ABSOLUTE')misses.push(c.name+'.atNextStart -> DISCARDED (reads '+kid.layoutPositioning+'; the caret takes a cell)');
+  });`;
+const hasNext = (n: FigmaNodePlan): boolean => n.atNextStart === true || n.children.some(hasNext);
+/**
  * THE CORNER PIN (textarea's resize grip), spliced after the flow pass ONLY for a payload whose plans carry
  * `cornerInset` — the reserved-lines slot's budget reason, unchanged: an unconditional addition to
  * `PAYLOAD_BUILD` ships in every chunk of every set and eats the indivisible-unit headroom (#1798). After
@@ -4899,6 +5012,19 @@ const PAYLOAD_LITERAL_STROKE_CLAIM = '&&!(m.literalPaints&&m.literalPaints.strok
 const PAYLOAD_LITERAL_STROKE_COND = '||(n.literalPaints&&n.literalPaints.strokes)';
 const PAYLOAD_LITERAL_STROKE_PAINT = 'n.literalPaints&&n.literalPaints.strokes?__lit(n.literalPaints.strokes):';
 const LITERAL_STROKE_MARK_SLOT = '__LITERAL_STROKE_MARK__';
+/** #4599 — THE BORDER IN LAYOUT and THE TRANSPARENT STROKE, spliced in only for a payload whose plans carry them, as the
+ *  literal paint is: a set with no bordered auto-layout part writes \`false\` and \`[]\` as before, so its shell does not
+ *  grow (Dialog's one-variant unit sat 2 B under #1798's ceiling). */
+const CLEAR_STROKE_SLOT = '__CLEAR_STROKE__';
+const PAYLOAD_CLEAR_STROKE = "m.clearStroke?[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}]:";
+/** …and drawn in the paint pass, BEFORE the children are placed, as a painted stroke is: a centered overlay reads its
+ *  sibling's offset, which the border moves. \`claimDefaults\` writes it again, last, as the claim. */
+const CLEAR_STROKE_PAINT_SLOT = '__CLEAR_STROKE_PAINT__';
+const PAYLOAD_CLEAR_STROKE_PAINT = "  if(n.clearStroke){node.strokes=[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}];node.strokeAlign='INSIDE';node.strokesIncludedInLayout=!!n.strokeInLayout;}\n";
+const IN_LAYOUT_CLAIM_SLOT = '__IN_LAYOUT_CLAIM__';
+const IN_LAYOUT_PAINT_SLOT = '__IN_LAYOUT_PAINT__';
+const hasClearStroke = (n: FigmaNodePlan): boolean => n.clearStroke === true || n.children.some(hasClearStroke);
+const hasInLayout = (n: FigmaNodePlan): boolean => n.strokeInLayout === true || n.children.some(hasInLayout);
 const PAYLOAD_LITERAL_STROKE_MARK = 'if(!(n.literalPaints&&n.literalPaints.strokes))';
 const LITERAL_READBACK_SLOT = '__LITERAL_READBACK__';
 const PAYLOAD_LITERAL_READBACK = `  if(n.literalPaints){if(n.literalPaints.fills&&!__litHeld(node.fills,n.literalPaints.fills))misses.push(n.name+'.fills -> DISCARDED (literal '+n.literalPaints.fills.join(' + ')+' set, not retained)');if(n.literalPaints.strokes&&!__litHeld(node.strokes,[n.literalPaints.strokes]))misses.push(n.name+'.strokes -> DISCARDED (literal '+n.literalPaints.strokes+' set, not retained)');}
@@ -4948,6 +5074,8 @@ const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
   PAYLOAD_BUILD.replace('/*__SLOTS__*/', roots.some(hasContentSlot) ? PAYLOAD_SLOTS : PAYLOAD_NO_SLOTS).replace(MIN_LINES_SLOT, roots.some(hasMinLines) ? PAYLOAD_MIN_LINES : '')
     .replace(PIN_LIFT_SLOT, roots.some(hasPin) ? PAYLOAD_PIN_LIFT : '')
     .replace(PIN_SLOT, roots.some(hasPin) ? PAYLOAD_PIN : '')
+    .replace(NEXT_LIFT_SLOT, roots.some(hasNext) ? PAYLOAD_NEXT_LIFT : '')
+    .replace(NEXT_SLOT, roots.some(hasNext) ? PAYLOAD_NEXT : '')
     .replace(CORNER_SLOT, roots.some(hasCorner) ? PAYLOAD_CORNER : '')
     .replace(FIRST_LINE_SLOT, roots.some(hasFirstLine) ? PAYLOAD_FIRST_LINE : '')
     .replace(FOOT_SLOT, roots.some(hasFoot) ? PAYLOAD_FOOT : '')
@@ -4965,6 +5093,10 @@ const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
     .replace(LITERAL_FONT_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_FONT : '')
     .replace(LITERAL_STROKE_MARK_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_STROKE_MARK : '')
     .replace(LITERAL_READBACK_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_READBACK : '')
+    .replace(CLEAR_STROKE_SLOT, roots.some(hasClearStroke) ? PAYLOAD_CLEAR_STROKE : '')
+    .replace(CLEAR_STROKE_PAINT_SLOT, roots.some(hasClearStroke) ? PAYLOAD_CLEAR_STROKE_PAINT : '')
+    .replace(IN_LAYOUT_CLAIM_SLOT, roots.some(hasInLayout) ? '!!m.strokeInLayout' : 'false')
+    .replace(IN_LAYOUT_PAINT_SLOT, roots.some(hasInLayout) ? '!!n.strokeInLayout' : 'false')
     // A function replacer, so the shipped source is inserted as written: a string replacement reads `$` patterns.
     .replace(NEST_OVERRIDES_DEF_SLOT, () => (roots.some(hasNestOverrides) ? 'const applyNestOverrides=' + applyNestOverridesSrc() + ';' : ''))
     .replace(NEST_OVERRIDES_SLOT, () => (roots.some(hasNestOverrides) ? PAYLOAD_NEST_OVERRIDES : ''))
@@ -5027,7 +5159,7 @@ const claimDefaults=(node,n,mode,layerOp)=>{
       // A TEXT fill has no neutral value — \`[]\` is invisible text — so an unpainted label is REPORTED.
       if(!P.fills${GRADIENT_CLAIM_SLOT}${LITERAL_FILL_CLAIM_SLOT}){if(t==='TEXT')misses.push(where+'.fills -> UNCLAIMED on a TEXT node (reported, not neutralized: [] is invisible text; the def must declare a text paint) — #865');else set('fills',[]);}
       // The weight is gated on the plan's binding (#1228): a literal write after the bind loop UNBINDS it.
-      if(!P.strokes${LITERAL_STROKE_CLAIM_SLOT}){set('strokes',[]);if(!['strokeWeight',...__SIDE].some(k=>k in B))set('strokeWeight',1);set('strokeAlign','INSIDE');}
+      if(!P.strokes${LITERAL_STROKE_CLAIM_SLOT}){set('strokes',${CLEAR_STROKE_SLOT}[]);if(!['strokeWeight',...__SIDE].some(k=>k in B))set('strokeWeight',1);set('strokeAlign','INSIDE');}
       set('dashPattern',[]);
     }
   }
@@ -5038,8 +5170,8 @@ const claimDefaults=(node,n,mode,layerOp)=>{
     // \`overflowDirection\` (\`ComponentSetNode\` lacks FramePrototypingMixin).
     if(t==='FRAME')set('overflowDirection',m.overflowDirection||'NONE');
     // Parent-side auto-layout properties apply only on an auto-layout frame, and Figma THROWS on
-    // \`strokesIncludedInLayout\` elsewhere — so gated on the PLAN's \`layoutMode\`.
-    if(m.layoutMode){for(const k of ['itemSpacing','paddingLeft','paddingRight','paddingTop','paddingBottom'])if(!(k in B||k in(m.paddingPx||B)))set(k,0);set('strokesIncludedInLayout',false);}
+    // \`strokesIncludedInLayout\` elsewhere — so gated on the PLAN's \`layoutMode\`. The flag is the plan's (#4599).
+    if(m.layoutMode){for(const k of ['itemSpacing','paddingLeft','paddingRight','paddingTop','paddingBottom'])if(!(k in B||k in(m.paddingPx||B)))set(k,0);set('strokesIncludedInLayout',${IN_LAYOUT_CLAIM_SLOT});}
   }
   // The last two DETACH an applied text style on the host (#1567) — \`build\` re-applies it right after.
   if(t==='TEXT'){if(!m.textAlignVertical)set('textAlignVertical','TOP');set('textAlignHorizontal','LEFT');set('textAutoResize',m.textAutoResize||'WIDTH_AND_HEIGHT');set('textTruncation','DISABLED');set('paragraphSpacing',0);set('leadingTrim','NONE');}
@@ -5268,11 +5400,12 @@ ${LITERAL_FILL_SLOT}
     // up, and a literal assignment after a binding unbinds it — the border would then be the right paint
     // at a hardcoded 1px, re-theming on color and frozen on width. \`wrote\` rather than \`n.bound\`, because
     // a name that failed to resolve was skipped and still needs the fallback to paint something.
-    // BORDER-BOX, and \`strokesIncludedInLayout\` defaults the other way. Left at Figma's default the
-    // stroke is ADDED to the auto-layout size, so an outline button measured 62 wide where the filled
-    // one measured 60 — swapping \`appearance\` moved the footprint, which is the one thing a variant
-    // axis must not do. It showed up on the hug axis only: the fixed (bound) height absorbed the same
-    // 2px silently, so a component with two fixed axes would have hidden this completely.
+    // BORDER-BOX, as the plan says (#4599, owner decisions Q1 A and Q2 A): \`n.strokeInLayout\` puts a bordered
+    // frame's rest weight in layout, as CSS lays out a border, and \`claimDefaults\` writes the same value. The
+    // footprint holds across \`appearance\` because an unpainted member draws a transparent stroke (\`clearStroke\`,
+    // written in \`claimDefaults\`), so its weight is in layout too; a heavier state draws inside, with the rest
+    // weight reserved in \`paddingPx\`. Without the transparent stroke an outline button measures 62 where its
+    // filled sibling measures 60 — #503's defect, on the hug axis only (a bound height absorbs the 2px).
     // GATED ON AUTO-LAYOUT, the SECOND executor's copy of the plugin's fix: Figma only ALLOWS this
     // property on an auto-layout frame and THROWS on a \`layoutMode: NONE\` one — and this branch runs on
     // any STROKED node, which since PR-B includes the standalone focus ring (a stroked #1266, absolute,
@@ -5280,9 +5413,9 @@ ${LITERAL_FILL_SLOT}
     // The border-box motive is moot on an absolute node anyway: with no auto-layout there is no footprint
     // for the stroke to grow. \`&&node.layoutMode\` so an undefined layoutMode (a non-auto-layout frame) is
     // skipped, not compared true against \`'NONE'\`.
-    if(p){node.strokes=[p];${LITERAL_STROKE_MARK_SLOT}painted.strokes=1;if(!node.strokeWeight&&!['strokeWeight',...__SIDE].some(k=>wrote.indexOf(k)>=0))node.strokeWeight=1;node.strokeAlign='INSIDE';if('strokesIncludedInLayout' in node&&node.layoutMode&&node.layoutMode!=='NONE')node.strokesIncludedInLayout=false;}
+    if(p){node.strokes=[p];${LITERAL_STROKE_MARK_SLOT}painted.strokes=1;if(!node.strokeWeight&&!['strokeWeight',...__SIDE].some(k=>wrote.indexOf(k)>=0))node.strokeWeight=1;node.strokeAlign='INSIDE';if('strokesIncludedInLayout' in node&&node.layoutMode&&node.layoutMode!=='NONE')node.strokesIncludedInLayout=${IN_LAYOUT_PAINT_SLOT};}
   }
-  if(n.descendantFills){
+${CLEAR_STROKE_PAINT_SLOT}  if(n.descendantFills){
     // The ink lives on the VECTORs INSIDE the node, never on the node itself — a fill on the wrapper is a
     // painted square behind the glyph. True of a swapped instance (a HOST pushing ink down) and true of a
     // \`GLYPH\`, whose wrapper is the artboard Figma's SVG importer returned; one field, one meaning, from
@@ -5341,7 +5474,7 @@ ${LITERAL_READBACK_SLOT}
     // stay one chunk; #1798 replaced that rule with the indivisible-unit headroom and a tested split.)
     if(c.layoutAlign)kid.layoutAlign=c.layoutAlign;if(c.layoutGrow)kid.layoutGrow=c.layoutGrow;Object.assign(kid,c.instanceSizing);
 ${MIN_LINES_SLOT}${MAX_WIDTH_SLOT}
-${PIN_LIFT_SLOT}
+${PIN_LIFT_SLOT}${NEXT_LIFT_SLOT}
   }
   // A CENTERED absolute child (#612's pending spinner with no visual cell to take). Applied by the
   // parent for the same reason the inset ones are — \`layoutPositioning\` only means anything inside an
@@ -5444,7 +5577,7 @@ ${CORNER_SLOT}${FIRST_LINE_SLOT}${FOOT_SLOT}  // Applied by the PARENT, because 
     if(kid.layoutPositioning!=='ABSOLUTE')misses.push(c.name+'.layoutPositioning -> DISCARDED (reads '+kid.layoutPositioning+'; the ring takes a cell)');
   }
 ${FOOT_PLACE_SLOT}  // #1393 — AND IT HAS TO BE LAST: every write above declares something; this declares nothing else was.
-${PIN_SLOT}${INSET_SLOT}
+${PIN_SLOT}${NEXT_SLOT}${INSET_SLOT}
   claimDefaults(node,n,'created');
   // RE-APPLY THE TEXT STYLE, because \`claimDefaults\`' \`paragraphSpacing\`/\`leadingTrim\` just detached it
   // (#1567, host-measured). No \`loadFontAsync\`: the style's font was loaded above, in this same run.

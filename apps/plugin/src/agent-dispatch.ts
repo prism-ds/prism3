@@ -32,6 +32,8 @@ import type { CollisionChoices } from './collision-choice';
 import type { ActivityArgs, UpdateChoiceArgs } from './agent-protocol';
 import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd, DevCmd } from './agent-protocol';
 import { RUN_CODE, parseRunCode, runCode } from './dev-commands';
+import { SCAN_FACTS, parseScanFacts, createScanFacts } from './scan-facts';
+import type { FactsHost } from './file-facts-figma';
 import type { MainToUi, StyleGuideOptions } from './messages';
 import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
@@ -152,6 +154,8 @@ type Deps = {
   activity?(args: ActivityArgs): unknown;
   /** #3300 B: the main thread's facts for the read-only `context` command (the stored brand, the variables, the ledger). */
   contextFacts?(): Promise<ContextFacts>;
+  /** #2853, dev builds only: the host the `scan-facts` command reads (`figma` in `main.ts`). Asked at each op. */
+  factsHost?(): FactsHost;
   now?: () => Date;
   /** Each progress reading as it arrives (the bridge streams these). */
   onProgress?(id: string, p: AgentProgress): void;
@@ -175,6 +179,11 @@ type Deps = {
    *  running. Asked before `onStart`, so a declined command is never shown as running; what it returns is
    *  the error the agent gets and the message the panel is sent. */
   refuse?(c: ValidCommand): { message: string; post: MainToUi } | null;
+};
+
+const factsHost = (d: Deps): FactsHost => {
+  if (!d.factsHost) throw new Error('this plugin build gives the scan-facts command no host');
+  return d.factsHost();
 };
 
 const readHost = (d: Deps): ReadHost => {
@@ -267,6 +276,10 @@ const teeConsole = async <T>(sink: (line: string) => void, run: () => Promise<T>
  */
 export const createDispatcher = (deps: Deps) => {
   const now = deps.now ?? (() => new Date());
+  // #2853: the scan's run lives here, for as long as the plugin stays loaded; a dev build's only. Made at its first
+  // command, inside the `PRISM3_DEV &&` branch below, never here: a suite that loads `main.ts` without the build's
+  // define would throw on the bare name, and a release build folds the branch, and this module, away.
+  let scanFacts: ReturnType<typeof createScanFacts> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
   const dispatch = (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
     const next = queue.then(() => runOne(raw, transport));
@@ -286,6 +299,15 @@ export const createDispatcher = (deps: Deps) => {
         ? { ok: false, id: parsed.id, cmd: parsed.cmd, error: { code: 'bad-args', message: rc } }
         : { ok: true, command: { v: r.v, id: r.id, cmd: RUN_CODE, args: rc, issuedAt: r.issuedAt } };
     }
+    // #2853, dev builds only, the same way: the file facts scan a step at a time (`scan-facts.ts`).
+    if (PRISM3_DEV && !parsed.ok && parsed.error.code === 'unknown-command' && parsed.cmd === SCAN_FACTS) {
+      const r = raw as { v: number; id: string; args?: unknown; issuedAt: string };
+      const a = r.args === undefined ? {} : r.args;
+      const sf = a && typeof a === 'object' && !Array.isArray(a) ? parseScanFacts(a as Record<string, unknown>) : 'args for \'scan-facts\' must be an object';
+      parsed = typeof sf === 'string'
+        ? { ok: false, id: parsed.id, cmd: parsed.cmd, error: { code: 'bad-args', message: sf } }
+        : { ok: true, command: { v: r.v, id: r.id, cmd: SCAN_FACTS, args: sf, issuedAt: r.issuedAt } };
+    }
     if (!parsed.ok) {
       return failedResult({ id: parsed.id ?? '', cmd: parsed.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, parsed.error);
     }
@@ -302,12 +324,15 @@ export const createDispatcher = (deps: Deps) => {
     let logsDropped = 0;
     const sink: ActionSink = {
       post(m) {
-        if (m.type === 'component-progress' || m.type === 'style-guide-progress') {
+        if (m.type === 'component-progress' || m.type === 'style-guide-progress' || (m.type === 'run-progress' && (m.run === 'apply-theme' || m.run === 'update'))) {
           // A style-guide reading (#1778) is progress, not a verdict: it streams as phase `table`, never into
-          // `verdicts`, where 41 readings would each count as an earlier verdict.
+          // `verdicts`, where 41 readings would each count as an earlier verdict. So does an Apply Theme or update
+          // reading (#4656), as its run's name: the bridge hears the run is alive from it.
           const p: AgentProgress = m.type === 'component-progress'
             ? { at: now().toISOString(), phase: m.phase, done: m.done, total: m.total, chunkMs: m.chunkMs }
-            : { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs };
+            : m.type === 'style-guide-progress'
+              ? { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs }
+              : { at: now().toISOString(), phase: m.run as 'apply-theme' | 'update', done: m.done, total: m.total, chunkMs: 0 };
           if (progress.length < PROGRESS_CAP) progress.push(p);
           deps.onProgress?.(c.id, p);
         } else {
@@ -331,7 +356,9 @@ export const createDispatcher = (deps: Deps) => {
       // #2530: the dev command is a dev build's only; in a release the branch is folded away with `dev-commands.ts`.
       await teeConsole(onLine, () => (PRISM3_DEV && c.cmd === RUN_CODE
         ? runCode((c as Extract<ValidCommand, { cmd: 'run-code' }>).args, sink.data)
-        : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
+        : PRISM3_DEV && c.cmd === SCAN_FACTS
+          ? (scanFacts ??= createScanFacts())(factsHost(deps), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
+          : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
     } catch (e) {
       // #3147: a read whose args this file cannot serve is the agent's to fix, not a plugin defect.
       return {
@@ -361,7 +388,7 @@ export const createDispatcher = (deps: Deps) => {
     // A write command that posted no verdict at all is not a success: the panel would still say pending.
     // A read posts no verdict: `status`, the read-only commands (#3147, #3309), and in a dev build its dev command, whose
     // value is its data (#2530).
-    const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (PRISM3_DEV && c.cmd === RUN_CODE);
+    const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (PRISM3_DEV && (c.cmd === RUN_CODE || c.cmd === SCAN_FACTS));
     if (!verdict && !read) data.noVerdict = 'the handler returned without reporting a verdict';
     const ok = (verdict !== null || read) && verdicts.every((v) => !('ok' in v) || v.ok);
     return {

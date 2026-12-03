@@ -79,7 +79,7 @@ export const ENGINE_VERSION = '0.240.0';
  * The guaranteed token-NAME surface. Starts at 1.0 while the engine is still 0.x, and that
  * inversion is intentional rather than a typo: the code is young, the names are settled. The
  * surface is 485 paths that every brand in the corpus emits — spanning both input dialects, a
- * hand-built legacy system (NB) and the sparsest input the engine accepts — with zero `$type`
+ * hand-built legacy system (Ref Legacy) and the sparsest input the engine accepts — with zero `$type`
  * disagreements between them. That is a thing worth promising, so it is promised at 1.x. (The
  * count moves with every bump below — 477 at 1.0.0 — so read it as "as of the latest entry".)
  *

@@ -352,7 +352,7 @@ export const radioRow: ComponentDef = {
       // state=rest`), the member the exposed properties drive FROM.
       //
       // IT PINS ITS OWN SQUARE and does NOT stretch. `size: 'size.{size}.control'` (→ `control.size.*.height`,
-      // 16/20/24 on nb) binds the instance to the control square, which is SHORTER than the `control-box`
+      // 16/20/24 on ref-legacy) binds the instance to the control square, which is SHORTER than the `control-box`
       // line box (18/21/24 since #3153) it is centered within — so the small control reads centered on the first line
       // rather than filling the taller box. Radio's control is square, so the pin is `size` (both axes),
       // like checkbox; `test.ts` #1201 asserts the pin by name, so a change binding the line box here

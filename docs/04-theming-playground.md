@@ -69,7 +69,7 @@ that makes it more than a swatch toy and showcases the engine's whole thesis.
 
 ## Sketch of the feature set (when built)
 
-- Brand-input controls (the engine's levers) + preset themes (NB, aurora, …).
+- Brand-input controls (the engine's levers) + preset themes (Ref Legacy, aurora, …).
 - Semantic-token override panel.
 - Mode switcher across the four generated modes.
 - A canvas of **composed pages** (login, pricing, settings, a data table, an

@@ -1188,7 +1188,7 @@ reason to be arguing for it.
 
 The ring's structure is the finding above. Its bindings are all legacy or placeholder: strokes
 hardcoded (`#2D65D4` / `#AFC7F3`), radius `0`, and stroke weight bound to a **remote** variable
-(`pds/border/width/md`, from the old NB library) while Prism3's own `focus` collection emits
+(`pds/border/width/md`, from the old Ref Legacy library) while Prism3's own `focus` collection emits
 `ring/width`, `ring/offset` and `ring/offset-field` unused. Likewise the icon's vector fill is a
 hardcoded gray.
 

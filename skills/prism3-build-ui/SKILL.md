@@ -185,6 +185,13 @@ that hold across brands:
 - **Subtle tints aren't solid fills.** `foreground.*-subtle` is a low-emphasis tint surface;
   body text on it still needs a real 4.5:1 check (pair the matching `text.*`, not `text.on-*`).
 
+**Beside a destructive action, the routine action is neutral.** On a screen that also has a
+destructive action, such as Save beside Delete account, the routine action uses `button-neutral`,
+not `button`. The destructive button is then the only filled action that reads as a warning, and
+Save can't be mistaken for Delete. This holds for every brand, not only one whose primary is red.
+It wins over the `avoid_when` of `button` and `button-neutral`, which send a view's main action to
+`button`.
+
 **5. Prefer type composites + weight *roles*.**
 Apply a `type.*` composite for a text style; reference `core.font.weight-role.emphasis` (the
 role), not the numeric `700`. A brand can re-map its weights and every consumer reflows —
@@ -256,9 +263,24 @@ hover and pressed fills may fall below 4.5:1 under it. For the `primary` and `de
 they do, in dark mode on every shipped brand (#1626). Don't score those pairs as failures, and don't
 swap the ink.
 
+After the token check, run a companion pass for general web quality against a brand-neutral rule
+set, such as Vercel's Web Interface Guidelines
+(https://github.com/vercel-labs/web-interface-guidelines). It covers what this skill doesn't: focus,
+keyboard, forms and performance. Where the two disagree, Prism3's tokens win on every value (a color,
+a size, a radius, a duration), motion and reduced motion follow `prism3-motion`, and the companion
+wins on other web behavior. Its brand-specific copywriting rules don't apply.
+
 Then reread the brief against what you built. Each thing it asks for is either built from a Prism3
 component and its tokens, or named in your report as not built ("Say what you can't build", above).
 Nothing is in between.
+
+**Render it and look before you write the ledger.** The checks above read names and ratios; they
+don't see the page. Render the build and look at it in light and dark, at a phone width (about
+390px) and at a desktop width. Look for what only a render shows: elements that overlap or clip,
+text that runs off the screen, a border or icon that disappears in dark mode, and a component that
+draws differently from its spec. Fix what is visibly wrong, then write the ledger. If you can't
+render the build (no browser, or no host to run it in), list each view you didn't see under
+**Unsure** in the ledger.
 
 ## End every build with a ledger
 

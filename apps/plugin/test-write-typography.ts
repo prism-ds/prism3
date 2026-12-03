@@ -20,7 +20,7 @@
  * browses by hand. So the same rung is spelled two ways on purpose, and a reader who generalises from one
  * to the other gets a name Figma does not have. `font-fluid/*` also stays OUT of `core` (it is a computed
  * tier, not a primitive) and lands in `type-sets` rooted but untiered. And the root spelled depends on
- * WHICH BRAND drives the block: the variable block below is NB's, so it is `nbds/`, while the #680
+ * WHICH BRAND drives the block: the variable block below is Ref Legacy's, so it is `refds/`, while the #680
  * fixtures further down are aurora's and so are `ads/` (#1283). That the two differ in one file is the whole
  * content of #1097 — a read path that hard-coded either one would pass half this file.
  *
@@ -30,7 +30,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { buildFontVarPlan, buildTextStylePlan } from '@prism3/engine/figma';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import { exampleBrands, nbTheme } from '@prism3/engine/harness';
+import { exampleBrands, refLegacyTheme } from '@prism3/engine/harness';
 import { applyVarCollectionPlan } from './src/write-figma';
 import { applyTextStylePlan, resolveFontStyle, normStyle } from './src/write-text-styles';
 import type { FontName } from './src/write-text-styles';
@@ -111,6 +111,10 @@ class ShimVar {
   session?: FontSession;
   constructor(public id: string, public name: string, public variableCollectionId: string, public resolvedType: 'COLOR' | 'FLOAT' | 'STRING' = 'COLOR') {}
   setValueForMode(modeId: string, value: Val): void { this.session?.guard(this.name); this.valuesByMode[modeId] = value; }
+  /** #4667: readonly on the host, written through `setVariableCodeSyntax` only. */
+  private syntax: Record<string, string> = {};
+  get codeSyntax(): Record<string, string> { return { ...this.syntax }; }
+  setVariableCodeSyntax(platform: string, value: string): void { this.syntax[platform] = value; }
 }
 class ShimCollection {
   modes: { modeId: string; name: string }[];
@@ -168,8 +172,8 @@ class TextStylesShim {
   async getLocalVariablesAsync(type?: string): Promise<ShimVar[]> { return this.vars.getLocalVariablesAsync(type); }
 }
 
-// ---- drive it: NB (all fonts available) ----------------------------------------------------
-const nb = nbTheme();
+// ---- drive it: Ref Legacy (all fonts available) ----------------------------------------------------
+const nb = refLegacyTheme();
 const varPlan = buildFontVarPlan(nb);
 const textPlan = buildTextStylePlan(nb);
 
@@ -186,16 +190,16 @@ console.log('plugin TYPOGRAPHY write-adapter (#237) — executors against in-mem
 const coreFont = vShim.collections.find((c) => c.name === 'core')!;
 const typeSets = vShim.collections.find((c) => c.name === 'type-sets')!;
 ok(!!coreFont && !!typeSets, 'both font collections created: core + type-sets');
-const familyVars = vShim.vars.filter((v) => v.name.startsWith('nbds/core/font/family/'));
+const familyVars = vShim.vars.filter((v) => v.name.startsWith('refds/core/font/family/'));
 ok(familyVars.length > 0 && familyVars.every((v) => v.resolvedType === 'STRING' && typeof Object.values(v.valuesByMode)[0] === 'string'),
-  'nbds/core/font/family/* created as STRING vars with string values');
-ok(vShim.vars.some((v) => v.name.startsWith('nbds/core/font/size/') && v.resolvedType === 'FLOAT'), 'nbds/core/font/size/* created as FLOAT vars');
+  'refds/core/font/family/* created as STRING vars with string values');
+ok(vShim.vars.some((v) => v.name.startsWith('refds/core/font/size/') && v.resolvedType === 'FLOAT'), 'refds/core/font/size/* created as FLOAT vars');
 // The computed tier is the one that must NOT have moved under `core`: it is emitted into `type-sets` and
 // rooted, but untiered. Pinned next to its primitive sibling because "everything font-ish went under
 // core" is the plausible wrong reading of the change above, and nothing else here would catch it.
 ok(vShim.vars.filter((v) => v.variableCollectionId === typeSets.id).length > 0
-  && vShim.vars.filter((v) => v.variableCollectionId === typeSets.id).every((v) => v.name.startsWith('nbds/font-fluid/')),
-  'nbds/font-fluid/* stays OUT of the core tier — rooted, in type-sets, not under nbds/core/');
+  && vShim.vars.filter((v) => v.variableCollectionId === typeSets.id).every((v) => v.name.startsWith('refds/font-fluid/')),
+  'refds/font-fluid/* stays OUT of the core tier — rooted, in type-sets, not under refds/core/');
 ok(vr1.bound > 0 && vr1.misses.length === 0, `weight-role aliases bound (${vr1.bound}), 0 misses`);
 const firstCreated = vr1.collections.reduce((n, c) => n + c.created, 0);
 const secondCreated = vr2.collections.reduce((n, c) => n + c.created, 0);
@@ -203,7 +207,7 @@ ok(firstCreated > 0 && secondCreated === 0, `font vars: first run creates (${fir
 ok(vShim.vars.length === varsAfterFirst, `no duplicate font vars across re-run (${vShim.vars.length} stable)`);
 
 // --- text styles: all fonts available → all created + bound ---
-// Build the registry from the plan's (face, style) pairs so every NB style loads.
+// Build the registry from the plan's (face, style) pairs so every Ref Legacy style loads.
 const allFonts = new Set(textPlan.map((r) => `${r.fontFamilyPrimary}|${r.fontStyle}`));
 const tShim = new TextStylesShim(allFonts, vShim);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -324,9 +328,9 @@ if (wantsSemiBold > 0) {
   ok(tightRes.skipped.length === 0,
     `#499 ...and none were skipped — before this, all ${wantsSemiBold} would have been lost to a naming mismatch`);
 } else {
-  // The NB fixture may not exercise 600; assert the mechanism is inert rather than silently vacuous.
+  // The Ref Legacy fixture may not exercise 600; assert the mechanism is inert rather than silently vacuous.
   ok(tightRes.resolvedStyles === 0 && tightRes.skipped.length === 0,
-    '#499 NB plan asks for no Semi Bold — resolver is inert here (asserted, not assumed)');
+    '#499 Ref Legacy plan asks for no Semi Bold — resolver is inert here (asserted, not assumed)');
 }
 
 // =============================================================================================
