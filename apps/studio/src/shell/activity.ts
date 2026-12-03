@@ -425,7 +425,13 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   const toggle = hook(h('button', 'p3-drawer-bar'), 'activity-toggle');
   toggle.type = 'button';
   toggle.setAttribute('aria-controls', 'p3-activity-body');
-  const chevron = glyph('chev');
+  // #4879 (the owner's Q1, 2026-12-03): the caret is drawn as a ghost icon button, with its own hover and press, while the
+  // whole row stays the one toggle and draws no hover of its own (as #4889 B). It is the row's mark, not a second control:
+  // a button inside a button is not allowed, and a second focusable would be a second tab stop that does what the row
+  // does, so the keyboard reaches the toggle once, at the row, which carries the name, `aria-expanded` and the ring.
+  const chevron = hook(h('span', 'p3-drawer-caret'), 'activity-caret');
+  chevron.setAttribute('aria-hidden', 'true');
+  chevron.append(glyph('chev'));
   const body = hook(h('div', 'p3-drawer-body'), 'activity-body');
   body.id = 'p3-activity-body';
   // v6's "Close Activity", which only the full-pane sheet at 380 shows: since Q3113.8 A a 24 × 24 icon in its header row,
@@ -1249,7 +1255,6 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     const box = drawer.getBoundingClientRect();
     d.closed = Math.ceil(box.height - (open ? body.getBoundingClientRect().height : 0));
     d.from = open ? Math.round(box.height) : d.closed;
-    drawer.dataset.dragging = 'true';
     // Opened by the drag: its open animation is finished at once (no new motion rule, #3150), so the drawer follows the
     // pointer from its closed height and the range is measured untranslated.
     if (!open) { show(true, true); for (const a of drawer.getAnimations()) a.finish(); }
@@ -1278,7 +1283,6 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     if (d?.id !== e.pointerId) return;
     drag = null;
     if (!d.moved) { if (e.type === 'pointerup') show(!open, true); return; }
-    delete drawer.dataset.dragging;
     const first = d.trail[0], last = d.trail[d.trail.length - 1];
     const v = first && last && last.t > first.t && e.timeStamp - last.t <= FLICK_WINDOW_MS ? (last.px - first.px) / (last.t - first.t) : 0;
     const to = e.type === 'pointerup' ? snapOf(d.px, v, { closed: d.closed, open: d.r.min, tall: d.r.max }) : d.px <= d.closed ? 'closed' : 'open';

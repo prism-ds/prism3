@@ -683,7 +683,17 @@
 :is(.p3-op-head, .p3-op-history summary):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); border-radius: var(--p3-radius-md); }
 /* #4859 (E): the caret points up while the drawer is closed (it opens upward) and down while it is open (it collapses
    down), the bottom-sheet convention. The glyph is `chevron-down`, turned while closed. */
-.p3-drawer[data-open="false"] .p3-drawer-bar > .p3-ico:last-of-type { transform: rotate(180deg); }
+.p3-drawer[data-open="false"] .p3-drawer-caret > .p3-ico { transform: rotate(180deg); }
+/* #4879 (the owner's Q1, 2026-12-03): the caret is drawn as a ghost icon button, the hit-min square Close Activity is,
+   with its own hover (the ghost's edge, B1) and press (one step stronger, the field's hover edge); the row it sits in
+   draws no hover (#4889 B). Its glyph turns inside it, so the button's box never moves. */
+.p3-drawer-caret {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
+  width: var(--p3-hit-min); height: var(--p3-hit-min); border: var(--p3-bw-hairline) solid transparent;
+  border-radius: var(--p3-radius-lg); color: var(--p3-icon-2);
+}
+.p3-drawer-caret:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-edge-bar); }
+.p3-drawer-caret:active { border-color: var(--p3-field-edge-hover); }
 .p3-drawer-last { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Q3113.3 A: the split counts. "1 failed" in the error ink after the error glyph, "1 warning" in the text ink after the
    warning glyph, "n running" quiet. Inline, so each keeps the row's text baseline. */
@@ -854,6 +864,9 @@
 /* At 380: the closed drawer is the strip, pinned to the bottom edge; the open drawer is a full-pane sheet
    under the top row (F2). */
 .p3-frame[data-w="narrow"] .p3-drawer-bar { min-height: var(--p3-ctl-h-sm); gap: var(--p3-space-075); padding: var(--p3-space-050) var(--p3-space-150); }
+/* #4879: in the plugin the window's resize grip (16 px, `.p3-resize-grip`) sits in the bottom-right corner, over the
+   narrow bar row's end, so the row ends the grip's width plus space-050 short of it and the caret clears the grip. */
+.p3-frame[data-w="narrow"] .p3-drawer-bar { padding-inline-end: calc(var(--p3-icon-xs) + var(--p3-space-050)); }
 .p3-frame[data-w="narrow"] .p3-drawer-body { padding: 0 var(--p3-space-150) var(--p3-space-200); }
 .p3-frame[data-w="narrow"]:has(> .p3-drawer[data-open="true"]) { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .p3-frame[data-w="narrow"]:has(> .p3-drawer[data-open="true"]) :is(.p3-nav, .p3-subnav, .p3-notices, .p3-panes, .p3-inspect) { display: none; }
@@ -2421,8 +2434,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 @keyframes p3-drawer-down { to { transform: translateY(calc(100% - var(--p3-bar-h) - var(--p3-bw-hairline))); } }
 @keyframes p3-strip-down { to { transform: translateY(calc(100% - var(--p3-ctl-h-sm) - var(--p3-bw-hairline))); } }
 .p3-drawer-body { transition-property: display; transition-duration: var(--p3-motion-fast); transition-behavior: allow-discrete; }
-.p3-drawer-bar > .p3-ico:last-of-type { transition: transform var(--p3-motion-fast) var(--p3-ease-exit); }
-.p3-drawer[data-open="true"] .p3-drawer-bar > .p3-ico:last-of-type { transition-duration: var(--p3-motion-panel); transition-timing-function: var(--p3-ease-enter); }
+.p3-drawer-caret > .p3-ico { transition: transform var(--p3-motion-fast) var(--p3-ease-exit); }
+.p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico { transition-duration: var(--p3-motion-panel); transition-timing-function: var(--p3-ease-enter); }
 /* Shift, at 380: the strip rises into the bottom edge the first time an operation starts. */
 .p3-frame[data-w="narrow"] .p3-drawer {
   transition-property: opacity, translate; transition-duration: var(--p3-motion-fast); transition-timing-function: var(--p3-ease-enter);
@@ -2493,7 +2506,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* Reduced motion (Q3150.3 A): every transform drops, and every moving surface crossfades on the reduced duration. */
 @media (prefers-reduced-motion: reduce) {
   .p3-frame[data-w] .p3-drawer[data-open] { animation: none; }
-  .p3-drawer-bar > .p3-ico:last-of-type, .p3-drawer[data-open="true"] .p3-drawer-bar > .p3-ico:last-of-type,
+  .p3-drawer-caret > .p3-ico, .p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico,
   :is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog) { transition: none; }
   .p3-drawer-body[hidden] { opacity: 0; }
   @starting-style { .p3-drawer-body { opacity: 0; } }

@@ -2244,12 +2244,18 @@ if (runs('1')) for (const host of ['web', 'figma']) {
           const ps = [...s.querySelectorAll('path')];
           const cs = getComputedStyle(s), b = s.getBoundingClientRect();
           return { cls: s.getAttribute('class'), glyph: s.dataset.glyph ?? null, icon: s.dataset.icon ?? null, vb: s.getAttribute('viewBox'),
+            grip: !!s.parentElement?.matches('[data-p3="resize-grip"]'),
             other: s.querySelectorAll(':scope *:not(path)').length, ds: ps.map((n) => n.getAttribute('d')), w: b.width, shown: b.width > 0,
             sw: ps.map((n) => getComputedStyle(n).strokeWidth), cap: cs.strokeLinecap, join: cs.strokeLinejoin, fill: cs.fill, stroke: cs.stroke, color: cs.color };
         }));
-        const stray = gl.filter((g) => !(g.cls ?? '').split(/\s+/).includes('p3-ico') || g.vb !== '0 0 24 24' || g.other > 0 || !g.icon || !TABLER_SET.has(g.icon)
-          || JSON.stringify(TABLER_SET.get(g.icon)) !== JSON.stringify(g.ds));
-        ok(gl.length >= 5 && stray.length === 0, `glyphs ${where}: every glyph is a vendored Tabler icon, drawn as its paths and nothing else, on the 24 grid (#3083, Q813 A) (${gl.length} drawn${stray.length ? `; stray: ${stray.slice(0, 3).map((g) => `${g.glyph ?? g.cls} (${g.icon}) ${JSON.stringify(g.ds)}`).join(' | ')}` : ''})`);
+        // The one exception (#4879, the owner's Q2, 2026-12-03: "the conventional diagonal-lines resize grip", which Tabler
+        // does not draw): the plugin window's resize grip, and only it, draws its two lines, typed here, and no Tabler name.
+        // MUTATION: `gripGlyph()` given a third line in `dom.ts` → this arm, by name (and §4859's grip arm).
+        const GRIP_DS = ['M20 9l-11 11', 'M20 15l-5 5'];
+        const stray = gl.filter((g) => !(g.cls ?? '').split(/\s+/).includes('p3-ico') || g.vb !== '0 0 24 24' || g.other > 0
+          || (g.grip ? g.icon !== null || JSON.stringify(g.ds) !== JSON.stringify(GRIP_DS)
+            : !g.icon || !TABLER_SET.has(g.icon) || JSON.stringify(TABLER_SET.get(g.icon)) !== JSON.stringify(g.ds)));
+        ok(gl.length >= 5 && stray.length === 0, `glyphs ${where}: every glyph is a vendored Tabler icon, drawn as its paths and nothing else, on the 24 grid (#3083, Q813 A), but the window grip's two lines (#4879) (${gl.length} drawn${stray.length ? `; stray: ${stray.slice(0, 3).map((g) => `${g.glyph ?? g.cls} (${g.icon}) ${JSON.stringify(g.ds)}`).join(' | ')}` : ''})`);
         // The line (Q813 A: "a lighter line, about 1.5px", Tabler at stroke 1.5): every glyph strokes 1.5 on its 24 grid in
         // round caps and joins, its ink `currentColor`, no fill; so at the rail's 24px the line renders 1.5px. Literals from
         // the decision. MUTATION: `stroke-width` back to Tabler's 2 in `glyph()` → both arms, by name.
@@ -16003,8 +16009,8 @@ const LINK_PROBE = () => {
   const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const hex = (c) => `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
   const ground = (el) => { const stack = []; for (let x = el; x && x.nodeType === 1; x = x.parentElement) stack.push(parse(getComputedStyle(x).backgroundColor)); let g = { r: 255, g: 255, b: 255, a: 1 }; for (const c of stack.reverse()) if (c && c.a > 0) g = over(c, g); return g; };
-  const icos = row ? [...row.children].filter((n) => n.tagName.toLowerCase() === 'svg') : [];
-  const caret = icos[icos.length - 1] ?? null;
+  // #4879: the caret is the row's last child, the ghost icon button's box (the glyph turns inside it).
+  const caret = row?.querySelector(':scope > [data-p3="activity-caret"]') ?? null;
   const sum = row?.querySelector('.p3-drawer-last') ?? null;
   const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let x = n; x && x.nodeType === 1; x = x.parentElement) if (getComputedStyle(x).display === 'none') return false; return true; };
   const ownText = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join('');
@@ -17138,9 +17144,7 @@ const slowDrag = async (page, y, { hold = false } = {}) => {
 const caretOf = async (page) => {
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
   return page.evaluate(() => {
-    const row = document.querySelector('[data-p3="activity-toggle"]');
-    const icos = row ? [...row.children].filter((n) => n.tagName.toLowerCase() === 'svg') : [];
-    const c = icos[icos.length - 1];
+    const c = document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"] > svg');
     const t = c ? getComputedStyle(c).transform : null;
     const a = !t || t === 'none' ? 1 : Number(/^matrix\(([^,]+)/.exec(t)?.[1]);
     return { icon: c?.dataset.icon ?? null, a: Math.round(a * 100) / 100 };
@@ -17489,19 +17493,19 @@ const roShowMode = async (page, mode) => {
 // chrome's icon set and colors, replacing the legacy two-border corner")
 // =============================================================================================
 // The plugin, light and dark at 1280. The grip (#144, `mountResizeGrip`) sits flush in the window's bottom-right corner,
-// the 16 × 16 target #144 drew, and draws one chrome glyph: Tabler's `arrows-diagonal-2` (NW–SE, the way the corner
-// drags), at the stroke every chrome glyph draws, in the chrome's secondary glyph ink (`color.icon.secondary`), at 3:1 on
+// the 16 × 16 target #144 drew, and draws one chrome glyph: since #4879 (the owner's Q2) the conventional two diagonal
+// lines, the one chrome glyph that is not Tabler's (Tabler draws none), at the stroke every chrome glyph draws, in the chrome's secondary glyph ink (`color.icon.secondary`), at 3:1 on
 // what it sits over. The legacy corner (an `::after` drawing two borders of a square) is gone. The web draws no grip.
 // INDEPENDENCE (docs/34): the icon's name, the stroke, the target and the role are literals typed here; the ink's hex is
 // walked from the emission (`packages/engine/out`), never from `tokens.mjs` or the stylesheet; the position is measured.
 // Mutations, each failing by name: the glyph not appended (`mountResizeGrip` back to the bare box) → `#4859 grip … draws
-// the arrows-diagonal-2 glyph`; the ink back to the legacy `--faint` (or any other) → `#4859 grip … in the emission's
+// the conventional two diagonal lines`; the ink back to the legacy `--faint` (or any other) → `#4859 grip … in the emission's
 // color.icon.secondary`.
 if (runs('4859')) {
 console.log(`\n#4859 — the plugin window's resize grip\n${'='.repeat(78)}`);
-/** The emission's hex for `color.icon.secondary` in each chrome theme, aliases followed (written again here so it leans on
- *  no other section's walk). */
-const GRIP_INK = (() => {
+/** The emission's hex for a color role in each chrome theme, aliases followed (written again here so it leans on no other
+ *  section's walk). */
+const EMITTED = (role) => {
   const out = join(REPO, 'packages', 'engine', 'out');
   const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8'));
   const dark = JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8'));
@@ -17513,18 +17517,21 @@ const GRIP_INK = (() => {
     if (m && hops < 16) return walk(mode, m[1], hops + 1);
     return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null;
   };
-  return { light: walk('light', 'pds3.color.icon.secondary'), dark: walk('dark', 'pds3.color.icon.secondary') };
-})();
+  return { light: walk('light', `pds3.${role}`), dark: walk('dark', `pds3.${role}`) };
+};
+const GRIP_INK = EMITTED('color.icon.secondary');
 ok(/^#[0-9a-f]{6}$/.test(GRIP_INK.light ?? '') && /^#[0-9a-f]{6}$/.test(GRIP_INK.dark ?? '') && GRIP_INK.light !== GRIP_INK.dark,
   `#4859 grip: the oracle resolved color.icon.secondary from the emission, distinct in light and dark (${JSON.stringify(GRIP_INK)})`);
-/** The target #144 drew, in CSS px; the stroke every chrome glyph draws (`glyph()`, Tabler's grid). Literals. */
-const GRIP_TARGET = 16, GLYPH_STROKE = '1.5', GRIP_ICON = 'arrows-diagonal-2';
+/** The target #144 drew, in CSS px; the stroke every chrome glyph draws (`glyph()`, Tabler's grid); the grip's two lines
+ *  on that grid (#4879, the owner's Q2: the conventional diagonal-lines grip, a long line and a short one nearer the
+ *  corner). Literals. */
+const GRIP_TARGET = 16, GLYPH_STROKE = '1.5', GRIP_LINES = ['M20 9l-11 11', 'M20 15l-5 5'];
 const gripProbe = () => {
   const g = document.querySelector('[data-p3="resize-grip"]');
   if (!g) return null;
   const r = g.getBoundingClientRect();
   const svg = g.querySelector('svg');
-  const caret = [...(document.querySelector('[data-p3="activity-toggle"]')?.children ?? [])].filter((n) => n.tagName.toLowerCase() === 'svg').pop();
+  const caret = document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"] > svg');
   const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const hex = (c) => `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
   const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
@@ -17537,7 +17544,7 @@ const gripProbe = () => {
   const ink = parse(getComputedStyle(svg ?? g).color);
   const ratio = ink ? Math.floor(((Math.max(lum(ink), lum(gr)) + 0.05) / (Math.min(lum(ink), lum(gr)) + 0.05)) * 100) / 100 : null;
   return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight,
-    icon: svg?.dataset.icon ?? null, glyph: svg?.dataset.glyph ?? null, stroke: svg?.getAttribute('stroke-width') ?? null, caretStroke: caret?.getAttribute('stroke-width') ?? null,
+    icon: svg?.dataset.icon ?? null, glyph: svg?.dataset.glyph ?? null, ds: svg ? [...svg.querySelectorAll('path')].map((n) => n.getAttribute('d')) : null, stroke: svg?.getAttribute('stroke-width') ?? null, caretStroke: caret?.getAttribute('stroke-width') ?? null,
     ink: ink ? hex(ink) : null, ground: hex(gr), ratio, after: getComputedStyle(g, '::after').content, cursor: getComputedStyle(g).cursor, glyphs: g.querySelectorAll('svg').length };
 };
 for (const theme of ['light', 'dark']) {
@@ -17548,14 +17555,114 @@ for (const theme of ['light', 'dark']) {
     const g = await page.evaluate(gripProbe);
     ok(!!g && near(g.r, g.vw, 0.5) && near(g.b, g.vh, 0.5) && near(g.w, GRIP_TARGET, 0.5) && near(g.h, GRIP_TARGET, 0.5) && g.cursor === 'nwse-resize',
       `${where}: the grip sits flush in the window's bottom-right corner, the ${GRIP_TARGET} × ${GRIP_TARGET} target #144 drew, its cursor nwse-resize (${JSON.stringify(g && { l: g.l, t: g.t, r: g.r, b: g.b, vw: g.vw, vh: g.vh, cursor: g.cursor })})`);
-    ok(!!g && g.glyphs === 1 && g.icon === GRIP_ICON && g.glyph === 'resize' && g.stroke === GLYPH_STROKE && g.caretStroke === GLYPH_STROKE,
-      `${where}: the grip draws the ${GRIP_ICON} glyph, one, at the ${GLYPH_STROKE} stroke the drawer's caret draws (${JSON.stringify(g && { glyphs: g.glyphs, icon: g.icon, glyph: g.glyph, stroke: g.stroke, caret: g.caretStroke })})`);
+    ok(!!g && g.glyphs === 1 && g.icon === null && JSON.stringify(g.ds) === JSON.stringify(GRIP_LINES) && g.glyph === 'resize' && g.stroke === GLYPH_STROKE && g.caretStroke === GLYPH_STROKE,
+      `${where}: #4879 the grip draws the conventional two diagonal lines ${JSON.stringify(GRIP_LINES)}, one glyph, no Tabler icon, at the ${GLYPH_STROKE} stroke the drawer's caret draws (${JSON.stringify(g && { glyphs: g.glyphs, icon: g.icon, ds: g.ds, glyph: g.glyph, stroke: g.stroke, caret: g.caretStroke })})`);
     ok(!!g && g.ink === GRIP_INK[theme], `${where}: the grip's glyph draws in the emission's color.icon.secondary ${GRIP_INK[theme]} (read ${g?.ink})`);
     ok(!!g && g.ratio >= NONTEXT_MIN, `${where}: the grip holds ${NONTEXT_MIN}:1 on what it sits over (${g?.ink} on ${g?.ground}, ${g?.ratio}:1)`);
     ok(!!g && (g.after === 'none' || g.after === 'normal'), `${where}: the legacy corner is gone: the grip draws no ::after (content ${JSON.stringify(g?.after)})`);
     if (SHOTS) {
       await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-grip-corner.png`), clip: { x: 1280 - 96, y: 900 - 64, width: 96, height: 64 } }).catch(() => {});
     }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4879 (the review's should-fix 1): at 380 the grip clears the bar row's caret. The narrow bar row's caret sat at x 352–368
+// over the grip's 364–380, so the grip's mark read as part of the caret. Now the two boxes do not overlap and stand at
+// least GRIP_CLEAR apart. Expectations typed here: the 380 × 420 window, the grip's corner box (364–380, 404–420), the
+// caret's 24 px square, the 4 px clearance. MUTATION: the narrow row's `padding-inline-end` rule dropped from
+// `chrome.css` → `#4879 grip … 380 … clears the caret`, by name.
+const GRIP_CLEAR = 4, CARET_BOX = 24;
+for (const theme of ['light', 'dark']) {
+  const where = `#4879 grip figma ${theme} 380`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await page.waitForFunction(() => (document.querySelector('[data-p3="activity-toggle"]')?.getBoundingClientRect().height ?? 0) > 0, null, WAIT).catch(() => {});
+    await settle(page);
+    const at = await page.evaluate(() => {
+      const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+      return { w: document.querySelector('[data-p3="frame"]')?.dataset.w ?? null, grip: box(document.querySelector('[data-p3="resize-grip"]')),
+        caret: box(document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"]')), row: box(document.querySelector('[data-p3="activity-toggle"]')) };
+    });
+    const { grip: g, caret: c } = at;
+    ok(at.w === 'narrow' && !!g && g.l === 364 && g.t === 404 && g.r === 380 && g.b === 420,
+      `${where}: the grip's box is the window's corner, x 364–380, y 404–420 (${JSON.stringify(g)})`);
+    const apart = g && c ? Math.max(g.l - c.r, c.l - g.r, g.t - c.b, c.t - g.b) : null;
+    ok(!!c && c.w === CARET_BOX && c.h === CARET_BOX && apart !== null && apart >= GRIP_CLEAR && c.r <= g.l - GRIP_CLEAR,
+      `${where}: the grip clears the caret: their boxes do not overlap and stand at least ${GRIP_CLEAR}px apart (caret ${c?.l}–${c?.r} × ${c?.t}–${c?.b}, grip ${g?.l}–${g?.r} × ${g?.t}–${g?.b}, ${apart}px apart)`);
+    ok(!!c && !!at.row && c.l >= at.row.l && c.r <= at.row.r && c.t >= at.row.t && c.b <= at.row.b,
+      `${where}: the caret stays inside the bar row (${JSON.stringify(at.row)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4879 (the owner's Q1, 2026-12-03): the bar row's caret is a ghost icon button, with its own hover and press; the row
+// stays the one toggle and draws no hover (as #4889 B). The keyboard reaches the toggle once: the caret is the row's mark,
+// hidden from assistive technology and never focusable, and the row is the button with the name and `aria-expanded`.
+// INDEPENDENCE: the edges are walked from the emission (`color.field.border.rest` light and `color.border.tertiary` dark,
+// the ghost's edge B1; `color.field.border.hover` pressed), the 24 px square is typed, the states are read as drawn under a
+// real pointer. MUTATIONS, each by name: the caret's `:hover` rule dropped → `#4879 caret … hovered draws the ghost's
+// edge`; its `:active` rule dropped → `… pressed draws …`; a hover fill on `.p3-drawer-bar` → `… the row draws no hover`;
+// `tabIndex = 0` on the caret → `… one tab stop`.
+const CARET_EDGE = { light: EMITTED('color.field.border.rest').light, dark: EMITTED('color.border.tertiary').dark };
+const CARET_PRESS = EMITTED('color.field.border.hover');
+for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const theme of ['light', 'dark']) {
+  const where = `#4879 caret figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h, scale: SHOTS ? 2 : 1 });
+  try {
+    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await page.waitForFunction(() => (document.querySelector('[data-p3="activity-toggle"]')?.getBoundingClientRect().height ?? 0) > 0, null, WAIT).catch(() => {});
+    await settle(page);
+    const read = () => page.evaluate(() => {
+      const row = document.querySelector('[data-p3="activity-toggle"]');
+      const c = row?.querySelector(':scope > [data-p3="activity-caret"]');
+      const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+      const hex = (x) => (x && x.a > 0 ? `#${[x.r, x.g, x.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}` : 'none');
+      const cs = c ? getComputedStyle(c) : null, rs = row ? getComputedStyle(row) : null;
+      const r = c?.getBoundingClientRect();
+      return { edge: cs ? hex(parse(cs.borderTopColor)) : null, edgeW: cs?.borderTopWidth ?? null, rowBg: rs ? hex(parse(rs.backgroundColor)) : null, rowEdge: rs?.borderTopStyle ?? null,
+        w: r?.width ?? null, h: r?.height ?? null, cx: r ? r.left + r.width / 2 : null, cy: r ? r.top + r.height / 2 : null,
+        rowTag: row?.tagName.toLowerCase() ?? null, expanded: row?.getAttribute('aria-expanded') ?? null, caretTag: c?.tagName.toLowerCase() ?? null,
+        hidden: c?.getAttribute('aria-hidden') ?? null, tab: c ? c.tabIndex : null, focusables: c ? c.querySelectorAll('button, a[href], input, select, textarea, [tabindex]').length : null,
+        sumBox: (() => { const s = row?.querySelector('.p3-drawer-last')?.getBoundingClientRect(); return s ? { x: s.left + 4, y: s.top + s.height / 2 } : null; })() };
+    });
+    const rest = await read();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-bar-corner.png`), clip: { x: 0, y: h - 64, width: w, height: 64 } }).catch(() => {});
+    ok(rest.w === CARET_BOX && rest.h === CARET_BOX && rest.edge === 'none' && rest.rowBg === 'none',
+      `${where}: at rest the caret is a ${CARET_BOX} × ${CARET_BOX} ghost icon button, its edge transparent, the row unfilled (${JSON.stringify({ w: rest.w, h: rest.h, edge: rest.edge, rowBg: rest.rowBg })})`);
+    ok(rest.rowTag === 'button' && rest.expanded === 'false' && rest.caretTag !== 'button' && rest.hidden === 'true' && rest.tab < 0 && rest.focusables === 0,
+      `${where}: one tab stop: the row is the button (aria-expanded), the caret its mark, hidden from assistive technology and not focusable (${JSON.stringify({ row: rest.rowTag, expanded: rest.expanded, caret: rest.caretTag, hidden: rest.hidden, tab: rest.tab, inner: rest.focusables })})`);
+    // Tab from the row: focus leaves the row and never lands inside it.
+    await page.locator('[data-p3="activity-toggle"]').focus();
+    await page.keyboard.press('Tab');
+    const inRow = await page.evaluate(() => { const a = document.activeElement; const row = document.querySelector('[data-p3="activity-toggle"]'); return !!a && a !== row && !!row?.contains(a); });
+    ok(!inRow, `${where}: one tab stop: Tab from the row does not land on the caret`);
+    await page.locator('[data-p3="activity-toggle"]').blur();
+    // The row, hovered away from the caret: no fill and no edge on the row, nothing on the caret (#4889 B).
+    if (rest.sumBox) await page.mouse.move(rest.sumBox.x, rest.sumBox.y);
+    await page.waitForTimeout(50);
+    const rowHover = await read();
+    ok(!!rest.sumBox && rowHover.rowBg === 'none' && rowHover.rowEdge === 'none' && rowHover.edge === 'none',
+      `${where}: hovered away from the caret, the row draws no hover: no fill, no edge, and the caret stays at rest (${JSON.stringify({ rowBg: rowHover.rowBg, rowEdge: rowHover.rowEdge, caret: rowHover.edge })})`);
+    await page.mouse.move(rest.cx, rest.cy);
+    await page.waitForTimeout(50);
+    const hov = await read();
+    ok(hov.edge === CARET_EDGE[theme] && hov.edgeW !== '0px' && hov.rowBg === 'none',
+      `${where}: hovered, the caret draws the ghost's edge ${CARET_EDGE[theme]} and the row stays unfilled (edge ${hov.edge} ${hov.edgeW}, row ${hov.rowBg})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-caret-hover.png`), clip: { x: Math.max(0, rest.cx - 60), y: rest.cy - 24, width: 72, height: 48 } }).catch(() => {});
+    await page.mouse.down();
+    await page.waitForTimeout(50);
+    const press = await read();
+    ok(press.edge === CARET_PRESS[theme] && press.rowBg === 'none',
+      `${where}: pressed, the caret draws the field's hover edge ${CARET_PRESS[theme]}, one step stronger, and the row stays unfilled (edge ${press.edge}, row ${press.rowBg})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-caret-press.png`), clip: { x: Math.max(0, rest.cx - 60), y: rest.cy - 24, width: 72, height: 48 } }).catch(() => {});
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, WAIT).catch(() => {});
+    const opened = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null);
+    ok(opened === 'true', `${where}: a click on the caret toggles the drawer open, as the row does (open ${opened})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -23341,7 +23448,7 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     // Slide up: the Activity drawer at every width, its body held through the exit, its chevron turning with it.
     ['rule', '.p3-drawer[data-open="true"]'], ['rule', '.p3-frame:not([data-w="narrow"]) .p3-drawer[data-closing="true"]'],
     ['rule', '.p3-frame[data-w="narrow"] .p3-drawer[data-closing="true"]'], ['rule', '.p3-drawer-body'],
-    ['rule', '.p3-drawer-bar > .p3-ico:last-of-type'], ['rule', '.p3-drawer[data-open="true"] .p3-drawer-bar > .p3-ico:last-of-type'],
+    ['rule', '.p3-drawer-caret > .p3-ico'], ['rule', '.p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico'],
     // Shift: the 380 strip.
     ['rule', '.p3-frame[data-w="narrow"] .p3-drawer'], ['start', '.p3-frame[data-w="narrow"] .p3-drawer'],
     // Pop: the status dot on the drawer's bar row (a result nobody has opened).
@@ -23365,7 +23472,7 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     ['start', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)[data-enter="true"]'],
     // Reduced motion: the drawer's slide and the transforms drop; every surface crossfades.
     ['reduced', '.p3-frame[data-w] .p3-drawer[data-open]'],
-    ['reduced', '.p3-drawer-bar > .p3-ico:last-of-type, .p3-drawer[data-open="true"] .p3-drawer-bar > .p3-ico:last-of-type, :is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog)'],
+    ['reduced', '.p3-drawer-caret > .p3-ico, .p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico, :is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog)'],
     ['reduced-start', '.p3-drawer-body'],
     ['reduced', ':is(.p3-drawer-body, .p3-errstrip, .p3-errstrip[hidden])'],
     ['reduced', ':is(.p3-frame[data-w="narrow"] .p3-drawer, .p3-drawer-bar .p3-status-dot[data-state="unread"], .p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body))'],
@@ -23501,7 +23608,7 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       await slow();
       await hooks.click(page.locator('[data-p3="activity-toggle"]'));
       const dOpen = await movesOf(page, '[data-p3="activity-drawer"]');
-      const chev = await movesOf(page, '[data-p3="activity-toggle"] > .p3-ico:last-of-type');
+      const chev = await movesOf(page, '[data-p3="activity-caret"] > .p3-ico');
       const bOpen = await movesOf(page, '[data-p3="activity-body"]');
       if (!reduced) {
         const up = one(dOpen, 'p3-drawer-up');

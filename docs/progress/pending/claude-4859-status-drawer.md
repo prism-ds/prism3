@@ -1,7 +1,8 @@
 ## (2026-12-03) — Plugin status drawer: the result moves to the bar row, the handle snaps, a resize glyph, the Listening dot centered (#4859)
 
 The owner's decisions on #4859 (2026-12-03), after the investigation on the issue: **option C** for the banner, **E + F**
-for opening and closing, a resize icon from the chrome's set for the grip, and the Listening dot's alignment fix.
+for opening and closing, a resize icon from the chrome's set for the grip, and the Listening dot's alignment fix. On the review (#4879), the
+owner's Q1 and Q2 (2026-12-03): the caret becomes a ghost icon button, and the grip the conventional diagonal-lines mark.
 
 ### Decisions log
 
@@ -27,15 +28,22 @@ for opening and closing, a resize icon from the chrome's set for the grip, and t
   flips before, 3 now). `snapOf` is pure. The page and home layouts' drawer is `position: relative` (was `static`), so
   it is still the handle's containing block. Before, the open drawer's handle on Docs was drawn at the frame's top,
   under the top bar.
-- The caret: `chevron-down`, turned a half turn while closed (`chrome.css`), so it points up when closed.
-- The resize grip (#144): `p3-resize-grip` in `chrome.css`, the vendored Tabler `arrows-diagonal-2` (re-vendored from
-  @tabler/icons@3.49.0 with the existing set; `tabler-digest.json` updated by the script) in `--p3-icon-2`, the 16 × 16
-  target it had. The legacy `.resize-grip` rules leave `styles.css` (accepted in `live-css.json`).
+- The caret: `chevron-down`, turned a half turn while closed (`chrome.css`), so it points up when closed. Since the
+  owner's Q1 on #4879 it is drawn as a ghost icon button (`.p3-drawer-caret`, the hit-min square): its own hover (the
+  ghost's edge, `--p3-edge-bar`) and press (`--p3-field-edge-hover`). The row stays the one toggle and draws no hover
+  (as #4889 B). The caret is a `span` inside the row's button, `aria-hidden`, never focusable, so the keyboard has one
+  tab stop: a button inside a button is not allowed, and a second focusable would repeat the row.
+- The resize grip (#144): `p3-resize-grip` in `chrome.css`, in `--p3-icon-2`, the 16 × 16 target it had. The legacy
+  `.resize-grip` rules leave `styles.css` (accepted in `live-css.json`). Since the owner's Q2 on #4879 it draws the
+  conventional diagonal-lines grip (`gripGlyph()` in `dom.ts`, two lines on the 24 grid at the 1.5 stroke). Tabler has no
+  such icon, so it is the one chrome glyph that is not Tabler's; `arrows-diagonal-2` is re-vendored out of the set.
+  At 380 the narrow bar row ends the grip's width plus space-050 short of the corner, so the caret clears the grip by
+  4 px (it overlapped it by 4 × 8 px).
 - The Listening dot: `.p3-drawer-link` and `.p3-drawer-linkline` are `inline-flex` and centered. The ellipsis is on the
   word's span, and both `vertical-align`s are gone. Measured on main: the dot sat 1.72 px below the glyph's center.
   Now: 0 px.
 - The public guides (Update file, Build components, Style guides, Apply a theme) say the result is on the Activity row
-  at the foot of the panel.
+  at the foot of the panel. Update file's says the Activity row is *above* the strip (#4879 review).
 
 ### Tests (docs/34: hand-typed expectations)
 
@@ -44,11 +52,13 @@ for opening and closing, a resize icon from the chrome's set for the grip, and t
   is its bar row alone. §3308's failed-queue arm reads the bar row. §32 is rewritten for the snaps, the flick, the
   close, a tap, the caret and the once-per-drag measure. §31 gains the ≤ 0.5 px center check, for the bar row and the
   open drawer's line. A new §4859 covers the grip (corner, glyph, stroke, the emission's `color.icon.secondary`, 3:1,
-  no `::after`, none on the web) and the handle on the page layout.
+  no `::after`, none on the web) and the handle on the page layout. #4879 adds: the grip's two typed lines (and the
+  glyph arm's one exception), the grip clearing the caret at 380 (boxes 4 px apart, typed corner), and the caret
+  button's rest, hover, press, the row's lack of hover, and one tab stop, at 1280 and 380, light and dark.
 - Mutations, each failing by name: `took: null` (§3170 #4859 ×9). The strip back above the bar row (§3170 "under the
   drawer's bar row"). `range()` on every move (§32 "measured once per drag", 51 flips). No snap (§32 "snaps to it").
   The caret's turn on the open drawer (§32 "points up while closed"). The grip without its glyph (§4859 "draws the
-  arrows-diagonal-2 glyph"). Its ink as `--p3-text` (§4859 "color.icon.secondary"). The page layout's drawer back to
+  conventional two diagonal lines"). Its ink as `--p3-text` (§4859 "color.icon.secondary"). The page layout's drawer back to
   `static` (§4859 handle). Today's dot CSS (§31 #4859 ×36, 1.72 px apart).
 
 ### Left open
