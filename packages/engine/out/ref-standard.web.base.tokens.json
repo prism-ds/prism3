@@ -2796,19 +2796,6 @@
               "sans-serif"
             ],
             "$description": "typeface — Roboto"
-          },
-          "jetbrains-mono": {
-            "$type": "fontFamily",
-            "$value": [
-              "JetBrains Mono",
-              "ui-monospace",
-              "SFMono-Regular",
-              "Menlo",
-              "Consolas",
-              "Liberation Mono",
-              "monospace"
-            ],
-            "$description": "typeface — JetBrains Mono"
           }
         },
         "family": {
@@ -2841,11 +2828,6 @@
             "$type": "fontFamily",
             "$value": "{rsds.core.font.typeface.wendysfresh}",
             "$description": "font family — eyebrow → wendysFresh"
-          },
-          "code": {
-            "$type": "fontFamily",
-            "$value": "{rsds.core.font.typeface.jetbrains-mono}",
-            "$description": "font family — code → JetBrains Mono"
           }
         },
         "size": {
@@ -6627,24 +6609,6 @@
               "textCase": "uppercase"
             },
             "$description": "eyebrow lg emphasis — 18→20px fluid wendysFresh, snug line-height, emphasis weight, wider tracking, uppercase"
-          }
-        }
-      },
-      "code": {
-        "inline": {
-          "default": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{rsds.core.font.family.code}",
-              "fontSize": "{rsds.core.font.size.14}",
-              "fontWeight": "{rsds.core.font.weight-role.default}",
-              "lineHeight": "{rsds.core.font.line-height-role.normal}",
-              "letterSpacing": {
-                "value": 0,
-                "unit": "px"
-              }
-            },
-            "$description": "code inline default — 14px JetBrains Mono, normal line-height, default weight, normal tracking"
           }
         }
       }

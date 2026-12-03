@@ -179,7 +179,7 @@ maintainer channels, a part's `note` included, is also in the plugin bundle a de
   guarantee;
 - code in backticks, and only code (owner Q-UG2b A, #3552): an element (`<button>`), an attribute or
   prop with its value (`type="number"`, `surface=inverse`), an ARIA attribute, a selector, a prop name
-  (`htmlFor`), a token path or a literal value, so the usage panel draws it in the code style. An English
+  (`htmlFor`), a token path or a literal value, so the usage panel draws it in the code style (or the plugin's own mono, for a brand with no code face). An English
   word stays plain, even one that is also code (the role button, required, checked). `summary`,
   `description` and prop descriptions carry no span: the summary is the Figma description, which prints
   backticks as they are;

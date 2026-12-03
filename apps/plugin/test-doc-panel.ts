@@ -237,7 +237,7 @@ import { checkedSetOf } from './src/update-plan';
 import { TAXONOMY } from './src/file-taxonomy';
 import { readSpecTag } from './src/spec-tag';
 import { fingerprintOf } from './src/style-guide';
-import { ensureDocBlock, type DocBlockApi } from './src/doc-block';
+import { ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, previewHashOf } from './src/update-apply';
@@ -395,6 +395,7 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
     n._links = []; n._lists = []; n._decos = []; n._codes = [];
     // A code span drawn in a text style (#3552 Q-UG2 A), recorded by the text it covers.
     n.setRangeTextStyleIdAsync = async (s0: number, e0: number, id: string) => { range(s0, e0, 'setRangeTextStyleIdAsync'); (n._codes as unknown[]).push({ text: String(n.characters).slice(s0, e0), id }); };
+    n.setRangeFontName = (s0: number, e0: number, f: { family: string; style: string }) => { range(s0, e0, 'setRangeFontName'); (n._codes as unknown[]).push({ text: String(n.characters).slice(s0, e0), font: `${f.family} ${f.style}` }); };
     n.setRangeHyperlink = (s0: number, e0: number, l: unknown) => { range(s0, e0, 'setRangeHyperlink'); (n._links as unknown[]).push({ text: String(n.characters).slice(s0, e0), link: l }); };
     n.setRangeListOptions = (s0: number, e0: number, o: unknown) => { range(s0, e0, 'setRangeListOptions'); (n._lists as unknown[]).push({ s: s0, e: e0, o }); };
     n.setRangeTextDecoration = (s0: number, e0: number, d: unknown) => { range(s0, e0, 'setRangeTextDecoration'); (n._decos as unknown[]).push({ text: String(n.characters).slice(s0, e0), d }); };
@@ -2613,9 +2614,26 @@ section('code/… — a code span is written without its backticks and drawn in 
   const a = await drawButton();
   ok(a.t?.characters === want && JSON.stringify(a.t?._codes) === JSON.stringify([{ text: 'surface=inverse', id: 'S:code' }]),
     'code/button: Button\'s Do item reads without backticks, surface=inverse in code/inline/default', `${String(a.t?.characters)} ${JSON.stringify(a.t?._codes)}`);
+  // #4806: a brand that names no code face ships no code style. Its code spans are drawn in the tool's own mono, the
+  // first TOOL_MONO face the host loads, and that is the design, not a miss.
   const b = await drawButton({ codeStyle: false });
-  ok(b.t?.characters === want && !(b.t?._codes as unknown[]).length && b.r.misses.some((m) => m.includes('code/inline/default')),
-    'code/no style: a file without the code style writes the same text plain and names the style', `${JSON.stringify(b.t?._codes)} misses ${b.r.misses.join('; ')}`);
+  ok(b.t?.characters === want && JSON.stringify(b.t?._codes) === JSON.stringify([{ text: 'surface=inverse', font: 'Menlo Regular' }]) && !b.r.misses.some((m) => /code|mono/i.test(m)),
+    'code/no style (#4806): a file without the code style draws surface=inverse in the tool\'s system mono, Menlo, and names no miss', `${JSON.stringify(b.t?._codes)} misses ${b.r.misses.join('; ')}`);
+  {
+    const draw = async (refuse: string[]) => {
+      const p = page(`↳ code tool mono ${refuse.length}`);
+      const api = host([p], { codeStyle: false });
+      api.loadFontAsync = async (f) => { if (refuse.includes(f.family)) throw new Error('no font'); };
+      const r = await drawDocPanel(api, fakeSet(p, 'button'), componentDefs.find((d) => d.id === 'button')!, { names });
+      return { r, t: walk(panelsOn(p)[0]).find((c) => c.type === 'TEXT' && String(c.characters).startsWith('Set surface=inverse for a button')) };
+    };
+    const c = await draw(['Menlo', 'Consolas']);
+    ok(JSON.stringify(c.t?._codes) === JSON.stringify([{ text: 'surface=inverse', font: 'Roboto Mono Regular' }]),
+      'code/tool mono order (#4806): a host without Menlo or Consolas draws the span in Roboto Mono', JSON.stringify(c.t?._codes));
+    const d = await draw(TOOL_MONO.map((f) => f.family));
+    ok(d.t?.characters === want && !(d.t?._codes as unknown[]).length && d.r.misses.some((m) => m.includes('no monospace face')),
+      'code/no mono (#4806): a host that loads no tool mono writes the text plain and names the miss', `${JSON.stringify(d.t?._codes)} misses ${d.r.misses.join('; ')}`);
+  }
   // The code style's font won't load: the text is written plain, no range points at the unloaded font, the miss names it.
   {
     const p = page('↳ code font');

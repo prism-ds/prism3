@@ -1,9 +1,9 @@
 /**
  * RENAME STAMPS (#1816) — the checking half of "the fold fills in a rename rule's `since`".
  *
- * Three authored tables record the `ENGINE_VERSION` whose code made a rename, as a literal `since`:
- * `MATERIALIZATION_RENAMES` and `MATERIALIZATION_DELETIONS` (`materialization-renames.ts`) and
- * `COLLECTION_RENAMES` (`rename-map.ts`). `test.ts` pins them per entry in two hand-written tables,
+ * Four authored tables record the `ENGINE_VERSION` whose code made a rename, as a literal `since`:
+ * `MATERIALIZATION_RENAMES`, `MATERIALIZATION_DELETIONS` and `STYLE_DELETIONS` (`materialization-renames.ts`,
+ * the last since #4806) and `COLLECTION_RENAMES` (`rename-map.ts`). `test.ts` pins them per entry in two hand-written tables,
  * `EXPECTED_SINCE` and `EXPECTED_COLLECTION_SINCE`, deliberately not against the live constant (#1080).
  * Since #1807 a PR cannot know its version: the fold assigns it after a batch of merges. So a PR that
  * adds a rule writes the quoted placeholder `'{{ENGINE_VERSION}}'` as the `since`, in the table and in
@@ -100,6 +100,8 @@ const countSince = (body: string): number => (body.match(/\bsince\s*:/g) ?? []).
 const RULE_TABLES: { file: StampFile; name: string; re: RegExp; key: (m: RegExpMatchArray) => string; since: (m: RegExpMatchArray) => string; shape: string }[] = [
   { file: 'renames', name: 'MATERIALIZATION_RENAMES', re: /\bid:\s*'([^']+)',\s*\n\s*since:\s*'([^']*)'/g, key: (m) => m[1], since: (m) => m[2], shape: "`id: '…',` then `since: '…',` on the next line" },
   { file: 'renames', name: 'MATERIALIZATION_DELETIONS', re: /\bid:\s*'([^']+)',\s*\n\s*since:\s*'([^']*)'/g, key: (m) => m[1], since: (m) => m[2], shape: "`id: '…',` then `since: '…',` on the next line" },
+  // #4806: the style register's first entry is a deletion. `STYLE_RENAMES` is still empty and joins when it gains one.
+  { file: 'renames', name: 'STYLE_DELETIONS', re: /\bid:\s*'([^']+)',\s*\n\s*since:\s*'([^']*)'/g, key: (m) => m[1], since: (m) => m[2], shape: "`id: '…',` then `since: '…',` on the next line" },
   { file: 'collections', name: 'COLLECTION_RENAMES', re: /\{\s*from:\s*'([^']+)',\s*to:\s*'([^']+)',\s*since:\s*'([^']*)'\s*\}/g, key: (m) => `${m[1]}→${m[2]}`, since: (m) => m[3], shape: "`{ from: '…', to: '…', since: '…' }` on one line" },
 ];
 

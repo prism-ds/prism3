@@ -218,9 +218,11 @@ from the Prism3 spec. Measured at a 16px root, against the hosted brands' medium
 A brand's density moves the Prism3 values; its `<brand>.tokens.json` holds them. To match the spec, edit the size
 classes in your copy of the component.
 
-**Fonts.** The registry item and the Tailwind theme name the brand's sans and mono fonts in `--font-sans` and
-`--font-mono`, but don't load them. Load each face yourself, with `@font-face` or from a font service, under the exact
-family name the variable starts with. Until a face loads, text falls back to the generic family at the end of the value.
+**Fonts.** The registry item and the Tailwind theme name the brand's sans font in `--font-sans`, and its mono font in
+`--font-mono` when the brand names a code face, but don't load them. A brand without a code face leaves `--font-mono`
+out, so your project's default monospace applies. Load each face yourself, with `@font-face` or from a font service,
+under the exact family name the variable starts with. Until a face loads, text falls back to the generic family at the
+end of the value.
 
 **Motion.** The registry item and the Tailwind theme carry the brand's motion presets as `@theme` keys, so each
 preset is a pair of utilities: `duration-<preset>` and `ease-<preset>`, such as `duration-fade ease-fade`. They hold

@@ -292,12 +292,13 @@ const asStack = (fam: string | string[] | undefined, fallbackFace: string, fallb
 export type TypographyInput = {
   /** The face each CATEGORY draws from (#415) — keyed by category, not by an abstract role. A lone
    *  name auto-pads a system fallback stack; a full array is trusted verbatim. Unset categories take
-   *  the engine default (Inter, or JetBrains Mono for `code`), so a brand states only what it chooses.
+   *  the engine default (Inter), so a brand states only what it chooses.
    *
-   *  `code: null` OPTS OUT of code styles entirely — most brands have no mono face, and a brand
-   *  without one ships no `code` category. It replaces the old `mono: null`, which said the same thing
-   *  one tier up. Omitted (undefined) keeps the default, so a brand that never mentions code is
-   *  unaffected. */
+   *  `code` is the exception: it ships only when the brand NAMES a code face (#4806, owner decision
+   *  2026-12-02). Omitted, or `null`, the brand ships no `code` category — no `core.font.family.code`
+   *  and no `type.code.*` styles — because most brands have no mono face and an unused family is token
+   *  bloat for every client developer. `null` is kept as the explicit spelling of the same thing (it
+   *  replaced the old `mono: null`). */
   families?: Partial<Record<TypeGroup, string | string[] | null>> & { variable?: boolean | Partial<Record<TypeGroup, boolean>> };
   /** Faces the brand HAS, independent of which job any of them does (#287). Before this, a typeface
    *  existed only if a role bound it — "add a typeface" and "bind a typeface to a role" were the same
@@ -485,6 +486,8 @@ const TYPE_FAMILY_DEFAULT: Record<TypeGroup, { face: string; fallback: string[] 
   display: { face: 'Inter', fallback: SANS_FALLBACK }, title: { face: 'Inter', fallback: SANS_FALLBACK },
   label: { face: 'Inter', fallback: SANS_FALLBACK }, eyebrow: { face: 'Inter', fallback: SANS_FALLBACK },
   body: { face: 'Inter', fallback: SANS_FALLBACK }, caption: { face: 'Inter', fallback: SANS_FALLBACK },
+  // #4806: `code` takes no default face (an omitted code face ships no code category); its entry keeps the
+  // mono fallback tail a named code face is padded with. The face is never read for `code`.
   code: { face: 'JetBrains Mono', fallback: MONO_FALLBACK },
 };
 // Weight is a CONFIGURABLE AXIS on every role (not a single baked weight): each
@@ -1035,6 +1038,9 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
         throw new Error(`typography.families.${group}: null opts a category out of the system entirely, and only 'code' may do that — every other category is load-bearing. Omit the key to take the default face, or name one.`);
       continue;
     }
+    // #4806 (owner decision 2026-12-02): code styles are OFF unless the brand names a code face. An
+    // omitted `code` means the same as `code: null`; every other category takes its default face.
+    if (group === 'code' && chosen === undefined) continue;
     const d = TYPE_FAMILY_DEFAULT[group];
     const face = (Array.isArray(chosen) ? chosen[0] : chosen) ?? d.face;
     out.push({ group, stack: asStack(chosen, d.face, tailFor(face, d.fallback)), variable: isVar(group) });

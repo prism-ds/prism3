@@ -8386,19 +8386,6 @@
         "textCase": "uppercase"
       }
     },
-    "type.code.inline.default": {
-      "$description": "code inline default — 14px JetBrains Mono, normal line-height, default weight, normal tracking",
-      "meaning": "Type style — code inline default (14px, code face)",
-      "when_to_use": "Inline code, code blocks, and column-aligned values.",
-      "avoid_when": "Do not use for prose (use body).",
-      "resolves_to": {
-        "fontFamily": "{refds.core.font.family.code}",
-        "fontSize": "{refds.core.font.size.14}",
-        "fontWeight": "{refds.core.font.weight-role.default}",
-        "lineHeight": "{refds.core.font.line-height-role.normal}",
-        "letterSpacing": "{refds.core.font.letter-spacing-role.normal}"
-      }
-    },
     "core.font.weight-role.subtle": {
       "$description": "weight role 'subtle' → 300 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)",
       "meaning": "Function-named weight → 300 — the name holds across brands (the role is the contract; each brand maps the numeric).",
@@ -8425,7 +8412,6 @@
         "type.caption.lg.default-link",
         "type.caption.md.default",
         "type.caption.md.default-link",
-        "type.code.inline.default",
         "type.label.lg.default",
         "type.label.lg.default-link",
         "type.label.md.default",
@@ -8533,13 +8519,6 @@
       "when_to_use": "The typeface stack for eyebrow type. Reach for it through a type style (`type.*`).",
       "avoid_when": "Do not apply it on its own — a type style sets it together with the size and weight it was chosen for.",
       "resolves_to": "{refds.core.font.typeface.inter}"
-    },
-    "core.font.family.code": {
-      "$description": "font family — code → JetBrains Mono",
-      "meaning": "Font family role — code",
-      "when_to_use": "The typeface stack for code type. Reach for it through a type style (`type.*`).",
-      "avoid_when": "Do not apply it on its own — a type style sets it together with the size and weight it was chosen for.",
-      "resolves_to": "{refds.core.font.typeface.jetbrains-mono}"
     },
     "core.font.line-height-role.tight": {
       "$description": "line-height role 'tight' → 1.05× — a relative-emphasis name a mode may re-point; the step itself never changes",
@@ -13122,16 +13101,6 @@
         "type.title.xs.strong"
       ]
     },
-    "core.font.typeface.jetbrains-mono": {
-      "$description": "typeface — JetBrains Mono",
-      "meaning": "Typeface primitive — jetbrains-mono",
-      "tier": "primitive",
-      "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
-      "aliased_by": [
-        "core.font.family.code",
-        "type.code.inline.default"
-      ]
-    },
     "core.font.size.10": {
       "$description": "font size 10px (0.625rem) — curated ladder primitive",
       "meaning": "Font size primitive — 10px (rem)",
@@ -13181,7 +13150,6 @@
         "type.body.sm.default-link",
         "type.body.sm.strong",
         "type.body.sm.strong-link",
-        "type.code.inline.default",
         "type.eyebrow.md.emphasis",
         "type.label.md.default",
         "type.label.md.default-link",
@@ -13389,7 +13357,6 @@
         "type.caption.lg.default-link",
         "type.caption.md.default",
         "type.caption.md.default-link",
-        "type.code.inline.default",
         "type.label.lg.default",
         "type.label.lg.default-link",
         "type.label.md.default",
@@ -13551,8 +13518,7 @@
         "type.body.xs.default",
         "type.body.xs.default-link",
         "type.body.xs.strong",
-        "type.body.xs.strong-link",
-        "type.code.inline.default"
+        "type.body.xs.strong-link"
       ]
     },
     "core.font.line-height.165": {
@@ -13579,8 +13545,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "core.font.letter-spacing-role.normal",
-        "type.code.inline.default"
+        "core.font.letter-spacing-role.normal"
       ]
     },
     "core.font.letter-spacing.10": {

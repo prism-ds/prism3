@@ -14,7 +14,7 @@
  * than quietly returning `null`, so a designer re-opening an old file is told instead of silently
  * landing on defaults. Mirrors test-write.ts's `ok(...)` style; exits non-zero on any failure.
  */
-import { persistInput, restoreInput, NS, KEY, type SharedDataPort } from './src/persist-figma';
+import { persistInput, restoreInput, savedInputReply, NS, KEY, type SharedDataPort } from './src/persist-figma';
 import { serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
 import { exampleBrands } from '@prism3/engine/harness';
 
@@ -100,6 +100,26 @@ ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: seria
   const got = (restoreInput(file) as BrandInput & { motionPersonality?: Record<string, unknown> }).motionPersonality ?? {};
   ok(JSON.stringify({ presets: got.presets, curves: got.curves, patterns: got.patterns }) === JSON.stringify(motion),
     `#4571 PR 7 persist: a preset slot, a brand curve and a track override come back from the file as stored (${JSON.stringify(got)})`);
+}
+
+// ---- #4808: Reset's read, `saved-input-request` -------------------------------------------------------------------------
+// The brand the file holds NOW, read when Reset is chosen: a later Apply's brand, not the one stored when the plugin opened.
+// Expected values are typed here: the example, and the same example at compact density as a later Apply stores it.
+// Mutations that fail here BY NAME: `savedInputReply` reading anything but the file now (a value captured earlier) →
+// `#4808 saved-input: the last Apply`; it throwing on an unreadable blob → `#4808 saved-input: unreadable`.
+{
+  const file = new SharedDataShim();
+  ok(JSON.stringify(savedInputReply(file)) === JSON.stringify({ type: 'saved-input', input: null }), '#4808 saved-input: a file that holds no brand answers none');
+  persistInput(file, brand);
+  const later: BrandInput = { ...brand, density: 'compact' };
+  persistInput(file, later);
+  const r = savedInputReply(file);
+  ok(r.input !== null && r.input.density === 'compact' && JSON.stringify(r.input) === JSON.stringify(restoreInput(file)) && r.error === undefined,
+    `#4808 saved-input: the last Apply, read from the file now (density ${r.input?.density})`);
+  file.setSharedPluginData(NS, KEY, '{not json');
+  let bad: ReturnType<typeof savedInputReply> | null = null;
+  try { bad = savedInputReply(file); } catch { bad = null; }
+  ok(bad !== null && bad.input === null && typeof bad.error === 'string' && bad.error.length > 0, `#4808 saved-input: unreadable is no brand with its reason, never a throw (${bad?.error})`);
 }
 
 console.log(`\nPlugin persist test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);
