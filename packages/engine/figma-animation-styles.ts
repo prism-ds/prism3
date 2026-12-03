@@ -73,6 +73,9 @@ export type AnimationEntryRow = {
   from?: SlideFrom;
   /** A scale's start scale (Q-PT10 A), a track value, not a token. */
   scale?: number;
+  /** Which way a cross-fade's side fades (#4761): `out` on the outgoing element, `in` on the incoming one. Only an opacity
+   *  entry on a `change` half carries it; the host writes it as a custom fade from 100% to 0% or from 0% to 100%. */
+  fade?: 'out' | 'in';
 };
 
 export type AnimationStyleRow = {
@@ -84,6 +87,11 @@ export type AnimationStyleRow = {
   half: PatternHalf;
   /** The element it moves, or null for a style holding a whole pattern. */
   element: string | null;
+  /** A cross-fade's side (#4761): the outgoing or the incoming element. Unset on every other style. */
+  side?: CrossFadeSide;
+  /** The name this style was written under before #4761 split the cross-fade, so a file holding it renames it in place.
+   *  Only the incoming side has one: the single style before the split played the host's default fade-in. */
+  formerName?: string;
   reduced: boolean;
   entries: AnimationEntryRow[];
 };
@@ -93,6 +101,16 @@ export type AnimationStylesPlan = {
   /** Patterns with no style, and why: a style-guide row only. */
   guideOnly: { pattern: string; reduced: boolean; why: string }[];
 };
+
+/** A cross-fade's two sides (#4761, owner decision A, 2026-12-02). A Figma animation style plays on the one layer it is
+ *  applied to, and an Opacity entry is one start-to-end on that layer (the Mac probe, RESULT 114), so a cross-fade is two
+ *  styles: one on the outgoing element, which fades out, and one on the incoming element, which fades in at the same time.
+ *  A `change` half's opacity track is a cross-fade (the Tabs panel, the only one today). */
+export type CrossFadeSide = 'outgoing' | 'incoming';
+export const CROSS_FADE_SIDES: readonly CrossFadeSide[] = ['outgoing', 'incoming'];
+/** Each side's plain words, as a style's description (DRAFT copy for the owner, #4761). */
+const crossFadeWords = (element: string, side: CrossFadeSide, reduced: boolean): string =>
+  `The ${side} ${element} fades ${side === 'outgoing' ? 'out' : 'in'}${reduced ? ' quickly' : ''}.`;
 
 const entryKind = (tr: MotionTrack): AnimationEntryKind =>
   tr.property === 'transform' ? (tr.transform ?? 'travel') : tr.property;
@@ -182,15 +200,23 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     let wrote = 0, wroteReduced = 0;
     for (const g of groups) {
       const usable = g.tracks.filter((tr) => sw.colorEntries || tr.property !== 'color');
-      const full = usable.map((tr) => entryOf(tr, entryKind(tr), 'duration'));
-      if (!full.length) continue;
-      styles.push({ name: animationStyleName(p.name, g.element, false), description: say(g.element, false), pattern: p.name, half: p.half, element: g.element, reduced: false, entries: full });
-      wrote++;
-      const reduced = usable.flatMap((tr): AnimationEntryRow[] => {
-        const k = reducedKindOf(tr, p);
-        return k === 'off' ? [] : [entryOf(tr, k === 'fade' ? 'opacity' : entryKind(tr), 'duration-reduced')];
-      });
-      if (reduced.length) { styles.push({ name: animationStyleName(p.name, g.element, true), description: say(g.element, true), pattern: p.name, half: p.half, element: g.element, reduced: true, entries: reduced }); wroteReduced++; }
+      // A cross-fade is a style per side (#4761); every other group is one style, as before.
+      const crossFade = p.half === 'change' && usable.some((tr) => tr.property === 'opacity');
+      for (const side of crossFade ? CROSS_FADE_SIDES : [undefined]) {
+        const folder = side ? [g.element, side].filter(Boolean).join('/') : g.element;
+        const sided = (e: AnimationEntryRow): AnimationEntryRow => (side && e.kind === 'opacity' ? { ...e, fade: side === 'outgoing' ? 'out' : 'in' } : e);
+        const words = (reduced: boolean): string => (side ? crossFadeWords(g.element ?? 'element', side, reduced) : say(g.element, reduced));
+        const sideOf = (reduced: boolean) => (side ? { side, ...(side === 'incoming' ? { formerName: animationStyleName(p.name, g.element, reduced) } : {}) } : {});
+        const full = usable.map((tr) => sided(entryOf(tr, entryKind(tr), 'duration')));
+        if (!full.length) continue;
+        styles.push({ name: animationStyleName(p.name, folder, false), description: words(false), pattern: p.name, half: p.half, element: g.element, ...sideOf(false), reduced: false, entries: full });
+        wrote++;
+        const reduced = usable.flatMap((tr): AnimationEntryRow[] => {
+          const k = reducedKindOf(tr, p);
+          return k === 'off' ? [] : [sided(entryOf(tr, k === 'fade' ? 'opacity' : entryKind(tr), 'duration-reduced'))];
+        });
+        if (reduced.length) { styles.push({ name: animationStyleName(p.name, folder, true), description: words(true), pattern: p.name, half: p.half, element: g.element, ...sideOf(true), reduced: true, entries: reduced }); wroteReduced++; }
+      }
     }
     const why = 'its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)';
     if (!wrote) guideOnly.push({ pattern: p.name, reduced: false, why });
