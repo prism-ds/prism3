@@ -75,6 +75,8 @@ import { mountFillsLevers } from '../domains/color-fills';
 import { mountSurfacesPreview } from '../preview/surfaces';
 import { mountInteractiveLevers } from '../domains/color-interactive';
 import { mountInteractivePreview } from '../preview/interactive';
+import { mountContrastLevers } from '../domains/color-contrast';
+import { mountContrastPreview } from '../preview/contrast';
 import { mountTypeLevers } from '../domains/type';
 import { mountTypePreview } from '../preview/type';
 import { mountMotionLevers } from '../domains/motion';
@@ -109,6 +111,8 @@ const NEW_PAGES: Record<NewPageKey, {
   palettes: { levers: mountPalettesLevers, preview: mountPalettesPreview, pinsLight: { why: PALETTES_LIGHT_NOTE_ID } },
   fills: { levers: mountFillsLevers, preview: mountSurfacesPreview, derivedReadOnly: true },
   interactive: { levers: mountInteractiveLevers, preview: mountInteractivePreview, derivedReadOnly: true },
+  // #4804: the contrast floor edits the previewed mode, as it did on Surfaces & fills, so the page is held in a derived mode.
+  contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true },
   type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true },
   motion: { levers: mountMotionLevers, preview: mountMotionPreview, derivedReadOnly: true },
   shape: { levers: mountShapeLevers, preview: mountShapePreview, derivedReadOnly: true },
@@ -580,11 +584,12 @@ export const mountFrame = (app: HTMLElement, opts: {
     inspectTabEls[INSPECT.findIndex(([id]) => id === v)].focus();
   }
   /** Health's pointer (#3366, owner decision Q3366.2 A): close Inspect, show the settings pane (the one a narrow
-   *  window shows the levers in), open Color › Surfaces & fills, and put focus on the contrast floor's step button. */
+   *  window shows the levers in), open Color › Contrast (the floor's page since #4804), and put focus on the contrast
+   *  floor's step button. */
   function toFloor(): void {
     closeInspect(false);
     pane = 'settings';
-    if (page !== 'fills') setPage('fills'); else render();
+    if (page !== 'contrast') setPage('contrast'); else render();
     const btn = document.querySelector<HTMLElement>('[data-p3="levers-pane"] [data-p3="surface-floor-pick"]');
     btn?.closest('[data-p3="surface-floor-rows"]')?.scrollIntoView({ block: 'start' });
     btn?.focus({ preventScroll: true });
