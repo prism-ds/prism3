@@ -22,7 +22,8 @@ The PoC covers three components: the button, the text field and the password fie
 3. recorded the fast scorecard rows and rendered the card;
 4. written your answers to the questions in [section 6](#6-what-to-look-at).
 
-Allow about an hour for steps 1–3, plus 25–40 minutes if you also run the full scorecard.
+Steps 1–3 take about 5 minutes. The full scorecard adds 25–40 minutes, and a quick six-row version takes about a
+minute.
 
 ## 2. Prerequisites
 
