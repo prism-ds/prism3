@@ -2727,3 +2727,46 @@ two browser reads.
   real run printed "OK … 8 readings … in both forms". Each read is now held to a typed `SCOPE` (both forms, both themes,
   16 readings). The same mutation in a real run now fails: `before the edit, button fill (element, light): not read; …`.
 - **K2 is posted on #3408:** the from-scratch start state both arms share.
+
+## The card re-recorded at `b4310d4c`, after the geometry re-capture (#3408, #4599)
+
+Recorded 16:53 to 17:19 UTC on 2026-12-03, every arm 1 row, on a clean tree at `poc/arm-1`'s head `b4310d4c`. That
+head carries main's stroke-in-layout executor (#4845), the re-captured Figma geometry record (#4861), the ejection
+fixes (#4819, #4821) and the tokens README faces (#4860). The rows that are unchanged from the last card are left out of the
+delta. The last card was #4651's (at `43f713ac`). Its Figma row was not measured there, so that cell comes from #4623 (at `bd2366b0`).
+
+### What moved
+
+| KPI | Row | Last card | This card (`b4310d4c`) |
+|---|---|---|---|
+| KPI 2 | Geometry against Figma | **FAIL**: 122 of 809 comparisons differ, in 4 findings (#4623, at `bd2366b0`) | **809 comparisons, code equal to Figma to 0.01px** |
+| KPI 3 | Scripted keyboard pass | 448 checks | **492 checks** (#4821's forced-state step) |
+| Ejection | Source mode | **FAIL**: 5 references back into the repo (#4651, at `43f713ac`) | **0 references**; count (b) 48 occurrences of 3 names |
+| Ejection | Package mode | 0 references; count (b) 19 occurrences of 3 (#4819) | 0 references; count (b) **20** occurrences of 3 |
+| KPI 1 | CLI from scratch | 18.5s, install 6s | 17.7s, install 5.7s (timing noise, same 5 commands, 0 edits, 0 errors) |
+| KPI 1 | CLI update | 3.4s | 3.7s (timing noise, same 2 commands, 1 hand edit, 0 errors) |
+
+Unchanged: token parity (1,926 and 1,822 bindings), API parity (57 props), API mismatches against Figma (4), geometry
+between the forms (360), axe (960), the accessibility tree (1,852), right to left (810), the one edit (16 readings).
+`kpi1-agent` is still not measured: it waits on D2 and plan item 5.
+
+### The card
+
+| KPI | Measure | arm-1 | arm-2 |
+|---|---|---|---|
+| KPI 1 | Developer + CLI, from scratch: time, commands, hand edits, errors | 17.7 seconds, wall clock; 5 commands, 0 hand edits, 0 fixes, 0 errors, first try; install 5.7s (K1 A: timed); start: the code on disk, untimed; npm cache warm (K2 A) (b4310d4c, 2026-12-03 17:15Z) | not measured |
+| KPI 1 | Developer + CLI, update (primary color and radius): the same | 3.7 seconds, wall clock; 2 commands, 1 hand edit (the update), 0 fixes, 0 errors, first try (b4310d4c, 2026-12-03 17:17Z) | not measured |
+| KPI 1 | Agent + MCP, 5 runs: success, turns, tool calls, tokens, hand fixes | not measured: the brief and agent setup wait on D2 (#3408); the driver is plan item 5 | not measured |
+| KPI 2 | Token parity, HTML/CSS form | 1,926 bindings (b4310d4c, 2026-12-03 16:53Z) | not measured |
+| KPI 2 | Token parity, component form | 1,822 bindings (b4310d4c, 2026-12-03 16:53Z) | not measured |
+| KPI 2 | API parity: props and variants against the defs | 57 props matched (b4310d4c, 2026-12-03 16:54Z) | not measured |
+| KPI 2 | API parity against Figma: mismatches | 4 mismatches: Figma-exposed props the element lacks (b4310d4c, 2026-12-03 16:54Z) | not measured |
+| KPI 2 | Geometry against Figma, to 0.01px; layout only, transforms set aside (the press is motion) | 809 comparisons (b4310d4c, 2026-12-03 16:56Z) | not measured |
+| KPI 3 | Geometry, the two forms against each other, to 0.01px | 360 checks (b4310d4c, 2026-12-03 16:57Z) | not measured |
+| KPI 3 | axe, every story, light and dark | 960 checks (b4310d4c, 2026-12-03 17:06Z) | not measured |
+| KPI 3 | Accessibility tree, the two forms against each other | 1,852 checks (b4310d4c, 2026-12-03 17:08Z) | not measured |
+| KPI 3 | Scripted keyboard pass | 492 checks (b4310d4c, 2026-12-03 17:11Z) | not measured |
+| KPI 3 | Right to left | 810 checks (b4310d4c, 2026-12-03 17:13Z) | not measured |
+| KPI 3 | One token edit reaches both forms | 16 readings reach the edited tokens; 4 probes in the html and element forms and the light and dark themes, from 1 edit (button fill, button corner, text field corner, password field corner) (b4310d4c, 2026-12-03 17:19Z) | not measured |
+| Ejection | Package mode: steps, time, references left to prism3 | 0 references back into the repo or workspace; scored: count (a), per D1 A; 9 steps (6 commands, 3 files written), 4.1s; upstream: @prism3/css, @prism3/tokens, @prism3/web-components by package version; count (b), @prism3 names: 20 occurrences of 3 (@prism3/css, @prism3/tokens, @prism3/web-components) (b4310d4c, 2026-12-03 17:13Z) | not measured |
+| Ejection | Source mode: the same, plus how upstream changes arrive | 0 references back into the repo or workspace; scored: count (a), per D1 A; 9 steps (6 commands, 3 files written), 2.8s; upstream: @prism3/tokens by package version; the copied components by the version their copies carry; count (b), @prism3 names: 48 occurrences of 3 (@prism3/css, @prism3/tokens, @prism3/web-components) (b4310d4c, 2026-12-03 17:13Z) | not measured |
