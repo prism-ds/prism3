@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+A component set's Figma description now carries the def's guidance, so AI tools reading the canvas get it (#4886, owner decision A). The one-line summary stays the first line, unchanged. Two lines follow it: "Use when:" with the def's `ai.whenToUse`, and "Avoid when:" with its `ai.avoidWhen`, both in full with backticks dropped. The new `componentDescription` in `figma-description.ts` composes it, and the components entry exports it. The plugin's build, Update file and the agent paste all write it. Veil's `ai.avoidWhen` now names "the scrim color" in place of a token path, so `components.ai.json` and Veil's page change by those words. The `.ai.json` and DTCG keep the full text as before. `lint-figma-descriptions.ts` now reads every component description: the summary line in its register, and each guidance line labeled and equal to the def's field.

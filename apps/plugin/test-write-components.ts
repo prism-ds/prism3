@@ -3996,7 +3996,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   ok(pgC.children.length === icPlans.length && undescribed.length === 0,
     `#1623 emitAsComponents: every one of the ${icPlans.length} icon components carries the summary (${undescribed.length} without)`);
 
-  ok(/description:\s*target\.summary/.test(mainSrc), "#1623 main.ts passes the def's summary as the build's description");
+  ok(/description:\s*componentDescription\(target\)/.test(mainSrc), "#1623, #4886 main.ts passes the def's composed description (summary + guidance lines) as the build's description");
 
   // #2865 (owner decision A): every write records itself, in shared plugin data `prism3`/`description` (typed here), and
   // a description that still equals its record is Prism3's, so a later build replaces it. Mutations: the record not

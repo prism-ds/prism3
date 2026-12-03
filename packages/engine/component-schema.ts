@@ -2009,8 +2009,9 @@ export type ComponentDef = {
   description: string;
   /** THE ONE-LINE SUMMARY — what the component is and the one rule a designer or agent most needs, in
    *  the plugin register (`docs/voice-standard.md` §4: one line, about 90 characters). The plugin writes
-   *  it as the Figma description of the component set (or of each component, for an `emitAsComponents`
-   *  def), which is the only def prose a designer sees in Figma.
+   *  it as the first line of the Figma description of the component set (or of each component, for an
+   *  `emitAsComponents` def), followed by `ai.whenToUse` and `ai.avoidWhen` on labeled lines (#4886,
+   *  `componentDescription` in `figma-description.ts`).
    *
    *  AUTHORED, NOT DERIVED from `description` (#1623 sign-off): a truncated paragraph cuts mid-rule, and
    *  `description` is written for a reader who has the rest of the def beside it. Validated as one line

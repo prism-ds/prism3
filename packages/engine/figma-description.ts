@@ -444,3 +444,23 @@ export const figmaWeightRoleDescription = (role: string, numeric: number): strin
 /** `font/style/<category>/<role>` — the style cut a text style binds. */
 export const figmaFontCutDescription = (category: string, weightRole: string, italic: boolean): string =>
   `Font style for ${category} ${weightRole}${italic ? ' italic' : ''} text styles`;
+
+// ── component sets (#4886) ───────────────────────────────────────────────────────────────────────
+
+/** The labels of the two guidance lines (owner decision #4886, 2026-12-03). */
+export const USE_WHEN_LABEL = 'Use when:';
+export const AVOID_WHEN_LABEL = 'Avoid when:';
+
+/**
+ * THE FIGMA DESCRIPTION OF A COMPONENT SET (or of each component, for an `emitAsComponents` def), #4886.
+ *
+ * The summary line, unchanged, then the def's own `ai.whenToUse` and `ai.avoidWhen`, each whole on a labeled
+ * line, so an agent reading the canvas (Figma's MCP, an AI-handoff audit) gets the same guidance the `.ai.json`
+ * and the DTCG carry. The owner chose the FULL form (every case kept) and lifted #1623's ~90-character rule for
+ * component descriptions; the summary line keeps that register. Composed from the def, never typed per
+ * component. The one edit: backticks are dropped, because Figma prints them as they are.
+ */
+export const componentDescription = (def: { summary: string; ai: { whenToUse: string; avoidWhen: string } }): string =>
+  [def.summary, `${USE_WHEN_LABEL} ${def.ai.whenToUse}`, `${AVOID_WHEN_LABEL} ${def.ai.avoidWhen}`]
+    .map((line) => line.replace(/`/g, ''))
+    .join('\n');

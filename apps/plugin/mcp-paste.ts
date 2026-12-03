@@ -54,7 +54,7 @@ import { emitCoordValue } from './src/write-components';
 import { materializeForBrand } from './src/brand-def';
 import { missingDependencies, SWAP_TARGET } from './src/build-deps';
 import { leafForDef, leafPageName } from './src/file-taxonomy';
-import { figmaAnatomySet, figmaVarName, planComponentName, planSetChunks, planSetLayout, planToPluginJs, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { componentDescription, figmaAnatomySet, figmaVarName, planComponentName, planSetChunks, planSetLayout, planToPluginJs, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { type BrandInput, ENGINE_VERSION, parseDesignMd, parseStandardDesignMd, isStandardDesignMd, standardToBrandInput, brandTheme, buildTree, pxOf, subNode } from '@prism3/engine';
 import type { WritePlan, FloatCollectionPlan, VarCollectionPlan, StylesPlan, GridStylePlan, TextStylePlan } from '@prism3/engine/figma';
 import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
@@ -469,7 +469,7 @@ export const componentScripts = (input: BrandInput, requested: 'all' | string[],
     if (def.figmaProperties?.emitAsComponents) {
       const members = plans.map((p, index) => ({ name: names[index], index, js: planToPluginJs(p) }));
       const pitch = emitPitch(input, plans);
-      const data = (slice: typeof members) => ({ step: 0, of: 0, label: def.id, def: def.id, count: plans.length, pitch, description: def.summary, members: slice.map(({ name, index }) => ({ name, index })) });
+      const data = (slice: typeof members) => ({ step: 0, of: 0, label: def.id, def: def.id, count: plans.length, pitch, description: componentDescription(def), members: slice.map(({ name, index }) => ({ name, index })) });
       const slices = sliceBy(members, (s) => assemble('runComponentEmit', data(s), s.map((m) => m.js)), `${def.id} components`);
       slices.forEach((s, i) => out.push({
         phase: 'components', kind: 'component-emit', label: `${def.id} ${i + 1}/${slices.length}`, def: def.id, names: s.map((m) => m.name), planned: plans.length,

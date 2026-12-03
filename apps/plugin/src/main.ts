@@ -70,7 +70,7 @@ import { COVER_OFF, readDocSettings, writeDocSettings } from './doc-settings'; i
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, lastChangedKey, leadsPanel, PANEL_FORMAT, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
-import { type AnatomyPlan, checkAnatomySet, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { type AnatomyPlan, checkAnatomySet, componentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
@@ -1000,8 +1000,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         // and passed as a write-time option — inert for every def that does not set it, the same shape as
         // `SWAP_TARGET`, so no per-def branch here beyond forwarding the flag the projector already carries.
         emitAsComponents: target.figmaProperties?.emitAsComponents,
-        // #1623 sign-off — the def's one-line `summary` becomes the Figma description of what it builds.
-        description: target.summary,
+        // #1623 sign-off, #4886 — the def's one-line `summary`, then its `Use when:` / `Avoid when:` lines, become the Figma
+        // description of what it builds.
+        description: componentDescription(target),
         // #4476, #724: the run's hand-back, in place of a `setTimeout(0)` at every chunk.
         yieldTo: hand,
         // Posted straight through, unaggregated: the executor owns the phase/fraction and this is the
@@ -1939,7 +1940,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     }
     // THE APPLY (#2265 PR 2): the same plans the check laid against the file, applied over it only while it still
     // hashes as the check did. `figma` is both the file the check reads and the executor's port.
-    const descriptionOf = (def: string): string | undefined => componentDefs.find((d) => d.id === def)?.summary;
+    const descriptionOf = (def: string): string | undefined => { const d = componentDefs.find((x) => x.id === def); return d && componentDescription(d); };
     const nameOf = (def: string): string | undefined => componentDefs.find((d) => d.id === def)?.name;
     // THE CANVAS FURNITURE (#2406, #2188), redrawn for every piloted set the apply acted on — from the members as they
     // now sit, so the labels follow the update — and the page re-spaced from it in the same apply (Q358 A). A set whose

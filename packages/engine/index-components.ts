@@ -8,6 +8,7 @@ export { button } from './components/button';
 export { fieldLabel } from './components/field-label';
 export { fieldMessage } from './components/field-message';
 export { densitySpacingKeys, validateComponentDef } from './component-schema';
+export { componentDescription } from './figma-description';
 export type { ComponentDef, PartDef, PartOfKind } from './component-schema';
 export {
   CANVAS_FURNITURE, DEFAULT_BUTTON_LAYOUT, DEFAULT_WEIGHT_AVAILABILITY, ICON_PLACEHOLDER,

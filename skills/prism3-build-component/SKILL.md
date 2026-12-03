@@ -181,8 +181,8 @@ maintainer channels, a part's `note` included, is also in the plugin bundle a de
   prop with its value (`type="number"`, `surface=inverse`), an ARIA attribute, a selector, a prop name
   (`htmlFor`), a token path or a literal value, so the usage panel draws it in the code style (or the plugin's own mono, for a brand with no code face). An English
   word stays plain, even one that is also code (the role button, required, checked). `summary`,
-  `description` and prop descriptions carry no span: the summary is the Figma description, which prints
-  backticks as they are;
+  `description` and prop descriptions carry no span: the summary is the first line of the Figma
+  description, which prints backticks as they are;
 - Button's implementation `do` items are held as they are (owner Q362); the register gate exempts
   them by name until the owner decides where they belong.
 

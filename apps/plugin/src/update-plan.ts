@@ -43,7 +43,7 @@
  * of the set DANGLES, which, like a drawn fault, makes the member "to update" whatever its record says. Its blind spots are this module's (`anatomy-readback.ts` lists them). A member whose stamp
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
-import { componentDefs, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
+import { componentDefs, componentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
 import { tailOf } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
 import { captureSlotMigration, keptLive, migrationLines, type MigNode, type SlotMigration } from './slot-migration';
@@ -1931,7 +1931,9 @@ const noChanges = (p: SetPreview): boolean => p.counts.current + p.counts.revisi
  *  single-component def's components. A node counts as Prism3's only on a set Prism3 built (some member stamped), or,
  *  for a single-component def, where that component is stamped: an unbuilt node is never written. */
 const descriptionDue = (t: UpdateTarget, set: LiveSet, p: SetPreview): { due: SetPreview['description'] | null; kept: number } => {
-  const to = componentDefs.find((d) => d.id === t.def)?.summary;
+  const def = componentDefs.find((d) => d.id === t.def);
+  // #4886: the composed description (summary, then the Use when / Avoid when lines), the text the build writes.
+  const to = def && componentDescription(def);
   if (!to) return { due: null, kept: 0 };
   type DNode = { description?: unknown; getSharedPluginData?(ns: string, key: string): string };
   const nodes = (t.single ? ((set as { children?: readonly unknown[] }).children ?? []) as DNode[] : p.counts.members > p.counts.unstamped ? [set as unknown as DNode] : [])
@@ -1942,9 +1944,10 @@ const descriptionDue = (t: UpdateTarget, set: LiveSet, p: SetPreview): { due: Se
   const ours = differ.filter((n) => descriptionIsOurs(n));
   return { due: ours.length ? { to, from: [...new Set(ours.map((n) => String(n.description ?? '')))], nodes: ours.length } : null, kept: differ.length - ours.length };
 };
-/** The wording the owner approved (#2865, 2026-11-20): the description's change as a named difference, and a kept one. */
+/** The wording the owner approved (#2865, 2026-11-20; "Prism3's description says", #4886, 2026-12-03): the description's
+ *  change as a named difference, and a kept one. */
 export const descriptionLines = (p: Pick<SetPreview, 'set' | 'description' | 'descriptionKept' | 'blockers'>): string[] => p.blockers.length ? [] : [
-  ...(p.description ? [`${p.set} · description: the summary says "${p.description.to}", the file has ${p.description.from.map((f) => `"${f}"`).join(' or ')}${p.description.nodes > 1 ? ` (${p.description.nodes} components)` : ''}.`] : []),
+  ...(p.description ? [`${p.set} · description: Prism3's description says "${p.description.to}", the file has ${p.description.from.map((f) => `"${f}"`).join(' or ')}${p.description.nodes > 1 ? ` (${p.description.nodes} components)` : ''}.`] : []),
   ...(p.descriptionKept ? [`${p.set} · description: edited by hand, so it's kept${p.descriptionKept > 1 ? ` (${p.descriptionKept} components)` : ''}.`] : []),
 ];
 /** #3762: placed instances whose slot carry is still to fill, from a capture an earlier run kept on the set. A set with
