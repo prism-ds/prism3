@@ -400,15 +400,16 @@ const runGuides = async (page, catalog = CAT) => {
   ok(ticks.theme === 'false' && ticks.guides === 'true', `#3422 Q44 A, #4762: on a set-up file that matches the brand the checklist opens with the theme unticked and the two queued style guides ticked (${JSON.stringify(ticks)})`);
   // #2366 (owner decision A; #4086 review): while the run holds Style guides' Options (`fieldset.p3-sg-plain` disabled),
   // every segmented choice in it draws Prism3's disabled skin by the `.p3-mode` mapping, as every other held control
-  // does: the others the text skin (disabled text, no edge); the checked one, since #4803 (the owner, 2026-12-02), keeps
-  // the live selected look (the page fill, the body ink) with only its edge dimmed to the hairline `line-1`. Expected
+  // does: the others the text skin (disabled text, no edge); the checked one, since #4803 (the owner, 2026-12-02 and
+  // 2026-12-03), keeps the body ink with its edge dimmed to the hairline `line-1` on a gray fill, `levers-bg`, the step
+  // between the track and the live page fill (never the live fill itself). Expected
   // colors come from the roles, resolved on a probe, never from the rule under test. On main's CSS these choices drew
   // their live skin while held.
   const held = await page.evaluate(() => {
     const probe = document.createElement('span');
     document.body.append(probe);
     const role = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
-    const want = { text: role('--p3-disabled-text'), selFill: role('--p3-bg-page'), selInk: role('--p3-text'), selEdge: role('--p3-line-1') };
+    const want = { text: role('--p3-disabled-text'), selFill: role('--p3-levers-bg'), liveFill: role('--p3-bg-page'), selInk: role('--p3-text'), selEdge: role('--p3-line-1') };
     probe.remove();
     const tabs = [...document.querySelectorAll('[data-p3^="sg-opt-"].p3-seg-tab')];
     const clear = (c) => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
@@ -416,14 +417,14 @@ const runGuides = async (page, catalog = CAT) => {
     const bad = tabs.flatMap((n) => {
       const c = getComputedStyle(n);
       const ok = n.matches(':disabled') && (on(n)
-        ? c.color === want.selInk && c.backgroundColor === want.selFill && c.borderTopColor === want.selEdge
+        ? c.color === want.selInk && c.backgroundColor === want.selFill && c.backgroundColor !== want.liveFill && c.borderTopColor === want.selEdge
         : c.color === want.text && clear(c.backgroundColor) && clear(c.borderTopColor));
       return ok ? [] : [`${n.getAttribute('data-p3')} (${on(n) ? 'checked' : 'unchecked'}): disabled ${n.matches(':disabled')}, ink ${c.color}, fill ${c.backgroundColor}, edge ${c.borderTopColor}`];
     });
     return { n: tabs.length, checked: tabs.filter(on).length, bad, want };
   });
   ok(held.n >= 4 && held.checked >= 1 && held.bad.length === 0,
-    `#2366 held options: while the run holds Style guides' Options, each segmented choice draws the .p3-mode mapping: checked, the live fill and ink with a dimmed edge (#4803); the others, the text skin (${held.n} read, ${held.checked} checked) — ${held.bad.slice(0, 3).join('; ') || JSON.stringify(held.want)}`);
+    `#2366 held options: while the run holds Style guides' Options, each segmented choice draws the .p3-mode mapping: checked, a gray fill (not the live one), the live ink and a dimmed edge (#4803); the others, the text skin (${held.n} read, ${held.checked} checked) — ${held.bad.slice(0, 3).join('; ') || JSON.stringify(held.want)}`);
   st = await read(page);
   const drawn = sentOf(st, 'style-guide')[0]?.options;
   const WANT = { header: 'dark', aliases: true, description: true, titleCell: false, rem: true, valueFormat: 'hex', display: 'auto', dimensionDisplay: 'filled',

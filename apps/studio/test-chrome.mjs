@@ -675,12 +675,16 @@ const RAIL_SELECTED = (() => {
   };
   return { light: hex(base, `${root}.color.foreground.secondary`), dark: hex(dark, `${root}.color.foreground.secondary`) };
 })();
-/** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777): it stays
- *  white, as a live selected segment draws it, and only its edge dims. The live selected segment's fill and ink are the
- *  roles the chrome's page and its body text take, `color.background.primary` and `color.text.primary`; the dimmed edge
- *  is the hairline role, `color.border.primary` (every `color.disabled.*` edge is the live edge's own step in light, so
- *  none would dim it). Typed here and resolved in Node from the committed emission per chrome theme, as
- *  `PRISM3_DISABLED` resolves its roles; never read from the studio's CSS or `chrome/spec.mjs` (docs/34). */
+/** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
+ *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
+ *  live white fill. The live selected segment's fill and ink are the roles the chrome's page and its body text take,
+ *  `color.background.primary` and `color.text.primary`; the dimmed edge is the hairline role, `color.border.primary`
+ *  (every `color.disabled.*` edge is the live edge's own step in light, so none would dim it). The held fill is the step
+ *  between the track and the live fill: `core.palette.neutral.025` in light (track `color.background.secondary`, neutral
+ *  050) and `color.background.secondary` in dark (track `color.background.tertiary`, neutral 850). Typed here and
+ *  resolved in Node from the committed emission per chrome theme, as `PRISM3_DISABLED` resolves its roles; never read
+ *  from the studio's CSS or `chrome/spec.mjs` (docs/34). `HELD_HEX` pins the resolved values by hand, so a move in the
+ *  emission is seen here too. */
 const LIVE_SELECTED = (() => {
   const out = join(REPO, 'packages/engine/out');
   const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8'));
@@ -697,10 +701,19 @@ const LIVE_SELECTED = (() => {
   };
   // `live`: the edge a live selected segment draws, the top bar's control edge (B1): `field.border.rest` in light and
   // `border.tertiary` in dark, so the held edge can be held to differ from it.
-  const two = (tree, live) => ({ fill: hex(tree, `${root}.color.background.primary`), ink: hex(tree, `${root}.color.text.primary`), edge: hex(tree, `${root}.color.border.primary`),
-    live: hex(tree, `${root}.color.${live}`) });
-  return { light: two(base, 'field.border.rest'), dark: two(dark, 'border.tertiary') };
+  const two = (tree, live, held, track) => ({ fill: hex(tree, `${root}.color.background.primary`), ink: hex(tree, `${root}.color.text.primary`), edge: hex(tree, `${root}.color.border.primary`),
+    live: hex(tree, `${root}.color.${live}`), held: hex(tree, `${root}.${held}`), track: hex(tree, `${root}.color.${track}`) });
+  return { light: two(base, 'field.border.rest', 'core.palette.neutral.025', 'background.secondary'), dark: two(dark, 'border.tertiary', 'color.background.secondary', 'background.tertiary') };
 })();
+/** #4803: the held selected segment's values, typed by hand from the review's measurement and the fix lane's choice
+ *  (2026-12-03): the gray fill, the hairline edge, the ink, and the track and live fill it sits between. */
+const HELD_HEX = {
+  light: { held: '#f7f7f7', edge: '#dbdbdc', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
+  dark: { held: '#171718', edge: '#37383a', ink: '#f7f7f7', track: '#212123', fill: '#0d0d0e' },
+};
+/** WCAG relative luminance and contrast of two `#rrggbb` colors. */
+const relLum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrastOf = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 /**
  * THE DISABLED SKIN PER APPEARANCE (owner decision X4 A, 2026-10-05, #2155). What Prism3 draws for a disabled control
  * of each appearance the chrome uses, typed here from the engine's definitions and resolved through `PRISM3_DISABLED`,
@@ -722,8 +735,8 @@ const DISABLED_APPEARANCE = (o) => {
   // The preview's mode control, held on Palettes (#2321): a segment takes the skin of what it draws at rest. The one
   // selected draws an edge, so outline; the others draw none, so text (as X4 A maps the outline and ghost buttons).
   // #2366 (owner decision A): every other segmented choice takes the same mapping when a derived mode holds it.
-  // #4803 (the owner, 2026-12-02): the selected one keeps the live white fill and ink, and only its edge dims, to the
-  // hairline role: `held-selected`.
+  // #4803 (the owner, 2026-12-02 and 2026-12-03): the selected one keeps the live ink, its edge dims to the hairline
+  // role, and its fill stays gray, a step between the track and the live fill: `held-selected`.
   if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'held-selected' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
   if (['p3-btn-ghost', 'p3-check'].some((k) => c.has(k))) return 'text';
@@ -734,7 +747,7 @@ const DISABLED_SKIN = (appearance, scheme) => {
   const live = LIVE_SELECTED[scheme];
   if (!d || !live) return null;
   return {
-    'held-selected': { fill: live.fill, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'the live fill color.background.primary, a dimmed solid edge color.border.primary, label color.text.primary, glyph color.disabled.icon (#4803)' },
+    'held-selected': { fill: live.held, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'a gray fill between the track and the live fill (light core.palette.neutral.025, dark color.background.secondary), a dimmed solid edge color.border.primary, label color.text.primary, glyph color.disabled.icon (#4803)' },
     field: { fill: d.fill, edge: d.edge, ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, a solid edge color.disabled.border, ink color.disabled.on-fill' },
     filled: { fill: d.fill, edge: 'none', ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, no edge, label and glyph color.disabled.on-fill' },
     outline: { fill: 'none', edge: d.icon, ink: d.text, glyph: d.icon, roles: 'no fill, a solid edge color.disabled.icon, label color.disabled.text, glyph color.disabled.icon' },
@@ -14583,7 +14596,7 @@ for (const host of ['web', 'figma']) {
       ok(buttons >= DERIVED_OFF_FLOOR, `${where}: HC light switched off ${buttons} chrome buttons across the places (floor ${DERIVED_OFF_FLOOR})`);
       ok(bad.length === 0, `${where}: every disabled chrome button draws its appearance's Prism3 disabled roles (${buttons} read)${bad.length ? ` — ${bad.slice(0, 4).join(' | ')}` : ''}`);
       // #2366 (owner decision A): the levers' segmented choices a derived mode holds draw the .p3-mode mapping (#2321): the
-      // checked one Prism3's disabled outline skin, the others its text skin. Named, so Type's scale, Shape's density and
+      // checked one the held-selected skin (#4803: a gray fill, the hairline edge, the live ink), the others its text skin. Named, so Type's scale, Shape's density and
       // Depth & motion's tempo are each read.
       const NAMED_CHOICES = ['type-scale-', 'density-choice-', 'tempo-'];
       const missing = NAMED_CHOICES.filter((p) => !choices.some((h) => (h ?? '').startsWith(p)));
@@ -14591,7 +14604,7 @@ for (const host of ['web', 'figma']) {
       ok(choices.length >= DERIVED_CHOICE_FLOOR && missing.length === 0,
         `#2366 ${where}: HC light holds ${choices.length} segmented choices across the places (floor ${DERIVED_CHOICE_FLOOR}), Type's scale, Shape's density and Motion's tempo among them${missing.length ? ` — not read: ${missing.join(', ')}` : ''}`);
       ok(badChoices.length === 0,
-        `#2366 ${where}: every held segmented choice draws the .p3-mode mapping: checked, Prism3's disabled outline; the others, its text skin (${choices.length} read)${badChoices.length ? ` — ${badChoices.slice(0, 4).join(' | ')}` : ''}`);
+        `#2366 ${where}: every held segmented choice draws the .p3-mode mapping: checked, the held-selected skin (gray fill, hairline edge, live ink; #4803); the others, its text skin (${choices.length} read)${badChoices.length ? ` — ${badChoices.slice(0, 4).join(' | ')}` : ''}`);
       ok(!!fixed && dashed.length === 0, `${where}: no disabled chrome control, and not the fixed Light row (mode-on-light, read ${!!fixed}), draws a dashed edge (${controls} read)${dashed.length ? ` — ${dashed.slice(0, 4).join(' | ')}` : ''}`);
       // The fixed Light row's box against the emission's disabled check box roles (`PRISM3_DISABLED`, resolved from the
       // committed emission, never from the studio's CSS): fill `disabled.fill`, a solid `disabled.border` edge on all
@@ -17642,19 +17655,31 @@ for (const host of ['web', 'figma']) {
           ok(ax.exposed > 0 && ax.disabled === ax.exposed, `${at}: on Palettes the accessibility tree reports the mode control disabled (${ax.disabled} of ${ax.exposed} exposed disabled; roles ${ax.roles.join(', ')})`);
           ok(r.reads?.startsWith(PM_LABEL) && JSON.stringify(r.checked) === '["light"]' && r.value === 'light',
             `${at}: the held mode control reads ${PM_LABEL} (shows the ${r.showing}, reading ${JSON.stringify(r.reads)}; checked ${JSON.stringify(r.checked)}, select ${r.value})`);
-          // #4803 (the owner, 2026-12-02): the held selected segment stays white, opaque on the oracle's live fill, with
-          // its edge dimmed to the hairline role. Read where the radios are drawn (at 380 the select stands in, a field).
-          // MUTATION: the `.p3-seg-tab:is([aria-checked="true"], …):is(:disabled, …)` rule dropped from `chrome.css` →
-          // `#4803 … the held selected segment is drawn opaque on … — drew {"fill":"none", …}`, by name.
+          // #4803 (the owner, 2026-12-02; on the review, 2026-12-03): the held selected segment keeps the live ink, its
+          // edge dims to the hairline role, and its interior stays gray, opaque on the oracle's held fill: a step between
+          // the track and the live white fill, never the live fill itself. Read where the radios are drawn (at 380 the
+          // select stands in, a field). Held to the emission's roles AND to the hand-typed `HELD_HEX`.
+          // MUTATION: the rule's `background-color: var(--p3-levers-bg)` back to `var(--p3-bg-page)` in `chrome.css` →
+          // `#4803 … the held selected segment's interior stays gray … — drew {"fill":"#ffffff", …}`, by name.
           if (r.showing === 'radios') {
             const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
             const seg = await page.evaluate(() => { const n = document.querySelector('[data-p3="mode-option"][aria-checked="true"]'); const c = getComputedStyle(n);
               return { fill: c.backgroundColor, edge: c.borderTopColor, ink: c.color }; });
-            const want = { fill: LIVE_SELECTED[scheme]?.fill, edge: LIVE_SELECTED[scheme]?.edge, ink: LIVE_SELECTED[scheme]?.ink };
+            const L = LIVE_SELECTED[scheme] ?? {}, H = HELD_HEX[scheme] ?? {};
+            const want = { fill: L.held, edge: L.edge, ink: L.ink };
             const drew = { fill: paintOf(seg.fill), edge: paintOf(seg.edge), ink: paintOf(seg.ink) };
-            ok(/^#[0-9a-f]{6}$/.test(drew.fill) && drew.fill === want.fill && drew.edge === want.edge && drew.ink === want.ink,
-              `#4803 ${at}: the held selected segment is drawn opaque on the live selected fill, not transparent, and only its edge dims (want ${JSON.stringify(want)} — drew ${JSON.stringify({ ...drew, raw: seg.fill })})`);
-            const liveEdge = LIVE_SELECTED[scheme]?.live;
+            ok(/^#[0-9a-f]{6}$/.test(drew.fill) && drew.fill === want.fill && drew.edge === want.edge && drew.ink === want.ink
+              && drew.fill === H.held && drew.edge === H.edge && drew.ink === H.ink && drew.fill !== L.fill,
+              `#4803 ${at}: the held selected segment's interior stays gray, opaque, not the live selected fill (${L.fill}, white in light), with the live ink and only its edge dimmed (want ${JSON.stringify(want)}, typed ${JSON.stringify({ fill: H.held, edge: H.edge, ink: H.ink })} — drew ${JSON.stringify({ ...drew, raw: seg.fill })})`);
+            // It still reads as the selected one: its fill is a step strictly between the track and the live fill, the
+            // track and live fill being what the emission resolves and what was typed; and its ink clears 4.5:1 on it.
+            const lum = (h) => (/^#[0-9a-f]{6}$/.test(h ?? '') ? relLum(h) : NaN);
+            const [lt, lh, lf] = [lum(L.track), lum(drew.fill), lum(L.fill)];
+            ok(L.track === H.track && L.fill === H.fill && Math.min(lt, lf) < lh && lh < Math.max(lt, lf),
+              `#4803 ${at}: the held selected fill (${drew.fill}) is a step between the track (${L.track}, typed ${H.track}) and the live fill (${L.fill}, typed ${H.fill}), so it still stands off the track`);
+            const inkRatio = /^#[0-9a-f]{6}$/.test(drew.fill) && /^#[0-9a-f]{6}$/.test(drew.ink) ? contrastOf(drew.ink, drew.fill) : 0;
+            ok(inkRatio >= 4.5, `#4803 ${at}: the held selected segment's ink (${drew.ink}) clears 4.5:1 on its gray fill (${drew.fill}): ${inkRatio.toFixed(2)}:1`);
+            const liveEdge = L.live;
             ok(!!liveEdge && drew.edge !== liveEdge && want.edge !== liveEdge, `#4803 ${at}: the held selected segment's edge (${drew.edge}) is not the live selected edge (${liveEdge}), so holding it dims the edge`);
             heldSeen++;
           }
