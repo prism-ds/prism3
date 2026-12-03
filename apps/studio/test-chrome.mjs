@@ -8688,6 +8688,20 @@ for (const host of ['web', 'figma']) {
     'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+    'apps/storybook/a11y-harness.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'apps/storybook/check-build.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/css/check-browser-fields.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/css/check-browser.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/css/check-parity-fields.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/css/check-parity.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/web-components/check-browser-fields.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/web-components/check-browser.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/web-components/check-entries.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/web-components/check-parity-fields.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/web-components/check-parity.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'packages/web-components/check-token-parity.ts': 'an arm 1 PoC check (#3408) from before #4647, in its own CI job; not yet held to a bound: #4840',
+    'tools/poc-ejection/eject.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+    'tools/poc-kpi1/one-edit.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s

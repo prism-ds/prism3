@@ -210,6 +210,16 @@ export const buildProbes = (contracts: { field: Record<string, Contract>; label:
           : k === 'strokeWidth' ? (STATE[state].focus ? 'outline-width' : 'border-top-width')
           : ({ paddingTop: 'padding-top', paddingBottom: 'padding-bottom', paddingLeft: 'padding-left', paddingRight: 'padding-right', width: 'width', minWidth: 'min-width', radius: 'border-top-left-radius' } as Record<string, string>)[k];
         if (!prop) { gaps.push(`${kind} redline ${p.part}.${k} has no CSS property in this check`); continue; }
+        // #4599/#4674: at the focus edge the Figma stroke leaves layout and the padding becomes the rest padding plus the
+        // rest border (`padding + border`, a derived px). The code's focus edge is an inset outline that takes no layout, so
+        // the code holds the content still with the rest padding itself: EXPECTED is the rest row's token for this side.
+        if (val.source === 'derived' && val.rule === 'padding + border' && STATE[state].focus) {
+          const rest = spec.redlines.find((r: any) => (r.where.state ?? 'rest') === 'rest' && Object.entries(coord).every(([a, b]) => r.where[a] === b));
+          const restVal = rest?.parts.find((q: any) => q.part === p.part)?.values?.[k];
+          if (!restVal?.token) { gaps.push(`${kind} ${w(row.where)} ${p.part}.${k}: a padding + border reserve with no rest token to hold it to`); continue; }
+          checks.push({ ...at(kind, p.part), prop, want: restVal.token, what: `${p.part} ${k} (the rest padding; the Figma reserve is ${val.px}px)` });
+          continue;
+        }
         checks.push({ ...at(kind, p.part), prop, want: val.token ?? `(px ${val.px})`, what: `${p.part} ${k}` });
       }
       probes.push({ kind, props: { ...coord, ...STATE[state].props }, state, where: `${kind} ${w(row.where)}`, checks, icons: true });

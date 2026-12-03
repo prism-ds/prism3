@@ -287,8 +287,13 @@ const fieldCss = (id: 'text-field' | 'password-field'): { css: string; rules: nu
       const leafName = p.part.split('/').pop();
       if (leafName === 'caret' || leafName === 'caretEnd') continue; // codeOnly platform-owned: the browser's native caret
       const decls: [string, string][] = [];
+      const reserved = new Set<string>(); // the padding sides that carry the Figma reserve in this row (below)
       for (const [k, val] of Object.entries<any>(p.values)) {
         if (p.part === BOX && (k === 'radius' || k === 'strokeWidth')) continue; // the base rule and the focus edge, asserted above
+        // #4599/#4674: where the Figma stroke leaves layout (the focus edge), its padding is the rest padding plus the
+        // rest border, a derived px that holds the content still. Here the focus edge is an inset outline that takes no
+        // layout, so the size's rest padding token already holds the content still: the reserve has no CSS of its own.
+        if (p.part === BOX && SIZE[k]?.startsWith('padding') && val.source === 'derived' && val.rule === 'padding + border') { reserved.add(SIZE[k]); continue; }
         if (k === 'buildWidth' && val.source === 'literal') continue; // the Figma build width; in code the field fills its container
         if (k === 'minWidth' && val.source === 'literal' && typeof val.px === 'number') { decls.push(['min-inline-size', `${val.px}px`]); continue; }
         if (k === 'gap') { decls.push([p.part === 'container' ? 'row-gap' : 'column-gap', valueOf(val, `${p.part}.gap`)]); continue; }
@@ -299,7 +304,9 @@ const fieldCss = (id: 'text-field' | 'password-field'): { css: string; rules: nu
       const sel = toggleAt && p.part === toggleAt.part ? tsel(r) : partSel(r, p.part);
       const had = sized.get(sel);
       if (had !== undefined) {
-        if (had !== JSON.stringify(decls)) throw new Error(`${id}: ${p.part} sizes differently at ${JSON.stringify(row.where)} than in another state of the same size`);
+        // A row with the reserve is held to the other states of its size on every declaration but the reserved sides.
+        const kept = reserved.size ? JSON.stringify((JSON.parse(had) as [string, string][]).filter(([prop]) => !reserved.has(prop))) : had;
+        if (kept !== JSON.stringify(decls)) throw new Error(`${id}: ${p.part} sizes differently at ${JSON.stringify(row.where)} than in another state of the same size`);
         continue;
       }
       sized.set(sel, JSON.stringify(decls));
