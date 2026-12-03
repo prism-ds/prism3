@@ -47,8 +47,9 @@ export type Lever = {
   label: string;
   description: string;
   /** #4193 decision 1 (owner, 2026-11-19): the one line the UI shows as the lever's ⓘ, at most 90 characters (voice
-   *  standard §4). `description` stays the full text for agents (the manifest, MCP). Absent where the description is
-   *  itself 90 characters or fewer; a reader takes `tip ?? description`. */
+   *  standard §4). `description` stays the full text for agents (the manifest, MCP). Required where the description runs
+   *  past 90 characters; since #4805 (owner, 2026-12-03) also set where a short description is not plain words. A reader
+   *  takes `tip ?? description`. */
   tip?: string;
   control: LeverControl;
   required?: boolean;                   // a required BrandInput field (no default; must be set)

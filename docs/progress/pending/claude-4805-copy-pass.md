@@ -4,7 +4,8 @@
 
 **Decisions inside the lane.**
 - Where a description is also drawn by a preview section (`Text color`, `Border`, `Icon`), both copies change, so the levers pane and the preview read the same.
+- **The #4193 tip rule widens, as the approval requires.** `test.ts` held that a lever has a tip *exactly* when its description runs past 90 characters, and that every tip is shorter than its description. P4, P5 and P9–P12 add tips over descriptions of 90 or fewer, and P11's tip (49) is longer than its description (47). Both were approved as drafted, under the 2026-12-02 rule that descriptions carry no jargon either. The arms now say: a long description still needs a tip, and a tip must not repeat its description (and stays shorter than a long one). A tip set to its own description fails `#4193 each tip is a real line …` by name.
 - `S63.scaleTip` and `LAYOUT_DRAFT.breakpointsTip` stay: `test-lever-tips.ts` pins them to the manifest word for word.
 - Held, because other lanes are changing them: the Shape & depth strings, `FLOOR_COPY` and the Contrast-tab descriptions and tips, the Usage panels, the code-family note, Reset.
 
-**Trap for whoever re-verifies.** C1 changes `pages.ts`'s Components intro, as drafted, but that page draws `GROUPS_COPY.intro` (`state/component-groups.ts`) instead, which still says "the engine defines". It carries a count, so it needs its own draft; it was filed as a separate issue rather than guessed here.
+**Trap for whoever re-verifies.** C1 changes `pages.ts`'s Components intro, as drafted, but that page draws `GROUPS_COPY.intro` (`state/component-groups.ts`) instead, which still says "the engine defines". It carries a count, so it needs its own draft; it is filed as #4841 rather than guessed here, with two preview lines the drafts did not cover.
