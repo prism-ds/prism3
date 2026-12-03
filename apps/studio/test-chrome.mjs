@@ -675,6 +675,49 @@ const RAIL_SELECTED = (() => {
   };
   return { light: hex(base, `${root}.color.foreground.secondary`), dark: hex(dark, `${root}.color.foreground.secondary`) };
 })();
+/** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
+ *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
+ *  live white fill. The live selected segment's fill and ink are the roles the chrome's page and its body text take,
+ *  `color.background.primary` and `color.text.primary`; the dimmed edge is the hairline role, `color.border.primary`
+ *  (every `color.disabled.*` edge is the live edge's own step in light, so none would dim it). The held fill (the owner on
+ *  the fix, 2026-12-03, comment 7368325758) is a gray visibly darker than the live white fill and apart from the track,
+ *  read off the neutral ramp: `core.palette.neutral.150` in light (track `color.background.secondary`, neutral 050) and
+ *  `core.palette.neutral.800` in dark (track `color.background.tertiary`, neutral 850). Typed here and
+ *  resolved in Node from the committed emission per chrome theme, as `PRISM3_DISABLED` resolves its roles; never read
+ *  from the studio's CSS or `chrome/spec.mjs` (docs/34). `HELD_HEX` pins the resolved values by hand, so a move in the
+ *  emission is seen here too. */
+const LIVE_SELECTED = (() => {
+  const out = join(REPO, 'packages/engine/out');
+  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8'));
+  const root = Object.keys(base).find((k) => !k.startsWith('$'));
+  const leafAt = (tree, path) => path.split('.').reduce((n, k) => n?.[k], tree);
+  const dark = structuredClone(base);
+  const put = (src, dst) => { for (const [k, v] of Object.entries(src)) { if (k.startsWith('$')) continue; if (v && typeof v === 'object' && '$value' in v) dst[k] = v; else put(v, dst[k] ??= {}); } };
+  put(JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8')), dark);
+  const hex = (tree, path, seen = 0) => {
+    const v = leafAt(tree, path)?.$value;
+    if (typeof v !== 'string' || seen > 20) return null;
+    const m = /^\{(.+)\}$/.exec(v);
+    return m ? hex(tree, m[1], seen + 1) : v.toLowerCase();
+  };
+  // `live`: the edge a live selected segment draws, the top bar's control edge (B1): `field.border.rest` in light and
+  // `border.tertiary` in dark, so the held edge can be held to differ from it.
+  const two = (tree, live, held, track) => ({ fill: hex(tree, `${root}.color.background.primary`), ink: hex(tree, `${root}.color.text.primary`), edge: hex(tree, `${root}.color.border.primary`),
+    live: hex(tree, `${root}.color.${live}`), held: hex(tree, `${root}.${held}`), track: hex(tree, `${root}.color.${track}`) });
+  return { light: two(base, 'field.border.rest', 'core.palette.neutral.150', 'background.secondary'), dark: two(dark, 'border.tertiary', 'core.palette.neutral.800', 'background.tertiary') };
+})();
+/** #4803: the held selected segment's values, typed by hand from the review's measurement and the second fix's choice
+ *  (2026-12-03): the gray fill, the hairline edge, the ink, and the track and live fill it is held apart from. */
+const HELD_HEX = {
+  light: { held: '#cececf', edge: '#dbdbdc', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
+  dark: { held: '#2c2c2e', edge: '#37383a', ink: '#f7f7f7', track: '#212123', fill: '#0d0d0e' },
+};
+/** #4803's floors, typed: the held fill against the live fill (the owner's "visibly darker than the live white fill"),
+ *  against the track ("distinct from the track"), and the hairline edge against the held fill ("still visible"). */
+const HELD_FLOOR = { live: 1.25, track: 1.1, edge: 1.1 };
+/** WCAG relative luminance and contrast of two `#rrggbb` colors. */
+const relLum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrastOf = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 /**
  * THE DISABLED SKIN PER APPEARANCE (owner decision X4 A, 2026-10-05, #2155). What Prism3 draws for a disabled control
  * of each appearance the chrome uses, typed here from the engine's definitions and resolved through `PRISM3_DISABLED`,
@@ -696,15 +739,19 @@ const DISABLED_APPEARANCE = (o) => {
   // The preview's mode control, held on Palettes (#2321): a segment takes the skin of what it draws at rest. The one
   // selected draws an edge, so outline; the others draw none, so text (as X4 A maps the outline and ghost buttons).
   // #2366 (owner decision A): every other segmented choice takes the same mapping when a derived mode holds it.
-  if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'outline' : 'text';
+  // #4803 (the owner, 2026-12-02 and 2026-12-03): the selected one keeps the live ink, its edge dims to the hairline
+  // role, and its fill stays a gray past the track, away from the live fill: `held-selected`.
+  if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'held-selected' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
   if (['p3-btn-ghost', 'p3-check'].some((k) => c.has(k))) return 'text';
   return 'outline';
 };
 const DISABLED_SKIN = (appearance, scheme) => {
   const d = PRISM3_DISABLED[scheme];
-  if (!d) return null;
+  const live = LIVE_SELECTED[scheme];
+  if (!d || !live) return null;
   return {
+    'held-selected': { fill: live.held, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'a gray fill past the track (light core.palette.neutral.150, dark core.palette.neutral.800), a dimmed solid edge color.border.primary, label color.text.primary, glyph color.disabled.icon (#4803)' },
     field: { fill: d.fill, edge: d.edge, ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, a solid edge color.disabled.border, ink color.disabled.on-fill' },
     filled: { fill: d.fill, edge: 'none', ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, no edge, label and glyph color.disabled.on-fill' },
     outline: { fill: 'none', edge: d.icon, ink: d.text, glyph: d.icon, roles: 'no fill, a solid edge color.disabled.icon, label color.disabled.text, glyph color.disabled.icon' },
@@ -14588,7 +14635,7 @@ for (const host of ['web', 'figma']) {
       ok(buttons >= DERIVED_OFF_FLOOR, `${where}: HC light switched off ${buttons} chrome buttons across the places (floor ${DERIVED_OFF_FLOOR})`);
       ok(bad.length === 0, `${where}: every disabled chrome button draws its appearance's Prism3 disabled roles (${buttons} read)${bad.length ? ` — ${bad.slice(0, 4).join(' | ')}` : ''}`);
       // #2366 (owner decision A): the levers' segmented choices a derived mode holds draw the .p3-mode mapping (#2321): the
-      // checked one Prism3's disabled outline skin, the others its text skin. Named, so Type's scale, Shape's density and
+      // checked one the held-selected skin (#4803: a gray fill, the hairline edge, the live ink), the others its text skin. Named, so Type's scale, Shape's density and
       // Depth & motion's tempo are each read.
       const NAMED_CHOICES = ['type-scale-', 'density-choice-', 'tempo-'];
       const missing = NAMED_CHOICES.filter((p) => !choices.some((h) => (h ?? '').startsWith(p)));
@@ -14596,7 +14643,7 @@ for (const host of ['web', 'figma']) {
       ok(choices.length >= DERIVED_CHOICE_FLOOR && missing.length === 0,
         `#2366 ${where}: HC light holds ${choices.length} segmented choices across the places (floor ${DERIVED_CHOICE_FLOOR}), Type's scale, Shape's density and Motion's tempo among them${missing.length ? ` — not read: ${missing.join(', ')}` : ''}`);
       ok(badChoices.length === 0,
-        `#2366 ${where}: every held segmented choice draws the .p3-mode mapping: checked, Prism3's disabled outline; the others, its text skin (${choices.length} read)${badChoices.length ? ` — ${badChoices.slice(0, 4).join(' | ')}` : ''}`);
+        `#2366 ${where}: every held segmented choice draws the .p3-mode mapping: checked, the held-selected skin (gray fill, hairline edge, live ink; #4803); the others, its text skin (${choices.length} read)${badChoices.length ? ` — ${badChoices.slice(0, 4).join(' | ')}` : ''}`);
       ok(!!fixed && dashed.length === 0, `${where}: no disabled chrome control, and not the fixed Light row (mode-on-light, read ${!!fixed}), draws a dashed edge (${controls} read)${dashed.length ? ` — ${dashed.slice(0, 4).join(' | ')}` : ''}`);
       // The fixed Light row's box against the emission's disabled check box roles (`PRISM3_DISABLED`, resolved from the
       // committed emission, never from the studio's CSS): fill `disabled.fill`, a solid `disabled.border` edge on all
@@ -17626,7 +17673,7 @@ for (const host of ['web', 'figma']) {
       const toPreview = async () => { if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]')); };
       const toSettings = async () => { if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
       const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `2321-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-${name}.png`) }); };
-      let cases = 0, step = 'open';
+      let cases = 0, step = 'open', heldSeen = 0;
       try {
         for (const pre of PM_FROM) {
           step = `choose ${pre} on color-fills`;
@@ -17644,6 +17691,41 @@ for (const host of ['web', 'figma']) {
           ok(ax.exposed > 0 && ax.disabled === ax.exposed, `${at}: on Palettes the accessibility tree reports the mode control disabled (${ax.disabled} of ${ax.exposed} exposed disabled; roles ${ax.roles.join(', ')})`);
           ok(r.reads?.startsWith(PM_LABEL) && JSON.stringify(r.checked) === '["light"]' && r.value === 'light',
             `${at}: the held mode control reads ${PM_LABEL} (shows the ${r.showing}, reading ${JSON.stringify(r.reads)}; checked ${JSON.stringify(r.checked)}, select ${r.value})`);
+          // #4803 (the owner, 2026-12-02; on the review, 2026-12-03): the held selected segment keeps the live ink, its
+          // edge dims to the hairline role, and its interior stays gray, opaque on the oracle's held fill (the owner on the
+          // fix, 2026-12-03): visibly darker than the live white fill and apart from the track, never the live fill itself.
+          // Read where the radios are drawn (at 380 the select stands in, a field). Held to the emission's roles AND to
+          // the hand-typed `HELD_HEX` and `HELD_FLOOR`.
+          // MUTATION: the rule's `background-color: var(--p3-held-fill)` back to `var(--p3-bg-page)` in `chrome.css` →
+          // `#4803 … the held selected segment's interior stays gray … — drew {"fill":"#ffffff", …}`, by name.
+          if (r.showing === 'radios') {
+            const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+            const seg = await page.evaluate(() => { const n = document.querySelector('[data-p3="mode-option"][aria-checked="true"]'); const c = getComputedStyle(n);
+              return { fill: c.backgroundColor, edge: c.borderTopColor, ink: c.color }; });
+            const L = LIVE_SELECTED[scheme] ?? {}, H = HELD_HEX[scheme] ?? {};
+            const want = { fill: L.held, edge: L.edge, ink: L.ink };
+            const drew = { fill: paintOf(seg.fill), edge: paintOf(seg.edge), ink: paintOf(seg.ink) };
+            ok(/^#[0-9a-f]{6}$/.test(drew.fill) && drew.fill === want.fill && drew.edge === want.edge && drew.ink === want.ink
+              && drew.fill === H.held && drew.edge === H.edge && drew.ink === H.ink && drew.fill !== L.fill,
+              `#4803 ${at}: the held selected segment's interior stays gray, opaque, not the live selected fill (${L.fill}, white in light), with the live ink and only its edge dimmed (want ${JSON.stringify(want)}, typed ${JSON.stringify({ fill: H.held, edge: H.edge, ink: H.ink })} — drew ${JSON.stringify({ ...drew, raw: seg.fill })})`);
+            // It reads as pinned and still as the selected one: its fill sits past the track, away from the live fill
+            // (the track's luminance lies between the two), clears HELD_FLOOR against the live fill and the track, and
+            // the hairline edge still shows on it; the track and live fill are what the emission resolves and what was
+            // typed. Its ink clears 4.5:1 on it (below).
+            const hexy = (h) => /^#[0-9a-f]{6}$/.test(h ?? '');
+            const lum = (h) => (hexy(h) ? relLum(h) : NaN);
+            const [lt, lh, lf] = [lum(L.track), lum(drew.fill), lum(L.fill)];
+            const cr = (a, b) => (hexy(a) && hexy(b) ? contrastOf(a, b) : 0);
+            const vs = { live: cr(drew.fill, L.fill), track: cr(drew.fill, L.track), edge: cr(drew.edge, drew.fill) };
+            ok(L.track === H.track && L.fill === H.fill && Math.min(lh, lf) < lt && lt < Math.max(lh, lf)
+              && vs.live >= HELD_FLOOR.live && vs.track >= HELD_FLOOR.track && vs.edge >= HELD_FLOOR.edge,
+              `#4803 ${at}: the held selected fill (${drew.fill}) sits past the track (${L.track}, typed ${H.track}), away from the live fill (${L.fill}, typed ${H.fill}): ${vs.live.toFixed(2)}:1 off the live fill (floor ${HELD_FLOOR.live}), ${vs.track.toFixed(2)}:1 off the track (floor ${HELD_FLOOR.track}), its edge ${vs.edge.toFixed(2)}:1 on it (floor ${HELD_FLOOR.edge})`);
+            const inkRatio = /^#[0-9a-f]{6}$/.test(drew.fill) && /^#[0-9a-f]{6}$/.test(drew.ink) ? contrastOf(drew.ink, drew.fill) : 0;
+            ok(inkRatio >= 4.5, `#4803 ${at}: the held selected segment's ink (${drew.ink}) clears 4.5:1 on its gray fill (${drew.fill}): ${inkRatio.toFixed(2)}:1`);
+            const liveEdge = L.live;
+            ok(!!liveEdge && drew.edge !== liveEdge && want.edge !== liveEdge, `#4803 ${at}: the held selected segment's edge (${drew.edge}) is not the live selected edge (${liveEdge}), so holding it dims the edge`);
+            heldSeen++;
+          }
           ok(r.lines === 1 && r.lineShown, `${at}: the reason line is drawn once on Palettes and shown, reading "${PM_LINE}" (${r.lines} drawn, shown ${r.lineShown})`);
           if (pre === 'dark') {
             await page.locator('[data-p3="preview-body"]').evaluate((n) => { n.scrollTop = 0; });
@@ -17683,6 +17765,8 @@ for (const host of ['web', 'figma']) {
           cases++;
         }
         ok(cases === PM_FROM.length + PM_LIVE_PLACES.length, `${where}: every case ran (${cases} of ${PM_FROM.length + PM_LIVE_PLACES.length})`);
+        // #4803: at 1280 the radios are drawn, so the held selected segment was read once per mode entered from.
+        if (!narrow) ok(heldSeen === PM_FROM.length, `#4803 ${where}: the held selected segment was read on every entry to Palettes (${heldSeen} of ${PM_FROM.length})`);
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
       } catch (e) {
         ok(false, `${where}: the case stopped at a step that threw (${step}) — ${stopped(e)}`);
@@ -17691,6 +17775,78 @@ for (const host of ['web', 'figma']) {
   }
 }
 } // 36
+// =============================================================================================
+// 4813. The UI refinement arc's quick visual fixes (the owner, 2026-12-02): Type's weight and link checks drawn as the
+//       italic row's chips (#4807), and the levers' mono token names a step smaller (#4811)
+// =============================================================================================
+// Both hosts, both chrome themes, at 1280 and 380, on Type with its advanced rows open, and on Surfaces & fills:
+//   · #4807: an unchecked weight or link check draws no check and keeps no room for one: its width is its label's plus
+//     the chip's two paddings and two hairline edges, nothing more; every weight and link check, checked or not, is as
+//     tall as every italic chip, at the chip height, with the italic chip's type size and weight;
+//   · #4811: every token name under a lever label (`.p3-fill-tok`), and Type's picker rung (`.p3-pick-tok`), is drawn at
+//     10px, and a fill row's name block (label over token) still sits centered on its swatch.
+// INDEPENDENCE (docs/34). The geometry is typed here from the chrome's scale as the owner's decisions name it, never read
+// from `chrome.css` or `chrome/spec.mjs`: the chip's side padding `space.150` (12px), the hairline edge (1px), the chip
+// height `size.xs.height` (28px), and the step under 12px, `core.font.size.10` (10px).
+// Mutations, each in a `wip:` commit, each failing by name (the PR records the lines): (a) the unchecked check's
+// `display: none` dropped (the old `visibility: hidden`) → `#4807 … an unchecked … check keeps no room for a check`;
+// (b) the tship's `min-height: var(--p3-ctl-h-xs)` back to `--p3-hit-min` → `#4807 … as tall as every italic chip`;
+// (c) `.p3-fill-tok`'s `--p3-fs-10` back to `--p3-fs-12` → `#4811 … every lever token name is drawn at 10px`.
+if (runs('4813')) {
+const QF_PAD = 12, QF_EDGE = 1, QF_CHIP_H = 28, QF_TOK_PX = '10px';
+console.log(`\n#4813: quick visual fixes (#4807 chips, #4811 token names)\n${'='.repeat(78)}`);
+for (const host of ['web', 'figma']) {
+  for (const theme of ['light', 'dark']) {
+    for (const w of [1280, 380]) {
+      const where = `#4813 ${host} ${theme} ${w}`;
+      const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+      let step = 'open';
+      try {
+        step = 'type';
+        await goPlace(page, 'type');
+        await openTypeAdvanced(page);
+        await hooks.need(page, '[data-p3="weights-row"] [data-p3="weight-cell"]');
+        const c = await page.evaluate(() => {
+          const m = (n) => {
+            const r = n.getBoundingClientRect(), cs = getComputedStyle(n), lab = n.querySelector('.p3-btn-label'), ico = n.querySelector('.p3-ico');
+            return { hook: n.dataset.p3, on: n.getAttribute('aria-checked') ?? n.getAttribute('aria-pressed'), w: r.width, h: r.height,
+              lab: lab ? lab.getBoundingClientRect().width : null, ico: !!ico && ico.getClientRects().length > 0, fs: cs.fontSize, fw: cs.fontWeight };
+          };
+          const shown = (n) => n.getClientRects().length > 0;
+          return { checks: [...document.querySelectorAll('[data-p3="levers-pane"] :is([data-p3="weight-cell"], [data-p3="link-cell"])')].filter(shown).map(m),
+            italics: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="italic-row"] .p3-chip')].filter(shown).map(m) };
+        });
+        const off = c.checks.filter((x) => x.on === 'false'), on = c.checks.filter((x) => x.on === 'true');
+        ok(off.length >= 4 && on.length >= 4 && c.italics.length >= 6, `#4807 ${where}: read ${off.length} unchecked and ${on.length} checked weight and link checks and ${c.italics.length} italic chips (floors 4, 4, 6)`);
+        const roomy = off.filter((x) => x.ico || Math.abs(x.w - (x.lab + 2 * QF_PAD + 2 * QF_EDGE)) > 0.5);
+        ok(roomy.length === 0, `#4807 ${where}: an unchecked weight or link check keeps no room for a check: no check drawn, and its width is its label's + 2 × ${QF_PAD}px padding + 2 × ${QF_EDGE}px edge${roomy.length ? ` — ${JSON.stringify(roomy.slice(0, 3))}` : ''}`);
+        const shown = on.filter((x) => !x.ico);
+        ok(shown.length === 0, `#4807 ${where}: a checked weight or link check still draws its check${shown.length ? ` — ${JSON.stringify(shown.slice(0, 3))}` : ''}`);
+        const hs = [...new Set([...c.checks, ...c.italics].map((x) => Math.round(x.h * 100) / 100))];
+        ok(hs.length === 1 && Math.abs(hs[0] - QF_CHIP_H) <= 0.5, `#4807 ${where}: every weight and link check is as tall as every italic chip, ${QF_CHIP_H}px (heights ${JSON.stringify(hs)})`);
+        const type = [...new Set([...c.checks, ...c.italics].map((x) => `${x.fs} ${x.fw}`))];
+        ok(type.length === 1, `#4807 ${where}: the weight and link checks set their label in the italic chip's type size and weight (${JSON.stringify(type)})`);
+        const tok = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-fill-tok, .p3-pick-tok)')].filter((n) => n.getClientRects().length)
+          .map((n) => ({ cls: n.className, text: n.textContent, fs: getComputedStyle(n).fontSize })));
+        const big = tok.filter((t) => t.fs !== QF_TOK_PX);
+        ok(tok.length >= 10 && big.length === 0, `#4811 ${where}: every lever token name is drawn at ${QF_TOK_PX} on Type (${tok.length} read, floor 10)${big.length ? ` — ${JSON.stringify(big.slice(0, 3))}` : ''}`);
+        step = 'color-fills';
+        await goPlace(page, 'color-fills');
+        await hooks.need(page, '[data-p3="levers-pane"] .p3-fillrow .p3-fill-tok');
+        const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-fillrow')].filter((r) => r.getClientRects().length && r.querySelector(':scope > .p3-fill-sw') && r.querySelector(':scope > .p3-fill-name .p3-fill-tok'))
+          .map((r) => { const sw = r.querySelector(':scope > .p3-fill-sw').getBoundingClientRect(), nm = r.querySelector(':scope > .p3-fill-name').getBoundingClientRect(), t = r.querySelector('.p3-fill-tok');
+            return { tok: t.textContent, fs: getComputedStyle(t).fontSize, off: (nm.top + nm.height / 2) - (sw.top + sw.height / 2), nameH: nm.height, swH: sw.height }; }));
+        const rbig = rows.filter((r) => r.fs !== QF_TOK_PX), skew = rows.filter((r) => Math.abs(r.off) > 0.5);
+        ok(rows.length >= 10 && rbig.length === 0, `#4811 ${where}: every lever token name is drawn at ${QF_TOK_PX} on Surfaces & fills (${rows.length} rows, floor 10)${rbig.length ? ` — ${JSON.stringify(rbig.slice(0, 3))}` : ''}`);
+        ok(skew.length === 0, `#4811 ${where}: each fill row's label and token sit centered on its swatch${skew.length ? ` — ${JSON.stringify(skew.slice(0, 3))}` : ''}`);
+        ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      } catch (e) {
+        ok(false, `${where}: the case stopped at a step that threw (${step}) — ${stopped(e)}`);
+      } finally { await ctx.close(); }
+    }
+  }
+}
+} // 4813
 // =============================================================================================
 // 37. #2212: every page's heading outline, read from the browser's accessibility tree
 // =============================================================================================

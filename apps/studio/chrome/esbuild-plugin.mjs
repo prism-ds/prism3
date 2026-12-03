@@ -28,6 +28,10 @@
  *               exception BRAND_ALLOW names (#2144); BRAND_ALLOW itself not exactly that one entry
  *               (BRAND_ALLOW_IS, #2156); and BRAND_CANARIES, which hold that entry to that one name and
  *               that one path.
+ *   [scoped]    a SCOPED_ALLOW variable (#4803) reads other paths than the light and dark ones typed there, or is read
+ *               by a rule whose selector is not one typed there, word for word (so it cannot spread to a second rule
+ *               unnoticed); a typed selector reads it nowhere; a read the scan cannot place in a rule; or a
+ *               SCOPED_CANARIES case the scan no longer reads.
  *   [offline]   the output would make a network request: a remote `url()`, an `@import`, or an
  *               `@font-face` that is not a `data:` URI (v6 check 10).
  *   [pairs]     a PAIRS entry (`spec.mjs`) whose two variables are both mapped measures under its
@@ -159,6 +163,67 @@ export const BRAND_CANARIES = [
   ['a sibling name on the focus color', ['focus-ring-hover', 'color.border.focus', C], true],
   ['a non-focus variable on the focus color', ['ctl-edge', 'color.border.focus', C], true],
   ['the focus ring pointed at the primary palette', ['focus-ring', 'core.palette.primary.600', C], true],
+];
+
+/**
+ * SCOPED VARIABLES (#4803; the owner, 2026-12-03, comment 7368325758): a chrome value made for one rule, typed here with
+ * the light and dark paths it must read and the selectors that may read it, each in full. `held-fill` is the held
+ * segmented control's selected segment's gray, from Prism3's own neutral ramp. The map row (`spec.mjs`) must read
+ * exactly these paths, and every rule in `chrome.css` that reads the variable must have exactly one of these selectors,
+ * so a second rule reaching for the gray, or the row moved to another step, fails [scoped] by name until this literal
+ * changes with it, in the same diff, where review sees it. Typed here, never read from `chrome.css` or `spec.mjs`.
+ */
+export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
+export const SCOPED_ALLOW = [
+  ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.800', [HELD_SELECTED]],
+];
+/**
+ * Every rule in `css` that reads `var(--p3-<name>)`, as { selector, line }: the innermost block holding the read, its
+ * prelude with whitespace folded (a rule inside `@media` is read as its own rule). A read the walk cannot place in a
+ * block whose body holds no nested block (a declaration beside a nested rule) comes back with `selector: null`, so a
+ * shape the scan does not read fails rather than passing unchecked.
+ */
+export function scopedReaders(css, name) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  const lineAt = (i) => code.slice(0, i).split('\n').length;
+  const read = new RegExp(`var\\(\\s*--p3-${name}(?![a-z0-9-])`, 'g');
+  const out = [];
+  let placed = 0;
+  for (const m of code.matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
+    const n = [...m[2].matchAll(read)].length;
+    if (!n) continue;
+    placed += n;
+    out.push({ selector: m[1].replace(/\s+/g, ' ').trim(), line: lineAt(m.index + m[0].indexOf('{')) });
+  }
+  const all = [...code.matchAll(read)];
+  if (all.length !== placed) out.push({ selector: null, line: lineAt(all[0]?.index ?? 0) });
+  return out;
+}
+/** The [scoped] findings for one SCOPED_ALLOW entry over `css`: each reader whose selector is not allowed, a read the walk
+ *  could not place, and an allowed selector that reads nothing. */
+export const scopedFindings = (css, where, [name, , , selectors]) => {
+  const readers = scopedReaders(css, name);
+  const findings = [];
+  for (const r of readers) {
+    if (r.selector === null) findings.push({ selector: null, msg: `${where}:${r.line}: a read of --p3-${name} the scan did not place in a rule of its own (a declaration beside a nested rule?)` });
+    else if (!selectors.includes(r.selector)) findings.push({ selector: r.selector, msg: `${where}:${r.line}: "${r.selector}" reads --p3-${name}, which SCOPED_ALLOW (esbuild-plugin.mjs) lets only ${selectors.map((x) => `"${x}"`).join(', ')} read; give this rule its own value, or add its selector there, with the owner's decision` });
+  }
+  for (const x of selectors) if (!readers.some((r) => r.selector === x)) findings.push({ selector: x, msg: `SCOPED_ALLOW (esbuild-plugin.mjs) lets "${x}" read --p3-${name}, but no rule in ${where} with that selector does; drop the entry, or retype it with the rule` });
+  return findings;
+};
+/**
+ * THE SCOPE SCAN'S OWN CANARIES, run on every build before `chrome.css` is scanned. The real stylesheet reads `held-fill`
+ * in its one rule, so it cannot show the scan still bites on a second one. Each canary is a literal: `flag` is the
+ * selector a finding must name (`null` inside a string for an unplaced read), or undefined for CSS that must pass.
+ */
+export const SCOPED_CANARIES = [
+  ['the one allowed rule', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`, undefined],
+  ['a second rule beside the allowed one', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }\n.p3-chip { background: var(--p3-held-fill); }`, '.p3-chip'],
+  ['the allowed selector widened by a list', `${HELD_SELECTED}, .p3-chip { background-color: var(--p3-held-fill); }`, `${HELD_SELECTED}, .p3-chip`],
+  ['a second rule inside @media', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }\n@media (min-width: 1px) { .p3-mode { background: var(--p3-held-fill) } }`, '.p3-mode'],
+  ['the allowed rule with the selector cut short', `.p3-seg-tab:is(:disabled, [aria-disabled="true"]) { background-color: var(--p3-held-fill); }`, '.p3-seg-tab:is(:disabled, [aria-disabled="true"])'],
+  ['a read beside a nested rule', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }\n.a { color: var(--p3-held-fill); & .b { gap: 0 } }`, null],
+  ['a sibling name passes', `${HELD_SELECTED} { background-color: var(--p3-held-fill); }\n.a { color: var(--p3-held-fill-2); }`, undefined],
 ];
 
 /**
@@ -447,6 +512,23 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
     if (!flag && got.length) fail('hover', `self-check: the hover scan now refuses ${label}: ${got.map((g) => g.msg).join('; ')}`);
   }
   for (const { msg } of hoverFindings(src, where, HOVER_EXEMPT)) fail('hover', msg);
+
+  // [scoped] the scan itself first: its canaries (SCOPED_CANARIES). Then each SCOPED_ALLOW variable's row reads the typed
+  // paths, and only the typed rules read it (#4803).
+  for (const [label, css, flag] of SCOPED_CANARIES) {
+    const got = scopedFindings(css, 'canary', SCOPED_ALLOW[0]);
+    if (flag !== undefined && !got.some((g) => g.selector === flag)) fail('scoped', `self-check: the scope scan no longer flags ${label} (want ${JSON.stringify(flag)}, got ${JSON.stringify(got.map((g) => g.msg))})`);
+    if (flag === undefined && got.length) fail('scoped', `self-check: the scope scan now refuses ${label}: ${got.map((g) => g.msg).join('; ')}`);
+  }
+  for (const entry of SCOPED_ALLOW) {
+    const [name, light, dark] = entry;
+    for (const [mode, want] of [['light', light], ['dark', dark]]) {
+      const row = rows[mode].find((r) => Array.isArray(r) && r[0] === name);
+      if (!row) fail('scoped', `SCOPED_ALLOW (esbuild-plugin.mjs) names --p3-${name}, which SHELL_VARS does not map`);
+      else if (row[1] !== want) fail('scoped', `--p3-${name} reads ${row[1]} in ${mode}, not ${want}, the path SCOPED_ALLOW (esbuild-plugin.mjs) binds it to; moving it changes that literal too`);
+    }
+    for (const { msg } of scopedFindings(src, where, entry)) fail('scoped', msg);
+  }
 
   // [variables] used against defined, both ways. A runtime variable (RUNTIME_VARS) counts as defined: the shell sets
   // it, so the map must not define it too, and like every other it must be read.
