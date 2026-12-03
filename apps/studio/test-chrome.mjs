@@ -866,7 +866,7 @@ const FIT_SEEN = () => {
  *  S5.2: Color › Interactive; S6.2: Type; S7: Shape; S9.2: Depth & motion; S10: Layout; S8.2: Components, the last tab).
  *  Every place, since the legacy frame went in H12 (#2289): a place not here fails by name. */
 // #4812 (owner, 2026-12-02): Depth merged into Shape, one place, `shape` ("Shape & depth").
-const NEW_PAGES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout', 'components'];
+const NEW_PAGES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components'];
 
 /** How each place is reached in the tab row: its tab's hook, then its sub-page's when it has one. */
 const PLACE_CLICKS = {
@@ -874,6 +874,8 @@ const PLACE_CLICKS = {
   'color-palettes': ['[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]'],
   'color-fills': ['[data-p3="tab-color"]', '[data-p3="color-sub-fills"]'],
   'color-interactive': ['[data-p3="tab-color"]', '[data-p3="color-sub-interactive"]'],
+  // #4804 (owner, 2026-12-02): Color › Contrast, after Interactive.
+  'color-contrast': ['[data-p3="tab-color"]', '[data-p3="color-sub-contrast"]'],
   type: ['[data-p3="tab-type"]'],
   shape: ['[data-p3="tab-shape"]'],   // #4812: Shape & depth
   // #4571 (owner decision Q-ME3 A): Motion split from Depth & motion.
@@ -887,7 +889,7 @@ const PLACE_CLICKS = {
  *  380. Away from Color the sub-pages are not drawn (`expectFor`). (D8's Depth & motion switch went with S9.2.) */
 // #2909: Components left the tab row for the rail, on both hosts since Q2909.9 A.
 const TABS = ['[data-p3="tab-brand"]', '[data-p3="tab-color"]', '[data-p3="tab-type"]', '[data-p3="tab-shape"]', '[data-p3="tab-motion"]', '[data-p3="tab-layout"]'];
-const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills"]', '[data-p3="color-sub-interactive"]'];
+const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills"]', '[data-p3="color-sub-interactive"]', '[data-p3="color-sub-contrast"]'];
 /** The plugin's own top-bar controls (S1.4): the Agent chip (IA-3), the Figma menu, and Apply Theme. (The Pages menu
  *  went with the old Style guide page in H12, #2289, owner PG1 A; section 26 holds its absence on both hosts.) */
 /** #2909 IA v2 phase 1 (the owner's decisions of 2026-10-24, round-4 wireframe): the plugin's shell is the left rail. Its
@@ -924,7 +926,7 @@ const PALETTES_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="primary-h
 /** Color › Surfaces & fills in the two panes (S4a): the controls its levers must render, by hook. The page draws
  *  the default theme's two gradients, so their editors' controls are here too. Since S4c one set of surface
  *  controls, for the previewed mode (owner decision Q22). */
-const FILLS_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="surface-base-pick"]', '[data-p3="surface-floor-pick"]',
+const FILLS_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="surface-base-pick"]',
   '[data-p3="surface-band-palette"]', '[data-p3="surface-band-step-pick"]', '[data-p3="surface-secondary-pick"]', '[data-p3="surface-tertiary-pick"]',
   '[data-p3="surface-inverse-secondary-pick"]', '[data-p3="surface-inverse-tertiary-pick"]', '[data-p3="fill-pick"]', '[data-p3="fills-jump-link"]', '[data-p3="raised-surface-link"]', '[data-p3="icons-unpair"]',
   '[data-p3="gradients-switch"]', '[data-p3="gradient-name"]', '[data-p3="gradient-remove"]', '[data-p3="gradient-kind"]', '[data-p3="gradient-angle"]',
@@ -934,6 +936,10 @@ const FILLS_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="surface-base
  *  levers (the jump links, then Actions; the rest of the page is section 19's). */
 const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="interactive-jump-link"]', '[data-p3="action-palette-select"]',
   '[data-p3="int-pick"]'];
+/** Color › Contrast in the two panes (#4804): the three contrast controls, moved here from Surfaces & fills and
+ *  Interactive, and the way on to Type. */
+const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="strict-contrast-switch"]', '[data-p3="disabled-full-switch"]',
+  '[data-p3="contrast-continue"]'];
 /** Brand in the two panes (S3): the levers it must render, by hook (v6's Identity, Personality and Modes, and
  *  the way on to Color). */
 const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="lever-info"]', '[data-p3="personality-word"]',
@@ -961,7 +967,7 @@ const COMPONENTS_LEVERS_CONTROLS = ['[data-p3="cp-name"]', '[data-p3="cp-fold"]'
   '[data-p3="control-shape-choice-rounded"]', '[data-p3="shared-density-link"]'];
 /** Each moved place's levers, by place. */
 const LEVERS_CONTROLS = { 'color-palettes': PALETTES_LEVERS_CONTROLS, brand: BRAND_LEVERS_CONTROLS, 'color-fills': FILLS_LEVERS_CONTROLS,
-  'color-interactive': INTERACTIVE_LEVERS_CONTROLS, type: TYPE_LEVERS_CONTROLS, shape: SHAPE_LEVERS_CONTROLS, motion: MOTION_LEVERS_CONTROLS,
+  'color-interactive': INTERACTIVE_LEVERS_CONTROLS, 'color-contrast': CONTRAST_LEVERS_CONTROLS, type: TYPE_LEVERS_CONTROLS, shape: SHAPE_LEVERS_CONTROLS, motion: MOTION_LEVERS_CONTROLS,
   components: COMPONENTS_LEVERS_CONTROLS };
 /** The preview header: the mode choice and Inspect. The mode choice is the radios, or, where they do not all fit
  *  (640, or a brand with more modes, S3 review), the select of the same modes: either one represents it (an
@@ -1037,6 +1043,8 @@ const INSPECT_LEGACY = ['[data-p3="inspect-contrast-table"]', '[data-p3="inspect
   '[data-p3="surfaces-style-guide"]',
   // S5.2: Color › Interactive's preview, the same way. Its specimens are held to the brand's page color in section 19.
   '[data-p3="interactive-style-guide"]',
+  // #4804: Color › Contrast's preview, the same way. Its sections are held to the brand's page color in test:smoke.
+  '[data-p3="contrast-style-guide"]',
   // S6.2: Type's preview, the same way (section 20). (S6.2 also lent its levers a legacy region, retired in S6.3.)
   '[data-p3="type-style-guide"]',
   // S10: Layout's preview, the same way (section 25).
@@ -2659,7 +2667,7 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
   'typography.titleFloor': 'lever-type-title', 'typography.captionFloor': 'lever-type-caption', 'typography.sizeFloor': 'lever-type-caption',
   'typography.weights': 'lever-type-display', 'typography.italics': 'lever-type-display', 'typography.italicDefault': 'lever-type-display' };
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
-const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
+const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
 if (runs('6b')) {
 const levers = manifest.levers.filter((l) => !l.deprecated);
 ok(levers.length >= 50 && SEARCH_SAMPLE.every((s) => levers.some((l) => l.key === s.key)), `#3093: the manifest lists the levers to sweep (${levers.length}) and every sampled key`);
@@ -2811,7 +2819,7 @@ if (runs('7')) console.log(`\nHomes (V1, V12) — one home per page, never moved
  *  title the preview header shows for it. */
 const EXPECT_HOME = {
   brand: ['guide', 'Brand overview'], 'color-palettes': ['palettes', 'Palettes'], 'color-fills': ['surfaces', 'Surfaces & fills'],
-  'color-interactive': ['interactive', 'Interactive'], type: ['type', 'Type'],
+  'color-interactive': ['interactive', 'Interactive'], 'color-contrast': ['floors', 'Contrast'], type: ['type', 'Type'],
   shape: ['shape', 'Shape & depth'],   // #3553 Q-UI9 A: the tab's own word; #4812: the owner's label, Depth merged in
   motion: ['motion', 'Motion'], layout: ['layout', 'Layout'], components: ['comps', 'Components'],   // #4571 Q-ME3 A
 };
@@ -3035,7 +3043,7 @@ for (const host of ['web', 'figma']) {
   await ctx.close();
 }
 // #3366 (Q3366.2 A): Health's pointer opens the setting. From another page (Type), on both hosts, wide and narrow: Inspect
-// closes, Color › Surfaces & fills opens, and focus is on the contrast floor's step button, which is shown (at 380 the
+// closes, Color › Contrast opens (the floor's page since #4804), and focus is on the contrast floor's step button, which is shown (at 380 the
 // Settings pane, not the Preview pane Inspect covered). MUTATION: `toFloor` without `pane = 'settings'` → `… at 380 …
 // the contrast floor's step button has focus and is shown`.
 for (const host of ['web', 'figma']) for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 800 }]) {
@@ -3048,8 +3056,8 @@ for (const host of ['web', 'figma']) for (const { w, h } of [{ w: 1280, h: 900 }
   await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'surface-floor-pick', null, { timeout: 10000 }).catch(() => {});
   const s = await inspectState(page);
   const shown = await page.evaluate(() => { const n = document.activeElement; const r = n?.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0; });
-  ok(!s.open && s.place === 'color-fills' && s.focus === 'surface-floor-pick' && shown,
-    `#3366 ${host} at ${w}: Health's "Change the contrast floor" closes Inspect, opens Surfaces & fills, and the contrast floor's step button has focus and is shown — read ${JSON.stringify({ open: s.open, place: s.place, focus: s.focus, shown })}`);
+  ok(!s.open && s.place === 'color-contrast' && s.focus === 'surface-floor-pick' && shown,
+    `#3366 ${host} at ${w}: Health's "Change the contrast floor" closes Inspect, opens Color › Contrast, and the contrast floor's step button has focus and is shown — read ${JSON.stringify({ open: s.open, place: s.place, focus: s.focus, shown })}`);
   await ctx.close();
 }
 } // 8
@@ -5643,9 +5651,10 @@ const FILLS_LEVERS = [['surfaces', '[data-p3="lever-surfaces"]'], ['gradients', 
   ['scrimStrength', '[data-p3="lever-scrim-strength"]'],
   // #3339: Background fills holds Controls sit on (`interactiveGround`) under the contrast floor.
   ['interactiveGround', '[data-p3="lever-interactive-ground"]']];
-/** S4f (QA-B1): Background fills' rows, by the role each names: the three page tiers (Primary was "Page", QA-B3),
- *  the contrast floor (a setting, named by its input), and the inverse fill's three tiers. Literal. */
-const SURFACE_ROW_ROLES = ['background.primary', 'background.secondary', 'background.tertiary', 'surfaces.floorStep',
+/** S4f (QA-B1): Background fills' rows, by the role each names: the three page tiers (Primary was "Page", QA-B3)
+ *  and the inverse fill's three tiers. Literal. The contrast floor's row (`surfaces.floorStep`) moved to Color ›
+ *  Contrast (#4804), so on this page it is a stray row and fails below. */
+const SURFACE_ROW_ROLES = ['background.primary', 'background.secondary', 'background.tertiary',
   'inverse.background.primary', 'inverse.background.secondary', 'inverse.background.tertiary'];
 /** The override rows, by role: concept v6's five bold fills, then what the legacy page carried (the surface
  *  tiers and the text inks). Literal; each must render its row once. No link row (S4c, owner decision Q28:
@@ -5843,16 +5852,17 @@ for (const host of ['web', 'figma']) {
   // contrast floor (no token: a setting); the inverse fill's three tiers. The inverse names are the brief's (DRAFT).
   const WANT_SURF_ROWS = [
     ['background.primary', 'Primary', 'background.primary', 'surface-base-pick'], ['background.secondary', 'Secondary', 'background.secondary', 'surface-secondary-pick'],
-    ['background.tertiary', 'Tertiary', 'background.tertiary', 'surface-tertiary-pick'], ['surfaces.floorStep', 'Measured on', null, 'surface-floor-pick'],
+    ['background.tertiary', 'Tertiary', 'background.tertiary', 'surface-tertiary-pick'],
     ['inverse.background.primary', 'Inverse primary', 'inverse.background.primary', 'surface-band-step-pick'],
     ['inverse.background.secondary', 'Inverse secondary', 'inverse.background.secondary', 'surface-inverse-secondary-pick'],
     ['inverse.background.tertiary', 'Inverse tertiary', 'inverse.background.tertiary', 'surface-inverse-tertiary-pick'],
   ].map(([role, label, token, pick]) => ({ role, label, token, swatch: true, pick }));
   ok(JSON.stringify(c.surfRows) === JSON.stringify(WANT_SURF_ROWS), `${host}: QA-B1/QA-B3: Background fills draws its rows in the Foreground pattern, Primary first — read ${JSON.stringify(c.surfRows)}`);
   // BG1 A (#2181, approved 2026-10-06) shortened QA-B7's "Default background fills" and "Inverse background fills".
-  // #3366 (Q3366.1 A): the contrast floor has its own sub-heading, between the two.
-  ok(JSON.stringify(c.surfSubs) === JSON.stringify(['Default', 'Contrast floor', 'Inverse']),
-    `${host}: QA-B7, BG1 A, #3366: Background fills' sub-sections are "Default", "Contrast floor" and "Inverse" — read ${JSON.stringify(c.surfSubs)}`);
+  // #3366 (Q3366.1 A) gave the contrast floor its own sub-heading between the two; #4804 (the owner, 2026-12-02) moved it
+  // to Color › Contrast, so Default and Inverse meet again.
+  ok(JSON.stringify(c.surfSubs) === JSON.stringify(['Default', 'Inverse']),
+    `${host}: QA-B7, BG1 A, #4804: Background fills' sub-sections are "Default" and "Inverse", with no contrast floor between them — read ${JSON.stringify(c.surfSubs)}`);
   for (const [key, hk] of FILLS_LEVERS) ok(c.levers[hk] === 1, `${host}: Surfaces & fills lever ${key} renders its hook ${hooks.role(hk)} once — rendered ${c.levers[hk]}`);
   for (const r of [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES]) ok(c.rows[r] === 1, `${host}: Surfaces & fills renders the ${r} row once — rendered ${c.rows[r]}`);
   // The focus rings (S4d, #1966): read-only rows, no control.
@@ -5887,7 +5897,7 @@ for (const host of ['web', 'figma']) {
     // The token a surface control names, read off the label its select is named by (`for`), so it is the
     // control's own label and not text elsewhere in the block.
     tokens: Object.fromEntries(['surface-base-pick', 'surface-secondary-pick', 'surface-tertiary-pick', 'surface-band-step-pick', 'surface-band-palette', 'surface-inverse-secondary-pick',
-      'surface-inverse-tertiary-pick', 'surface-floor-pick'].map((hk) => {
+      'surface-inverse-tertiary-pick'].map((hk) => {
       const sel = document.querySelector(`[data-p3="fills-levers"] [data-p3="${hk}"]`);
       const lab = sel?.id ? document.querySelector(`[data-p3="fills-levers"] label[for="${sel.id}"]`) : null;
       return [hk, lab?.querySelector('.p3-fill-tok')?.textContent ?? null];
@@ -5904,22 +5914,6 @@ for (const host of ['web', 'figma']) {
       const lab = sel?.id ? document.querySelector(`[data-p3="fills-levers"] label[for="${sel.id}"]`) : null;
       return lab?.textContent ?? null;
     })(),
-    // #3366 (Q3366.1, .5, .6 A): the contrast floor's own block, as rendered: the row's name and the line under it, the
-    // always-shown line, each group's words and whether its swatch is painted, and what it does not check. Its info
-    // button (QA-B6) is gone: the line under the row says it, always.
-    floor: (() => {
-      const box = document.querySelector('[data-p3="fills-levers"] [data-p3="surface-floor-rows"]');
-      const row = box?.querySelector('[data-p3="surface-row"][data-role="surfaces.floorStep"]');
-      return box ? {
-        head: box.querySelector('.p3-rows-sub')?.textContent ?? null,
-        label: row?.querySelector('.p3-fill-label')?.textContent ?? null,
-        sub: row?.querySelector('[data-p3="surface-floor-sub"]')?.textContent ?? null,
-        info: !!row?.querySelector('[data-p3="lever-info"]'),
-        line: box.querySelector('[data-p3="surface-floor-line"]')?.textContent ?? null,
-        groups: [...box.querySelectorAll('[data-p3="surface-floor-groups"] li')].map((li) => [li.dataset.group, li.textContent, getComputedStyle(li.querySelector('.p3-floor-sw')).backgroundColor !== 'rgba(0, 0, 0, 0)']),
-        not: box.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null,
-      } : null;
-    })(),
     // QA-I10: the icon contrast block's info text, its toggletip.
     iconTip: (() => {
       const info = document.querySelector('[data-p3="fills-levers"] [data-p3="lever-icon-contrast"] [data-p3="lever-info"]');
@@ -5933,13 +5927,31 @@ for (const host of ['web', 'figma']) {
   // S4f (QA-B1): Inverse primary's step picker names inverse.background.primary; the palette select above it names none.
   const WANT_TOKENS = { 'surface-base-pick': 'background.primary', 'surface-secondary-pick': 'background.secondary', 'surface-tertiary-pick': 'background.tertiary',
     'surface-band-step-pick': 'inverse.background.primary', 'surface-band-palette': null, 'surface-inverse-secondary-pick': 'inverse.background.secondary',
-    'surface-inverse-tertiary-pick': 'inverse.background.tertiary', 'surface-floor-pick': null };
-  ok(JSON.stringify(copy.tokens) === JSON.stringify(WANT_TOKENS), `${host}: each surface control names the token it sets, the floor none — read ${JSON.stringify(copy.tokens)}`);
+    'surface-inverse-tertiary-pick': 'inverse.background.tertiary' };
+  ok(JSON.stringify(copy.tokens) === JSON.stringify(WANT_TOKENS), `${host}: each surface control names the token it sets — read ${JSON.stringify(copy.tokens)}`);
   ok(JSON.stringify(copy.tierNames) === JSON.stringify(['Secondary', 'Tertiary', 'Inverse secondary', 'Inverse tertiary']),
     `${host}: the four tier controls are named Secondary, Tertiary, Inverse secondary, Inverse tertiary (#2001, approved) — read ${JSON.stringify(copy.tierNames)}`);
   ok(copy.inverseName === 'Inverse fill palette', `${host}: the inverse fill's palette select is named "Inverse fill palette" (S4f, draft; "fill", the owner's rename) — read ${JSON.stringify(copy.inverseName)}`);
-  // #3366: the DRAFT copy as rendered (Q3366.6 A), literal. The count and the groups are prism3's in Light, from the
-  // issue's measured table: 47 roles in six groups, typed here, never read off the module (docs/34 shape 1).
+  // #3366 (Q3366.1, .5, .6 A): the contrast floor's own block, as rendered, on Color › Contrast since #4804: its section's
+  // title (the #3366 sub-heading, now the section's), the row's name and the line under it, the always-shown line, each
+  // group's words and whether its swatch is painted, and what it does not check. Its info button (QA-B6) is gone: the line
+  // under the row says it, always. The DRAFT copy as rendered (Q3366.6 A), literal. The count and the groups are prism3's
+  // in Light, from the issue's measured table, typed here, never read off the module (docs/34 shape 1).
+  await goPlace(page, 'color-contrast');
+  copy.floor = await page.evaluate(() => {
+    const box = document.querySelector('[data-p3="contrast-levers"] [data-p3="surface-floor-rows"]');
+    const row = box?.querySelector('[data-p3="surface-row"][data-role="surfaces.floorStep"]');
+    return box ? {
+      head: box.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.textContent ?? null,
+      label: row?.querySelector('.p3-fill-label')?.textContent ?? null,
+      sub: row?.querySelector('[data-p3="surface-floor-sub"]')?.textContent ?? null,
+      info: !!row?.querySelector('[data-p3="lever-info"]'),
+      line: box.querySelector('[data-p3="surface-floor-line"]')?.textContent ?? null,
+      groups: [...box.querySelectorAll('[data-p3="surface-floor-groups"] li')].map((li) => [li.dataset.group, li.textContent, getComputedStyle(li.querySelector('.p3-floor-sw')).backgroundColor !== 'rgba(0, 0, 0, 0)']),
+      not: box.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null,
+    } : null;
+  });
+  await goPlace(page, 'color-fills');
   const WANT_FLOOR = {
     head: 'Contrast floor', label: 'Measured on', sub: 'A setting, not a token', info: false,
     line: 'The background 48 text, icon and fill colors are checked against for contrast. A step further from the page moves them further from it too. Auto uses background.secondary.',
@@ -5948,24 +5960,24 @@ for (const host of ['web', 'figma']) {
     not: 'Field borders, button borders and the focus ring are not checked against it.',
   };
   ok(JSON.stringify(copy.floor) === JSON.stringify(WANT_FLOOR),
-    `${host}: #3366: the contrast floor has its own sub-heading, its row "Measured on", and says what it checks (six groups, each with its swatch) and what it does not — read ${JSON.stringify(copy.floor)}`);
+    `${host}: #3366, #4804: on Color › Contrast the contrast floor heads its own section, its row "Measured on", and says what it checks (six groups, each with its swatch) and what it does not — read ${JSON.stringify(copy.floor)}`);
   ok(copy.iconTip === 'The icon color set by the icon contrast floor: matches text at 4.5:1, or held to the 3:1 non-text floor.',
     `${host}: QA-I10: the icon contrast block carries Interactive's Icons description (ICONS_DESC) — read ${JSON.stringify(copy.iconTip)}`);
   const FILLS_COPY = {
-    intro: 'Background and foreground fills, text, fields and gradients: the colors every page is built on.',
+    intro: 'The colors every page uses: backgrounds, fills, text, fields and gradients.',
     titles: ['Background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
     // #3073: DRAFT for the owner, the Glass section's line.
-    Glass: 'The see-through fill behind a background blur. The white glass is fixed; add a glass fill to match a surface, such as a card.',
+    Glass: 'The see-through fill behind a blur. White is fixed; add others to match a surface.',
     // S4f (QA-B10): the scrim left Background fills, so its description is the owner's Q26 intro; Scrim's is APPROVED.
-    'Background fills': 'The base page planes and their inverse counterparts.',
+    'Background fills': 'The page backgrounds and their inverse.',
     // #3050: the section now holds Scrim strength, so "It isn't editable." went; the sentence left is a DRAFT for the owner.
-    Scrim: 'The scrim that dims the page behind a dialog.',
+    Scrim: 'Dims the page behind a dialog.',
     // Q44: the APPROVED heading with the preview's Foreground description (Q23); Border and Icon take the preview's (Q23).
     // #1971 (APPROVED, owner 2026-10-05, superseding GR3): the preview's Foreground sits on the contrast floor, so its sentence (and the levers', Q23) says so.
     Foreground: "Content surfaces, shown on the contrast floor they're measured against.",
-    Border: 'Neutral separators, the focus ring, and semantic borders — their own category, not a surface.',
-    'Text color': 'Every text color at one size, shown on the current surface and its inverse counterpart. On-color text lives with the fills above.',
-    Icon: 'Icon color at the neutral tiers, the semantic set, and the on-color icons that sit on bold fills.',
+    Border: 'Dividers, the focus ring and status borders.',
+    'Text color': 'Every text color, on the page and on its inverse. Text on fills is set above.',
+    Icon: 'Icon colors on the page, for status, and on bold fills.',
     Fields: 'Form field fills, borders and text, in every state.',
   };
   // Q44: the neutral ladder labeled Primary, Secondary, Tertiary (no "Surface — card / panel / nested"), then its inverse
@@ -5974,7 +5986,8 @@ for (const host of ['web', 'figma']) {
     ['inverse.foreground.primary', 'Primary'], ['inverse.foreground.secondary', 'Secondary'], ['inverse.foreground.tertiary', 'Tertiary']];
   ok(JSON.stringify(copy.fgLabels) === JSON.stringify(FG_LABELS), `${host}: the Foreground section's rows are labeled Primary, Secondary, Tertiary (Q44) — read ${JSON.stringify(copy.fgLabels)}`);
   // S4f (QA-B7): Background fills' two sub-headings come first, the APPROVED words (BG1 A: "Default" and "Inverse").
-  ok(JSON.stringify(copy.subs) === JSON.stringify(['Default', 'Contrast floor', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse']),
+  // #4804: the contrast floor's sub-heading left with the floor for Color › Contrast.
+  ok(JSON.stringify(copy.subs) === JSON.stringify(['Default', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse']),
     `${host}: Background fills heads its two groups (QA-B7), and Foreground, Foreground fills, Text color, Border and Icon each head their inverse rows "Inverse" — read ${JSON.stringify(copy.subs)}`);
   ok(copy.intro === FILLS_COPY.intro, `${host}: the Surfaces & fills intro is the owner's (Q27) — read ${JSON.stringify(copy.intro)}`);
   ok(JSON.stringify(copy.titles) === JSON.stringify(FILLS_COPY.titles), `${host}: the Surfaces & fills sections are ${FILLS_COPY.titles.join(', ')} — read ${JSON.stringify(copy.titles)}`);
@@ -5988,7 +6001,7 @@ for (const host of ['web', 'figma']) {
   ok(copy.surfacesName === 'Background fills' && copy.modeHeads === 0, `${host}: the surfaces lever is named Background fills, with no per-mode subheading (Q22, Q26) — read ${JSON.stringify(copy.surfacesName)}, ${copy.modeHeads} mode subheading(s)`);
   // The Background fills info text is the owner's (approved verbatim, 2026-10-02), the Studio's own for this page
   // and not the engine manifest's description, which stays as it is for MCP and the emission. Literal.
-  const SURFACES_TIP = 'The page, its tiers and the inverse fill for the mode the preview shows.';
+  const SURFACES_TIP = 'The page, its tiers and the inverse, in the mode the preview shows.';
   ok(copy.surfacesTip === SURFACES_TIP, `${host}: the Background fills info text is the owner's — read ${JSON.stringify(copy.surfacesTip)}`);
   ok(c.strayLevers.length === 0, `${host}: every lever block on Surfaces & fills is one of its ${FILLS_LEVERS.length} keys${c.strayLevers.length ? ` — unclassified lever ${c.strayLevers.join(', ')}` : ''}`);
   ok(c.strayRows.length === 0, `${host}: every override row on Surfaces & fills is a listed role${c.strayRows.length ? ` — unlisted row ${c.strayRows.join(', ')}` : ''}`);
@@ -6695,17 +6708,19 @@ if (runs('18-s4f')) {
 // #2179 (owner QA, 2026-10-05): the Contrast floor row is drawn in the rows' own layout, its step picker on the right
 // beside its name, not under it. Every brand the start screen offers × every mode it previews, at 1280 and at 380, on
 // both hosts. THE ORACLE is the other three rows of Default background fills (Primary, Secondary, Tertiary), measured in
-// the same render: the floor's picker ends where theirs end (right edges within ALIGN_TOLERANCE), its top sits inside
+// the same page load and mode, in the same levers pane: since #4804 they are on Surfaces & fills and the floor on Color ›
+// Contrast, so each mode's tiers are measured there first, then the floor here. The floor's picker ends where theirs end (right edges within ALIGN_TOLERANCE), its top sits inside
 // its name's line (above the label's bottom edge), and it sits beside its name exactly when theirs do (at 380 as at 1280).
 // ACCESSIBLE NAMES are the browser's COMPUTED names (CDP `Accessibility.getPartialAXTree`), never the attribute: each
 // picker's contains its visible label as one contiguous piece (WCAG 2.5.3), and the floor's on Auto is exactly the
 // owner's option 1 on #2193, its mode word from the literal map below.
 {
   const MODE_WORD = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark', wireframe: 'Wireframe', 'brand-b': 'Brand B' };   // brand-b: the default theme's Brand B (#1729)
-  /** The computed accessible name of every Default background fills picker, in row order. */
-  const axNames = async (cdp) => {
+  /** The computed accessible name of every picker in the rows box `box` (Default background fills', or the floor's), in
+   *  row order. */
+  const axNames = async (cdp, box) => {
     const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-p3="levers-pane"] :is([data-p3="surface-default-rows"], [data-p3="surface-floor-rows"]) [data-p3="surface-row"] .p3-pick' });
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `[data-p3="levers-pane"] [data-p3="${box}"] [data-p3="surface-row"] .p3-pick` });
     const out = [];
     for (const nodeId of nodeIds) {
       const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
@@ -6720,8 +6735,9 @@ if (runs('18-s4f')) {
   const brands = await p0.locator('[data-p3="start-example"]').evaluateAll((els) => els.map((e) => e.dataset.example));   // #4191 T3: the example ids, which the chips carry as data
   await ctx0.close();
   ok(brands.length >= 2, `#2179: the start screen offers the corpus brands (found ${brands.length}: ${brands.join(', ')})`);
-  // #3366 moved the floor's row under its own sub-heading (`surface-floor-rows`); it is still measured against the three tiers.
-  const FLOOR_ROW_PROBE = () => [...document.querySelectorAll('[data-p3="levers-pane"] :is([data-p3="surface-default-rows"], [data-p3="surface-floor-rows"]) [data-p3="surface-row"]')].map((r) => {
+  // #3366 moved the floor's row under its own sub-heading (`surface-floor-rows`), and #4804 to its own page; it is still
+  // measured against the three tiers. `box` names the rows box read.
+  const FLOOR_ROW_PROBE = (box) => [...document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="${box}"] [data-p3="surface-row"]`)].map((r) => {
     const box = (n) => { const b = n?.getBoundingClientRect(); return b && b.width > 0 ? { top: b.top, bottom: b.bottom, left: b.left, right: b.right } : null; };
     const pk = r.querySelector('.p3-pick'), lab = pk?.querySelector('.p3-btn-label');
     return { role: r.dataset.role, label: box(r.querySelector('.p3-fill-label')), name: box(r.querySelector('.p3-fill-label')?.closest('.p3-fill-name') ?? r.querySelector('.p3-fill-label')), pick: box(pk),
@@ -6752,18 +6768,38 @@ if (runs('18-s4f')) {
         return r.length ? r : [...document.querySelectorAll('[data-p3="mode-select"] option')].map((o) => o.value);
       });
       ok(modes.length >= 2, `#2179 ${host} ${w} ${brand}: the mode control offers ${modes.length} modes (${modes.join(', ')})`);
-      for (const mode of modes) {
+      const setMode = async (mode) => {
         // At 380 the mode control is on the Preview pane, and the rows on the Settings pane.
         if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
         await showMode(page, mode);
         if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
-        await page.waitForFunction((m) => document.querySelector('[data-p3="levers-pane"] [data-p3="surfaces-group"]')?.dataset.mode !== undefined, mode, WAIT).catch(() => {});
-        const rows = await page.evaluate(FLOOR_ROW_PROBE);
+      };
+      // The oracle first: each mode's three tier rows, and their computed names, on Surfaces & fills.
+      const tiers = {};
+      for (const mode of modes) {
+        await setMode(mode);
+        await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"] [data-p3="surfaces-group"]')?.dataset.mode !== undefined, null, WAIT).catch(() => {});
+        const rows = await page.evaluate(FLOOR_ROW_PROBE, 'surface-default-rows');
+        const names = await axNames(cdp, 'surface-default-rows');
+        rows.forEach((r, i) => { r.ax = names[i] ?? null; });
+        tiers[mode] = { rows, n: names.length };
+      }
+      await goPlace(page, 'color-contrast');
+      await hooks.need(page, '[data-p3="levers-pane"] [data-p3="surface-floor-rows"]');
+      for (const mode of modes) {
+        await setMode(mode);
+        // Settled: the floor row laid out, its name and its picker drawn (at 380 the Settings pane has just come back).
+        await page.waitForFunction(() => {
+          const r = document.querySelector('[data-p3="levers-pane"] [data-p3="surface-floor-rows"] [data-p3="surface-row"]');
+          return !!r && [r.querySelector('.p3-fill-name'), r.querySelector('.p3-pick')].every((n) => (n?.getBoundingClientRect().width ?? 0) > 0);
+        }, null, WAIT).catch(() => {});
+        const floorRows = await page.evaluate(FLOOR_ROW_PROBE, 'surface-floor-rows');
+        const rows = [...tiers[mode].rows, ...floorRows];
         const where = `#2179 ${host} ${w} ${brand} / ${mode}`;
         const floor = rows.find((r) => r.role === 'surfaces.floorStep');
         const others = rows.filter((r) => ['background.primary', 'background.secondary', 'background.tertiary'].includes(r.role));
         const drawn = floor?.pick && floor.label && floor.name && others.length === 3 && others.every((r) => r.pick && r.label && r.name);
-        ok(drawn, `${where}: Background fills draws Primary, Secondary, Tertiary and, under its own heading, the contrast floor, each with its name and its picker — read ${JSON.stringify(rows.map((r) => [r.role, { name: !!r.name, label: !!r.label, pick: !!r.pick }]))}`);
+        ok(drawn, `${where}: Background fills draws Primary, Secondary, Tertiary and Color › Contrast the contrast floor, each with its name and its picker — read ${JSON.stringify(rows.map((r) => [r.role, { name: !!r.name, label: !!r.label, pick: !!r.pick }]))}`);
         if (!drawn) continue;
         measured++;
         const besideOf = (r) => r.pick.left >= r.name.right - ALIGN_TOLERANCE && r.pick.top < r.label.bottom;
@@ -6778,8 +6814,9 @@ if (runs('18-s4f')) {
         // FL1 A (owner, #2197): on Auto the button shows "Auto · ‹palette› ‹step›", the step as the picker names steps;
         // its tooltip is the full sentence ("Auto · follows background.secondary (‹step›)") when it follows the tier, and
         // the label itself when it does not. For prism3 the step is the committed emission's floor (`EMITTED_FLOOR`).
-        const names = await axNames(cdp);
-        rows.forEach((r, i) => { r.ax = names[i] ?? null; });
+        const floorNames = await axNames(cdp, 'surface-floor-rows');
+        floorRows.forEach((r, i) => { r.ax = floorNames[i] ?? null; });
+        const names = [...tiers[mode].rows.map((r) => r.ax), ...floorNames];
         const auto = /^Auto\b/.test(floor.text ?? '');
         if (auto) {
           const step = (/^Auto · ([a-z0-9-]+ [0-9]+)$/.exec(floor.text ?? '') ?? [])[1] ?? null;
@@ -6912,7 +6949,7 @@ for (const theme of ['light', 'dark']) {
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
-    await goPlace(page, 'color-fills');
+    await goPlace(page, 'color-contrast');   // #4804: the floor's page
     const WANT = { light: ['050', '100'], dark: ['850', '900', '950'] };
     for (const mode of ['light', 'dark']) {
       await showMode(page, mode);
@@ -6965,25 +7002,35 @@ for (const theme of ['light', 'dark']) {
     const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
     return nodes.find((n) => !n.ignored)?.name?.value ?? null;
   };
+  // #4804: the backgrounds are edited on Surfaces & fills and the floor read on Color › Contrast, so the arm moves between them.
+  const fills = () => goPlace(page, 'color-fills');
+  const floorPage = () => goPlace(page, 'color-contrast');
   try {
-    await goPlace(page, 'color-fills');
+    await fills();
     await showMode(page, 'light');
+    await floorPage();
     ok(await page.locator(`${PANE} [data-p3="surface-floor-none"]`).count() === 0, '#2250: with a ground on a neutral step, no empty-picker line shows');
+    await fills();
     await pick('surface-base-pick', 'black');
+    await floorPage();
     const WANT_NONE = 'No page background in Light sits on a neutral step, so the floor stays Auto.';
     const none = await text(`${PANE} [data-p3="surface-floor-none"]`);
     ok(none === WANT_NONE, `#2250: Primary Black: the line under the floor picker reads "${WANT_NONE}" — read ${JSON.stringify(none)}`);
     const WANT_UNFOLLOWED = 'Contrast floor, Light: Auto · neutral 950. Pick a step';
     const unfollowed = await floorName();
     ok(unfollowed === WANT_UNFOLLOWED, `#2228: Primary Black: the Auto floor follows no tier, and its computed accessible name is ${JSON.stringify(WANT_UNFOLLOWED)}, with no "follows" — read ${JSON.stringify(unfollowed)}`);
+    await fills();
     await pick('surface-base-pick', 'white');
+    await floorPage();
     ok(await page.locator(`${PANE} [data-p3="surface-floor-none"]`).count() === 0, '#2250: Primary back to White: the empty-picker line goes');
     await pick('surface-floor-pick', '050');
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: picking a floor shows no reset notice');
     const WANT_PICKED = 'Contrast floor, Light: neutral 050. Pick a step';
     const picked = await floorName();
     ok(picked === WANT_PICKED, `#2228: floor picked at neutral 050: its computed accessible name is ${JSON.stringify(WANT_PICKED)}, the step and no "Auto" or "follows" — read ${JSON.stringify(picked)}`);
+    await fills();
     await pick('surface-secondary-pick', '200');
+    await floorPage();
     const WANT_RESET = 'The contrast floor is back on Auto — neutral 050 is no longer a page background in Light.';
     const reset = await text(`${PANE} [data-p3="surface-floor-reset"]`);
     ok(reset === WANT_RESET, `#2250: floor 050, then Secondary to neutral 200: the notice reads "${WANT_RESET}" — read ${JSON.stringify(reset)}`);
@@ -6991,7 +7038,9 @@ for (const theme of ['light', 'dark']) {
     ok(/^Auto\b/.test(floorNow ?? ''), `#2250: and the floor row reads Auto — read ${JSON.stringify(floorNow)}`);
     const b1 = await bar();
     ok(b1 === '', `#2250: and the error bar stays quiet${b1 ? ` — read ${JSON.stringify(b1)}` : ''}`);
+    await fills();
     await pick('surface-secondary-pick', '100');
+    await floorPage();
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: the next edit clears the reset notice');
     ok(!(await engineOnScreen()), '#2250: the engine\'s floor sentence is nowhere on the page after the edits');
     // A brief whose floor is off its grounds, through the brand menu's paste.
@@ -7098,14 +7147,13 @@ if (runs('19')) console.log(`\nColor › Interactive (S5.2)\n${'='.repeat(78)}`)
 /** EXPECTED, by name (represented, not counted; docs/34): the preview's specimen roots, each a section on the
  *  brand's page color. Literal: the shared Interactive and Disabled sections (Q32), and Links. No Icons section
  *  since S5.3 (the owner's QA-I10). */
-const EXPECT_INTERACTIVE_SPECIMENS = ['Interactive', 'Disabled', 'Links'];
-/** The manifest keys v6 homes on Interactive, with their hooks. R2: every lever on this page is shown (the floor
- *  chips, `disabledMin`, while the Full contrast switch is off, which it is on the example brands). `iconContrast`
- *  left in S5.3 (QA-I10). */
+const EXPECT_INTERACTIVE_SPECIMENS = ['Interactive', 'Links'];   // #4804: Disabled moved to Color › Contrast
+/** The manifest keys v6 homes on Interactive, with their hooks. R2: every lever on this page is shown. `iconContrast`
+ *  left in S5.3 (QA-I10); `strictInteractiveContrast`, `disabledStrategy` and `disabledMin` for Color › Contrast in #4804. */
 // #3335 (Q3335.2 A): the button sets lever draws no block of its own (its heading and ⓘ went); it is the set cards and Add
 // button set, so its hook is the add row's. `outlineWash` (Q3335.3 A) is one block, under its hover key.
-const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'outlineWash.hover', 'neutralEmphasis', 'strictInteractiveContrast',
-  'linkPalette', 'linkStateRungs', 'disabledStrategy', 'disabledMin'].map((k) => [k, `[data-p3="${kebabHook(k)}"]`]), ['interactivePalettes', '[data-p3="column-add"]']];
+const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'outlineWash.hover', 'neutralEmphasis',
+  'linkPalette', 'linkStateRungs'].map((k) => [k, `[data-p3="${kebabHook(k)}"]`]), ['interactivePalettes', '[data-p3="column-add"]']];
 /** Whether the default theme draws an outline wash: false since #4604 entry 2 (the owner's Hover fill → None), typed
  *  from that entry and never read off the brand. Under None the overlay rows, the Wash opacity lever and the band
  *  rows' hover wash are not drawn, and the literals below drop them; a section whose subject is the wash UI puts the
@@ -7500,12 +7548,14 @@ for (const host of ['web', 'plugin']) {
     await page.waitForFunction(() => !document.querySelector('[data-p3="link-palette-warning"]'), null, { timeout: 5000 }).catch(() => {});
     const p3 = await persisted(page);
     ok(p3 && !('linkPalette' in p3), `interactive: Auto unsets linkPalette rather than writing a palette's name (Q36) — persisted linkPalette ${JSON.stringify(p3?.linkPalette)}`);
-    // The strict switch: on writes true, off unsets the key.
+    // The strict switch, on Color › Contrast since #4804: on writes true, off unsets the key.
+    await goPlace(page, 'color-contrast');
     await hooks.click(page.locator('[data-p3="strict-contrast-switch"]'));
     const s1 = (await persisted(page))?.strictInteractiveContrast;
     await hooks.click(page.locator('[data-p3="strict-contrast-switch"]'));
     const s2 = await persisted(page);
-    ok(s1 === true && s2 && !('strictInteractiveContrast' in s2), `interactive: the strict switch writes true, and off unsets the key (${s1}, then ${JSON.stringify(s2?.strictInteractiveContrast)})`);
+    ok(s1 === true && s2 && !('strictInteractiveContrast' in s2), `contrast: the strict switch writes true, and off unsets the key (${s1}, then ${JSON.stringify(s2?.strictInteractiveContrast)})`);
+    await goPlace(page, 'color-interactive');
     // An accent column: promoted, it is last in the levers, the jump links and the preview; removed, it is gone.
     await hooks.click(page.locator('[data-p3="column-add-open"]'));
     await page.locator('[data-p3="column-promote-select"]').selectOption('accent');
@@ -7535,14 +7585,24 @@ for (const host of ['web', 'plugin']) {
 // cards together drive; Disabled and Links still pair one for one.
 const EXPECT_INTERACTIVE_SECTIONS = [
   ['Interactive settings', 'Every button set, in every mode.'],   // #3553 Q-UI3 A: sentence case, as every other card title
-  ['Disabled', 'Disabled uses one set of colors for every control and button set, with no inverse version.'],
-  ['Links', 'The link color in each state, on the page and on the inverse fill.'],
+  ['Links', 'Link colors in each state, on the page and on its inverse.'],
 ];
 /** Which section each lever sits in (Q51), by hook. */
-const EXPECT_PREVIEW_SECTIONS = ['Interactive', 'Disabled', 'Links'];
+const EXPECT_PREVIEW_SECTIONS = ['Interactive', 'Links'];
 const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], ['outlineInteraction', 'Interactive settings'], ['outlineWash.hover', 'Interactive settings'],
-  ['neutralEmphasis', 'Neutral interactive colors'], ['strictInteractiveContrast', 'Interactive settings'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled'],
-  ['linkPalette', 'Links'], ['linkStateRungs', 'Links']];
+  ['neutralEmphasis', 'Neutral interactive colors'], ['linkPalette', 'Links'], ['linkStateRungs', 'Links']];
+/** #4804 (the owner's decision of 2026-12-02): Color › Contrast's lever sections, in the owner's order, each with the
+ *  copy it carried on its old page (Disabled's as #4805's copy pass reworded it, I2); the preview's sections they
+ *  pair with; and which section each lever sits in. Literal, never read from `pages.ts`. */
+const EXPECT_CONTRAST_SECTIONS = [
+  ['Contrast floor', null],
+  ['Strict interactive contrast', null],
+  ['Disabled', 'One set of disabled colors for every control, with no inverse version.'],
+];
+const EXPECT_CONTRAST_PREVIEW = ['Foreground', 'Interactive', 'Disabled'];
+const EXPECT_CONTRAST_LEVER_SECTION = [['strictInteractiveContrast', 'Strict interactive contrast'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled']];
+/** #4804: the three contrast controls, by hook: each is drawn on Color › Contrast, once, and on no other Color page. */
+const CONTRAST_ONLY = ['surface-floor-pick', 'strict-contrast-switch', 'disabled-full-switch'];
 const EVERY_SET = 'Every button set is shown, including ones you added.';
 const ADD_SET_HINT = 'Add a brand color on Palettes to use it for another button set.';
 /** Every mode on the page by its picker: a radio where they fit, else the select of the same modes. */
@@ -7585,23 +7645,56 @@ if (runs('19')) {
       };
     });
     ok(JSON.stringify(copy.sections) === JSON.stringify(EXPECT_INTERACTIVE_SECTIONS),
-      `Q51: Interactive's lever sections are the preview's, Interactive, Disabled, Links, with their approved copy — drew ${JSON.stringify(copy.sections)}`);
+      `Q51: Interactive's lever sections are the preview's, Interactive and Links (Disabled moved to Contrast, #4804), with their approved copy — drew ${JSON.stringify(copy.sections)}`);
     // Q23 and QA-I10 (S5.3): the preview's sections are the levers' sections, one for one, Icons in neither.
     ok(JSON.stringify(copy.previewTitles) === JSON.stringify(EXPECT_PREVIEW_SECTIONS),
       `Q23: the Interactive preview's sections are the levers' sections, Icons in neither (QA-I10) — the preview drew ${JSON.stringify(copy.previewTitles)}`);
     for (const [key, sec] of EXPECT_LEVER_SECTION) ok(copy.leverIn[kebabHook(key)] === sec, `Q51: the ${key} lever sits in ${sec} (sits in ${copy.leverIn[kebabHook(key)]})`);
-    for (const t of ['Links', 'Disabled']) {
-      const want = EXPECT_INTERACTIVE_SECTIONS.find(([n]) => n === t)[1];
-      ok(copy.preview[t] === want, `Q23: the preview's ${t} description is the levers' ("${copy.preview[t]}")`);
-    }
+    const wantLinks = EXPECT_INTERACTIVE_SECTIONS.find(([n]) => n === 'Links')[1];
+    ok(copy.preview.Links === wantLinks, `Q23: the preview's Links description is the levers' ("${copy.preview.Links}")`);
     ok((copy.preview.Interactive ?? '').endsWith(` ${EVERY_SET}`), `Q53: the preview's Interactive description ends "${EVERY_SET}" ("${copy.preview.Interactive}")`);
     ok(copy.landmark === 'Button sets', `Q53: the jump links' landmark is "Button sets" ("${copy.landmark}")`);
     // The button sets lever's info text is the owner's (approved verbatim, 2026-10-02), the Studio's own for this
     // page; the engine's description (which says "columns") stays as MCP and the emission read it. Literal.
-    ok(copy.setsTip === 'Add a button set from any brand color on Palettes. Each set gets fill, text, border and state colors in every mode.', `Q53, Q3335.2 A: the button sets' approved text is the line above Add button set — read ${JSON.stringify(copy.setsTip)}`);
+    ok(copy.setsTip === 'Make a button set from any brand color, with its own fill, text, border and states.', `Q53, Q3335.2 A: the button sets' approved text is the line above Add button set — read ${JSON.stringify(copy.setsTip)}`);
     ok(copy.add === 'Add button set', `Q53: the add row reads "Add button set" (${JSON.stringify(copy.add)})`);
     const stray = ['column', 'band', 'muted'].filter((w) => new RegExp(`\\b${w}`, 'i').test(copy.visible.replace(/\b(?:interactive|inverse)\.[\w.-]+/g, '')));
     ok(stray.length === 0, `Q53, Q57, Q58: no "column", "band" or "muted" in the page's visible copy, labels and titles (the manifest's lever descriptions aside)${stray.length ? ` — found ${stray.join(', ')}` : ''}`);
+
+    // #4804 (the owner's decision of 2026-12-02): the contrast floor, Strict interactive contrast and Disabled live on
+    // Color › Contrast, the fourth Color tab, and nowhere else. Each Color page is visited and each control counted by
+    // hook in its levers pane. MUTATION: Interactive's levers mounted by the Contrast module (`NEW_PAGES.interactive.levers`
+    // in `frame.ts`) → `#4804: surface-floor-pick is drawn once on Color › Contrast and on no other Color page (… color-interactive 1 …)`,
+    // and the same for the two switches, by name.
+    const counts = {};
+    for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'color-contrast']) {
+      await goPlace(page, place);
+      counts[place] = await page.evaluate((hks) => Object.fromEntries(hks.map((hk) => [hk, document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="${hk}"]`).length])), CONTRAST_ONLY);
+    }
+    for (const hk of CONTRAST_ONLY) {
+      const where = Object.entries(counts).map(([pl, c]) => `${pl} ${c[hk]}`).join(', ');
+      ok(Object.entries(counts).every(([pl, c]) => c[hk] === (pl === 'color-contrast' ? 1 : 0)), `#4804: ${hk} is drawn once on Color › Contrast and on no other Color page (${where})`);
+    }
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('[data-p3="color-sub-row"] [role="tab"]')].map((t) => t.textContent));
+    ok(JSON.stringify(tabs) === JSON.stringify(['Palettes', 'Surfaces & fills', 'Interactive', 'Contrast']), `#4804: Color's sub-row is Palettes, Surfaces & fills, Interactive, Contrast (read ${JSON.stringify(tabs)})`);
+    const con = await page.evaluate(() => {
+      const pane = document.querySelector('[data-p3="levers-pane"]');
+      const prev = (t) => [...document.querySelectorAll('[data-p3="contrast-style-guide"] .psec')].find((s) => s.querySelector('.psec-t')?.textContent === t)?.querySelector('.psec-d')?.textContent ?? null;
+      return {
+        sections: [...pane.querySelectorAll('[data-p3="lever-section"]')].map((s) => [s.querySelector('.p3-lsec-title')?.textContent, s.querySelector('.p3-lsec-desc')?.textContent ?? null]),
+        leverIn: Object.fromEntries([...pane.querySelectorAll('.p3-lever')].map((n) => [n.getAttribute('data-p3'), n.closest('[data-p3="lever-section"]')?.querySelector('.p3-lsec-title')?.firstChild?.textContent])),
+        previewTitles: [...document.querySelectorAll('[data-p3="contrast-style-guide"] .psec-t')].map((n) => n.textContent),
+        disabledDesc: prev('Disabled'),
+        // The strict lever's name, said once: in the section title, not again in the block (BG1 A, `promoteLever`).
+        strictNames: [...pane.querySelectorAll('[data-p3="lever-strict-interactive-contrast"] .p3-lever-name')].filter((n) => n.getClientRects().length).length,
+      };
+    });
+    ok(JSON.stringify(con.sections) === JSON.stringify(EXPECT_CONTRAST_SECTIONS), `#4804: Contrast's lever sections are the floor, Strict interactive contrast and Disabled, in the owner's order, with the copy they carried — drew ${JSON.stringify(con.sections)}`);
+    ok(JSON.stringify(con.previewTitles) === JSON.stringify(EXPECT_CONTRAST_PREVIEW), `#4804: Contrast's preview draws Foreground (on the floor), Interactive and Disabled, one per lever section — drew ${JSON.stringify(con.previewTitles)}`);
+    for (const [key, sec] of EXPECT_CONTRAST_LEVER_SECTION) ok(con.leverIn[kebabHook(key)] === sec, `#4804: the ${key} lever sits in ${sec} on Contrast (sits in ${con.leverIn[kebabHook(key)]})`);
+    ok(con.disabledDesc === EXPECT_CONTRAST_SECTIONS[2][1], `Q23: Contrast's preview Disabled description is the levers' ("${con.disabledDesc}")`);
+    ok(con.strictNames === 0, `#4804: Strict interactive contrast is named once, by its section title (${con.strictNames} more name(s) drawn in the block)`);
+    await goPlace(page, 'color-interactive');
 
     // Q54: a button set is added and removed in every editable mode, and the write is mode-independent: added while
     // previewing Dark, the persisted brand is byte-identical to the same add from Light.
@@ -7770,9 +7863,24 @@ if (runs('19')) {
       ok(d.line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`, `Q59: previewing ${label}, the panel's derived line shows (N-3 A) ("${d.line}")`);
       ok(d.n >= DERIVED_CONTROLS_FLOOR && d.enabled.length === 0,
         `Q59: previewing ${label}, every control on Interactive is disabled (${d.n - d.enabled.length}/${d.n}, floor ${DERIVED_CONTROLS_FLOOR})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
-      for (const hk of ['action-palette-select', 'link-palette-select', 'strict-contrast-switch', 'disabled-full-switch', 'disabled-min-chips-3', 'neutral-emphasis-chips-subtle', 'link-rung-hover', 'column-add-open', 'int-pick'])
+      for (const hk of ['action-palette-select', 'link-palette-select', 'neutral-emphasis-chips-subtle', 'link-rung-hover', 'column-add-open', 'int-pick'])
         ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control is among those held disabled`);
     }
+    // #4804: the contrast controls moved to Color › Contrast, which holds them read-only in a derived mode as Interactive
+    // and Surfaces & fills did (N-3 A).
+    await goPlace(page, 'color-contrast');
+    for (const [mode, label] of DERIVED) {
+      await chooseAnyMode(page, mode);
+      await page.waitForFunction((l) => document.querySelector('[data-p3="levers-derived-note"]')?.textContent?.startsWith(l), label, { timeout: 5000 }).catch(() => {});
+      const ctls = await page.evaluate(DERIVED_CONTROLS, ['[data-p3="levers-pane"] [data-p3="lever-section"]', DERIVED_CONTROL_QUERY]);
+      const enabled = ctls.filter((c) => !c.disabled).map((c) => c.hook);
+      const line = await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null);
+      ok(line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.` && ctls.length >= 6 && enabled.length === 0,
+        `#4804: previewing ${label}, every control on Contrast is disabled under the derived line (${ctls.length - enabled.length}/${ctls.length})${enabled.length ? ` — enabled ${[...new Set(enabled)].join(', ')}` : ''} (${JSON.stringify(line)})`);
+      for (const hk of ['surface-floor-pick', 'strict-contrast-switch', 'disabled-full-switch', 'disabled-min-chips-3'])
+        ok(ctls.some((c) => c.hook === hk), `#4804: previewing ${label}, the ${hk} control is among those held disabled on Contrast`);
+    }
+    await goPlace(page, 'color-interactive');
     await chooseAnyMode(page, 'light');
     const back = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="levers-derived-note"]'), sel: document.querySelector('[data-p3="action-palette-select"]')?.disabled }));
     ok(!back.line && back.sel === false, `Q59: back in Light, the derived line is gone and the levers are editable (${JSON.stringify(back)})`);
@@ -7849,8 +7957,9 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
       };
     }, kebabHook('iconContrast'));
     // #3335 (Q3335.1 A): the page-wide settings are the Interactive Settings card; the action palette opens Primary's card.
-    ok(JSON.stringify(lay.top) === JSON.stringify(['lever-outline-interaction', 'lever-outline-wash-hover', 'lever-strict-interactive-contrast']),
-      `QA-I5, Q3335.1 A: the strict switch sits with the page-wide settings in Interactive Settings, above the button sets — it draws ${JSON.stringify(lay.top)}`);
+    // #4804: the strict switch left the card for Color › Contrast.
+    ok(JSON.stringify(lay.top) === JSON.stringify(['lever-outline-interaction', 'lever-outline-wash-hover']),
+      `QA-I5, Q3335.1 A, #4804: Interactive Settings holds the page-wide hover settings above the button sets, and no strict switch — it draws ${JSON.stringify(lay.top)}`);
     ok(lay.neutralFirst === 1 && lay.neutralRows > lay.neutralFirst, `QA-I6: the neutral emphasis opens the Neutral button set, under its heading and above its rows (at ${lay.neutralFirst}, rows at ${lay.neutralRows})`);
     hooks.absent(ok, { seen: lay.top.length > 0, state: "Interactive's levers" }, lay.icons === 0 && !lay.iconsTitle,
       `QA-I10: Interactive draws no icon contrast control and no Icons section (${lay.icons} ${kebabHook('iconContrast')}, Icons title ${lay.iconsTitle})`);
@@ -7915,7 +8024,8 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
       await page.waitForFunction((x) => !document.querySelector(`[data-p3="interactive-column"][data-column="${x}"]`), c, { timeout: 5000 }).catch(() => {});
     }
 
-    // QA-I8: the switch, its captions, its writes, and the chips only while it is off.
+    // QA-I8: the switch, its captions, its writes, and the chips only while it is off. On Color › Contrast since #4804.
+    await goPlace(page, 'color-contrast');
     const dis = () => page.evaluate(() => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
       const sw = pane.querySelector('[data-p3="disabled-full-switch"]');
@@ -7945,6 +8055,7 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
     await hooks.click(page.locator('[data-p3="disabled-min-chips-4"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="disabled-min-chips-4"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
     ok((await persisted(page))?.disabledMin === 4, `QA-I8: with the switch off, a floor chip writes disabledMin (${JSON.stringify((await persisted(page))?.disabledMin)})`);
+    await goPlace(page, 'color-interactive');
 
     // QA-I2: every mark in the preview is the success or danger icon token, by what it marks, and clears 3:1 on
     // its ground. A miss is forced in Light and in Dark through the levers' own picker, so the arm is never empty.
@@ -8129,6 +8240,73 @@ for (const { w, h } of WIDTHS) {
   }
 }
 } // 19b
+// #4804 (review should-fix 3, nit 5): an edit on Color › Contrast eases the preview to the section its lever section
+// pairs with (Q23, `PREVIEW_HEADING`): the contrast floor to Foreground, Strict interactive contrast to Interactive. Each
+// starts with the paired section out of view (a fixture, checked), so a reveal that does not happen fails. Then where
+// the two Continue buttons go, and what they say: Interactive's to Contrast, Contrast's to Type. Literal.
+// MUTATIONS: `'Strict interactive contrast': 'Interactive'` dropped from `PREVIEW_HEADING` → `#4804: editing Strict
+// interactive contrast on Contrast brings the preview's Interactive section into view …`; `'Contrast floor':
+// 'Foreground'` dropped → `#4804: editing the contrast floor on Contrast brings the preview's Foreground section into
+// view …`; `contrast-continue` sent to Shape (`domains/color-contrast.ts`) → `#4804: Contrast's Continue reads
+// "Continue to Type" and opens Type …`.
+const CONTRAST_PAIRS = [['the contrast floor', 'Foreground'], ['Strict interactive contrast', 'Interactive']];
+const CONTRAST_CONTINUES = [['color-interactive', 'interactive-continue', 'Continue to Contrast', 'color-contrast'], ['color-contrast', 'contrast-continue', 'Continue to Type', 'type']];
+if (runs('19')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 600 });
+  const PANE = '[data-p3="levers-pane"]';
+  try {
+    await goPlace(page, 'color-contrast');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const where = (t) => page.evaluate((title) => {
+      const body = document.querySelector('[data-p3="preview-body"]');
+      const head = [...body.querySelectorAll('[data-p3="section-title"]')].find((n) => n.textContent === title);
+      const b = body.getBoundingClientRect(), r = head?.closest('.psec')?.getBoundingClientRect();
+      return { found: !!r, rel: r ? Math.round(r.top - b.top) : null, inView: !!r && r.top >= b.top - 1 && r.top < b.bottom - 40, place: document.querySelector('[data-p3="frame"]')?.dataset.place };
+    }, t);
+    // Out of view: from the preview's far end when the section starts in the first screen, else from its top.
+    const away = async (t) => {
+      await page.evaluate((title) => {
+        const body = document.querySelector('[data-p3="preview-body"]');
+        const head = [...body.querySelectorAll('[data-p3="section-title"]')].find((n) => n.textContent === title);
+        body.scrollTop = 0;
+        const top = head ? head.closest('.psec').getBoundingClientRect().top - body.getBoundingClientRect().top : 0;
+        body.scrollTop = top < body.clientHeight - 40 ? body.scrollHeight : 0;
+      }, t);
+      await settle(page);
+      return where(t);
+    };
+    const acts = {
+      'the contrast floor': async () => {
+        await hooks.click(page.locator(`${PANE} [data-p3="surface-floor-pick"]`));
+        await hooks.need(page, `${PANE} [data-p3="step-picker"]`);
+        await hooks.click(page.locator(`${PANE} [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="050"]`));
+      },
+      'Strict interactive contrast': () => hooks.click(page.locator(`${PANE} [data-p3="strict-contrast-switch"]`)),
+    };
+    for (const [what, want] of CONTRAST_PAIRS) {
+      const before = await away(want);
+      ok(before.found && !before.inView, `#4804 fixture: with the preview scrolled away, its ${want} section is out of view, so the reveal below moves it (${JSON.stringify(before)})`);
+      await acts[what]();
+      await page.waitForTimeout(120);
+      const s = await where(want);
+      ok(s.found && s.inView && s.place === 'color-contrast', `#4804: editing ${what} on Contrast brings the preview's ${want} section into view, on the same page (${JSON.stringify(s)})`);
+      await page.keyboard.press('Escape');
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const [from, hk, label, to] of CONTRAST_CONTINUES) {
+      await goPlace(page, from);
+      const b = page.locator(`${PANE} [data-p3="${hk}"]`);
+      const text = (await b.count()) === 1 ? (await b.textContent()).trim() : null;
+      if (text !== null) await hooks.click(b);
+      await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, to, { timeout: 5000 }).catch(() => {});
+      const at = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place ?? null);
+      ok(text === label && at === to, `#4804: ${from === 'color-contrast' ? 'Contrast' : 'Interactive'}'s Continue reads "${label}" and opens ${to} (read ${JSON.stringify(text)}, opened ${at})`);
+    }
+    ok(errors.length === 0, `#4804 Contrast reveal and Continue: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    if (!e?.reported) ok(false, `#4804 Contrast reveal and Continue: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #3071 (owner Q824 A), per set since #3335 (the owner's Q3335.5 A), under Fill since #3116 (Q3116.1 A, Q3116.2 A, Q3116.3
 // A): Color › Interactive › Outline & text hover. Hover fill's "Solid" chip writes `outlineInteraction: opaque-fill`, and
 // each set's "Outline & text hover" group's Hover and Pressed rows become that set's own fill pickers (the card's step
@@ -8323,7 +8501,7 @@ const TYPE_FACE_OF = (g) => {
 if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') === 'Playfair Display', `the oracle resolves the default theme's faces from the emission (body ${TYPE_FACE_OF('body')}, display ${TYPE_FACE_OF('display')})`);
 /** The preview's Faces copy. DRAFT, typed here. The levers drew it too (Q23) until TY1 A and HP2 (#2190, 2026-10-06) split
  *  their section into the two below, each titled by its lever's own name; both reveal the preview's Font families. */
-const FACES_COPY = ['Font families', 'The font families in the brand, and the family each text type uses.'];
+const FACES_COPY = ['Font families', 'The brand’s font families, and which text type uses each.'];
 const TY1_TITLES = ['Typeface library', 'Font family for each text type'];
 const sectionGrounds = (page, hk) => page.evaluate((hostHook) => {
   const parse = (x) => { const m = /^rgba?\(([^)]+)\)$/.exec((x ?? '').trim()); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
@@ -9001,7 +9179,7 @@ const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for eac
 /** The S6.3 sections' descriptions, DRAFT, literal (the preview's paired section says the same, Q23). */
 // #3079: the levers' own copy (DRAFT); the preview keeps its sections' copy, so Scale's two descriptions now differ.
 const TYPE_S63_COPY = {
-  Scale: 'The scale every heading size steps along, and how headings move between mobile and desktop.',
+  Scale: 'How heading sizes step up, and how they change from mobile to desktop.',
   'Text types': 'Each text type’s sizes, line height, letter spacing and weights.',
   'Every text type': 'Settings all text types share.',
 };
@@ -10145,7 +10323,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
   try {
     const names = [], ctls = [], gaps = [], swatches = [], nexts = [];
     // Brand last: the QA-R1 check below reads its Add custom mode where the loop leaves the page.
-    for (const place of ['color-fills', 'color-interactive', 'type', 'layout', 'brand']) {
+    for (const place of ['color-fills', 'color-interactive', 'color-contrast', 'type', 'layout', 'brand']) {   // #4804: Contrast holds the floor row
       await goPlace(page, place);
       // Type (S6.3): every Show advanced open, so its size, weight, line height and letter spacing rows are read.
       if (place === 'type') await openTypeAdvanced(page);
@@ -10157,7 +10335,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       swatches.push(...await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-fill-sw')].filter((n) => n.offsetParent)
         .map((n) => { const r = n.getBoundingClientRect(); return [+r.width.toFixed(2), +r.height.toFixed(2)]; })));
       nexts.push(await page.evaluate((p) => {
-        const b = document.querySelector('[data-p3="levers-pane"] :is([data-p3="fills-continue"], [data-p3="interactive-continue"], [data-p3="type-continue"], [data-p3="brand-continue"], [data-p3="layout-continue"])');
+        const b = document.querySelector('[data-p3="levers-pane"] :is([data-p3="fills-continue"], [data-p3="interactive-continue"], [data-p3="contrast-continue"], [data-p3="type-continue"], [data-p3="brand-continue"], [data-p3="layout-continue"])');
         if (!b) return { place: p, found: false };
         const cs = getComputedStyle(b), lab = b.querySelector('span');
         return { place: p, found: true, bg: cs.backgroundColor, ink: getComputedStyle(lab ?? b).color, edge: cs.borderTopColor, text: b.textContent };
@@ -10199,8 +10377,8 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     ok(notMono.length === 0, `QA-B2: ${where}: every token under a label is set in the chrome's mono${notMono.length ? ` — ${JSON.stringify(notMono.slice(0, 2))}` : ''}`);
     // QA-B5, QA-B18: selects and step-picker buttons, each page represented.
     const placesWith = (k) => [...new Set(ctls.filter((c) => c.kind === k).map((c) => c.place))];
-    ok(placesWith('select').length === 4 && JSON.stringify(placesWith('pick')) === '["color-fills","color-interactive","layout"]' && ctls.some((c) => c.hook === 'custom-mode-source'),
-      `QA-B5: ${where}: selects are read on the four pages that draw one and picker buttons on Surfaces & fills, Interactive and Layout (selects on ${JSON.stringify(placesWith('select'))}, picks on ${JSON.stringify(placesWith('pick'))})`);
+    ok(placesWith('select').length === 4 && JSON.stringify(placesWith('pick')) === '["color-fills","color-interactive","color-contrast","layout"]' && ctls.some((c) => c.hook === 'custom-mode-source'),
+      `QA-B5: ${where}: selects are read on the four pages that draw one and picker buttons on Surfaces & fills, Interactive, Contrast and Layout (selects on ${JSON.stringify(placesWith('select'))}, picks on ${JSON.stringify(placesWith('pick'))})`);
     const hs = [...new Set(ctls.map((c) => c.h))];
     ok(ctls.length >= 20 && Math.max(...hs) - Math.min(...hs) <= 0.5,
       `QA-B5: ${where}: every select and step-picker button in a levers pane has one height (${ctls.length} read, heights ${JSON.stringify(hs)})${hs.length > 1 ? ` — e.g. ${JSON.stringify(ctls.filter((c) => c.h !== hs[0]).slice(0, 2))}` : ''}`);
@@ -10220,7 +10398,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     ok(swatches.length >= 20 && offSw.length === 0, `QA-B11: ${where}: every swatch is ${STYLE.swatch}×${STYLE.swatch} (core.dimension.40; ${swatches.length} read)${offSw.length ? ` — ${JSON.stringify(offSw.slice(0, 3))}` : ''}`);
     // QA-I12: Continue, on each page, is the filled primary button: the inverse fill, its edge and its ink.
     const offNext = nexts.filter((n) => !n.found || n.bg !== STYLE.fill[theme] || n.edge !== STYLE.fill[theme] || n.ink !== STYLE.ink[theme]);
-    ok(nexts.length === 5 && offNext.length === 0,
+    ok(nexts.length === 6 && offNext.length === 0,
       `QA-I12: ${where}: Continue is the filled primary button on every levers page (fill ${STYLE.fill[theme]}, ink ${STYLE.ink[theme]})${offNext.length ? ` — ${JSON.stringify(offNext)}` : ''}`);
     // QA-R1: Add custom mode is the dashed add row, the list's full width, beside Interactive's (one helper).
     const add = await page.evaluate(() => {
@@ -10290,15 +10468,15 @@ const DEPTH_COPY = {
   hint: 'The six curves are fixed. Each role picks one.',
   durations: 'Each duration at this tempo, and its reduced-motion value.',
   spin: 'A loop, not a step: the same at every tempo.',
-  springs: 'Physics presets for platforms that animate with springs. Read-only.',
+  springs: 'For platforms that animate with springs. Read-only.',
   blocks: 'Every millisecond value the durations use.',
   reduced: 'Reduced motion is on: playing once on request.',
   next: 'Continue to Motion',   // #4571, DRAFT; #4812: Shape & depth's Continue
   slow: ['Off', '1/2', '1/4', '1/8'],
   /** #4571: Motion's intro and Continue (DRAFT), and its Presets line (DRAFT). */
-  motionIntro: 'Motion tempo, the curve each role follows, and what each preset points at.',
+  motionIntro: 'Tempo, easing curves and presets.',
   motionNext: 'Continue to Layout',
-  Presets: 'The duration, easing and delay of each preset. One edit re-times every component motion that plays on it.',
+  Presets: 'Each preset’s duration, easing and delay. A change re-times every motion that uses it.',
 };
 /** Each lever, by hook, drawn once (represented, not counted); since #4812 Shadow tint's too, with no Show advanced. */
 const DEPTH_LEVERS = ['lever-shadow-softness'];
@@ -11176,9 +11354,9 @@ const EXPECT_LAYOUT_SPECIMENS = [...EXPECT_LAYOUT_SECTIONS, ...LAYOUT_READ_ONLY.
 /** The approved copy (owner, S10 scope), literal. */
 const LAYOUT_APPROVED = {
   intro: 'Breakpoints, the grid, content widths and spacing.',
-  Breakpoints: 'Where each layout starts. Names follow the count.',
+  Breakpoints: 'The screen width where each layout starts.',
   Grid: 'Columns, gutter and margin for each breakpoint. Auto follows the default steps.',
-  Containers: 'Content stretches up to the maximum width. The content container is narrower, for long text.',
+  Containers: 'How wide content goes, and a narrower width for long text.',
   first: 'Always 0px.', add: 'Add breakpoint', next: 'Continue to Components',
   hints: ['Bars are columns; the gray is the margin.', 'To scale. Each color is the range one layout covers.', 'To scale against the widest breakpoint, 1920px.'],
   labels: ['Grid columns', 'Maximum width', 'Content container'],
@@ -12111,7 +12289,7 @@ const COMPONENTS_PREVIEW_SECTIONS = ['Preview', 'Sets in this family'];
 /** The page's copy, verbatim: approved by the owner (2026-10-05), or #2700's wireframe draft. */
 const COMPONENTS_COPY = {
   // #2905 Q10 A: wireframe v2's words.
-  options: 'How buttons place their icons, size and weight their label, and set their minimum width. Icon buttons are not affected.',
+  options: 'Button icons, label size and weight, and minimum width. Icon buttons are not affected.',
   density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, DRAFT
   web: 'Building sets needs the Figma plugin.',
   // #2909 (Q2909.5 A): the plugin's line, a DRAFT (Q2909.10 A).
@@ -12724,13 +12902,13 @@ for (const host of ['web', 'figma']) {
         ok(one && e.inBlock && e.after, `#2905 Q1 A: ${host} ${w}: ${name}: rows, line and block start at one edge, the section head's, and the block follows the sets (${JSON.stringify(e)})`);
       }
       // #2952: the second sentence is approved as drafted (owner decision Q601 A).
-      ok(!!r.fo && r.fo.title === 'Field options' && r.fo.desc === 'How Text field, Password field, Select and Textarea draw their edge. Search field has its own setting below.'
+      ok(!!r.fo && r.fo.title === 'Field options' && r.fo.desc === 'How fields draw their edge. Search field has its own setting below.'
         && r.fo.shape === 'Rounded' && r.fo.link === 'Set it in Shared by every component' && !r.fo.density && JSON.stringify(r.fo.chips) === JSON.stringify(['Outline', 'Underline']),
         `#2905 Q3 B, Q10 A: ${host} ${w}: Field options: its drafted title and description, the way to Control shape reading Rounded, Field style's chips, and no way to Density (${JSON.stringify(r.fo)})`);
       const S = r.so;
       ok(!!S && S.inFields && S.below && S.lineText === 'Search options' && [S.line, S.block].every((v) => v !== null && Math.abs(v - S.head) <= 0.5),
         `#2952 Q5 A: ${host} ${w}: Search options sits below Field options in Fields, behind its own line, at the section's one edge (${JSON.stringify(S)})`);
-      ok(!!S && S.title === 'Search options' && S.desc === 'How Search field draws its edge, apart from the other fields.'
+      ok(!!S && S.title === 'Search options' && S.desc === 'How Search field draws its edge.'
         && JSON.stringify(S.chips) === JSON.stringify(['Follow field style', 'Outline', 'Underline']) && S.readout === 'now Outline',
         `#2952, #2905 Q10 A: ${host} ${w}: Search options: its drafted title and description, Search field style's chips, and under Follow the readout "now Outline" (${JSON.stringify(S)})`);
       // #2343 PR 4: Card number field sorts first in Fields, so it is the set the preview opens on.
@@ -13575,7 +13753,8 @@ const FOCUS_PLACE_FLOOR = 15;
  *  display-only since Q196, so it has none). Anything else that turns focusable in those views is read too, and must
  *  hold the same contract. */
 const SWEPT_LEGACY = ['[data-p3="components-style-guide"]', '[data-p3="inspect-token-list"]', '[data-p3="brand-style-guide"]',
-  '[data-p3="motion-style-guide"]', '[data-p3="interactive-style-guide"]'];   // #4571: Motion's, split from Depth's; #4812: Depth's went with its page
+  '[data-p3="motion-style-guide"]', '[data-p3="interactive-style-guide"]',   // #4571: Motion's, split from Depth's; #4812: Depth's went with its page
+  '[data-p3="contrast-style-guide"]'];   // #4804: Contrast's draws Interactive's display-only specimens
 const FOCUS_SWEEP_SKIP = INSPECT_LEGACY.filter((h) => !SWEPT_LEGACY.includes(h));
 /** B2 (#2487): the legacy controls that drew the browser's 1px ring, each of which the sweep must now reach and measure:
  *  Brand's surface select, Depth & motion's replay and speed, and the token list's segments (Inspect › Token list, on
@@ -14598,7 +14777,7 @@ for (const host of ['web', 'figma']) {
       const bad = [], dashed = [];
       // #2366: the held segmented choices, each by its hook, against the .p3-mode mapping (checked: outline; others: text).
       const choices = [], badChoices = [];
-      for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout', 'components']) {   // #4812
+      for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components']) {   // #4812; #4804: Contrast
         await goPlace(page, place);
         if (place === 'type') await openTypeAdvanced(page).catch(() => {});
         const n = await page.evaluate(() => {
@@ -15124,13 +15303,19 @@ const EXPECT_HEADINGS = {
   'color-interactive': {
     // #3335 (the owner's Q3335.1 A and Q3335.7 A): the settings card, then a card per button set at L1, each opening on its
     // lever (Primary Action Palette, Neutral emphasis) at L2 and its state groups' small titles at L2.
-    L1: ['Interactive settings', 'Primary interactive colors', 'Neutral interactive colors', 'Destructive interactive colors', 'Disabled', 'Links'],
+    L1: ['Interactive settings', 'Primary interactive colors', 'Neutral interactive colors', 'Destructive interactive colors', 'Links'],
     // #3116 (Q3116.2 A, Q3116.3 A): the method is "Hover fill", with "Wash color" under it while a wash is on (the default),
     // and every card's "Outline & text hover" group sits under Fill in place of "Overlay wash".
     // Under the default theme's Hover fill None (#4604) there is no wash, so no Wash opacity and no Wash color.
-    L2: ['Hover fill', ...(DEFAULT_WASH ? ['Wash opacity'] : []), 'Strict interactive contrast', 'Primary action palette', 'Neutral emphasis', 'Full contrast', 'Reduced contrast floor', 'Link palette', 'Link states',
+    L2: ['Hover fill', ...(DEFAULT_WASH ? ['Wash opacity'] : []), 'Primary action palette', 'Neutral emphasis', 'Link palette', 'Link states',
       'Fill', 'Outline & text hover', 'Fill · inverse', 'Text', 'Text · inverse', 'Border', 'Border · inverse', 'On-fill text', 'On-fill text · inverse'],
     L3: [...(DEFAULT_WASH ? ['Wash color', 'Hover', 'Pressed'] : []), 'Hover', 'Pressed', 'Visited'],
+  },
+  // #4804: the contrast floor, Strict interactive contrast (its lever named once, by the section) and Disabled, with
+  // Disabled's two levers at L2, as they were on Interactive.
+  'color-contrast': {
+    L1: ['Contrast floor', 'Strict interactive contrast', 'Disabled'],
+    L2: ['Full contrast', 'Reduced contrast floor'],
   },
   type: {
     // Heading pass 2 (TY1 A and HP2, #2190): the library and the family for each text type are two sections, each titled by
@@ -15246,13 +15431,17 @@ if (runs('30')) ok(HEADING_EXEMPT.every(([sel, why]) => typeof sel === 'string' 
  *  (or the lever manifest's description, where the page drew the manifest's): the promoted ⓘ must open the same words. */
 const PROMOTED = {
   'color-fills': {
-    'Background fills': 'The page, its tiers and the inverse fill for the mode the preview shows.',
+    'Background fills': 'The page, its tiers and the inverse, in the mode the preview shows.',
     // #4193 decision 1: a lever's ⓘ shows its short tip where it has one.
     Gradients: ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'gradients')),
   },
+  // #4804: Strict interactive contrast is named by its section on Color › Contrast, so its ⓘ moves to the title row.
+  'color-contrast': {
+    'Strict interactive contrast': ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'strictInteractiveContrast')),
+  },
   type: {
-    'Typeface library': 'The font families the brand can use: those a text type uses, and any you add.',
-    'Font family for each text type': 'The family each text type uses. Swapping it keeps every reference to the token.',
+    'Typeface library': 'Fonts the brand can use: those in use, and any you add.',
+    'Font family for each text type': 'The font family each text type uses. Text styles follow a change.',
   },
   shape: {
     Density: 'Control heights, and each component\'s padding and gaps, one step up or down.',
@@ -15264,14 +15453,14 @@ const PROMOTED = {
 };
 if (runs('30')) ok(Object.values(PROMOTED).every((p) => Object.values(p).every((t) => typeof t === 'string' && t.length > 20)), `BG1 A: every promoted lever's help text is typed or read from the manifest (${JSON.stringify(PROMOTED)})`);
 /** BG1 A's subgroup labels, the owner's approved words, exactly (not by their start). */
-const BG1_SUBS = ['Default', 'Contrast floor', 'Inverse'];   // #3366 added the middle one (Q3366.1 A)
+const BG1_SUBS = ['Default', 'Inverse'];   // #3366 added the contrast floor between them (Q3366.1 A); #4804 moved it to Color › Contrast
 /** TY1 A: each Type section and the lever hook it must hold (and the one it must not); HP2: the old title and description,
  *  which no levers section may draw. */
 const TY1_SECTIONS = [
   ['Typeface library', 'lever-typography-typeface-library', 'lever-typography-families'],
   ['Font family for each text type', 'lever-typography-families', 'lever-typography-typeface-library'],
 ];
-const HP2_GONE = ['Font families', 'The font families in the brand, and the family each text type uses.'];
+const HP2_GONE = ['Font families', 'The brand’s font families, and which text type uses each.'];
 /** #2217: the rows whose label is stacked over its control put the token on the label's line (family, italic); HP6: the
  *  library's rows (face) keep it under the name, since their right edge holds a status. Literal floors, on Type. */
 const TOKEN_LINE = new Set(['family', 'italic']);
@@ -17117,7 +17306,10 @@ const RO_DERIVED = [['hc-light', 'HC light'], ['hc-dark', 'HC dark'], ['wirefram
 const RO_EDITABLE = ['light', 'dark'];
 // #2700: Components left this list. Its levers pane is the list of sets and the action bar, which edit no brand setting;
 // the Button options it shapes sit in the preview pane and hold themselves (held in section 26's Q59 arm).
-const RO_PLACES = ['color-fills', 'color-interactive', 'type', 'motion', 'shape', 'layout'];   // #4812: Depth is on Shape & depth
+// #4804 (review should-fix 4): Color › Contrast joined, with its Continue among the exceptions. MUTATION: `derivedReadOnly`
+// dropped from Contrast's `NEW_PAGES` entry (`frame.ts`) → `#1984 … on color-contrast: every setting in the levers pane is
+// held …`, by name, in each derived mode.
+const RO_PLACES = ['color-fills', 'color-interactive', 'color-contrast', 'type', 'motion', 'shape', 'layout'];   // #4812: Depth is on Shape & depth; #4804: Contrast
 const RO_LINE = (name) => `${name} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`;
 /** RX1 A's exceptions, by hook: help, the Show advanced folds, the Jump to links, the "way to" links, Continue. */
 const RO_EXCEPTIONS = [
@@ -17130,7 +17322,7 @@ const RO_EXCEPTIONS = [
   'shape-control-shape-link',
   // #3093: the panel over the scrim's read-only row on Surfaces & fills only opens Dialog surface's home.
   'raised-surface-link',
-  'fills-continue', 'interactive-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
+  'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
 const RO_NOTE_CLASSES = ['p3-sg-note', 'p3-sg-warn'];
@@ -17455,8 +17647,8 @@ for (const host of ['web', 'figma']) {
 //   · `switchEl` given back a dot and its state word → `… is the track-and-knob kind …` for every switch, both hosts.
 //   · the disabled knob on `--p3-disabled-icon` (the outline button's role) → `… a disabled … switch draws Prism3's
 //     disabled switch …`, on and off, both hosts and both themes.
-const SWITCH_HOOKS = [['type', 'type-fluid', openTypeAdvanced], ['color-interactive', 'strict-contrast-switch', null],
-  ['color-interactive', 'disabled-full-switch', null], ['color-fills', 'gradients-switch', null]];
+const SWITCH_HOOKS = [['type', 'type-fluid', openTypeAdvanced], ['color-contrast', 'strict-contrast-switch', null],   // #4804: both on Contrast
+  ['color-contrast', 'disabled-full-switch', null], ['color-fills', 'gradients-switch', null]];
 /** The disabled switch skin, typed from `switch-control.ts`'s disabled keys: track `disabled.fill`, edge
  *  `disabled.border`, thumb `disabled.indicator.on-fill` = `color.disabled.on-fill`. */
 const SWITCH_DISABLED = (scheme) => {
@@ -17535,7 +17727,7 @@ for (const host of ['web', 'figma']) {
         }
       }
       // A derived mode's read-only panel holds every switch (N-3 A): each held switch draws the same roles.
-      await goPlace(page, 'color-interactive');
+      await goPlace(page, 'color-contrast');   // #4804: the strict switch's page
       await showMode(page, 'hc-light');
       await settle(page);
       await disabledLook('[data-p3="strict-contrast-switch"]', 'strict-contrast-switch', 'held in the read-only panel');
@@ -17601,7 +17793,7 @@ const PM_FROM = ['dark', 'hc-light', 'hc-dark'];
 // #3129 R4: Components shows no mode control, so it is not a place the control is live on (section 3129 holds its absence).
 // Q3129.14 B pins it to Light by this same mechanism, with no control or line to read; section 3129 holds that pin.
 const PM_LIVE_PLACES = ['brand', 'color-fills', 'color-interactive', 'type', 'motion', 'shape', 'layout'];   // #4812
-const PM_LINE = 'Palettes always show Light. Ramps are the same in every mode.';
+const PM_LINE = 'Shown in Light. The shades are the same in every mode.';
 const PM_LABEL = 'Light';
 /** The mode control as drawn, and every element whose own text is the line. Runs in the page. */
 const PM_READ = (line) => {
@@ -17859,7 +18051,7 @@ for (const host of ['web', 'figma']) {
 // at h3; a row list's sub-heading back at h4; the preview's sub-head back at h3 is not a skip (3 then 3) and is not
 // asserted here: the level rule is "no skip", and section 30 holds the levers' visual levels.
 if (runs('37')) {
-const PAGE_H1 = { brand: 'Brand', 'color-palettes': 'Palettes', 'color-fills': 'Surfaces & fills', 'color-interactive': 'Interactive',
+const PAGE_H1 = { brand: 'Brand', 'color-palettes': 'Palettes', 'color-fills': 'Surfaces & fills', 'color-interactive': 'Interactive', 'color-contrast': 'Contrast',
   type: 'Type', shape: 'Shape & depth', motion: 'Motion', layout: 'Layout', components: 'Components' };   // #4812
 /** #2909: the plugin's Build style guides page became the Documentation area's Style guides tab, under the area's h1. */
 const SG_H1 = 'Docs';   // #3553 Q-UI9 A: the rail's word, "Documentation" does not fit its tile
@@ -17953,11 +18145,11 @@ for (const host of ['web', 'figma']) {
 // left out; (b) the sub-row's selection left out; (c) two tabs marked selected.
 if (runs('40')) {
 const CS_TABS = ['Brand', 'Color', 'Type', 'Shape & depth', 'Motion', 'Layout', 'Components'];   // #4571 Q-ME3 A; #4812
-const CS_SUBS = ['Palettes', 'Surfaces & fills', 'Interactive'];
+const CS_SUBS = ['Palettes', 'Surfaces & fills', 'Interactive', 'Contrast'];   // #4804
 /** Each place: the domain the tab row must report, and the Color page the sub-row must report (null: no sub-row). */
 const CS_PLACES = {
   brand: ['Brand', null], 'color-palettes': ['Color', 'Palettes'], 'color-fills': ['Color', 'Surfaces & fills'],
-  'color-interactive': ['Color', 'Interactive'], type: ['Type', null], shape: ['Shape & depth', null], motion: ['Motion', null],
+  'color-interactive': ['Color', 'Interactive'], 'color-contrast': ['Color', 'Contrast'], type: ['Type', null], shape: ['Shape & depth', null], motion: ['Motion', null],
   layout: ['Layout', null], components: ['Components', null],
 };
 /** At 640: the places read there (the select's width), each reached by a control drawn whole at that width. */
@@ -23810,7 +24002,10 @@ const RHYTHM_PLACES = {
   // each open a set's card alone.
   // #4604: under the default theme's Hover fill None there is no Wash opacity lever, so the settings card holds 2 (1 pair):
   // measured 8 rows and 3 pairs.
-  'color-interactive': DEFAULT_WASH ? { rows: 9, pairs: 4 } : { rows: 8, pairs: 3 },
+  // #4804: Strict interactive contrast and Disabled moved to Contrast, so Interactive holds 3 rows fewer and 2 pairs fewer.
+  'color-interactive': DEFAULT_WASH ? { rows: 6, pairs: 2 } : { rows: 5, pairs: 1 },   // measured 5 and 1 under None
+  // #4804: the floor row, Strict interactive contrast, and Disabled's switch and chips.
+  'color-contrast': { rows: 2, pairs: 0 },
   // #3079: Type's per-text-type levers moved into one card each, a card one row; measured 18 rows and 4 pairs.
   // #4812: Shape & depth holds Shape's rows and Depth's (#4571: softness and Shadow tint), every one shown.
   type: { rows: 18, pairs: 4 }, shape: { rows: 6, pairs: 1 },
@@ -25024,7 +25219,7 @@ if (runs('3553-q2')) {
     let step = 'open';
     try {
       let stacked = 0, seen = 0;
-      for (const place of ['color-interactive', 'shape', 'type', 'components']) {
+      for (const place of ['color-interactive', 'color-contrast', 'shape', 'type', 'components']) {   // #4804: the disabled floor chips moved to Contrast
         step = place;
         await goPlace(page, place);
         await settle(page);
@@ -26074,6 +26269,141 @@ if (runs('3977')) {
     } finally { await ctx.close(); }
   }
 } // 3977
+// #4810 (the owner's option B, 2026-12-03): THE TOOL ACCENT, ON THE TOP TAB ROW'S SELECTED UNDERLINE ONLY. One chrome color that
+// belongs to the tool and never moves with the loaded brand: Prism3's own violet, `core.palette.accent.600` in light and
+// `core.palette.accent.300` in dark. Held on both hosts, both themes, at 1280, with Prism3 loaded and with Aurora, the
+// built-in example whose primary is a vivid violet:
+//   · the levers header's selected tab draws its underline in the accent, solid and at least 2px, and keeps it under
+//     keyboard focus, where the focus ring stays Prism3's focus color (#2144), so the two read apart;
+//   · the loaded brand does not move it: Aurora draws the same two values as Prism3;
+//   · the other tab rows do not take it ("top tab underline only"): Inspect's and Export's on both hosts, and
+//     Documentation's and Update file's in the plugin, each open with its selected tab underlined in its own text ink;
+//   · no other chrome rule reads it: in the stylesheets the page runs, every declaration whose value reads
+//     `var(--p3-tool-accent)` is the one below, at the top level; and no chrome element outside brand content draws the
+//     accent anywhere but the top tab row's selected underline.
+// EXPECTED, typed here from the owner's decision (docs/34): the two hex values as computed colors, and the one rule.
+// Nothing is read from `chrome/spec.mjs`, `chrome/tokens.mjs` or the emission, so a row pointed elsewhere fails here.
+// Mutations, each failing by name (#4810):
+//   · the accent read from the loaded brand (the shell setting `--p3-tool-accent` on the frame from the brand's primary)
+//     → `#4810 … aurora: the selected tab's underline draws the tool accent rgb(96, 40, 208) …`;
+//   · the accent on a second rule (`.p3-seg-tab[aria-selected="true"] { border-color: var(--p3-tool-accent) }`) → the
+//     build's `[scoped] apps/studio/src/chrome.css:<line>: ".p3-seg-tab[aria-selected="true"]" reads --p3-tool-accent …`, and,
+//     with that check removed, here: `#4810 … no other chrome rule reads the tool accent …`;
+//   · the rule widened back to every tab row (`.p3-tab[aria-selected="true"]`, with SCOPED_ALLOW widened to match)
+//     → `#4810 … Inspect's selected tab keeps its underline in its text ink, not the tool accent …` (and Export's, and in
+//     the plugin Documentation's and Update file's), and the rule's own arm by name.
+const TOOL_ACCENT = { light: 'rgb(96, 40, 208)', dark: 'rgb(164, 149, 249)' };   // #6028d0, #a495f9
+const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
+const TOOL_ACCENT_RULE = { selector: '.p3-nav .p3-tab[aria-selected="true"]', prop: 'border-bottom-color' };
+// The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
+// the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
+const TAB_ROW_INSPECT = { name: 'Inspect', selected: '[data-p3^="inspect-tab-"][aria-selected="true"]',
+  open: async (page) => { await hooks.click(page.locator('[data-p3="verdict"]'), WAIT); await hooks.need(page, '[data-p3="inspect-body"] > *', WAIT); },
+  close: async (page) => { await hooks.click(page.locator('[data-p3="inspect-close"]'), WAIT); } };
+const TAB_ROW_DOCS = { name: 'Documentation', selected: '[data-p3^="docs-tab-"][aria-selected="true"]',
+  open: async (page) => { await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT); await hooks.need(page, '[data-p3^="docs-tab-"][aria-selected="true"]', WAIT); },
+  close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
+const TAB_ROW_EXPORT = { name: 'Export', selected: '[data-p3="export-page"] [data-p3="export-artifact"][aria-selected="true"]',
+  open: async (page) => { await hooks.click(page.locator('[data-p3="rail-export"]'), WAIT); await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]', WAIT); },
+  close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
+const TAB_ROW_UPDATE = { name: 'Update file', selected: '[data-p3="update-dialog"] [data-p3^="update-tab-"][aria-selected="true"]',
+  open: async (page) => { await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-dialog"] [data-p3^="update-tab-"]', WAIT); },
+  close: async (page) => { await hooks.click(page.locator('[data-p3="update-x"]'), WAIT); } };
+const OTHER_TAB_ROWS = { web: [TAB_ROW_INSPECT, TAB_ROW_EXPORT], figma: [TAB_ROW_INSPECT, TAB_ROW_DOCS, TAB_ROW_EXPORT, TAB_ROW_UPDATE] };
+if (runs('4810')) {
+  console.log(`\nThe tool accent on the selected tab's underline, light ${TOOL_ACCENT.light}, dark ${TOOL_ACCENT.dark} (#4810)\n${'='.repeat(78)}`);
+  for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const brand of ['prism3', 'aurora']) {
+    const where = `#4810 ${host} ${theme} 1280 ${brand}`;
+    const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900, brand });
+    let step = 'the selected tab';
+    try {
+      await settle(page);
+      const tabLook = () => page.evaluate(() => {
+        const tab = document.querySelector('.p3-nav .p3-tab[aria-selected="true"]');
+        if (!tab) return null;
+        const cs = getComputedStyle(tab), ring = getComputedStyle(tab, '::before');
+        return { hook: tab.dataset.p3 ?? null, under: cs.borderBottomColor, style: cs.borderBottomStyle, width: parseFloat(cs.borderBottomWidth),
+          focused: tab.matches(':focus-visible'), ring: ring.borderTopColor, ringStyle: ring.borderTopStyle };
+      });
+      const shot = async (name) => {
+        if (!SHOTS) return;
+        const box = await page.locator('.p3-nav').first().boundingBox();
+        if (box) await page.screenshot({ path: join(SHOTS, `tool-accent-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${name}.png`), clip: { x: box.x, y: Math.max(0, box.y - 64), width: Math.min(box.width, 720), height: box.height + 72 } });
+      };
+      const at = await tabLook();
+      ok(!!at && at.under === TOOL_ACCENT[theme] && at.style === 'solid' && at.width >= 2,
+        `${where}: the selected tab's underline draws the tool accent ${TOOL_ACCENT[theme]}, solid, at least 2px (${JSON.stringify(at)})`);
+      await shot(brand);
+      step = 'the selected tab under keyboard focus';
+      await page.locator('.p3-nav .p3-tab[aria-selected="true"]').first().focus();
+      await page.keyboard.press('Shift');
+      await settle(page);
+      const fx = await tabLook();
+      ok(!!fx && fx.focused && fx.under === TOOL_ACCENT[theme] && fx.ringStyle === 'solid' && fx.ring === rgbOfHex(FOCUS_HEX[theme]) && fx.ring !== fx.under,
+        `${where}: focused by keyboard, the selected tab keeps the tool accent ${TOOL_ACCENT[theme]} on its underline and draws its ring in ${FOCUS_RING_TOKEN} (${FOCUS_HEX[theme]}), apart from it (${JSON.stringify(fx)})`);
+      if (brand === 'prism3') await shot('focused');
+      step = 'the rules that read the accent';
+      const reads = await page.evaluate(() => {
+        const out = [];
+        const walk = (rules, at) => {
+          for (const r of rules) {
+            const sel = r.selectorText ?? (r.conditionText != null ? `@${r.constructor.name.replace(/^CSS|Rule$/g, '').toLowerCase()} ${r.conditionText}` : r.cssText.split('{')[0].trim());
+            const path = [...at, sel];
+            // Read from the declaration text, not the longhands: a shorthand that holds a `var()` (`border-color:
+            // var(--p3-tool-accent)`) leaves its longhands pending substitution, and they read as empty.
+            if (r.style) for (const d of r.style.cssText.split(';')) { const i = d.indexOf(':'); if (i > 0 && /var\(\s*--p3-tool-accent\s*\)/.test(d.slice(i + 1))) out.push({ at: path.join(' » '), prop: d.slice(0, i).trim() }); }
+            if (r.cssRules) walk(r.cssRules, path);
+          }
+        };
+        for (const s of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) { try { walk(s.cssRules, []); } catch { out.push({ at: 'an unreadable stylesheet', prop: null }); } }
+        return out;
+      });
+      ok(reads.length === 1 && reads[0].at === TOOL_ACCENT_RULE.selector && reads[0].prop === TOOL_ACCENT_RULE.prop,
+        `${where}: no other chrome rule reads the tool accent: one declaration, "${TOOL_ACCENT_RULE.selector}" ${TOOL_ACCENT_RULE.prop} (${JSON.stringify(reads)})`);
+      step = 'every chrome element that draws the accent';
+      const drawn = await page.evaluate((want) => {
+        const PROPS = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'fill', 'stroke', 'textDecorationColor', 'caretColor'];
+        const frame = document.querySelector('[data-p3="frame"]');
+        const out = [];
+        let n = 0;
+        for (const el of [frame, ...frame.querySelectorAll('*')]) {
+          if (el.closest('[data-content]')) continue;
+          n++;
+          for (const pseudo of [null, '::before', '::after']) {
+            const cs = getComputedStyle(el, pseudo);
+            for (const p of PROPS) {
+              if (cs[p] !== want) continue;
+              const allowed = pseudo === null && p === 'borderBottomColor' && el.matches('.p3-nav .p3-tab[aria-selected="true"]');
+              if (!allowed) out.push(`${el.dataset.p3 ?? el.className ?? el.tagName}${pseudo ?? ''} ${p}`);
+            }
+          }
+        }
+        return { n, out };
+      }, TOOL_ACCENT[theme]);
+      ok(drawn.n > 100 && drawn.out.length === 0,
+        `${where}: no chrome element outside brand content draws the tool accent but the top tab row's selected underline (${drawn.n} read${drawn.out.length ? `; also on ${drawn.out.slice(0, 6).join(', ')}` : ''})`);
+      // The other tab rows keep the text ink: each opened, its selected tab read, then closed again.
+      for (const row of OTHER_TAB_ROWS[host]) {
+        step = `${row.name}'s tab row`;
+        await row.open(page);
+        await settle(page);
+        const got = await page.evaluate((sel) => {
+          const tab = [...document.querySelectorAll(sel)].find((t) => t.checkVisibility());
+          if (!tab) return null;
+          const cs = getComputedStyle(tab);
+          return { hook: tab.dataset.p3 ?? null, inNav: !!tab.closest('.p3-nav'), under: cs.borderBottomColor, ink: cs.color, style: cs.borderBottomStyle };
+        }, row.selected);
+        ok(!!got && !got.inNav && got.under !== TOOL_ACCENT[theme] && got.under === got.ink && got.style === 'solid',
+          `${where}: ${row.name}'s selected tab keeps its underline in its text ink, not the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
+        await row.close(page);
+        await settle(page);
+      }
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+} // 4810
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the

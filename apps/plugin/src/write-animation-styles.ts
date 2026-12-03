@@ -90,17 +90,24 @@ export const FIGMA_SCALE_PROPS = {
  *  plays the host's default, `type: fadeIn`. The Mac probe on #4694 (comment 7283831907) read the props as `type, amount,
  *  startFrame, endFrame, delay, duration, easing`, with `type` one of `fadeIn` (0 → 1), `fadeOut` (1 → 0) or `custom`.
  *  So an enter writes `fadeIn` and an exit `fadeOut`. `amount` (the opacity at the faded end, default 0) is left at the
- *  host's default: no motion token holds a start or end opacity other than 0, so there is nothing to write. `startFrame`
- *  and `endFrame` are read only by `custom`, which this build never writes. A `change` half (a cross-fade) writes no
- *  `type`, so it still plays the host's default: which way it should play is the owner's call, not this build's. */
-export const FIGMA_OPACITY_PROPS = { type: 'type', fadeIn: 'fadeIn', fadeOut: 'fadeOut' } as const;
+ *  host's default: no motion token holds a start or end opacity other than 0, so there is nothing to write.
+ *  A CROSS-FADE (#4761, owner decision A, 2026-12-02) is two styles, one per panel (the engine's `CROSS_FADE_SIDES`), and
+ *  each side's entry is `custom`: the outgoing one from `startFrame` 100 to `endFrame` 0, the incoming one from 0 to 100.
+ *  Recorded on the real host, RESULT 114, 2026-12-02 (#4761): with `custom`, `startFrame` and `endFrame` are opacity in
+ *  percent (0 to 100), not fractions (0 → 1 plays invisible) and not time; the two played together read as a true
+ *  cross-fade. `custom` shows no Amount, so none is written. */
+export const FIGMA_OPACITY_PROPS = {
+  type: 'type', fadeIn: 'fadeIn', fadeOut: 'fadeOut', custom: 'custom', start: 'startFrame', end: 'endFrame',
+} as const;
+/** A cross-fade side's opacity at its start and its end, in Figma's percent (RESULT 114). */
+export const CROSS_FADE_FRAMES = { out: { start: 100, end: 0 }, in: { start: 0, end: 100 } } as const;
 /** How a slide's direction of play is written on Figma's `Position` animation (#4755). Recorded on the real host, RESULT
  *  112, 2026-12-01 (#4755): `Position.props.type` is `slide_in`, `slide_out` or `custom`, default `slide_in`, and
  *  the sheet's exit panel style read `slide_in`, so an exit written without it slid IN, as a fade did before #4690.
  *  So a slide on an enter writes `slide_in` and one on an exit `slide_out`. `custom` (which reads `startX`…`endY`) is
  *  never written. Only a `slide` entry takes it: a `travel` entry (the Tabs underline, the Switch thumb, the Segmented
  *  pill) is a `change` half that also lands on `Position`, and which `type` it plays is not settled, so it writes none
- *  and plays the host's default, as the Tabs cross-fade does (raised, not guessed: #4765). */
+ *  and plays the host's default (raised, not guessed: #4765). */
 export const FIGMA_POSITION_PROPS = { type: 'type', slideIn: 'slide_in', slideOut: 'slide_out' } as const;
 /** A fraction as Figma's percent, to a tenth (0.96 → 96). */
 const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
@@ -183,9 +190,12 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     // #4764: a style written under the former name is renamed in place, keeping its id and every frame that plays it.
     // Only Prism3's own (#4777): renaming moves a name someone chose, so a style without the ownership mark is left alone
     // and the row gets a new style, as #1040's pass leaves a client's style (`rename-styles.ts`).
-    const former = formerAnimationStyleName(row.name);
-    const formerStyle = byName.get(former);
-    if (!s && former !== row.name && formerStyle && isMarkedOwned(formerStyle)) {
+    // #4761: a cross-fade's incoming side also takes over the single style it was before the split, under either separator.
+    const formers = [formerAnimationStyleName(row.name), ...(row.formerName ? [row.formerName, formerAnimationStyleName(row.formerName)] : [])]
+      .filter((n) => n !== row.name);
+    const former = formers.find((n) => { const f = byName.get(n); return !!f && isMarkedOwned(f); });
+    const formerStyle = former === undefined ? undefined : byName.get(former);
+    if (!s && former !== undefined && formerStyle) {
       s = formerStyle;
       s.name = row.name;
       byName.delete(former);
@@ -225,11 +235,17 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       bind(FIGMA_ENTRY_PROPS.duration, entry.duration);
       bind(FIGMA_ENTRY_PROPS.easing, entry.easing);
       // The delay binds its preset's variable, zero or not, so a brand that re-points a preset's delay re-times every style
-      // on it with none rewritten (#4707). A file without the variable gets the value, in seconds, rather than a miss.
+      // on it with none rewritten (#4707). A file without the variable gets the value, in seconds. A non-zero delay baked
+      // that way is a named miss, in the shape duration and easing report theirs (#4759): the style plays the delay, but
+      // re-pointing the preset will not re-time it, and nothing else would say so. A zero delay with no variable stays
+      // silent: zero is the host's own default, so the baked value is the one an unbound entry plays anyway.
       if (takes(FIGMA_ENTRY_PROPS.delay)) {
         const v = varByName.get(entry.delay);
         if (v) { props[FIGMA_ENTRY_PROPS.delay] = api.variables.createVariableAlias(v); bound++; }
-        else props[FIGMA_ENTRY_PROPS.delay] = entry.delayMs / 1000;
+        else {
+          props[FIGMA_ENTRY_PROPS.delay] = entry.delayMs / 1000;
+          if (entry.delayMs !== 0) misses.push(`${row.name}: ${entry.delay}`);
+        }
       }
       // A distance is written as its px (no motion distance variable exists in Figma yet, #4589). A self-sized slide has
       // no px: it is a miss until the host names how a slide takes its own size.
@@ -255,8 +271,14 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
         const P = FIGMA_POSITION_PROPS;
         if (takes(P.type)) props[P.type] = row.half === 'exit' ? P.slideOut : P.slideIn;
       }
-      if (entry.kind === 'opacity' && row.half !== 'change') {
-        // In on an enter, out on an exit (#4690, the 2026-11-30 replay). A `change` half is left at the host's default.
+      if (entry.kind === 'opacity' && entry.fade) {
+        // A cross-fade's side (#4761): custom, from 100% to 0% on the outgoing panel and from 0% to 100% on the incoming one.
+        const O = FIGMA_OPACITY_PROPS, f = CROSS_FADE_FRAMES[entry.fade];
+        if (takes(O.type)) props[O.type] = O.custom;
+        if (takes(O.start)) props[O.start] = f.start;
+        if (takes(O.end)) props[O.end] = f.end;
+      } else if (entry.kind === 'opacity' && row.half !== 'change') {
+        // In on an enter, out on an exit (#4690, the 2026-11-30 replay).
         const O = FIGMA_OPACITY_PROPS;
         if (takes(O.type)) props[O.type] = row.half === 'exit' ? O.fadeOut : O.fadeIn;
       }

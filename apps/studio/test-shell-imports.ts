@@ -494,11 +494,14 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   // its own lever section titled "Disabled", Disabled is matched by its title as well as its description.
   const code = mainSrc.replace(/^\s*(\/\/|\*).*$/gm, '');
   const intSrc = readFileSync(join(SRC, 'preview/interactive.ts'), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
-  for (const [fn, file] of [['disabledSection', 'disabled'], ['interactiveSection', 'interactive']] as const) {
+  // #4804: Disabled moved, with its levers, to Color › Contrast (`preview/contrast.ts`); Interactive draws it no more.
+  const conSrc = readFileSync(join(SRC, 'preview/contrast.ts'), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
+  for (const [fn, file, page, src, name] of [['disabledSection', 'disabled', 'Contrast', conSrc, 'contrast'], ['interactiveSection', 'interactive', 'Interactive', intSrc, 'interactive']] as const) {
     ok(new RegExp(`\\b${fn}\\(`).test(code), `src/main.ts draws the Style guide's ${file} section through the shared ${fn}()`);
-    ok(new RegExp(`\\b${fn}\\(`).test(intSrc), `src/preview/interactive.ts draws Color › Interactive's ${file} section through the shared ${fn}()`);
+    ok(new RegExp(`\\b${fn}\\(`).test(src), `src/preview/${name}.ts draws Color › ${page}'s ${file} section through the shared ${fn}()`);
     ok(idx.includes(`from './${file}'`), `preview/sections/index.ts exports the ${file} section from ./${file}`);
   }
+  ok(!/\bdisabledSection\(/.test(intSrc), `#4804: src/preview/interactive.ts draws no Disabled section (it moved to Color › Contrast with its levers)`);
   ok(/\blinksSection\(/.test(intSrc) && idx.includes(`from './links'`), 'src/preview/interactive.ts draws the Links section through the shared linksSection() (preview/sections/links)');
   const ownDisabledTitle = /palSection\(\s*'Disabled'/.test(mainSrc);
   ok(!ownDisabledTitle, `src/main.ts draws no "Disabled" section of its own${ownDisabledTitle ? " — main.ts defines its own \"Disabled\" section (palSection('Disabled', …)): the Style guide would drift from Color › Interactive" : ''}`);

@@ -486,7 +486,7 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
     const modes = Array.isArray(x.modes) ? (x.modes as unknown[]).filter(str) : [];
     return [{ id: x.id, name: x.name, modes, ...(x.textStyles === true ? { textStyles: true as const } : {}),
       ...(x.effectStyles === true ? { effectStyles: true as const } : {}), ...(x.gradientStyles === true ? { gradientStyles: true as const } : {}),
-      ...(x.gridStyles === true ? { gridStyles: true as const } : {}), items }];
+      ...(x.gridStyles === true ? { gridStyles: true as const } : {}), ...(x.animationStyles === true ? { animationStyles: true as const } : {}), items }];
   });
   const notes = Array.isArray(o.notes) ? (o.notes as unknown[]).filter(str) : [];
   return { setUp: o.setUp === true, collections, tables, notes };

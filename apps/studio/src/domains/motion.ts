@@ -81,7 +81,7 @@ export const MOTION_COPY = {
   /** #4571 PR 6 (Q-ME6 A): the brand curves block. All DRAFT. A refusal is never worded here: it is the engine's. */
   curves: {
     label: 'Brand curves',
-    tip: 'The brand\'s own curves, beside the six. A role or a preset picks one like any other curve.',
+    tip: 'The brand’s own curves. Roles and presets use them like the six fixed curves.',
     add: 'Add a curve',
     name: 'Name of the new curve',
     starts: 'A new curve starts as a copy of standard. Drag a handle, or type its numbers.',

@@ -41315,6 +41315,38 @@ arm: {
       ok(onPoc.status === 1 && onPoc.out.includes(DROPPED),
         `#3863 release-notes: on a PR into the integration branch, a release missing a note main's fold folded still fails NOTES by name (exit ${onPoc.status}: ${said(onPoc, /NOTES|folds read/)})`);
     }
+
+    // #4850 — MATERIALIZATION RENAMES ON A REFRESH THAT SPANS A BRAND RENAME. lint-materialization-renames read its
+    // before at the branch's merge base only, so a refresh carrying `main`'s brand moves judged them again: a rename
+    // and a deletion in one span, and the deleted brand stopped the gate at CANNOT RUN for want of its DTCG tree.
+    //   main-brands: m2 · `ref-standard` renamed to `replay-renamed` (Figma tree and DTCG files) and `harbor` deleted.
+    //   brands-refresh: p0 merges main-brands, read as a PR into `poc`. Teeth: the refresh deleting a brand of its own
+    //   (`aurora`) still CANNOT RUN by name. MUTATION VERIFIED (#4850): `comparisonBase` alone, without
+    //   `integrationBase`, fails the refresh case by name (harbor CANNOT RUN).
+    {
+      const MR = 'packages/engine/lint-materialization-renames.ts';
+      const outFiles = (brand: string) => git(['ls-files', '--', `packages/engine/out/${brand}.*`]).split('\n').filter(Boolean);
+      git(['checkout', '-q', '-b', 'main-brands', m2]);
+      git(['mv', 'packages/engine/out/figma/ref-standard', 'packages/engine/out/figma/replay-renamed']);
+      for (const f of outFiles('ref-standard')) git(['mv', f, f.replace('/out/ref-standard.', '/out/replay-renamed.')]);
+      git(['rm', '-r', '-q', 'packages/engine/out/figma/harbor', ...outFiles('harbor')]);
+      const mBrands = commit('main: a fixture brand renamed, another deleted');
+      git(['update-ref', 'refs/remotes/origin/main', mBrands]);
+      try {
+        git(['checkout', '-q', '-b', 'brands-refresh', p0]); git(['merge', '-q', '--no-ff', '-m', 'refresh from main across a brand rename', mBrands]);
+        const mr = tsx(MR, PR);
+        ok(mr.status === 0 && mr.out.includes('(origin/poc, via GITHUB_BASE_REF, merge base with origin/main — HEAD carries ')
+            && mr.out.includes('✓ materialization renames accounted for'),
+          `#4850 materialization-renames: a refresh spanning main's brand rename and deletion is read from the main it carries, not at CANNOT RUN (exit ${mr.status}: ${said(mr, /CANNOT RUN|accounted|brand renamed|base /)})`);
+        git(['checkout', '-q', '-b', 'brands-refresh-own', 'brands-refresh']);
+        git(['rm', '-r', '-q', 'packages/engine/out/figma/aurora', ...outFiles('aurora')]); commit('the refresh deletes a brand of its own');
+        const own = tsx(MR, PR);
+        ok(own.status === 1 && own.out.includes('could not read packages/engine/out/aurora.tokens.json — this check CANNOT RUN for brand `aurora`.'),
+          `#4850 materialization-renames: the refresh's OWN brand deletion still CANNOT RUN by name (exit ${own.status}: ${said(own, /CANNOT RUN|accounted|base /)})`);
+      } finally {
+        git(['update-ref', 'refs/remotes/origin/main', m2]);
+      }
+    }
     // #1268 SKIPPABLE SPAN integration-replay END
     }
     if ((skippedSpans.has('integration-replay') || failedSpans.has('integration-replay')) && pass + fails.length !== assertedBefore)
@@ -48314,14 +48346,17 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // §4), its `tip`; the long `description` stays for agents. Read from the EMITTED manifest on disk, so the arm also holds
 // the emission to carrying the tip. The 90 is the standard's number, typed here. Mutations that fail BY NAME: a tip
 // lengthened past 90 → `#4193 every lever's UI line …`; a tip dropped from a long lever → `#4193 a lever has a tip …`.
+// #4805 (owner, 2026-12-03, approving P4–P12): the no-jargon rule covers descriptions too (2026-12-02), so a lever
+// whose description is short but not plain may carry a tip as well; that tip must say something other than the
+// description. Mutation that fails BY NAME: a tip set to its own description → `#4193 each tip is a real line …`.
 {
   const manifest = JSON.parse(readFileSync(new URL('./schema/lever-manifest.json', import.meta.url), 'utf8')) as { levers: { key: string; description: string; tip?: string }[] };
   const long = manifest.levers.filter((l) => (l.tip ?? l.description).length > 90).map((l) => `${l.key} (${(l.tip ?? l.description).length})`);
   ok(manifest.levers.length > 40 && long.length === 0, `#4193 every lever's UI line (its tip, or a short description) is at most 90 characters (over: ${long.join(', ') || 'none'})`);
-  const mismatched = manifest.levers.filter((l) => (l.description.length > 90) !== (l.tip !== undefined)).map((l) => l.key);
-  ok(mismatched.length === 0, `#4193 a lever has a tip exactly when its description runs past 90 characters (mismatched: ${mismatched.join(', ') || 'none'})`);
-  const notShorter = manifest.levers.filter((l) => l.tip !== undefined && !(l.tip.length < l.description.length && l.tip.trim() === l.tip && l.tip.length > 20)).map((l) => l.key);
-  ok(notShorter.length === 0, `#4193 each tip is a real line, shorter than its description (${notShorter.join(', ') || 'none'})`);
+  const mismatched = manifest.levers.filter((l) => l.description.length > 90 && l.tip === undefined).map((l) => l.key);
+  ok(mismatched.length === 0, `#4193 a lever has a tip whenever its description runs past 90 characters (missing: ${mismatched.join(', ') || 'none'})`);
+  const notShorter = manifest.levers.filter((l) => l.tip !== undefined && !(l.tip !== l.description && (l.description.length <= 90 || l.tip.length < l.description.length) && l.tip.trim() === l.tip && l.tip.length > 20)).map((l) => l.key);
+  ok(notShorter.length === 0, `#4193 each tip is a real line, not its description, and shorter than a long one (${notShorter.join(', ') || 'none'})`);
   // #4367 review: a rewrite left Strict interactive contrast saying "so every state clears AA — every state clears AA
   // over brand color". A run of four words said again within two words of where it ended is a doubled clause, never
   // emphasis. Mutation that fails BY NAME: restore the doubled clause → `#4193 no lever text says a clause twice …`.

@@ -12,6 +12,8 @@
  *
  * On main's push run the merge base is HEAD itself, so there the first parent is the base instead
  * (`comparison-base.ts`, #2556; replayed by `lint-push-base.ts`).
+ * On a PR into an integration branch that merges `main` in, the base is the newest `main` the PR carries
+ * (`integrationBase`, #3833, #4850).
  *
  * ── TWO REGISTERS RECORD A RENAME, AND THIS GATE READS BOTH (#1140) ─────────────────────────────
  *
@@ -85,7 +87,7 @@ import {
   type VarKey,
 } from './materialization-renames';
 import { deriveVariableRenames } from './rename-map';
-import { comparisonBase, mergeGroupBase } from './comparison-base';
+import { comparisonBase, integrationBase, mergeGroupBase } from './comparison-base';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(HERE, '..', '..');
@@ -223,7 +225,11 @@ if (!mb.ok || !mb.out.trim())
   ]);
 // On the base branch the merge base is HEAD itself, and the first parent is compared instead (#2556):
 // `comparison-base.ts` has the reason, and `lint-push-base.ts` replays it against this gate.
-const cmp = comparisonBase(git, mb.out.trim(), die);
+// On a PR into an integration branch that carries `main` its base lacks, the before is the newest `main` it
+// carries (`integrationBase`, #3833, #4850): `main`'s own emission moves were judged by `main`'s runs, and read
+// again from the branch's merge base, a span holding a brand rename and a deletion paired files across brands
+// and stopped this gate at CANNOT RUN. `test.ts`'s #3833 replay holds the #4850 arm.
+const cmp = integrationBase(git, baseRef!, mb.out.trim()) ?? comparisonBase(git, mb.out.trim(), die);
 const base = cmp.base;
 
 // Every emitted file the merge base TRACKED — `ls-tree` at that commit, so a file added on this branch

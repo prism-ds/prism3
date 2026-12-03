@@ -77,19 +77,19 @@ export const DOCS_COPY = {
   /** #4809: DRAFT. Not added, with panels drawn (a file whose panels were off before #4809): they stay. */
   panelsNotAddedDrawn: (n: number): string => `Update file draws no new panels until you add them. The ${n} already drawn stay. Update file › Clean up can remove them.`,
   cover: 'Cover',
-  coverDesc: 'The library cover, with the brand’s name and the Prism3 version, on the Cover page. Update file draws it and keeps it current, and sets it as the file thumbnail while Figma’s default is in place.',
+  coverDesc: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   coverOff: 'Off: Update file leaves the Cover page and the file thumbnail alone.',
   specs: 'Spec drawings',  // #4184 decision 5 A: "Spec drawings" (DRAFT), so "specs" alone is Export's Component specs.
-  specsDesc: 'Measured specs for each component set on this page, drawn beside its usage panel. Build and Update file never draw them.',
+  specsDesc: 'Measured drawings of each set on this page, beside its usage panel. Drawn only from here.',
   specsDraw: 'Draw specs',
   specsBusy: 'Drawing specs',
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
   /** #4469 (owner decision A). DRAFT, for owner approval. */
   manifest: 'Component manifest',
-  manifestDesc: 'A list of the component sets in this file, with their properties and the id to place each one, for agents to read. Build and Update file keep it in the file, and nothing is drawn. The export holds this file’s ids, so keep it with the file’s own material.',
+  manifestDesc: 'This file’s component sets and their properties, for agents to read. Build and Update file keep it current; nothing is drawn. The export fits this file only.',
   manifestExport: 'Export manifest',
   manifestBusy: 'Exporting manifest',
-  manifestEmpty: 'No manifest in this file yet. Build or update a set, and the manifest is written.',
+  manifestEmpty: 'No manifest in this file yet. Building or updating a set writes it.',
   manifestError: 'Couldn’t read the manifest in this file.',
 } as const;
 

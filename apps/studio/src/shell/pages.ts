@@ -28,48 +28,52 @@
 import { must } from '../must';
 
 /** The Links copy (S5.2), shared by the levers' Links section and the preview's (owner decision Q23). APPROVED. */
-export const LINKS_DESC = 'The link color in each state, on the page and on the inverse fill.';
+export const LINKS_DESC = 'Link colors in each state, on the page and on its inverse.';
 /** The Icons copy (S5.2), APPROVED. Interactive no longer draws an Icons section, levers or preview (the owner's
  *  QA-I10, 2026-10-02); the owner's answer gives this description to Surfaces & fills' Icon section, which a
  *  separate change restyles, so it stays here for that change to read. */
 export const ICONS_DESC = 'The icon color set by the icon contrast floor: matches text at 4.5:1, or held to the 3:1 non-text floor.';
+/** #4804: Color › Contrast's intro (the PR's copy, approved by the owner on 2026-12-03). */
+export const CONTRAST_INTRO = 'The floors every color is checked against, and how strictly buttons and disabled controls meet them.';
+/** #4804: the contrast floor's heading (#3366's sub-heading, unchanged), now its section's title on Color › Contrast. */
+export const FLOOR_HEADING = 'Contrast floor';
 /** The Disabled copy, the Style guide's own, shared by the shared Disabled section and the levers' (Q23, Q51). */
-export const DISABLED_DESC = 'Disabled uses one set of colors for every control and button set, with no inverse version.';
+export const DISABLED_DESC = 'One set of disabled colors for every control, with no inverse version.';
 /** The Interactive levers section's intro (owner decision Q53, APPROVED). */
 /** Color › Interactive's settings card (#3335, the owner's Q3335.1 A). DRAFT, for the owner's final read. */
 export const INTERACTIVE_SETTINGS_COPY = { title: 'Interactive settings', desc: 'Every button set, in every mode.' } as const;
 /** Surfaces & fills' Background copy (S4f), shared by the levers' Background fills section and the preview's
  *  Background section there (Q23): the owner's Q26 intro, APPROVED, now that the scrim has its own section
  *  (QA-B10). The Style guide's own Background section keeps its longer sentence, scrim included. */
-export const BACKGROUND_FILLS_DESC = 'The base page planes and their inverse counterparts.';
+export const BACKGROUND_FILLS_DESC = 'The page backgrounds and their inverse.';
 /** Surfaces & fills' Foreground copy (#1971; APPROVED, owner 2026-10-05, superseding GR3), shared by the levers' Foreground section
  *  and the preview's Foreground section there (Q23). That preview section sits on the contrast floor, not the page, so
  *  its sentence says so. The Style guide's own Foreground section keeps its sentence ("placed ON the page"). */
 export const FOREGROUND_FILLS_DESC = "Content surfaces, shown on the contrast floor they're measured against.";
 /** The Scrim copy (S4f, QA-B10, APPROVED), shared by the levers' Scrim section and the preview's (Q23). Since #3050
  *  the section holds Scrim strength, so "It isn't editable." went: the remaining sentence is a DRAFT for the owner. */
-export const SCRIM_DESC = 'The scrim that dims the page behind a dialog.';
+export const SCRIM_DESC = 'Dims the page behind a dialog.';
 // #3073: DRAFT for the owner, the Glass section's line.
-export const GLASS_DESC = 'The see-through fill behind a background blur. The white glass is fixed; add a glass fill to match a surface, such as a card.';
+export const GLASS_DESC = 'The see-through fill behind a blur. White is fixed; add others to match a surface.';
 /** The Fields copy (Q29, APPROVED), shared by the levers' Fields section and, since S4f (#2016, Q80), the preview's. */
 export const FIELDS_DESC = 'Form field fills, borders and text, in every state.';
 /** The Faces copy (S6.2), the preview's Font families section's. The Type levers drew it too until TY1 A split their
  *  section in two (HP2, 2026-10-06). DRAFT: pending the owner's approval. */
-export const FACES_DESC = 'The font families in the brand, and the family each text type uses.';
+export const FACES_DESC = 'The brand’s font families, and which text type uses each.';
 /** The Type sections' copy (S6.3), each shared by the levers section and the preview section that pairs with it
  *  (owner decision Q23; Scale limits pairs with the preview's Scale, `PREVIEW_HEADING` in `preview/follow-edit.ts`).
  *  APPROVED (owner, 2026-10-03, #2036). */
-export const SCALE_DESC = 'The size of each heading style on desktop and mobile, and the scale they step along.';
-export const TYPE_SCALE_LEVER_DESC = 'The scale every heading size steps along, and how headings move between mobile and desktop.'; // #3079, DRAFT
-export const WEIGHTS_DESC = 'The weight behind each name, the weights each text type ships, and its italic and link styles.';
-export const SPACING_DESC = 'The step each line height and letter spacing name uses, and how far each text type moves from it.';
+export const SCALE_DESC = 'Each heading size on desktop and mobile.';
+export const TYPE_SCALE_LEVER_DESC = 'How heading sizes step up, and how they change from mobile to desktop.'; // #3079, DRAFT
+export const WEIGHTS_DESC = 'Weights by name and by text type, with italic and link styles.';
+export const SPACING_DESC = 'Line height and letter spacing values, and how each text type adjusts them.';
 /** The Depth & motion sections' copy (S9.2), each shared by the levers section and the preview section that pairs with
  *  it (owner decision Q23; Shadow tint pairs with the preview's Elevation). APPROVED (owner, 2026-10-04). */
 export const ELEVATION_DESC = 'How soft the shadows are. Dark modes get lighter shadows automatically.';
 export const MOTION_DESC = 'How fast things move, and the curve each kind of motion follows.';
 export const SHADOW_TINT_DESC = 'Shifts the shadow color off pure black, toward a hue.';
 /** #4571 (the motion editor's PR 2): the Presets section's line, shared by the levers and the preview. DRAFT. */
-export const PRESETS_DESC = 'The duration, easing and delay of each preset. One edit re-times every component motion that plays on it.';
+export const PRESETS_DESC = 'Each preset’s duration, easing and delay. A change re-times every motion that uses it.';
 /** The Shape sections' copy (S7), each shared by the levers section and the preview section that pairs with it
  *  (Q23; Base radius pairs with the preview's Radius, `PREVIEW_HEADING`). Density's and Radius' are APPROVED (owner,
  *  2026-10-04); Base radius' is DRAFT, pending the owner (the approved draft named "an optional 1px corner", which
@@ -80,9 +84,9 @@ export const BASE_RADIUS_DESC = 'The medium radius at standard softness. Every o
 
 /** The Layout sections' copy (S10), each shared by the levers section and the preview section it pairs with (owner
  *  decision Q23). APPROVED (owner, S10 scope). */
-export const BREAKPOINTS_DESC = 'Where each layout starts. Names follow the count.';
+export const BREAKPOINTS_DESC = 'The screen width where each layout starts.';
 export const GRID_DESC = 'Columns, gutter and margin for each breakpoint. Auto follows the default steps.';
-export const CONTAINERS_DESC = 'Content stretches up to the maximum width. The content container is narrower, for long text.';
+export const CONTAINERS_DESC = 'How wide content goes, and a narrower width for long text.';
 /** Layout's labels the levers and the preview both draw (S10; D16, D17: "Maximum width" for containerMax, and
  *  containerNarrow keeps "Content container"). APPROVED (owner, S10 scope). */
 export const LAYOUT_LABELS = { columns: 'Columns', gutter: 'Gutter', margin: 'Margin', max: 'Maximum width', narrow: 'Content container' } as const;
@@ -90,11 +94,11 @@ export const LAYOUT_LABELS = { columns: 'Columns', gutter: 'Gutter', margin: 'Ma
 /** The Components sections' copy (S8.2), each shared by the levers section and the preview section it pairs with
  *  (owner decision Q23). DRAFT, pending the owner's approval (the S8.2 PR's "Copy for owner approval" block). */
 // #2905 Q10 A: wireframe v2's words, now that the Buttons section lists which buttons the options change.
-export const BUTTON_DESC = 'How buttons place their icons, size and weight their label, and set their minimum width. Icon buttons are not affected.';
+export const BUTTON_DESC = 'Button icons, label size and weight, and minimum width. Icon buttons are not affected.';
 // #2952: the second sentence is wireframe v2's Q5 A words, approved as drafted (owner decision Q601 A).
-export const FIELD_DESC = 'How Text field, Password field, Select and Textarea draw their edge. Search field has its own setting below.';
+export const FIELD_DESC = 'How fields draw their edge. Search field has its own setting below.';
 // #2905 Q10 A: wireframe v2's words for Search options (#2952).
-export const SEARCH_DESC = 'How Search field draws its edge, apart from the other fields.';
+export const SEARCH_DESC = 'How Search field draws its edge.';
 // #2905 Q10 A: wireframe v2's words, as Field options' and Button options' are.
 export const TAG_DESC = 'How tags draw their shape.';
 // #2958: DRAFT for the owner (Q1 on #2958), in Tag's pattern.
@@ -110,14 +114,14 @@ export const PAGE_NAV_DESC = 'How wide the line under the current page is.';
 // #2909 Q2909.4 A: DRAFT for the owner (Q2909.10 A), after the round-4 wireframe's block.
 // #4812: the tab's name in it follows the merge ("Shape & depth"), DRAFT.
 export const SHARED_DESC = 'Settings every component family follows. Density is set in Theme › Shape & depth › Density.';
-export const SETS_DESC = 'Every component set the engine defines, with what each contains and its spacing at your density.';
+export const SETS_DESC = 'Every component set, what it contains, and its spacing at your density.';
 
 /** Which host a legacy page list applies to. Components mapped to a different legacy page per host until S8.2 (§4). */
 export type Host = 'web' | 'figma';
 
 /** The views a page can call home, with their titles (the preview header shows the title). */
 export const VIEWS = [
-  ['guide', 'Brand overview'], ['palettes', 'Palettes'], ['surfaces', 'Surfaces & fills'], ['interactive', 'Interactive'],  // #4184 decision 8 A: "Brand overview" (DRAFT), so "Style guide" names only the token tables Docs draws into Figma.
+  ['guide', 'Brand overview'], ['palettes', 'Palettes'], ['surfaces', 'Surfaces & fills'], ['interactive', 'Interactive'], ['floors', 'Contrast'],  // #4804: Color › Contrast's preview (its id is not `contrast`, Inspect's view).  // #4184 decision 8 A: "Brand overview" (DRAFT), so "Style guide" names only the token tables Docs draws into Figma.
   // #4571 Q-ME3 A: Depth and Motion split (both DRAFT); #4812: Shape and Depth merged, "Shape & depth" (the owner's label).
   ['type', 'Type'], ['shape', 'Shape & depth'], ['motion', 'Motion'], ['layout', 'Layout'], ['comps', 'Components'],
 ] as const;
@@ -159,10 +163,10 @@ export type Domain = PageData | { readonly id: string; readonly label: string; r
 
 export const DOMAINS = [
   {
-    id: 'brand', label: 'Brand', home: 'guide', intro: 'Who the brand is: its name, its namespace, its character and the modes it ships in.',
+    id: 'brand', label: 'Brand', home: 'guide', intro: 'The brand’s name, token namespace, personality and modes.',
     sections: [
       { title: 'Identity', rows: [{ ctl: 'identity', schemaOnly: ['name', 'root'] }] },
-      { title: 'Personality', desc: 'Each word fills settings you have not set yet. Settings you set win.', rows: [{ ctl: 'personality', schemaOnly: ['personality'] }] },
+      { title: 'Personality', desc: 'Each word fills in the settings you haven’t set.', rows: [{ ctl: 'personality', schemaOnly: ['personality'] }] },
       { title: 'Modes', rows: [{ ctl: 'modes', schemaOnly: ['modes', 'customModes'] }] },
     ],
     // S3: moved. Its levers are `domains/brand.ts`, its preview `preview/brand.ts` (the Style guide, lent).
@@ -171,10 +175,10 @@ export const DOMAINS = [
   {
     id: 'color', label: 'Color', subpages: [
       {
-        id: 'palettes', label: 'Palettes', home: 'palettes', intro: 'The ramps every color role draws from. Your colors are pinned as anchors, never shifted.',
+        id: 'palettes', label: 'Palettes', home: 'palettes', intro: 'The shades every color comes from. Your colors are kept exactly as entered.',
         sections: [
           { title: 'Primary', rows: [{ ctl: 'primary', keys: ['primary'] }] },
-          { title: 'Brand colors', desc: 'Each color grows into its own 20-step ramp.', rows: [{ ctl: 'brandColors', keys: ['brandColors'] }] },
+          { title: 'Brand colors', desc: 'Each color becomes a scale of 20 shades.', rows: [{ ctl: 'brandColors', keys: ['brandColors'] }] },
           // #2175 (owner, PN1 B): pinning is the third neutral source, so the pinned neutral lives here, not behind Show advanced.
           { title: 'Neutrals', rows: [{ ctl: 'neutral', keys: ['neutral.hue', 'neutral.chroma', 'neutral.anchor'] }] },
           {
@@ -195,7 +199,7 @@ export const DOMAINS = [
         // Foreground and Text color take the preview's heading and description verbatim too (Q23, the owner's
         // approval of 2026-10-02): `preview/sections/foreground.ts` and `text-color.ts`. `test:chrome` reads
         // each against the rendered preview section, so an edit to one side alone fails.
-        id: 'fills', label: 'Surfaces & fills', home: 'surfaces', intro: 'Background and foreground fills, text, fields and gradients: the colors every page is built on.',
+        id: 'fills', label: 'Surfaces & fills', home: 'surfaces', intro: 'The colors every page uses: backgrounds, fills, text, fields and gradients.',
         // `field` and `inverse.field` moved here from Interactive with the Fields section (owner decision Q29).
         roles: ['text', 'icon', 'background', 'foreground', 'border', 'scrim', 'glass', 'veil', 'inverse', 'field', 'inverse.field'],
         sections: [
@@ -213,13 +217,13 @@ export const DOMAINS = [
           // NOT CONCEPT V6'S (S4a): the legacy page's text inks, as rows like the fills. These rows are the
           // permanent, primary text editor (owner decision Q20, `decisions-2026-10-01-qa.md`, replacing v6's
           // R3). The Roles matrix that was to sit beside them is not built (Q31).
-          { title: 'Text color', desc: 'Every text color at one size, shown on the current surface and its inverse counterpart. On-color text lives with the fills above.', rows: [{ ctl: 'text', schemaOnly: ['overrides'] }] },
+          { title: 'Text color', desc: 'Every text color, on the page and on its inverse. Text on fills is set above.', rows: [{ ctl: 'text', schemaOnly: ['overrides'] }] },
           // S4d (Q49, Q50): the borders and the icons, page and inverse, as rows, headed and described as the preview's
           // Border and Icon sections are (Q23). The Icon section's rows are locked while icons match text.
-          { title: 'Border', desc: 'Neutral separators, the focus ring, and semantic borders — their own category, not a surface.', rows: [{ ctl: 'border', schemaOnly: ['overrides'] }] },
+          { title: 'Border', desc: 'Dividers, the focus ring and status borders.', rows: [{ ctl: 'border', schemaOnly: ['overrides'] }] },
           // `iconContrast` is homed here since S5.3 (the owner's QA-I10): Interactive dropped its icon contrast control,
           // and this section's Unpair and Pair buttons are the control that writes it now.
-          { title: 'Icon', desc: 'Icon color at the neutral tiers, the semantic set, and the on-color icons that sit on bold fills.', rows: [{ ctl: 'icon', keys: ['iconContrast'], schemaOnly: ['overrides'] }] },
+          { title: 'Icon', desc: 'Icon colors on the page, for status, and on bold fills.', rows: [{ ctl: 'icon', keys: ['iconContrast'], schemaOnly: ['overrides'] }] },
           // NOT CONCEPT V6'S (S4c): every field role, page and inverse, as rows (owner decision Q29, #1962).
           { title: 'Fields', desc: FIELDS_DESC, rows: [{ ctl: 'fields', schemaOnly: ['overrides'] }] },
           { title: 'Gradients', rows: [{ ctl: 'gradients', keys: ['gradients'] }] },
@@ -228,11 +232,13 @@ export const DOMAINS = [
         status: 'new',
       },
       {
-        id: 'interactive', label: 'Interactive', home: 'interactive', intro: 'How actions, links and disabled states draw from the palettes, and the floors they meet.',
-        roles: ['interactive', 'inverse.interactive', 'text.link', 'icon.link', 'inverse.text.link', 'inverse.icon.link', 'disabled', 'inverse.disabled'],
-        // NOT CONCEPT V6'S (S5.2, owner decision Q51): the sections are the preview's, Interactive, Disabled and
-        // Links. v6's Actions and Interactive palettes are Interactive; its Legibility splits into Disabled and
-        // Icons, and S5.3 removed Icons (the owner's QA-I10): `iconContrast` is homed on Surfaces & fills' Icon.
+        id: 'interactive', label: 'Interactive', home: 'interactive', intro: 'Button and link colors, drawn from the palettes.',   // #4804: disabled states and the floors moved to Contrast. #4805: I1 minus the moved section, owner-approved 2026-12-03 (https://github.com/prism-ds/prism3/pull/4849#issuecomment-7378064644)
+        // #4804: `disabled` and `inverse.disabled` moved to Contrast with the Disabled section.
+        roles: ['interactive', 'inverse.interactive', 'text.link', 'icon.link', 'inverse.text.link', 'inverse.icon.link'],
+        // NOT CONCEPT V6'S (S5.2, owner decision Q51): the sections are the preview's, Interactive and Links (#4804
+        // moved Disabled to Color › Contrast). v6's Actions and Interactive palettes are Interactive; its Legibility
+        // split into Disabled and Icons, and S5.3 removed Icons (the owner's QA-I10): `iconContrast` is homed on
+        // Surfaces & fills' Icon.
         sections: [
           {
             // #3335 (the owner's Q3335.1 A): the brand-wide settings in a card of their own. DRAFT copy (§4 of the proposal).
@@ -241,7 +247,7 @@ export const DOMAINS = [
               { ctl: 'enum', keys: ['outlineInteraction'], drive: 'action' },
               // #3335 (Q3335.3 A, Q3335.4 A): the wash's opacity, under every method that draws a wash.
               { ctl: 'outlineWash', keys: ['outlineWash.hover', 'outlineWash.pressed'], drive: 'action' },
-              { ctl: 'toggle', keys: ['strictInteractiveContrast'], drive: 'inverse' },
+              // #4804: Strict interactive contrast moved to Color › Contrast.
             ],
           },
           {
@@ -256,14 +262,7 @@ export const DOMAINS = [
               { ctl: 'interactivePalettes', keys: ['interactivePalettes', 'neutralEmphasis'], schemaOnly: ['modeAnchors', 'overrides'], drive: 'action' },
             ],
           },
-          {
-            // S5.3 (the owner's QA-I8): the disabled contrast is the "Full contrast" switch, and the floor chips show
-            // only while it is off.
-            title: 'Disabled', desc: DISABLED_DESC, rows: [
-              { ctl: 'disabledSwitch', keys: ['disabledStrategy'], drive: 'disabled' },
-              { ctl: 'disabledMin', keys: ['disabledMin'], drive: 'disabled' },
-            ],
-          },
+          // #4804: the Disabled section moved to Color › Contrast.
           {
             // NOT CONCEPT V6'S (S5.2): a description, the preview's Links section's own (owner decision Q23:
             // the levers and the preview section they drive say the same thing).
@@ -279,12 +278,36 @@ export const DOMAINS = [
         // S5.2: moved. Its levers are `domains/color-interactive.ts`, its preview `preview/interactive.ts`.
         status: 'new',
       },
+      {
+        // #4804 (owner decision of 2026-12-02 on the issue): a 4th Color tab, "Contrast", after Interactive, gathering the
+        // contrast controls in the owner's order: the contrast floor (out of Surfaces & fills' Background fills, where
+        // Q3366.1 A had put it between Default and Inverse; reversed on purpose), Strict interactive contrast (out of
+        // Interactive settings) and Disabled (out of Interactive, whole). Each section keeps its heading and copy; the
+        // intro is a DRAFT for the owner. The Strict interactive contrast section takes its lever's own name, said once
+        // (`promoteLever`), as Gradients does.
+        id: 'contrast', label: 'Contrast', home: 'floors', intro: CONTRAST_INTRO,
+        roles: ['disabled', 'inverse.disabled'],
+        sections: [
+          { title: FLOOR_HEADING, rows: [{ ctl: 'floor', schemaOnly: ['surfaces'], drive: 'surface' }] },
+          { title: 'Strict interactive contrast', rows: [{ ctl: 'toggle', keys: ['strictInteractiveContrast'], drive: 'inverse' }] },
+          {
+            // S5.3 (the owner's QA-I8): the disabled contrast is the "Full contrast" switch, and the floor chips show
+            // only while it is off.
+            title: 'Disabled', desc: DISABLED_DESC, rows: [
+              { ctl: 'disabledSwitch', keys: ['disabledStrategy'], drive: 'disabled' },
+              { ctl: 'disabledMin', keys: ['disabledMin'], drive: 'disabled' },
+            ],
+          },
+        ],
+        // #4804: its levers are `domains/color-contrast.ts`, its preview `preview/contrast.ts`.
+        status: 'new',
+      },
     ],
   },
   {
     // The intro is v6's with "category" swapped for "text type" (owner decision Q70's plain words); the Faces
     // description is the preview's Faces section's (Q23). Both DRAFT, pending the owner.
-    id: 'type', label: 'Type', home: 'type', intro: 'Font families per text type, then the heading scale they sit on.',
+    id: 'type', label: 'Type', home: 'type', intro: 'Font families per text type, and the heading sizes.',
     sections: [
       // TY1 A (#2190) and HP2 (owner approval 2026-10-06): the library and the family for each text type are two sections,
       // each titled by its lever's own name (`TYPE_COPY` in `domains/type.ts`), so nothing is renamed. The old "Font
@@ -360,7 +383,7 @@ export const DOMAINS = [
   {
     // #4571 (Q-ME3 A): the motion editor's tab. Motion's copy is APPROVED (owner, 2026-10-04); the tab name, this intro
     // and Presets' are DRAFT. Presets is brand-wide only: in another mode its rows are drawn read-only (§4.1).
-    id: 'motion', label: 'Motion', home: 'motion', intro: 'Motion tempo, the curve each role follows, and what each preset points at.',
+    id: 'motion', label: 'Motion', home: 'motion', intro: 'Tempo, easing curves and presets.',
     sections: [
       { title: 'Motion', desc: MOTION_DESC, rows: [{ ctl: 'enum', keys: ['motionPersonality.tempo'], drive: 'motion' }, { ctl: 'easing', schemaOnly: ['motionPersonality.easingRoles'] }] },
       { title: 'Presets', desc: PRESETS_DESC, rows: [{ ctl: 'presets', keys: ['motionPersonality.presets'], drive: 'motion' }] },
@@ -389,7 +412,7 @@ export const DOMAINS = [
     // sections stay in this data so every lever keeps one home (`test-pages.ts`): Button's keys are drawn in the preview
     // pane's Buttons block, Field's and Search's in the Fields section's two blocks and
     // Tag's in the Tag section's (#2905, #2952), the sets by the list.
-    id: 'components', label: 'Components', home: 'comps', intro: 'The component sets the engine defines, in families.',
+    id: 'components', label: 'Components', home: 'comps', intro: 'Every component set, by family.',
     sections: [
       // #2909 Q2909.4 A (v2's lever-home table): the shared block, first. Control shape's one home; Density shows as its
       // read-only line, its home Theme › Shape & depth (`domains/shared-options.ts`).

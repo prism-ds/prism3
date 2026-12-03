@@ -378,7 +378,7 @@ const insideInstance = (n: N): boolean => { for (let p = n.parent; p; p = p.pare
  * starts with `loadAllPagesAsync`, which makes its shim the one whose fonts, variables and styles a bind reads.
  * Its own weight table, not the plugin's (docs/34): the style a host picks for a weight.
  */
-interface World { fonts: Set<string>; loads: string[]; cols: ShimCol[]; vars: ShimVar[]; styles: ShimStyle[]; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[] }
+interface World { fonts: Set<string>; loads: string[]; cols: ShimCol[]; vars: ShimVar[]; styles: ShimStyle[]; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[]; animationStyles: ShimAnimationStyle[] }
 /** When set, applying an effect or a paint style throws, as the host does for a style it refuses (#2353 batch 2a). */
 let refuseStyle = false;
 let active: World | null = null;
@@ -631,9 +631,18 @@ class N {
     this.children.splice(Math.max(0, Math.min(i, this.children.length)), 0, c);
     epoch++;
   }
+  /** THE HOST'S GRID BOUNDS (#4814): a cell past the last column or row, or before the first, is refused, in the host's
+   *  own words, measured on a real file (the #4799 Mac check, RESULT 118): "appendChildAt: Column index 5 or row index 1
+   *  out of bounds for grid with 5 columns and 36 rows". The animation table appended one column past its grid there,
+   *  and no shim section drew that table, so nothing here caught it. */
+  outOfBounds(call: string, r: number, col: number): Error | null {
+    return r < 0 || col < 0 || r >= this._rows || col >= this._cols
+      ? new Error(`${call}: Column index ${col} or row index ${r} out of bounds for grid with ${this._cols} columns and ${this._rows} rows`) : null;
+  }
   appendChildAt(c: N, r: number, col: number): void {
     if (this.layoutMode !== 'GRID') throw new Error('appendChildAt on a non-grid');
-    if (r >= this._rows || col >= this._cols) throw new Error(`grid cell ${r},${col} out of bounds`);
+    const off = this.outOfBounds('appendChildAt', r, col);
+    if (off) throw off;
     if ([...(this.byRow.get(r) ?? [])].some((k) => k.gridCol === col)) throw new Error(`grid cell ${r},${col} occupied`);
     this.appendChild(c);
     c.gridRow = r; c.gridCol = col;
@@ -649,7 +658,8 @@ class N {
   setGridChildPosition(r: number, col: number): void {
     const p = this.parent;
     if (!p || p.layoutMode !== 'GRID') throw new Error('setGridChildPosition outside a grid');
-    if (r >= p.gridRowCount || col >= p.gridColumnCount) throw new Error(`grid cell ${r},${col} out of bounds`);
+    const off = p.outOfBounds('setGridChildPosition', r, col);
+    if (off) throw off;
     if ([...(p.byRow.get(r) ?? [])].some((k) => k !== this && k.gridCol === col)) throw new Error(`grid cell ${r},${col} occupied`);
     if (this.gridCol !== undefined) p.byCol.get(this.gridCol)?.delete(this);
     if (this.gridRow !== undefined) p.byRow.get(this.gridRow)?.delete(this);
@@ -754,6 +764,15 @@ class N {
     if (refuseStyle || !st) throw new Error(`cannot apply paint style ${id}`);
     this.fillStyleId = id;
     this.fills = st.paints.map((x) => ({ ...x }));
+  }
+  /** #4814: an animation style applied, as the host's `applyAnimationStyle`: the node takes the style's id. A style the
+   *  file does not hold throws. */
+  animationStyleId = '';
+  applyAnimationStyle(id: string, data?: { type: string }): string {
+    const st = active?.animationStyles.find((x) => x.id === id);
+    if (refuseStyle || !st || data?.type !== 'CUSTOM') throw new Error(`cannot apply animation style ${id}`);
+    this.animationStyleId = id;
+    return id;
   }
   textStyleId = '';
   async setTextStyleIdAsync(id: string): Promise<void> {
@@ -953,7 +972,10 @@ const headerSet = (name = '_Section-header', sizes: readonly string[] = ['XL', '
   return set;
 };
 
-interface Shim { api: StyleGuideApi & CellsApi; pages: N[]; vars: ShimVar[]; cols: ShimCol[]; fontFails: Set<string>; styles: ShimStyle[]; world: World; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[] }
+interface Shim { api: StyleGuideApi & CellsApi; pages: N[]; vars: ShimVar[]; cols: ShimCol[]; fontFails: Set<string>; styles: ShimStyle[]; world: World; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[]; animationStyles: ShimAnimationStyle[] }
+/** A local custom animation style, as `getLocalCustomAnimationStylesAsync` returns one (#4814): its entries by the name of
+ *  the Figma animation each was added from. Empty unless a section adds some. */
+interface ShimAnimationStyle { id: string; name: string; description: string; animationEntries: { name: string }[] }
 /** A local grid style, as `getLocalGridStylesAsync` returns one (#3171). Empty unless a section adds some. */
 interface ShimGridStyle { id: string; name: string; description: string; layoutGrids: { pattern: string; alignment?: string; count?: number; gutterSize?: number; offset?: number; color?: { r: number; g: number; b: number; a: number } }[] }
 /** A local effect style and a local paint style, as `getLocalEffectStylesAsync` and `getLocalPaintStylesAsync` return them
@@ -974,7 +996,8 @@ const makeShim = (pages: N[], cols: ShimCol[], vars: ShimVar[], styles: ShimStyl
   const effectStyles: ShimEffectStyle[] = [];
   const paintStyles: ShimPaintStyle[] = [];
   const gridStyles: ShimGridStyle[] = [];
-  const world: World = { fonts: new Set(), loads: [], cols, vars, styles, effectStyles, paintStyles, gridStyles };
+  const animationStyles: ShimAnimationStyle[] = [];
+  const world: World = { fonts: new Set(), loads: [], cols, vars, styles, effectStyles, paintStyles, gridStyles, animationStyles };
   const root = {
     get children() { return pages; },
     findAllWithCriteria: (c: { types: string[] }) => pages.flatMap((p) => p.findAllWithCriteria(c)),
@@ -1001,6 +1024,7 @@ const makeShim = (pages: N[], cols: ShimCol[], vars: ShimVar[], styles: ShimStyl
     getLocalEffectStylesAsync: async () => effectStyles,
     getLocalPaintStylesAsync: async () => paintStyles,
     getLocalGridStylesAsync: async () => gridStyles,
+    getLocalCustomAnimationStylesAsync: async () => animationStyles,
     createComponent: () => new N('COMPONENT'),
     // The host's default for a new text node: it sizes to its words.
     createText: () => { const t = new N('TEXT'); t.textAutoResize = 'WIDTH_AND_HEIGHT'; return t; },
@@ -1018,7 +1042,7 @@ const makeShim = (pages: N[], cols: ShimCol[], vars: ShimVar[], styles: ShimStyl
       setBoundVariableForPaint: (paint: object, field: string, v: { id: string }) => ({ ...paint, boundVariables: { [field]: { type: 'VARIABLE_ALIAS', id: v.id } } }),
     },
   };
-  return { api: api as unknown as StyleGuideApi & CellsApi, pages, vars, cols, fontFails, styles, world, effectStyles, paintStyles, gridStyles };
+  return { api: api as unknown as StyleGuideApi & CellsApi, pages, vars, cols, fontFails, styles, world, effectStyles, paintStyles, gridStyles, animationStyles };
 };
 
 /** The prism3 variables, as a theme write leaves them: `core` (Default) and `color` (four modes). */
@@ -5117,6 +5141,91 @@ const main = async (): Promise<void> => {
     ok(tall.moved > 0 && h0 !== h1 && w0 === w1 && JSON.stringify(tall.r.deleted) === JSON.stringify([TS]) && editedOf(tall.r).length === 0 && tall.t.removed,
       `44: theme font/auto line height: a family change that moves an AUTO line height is not a hand edit; the superseded Text styles table is deleted (table ${tall.size[0]} → ${tall.size[1]}; deleted ${JSON.stringify(tall.r.deleted)}, kept ${JSON.stringify(tall.r.kept)})`);
     familyMetrics = null;
+  }
+
+  console.log('45. the Animation styles table (#4814, #4815): the shim refuses a cell past the grid as the host does; the table draws, one row per pattern, each playing its style; the page lists it');
+  {
+    // THE SHIM'S BOUND (#4814), on a bare grid: the host's own words, from the #4799 Mac check (RESULT 118), typed.
+    const bare = new N('FRAME');
+    bare.layoutMode = 'GRID';
+    bare.gridRowCount = 36; bare.gridColumnCount = 5;
+    const refusal = (f: () => void): string => { try { f(); return 'accepted'; } catch (e) { return e instanceof Error ? e.message : String(e); } };
+    ok(refusal(() => bare.appendChildAt(new N('FRAME'), 1, 5)) === 'appendChildAt: Column index 5 or row index 1 out of bounds for grid with 5 columns and 36 rows',
+      `45 #4814 shim bound: appending one column past the last is refused in the host's words (${refusal(() => bare.appendChildAt(new N('FRAME'), 1, 5))})`);
+    ok(refusal(() => bare.appendChildAt(new N('FRAME'), 36, 0)) === 'appendChildAt: Column index 0 or row index 36 out of bounds for grid with 5 columns and 36 rows'
+      && /^appendChildAt: Column index -1 /.test(refusal(() => bare.appendChildAt(new N('FRAME'), 0, -1))),
+      '45 #4814 shim bound: one row past the last, and a column before the first, are refused too');
+    ok(refusal(() => bare.appendChildAt(new N('FRAME'), 35, 4)) === 'accepted', '45 #4814 shim bound: the last cell is accepted');
+
+    // THE FILE: 59 animation styles, as Apply Theme writes the 22 starter patterns (Q-PT16 A), typed by hand from the
+    // pattern list, never read off the engine or the planner. A folder holds `default` and, where reduced motion keeps a
+    // movement, `reduced`. The accordion's indicators, the tabs' underline, the switch's thumb and the segmented pill have
+    // no reduced style. Hover, pressed and pressed/release have no style at all: they are style-guide only (Q-PT18 A).
+    const PAIRED = [
+      ...['Dialog/enter', 'Dialog/exit', 'Dialog/bottom/enter', 'Dialog/bottom/exit'].flatMap((p) => ['scrim', 'panel', 'content'].map((e) => `${p}/${e}`)),
+      ...['Dialog/end/enter', 'Dialog/end/exit'].flatMap((p) => ['scrim', 'panel'].map((e) => `${p}/${e}`)),
+      'Toast/enter', 'Toast/exit', 'Tooltip/show', 'Tooltip/hide', 'Popover/open', 'Popover/close', 'Fade/in', 'Fade/out',
+      'Accordion/expand/panel', 'Accordion/collapse/panel', 'Tabs/select/panel',
+    ];
+    const DEFAULT_ONLY = ['Accordion/expand/indicator', 'Accordion/collapse/indicator', 'Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
+    const GUIDE_ONLY = ['State/hover', 'State/pressed', 'State/pressed/release'];
+    const PLAYS = 'motion.preset_name.opacity · motion.preset_name.position';
+    const af = await phase2File();
+    let n45 = 0;
+    const style = (name: string, description: string): ShimAnimationStyle =>
+      ({ id: `S:animation:${n45++},`, name, description, animationEntries: [{ name: 'motion.preset_name.opacity' }, { name: 'motion.preset_name.position' }] });
+    for (const folder of PAIRED) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`), style(`${folder}/reduced`, `R:${folder}`));
+    for (const folder of DEFAULT_ONLY) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
+    // 59 styles, 32 folders with a default style, 3 style-guide-only rows: 35 rows, 36 grid rows with the header.
+    ok(af.animationStyles.length === 59 && PAIRED.length + DEFAULT_ONLY.length === 32,
+      `45: the fixture holds 59 animation styles in 32 folders (${af.animationStyles.length}; ${PAIRED.length + DEFAULT_ONLY.length})`);
+    const idOf = (folder: string): string | undefined => af.animationStyles.find((s) => s.name === `${folder}/default`)?.id;
+
+    // DRAWN (#4814): every cell inside the grid, so the host's bound refuses none.
+    for (const description of [true, false]) {
+      const r = await draw(af.api, contract, { types: ['animation'], description });
+      const wrap = tableFrame(af.sem, 'Animation styles');
+      const g = gridOf(wrap);
+      const cols = description ? 5 : 4;
+      ok(JSON.stringify(r.tables.map((t) => `${t.title}:${t.status}:${t.rows}`)) === JSON.stringify([`Animation styles:${description ? 'created' : 'updated'}:35`]) && r.unbound === 0,
+        `45 #4814 draws${description ? '' : ', description off'}: the Animation styles table is drawn with 35 rows, every specimen bound (${r.tables.map((t) => `${t.title}:${t.status}:${t.rows}${t.reason ? ` ${t.reason}` : ''}`).join(', ')}; unbound ${r.unbound})`);
+      ok(g.gridRowCount === 36 && g.gridColumnCount === cols && g.children.length === 36 * cols && g.children.every((k) => k.gridCol! < cols && k.gridRow! < 36),
+        `45 #4814 draws${description ? '' : ', description off'}: a 36 × ${cols} grid, every cell filled once and none past it (${g.gridRowCount} × ${g.gridColumnCount}; ${g.children.length} cells)`);
+      ok(JSON.stringify(headerRow(wrap!)) === JSON.stringify(['Token', 'Specimen', 'Plays', 'Reduced', ...(description ? ['Description'] : [])]),
+        `45 #4814 draws${description ? '' : ', description off'}: the header row (${headerRow(wrap!).join(', ')})`);
+      const toast = rowOf(g, 'Toast/enter');
+      const want = ['Toast/enter', PLAYS, 'R:Toast/enter', ...(description ? ['D:Toast/enter'] : [])];
+      const got = [0, 2, 3, ...(description ? [4] : [])].map((c) => textIn(cellAt(g, toast, c)));
+      ok(JSON.stringify(got) === JSON.stringify(want), `45 #4814 draws${description ? '' : ', description off'}: Toast/enter prints Plays once, then Reduced${description ? ', then Description' : ''} (${JSON.stringify(got)})`);
+    }
+    // EACH PATTERN ROW PLAYS ITS STYLE: the card is the type=default member, its folder's default style applied. A
+    // style-guide-only row draws the card alone.
+    const g45 = gridOf(tableFrame(af.sem, 'Animation styles'));
+    const card = (folder: string): N | undefined => cellAt(g45, rowOf(g45, folder), 1)?.findOne((k) => k.type === 'INSTANCE') ?? undefined;
+    const notPlaying = [...PAIRED, ...DEFAULT_ONLY].filter((f) => !idOf(f) || card(f)?.animationStyleId !== idOf(f) || card(f)?.mainComponent?.name !== 'type=default');
+    ok(notPlaying.length === 0, `45 #4814 plays: each of the 32 pattern rows' card plays its default style (not: ${notPlaying.map((f) => `${f}→${String(card(f)?.animationStyleId)}`).join(', ') || 'none'})`);
+    const guideOff = GUIDE_ONLY.filter((f) => !card(f) || card(f)!.animationStyleId !== '');
+    ok(guideOff.length === 0, `45 #4814 plays: the 3 style-guide-only rows draw a card with no style (off: ${guideOff.join(', ') || 'none'})`);
+
+    // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
+    const cat45 = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, true);
+    const anCol = cat45.collections.find((c) => c.name === 'Animation styles');
+    const anTable = cat45.tables.findIndex((t) => t.title === 'Animation styles');
+    const ROWS = [...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].sort();
+    ok(!!anCol && anCol.animationStyles === true && anCol.items.length === 35 && anTable >= 0 && cat45.tables[anTable].kind === 'animation' && cat45.tables[anTable].rows === 35
+      && anCol.items.every((it) => it.table === anTable) && JSON.stringify(anCol.items.map((it) => it.name).sort()) === JSON.stringify(ROWS),
+      `45 #4815 catalog: an Animation styles entry with 35 items, one per row, each under the Animation styles table of kind animation (${anCol ? `${anCol.items.length} items → ${[...new Set(anCol.items.map((it) => cat45.tables[it.table]?.title))].join(', ')}` : 'no entry'}; table ${anTable >= 0 ? `${cat45.tables[anTable].kind}, ${cat45.tables[anTable].rows} rows` : 'none'})`);
+    // WITH #4782's ADD MODEL: Update file posts the queued table by key, with no type filter. Drawn so, the table is
+    // redrawn whole, and the catalog then reads it as drawn and current, so it leaves Update file until it is stale.
+    const byKey = await draw(af.api, contract, { tables: ['animation|animation-styles|'] });
+    const gKey = gridOf(tableFrame(af.sem, 'Animation styles'));
+    const cat45b = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, true, af.pages as unknown as Parameters<typeof catalogFor>[3]);
+    const anDrawn = cat45b.tables.find((t) => t.title === 'Animation styles')?.drawn;
+    ok(JSON.stringify(byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`)) === JSON.stringify(['animation|animation-styles|:updated:35']) && gKey.gridRowCount === 36 && gKey.gridColumnCount === 5
+      && gKey.children.length === 180 && anDrawn === 'current',
+      `45 #4815 by key: drawn by its key, as Update file posts it, the table is redrawn whole and then reads as drawn and current (${byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`).join(', ')}; ${gKey.gridRowCount} × ${gKey.gridColumnCount}; drawn ${String(anDrawn)})`);
+    ok(cat45.collections[cat45.collections.length - 1]?.name === 'Animation styles',
+      `45 #4815 catalog: the entry comes last, after the other style entries (${cat45.collections.map((c) => c.name).join(', ')})`);
   }
 
   if (failures) { console.error(`\n${failures} style-guide check(s) failed`); process.exit(1); }

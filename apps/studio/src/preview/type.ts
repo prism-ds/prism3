@@ -31,7 +31,7 @@ import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './secti
  *  the levers moved to cards around the text types; the preview did not). */
 /** The read-only Building blocks section (owner decision Q73): its heading (the scope's, Q73) and description
  *  (APPROVED, owner, 2026-10-03). */
-export const BUILDING_BLOCKS = { title: 'Building blocks', desc: 'The fixed size, line height and letter spacing steps every brand shares. Read-only.' };
+export const BUILDING_BLOCKS = { title: 'Building blocks', desc: 'The size, line height and letter spacing steps every brand shares. Read-only.' };
 
 /** Mount the Type preview into `host`. Subscriptions are released through `cleanups`. */
 export const mountTypePreview = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {

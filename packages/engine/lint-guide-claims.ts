@@ -102,6 +102,14 @@
  *             any string literal of the three source trees. LIMIT: it knows a retired name only through the id, so a
  *             rename that also renames the id leaves the old word unguarded; and a lowercase "documentation" (the
  *             common noun) is not an area name and is not read.
+ *   TABS (#4848, #4831)  Every tab and sub-page the Theme area draws has a row in theme-a-brand.md's "Set the levers"
+ *             table, and every row names one; and each list `apps/studio/README.md` marks `<!-- tabs: row -->` names the
+ *             whole row in order (sub-pages too, where it gives them), each it marks `<!-- tabs: some -->` only pages the
+ *             row draws. LABEL and CITE check the rows that exist, so a missing row (Color › Contrast) and a README
+ *             list in plain prose ("Shape, Depth & motion") passed both. The ORACLE is `DOMAINS` in
+ *             `apps/studio/src/shell/pages.ts`, read as text, less what `THEME_TABS` filters out; the guide and the
+ *             README are hand-written, so neither is derived from it. LIMIT: an unmarked README list is not read, and
+ *             the floor of three marked lists is the only thing that notices a marker dropped.
  *   SCOPE     Represented, not counted (`docs/34` shape 13): every guide `index.md` lists is read, every guide carries
  *             at least one citation, and each of the three source trees yielded string literals. A moved guides
  *             folder or source tree fails here instead of passing with nothing read (`docs/34` shape 9).
@@ -882,8 +890,107 @@ else {
   if (orderedGroups < 3) fail('GROUPS', `read ${orderedGroups} Update file groups from the "in this order" table, so the order check held almost nothing`);
 }
 
+// TABS (#4848, #4831) — every tab the Theme area draws has a row in the guide's lever table, and every README list of
+// Theme's tabs names them as the tab row draws them. LABEL holds each bold label to SOME string in the source, and CITE
+// the rows that exist; neither sees a row that is missing (Color › Contrast shipped with none), and a README list in
+// plain prose is read by neither ("Shape, Depth & motion" outlived the tab by two PRs). ORACLE: `DOMAINS` in
+// `apps/studio/src/shell/pages.ts`, read as text (each `id: '…', label: '…'` at the array's top level a tab, inside a
+// `subpages` array a sub-page), less the ids `THEME_TABS` filters out. SUBJECTS, both hand-written, never generated
+// from `DOMAINS`: the "Set the levers" table in `theme-a-brand.md`, each row named by its first cell's bold labels
+// joined by `›`, and the lists `apps/studio/README.md` marks `<!-- tabs: row -->` (the whole row, in order, a tab's
+// sub-pages in parentheses where given) or `<!-- tabs: some -->` (each a Theme tab or sub-page). A marked list runs
+// from the marker to the first `.` or ` (\``.
+type Tab = { readonly id: string; readonly label: string; readonly subs: readonly string[] };
+const domainsAt = pagesSrc.indexOf('export const DOMAINS = [');
+const domainsEnd = pagesSrc.indexOf('] as const satisfies readonly Domain[];', domainsAt);
+const allTabs: Tab[] = [];
+if (domainsAt < 0 || domainsEnd < 0) fail('TABS', 'apps/studio/src/shell/pages.ts no longer holds `export const DOMAINS = [` … `] as const satisfies readonly Domain[];`, so the tab row was not read');
+else {
+  // A depth walk over the array's text, strings and comments skipped, so an intro holding a bracket cannot move it.
+  const src = pagesSrc.slice(domainsAt + 'export const DOMAINS = '.length, domainsEnd + 1);
+  const ENTRY = /id: '([a-z-]+)', label: '([^']+)'/y;
+  let depth = 0;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2) + 1; continue; }
+    if (c === "'" || c === '"' || c === '`') { for (i++; i < src.length && src[i] !== c; i++) if (src[i] === '\\') i++; continue; }
+    if (c === '[' || c === '{') depth++;
+    else if (c === ']' || c === '}') depth--;
+    ENTRY.lastIndex = i;
+    const m = ENTRY.exec(src);
+    if (!m) continue;
+    if (depth === 2) allTabs.push({ id: m[1], label: m[2], subs: [] });
+    else if (depth === 4 && allTabs.length) (allTabs[allTabs.length - 1].subs as string[]).push(m[2]);
+    else fail('TABS', `apps/studio/src/shell/pages.ts: DOMAINS holds "${m[2]}" (${m[1]}) at depth ${depth}, neither a tab nor a sub-page, so the tab row could not be read`);
+    i += m[0].length - 1;
+  }
+}
+const themeFilter = /export const THEME_TABS = TABS\.filter\(\(t\) => t\.id !== '([a-z-]+)'\);/.exec(pagesSrc);
+if (!themeFilter) fail('TABS', "apps/studio/src/shell/pages.ts: THEME_TABS is no longer `TABS.filter((t) => t.id !== '…')`, so which tabs Theme draws was not read. Fix the reader in lint-guide-claims.ts.");
+const themeTabs = allTabs.filter((t) => t.id !== themeFilter?.[1]);
+const tabPlaces = themeTabs.flatMap((t) => (t.subs.length ? t.subs.map((s) => `${t.label} › ${s}`) : [t.label]));
+if (themeTabs.length < 5 || !themeTabs.some((t) => t.subs.length >= 2)) fail('TABS', `read ${themeTabs.length} Theme tabs (${themeTabs.map((t) => t.label).join(', ')}) from DOMAINS in apps/studio/src/shell/pages.ts, so this arm checked almost nothing`);
+// The guide's lever table.
+const brandGuide = `${GUIDES}/theme-a-brand.md`;
+const brandLines = guideFiles.includes('theme-a-brand.md') ? readFileSync(join(guideDir, 'theme-a-brand.md'), 'utf8').split('\n') : [];
+const leversAt = brandLines.indexOf('## Set the levers');
+const tabRows = new Map<string, number>();
+if (leversAt < 0) fail('TABS', `${brandGuide} has no "## Set the levers" section, so its lever table was not read`);
+else {
+  let k = brandLines.findIndex((l, j) => j > leversAt && /^\| Tab \|/.test(l));
+  if (k < 0 || brandLines.slice(leversAt + 1, k).some((l) => l.startsWith('## '))) fail('TABS', `${brandGuide}: "Set the levers" has no table headed "| Tab |", so its rows were not read`);
+  else for (k += 2; k < brandLines.length && brandLines[k].startsWith('|'); k++) {
+    const key = [...(brandLines[k].split('|')[1] ?? '').matchAll(/\*\*(.+?)\*\*/g)].map((m) => norm(m[1])).join(' › ');
+    if (!tabPlaces.includes(key)) fail('TABS', `${brandGuide}:${k + 1}: the row "${key}" names no tab or sub-page the Theme area draws (${tabPlaces.join(', ')}; DOMAINS in apps/studio/src/shell/pages.ts). Name it as the tab row does.`);
+    tabRows.set(key, k + 1);
+  }
+}
+for (const p of tabPlaces) if (!tabRows.has(p)) fail('TABS', `${brandGuide}: "Set the levers" has no row for ${p.split(' › ').map((x) => `**${x}**`).join(' › ')}, which the Theme area draws (DOMAINS in apps/studio/src/shell/pages.ts). Add its row.`);
+// The studio README's marked lists.
+/** `A, B (x, y) and C` as items, each with the sub-list its parentheses hold: a comma or an " and " outside them
+ *  ends an item. */
+const splitList = (s: string): { name: string; subs: string[] | null }[] => {
+  const parts: string[] = [];
+  let cur = '';
+  let par = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') par++;
+    if (s[i] === ')') par--;
+    if (!par && s[i] === ',') { parts.push(cur); cur = ''; continue; }
+    if (!par && s.startsWith(' and ', i)) { parts.push(cur); cur = ''; i += 4; continue; }
+    cur += s[i];
+  }
+  parts.push(cur);
+  return parts.map((p) => {
+    const m = /^([^(]+?)\s*(?:\((.*)\))?$/.exec(norm(p))!;
+    return { name: m[1], subs: m[2] === undefined ? null : splitList(m[2]).map((x) => x.name) };
+  });
+};
+const STUDIO_README = 'apps/studio/README.md';
+const readme = readFileSync(join(ROOT, STUDIO_README), 'utf8');
+const pageLabels = themeTabs.flatMap((t) => [t.label, ...t.subs]);
+let tabLists = 0;
+for (const m of readme.matchAll(/<!-- tabs: (row|some) -->([\s\S]*?)(?:\.(?:\s|$)| \(`)/g)) {
+  tabLists++;
+  const at = `${STUDIO_README}:${readme.slice(0, m.index).split('\n').length}`;
+  const items = splitList(m[2].replace(/\s+/g, ' '));
+  const said = items.map((x) => x.name).join(', ');
+  if (m[1] === 'some') {
+    for (const x of items) if (!pageLabels.includes(x.name)) fail('TABS', `${at}: "${x.name}" is listed as a Theme page, but the tab row draws no tab or sub-page by that name (${pageLabels.join(', ')}; DOMAINS in apps/studio/src/shell/pages.ts).`);
+    continue;
+  }
+  const want = themeTabs.map((t) => t.label).join(', ');
+  if (said !== want) fail('TABS', `${at}: lists Theme's tab row as "${said}", but it draws "${want}" (DOMAINS in apps/studio/src/shell/pages.ts).`);
+  for (const x of items) {
+    const t = themeTabs.find((y) => y.label === x.name);
+    if (t && x.subs && x.subs.join(', ') !== t.subs.join(', ')) fail('TABS', `${at}: lists ${t.label}'s sub-pages as "${x.subs.join(', ')}", but it draws "${t.subs.join(', ')}" (DOMAINS in apps/studio/src/shell/pages.ts).`);
+  }
+}
+if (tabLists < 3) fail('TABS', `read ${tabLists} marked tab lists in ${STUDIO_README}, which marks three (\`<!-- tabs: row -->\`, \`<!-- tabs: some -->\`); a marker lost leaves its list unread`);
+
 if (fails.length) {
   console.error(`❌ ${TAG}: ${fails.length} failure${fails.length === 1 ? '' : 's'}\n${fails.map((f) => `  ✗ ${f}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}); ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138).`);
+console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}); ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138); ${tabPlaces.length} Theme tabs and sub-pages, each a row in the lever table, and ${tabLists} marked tab lists in the studio README, each as the tab row draws it (#4848, #4831).`);
