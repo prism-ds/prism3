@@ -1838,7 +1838,11 @@ npm run check:package -w @prism3/tokens       # #3408 S1, docs/35 §9.3: the SHI
                                           # variable in out/figma/prism3 whose property that CSS
                                           # declares carries it as its WEB code syntax, every code
                                           # syntax names a declared property, and every variable
-                                          # without one is on the owner's UNSHIPPED list
+                                          # without one is on the owner's UNSHIPPED list.
+                                          # Then check-readme-faces.mjs (#4826): the README's
+                                          # face table names every face, role and mode that CSS
+                                          # asks for and no other, and its Google Fonts link
+                                          # fetches exactly the rows marked Google Fonts
 npm run check:shadcn -w @prism3/tokens        # #2997 gate 5: the engine's Tailwind v4 theme, compiled
                                           # by the stock Tailwind CLI pinned in this package against
                                           # a typed fixture (bg-primary, text-muted-foreground,
