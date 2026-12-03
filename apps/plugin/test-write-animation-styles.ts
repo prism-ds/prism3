@@ -508,11 +508,11 @@ const wantRows = [...folders, 'State/hover', 'State/pressed', 'State/pressed/rel
 ok(sg.tables.length === 1 && rowNames.length === wantRows.length && wantRows.every((n) => rowNames.includes(n)),
   `one animation table, a row per pattern folder, its default style the specimen, and one per style-guide-only pattern (${rowNames.length} rows, ${wantRows.length} expected; missing: ${wantRows.filter((n) => !rowNames.includes(n)).join(', ') || 'none'})`);
 const toastRow = rowOf('Toast/enter');
-ok(toastRow?.extra?.[0]?.value === `${LABEL_OF('Opacity')} · ${LABEL_OF('Position')}` && toastRow?.extra?.[1]?.value === 'The toast fades in quickly, with no slide.' && toastRow?.specimen?.kind === 'animation',
-  `a row names what its style plays and carries its reduced sibling's words in the same row (Toast/enter: ${JSON.stringify(toastRow?.extra?.map((x) => x.value))})`);
+ok(toastRow?.cells[0]?.value === `${LABEL_OF('Opacity')} · ${LABEL_OF('Position')}` && toastRow?.extra?.[0]?.value === 'The toast fades in quickly, with no slide.' && toastRow?.specimen?.kind === 'animation',
+  `a row names what its style plays and carries its reduced sibling's words in the same row (Toast/enter: ${JSON.stringify([toastRow?.cells[0]?.value, ...(toastRow?.extra ?? []).map((x) => x.value)])})`);
 const hoverRow = rowOf('State/hover');
-ok(hoverRow?.variableId === '' && hoverRow?.extra?.[0]?.value === 'Style guide only' && hoverRow?.description === 'The control changes color.',
-  `a style-guide-only pattern is a row with no style, saying what it does (State/hover: ${JSON.stringify([hoverRow?.extra?.[0]?.value, hoverRow?.description])})`);
+ok(hoverRow?.variableId === '' && hoverRow?.cells[0]?.value === 'Style guide only' && hoverRow?.description === 'The control changes color.',
+  `a style-guide-only pattern is a row with no style, saying what it does (State/hover: ${JSON.stringify([hoverRow?.cells[0]?.value, hoverRow?.description])})`);
 // The owner's decision of 2026-11-26 on #4608: an element reduced motion turns off has no reduced style, and its row
 // still says what reduced motion does to it. Typed for the five.
 const REDUCED_WORDS: Record<string, string> = {
@@ -520,14 +520,14 @@ const REDUCED_WORDS: Record<string, string> = {
   'Tabs/select/underline': 'The underline takes its new place at once.', 'Switch/toggle/thumb': 'The thumb takes its new place at once.',
   'Segmented/select/pill': 'The pill takes its new place at once.',
 };
-const reducedWordsOff = Object.entries(REDUCED_WORDS).filter(([f, w]) => rowOf(f)?.extra?.[1]?.value !== w).map(([f]) => `${f}: ${JSON.stringify(rowOf(f)?.extra?.[1]?.value)}`);
+const reducedWordsOff = Object.entries(REDUCED_WORDS).filter(([f, w]) => rowOf(f)?.extra?.[0]?.value !== w).map(([f]) => `${f}: ${JSON.stringify(rowOf(f)?.extra?.[0]?.value)}`);
 ok(reducedWordsOff.length === 0, `a folder with no reduced style says in its row what reduced motion does to its element (off: ${reducedWordsOff.join('; ') || 'none'})`);
 const sheetRow = rowOf('Dialog/end/enter/panel');
-ok(sheetRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
-  `a row says what its style doesn't carry yet (Dialog/end/enter/panel: ${JSON.stringify(sheetRow?.extra?.[0]?.value)})`);
+ok(sheetRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
+  `a row says what its style doesn't carry yet (Dialog/end/enter/panel: ${JSON.stringify(sheetRow?.cells[0]?.value)})`);
 const bottomRow = rowOf('Dialog/bottom/enter/panel');
-ok(bottomRow?.extra?.[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
-  `#4707: a style whose edge is written no longer says it isn't (Dialog/bottom/enter/panel: ${JSON.stringify(bottomRow?.extra?.[0]?.value)})`);
+ok(bottomRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
+  `#4707: a style whose edge is written no longer says it isn't (Dialog/bottom/enter/panel: ${JSON.stringify(bottomRow?.cells[0]?.value)})`);
 
 console.log('\nApply Theme completes when the host throws on one animation entry (#4690 review, should-fix 1)');
 // The whole Apply Theme, on the file shim with this suite's animation-style host grafted on: the stage runs after the

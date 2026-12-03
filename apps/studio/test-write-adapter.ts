@@ -10,6 +10,7 @@
  * in the adapter's `INBOUND` table fails `accepts restore-input-empty` BY NAME.
  */
 import { toHostMessage } from './src/write-adapter';
+import { countsOf, summaryText } from './src/state/style-guides';
 
 let failed = 0;
 let executed = 0;
@@ -215,12 +216,23 @@ const CATALOG = {
     { id: 'text-styles', name: 'Text styles', modes: [], textStyles: true, items: [{ name: 'body/md', table: 1, value: '' }] },
     { id: 'effect-styles', name: 'Effect styles', modes: [], effectStyles: true, items: [{ name: 'shadow/sm', table: 2, value: '' }] },
     { id: 'gradient-styles', name: 'Gradient styles', modes: [], gradientStyles: true, items: [{ name: 'gradient/brand', table: 3, value: '' }] },
+    { id: 'grid-styles', name: 'Grid styles', modes: [], gridStyles: true, items: [{ name: 'grid/desktop', table: 4, value: '' }] },
+    { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 5, value: '' }, { name: 'Toast/exit', table: 5, value: '' }] },
   ],
   tables: [{ key: 'color|C:1|color/text', title: 'Text', kind: 'color', page: 'Semantic tokens', rows: 1 }, { key: 'typography|text-styles|body', title: 'Text styles', kind: 'text', page: 'Semantic tokens', rows: 1 },
-    { key: 'shadow|effect-styles|', title: 'Effect styles', kind: 'effect', page: 'Semantic tokens', rows: 1 }, { key: 'gradient|gradient-styles|', title: 'Gradient styles', kind: 'gradient', page: 'Semantic tokens', rows: 1 }],
+    { key: 'shadow|effect-styles|', title: 'Effect styles', kind: 'effect', page: 'Semantic tokens', rows: 1 }, { key: 'gradient|gradient-styles|', title: 'Gradient styles', kind: 'gradient', page: 'Semantic tokens', rows: 1 },
+    { key: 'grid|grid-styles|', title: 'Grid styles', kind: 'grid', page: 'Semantic tokens', rows: 1 }, { key: 'animation|animation-styles|', title: 'Animation styles', kind: 'animation', page: 'Semantic tokens', rows: 2 }],
   notes: ['Not drawn until a later phase: 1 opacity variable'],
 };
 accepts('style-guide-catalog', { type: 'style-guide-catalog', catalog: CATALOG }, { kind: 'style-guide-catalog', catalog: CATALOG, error: null });
+// #4815 review should-fix: the page counts what the adapter passes through, so a dropped style flag (grid #3171, animation
+// #4815) recounts its rows as variables. The summary is typed by hand from the fixture above (docs/34), not derived.
+{
+  const got = toHostMessage(wire({ type: 'style-guide-catalog', catalog: CATALOG }));
+  const sum = got && got.kind === 'style-guide-catalog' ? summaryText(countsOf(got.catalog, new Set([0, 1, 2, 3, 4, 5]))) : null;
+  ok(same(sum, { lead: '6 tables', rest: '1 variable, 1 text style, 1 effect style, 1 gradient style, 1 grid style, 2 patterns' }),
+    `#4815 style-guide-catalog: the grid and animation flags survive the adapter, so the Docs summary counts 1 grid style and 2 patterns, no extra variable (${JSON.stringify(sum)})`);
+}
 accepts('style-guide-catalog with the host\'s error', { type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: 'no read' },
   { kind: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: 'no read' });
 // An item that names a table the host did not list reads as one no phase draws, so the page cannot offer it.
