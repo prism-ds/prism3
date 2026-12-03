@@ -16008,8 +16008,17 @@ const LINK_PROBE = () => {
     text: vis(word) && getComputedStyle(word).clipPath === 'none' ? word.textContent : null, wordHidden: !!word && (!vis(word) || getComputedStyle(word).clipPath !== 'none'), dotShown: vis(ldot), glyphShown: vis(lglyph) && lglyph.dataset.glyph === 'agent',
     title: ln?.getAttribute('title') ?? null, cut: !!ln && ln.scrollWidth > ln.clientWidth + 1,
     lastBeforeCaret: !!ln && !ln.nextElementSibling && ln.parentElement?.nextElementSibling === caret, rects: ln ? ln.getClientRects().length : 0, ink, runs,
+    // #4859: the vertical centers of the link's glyph, its dot and its words (the word's own box; none while it is clipped
+    // away at 380).
+    mids: { glyph: lglyph ? (box(lglyph).t + box(lglyph).b) / 2 : null, dot: ldot ? (box(ldot).t + box(ldot).b) / 2 : null,
+      word: vis(word) && getComputedStyle(word).clipPath === 'none' ? (box(word).t + box(word).b) / 2 : null },
   };
 };
+/** #4859: the most two of the link's glyph, dot and words sit apart vertically, center to center, in CSS px; null when the
+ *  glyph or the dot is not drawn. */
+const midMiss = (m) => { const ys = [m?.glyph, m?.dot, m?.word].filter((x) => typeof x === 'number'); return m?.glyph == null || m?.dot == null ? null : Math.round((Math.max(...ys) - Math.min(...ys)) * 100) / 100; };
+/** #4859 (the owner's decision on the issue): the glyph, the dot and the words share one center, within this. Literal. */
+const MID_TOL = 0.5;
 /** The open drawer's body: its agent line (or none), whether it is the body's first drawn line above the run rows (the
  *  sheet's Close control aside), and its ink on its ground. */
 const DETAIL_PROBE = () => {
@@ -16019,7 +16028,11 @@ const DETAIL_PROBE = () => {
   const drawn = body ? [...body.children].filter((n) => vis(n) && n.getAttribute('data-p3') !== 'activity-sheet-head') : [];
   const rows = body?.querySelector('.p3-ops');
   const firstOp = rows?.querySelector('[data-p3="activity-op"]');
+  const mid = (n) => { if (!n || !vis(n)) return null; const r = n.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+  const kids = d ? [...d.children] : [];
   return { bodyShown: vis(body), shown: vis(d), text: vis(d) ? d.textContent : null, first: drawn[0] === d,
+    // #4859: the full line's glyph, dot and words, center to center.
+    mids: { glyph: mid(kids.find((n) => n.tagName.toLowerCase() === 'svg')), dot: mid(d?.querySelector('.p3-drawer-link-dot')), word: mid(kids.find((n) => n.tagName === 'SPAN' && !n.classList.contains('p3-dot'))) },
     above: !!d && !!firstOp && d.getBoundingClientRect().bottom <= firstOp.getBoundingClientRect().top + 0.5, ops: rows?.children.length ?? 0 };
 };
 /** The short status's and the row's names as the browser computes them (CDP `Accessibility.getPartialAXTree`), never
@@ -16086,6 +16099,11 @@ for (const theme of ['light', 'dark']) {
           else ok(s.lineShown && s.text === want.short && s.dotShown && s.glyphShown,
             `Q3113.7 A ${where} ${k}: the bar row's agent status is the link's glyph, a dot and "${want.short}" (read ${JSON.stringify(s.text)}, shown ${s.lineShown}, dot ${s.dotShown}, glyph ${s.glyphShown})`);
           ok(s.ink?.dot === LINK_INK[`${theme} ${want.dot}`], `Q3113.7 A ${where} ${k}: the status's dot draws in the emission's ${want.dot} ${LINK_INK[`${theme} ${want.dot}`]} (read ${s.ink?.dot})`);
+          // #4859: the owner saw the dot sit low (1.7px under the glyph's center on main). Mutation: `.p3-drawer-link` back
+          // to an inline run with `vertical-align: middle` on the dot → this arm, by name.
+          const mm = midMiss(s.mids);
+          ok(mm !== null && mm <= MID_TOL && (narrow31 || s.mids.word !== null),
+            `#4859 ${where} ${k}: the bar row's agent glyph, its dot${narrow31 ? '' : ' and its word'} share one center, within ${MID_TOL}px (${mm}px apart: ${JSON.stringify(s.mids)})`);
           if (s.line) {
             const leftEdge = Math.max(s.sum?.r ?? 0, s.when?.r ?? 0);
             const gap = s.caret ? s.caret.l - s.line.r : null;
@@ -16111,6 +16129,9 @@ for (const theme of ['light', 'dark']) {
         if (want.full) {
           ok(d.shown && d.text === full && d.first && d.above,
             `${where} ${k}: the open drawer's first line is the full line, agentLinkStatusText(state), above the runs (want "${full}", read ${JSON.stringify(d.text)}, first ${d.first}, above the runs ${d.above})`);
+          const dm = midMiss(d.mids);
+          ok(dm !== null && dm <= MID_TOL && d.mids.word !== null,
+            `#4859 ${where} ${k}: the open drawer's agent line: its glyph, dot and words share one center, within ${MID_TOL}px (${dm}px apart: ${JSON.stringify(d.mids)})`);
           if (k !== 'offStale') await shoot(`open-${k}`, '[data-p3="activity-drawer"]');
         } else {
           hooks.absent(ok, { seen: d.bodyShown && d.ops > 0, state: 'the open drawer, its runs drawn' }, !d.shown,

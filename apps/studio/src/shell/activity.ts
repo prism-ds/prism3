@@ -420,7 +420,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   const linkDetail = hook(h('p', 'p3-note p3-drawer-note p3-drawer-linkline'), 'activity-agent-detail');
   const linkDot = h('span', 'p3-dot p3-drawer-link-dot');
   linkDot.setAttribute('aria-hidden', 'true');
-  const linkText = h('span');
+  const linkText = h('span', 'p3-drawer-link-line');
   linkDetail.append(glyph('agent'), linkDot, linkText);
   sheetHead.append(close, h('b', 'p3-drawer-title', 'Activity'), h('span', 'p3-spacer'), sheetCounts);
   body.append(sheetHead, linkDetail, rows, note);
