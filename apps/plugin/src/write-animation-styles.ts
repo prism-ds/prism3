@@ -225,11 +225,17 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       bind(FIGMA_ENTRY_PROPS.duration, entry.duration);
       bind(FIGMA_ENTRY_PROPS.easing, entry.easing);
       // The delay binds its preset's variable, zero or not, so a brand that re-points a preset's delay re-times every style
-      // on it with none rewritten (#4707). A file without the variable gets the value, in seconds, rather than a miss.
+      // on it with none rewritten (#4707). A file without the variable gets the value, in seconds. A non-zero delay baked
+      // that way is a named miss, in the shape duration and easing report theirs (#4759): the style plays the delay, but
+      // re-pointing the preset will not re-time it, and nothing else would say so. A zero delay with no variable stays
+      // silent: zero is the host's own default, so the baked value is the one an unbound entry plays anyway.
       if (takes(FIGMA_ENTRY_PROPS.delay)) {
         const v = varByName.get(entry.delay);
         if (v) { props[FIGMA_ENTRY_PROPS.delay] = api.variables.createVariableAlias(v); bound++; }
-        else props[FIGMA_ENTRY_PROPS.delay] = entry.delayMs / 1000;
+        else {
+          props[FIGMA_ENTRY_PROPS.delay] = entry.delayMs / 1000;
+          if (entry.delayMs !== 0) misses.push(`${row.name}: ${entry.delay}`);
+        }
       }
       // A distance is written as its px (no motion distance variable exists in Figma yet, #4589). A self-sized slide has
       // no px: it is a miss until the host names how a slide takes its own size.
