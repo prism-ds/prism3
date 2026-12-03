@@ -356,6 +356,7 @@ const REQUIRED_DECISION_DOCS: readonly string[] = [
   'docs/19-code-library-and-dx.md',
   'docs/20-interactive-color-system.md',
   'docs/28-component-anatomy-schema.md',
+  'docs/29-tone-of-voice.md',
   'docs/30-versioning-and-compatibility.md',
   'docs/35-naming-and-packaging.md',
   'docs/41-internal-and-ejected.md',

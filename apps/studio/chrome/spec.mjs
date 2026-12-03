@@ -207,6 +207,14 @@ export const PRODUCT_VARS = [
   ['rhythm-row', 'space.300', 'space.300', D, 'one setting row to the next, in every list of settings (#3337)'],
   ['rhythm-group', 'space.500', 'space.500', D, 'one group of settings to the next, before its hairline (#3337)'],
   ['rhythm-section', 'space.200', 'space.200', D, 'one card of settings to the next (#3337)'],
+  // #4803 (the owner, 2026-12-03, comment 7368325758): a held segmented control's selected segment stays a gray visibly
+  // darker than the live white fill and apart from the track, so it reads as pinned, not live. No chrome step sat there,
+  // so this is the one new value, read straight off Prism3's own neutral ramp (never the edited brand). Light: neutral
+  // 150, two steps past the track (neutral 050), 1.57:1 off white, 1.30:1 off the track, and the hairline `line-1`
+  // (neutral 100) still shows on it at 1.14:1. Dark: neutral 800, one step past the track (neutral 850) away from the
+  // page (neutral 950), 1.39:1 off the page, 1.15:1 off the track, `line-1` (neutral 750) at 1.19:1. Only the held
+  // selected segment's rule may read it: SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two paths and that rule.
+  ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.800', C, 'a held segmented control\'s selected segment (#4803)'],
 ];
 /** Pairs the product adds beyond the mockup's PAIRS, for PRODUCT_VARS rows the mockup never maps (`build-v6.mjs` reads
  *  PAIRS and would refuse a name it has no row for). Same shape as PAIRS; the product build evaluates both. */
@@ -220,6 +228,8 @@ export const PRODUCT_PAIRS = [
   // and against the hairline under it. The other tab rows keep the text ink ("top tab underline only").
   ['tool-accent', 'levers-bg', 3, 'selected tab underline on the levers header'],
   ['tool-accent', 'line-1', 3, 'selected tab underline against the tab row\'s hairline'],
+  // #4803: the held selected segment keeps the live ink, so its label clears the text floor on its gray, in both themes.
+  ['text', 'held-fill', 4.5, 'the held selected segment\'s label on its gray (#4803)'],
 ];
 export const PRODUCT_FOR = (mode) => PRODUCT_VARS.map(([n, l, d, k]) => [n, mode === 'light' ? l : d, k]);
 
@@ -280,6 +290,8 @@ export const SHELL_VARS = [
   'motion-panel', 'motion-fast', 'motion-reduced', 'ease-enter', 'ease-exit',
   // #3337: the settings rhythm.
   'rhythm-label', 'rhythm-hint', 'rhythm-row', 'rhythm-group', 'rhythm-section',
+  // #4803: the held selected segment's gray, read by that one rule only (SCOPED_ALLOW, `esbuild-plugin.mjs`).
+  'held-fill',
 ];
 
 // Mapped color variables that carry no contrast duty: a hairline that splits regions, a hover wash.
