@@ -592,6 +592,25 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   ok(canReset(store.brandState, store.provenance, applied), '#4808 canReset after an Apply: an edit back to the loaded values differs from the Apply, so Reset is on');
   ok(!canReset(store.brandState, store.provenance, null), '#4808 canReset with no Apply: measured against the provenance, as the web is');
 
+  // The owner's decision (2026-12-03): after a reset the page and mode in view stay; only the values change back. Undo
+  // reset keeps them too (`keepView`), while a load and Undo load still return to the first page and mode. Typed: the
+  // Typography page and the dark mode, chosen before the reset. Mutation that fails here BY NAME: `resetToSaved` calling
+  // `restoreInput` without `keepView` → `#4808 reset keeps the view`.
+  store.initSession(structuredClone(shipped), { kind: 'example', id: 'aurora' });
+  store.setPage('typography');
+  store.setCurrentMode('dark');
+  store.brandState.density = 'compact';
+  store.rebuild();
+  const kept = store.resetToSaved(null, 'Aurora');
+  ok(store.page === 'typography' && store.currentMode === 'dark' && store.brandState.density === 'comfortable',
+    `#4808 reset keeps the view: the page and mode stay, only the values change back (page ${store.page}, mode ${store.currentMode}, density ${store.brandState.density})`);
+  store.restoreInput(kept!.input, kept!.provenance, kept!.lastGood, true);
+  ok(store.page === 'typography' && store.currentMode === 'dark' && store.brandState.density === 'compact',
+    `#4808 Undo reset keeps the view (page ${store.page}, mode ${store.currentMode}, density ${store.brandState.density})`);
+  store.restoreInput(kept!.input, kept!.provenance, kept!.lastGood);
+  ok(store.page === 'palettes' && store.currentMode === store.rp.modes[0],
+    `#4808 Undo load still returns to the first page and mode (page ${store.page}, mode ${store.currentMode})`);
+
   // A file that holds no brand this build takes: back to the last load, as the web.
   ok(savedFrom(null) === null && savedFrom('{}') === null, '#4808 savedFrom: no brand, or not an object, is none');
   ok(savedFrom({ ...structuredClone(shipped), primary: { l: 'not a number' } }) === null, '#4808 savedFrom: a blob the engine refuses is none');

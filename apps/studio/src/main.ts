@@ -427,7 +427,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
   // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
   // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
-  if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) lastApplied = savedFrom(m.input);
+  // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
+  if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
   if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
@@ -1401,7 +1402,8 @@ const resetWith = (saved: BrandInput | null): void => {
 const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
-  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood));
+  // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
+  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
 };
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).

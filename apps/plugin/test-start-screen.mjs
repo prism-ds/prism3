@@ -500,14 +500,19 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
 // (`saved-input-request`) and loads from the answer, not the brand read at boot. So the answer here is a brand typed to
 // differ from the boot one (its id), as a later Apply would have stored it, and EXPECTED is that brand on the switcher
 // with the Shape slider back where it opened. Then Undo reset brings the edit back, and a file that holds no brand
-// resets to the brand as it loaded. Mutations that fail here BY NAME: the request never posted (`commit.isFigma` branch
-// calling `resetWith(null)`) → `#4808 plugin: Reset asks the host for the file's brand`; the answer ignored
-// (`savedFrom` returning null) → `#4808 plugin: Reset loads the last Apply`; Undo not offered → `#4808 plugin: Undo reset`.
+// resets to the brand as it loaded. Reset is the bar's icon tile right of the brand switcher (owner decision B,
+// 2026-12-03), shared with the web's shell, so here it is the same tile, `aria-disabled` while nothing differs, and Reset
+// and Undo reset keep the page in view (owner decision 2026-12-03): the Shape tab the edit was made on is still the one
+// selected, read before `slider()` clicks it again. Mutations that fail here BY NAME: the request never posted
+// (`commit.isFigma` branch calling `resetWith(null)`) → `#4808 plugin: Reset asks the host for the file's brand`; the
+// answer ignored (`savedFrom` returning null) → `#4808 plugin: Reset loads the last Apply`; Undo not offered →
+// `#4808 plugin: Undo reset`; the tile out of the bar → `#4808 plugin: Reset is the bar tile`; the view reset to the first
+// page (`keepView` ignored in `restoreInput`) → `#4808 plugin: Reset keeps the Shape tab in view`.
 console.log('\n4c. Reset to last save: the plugin returns to the brand the file holds now (#4808)');
 {
   const { page, errors } = await openPanel();
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
-  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
   const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
   const APPLIED = { ...REF_LEGACY_BRAND, id: 'applied-brand' };
   const switcherReads = (want) => page.waitForFunction((w) => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes(w), want, { timeout: 4000 }).then(() => true, () => false);
@@ -521,31 +526,38 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await range.press(Number(await range.evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight');
   await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, v0], { timeout: 5000 }).catch(() => {});
   const v1 = await range.inputValue();
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, reset);
-  const on = !(await page.locator(reset).isDisabled());
+  const tileAt = await page.evaluate(() => {
+    const t = document.querySelector('[data-p3="bar-main"] > [data-p3="bar-reset"]');
+    return { afterSwitcher: !!t?.previousElementSibling?.querySelector(':scope > [data-p3="brand-switcher"]'), name: t?.getAttribute('aria-label') ?? null, icon: t?.querySelector('svg')?.dataset.icon ?? null };
+  });
+  ok(tileAt.afterSwitcher && tileAt.name === 'Reset to last save' && tileAt.icon === 'restore',
+    `#4808 plugin: Reset is the bar tile right of the brand switcher, drawing Restore (${JSON.stringify(tileAt)})`);
+  const on = (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
+  const shapeShown = () => page.evaluate(() => document.querySelector('[data-p3="tab-shape"]')?.getAttribute('aria-selected') === 'true' && !!document.querySelector('[data-p3="shape-levers"]'));
   await hooks.click(page.locator(reset));
   await page.waitForTimeout(150);
   const asks = await page.evaluate(() => window.__asks);
   const waiting = await page.locator(SLIDER).first().inputValue().catch(() => null);
   ok(booted && v1 !== v0 && on && asks === 1 && waiting === v1,
-    `#4808 plugin: Reset asks the host for the file's brand, and moves nothing until it answers (booted ${booted}, slider ${v0} → ${v1}, item on ${on}, asks ${asks}, slider while waiting ${waiting})`);
+    `#4808 plugin: Reset asks the host for the file's brand, and moves nothing until it answers (booted ${booted}, slider ${v0} → ${v1}, tile on ${on}, asks ${asks}, slider while waiting ${waiting})`);
   await post(page, { type: 'saved-input', input: APPLIED });
   const applied = await switcherReads('applied-brand');
+  const keptShape = await shapeShown();
+  ok(keptShape, `#4808 plugin: Reset keeps the Shape tab in view (Shape selected ${keptShape})`);
   const vReset = await slider();
   ok(applied && vReset === v0, `#4808 plugin: Reset loads the last Apply, the brand the file holds now (switcher names it: ${applied}; slider ${v1} → ${vReset}, opened at ${v0})`);
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, reset);
-  const offAfter = await page.locator(reset).isDisabled();
-  await page.keyboard.press('Escape');
+  const offAfter = (await page.locator(reset).getAttribute('aria-disabled')) === 'true';
   const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
-  ok(offAfter && words === 'Undo reset', `#4808 plugin: nothing differs after Reset, and one Undo is offered (item disabled ${offAfter}, undo ${JSON.stringify(words)})`);
+  ok(offAfter && words === 'Undo reset', `#4808 plugin: nothing differs after Reset, and one Undo is offered (tile disabled ${offAfter}, undo ${JSON.stringify(words)})`);
   if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
   const undone = await switcherReads('restored-brand');
+  const undoKept = await shapeShown();
+  ok(undoKept, `#4808 plugin: Undo reset keeps the Shape tab in view (Shape selected ${undoKept})`);
   const vUndo = await slider();
   ok(undone && vUndo === v1, `#4808 plugin: Undo reset brings the edit back (switcher restored-brand: ${undone}; slider ${vUndo}, edited to ${v1})`);
   // A file that holds no brand (never applied): Reset returns to the brand as it loaded.
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, reset);
   await hooks.click(page.locator(reset));
   await page.waitForTimeout(150);
@@ -568,7 +580,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
 {
   const { page, errors } = await openPanel();
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
-  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
   const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
   const nudge = async (key) => {
     const range = page.locator(SLIDER).first(); const was = await range.inputValue();
@@ -577,11 +589,8 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
     return range.inputValue();
   };
   const resetOn = async () => {
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
     await hooks.need(page, reset);
-    const on = !(await page.locator(reset).isDisabled());
-    await page.keyboard.press('Escape');
-    return on;
+    return (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
   };
   await page.evaluate(() => {
     window.__sets = 0; window.__applied = null;
@@ -624,11 +633,10 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   if (await page.locator('[data-p3="update-close"]').count()) await hooks.click(page.locator('[data-p3="update-close"]'));
   const afterApply = await resetOn();
   ok(stored !== null && v1 !== v0 && !afterApply,
-    `#4808 plugin: right after an Apply nothing differs from the last save, so Reset is off (applied at slider ${v1}, opened at ${v0}; posted ${stored !== null}; item on ${afterApply})`);
+    `#4808 plugin: right after an Apply nothing differs from the last save, so Reset is off (applied at slider ${v1}, opened at ${v0}; posted ${stored !== null}; tile on ${afterApply})`);
   const vBack = await nudge(back);
   const backOn = await resetOn();
-  ok(Number(v0) === LOADED.radiusScale && vBack === v0 && backOn, `#4808 plugin: an edit back to the loaded values differs from the last Apply, so Reset is on (slider ${v1} → ${vBack}, loaded at ${v0}; item on ${backOn})`);
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  ok(Number(v0) === LOADED.radiusScale && vBack === v0 && backOn, `#4808 plugin: an edit back to the loaded values differs from the last Apply, so Reset is on (slider ${v1} → ${vBack}, loaded at ${v0}; tile on ${backOn})`);
   await hooks.need(page, reset);
   await hooks.click(page.locator(reset));
   await page.waitForTimeout(150);
@@ -636,7 +644,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await page.waitForFunction(() => (document.querySelector('[data-p3="bar-main"] [data-p3="undo-load"]')?.textContent ?? '').trim() === 'Undo reset', null, { timeout: 4000 }).catch(() => {});
   const vApplied = await slider();
   const offAgain = !(await resetOn());
-  ok(vApplied === v1 && offAgain, `#4808 plugin: Reset after an Apply and an edit puts the applied brand back, and is off again (slider ${vBack} → ${vApplied}, applied at ${v1}; item off ${offAgain})`);
+  ok(vApplied === v1 && offAgain, `#4808 plugin: Reset after an Apply and an edit puts the applied brand back, and is off again (slider ${vBack} → ${vApplied}, applied at ${v1}; tile off ${offAgain})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -648,7 +656,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
 {
   const { page, errors } = await openPanel();
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
-  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
   const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
   const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
@@ -659,7 +667,6 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   const v0 = await range.inputValue();
   await range.press(Number(await range.evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight');
   await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, v0], { timeout: 5000 }).catch(() => {});
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, reset);
   await hooks.click(page.locator(reset));
   await page.waitForTimeout(150);
@@ -689,7 +696,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
 {
   const { page, errors } = await openPanel();
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
-  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
   const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
   const nudge = async (key) => {
     const range = page.locator(SLIDER).first(); const was = await range.inputValue();
@@ -698,11 +705,8 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
     return range.inputValue();
   };
   const resetOn = async () => {
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
     await hooks.need(page, reset);
-    const on = !(await page.locator(reset).isDisabled());
-    await page.keyboard.press('Escape');
-    return on;
+    return (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
   };
   await page.evaluate(() => {
     window.__sets = 0; window.__applied = null;
@@ -743,11 +747,11 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await page.keyboard.press('Escape');
   const afterFail = await resetOn();
   ok(posted && v1 !== v0 && afterFail,
-    `#4808 plugin: a failed Apply is not the last save, so Reset stays on with no edit (slider ${v0} → ${v1}; Apply posted ${posted}, failed; item on ${afterFail})`);
+    `#4808 plugin: a failed Apply is not the last save, so Reset stays on with no edit (slider ${v0} → ${v1}; Apply posted ${posted}, failed; tile on ${afterFail})`);
   const vBack = await nudge(back);
   const backOn = await resetOn();
   ok(Number(v0) === LOADED.radiusScale && vBack === v0 && !backOn,
-    `#4808 plugin: after a failed Apply, an edit back to the file's brand leaves nothing to reset (slider ${v1} → ${vBack}, loaded at ${v0}; item on ${backOn})`);
+    `#4808 plugin: after a failed Apply, an edit back to the file's brand leaves nothing to reset (slider ${v1} → ${vBack}, loaded at ${v0}; tile on ${backOn})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -759,7 +763,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
 // `restore-input` branch of `handleHostMessage`) → `#4808 plugin: an example loaded over the file's brand`.
 {
   const { page, errors } = await openPanel();
-  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
   const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
   await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
@@ -771,12 +775,11 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   if (await page.locator('[data-p3="overwrite-replace"]').count()) await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
   await page.waitForFunction(() => !(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
   const example = await switcher();
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, reset);
-  const on = !(await page.locator(reset).isDisabled());
+  const on = (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
   ok(!example.includes('restored-brand') && on,
-    `#4808 plugin: an example loaded over the file's brand before any Apply leaves Reset on (switcher "${example}"; item on ${on})`);
-  if (on) await hooks.click(page.locator(reset)); else await page.keyboard.press('Escape');
+    `#4808 plugin: an example loaded over the file's brand before any Apply leaves Reset on (switcher "${example}"; tile on ${on})`);
+  if (on) await hooks.click(page.locator(reset));
   await page.waitForTimeout(150);
   const asks = await page.evaluate(() => window.__asks);
   await post(page, { type: 'saved-input', input: REF_LEGACY_BRAND });
@@ -795,7 +798,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
 // of `(effect === 'loadBrand' || late)` on the seed line in `main.ts`) → `#4808 plugin: a held boot read`.
 {
   const { page, errors } = await openPanel();
-  const reset = '[data-p3="brand-menu"] [data-p3="brand-menu-reset"]';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
   const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
   await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
@@ -806,12 +809,11 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   await page.waitForTimeout(200);
   const held = await switcher();
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, reset);
-  const on = !(await page.locator(reset).isDisabled());
+  const on = (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
   ok(example !== '' && !example.includes('restored-brand') && held === example && on,
-    `#4808 plugin: a held boot read is the last save, so Reset is on over the example picked first (example "${example}", after the read "${held}"; item on ${on})`);
-  if (on) await hooks.click(page.locator(reset)); else await page.keyboard.press('Escape');
+    `#4808 plugin: a held boot read is the last save, so Reset is on over the example picked first (example "${example}", after the read "${held}"; tile on ${on})`);
+  if (on) await hooks.click(page.locator(reset));
   await page.waitForTimeout(150);
   const asks = await page.evaluate(() => window.__asks);
   await post(page, { type: 'saved-input', input: REF_LEGACY_BRAND });

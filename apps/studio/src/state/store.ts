@@ -303,7 +303,7 @@ export const stashForLoad = (name: string): UndoLoad | null => stashBefore(brand
 /** Put back a brand a load replaced, WITH ITS PROVENANCE (#1037, Undo load): the same reset as `loadInput`, except that
  *  the origin and baseline are the ones it had, not new ones from `input`. So unsaved edits come back still unsaved, and
  *  the overwrite confirm still guards them. `loadInput` would make them the baseline and the confirm would stop asking. */
-export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: BrandInput): void => {
+export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: BrandInput, keepView = false): void => {
   brandState = structuredClone(input);
   // #4215: an Undo load back to the brand boot put there is a choice, so it never puts back the boot OBJECT, which
   // `provenance === bootProvenance` reads as "nothing chosen" (#1197). A fresh frozen copy is equal by value.
@@ -320,17 +320,23 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
     if (persistHolds) persistOwed = true;
     else persist?.(lastGoodInput, provenance);
   }
-  currentMode = rp.modes[0];
-  page = 'palettes';
+  // #4808 (owner decision, 2026-12-03): a reset, and its Undo, keep the page and mode in view; only the values change
+  // back. A mode the brand put back does not have gives way to its first.
+  // The mode is told only when it moved: a page that pins Light (`frame.ts` `syncModePin`) reads any `mode` write while
+  // pinned as a new starting point and drops the mode it keeps for the way out.
+  const modeWas = currentMode;
+  if (!keepView || !rp.modes.includes(currentMode)) currentMode = rp.modes[0];
+  if (!keepView) page = 'palettes';
   invalidate('origin');
   invalidate('brand');
-  invalidate('mode');
+  if (!keepView || currentMode !== modeWas) invalidate('mode');
   invalidate('page');
 };
 
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
  *  last Apply), or, with `saved` null, to the baseline of the last load or import. Through `restoreInput`, so it resolves,
- *  saves and resets the view as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it.
+ *  saves as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it. Unlike a load or Undo
+ *  load, it keeps the page and mode in view (`keepView`, owner decision 2026-12-03).
  *
  *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), or null when the
  *  reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
@@ -338,7 +344,7 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
 export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad | null => {
   const to = resetProvenance(provenance, saved);
   const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput) : null;
-  restoreInput(to.baseline, to, to.baseline);
+  restoreInput(to.baseline, to, to.baseline, true);
   return keep;
 };
 

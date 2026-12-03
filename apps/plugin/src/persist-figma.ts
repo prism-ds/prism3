@@ -68,7 +68,7 @@ export const holdsInput = (root: SharedDataPort, input: BrandInput): boolean => 
 };
 
 /**
- * #4808 (owner decision 2026-12-02): the answer to the brand menu's Reset, `saved-input-request`. The brand the file
+ * #4808 (owner decision 2026-12-02): the answer to the bar's Reset, `saved-input-request`. The brand the file
  * holds, read when Reset is chosen rather than at boot, because an Apply Theme since boot stored a newer one: Reset
  * returns to the last Apply. `null` when the file holds none; a blob this build cannot read is `null` with its `error`,
  * never a throw, so the panel always hears back. The error is the engine's refusal sentence, or a host throw as its class

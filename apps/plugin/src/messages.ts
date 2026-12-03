@@ -162,7 +162,7 @@ export type UiToMain =
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
-  /** #4808 (owner decision 2026-12-02): the brand menu's Reset, which returns the levers to the last save. A read of the
+  /** #4808 (owner decision 2026-12-02): the bar's Reset, which returns the levers to the last save. A read of the
    *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
   | { type: 'saved-input-request' }

@@ -237,7 +237,7 @@ export interface HostCommit {
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
   requestManifest(): void;
-  /** #4808: the brand menu's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
+  /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
   /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. */

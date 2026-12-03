@@ -30,7 +30,7 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
-import { glyph, h, hook, isLeaving, leave, unleave } from './dom';
+import { glyph, h, hook, isLeaving, leave, tile, unleave } from './dom';
 import { must } from '../must';
 
 /** The brand menu's state, read from `main.ts` on every repaint. */
@@ -166,6 +166,16 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   // #4808: the same one step back after a reset, under its own APPROVED label (`RESET_COPY.undo`, owner 2026-12-03).
   const undoLabel = (by: 'load' | 'reset'): string => (by === 'reset' ? RESET_COPY.undo : 'Undo load');
 
+  // #4808 (owner decision B, 2026-12-03): Reset to last save, an icon tile on the bar immediately right of the brand
+  // switcher, Tabler's Restore. Always drawn beside the switcher; `aria-disabled` while nothing differs from the last save,
+  // so it keeps its place in the tab order and its tooltip, and takes the chrome's disabled skin. Its name and tooltip
+  // are the APPROVED label (`RESET_COPY.item`). `start`: its tooltip hangs from its left edge, as a left-side tile's does.
+  const reset = tile('bar-reset', null, true);
+  reset.mark.append(glyph('reset'));
+  reset.tip.textContent = RESET_COPY.item;
+  reset.btn.setAttribute('aria-label', RESET_COPY.item);
+  reset.btn.onclick = () => { if (reset.btn.getAttribute('aria-disabled') !== 'true') act.reset(); };
+
   // ── paint ──────────────────────────────────────────────────────────────────────────────────────
   let wasOpen = false;
   /** The Export area's content as built, and what it was built from (A10). */
@@ -176,6 +186,13 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // Only when it differs (#2487 A9): a same-value write still replaces the text node, and the frame's observer then
     // re-measures the whole bar, which every brand repaint (a slider's every step) did.
     if (name.textContent !== v.brand.name) name.textContent = v.brand.name;
+    // #4808: Reset's state follows every edit (the `brand` and `identity` topics land here, not in `paint`), written only
+    // when it changes, as the name is.
+    const off = v.canReset ? null : 'true';
+    if (reset.btn.getAttribute('aria-disabled') !== off) {
+      if (off) reset.btn.setAttribute('aria-disabled', off);
+      else reset.btn.removeAttribute('aria-disabled');
+    }
   };
   const paint = (): void => {
     const v = lend.read();
@@ -201,7 +218,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       undo.textContent = undoLabel(v.undo.by);
       undo.setAttribute('aria-label', `${undoLabel(v.undo.by)}. ${v.undo.hint}`);
     }
-    const order: (HTMLElement | null)[] = v.home ? [homeName, spacer, placed.agent] : [brandWrap, v.undo ? undo : null, spacer, placed.agent, placed.update];
+    const order: (HTMLElement | null)[] = v.home ? [homeName, spacer, placed.agent] : [brandWrap, reset.btn, v.undo ? undo : null, spacer, placed.agent, placed.update];
     const want = order.filter((n): n is HTMLElement => !!n);
     if (want.length !== root.children.length || want.some((n, i) => root.children[i] !== n)) root.replaceChildren(...want);
 
@@ -262,14 +279,6 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // Beneath the list it belongs to, so the sentence sits where the click was.
     if (v.confirm?.at === 'example') menu.append(confirmBox(v.confirm.text));
     menu.append(h('div', 'p3-menu-div'));
-    // #4808: Reset to the last save, first of the actions on the brand in hand; disabled, and skipped by the arrow keys
-    // (`menuItems`), while nothing differs from it.
-    const rb = hook(h('button', 'p3-menu-item'), 'brand-menu-reset');
-    rb.append(glyph('reset'), h('span', 'p3-menu-label', RESET_COPY.item));
-    rb.type = 'button';
-    rb.disabled = !v.canReset;
-    rb.onclick = () => act.reset();
-    menu.append(rb);
     // #3553 Q-UI8 A: the vendored icons, not text glyphs ("+", "↑"), as Add brand color draws its plus.
     const nb = hook(h('button', 'p3-menu-item'), 'brand-menu-new');
     nb.append(glyph('plus'), h('span', 'p3-menu-label', 'New brand'));
