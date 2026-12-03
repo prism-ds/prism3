@@ -40,7 +40,7 @@ export const BUTTON_OPTIONS_COPY = {
   title: 'Button options',
   densityLabel: 'Density',
   density: 'Density sets component heights and spacing.',
-  densityLink: 'Set it in Theme › Shape › Density',
+  densityLink: 'Set it in Theme › Shape & depth › Density',   // #4812: the tab's name, DRAFT
   /** #2909 Q2909.4 A: the two other lines' names and links. DRAFT placeholders (Q2909.10 A). */
   weightsLabel: 'Weights',
   weightsLink: 'Set it in Theme › Type › Weights and styles',

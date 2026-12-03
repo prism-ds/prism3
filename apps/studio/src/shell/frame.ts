@@ -79,8 +79,6 @@ import { mountContrastLevers } from '../domains/color-contrast';
 import { mountContrastPreview } from '../preview/contrast';
 import { mountTypeLevers } from '../domains/type';
 import { mountTypePreview } from '../preview/type';
-import { mountDepthLevers } from '../domains/depth';
-import { mountDepthPreview } from '../preview/depth';
 import { mountMotionLevers } from '../domains/motion';
 import { mountMotionPreview } from '../preview/motion';
 import { mountShapeLevers } from '../domains/shape';
@@ -116,7 +114,6 @@ const NEW_PAGES: Record<NewPageKey, {
   // #4804: the contrast floor edits the previewed mode, as it did on Surfaces & fills, so the page is held in a derived mode.
   contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true },
   type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true },
-  depth: { levers: mountDepthLevers, preview: mountDepthPreview, derivedReadOnly: true },
   motion: { levers: mountMotionLevers, preview: mountMotionPreview, derivedReadOnly: true },
   shape: { levers: mountShapeLevers, preview: mountShapePreview, derivedReadOnly: true },
   layout: { levers: mountLayoutLevers, preview: mountLayoutPreview, derivedReadOnly: true },

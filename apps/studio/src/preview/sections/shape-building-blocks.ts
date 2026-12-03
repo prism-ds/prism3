@@ -1,4 +1,4 @@
-/** The Shape preview's Building blocks section (UI redesign S7, owner decision D1 A): the fixed sizes every brand
+/** The Layout preview's Building blocks section (UI redesign S7, owner decision D1 A; Shape's until #4812 moved it): the fixed sizes every brand
  *  shares, read-only: the border widths, the icon sizes and the 4px grid every geometry token lands on. It lifts the
  *  legacy Size & radius page's Primitive scales specimen (`main.ts`' `paintPrimitivesPreview`). Its own file, not
  *  Type's `building-blocks.ts`: the two share a heading (Q73's, for "the fixed steps") and nothing else.

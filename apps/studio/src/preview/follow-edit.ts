@@ -235,6 +235,9 @@ export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
   // the Interactive section draws.
   'Contrast floor': 'Foreground',
   'Strict interactive contrast': 'Interactive',
+  // Shape & depth (#4812): Shadow tint left Elevation's Show advanced for a section of its own, and still reveals the
+  // preview's Elevation, which draws the shadow color (QA-B9).
+  'Shadow tint': 'Elevation',
 };
 
 /** The preview section headed as the lever section `title` pairs with, in `body`, or null. */

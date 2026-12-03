@@ -5,7 +5,10 @@
  * fills, S5.2's Interactive and S6's Type): one section per lever section, in their order, each headed and described as its
  * lever section is (Q23). **Grid** (first since #683): each breakpoint's columns as tinted bars on a gray margin, with
  * its columns, gutter and margin. **Breakpoints**: the ranges to scale, each in a primary tint. **Containers**: the full width, the maximum width
- * and the content container to scale against the widest breakpoint (T10). Token names under each label (QA-B2).
+ * and the content container to scale against the widest breakpoint (T10). Token names under each label (QA-B2). Then,
+ * read-only, with no lever section to pair with, **Spacing** (the fixed 8px rhythm) and **Building blocks** (border
+ * widths, icon sizes and the 4px grid): #4812 (owner decision, 2026-12-02) moved them here from Shape's preview, as
+ * layout rhythm rather than shape.
  *
  * NOTHING IN LAYOUT VARIES BY MODE. The values are the same in every mode; only the ground changes with the mode the
  * preview shows (the specimen rule, plan §9.1): each section's ground is a specimen root painted with the brand's own
@@ -19,7 +22,7 @@ import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { DOMAINS, LAYOUT_LABELS, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
-import { breakpointsSection, containersSection, gridSection, layoutCtx } from './sections/index';
+import { breakpointsSection, containersSection, gridSection, layoutCtx, shapeBuildingBlocksSection, spacingSection, SHAPE_BUILDING_BLOCKS, SPACING_PREVIEW } from './sections/index';
 import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { must } from '../must';
 
@@ -57,6 +60,9 @@ export const mountLayoutPreview = (host: HTMLElement, cleanups: (() => void)[]):
       gridSection(x, copyOf('Grid'), LAYOUT_HINTS.grid, LAYOUT_LABELS),
       breakpointsSection(x, copyOf('Breakpoints'), LAYOUT_HINTS.breakpoints),
       containersSection(x, copyOf('Containers'), LAYOUT_HINTS.containers, { fluid: LAYOUT_PREVIEW_DRAFT.fluid, max: LAYOUT_LABELS.max, narrow: LAYOUT_LABELS.narrow }),
+      // #4812: read-only, after the lever sections' pairs (from Shape's preview).
+      spacingSection(c, theme.dims, SPACING_PREVIEW),
+      shapeBuildingBlocksSection(c, theme.dims, SHAPE_BUILDING_BLOCKS),
     ];
     // Q24: each section's container on the levers panel's gray, as the other previews' are.
     for (const s of secs) s.classList.add('p3-sgsec');
