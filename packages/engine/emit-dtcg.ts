@@ -2,7 +2,7 @@
  * Prism3 engine — DTCG emit.
  *
  * Emits a W3C Design Tokens tree per theme, in that theme's dialect:
- *  - NB regression  -> nbds.* / rgb()  (byte-comparable to the real NB tokens)
+ *  - Ref Legacy regression  -> refds.* / rgb()  (byte-comparable to the real Ref Legacy tokens)
  *  - Prism product  -> prism.* / hex    (DTCG-aligned, Style-Dictionary-ingestible)
  *
  * Every $type in the CANONICAL tree is a standard DTCG type EXCEPT `spring` and
@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
 import { buildOverlaySet, buildWebBase, buildCssOnly } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
@@ -264,7 +264,7 @@ export const readExampleBrand = (relPath: string): BrandInput =>
 
 // ---------------------------------------------------------------------------
 // Regression runner — runs ONLY when this module is executed directly, so
-// importing it for its exports (cli.ts) has no side effects. Emits the NB
+// importing it for its exports (cli.ts) has no side effects. Emits the Ref Legacy
 // regression theme plus the three committed example brands — Prism3 (the canonical
 // default theme, #1296), Aurora and Harbor — each compiled FROM its design.md
 // (examples/*.design.md). Those files are the
@@ -275,7 +275,7 @@ if (isMain) {
   const prism3Input = readExampleBrand('./examples/prism3.design.md');
   const auroraInput = readExampleBrand('./examples/aurora.design.md');
   const harborInput = readExampleBrand('./examples/harbor.design.md');
-  const themes: Theme[] = [nbTheme(), brandTheme(prism3Input), brandTheme(auroraInput), brandTheme(harborInput)];
+  const themes: Theme[] = [refLegacyTheme(), brandTheme(prism3Input), brandTheme(auroraInput), brandTheme(harborInput)];
   const md: string[] = ['# Prism3 modes & scales — generated mappings, contrast contracts, dimension axis', ''];
   let ok = true;
 

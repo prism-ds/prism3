@@ -46,7 +46,7 @@
  *
  * ── THE CORPUS, AND WHY IT IS MORE THAN ONE THEME ──────────────────────────────────────────────
  *
- * nb (the fixture), aurora and harbor (generated from `design.md`), plus two synthetic lever extremes
+ * ref-legacy (the fixture), aurora and harbor (generated from `design.md`), plus two synthetic lever extremes
  * — `radiusScale: 0` (every corner sharp) and `radiusScale: 2` (very soft). Rung NAMES are
  * lever-independent today, so the extremes find nothing; they are here because that is a property of
  * the current `radiusScale`, not a guarantee, and a corpus that only ever runs the default is the
@@ -110,7 +110,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Theme } from './theme.ts';
 import { brandTheme } from './theme.ts';
-import { nbTheme } from './nb-fixture.ts';
+import { refLegacyTheme } from './ref-legacy-fixture.ts';
 import { readExampleBrand } from './emit-dtcg.ts';
 
 const HERE = import.meta.dirname;
@@ -208,7 +208,7 @@ const RAMPS: Ramp[] = [
     // real engine counterpart rather than something to exempt, which is the anchor earning its place on
     // its first run. The seven typography groups are authored in the studio and generated in the theme
     // (`typography.families[].group`); a group added to one and not the other is the same silent-resolve
-    // shape as a radius rung. Exact match across nb/aurora/harbor when this landed.
+    // shape as a radius rung. Exact match across ref-legacy/aurora/harbor when this landed.
     name: 'TYPE_GROUP_ORDER',
     label: 'the typography group list',
     source: 'theme.typography.families[].group',
@@ -339,7 +339,7 @@ const discoverByConsumption = (src: string): { name: string; prefix: string }[] 
 const src = STUDIO_FILES.map((f) => readFileSync(join(HERE, f), 'utf8')).join('\n');
 
 const corpus: Brand[] = [
-  { id: 'nb', theme: nbTheme(), tree: readTree('nb') },
+  { id: 'ref-legacy', theme: refLegacyTheme(), tree: readTree('ref-legacy') },
   { id: 'aurora', theme: brandTheme(readExampleBrand('./examples/aurora.design.md')), tree: readTree('aurora') },
   { id: 'harbor', theme: brandTheme(readExampleBrand('./examples/harbor.design.md')), tree: readTree('harbor') },
   // Lever extremes — see the corpus note in the header. Built off aurora's input so only the one

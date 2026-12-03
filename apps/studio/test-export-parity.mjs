@@ -50,9 +50,9 @@
  * each entry in either must still be discovered, so a brand added to the emission fails until it is placed, and a
  * stale entry fails too. Today:
  *   · the start screen's example chips — the brands `schema/example-brands.json` offers;
- *   · `wendys`, pasted on the start screen as `examples/wendys.design.md`: the standard-dialect front door;
- *   · `nb` is EXCLUDED: it is the regression fixture, built from `nbTheme()` and the measured reference rather than
- *     from a BrandInput, so there is no brief either UI can load. `nb-regression.ts` holds it.
+ *   · `ref-standard`, pasted on the start screen as `examples/ref-standard.design.md`: the standard-dialect front door;
+ *   · `ref-legacy` is EXCLUDED: it is the regression fixture, built from `refLegacyTheme()` and the measured reference rather than
+ *     from a BrandInput, so there is no brief either UI can load. `ref-legacy-regression.ts` holds it.
  * The example chips the start screen offers are read from the page, and each must have a committed emission.
  *
  * ── what this does NOT cover ───────────────────────────────────────────────────────────────────────
@@ -76,8 +76,9 @@ import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS, PLUGIN_UI_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -87,7 +88,10 @@ const EXAMPLES = join(REPO, 'packages/engine/examples');
 const hooks = hookGuard(import.meta.url);
 
 let failed = 0;
+/** The label of the last check made, for a bounded call's failure (#4647). */
+let lastCheck = '';
 const ok = (cond, label) => {
+  lastCheck = label;
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
 };
@@ -98,11 +102,11 @@ const SOURCES = {
   prism3: { chip: 'prism3' },
   aurora: { chip: 'aurora' },
   harbor: { chip: 'harbor' },
-  wendys: { paste: 'wendys.design.md' },
+  'ref-standard': { paste: 'ref-standard.design.md' },
 };
 /** Committed brands no UI can load, with why. */
 const EXCLUDED = {
-  nb: 'the regression fixture: built from nbTheme() and the measured reference, not from a BrandInput, so neither UI has a brief to load; nb-regression.ts holds it',
+  'ref-legacy': 'the regression fixture: built from refLegacyTheme() and the measured reference, not from a BrandInput, so neither UI has a brief to load; ref-legacy-regression.ts holds it',
 };
 /** A floor on the gated set, so a discovery that returns nothing cannot pass. */
 const MIN_BRANDS = 4;
@@ -147,6 +151,11 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it.
 const browser = await launchWithoutWebFonts(chromium);
+/** #4647: every evaluate, raw input and CDP command on every page this suite opens is bounded (`boundEvaluates`,
+ *  test-bounded.mjs, as in test-chrome), so a busy page fails the call by name, with its call site and the last check
+ *  reached, in 60 s, not at the job timeout. Installed before any page; `lint-chrome-bounds` holds it there. */
+const evalBounds = await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
+process.on('exit', () => console.log(`bounded calls (#4647): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the 60s bound — ${evalBounds.slowestSite}`));
 
 /** Open one host on its start screen, in its own storage context (the studio keeps its working brand in
  *  `localStorage`, so a shared context would carry one brand into the next). Returns the chips it offers too. */
@@ -253,8 +262,8 @@ for (const id of GATED) {
   const expected = consumerSet(id);
   ok(expected.length >= 4, `${id}: out/ holds its base + overlay set (${expected.join(', ')})`);
   let web, figma;
-  try { web = await exportFrom('web', id); } catch (e) { ok(false, `${id}: the web export ran — ${e.message.split('\n')[0]}`); continue; }
-  try { figma = await exportFrom('figma', id); } catch (e) { ok(false, `${id}: the plugin export ran — ${e.message.split('\n')[0]}`); continue; }
+  try { web = await exportFrom('web', id); } catch (e) { ok(false, `${id}: the web export ran — ${firstLineAndWhy(e)}`); continue; }
+  try { figma = await exportFrom('figma', id); } catch (e) { ok(false, `${id}: the plugin export ran — ${firstLineAndWhy(e)}`); continue; }
   ok(web.errors.length === 0, `${id}: web raised no page error${web.errors.length ? ` — ${web.errors[0]}` : ''}`);
   ok(figma.errors.length === 0, `${id}: plugin raised no page error${figma.errors.length ? ` — ${figma.errors[0]}` : ''}`);
   for (const [host, x] of [['web', web], ['plugin', figma]]) {
@@ -283,8 +292,8 @@ for (const id of GATED) {
 for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
   const want = WEB_THEMES[theme].files(id);
   let web, figma;
-  try { web = await exportFrom('web', id, false, theme); } catch (e) { ok(false, `${id}: the web ${theme} export ran — ${e.message.split('\n')[0]}`); continue; }
-  try { figma = await exportFrom('figma', id, false, theme); } catch (e) { ok(false, `${id}: the plugin ${theme} export ran — ${e.message.split('\n')[0]}`); continue; }
+  try { web = await exportFrom('web', id, false, theme); } catch (e) { ok(false, `${id}: the web ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
+  try { figma = await exportFrom('figma', id, false, theme); } catch (e) { ok(false, `${id}: the plugin ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
   for (const [host, x] of [['web', web], ['plugin', figma]]) {
     ok(x.errors.length === 0, `${id}: ${host} ${theme} raised no page error${x.errors.length ? ` — ${x.errors[0]}` : ''}`);
     ok(JSON.stringify(names(x.files)) === JSON.stringify(Object.keys(want).sort()),
@@ -317,8 +326,8 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
     for (const theme of Object.keys(WEB_THEMES)) {
       const want = Object.fromEntries(Object.entries(CLI_FILES).filter(([n]) => n.includes(`.${theme}.`)));
       let web, figma;
-      try { web = await exportFrom('web', 'Acme-Brand', false, theme, { text: brief }); } catch (e) { ok(false, `spaced id: the web ${theme} export ran — ${e.message.split('\n')[0]}`); continue; }
-      try { figma = await exportFrom('figma', 'Acme-Brand', false, theme, { text: brief }); } catch (e) { ok(false, `spaced id: the plugin ${theme} export ran — ${e.message.split('\n')[0]}`); continue; }
+      try { web = await exportFrom('web', 'Acme-Brand', false, theme, { text: brief }); } catch (e) { ok(false, `spaced id: the web ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
+      try { figma = await exportFrom('figma', 'Acme-Brand', false, theme, { text: brief }); } catch (e) { ok(false, `spaced id: the plugin ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
       for (const [host, x] of [['web', web], ['plugin', figma]]) {
         ok(JSON.stringify(names(x.files)) === JSON.stringify(Object.keys(want).sort()), `spaced id: ${host} names the ${theme} files ${Object.keys(want).sort().join(', ')} (${names(x.files).join(', ') || 'nothing'})`);
         for (const [name, cliPath] of Object.entries(want)) {
@@ -336,7 +345,7 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
   const id = GATED.includes('prism3') ? 'prism3' : GATED[0];
   for (const host of ['web', 'figma']) {
     let x;
-    try { x = await exportFrom(host, id, true); } catch (e) { ok(false, `${id}: the ${host} export with metadata On ran — ${e.message.split('\n')[0]}`); continue; }
+    try { x = await exportFrom(host, id, true); } catch (e) { ok(false, `${id}: the ${host} export with metadata On ran — ${firstLineAndWhy(e)}`); continue; }
     const expected = consumerSet(id);
     ok(JSON.stringify(names(x.files)) === JSON.stringify(expected), `${id}: ${host} — with metadata On, the same file names (${names(x.files).join(', ')})`);
     for (const name of expected) {

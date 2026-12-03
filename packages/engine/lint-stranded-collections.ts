@@ -101,7 +101,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Theme } from './theme.ts';
 import { brandTheme } from './theme.ts';
-import { nbTheme } from './nb-fixture.ts';
+import { refLegacyTheme } from './ref-legacy-fixture.ts';
 import { readExampleBrand } from './emit-dtcg.ts';
 import { parseStandardDesignMd, standardToBrandInput } from './standard-design-md.ts';
 import { buildFigmaColor } from './emit-figma-color.ts';
@@ -119,14 +119,14 @@ const OUT = join(HERE, 'out');
  * loud rather than silent (the harbor lesson from #1138).
  */
 const THEMES: Record<string, () => Theme> = {
-  nb: () => nbTheme(),
+  'ref-legacy': () => refLegacyTheme(),
   prism3: () => brandTheme(readExampleBrand('./examples/prism3.design.md')),
   aurora: () => brandTheme(readExampleBrand('./examples/aurora.design.md')),
   harbor: () => brandTheme(readExampleBrand('./examples/harbor.design.md')),
-  wendys: () =>
+  'ref-standard': () =>
     brandTheme(
       standardToBrandInput(
-        parseStandardDesignMd(readFileSync(join(HERE, 'examples', 'wendys.design.md'), 'utf8')),
+        parseStandardDesignMd(readFileSync(join(HERE, 'examples', 'ref-standard.design.md'), 'utf8')),
       ).input,
     ),
 };

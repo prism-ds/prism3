@@ -10,7 +10,10 @@
       ],
       "description": "Min-width 0px (mobile-first). A frame at this breakpoint uses mobile type by default",
       "value": 0,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-breakpoint-xs)"
+      }
     },
     {
       "name": "ads/breakpoint/sm",
@@ -20,7 +23,10 @@
       ],
       "description": "Min-width 480px (mobile-first). A frame at this breakpoint uses mobile type by default",
       "value": 480,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-breakpoint-sm)"
+      }
     },
     {
       "name": "ads/breakpoint/md",
@@ -30,7 +36,10 @@
       ],
       "description": "Min-width 768px (mobile-first). A frame at this breakpoint uses mobile type by default",
       "value": 768,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-breakpoint-md)"
+      }
     },
     {
       "name": "ads/breakpoint/lg",
@@ -40,7 +49,10 @@
       ],
       "description": "Min-width 1024px (mobile-first). A frame at this breakpoint uses desktop type by default",
       "value": 1024,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-breakpoint-lg)"
+      }
     },
     {
       "name": "ads/breakpoint/xl",
@@ -50,7 +62,10 @@
       ],
       "description": "Min-width 1440px (mobile-first). A frame at this breakpoint uses desktop type by default",
       "value": 1440,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-breakpoint-xl)"
+      }
     },
     {
       "name": "ads/breakpoint/2xl",
@@ -60,7 +75,10 @@
       ],
       "description": "Min-width 1920px (mobile-first). A frame at this breakpoint uses desktop type by default",
       "value": 1920,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-breakpoint-2xl)"
+      }
     },
     {
       "name": "ads/grid/columns",
@@ -104,7 +122,10 @@
       ],
       "description": "Content width cap — 1280px (fluid below it)",
       "value": 1280,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-container-max)"
+      }
     },
     {
       "name": "ads/container/narrow",
@@ -114,7 +135,10 @@
       ],
       "description": "Reading measure — 720px",
       "value": 720,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-container-narrow)"
+      }
     },
     {
       "name": "ads/container/min",
@@ -124,7 +148,10 @@
       ],
       "description": "Narrowest column — 320px, the reflow width",
       "value": 320,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--ads-container-min)"
+      }
     }
   ]
 }

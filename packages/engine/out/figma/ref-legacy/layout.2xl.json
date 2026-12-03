@@ -1,0 +1,144 @@
+{
+  "$collection": "layout",
+  "$mode": "2xl",
+  "variables": [
+    {
+      "name": "refds/breakpoint/sm",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 0px (mobile-first). A frame at this breakpoint uses mobile type by default",
+      "value": 0,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-breakpoint-sm)"
+      }
+    },
+    {
+      "name": "refds/breakpoint/md",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 768px (mobile-first). A frame at this breakpoint uses mobile type by default",
+      "value": 768,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-breakpoint-md)"
+      }
+    },
+    {
+      "name": "refds/breakpoint/lg",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 1024px (mobile-first). A frame at this breakpoint uses desktop type by default",
+      "value": 1024,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-breakpoint-lg)"
+      }
+    },
+    {
+      "name": "refds/breakpoint/xl",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 1440px (mobile-first). A frame at this breakpoint uses desktop type by default",
+      "value": 1440,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-breakpoint-xl)"
+      }
+    },
+    {
+      "name": "refds/breakpoint/2xl",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 1920px (mobile-first). A frame at this breakpoint uses desktop type by default",
+      "value": 1920,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-breakpoint-2xl)"
+      }
+    },
+    {
+      "name": "refds/grid/columns",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Grid columns by breakpoint: sm 4 · md 8 · lg–2xl 12",
+      "value": 12,
+      "alias": null
+    },
+    {
+      "name": "refds/grid/gutter",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "GAP"
+      ],
+      "description": "Grid gutter by breakpoint: sm–md 16px · lg–xl 24px · 2xl 32px",
+      "value": 32,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/space/400"
+      }
+    },
+    {
+      "name": "refds/grid/margin",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "GAP"
+      ],
+      "description": "Grid margin by breakpoint: sm 16px · md 44px · lg 24px · xl 32px · 2xl 48px",
+      "value": 48,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/space/600"
+      }
+    },
+    {
+      "name": "refds/container/max",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Content width cap — 1920px (fluid below it)",
+      "value": 1920,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-container-max)"
+      }
+    },
+    {
+      "name": "refds/container/narrow",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Reading measure — 720px",
+      "value": 720,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-container-narrow)"
+      }
+    },
+    {
+      "name": "refds/container/min",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Narrowest column — 320px, the reflow width",
+      "value": 320,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-container-min)"
+      }
+    }
+  ]
+}

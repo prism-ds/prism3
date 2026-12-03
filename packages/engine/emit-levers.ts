@@ -3,7 +3,7 @@
  *
  * The Node-only write step for the pure `levers.ts` manifest (kept separate so the
  * manifest stays `node:`-free for browser/Figma-sandbox bundling — docs/07 §3,
- * the pure-core / I/O-shell split; same pattern as `theme.ts` vs `nb-fixture.ts`).
+ * the pure-core / I/O-shell split; same pattern as `theme.ts` vs `ref-legacy-fixture.ts`).
  *
  *   npx tsx packages/engine/emit-levers.ts   → schema/lever-manifest.json
  */

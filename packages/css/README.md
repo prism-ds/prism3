@@ -299,7 +299,7 @@ fields' 120px minimum width as a documented raw px.
 
 | Script | What it asserts |
 |---|---|
-| `npm run -w @prism3/css check:generated` | `button.css` and `demo.html` are what the generator writes from the emission. No script here imports the engine except `residual.ts`, and that file exports only its two facts (Q142 A). |
+| `npm run -w @prism3/css check:generated` | `button.css` and `demo.html` are what the generator writes from the emission. No script here imports the engine except `residual.ts`, and that file exports only its three facts (Q142 A; the third, the house brand's outline hover method, is #4845's option A). |
 | `npm run -w @prism3/css check:raw-values` | No hex, `rgb()`, non-zero `px` or primitive token in the CSS, outside the documented exceptions (the agent-adherence scorer's own R2). |
 | `npm run -w @prism3/css check:parity` | Rendered in Chromium, every part × size × state binds the token `specs.json` names, each of Button's motion bindings is the transition it names in the state it plays into (with reduced motion too), the press and release play the presets the emitted `pressed` and `pressed/release` patterns name (#4629), and every prop and value in `components.ai.json` has a markup mapping. Mutants must fail by name. |
 | `npm run -w @prism3/css test:browser` | `demo.html` on the light and dark themes: computed colors and sizes against the resolved token values, each forced state read once its transition ends, the transitions of the press and of the release, and the press itself (and their reduced-motion twins), focus-visible on keyboard and not on mouse. |

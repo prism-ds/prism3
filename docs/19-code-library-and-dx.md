@@ -241,7 +241,7 @@ not part of this slice but adjacent) is **#259**.
 ## 9. First consumption evidence (2026-08-06 spike) — the DTCG output is not consumable unmodified
 
 The whole chain below §8 assumes a standard tool can read our DTCG. **Nothing had ever tested that.**
-A scratch spike ran Style Dictionary 5.5.0 against `out/nb.tokens.json`. Findings, all measured:
+A scratch spike ran Style Dictionary 5.5.0 against `out/ref-legacy.tokens.json`. Findings, all measured:
 
 | # | finding | severity |
 |---|---|---|

@@ -23,7 +23,7 @@
  * posture): a face this Figma lacks (e.g. "Inter Semi Bold") leaves the text in Figma's default face and
  * the run says which face was missing, rather than throwing mid-build.
  *
- * MATCHED BY NAME, IN ANY CASE (#1711 follow-up). Both of the owner's NB files carry the header set as
+ * MATCHED BY NAME, IN ANY CASE (#1711 follow-up). Both of the owner's Ref Legacy files carry the header set as
  * `_section-header` (lowercase s), measured live on 2026-09-27. Every lookup of either set — the page
  * header's set search and its main-component check, and file setup's "already built" check — goes through
  * `isTemplateSet`, so a file keeps whatever case its sets have and is never given a second pair. The

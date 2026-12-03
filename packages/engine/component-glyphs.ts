@@ -181,3 +181,8 @@ export const COMPONENT_GLYPHS: Record<string, readonly GlyphLayer[]> = {
   'tooltip-arrow-start': tooltipArrowLayers('start'),
   'tooltip-arrow-end': tooltipArrowLayers('end'),
 };
+
+/** A component-owned glyph by name, or undefined. An own-key lookup: a brand glyph or map target may be named
+ *  `constructor`, which `COMPONENT_GLYPHS[name]` would find on `Object.prototype` (#4727). */
+export const componentGlyph = (name: string): readonly GlyphLayer[] | undefined =>
+  Object.prototype.hasOwnProperty.call(COMPONENT_GLYPHS, name) ? COMPONENT_GLYPHS[name] : undefined;

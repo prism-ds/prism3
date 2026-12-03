@@ -159,6 +159,9 @@ export type UiToMain =
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
   | { type: 'draw-specs' }
+  /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
+   *  refused by the run guard; answered with one `component-manifest`. */
+  | { type: 'manifest-export' }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
@@ -263,7 +266,7 @@ export interface StyleGuideOptions {
   description?: boolean;
   /** Override the COLOR specimen chosen from each token's role. `auto` (default) chooses per row. */
   display?: 'auto' | SwatchType;
-  /** Draw only these tables (#1778), each named by its title as drawn ("Primary — nbds") or its key, in any
+  /** Draw only these tables (#1778), each named by its title as drawn ("Primary — refds") or its key, in any
    *  case; absent means every table. A name that matches no table is reported by name. A filtered run covers
    *  only the tables it draws: no other table is stale, replaced or deleted by it. */
   tables?: string[];
@@ -285,7 +288,7 @@ export interface StyleGuideOptions {
    *  on rerun (owner decision 15). Default off (proposed). */
   titleCell?: boolean;
   /** What the Token column prints (#2372, owner decision Q135 B): `full` (default), the whole Figma variable or style
-   *  name, `nbds/color/text/primary`, the form the alias chips print; or `short`, the name below the table's shared
+   *  name, `refds/color/text/primary`, the form the alias chips print; or `short`, the name below the table's shared
    *  prefix, `primary` under Text. Absent means `full`. */
   tokenNames?: 'full' | 'short';
 }
@@ -303,6 +306,10 @@ export interface StyleGuideCatalogTable {
   /** The page it is drawn on, without the taxonomy's leading "↳ ": "Primitive tokens", "Semantic tokens". */
   page: string;
   rows: number;
+  /** #4762 (owner decision B, 2026-12-02): the table as the file holds it now. Absent while the file holds no table Prism3
+   *  drew under this key; `current` when the rows it holds are the rows a run would draw; `changed` when a run would
+   *  redraw them (`diffRows` over its `ROWS_KEY` record). Update file offers Style guides only from these. */
+  drawn?: 'current' | 'changed';
 }
 /** One variable, or one text style, as the page's tree lists it. */
 export interface StyleGuideCatalogItem {
@@ -538,7 +545,8 @@ export type MainToUi =
    *  `done` of `total` finished before it; `finish`, the run's work items are done (`done` of them), its closing writes
    *  remain. `item`: the def id an update is writing, the stage key Apply Theme is writing (`APPLY_STAGES`), or null.
    *  Posted at every boundary and again at each yield inside one, so the panel hears from a long set. Its own kind for
-   *  the `component-progress` reason: a reading is not a verdict. Never sent for an agent's update or Apply Theme.
+   *  the `component-progress` reason: a reading is not a verdict. An agent's update or Apply Theme posts it to its own
+   *  sink, never to the panel, and the dispatcher streams it over the agent link as progress (#4656).
    *  #3189: also an agent's Capture baseline (`capture`) and Adopt (`adopt`), which the panel never starts: `check`, the
    *  file being read; `work`, the def `item` reached, `done` of `total` before it; `finish`, every def done. */
   | { type: 'run-progress'; run: RunProgressKind; phase: 'check' | 'work' | 'finish'; item: string | null; done: number; total: number; throttled?: true }
@@ -632,6 +640,9 @@ export type MainToUi =
   /** The file's Documentation settings (#2909, `doc-settings.ts`): on `ui-ready`, and as the answer to each
    *  `doc-settings-save`, with `error` when the save was refused (the settings are then the file's, unchanged). */
   | { type: 'doc-settings'; settings: DocSettings; error?: string }
+  /** #4469: the answer to `manifest-export`: the file's component manifest as JSON to download, or `null` when the file
+   *  holds none (no set built or updated since the manifest existed), with `error` when it could not be read. */
+  | { type: 'component-manifest'; text: string | null; error?: string }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;

@@ -175,7 +175,7 @@ export const fieldMessage: ComponentDef = {
         placementWidth: 320,
         gap: 'gap',
         // THE ROW RESERVES THE GLYPH'S HEIGHT IN EVERY STATUS, the default included (owner decision, option
-        // (a), 2026-09-25). A brand whose caption line box is shorter than the glyph (`nb-redesign`: 12px at
+        // (a), 2026-09-25). A brand whose caption line box is shorter than the glyph (`ref-legacy-redesign`: 12px at
         // 1.25 = 15, beside a 16px glyph) measured 16 tall in a status member and 15 in the default one, so
         // every field that nests this message changed height by 1px as validation ran — 15 footprint misses
         // on text-field, 12 on select. A FLOOR, not a fixed height: the row still hugs, so it measures

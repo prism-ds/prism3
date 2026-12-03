@@ -7,19 +7,19 @@
 
 ## 0. What changed from Prism2 (and why)
 
-Prism2 is a clean three-tier alias system, but it was built as a **starter kit** — one known brand, hand-authored ramps, brand identity (`nbds.pds.*`) baked into every token path, and theming done by repointing aliases by hand. Prism3 is a different shape: **one product, N unknown future brands**, where adding a brand should cost a fraction of the first and be performable by an agent or a non-expert from a short input.
+Prism2 is a clean three-tier alias system, but it was built as a **starter kit** — one known brand, hand-authored ramps, brand identity (`refds.pds.*`) baked into every token path, and theming done by repointing aliases by hand. Prism3 is a different shape: **one product, N unknown future brands**, where adding a brand should cost a fraction of the first and be performable by an agent or a non-expert from a short input.
 
 The economic north star, stated plainly: **the tenth brand should cost ~10% of the first.** Everything below is in service of that.
 
 Three structural moves carry over the best of what exists and discard the rest:
 
-| Decision | Prism2 | New Balance | Prism3 |
+| Decision | Prism2 | Ref Legacy | Prism3 |
 |---|---|---|---|
-| Primitive tier | implicit in `shared/` | **explicit `core-*`** ✓ | explicit `core.*` (adopt NB) |
-| Brand identity in token path | `nbds.pds.*` baked in | `nbds.*` baked in | **brand removed**; stable `prism.*` product root kept |
+| Primitive tier | implicit in `shared/` | **explicit `core-*`** ✓ | explicit `core.*` (adopt Ref Legacy) |
+| Brand identity in token path | `refds.pds.*` baked in | `refds.*` baked in | **brand removed**; stable `prism.*` product root kept |
 | Color ramps | hand-picked | Univers L*-aligned, not tuned | **generated, OKLCH, contrast-anchored, ~20 steps in 5 tonal bands, brand value pinned exactly, multi-anchor fit-or-split** |
 | Brand as an axis | a mode | n/a (single brand) | **a collection / output package** |
-| Focus / breakpoint / layout / reduced-motion | missing | **present** ✓ | present (adopt NB) |
+| Focus / breakpoint / layout / reduced-motion | missing | **present** ✓ | present (adopt Ref Legacy) |
 | Typography composites | display/title/body/button/detail ✓ | viewport-split (desktop/mobile) ✓ | **both ideas merged** |
 | AI metadata | none | none | **`.ai.json` generated per brand** |
 
@@ -44,7 +44,7 @@ Prism3 keeps the shape and changes exactly those two things:
 
 A consequence: the literal `strawberry/blueberry/pumpkin` status palettes stop being hard-wired hues — status *meaning* stays invariant while the colour is brand-derived or explicitly overridden (§5.2), instead of every brand inheriting fruit names.
 
-**New Balance is the natural regression test.** NB already carries the `brand.primary` slots *and* the fruit palettes; re-generating NB from a schema and diffing against today's hand-authored values is the cleanest proof that the engine reproduces an existing brand before it invents new ones. A first pass — NB's tokens reverse-engineered into a schema, measured in OKLCH, with predicted diffs and acceptance criteria — is worked through in `02-nb-regression-pass.md`. Headline finding: NB's neutral is **cool (~243°)**, not warm, and its **brand hue equals its danger hue** (both red ~23°).
+**Ref Legacy is the natural regression test.** It already carries the `brand.primary` slots *and* the fruit palettes; re-generating Ref Legacy from a schema and diffing against today's hand-authored values is the cleanest proof that the engine reproduces an existing brand before it invents new ones. A first pass — Ref Legacy's tokens reverse-engineered into a schema, measured in OKLCH, with predicted diffs and acceptance criteria — is worked through in `02-ref-legacy-regression-pass.md`. Headline finding: Ref Legacy's neutral is **cool (~243°)**, not warm, and its **brand hue equals its danger hue** (both red ~23°).
 
 ---
 
@@ -150,7 +150,7 @@ Every category lists its **core** (primitive) shape and its **semantic** contrac
 > **Structural encoding (2026-07-01 — see `06` §7b):** this whole role layer is emitted under **`color.*`** (the word "semantic" is not a path segment); the colour **primitives** live under **`palette.*`**. Each role is **one mode-agnostic token** — the `light` value is canonical in `$value`, and `dark`/`hc-light`/`hc-dark` are value overrides in `$extensions.prism3.modes` (each with its own contrast contract). So e.g. `color.background.primary` (not `semantic.light.background.primary`), aliasing `palette.*`. Maps 1:1 to a single Figma colour variable with Light/Dark/HC modes.
 
 ### 4.2 Typography
-Merges Prism2's role/weight composites with NB's viewport handling. Three-tier (atomic + composite + component), per the typography POV.
+Merges Prism2's role/weight composites with Ref Legacy's viewport handling. Three-tier (atomic + composite + component), per the typography POV.
 - **Core (atomic):** `core.font.family.{display,text,mono}`, `core.font.size.<step>` (modular scale with a **display pivot** — separate ratio for text vs display), `core.font.weight.<named-instance>` (variable-font ladder frozen to names: `regular`=400, `medium`=500, `semibold`=600, `bold`=700), `core.font.lineheight.<step>` (unitless), `core.font.tracking.<step>` (em-relative).
 - **Semantic (composite):** `typography.{display,heading,body,label,code}.{xs…xl}` — DTCG `typography` composites referencing atomics by family *role* (never literal family). 15–25 composites is the target volume.
 - **Responsive:** fluid sizes encoded as a **`{min, preferred, max}` triplet** primitive; build emits `clamp()` for web (preferred **must** carry a `rem` term — WCAG 1.4.4) and a static fallback for native. The triplet's **`min`/`max` endpoints become the two Figma viewport modes** (`narrow`/`wide`) so designers can see and swap both ends of each style — Figma can't render the fluid middle. (Open: whether code also ships parallel `vw` *and* container `cqi` sets — see §12.)
@@ -160,7 +160,7 @@ Merges Prism2's role/weight composites with NB's viewport handling. Three-tier (
 > **As built** (see README "Typography axis"): namespace is `type.*` (composites) over `font.*` (primitives); roles are `display/title/body/label/caption/eyebrow/code` (`title` chosen over `heading`). The modular scale was replaced by a **curated rem ladder** (ratios leave necessary sizes out — Prism2's lesson), and the `{min,preferred,max}` triplet by a **size-dependent fluid curve** (bigger sizes shrink more toward a ~40–48px mobile hero band; body static) — a flat shrink factor proved to be the wrong model. Weight uses a numeric reference tier + function-named `weight-role.*` aliases. `title` is allowed to bleed into body sizes; the 16px title is an opt-in pinned floor.
 
 ### 4.3 Space & size
-- **Core:** `core.dimension.<step>` — unitless modular scale (NB's explicit dimension tier, generalized).
+- **Core:** `core.dimension.<step>` — unitless modular scale (Ref Legacy's explicit dimension tier, generalized).
 - **Semantic:** `space.{inline,stack,inset}.{xs…3xl}` aliasing dimension steps. **Density** parameterizes which dimension step each semantic step maps to (compact = one step tighter), generated and committed as literals — not a runtime expression.
 
 > **As built: spacing ships in `px` (2026-11-19, #4175, owner decision A).** Font sizes ship in `rem`. Spacing, radius, control heights, icon sizes and border widths ship in `px`. There are three reasons. First, control geometry stays on the 4px grid at every root font size, while `rem` drifts off it at a non-16px base. Second, the Figma variables carry the same numbers the code does. Third, WCAG 1.4.4 (resize text) is met by page zoom, which scales `px` and `rem` alike. The cost is that a user who raises only the browser's default font size gets larger text inside controls and gaps that don't grow. Primer Primitives ships every size in `rem`, so this is a recorded difference, not an oversight.
@@ -177,14 +177,14 @@ Merges Prism2's role/weight composites with NB's viewport handling. Three-tier (
 
 > **As built** (see README "Shadow axis"): a six-step `shadow` ladder (`xs…2xl` + `inset`), each a **two-layer** key+ambient composite with a **tinted near-black** colour (not pure black) and one `softness` lever. Dark mode **reduces** the shadow (surface lift carries dark elevation) rather than shipping a heavier "inverse". **Elevation is NOT a colour group** — a component composes a `foreground` surface tier + a `shadow` step. (A `elevation.*` colour ladder was briefly shipped then removed in the surface & content model rework — see `06-surface-and-content-color-model.md`.)
 
-### 4.7 Focus (adopt NB)
+### 4.7 Focus (adopt Ref Legacy)
 - `focus.ring.{width,offset,color,color-inverse}` — first-class, not an afterthought. Width/offset from `core.dimension.*`; color is the luminance-aware focus token.
 
-### 4.8 Motion (adopt + extend NB)
+### 4.8 Motion (adopt + extend Ref Legacy)
 - **Core:** `core.duration.<step>`, `core.easing.{standard,enter,exit,emphasized,linear}`.
 - **Semantic:** `motion.duration.{instant,fast,normal,moderate,slow}` + **`*-reduced` variants** (non-vestibular halved; vestibular → 0ms). `motion.easing.*`. Optional brand **motion personality** as a 6th-input override.
 
-### 4.9 Layout & breakpoint (adopt NB)
+### 4.9 Layout & breakpoint (adopt Ref Legacy)
 - **Core:** `core.breakpoint.<step>`.
 - **Semantic:** `layout.container.{narrow,default,max}`, `layout.grid.{columns,gutter,margin}` per breakpoint, `layout.breakpoint.*`.
 
@@ -202,7 +202,7 @@ The heart of Prism3. A brand input (§7) is expanded into the full `core.*` + se
 ### 5.1 Color authoring space
 - **OKLCH is the authoring space.** HSL is not used for ramp generation (its lightness is a mechanical RGB midpoint, not perceptual).
 - **Source-anchored, and the anchor is preserved *exactly*.** The brand color is a *fixed point*: it appears verbatim as a ramp step, never normalized to a generator's nearest lightness target. This is the explicit lesson from the Univers methodology — most palette tools emit an even ramp that *omits* the real brand value, forcing a manual re-insertion. Prism3 inverts that: the anchor defines its own step's lightness, and the rest of the ramp is generated *around* it. The brand color is always present, always correct, by construction.
-- **~20 steps per ramp (the Univers step density).** The default ramp is the NB-style 20-step scale (`025, 050, 100, 150 … 950`) — enough shades to always have a usable tint/shade to hand without manual interpolation. This is an engine constant (not a per-brand input — it stays out of the schema to honor input minimalism), aligned to what NB already ships.
+- **~20 steps per ramp (the Univers step density).** The default ramp is the Ref Legacy-style 20-step scale (`025, 050, 100, 150 … 950`) — enough shades to always have a usable tint/shade to hand without manual interpolation. This is an engine constant (not a per-brand input — it stays out of the schema to honor input minimalism), aligned to what Ref Legacy already ships.
 - **Per-hue chroma ceilings are mandatory** (e.g. yellow caps far lower than blue) so vivid hues don't clamp to mud. OKLCH is a space, not a gamut. Per-brand override via `chromaCeiling`.
 - **Render targets:** author in OKLCH; emit sRGB (hex fallback) + optional Display-P3 for brand-critical surfaces. Declare a per-platform fidelity contract; **test converted native colors against the design source.** DTCG Color Module `colorSpace` carries this.
 
@@ -234,9 +234,9 @@ Two consequences worth stating:
 - **The band *is* the AI/usage guidance.** "¼-Tones are borders, not text" is exactly the affirmative + exclusionary pairing the `.ai.json` layer wants (§8) — so `when_to_use` / `avoid_when` and the `contrast_with` floor fall out of the band a step belongs to, generated, not hand-written.
 - **The band boundaries are CI assertions.** "The Mid-Tone floor passes 4.5:1 on white and black" and "¼-Tones never resolve under a text semantic" become executable validation (§10), per hue, across light/dark/HC.
 
-In Prism3 the bands are defined by **measured contrast**, not by fixed weight numbers (Univers ties them to an even L* ramp; we don't assume evenness — see below). The engine still *targets* an even L* distribution so the numeric weights and bands line up the way they do in NB, but the label always tells the truth about the step's actual contrast.
+In Prism3 the bands are defined by **measured contrast**, not by fixed weight numbers (Univers ties them to an even L* ramp; we don't assume evenness — see below). The engine still *targets* an even L* distribution so the numeric weights and bands line up the way they do in Ref Legacy, but the label always tells the truth about the step's actual contrast.
 
-**Reconciling exact anchors with contrast roles/bands:** the two are not in tension. The ~20 role-steps are generated, and the brand anchor(s) define the lightness of the step(s) they land on — the anchor's measured L *is* that step's target, and neighbors interpolate to keep the role guarantees intact. NB demonstrates this: `red.550` is simultaneously the exact NB Red, a Mid-Tone, **and** a functioning contrast-role step (white-on-`red.550` ≈ 5.63:1, AA). Where an anchor falls between two role steps the engine nudges that step's target L to the anchor (value exact, role preserved) rather than shifting the anchor — and **validation flags if pinning an anchor pushes a step across a band boundary**, since that's the one case where the exact-value rule and the tidy weight↔band alignment can collide.
+**Reconciling exact anchors with contrast roles/bands:** the two are not in tension. The ~20 role-steps are generated, and the brand anchor(s) define the lightness of the step(s) they land on — the anchor's measured L *is* that step's target, and neighbors interpolate to keep the role guarantees intact. Ref Legacy demonstrates this: `red.550` is simultaneously the exact Ref Legacy Red, a Mid-Tone, **and** a functioning contrast-role step (white-on-`red.550` ≈ 5.63:1, AA). Where an anchor falls between two role steps the engine nudges that step's target L to the anchor (value exact, role preserved) rather than shifting the anchor — and **validation flags if pinning an anchor pushes a step across a band boundary**, since that's the one case where the exact-value rule and the tidy weight↔band alignment can collide.
 
 > Note: we adopt Univers's *tonal banding of the primitive ramp*, not its semantic vocabulary. Univers carries its own 10-name Variant model (primary/info/neutral/…); Prism3 keeps the intent grammar of §6 and §4.1. The band is a property of the `core.*` step (surfaced in `$extensions` + `.ai.json`), feeding our semantics from underneath.
 
@@ -381,7 +381,7 @@ A shared, read-only **`Prism Foundations`** library carries the brand-*invariant
 - **Shadow/elevation** → **Effect Styles** (`styleId`); Figma variables can't hold shadow objects.
 
 ### 11.3 Round-trip
-The export bridges Figma slash-paths (`prism/color/action/primary/hover`) ↔ DTCG dot-paths, preserving `variableId`/`styleId` linkage (the Prism2/NB dual-format discipline, generalized). Figma scoping (`TEXT_FILL`, `STROKE_COLOR`) is captured into `$extensions.figma.scopes` and doubles as an AI "where is this valid" signal. Pipeline direction is one-way **Figma-or-engine → DTCG → platforms**; the engine and Figma are *both* generated from the same Theme Schema, so they don't fight over source-of-truth.
+The export bridges Figma slash-paths (`prism/color/action/primary/hover`) ↔ DTCG dot-paths, preserving `variableId`/`styleId` linkage (the Prism2/Ref Legacy dual-format discipline, generalized). Figma scoping (`TEXT_FILL`, `STROKE_COLOR`) is captured into `$extensions.figma.scopes` and doubles as an AI "where is this valid" signal. Pipeline direction is one-way **Figma-or-engine → DTCG → platforms**; the engine and Figma are *both* generated from the same Theme Schema, so they don't fight over source-of-truth.
 
 > Several Figma binding details above (text-style variable binding, mode inheritance across swapped libraries) should be verified against the live product via the Figma MCP before we build the reference brand.
 
@@ -397,7 +397,7 @@ The export bridges Figma slash-paths (`prism/color/action/primary/hover`) ↔ DT
 5. **Figma is first-class:** axis-per-collection mapping defined (§11).
 
 **Still open (next pass):**
-1. **Reference brand:** New Balance (real regression target) is the working first pick — first pass done in `02-nb-regression-pass.md`; we'll pressure-test multiple brands after.
+1. **Reference brand:** Ref Legacy (real regression target) is the working first pick — first pass done in `02-ref-legacy-regression-pass.md`; we'll pressure-test multiple brands after.
 2. **Typography code detail:** do we also ship parallel `vw` *and* container-`cqi` fluid sets, or viewport-only for now? How many endpoints beyond min/max?
 3. **Engine implementation stack** — deferred with the tool-surface decision; constrains §9.
 4. **Hue count & per-hue chroma ceilings** — the engine's default palette breadth (how many generated hues beyond brand/neutral/status).

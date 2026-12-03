@@ -955,7 +955,8 @@
         "items": [
           "figma_status",
           "figma_run",
-          "figma_logs"
+          "figma_logs",
+          "figma_result"
         ]
       }
     },
@@ -1410,7 +1411,9 @@
       "members": {
         "label": "Skills",
         "items": [
+          "prism3-bridge",
           "prism3-build-component",
+          "prism3-build-screens",
           "prism3-build-ui",
           "prism3-motion",
           "prism3-rebind",
@@ -1751,6 +1754,24 @@
           "connections": [
             "agent-link",
             "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "component-manifest",
+      "label": "Keep a component manifest in the file for agents",
+      "group": "Write to Figma",
+      "lanes": {
+        "figma": {
+          "status": "shipped",
+          "via": "Build and Update file keep it in the file's plugin data; Docs, Spec drawings tab: Export manifest",
+          "sources": [
+            "apps/plugin/src/component-manifest.ts",
+            "apps/studio/src/shell/documentation.ts"
+          ],
+          "messages": [
+            "manifest-export"
           ]
         }
       }

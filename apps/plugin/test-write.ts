@@ -15,18 +15,18 @@
  * Mirrors the engine suite's dependency-free `ok(...)` style; exits non-zero on any failure.
  */
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, deriveVariableRenames, isRefusal } from '@prism3/engine/figma';
-import { nbThemeFrom } from '@prism3/engine';
+import { refLegacyThemeFrom } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, orphansOf, strandedCollections, beginMigration } from './src/write-figma';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { FileShim } from './file-shim';
 import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { readFigmaVariables } from './src/read-figma';
-import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
+import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 
 /**
  * The brand namespace every emitted variable carries (#1097) and the `core` tier the primitives sit under
- * (#1102), spelled HERE rather than imported. `nbThemeFrom(nbMeasured)` roots at `nbds`, and this file's
+ * (#1102), spelled HERE rather than imported. `refLegacyThemeFrom(refLegacyMeasured)` roots at `refds`, and this file's
  * whole job is to check the executor against names it did not compute — a helper imported from the
  * emitter would agree with the emitter about the namespace by construction (`docs/34` shape 11).
  *
@@ -34,8 +34,8 @@ import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
  * that is what a designer's file holds, and reaching the rooted target from it is the migration under
  * test. So a name in this file is rooted iff it is something the engine WRITES.
  */
-const NB_ROOT = 'nbds';
-const nbVar = (tail: string): string => `${NB_ROOT}/${tail}`;
+const REF_LEGACY_ROOT = 'refds';
+const refLegacyVar = (tail: string): string => `${REF_LEGACY_ROOT}/${tail}`;
 
 let failed = 0;
 let executed = 0;
@@ -55,6 +55,10 @@ class ShimVar {
   valuesByMode: Record<string, Val> = {};
   constructor(public id: string, public name: string, public variableCollectionId: string, public resolvedType: 'COLOR' | 'FLOAT' = 'COLOR') {}
   setValueForMode(modeId: string, value: Val): void { this.valuesByMode[modeId] = value; }
+  /** #4667: readonly on the host, written through `setVariableCodeSyntax` only. */
+  private syntax: Record<string, string> = {};
+  get codeSyntax(): Record<string, string> { return { ...this.syntax }; }
+  setVariableCodeSyntax(platform: string, value: string): void { this.syntax[platform] = value; }
 }
 class ShimCollection {
   modes: { modeId: string; name: string }[];
@@ -89,14 +93,14 @@ class VariablesShim {
 }
 
 // ---- drive it -----------------------------------------------------------------------------
-const plan = buildWritePlan(buildFigmaColor(nbThemeFrom(nbMeasured)));
+const plan = buildWritePlan(buildFigmaColor(refLegacyThemeFrom(refLegacyMeasured)));
 const shim = new VariablesShim();
 // THE OPACITY AXIS, WRITTEN FIRST, as Apply Theme does (`apply-theme.ts`). Since 2026-09-29 every overlay-neutral
 // brand carries one tinted wash (`color/interactive/primary/subtle-fill/selected`, the selected tint Tag binds),
 // which aliases an `opacity/<n>` variable — so a color write into a file with no opacity axis names a miss for it,
 // correctly (#1646's "color before opacity" arm below pins that). These arms model a real Apply, so they write
 // the opacity collection first; the full FLOAT plan is not needed for what they measure.
-const opacityPlan = buildFloatWritePlan(nbThemeFrom(nbMeasured)).filter((p) => p.name === 'opacity');
+const opacityPlan = buildFloatWritePlan(refLegacyThemeFrom(refLegacyMeasured)).filter((p) => p.name === 'opacity');
 if (opacityPlan.length !== 1) throw new Error(`test-write: expected ONE opacity float plan, got ${opacityPlan.length}`);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
 const opacityFirst = (s: VariablesShim) => applyFloatPlan(opacityPlan, s as any);
@@ -146,14 +150,14 @@ ok(palVars.length > 0 && palVars.every((v) => v.hiddenFromPublishing && JSON.str
 // the collapse-guard: background/primary resolves to a DIFFERENT palette target per mode
 const colVars = new Map(shim.vars.filter((v) => v.variableCollectionId === colCol.id).map((v) => [v.name, v]));
 const byId = new Map(shim.vars.map((v) => [v.id, v]));
-const bg = colVars.get(nbVar('color/background/primary'))!;
+const bg = colVars.get(refLegacyVar('color/background/primary'))!;
 const bgTargets = colCol.modes.map((m) => {
   const val = bg.valuesByMode[m.modeId];
   return val && 'type' in val ? byId.get(val.id)?.name : undefined;
 });
 ok(!!bg && new Set(bgTargets).size > 1,
   `background/primary aliases a distinct palette step per mode (collapse-guard: ${bgTargets.join(' / ')})`);
-ok(bgTargets.every((t) => typeof t === 'string' && t.startsWith(nbVar('core/palette/'))),
+ok(bgTargets.every((t) => typeof t === 'string' && t.startsWith(refLegacyVar('core/palette/'))),
   'background/primary alias targets are `core` palette primitives (cross-collection resolution)');
 
 // ---- #479: orphan REPORT — renames leave ghosts, and the write path cannot see them ------------
@@ -178,9 +182,9 @@ const ghostCol = ghostShim.createVariableCollection('color');
 // SLICE the calling plan owns, because three executors write into one collection now; what this arm is about
 // is a stale leaf inside a slice the plan DOES own, which is the drift a designer actually accumulates. The
 // un-rooted and unowned shapes are #1109's, and its arms are at the end of this file.
-ghostShim.createVariable(nbVar('core/palette/accent/550'), ghostPal);   // pre-rename palette generation
+ghostShim.createVariable(refLegacyVar('core/palette/accent/550'), ghostPal);   // pre-rename palette generation
 ghostShim.createVariable('color/appearance/interactive/primary/text', ghostCol);  // flat leaf, now a group
-const ghostNames = [nbVar('core/palette/accent/550'), 'color/appearance/interactive/primary/text'];
+const ghostNames = [refLegacyVar('core/palette/accent/550'), 'color/appearance/interactive/primary/text'];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
 const gr = await applyWritePlan(plan, ghostShim as any);
@@ -258,10 +262,10 @@ ok(strandedCollections(ownedNames, ownedNames).length === 0,
 
 // The real, shipped map — not a synthetic one — restricted to entries whose target this plan writes.
 // `deriveVariableRenames()` rows are TAILS — they come from `DEPRECATIONS`, where nothing is
-// brand-specific — and the plan's rows are rooted, so the two are compared through `nbVar` (#1097). The
+// brand-specific — and the plan's rows are rooted, so the two are compared through `refLegacyVar` (#1097). The
 // same asymmetry is why `seedSolo` seeds the tail: an un-rooted name is what a pre-#1097 file holds, and
 // the composed migration is #1013's rule and then #1097's, landing on the rooted target in one move.
-const realRenames = deriveVariableRenames().filter((r) => r.collection === 'color' && plan.color.create.some((c) => c.name === nbVar(r.to)));
+const realRenames = deriveVariableRenames().filter((r) => r.collection === 'color' && plan.color.create.some((c) => c.name === refLegacyVar(r.to)));
 ok(realRenames.length >= 100,
   `#1013 the shipped map reaches ${realRenames.length} live \`color\` entries (floor 100) — a derivation that produced none would satisfy every arm below vacuously`);
 
@@ -318,7 +322,7 @@ ok(migrated.length === soloCount,
 // THE MECHANISM: same variable, new name. A rename that recreated the variable would pass a name check
 // and lose every binding — the id is the only thing that distinguishes the two.
 const idKept = [...byTarget.values()].filter((g) => {
-  const v = migShim.vars.find((x) => x.name === nbVar(g[0].to));   // rooted target, un-rooted source (#1097)
+  const v = migShim.vars.find((x) => x.name === refLegacyVar(g[0].to));   // rooted target, un-rooted source (#1097)
   return v && v.id === idBefore.get(g[0].from);
 });
 ok(idKept.length === soloCount,
@@ -397,7 +401,7 @@ ok(ambiguous.length === ambigGroups.flat().length,
   `#1013 fan-in with BOTH sources live → ambiguous-source for every entry in a group with no single relocation (${ambiguous.length}/${ambigGroups.flat().length}), migrating neither`);
 const relocMoved = fanPass.outcomes.filter((o) => o.status === 'migrated' && Object.values(RELOCATION_WINS).includes(o.from));
 const relocOccupied = fanPass.outcomes.filter((o) => o.status === 'target-occupied');
-ok(relocMoved.length === relocGroups.length && relocMoved.every((o) => o.to === nbVar(Object.keys(RELOCATION_WINS).find((t) => RELOCATION_WINS[t] === o.from)!))
+ok(relocMoved.length === relocGroups.length && relocMoved.every((o) => o.to === refLegacyVar(Object.keys(RELOCATION_WINS).find((t) => RELOCATION_WINS[t] === o.from)!))
     && relocOccupied.length === relocGroups.flat().length - relocGroups.length,
   `#1142 fan-in with a single relocation → the relocation migrates (${relocMoved.map((o) => o.from).join(', ') || 'NONE'}) and its ${relocGroups.flat().length - relocGroups.length} co-claimants report target-occupied (got ${relocOccupied.length}: ${relocOccupied.map((o) => o.from).join(', ')})`);
 ok(fanIn.every((g) => g.every((r) => r.from === RELOCATION_WINS[r.to] || fanShim.vars.some((v) => v.name === r.from))),
@@ -458,8 +462,8 @@ ok(crRes.misses.length === 0, '#1013 collection rename: the write itself is unaf
 const chainShim = new VariablesShim();
 const oldValue = chainShim.createVariableCollection('color.appearance');
 const oldAlias = chainShim.createVariableCollection('color.surface');
-const valueChild = chainShim.createVariable(nbVar('color/appearance/background/primary'), oldValue);
-const aliasChild = chainShim.createVariable(nbVar('color/background/primary'), oldAlias);
+const valueChild = chainShim.createVariable(refLegacyVar('color/appearance/background/primary'), oldValue);
+const aliasChild = chainShim.createVariable(refLegacyVar('color/background/primary'), oldAlias);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
 const chainPass = await beginMigration(chainShim as any);
 const chainCols = chainPass.outcomes.filter((o) => o.kind === 'collection');
@@ -553,7 +557,7 @@ ok(badRes.misses.length === 0 && badRes.orphans.find((o) => o.name === 'color')!
 const occShim = seedSolo();
 const occCol = occShim.collections.find((c) => c.name === 'color')!;
 const occFirst = [...byTarget.values()][0][0];
-occShim.createVariable(nbVar(occFirst.to), occCol);   // the TARGET is rooted (#1097); the seeded source is not
+occShim.createVariable(refLegacyVar(occFirst.to), occCol);   // the TARGET is rooted (#1097); the seeded source is not
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
 const occPass = await beginMigration(occShim as any);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
@@ -596,14 +600,14 @@ ok(npPass.outcomes.some((o) => o.status === 'target-not-planned') && ghost.name 
 const swapShim = new VariablesShim();
 const swapValue = swapShim.createVariableCollection('color.appearance');   // 0.29.0: the VALUE tier
 const swapAlias = swapShim.createVariableCollection('color.surface');      // 0.29.0: the POINTER tier
-const swapValueChild = swapShim.createVariable(nbVar('color/appearance/background/primary'), swapValue);
-const swapAliasChild = swapShim.createVariable(nbVar('color/background/primary'), swapAlias);
+const swapValueChild = swapShim.createVariable(refLegacyVar('color/appearance/background/primary'), swapValue);
+const swapAliasChild = swapShim.createVariable(refLegacyVar('color/background/primary'), swapAlias);
 // The four names above are hand-typed 0.29.0 spellings and must stay that way (`docs/34` shape 6 —
 // deriving them by inverting the current emission would make the arm agree with whatever the emission
 // happens to do). What CAN be anchored is the other end: if the emission ever stops writing this target,
 // this arm has to fail HERE, by name, rather than quietly decay into a `target-not-planned` outcome that
 // reads like a considered refusal.
-ok(plan.color.create.some((r) => r.name === nbVar('color/background/primary')),
+ok(plan.color.create.some((r) => r.name === refLegacyVar('color/background/primary')),
   '#1148 the post-collapse name this arm migrates INTO is a name the plan really writes — anchored to the emission at its target end, hand-typed at its source end');
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
@@ -629,9 +633,9 @@ const inAlias = swapShim.vars.filter((v) => v.variableCollectionId === swapAlias
 // designer's bindings keep resolving, to values frozen at 0.29.0, until they repoint them. Filed as its own
 // issue so the fix (a report naming collections the plan does not own) is discoverable as work. What is NOT
 // acceptable and is asserted here is silence with a green suite.
-ok(swapValueChild.name === nbVar('color/background/primary') && swapValueChild.variableCollectionId === swapValue.id,
+ok(swapValueChild.name === refLegacyVar('color/background/primary') && swapValueChild.variableCollectionId === swapValue.id,
   `#1148 the value-tier variable was RENAMED IN PLACE — same id, new name (${swapValueChild.name}) — so every binding a designer made against it still resolves, and it now carries the short name the pointer tier used to hold`);
-ok(swapAliasChild.name === nbVar('color/background/primary') && swapAliasChild.variableCollectionId === swapAlias.id
+ok(swapAliasChild.name === refLegacyVar('color/background/primary') && swapAliasChild.variableCollectionId === swapAlias.id
   && swapAliasChild.id !== swapValueChild.id,
   `#1148 while the POINTER tier's variable is untouched in an orphaned collection (${swapAliasCol.name}) — the same name now exists twice, in two collections, and only one of them is written again. A readonly \`variableCollectionId\` is why: the row cannot be folded in, so it is left`);
 // THE COUNT IS THE ARM. Migrated: 243. Orphaned-and-recreated: 244, with the extra one holding the live
@@ -651,8 +655,8 @@ ok(swapRes.orphans.every((o) => o.names.length === 0)
   `#1148 the executor reports no orphan in the collections it wrote (${swapRes.orphans.map((o) => `${o.name}:${o.names.length}`).join(', ')}) — and does not report \`color.surface\` AT ALL, which is the gap the arm above exists to name rather than to leave to a count`);
 const swapMoved = swapPass.outcomes.filter((o) => o.kind === 'variable' && o.status === 'migrated');
 ok(swapMoved.length === 1
-  && swapMoved[0].from === nbVar('color/appearance/background/primary')
-  && swapMoved[0].to === nbVar('color/background/primary'),
+  && swapMoved[0].from === refLegacyVar('color/appearance/background/primary')
+  && swapMoved[0].to === refLegacyVar('color/background/primary'),
   `#1148 the move is REPORTED by name (${swapMoved.map((o) => `${o.from}→${o.to}`).join(', ')}) — and only that one, so a rule that over-reached into the orphaned collection would show up as a second`);
 ok(swapRes.misses.length === 0,
   '#1148 and the write itself is unaffected — zero unresolved bindings');
@@ -667,7 +671,7 @@ ok(swapRes.misses.length === 0,
 const ghostRule = [{
   id: 'synthetic-disarm', since: '9.9.9',
   domain: (c: string, n: string) => c === 'color' && n === 'color/ghost',
-  map: () => nbVar('color/text/primary'),
+  map: () => refLegacyVar('color/text/primary'),
 }];
 const disarmShim = new VariablesShim();
 disarmShim.createVariableCollection('legacy-x');
@@ -691,7 +695,7 @@ const armedGhost = armedShim.createVariable('color/ghost', armedTarget);
 const armedPass = await beginMigration(armedShim as any, { collections: [], variables: [] }, ghostRule);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
 await applyWritePlan(plan, armedShim as any, armedPass);
-ok(armedPass.refusals.length === 0 && armedGhost.name === nbVar('color/text/primary'),
+ok(armedPass.refusals.length === 0 && armedGhost.name === refLegacyVar('color/text/primary'),
   `#1013 and with nothing refused the very same rule DOES move it (${armedGhost.name}) — so the arm above measures the disarming, not a rule that was never going to fire`);
 
 // (viii) #1056 THE HALF-MIGRATED FILE — a run interrupted, or a designer who renamed one variable by
@@ -707,28 +711,28 @@ const halfCol = halfShim.createVariableCollection('color');
 // so a designer who hand-renamed one row leaves both live in the same collection. This drives the arm on the
 // SHIPPED `color-one-collection-1148` rule rather than on the un-rooted `-1097` hop, which is the rule of
 // the era whose refusals a designer meets this release.
-const halfOld = halfShim.createVariable(nbVar('color/appearance/background/primary'), halfCol);
-const halfNew = halfShim.createVariable(nbVar('color/background/primary'), halfCol);
+const halfOld = halfShim.createVariable(refLegacyVar('color/appearance/background/primary'), halfCol);
+const halfNew = halfShim.createVariable(refLegacyVar('color/background/primary'), halfCol);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
 const halfPass = await beginMigration(halfShim as any);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
 const halfRes = await applyWritePlan(plan, halfShim as any, halfPass);
-const halfOutcome = halfPass.outcomes.find((o) => o.kind === 'variable' && o.from === nbVar('color/appearance/background/primary'));
+const halfOutcome = halfPass.outcomes.find((o) => o.kind === 'variable' && o.from === refLegacyVar('color/appearance/background/primary'));
 ok(halfOutcome?.status === 'target-occupied',
   `#1056 both spellings live → target-occupied, reported by name (got ${halfOutcome?.status ?? 'NO OUTCOME AT ALL'})`);
-ok(halfOld.name === nbVar('color/appearance/background/primary') && halfNew.name === nbVar('color/background/primary')
-  && halfShim.vars.filter((v) => v.name === nbVar('color/background/primary')).length === 1,
+ok(halfOld.name === refLegacyVar('color/appearance/background/primary') && halfNew.name === refLegacyVar('color/background/primary')
+  && halfShim.vars.filter((v) => v.name === refLegacyVar('color/background/primary')).length === 1,
   '#1056 and NEITHER moved — one variable with the new name, still the original, and the old one left exactly as the designer left it');
-ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(nbVar('color/appearance/background/primary')),
+ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(refLegacyVar('color/appearance/background/primary')),
   '#1056 the un-migratable name falls through to the ORPHAN report, so a refusal here is still something the designer is told about');
 
 // (ix) #1646 THE TINTED WASH IS A VARIABLE — a `solid-tint` brand's hover/pressed/selected wash is written as the
 // fill's ALIAS at an OPACITY that itself aliases the `opacity/<n>` FLOAT variable (the value shape the owner's file
 // accepted, #1646 cases A–C). Apply Theme writes the FLOAT axes first (`apply-theme.ts`), so the opacity target
 // exists; this arm runs the two executors in that order, TWICE, and reads the file back. Expected names and
-// steps are HAND-NAMED: NB's page primary hover is the primary fill at opacity.20, its band hover at opacity.10.
+// steps are HAND-NAMED: Ref Legacy's page primary hover is the primary fill at opacity.20, its band hover at opacity.10.
 {
-  const tintTheme = { ...nbThemeFrom(nbMeasured), outlineInteraction: 'solid-tint' as const };
+  const tintTheme = { ...refLegacyThemeFrom(refLegacyMeasured), outlineInteraction: 'solid-tint' as const };
   const tintPlan = buildWritePlan(buildFigmaColor(tintTheme));
   const floatPlan = buildFloatWritePlan(tintTheme);
   const tShim = new VariablesShim();
@@ -745,7 +749,7 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(nbVar('color/
   ok(t2.colorCreated === 0 && tShim.vars.length === varsAfter,
     `#1646 re-apply is idempotent: find-by-name updates every wash in place (created +${t2.colorCreated}, ${tShim.vars.length} vars stable)`);
   const valueOf = (name: string, mode: string): string => {
-    const v = tShim.vars.find((x) => x.name === nbVar(name));
+    const v = tShim.vars.find((x) => x.name === refLegacyVar(name));
     const m = tCol.modes.find((x) => x.name === mode)!.modeId;
     const val = v?.valuesByMode[m] as { color?: { id: string }; opacity?: { id: string } | number } | undefined;
     if (!val?.color) return `not alias-with-opacity: ${JSON.stringify(val)}`;
@@ -753,25 +757,25 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(nbVar('color/
     return `${byId.get(val.color.id)?.name} @ ${op}`;
   };
   const WANT = {
-    'color/interactive/primary/subtle-fill/hover': `${nbVar('color/interactive/primary/fill/rest')} @ ${nbVar('opacity/20')}`,
-    'color/inverse/interactive/primary/subtle-fill/hover': `${nbVar('color/inverse/interactive/primary/fill/rest')} @ ${nbVar('opacity/10')}`,
-    'color/interactive/primary/subtle-fill/pressed': `${nbVar('color/interactive/primary/fill/rest')} @ ${nbVar('opacity/30')}`,
+    'color/interactive/primary/subtle-fill/hover': `${refLegacyVar('color/interactive/primary/fill/rest')} @ ${refLegacyVar('opacity/20')}`,
+    'color/inverse/interactive/primary/subtle-fill/hover': `${refLegacyVar('color/inverse/interactive/primary/fill/rest')} @ ${refLegacyVar('opacity/10')}`,
+    'color/interactive/primary/subtle-fill/pressed': `${refLegacyVar('color/interactive/primary/fill/rest')} @ ${refLegacyVar('opacity/30')}`,
   } as Record<string, string>;
   const wrong = Object.entries(WANT).flatMap(([name, want]) => tCol.modes.map((m) => [name, m.name, valueOf(name, m.name)] as const).filter(([, , got]) => got !== want).map(([n, m, got]) => `${n} @${m}: ${got}`));
   ok(wrong.length === 0,
     `#1646 in every mode each wash aliases its fill at the opacity variable — primary hover opacity/20, band hover opacity/10, pressed opacity/30 (${wrong.slice(0, 3).join('; ') || 'all hold'})`);
   // The opacity variable holds the percentage the wash's opacity means (20, not 0.2).
-  const op20 = tShim.vars.find((v) => v.name === nbVar('opacity/20'));
+  const op20 = tShim.vars.find((v) => v.name === refLegacyVar('opacity/20'));
   ok(Object.values(op20?.valuesByMode ?? {}).every((x) => (x as unknown) === 20),
-    `#1646 the aliased opacity variable holds a percentage (${nbVar('opacity/20')} = ${JSON.stringify(Object.values(op20?.valuesByMode ?? {}))})`);
+    `#1646 the aliased opacity variable holds a percentage (${refLegacyVar('opacity/20')} = ${JSON.stringify(Object.values(op20?.valuesByMode ?? {}))})`);
   // PRUNE KNOWS THEY ARE CURRENT: a wash is in the plan, so it is never an orphan — the set prune deletes from.
   ok(t2.orphans.every((o) => o.names.length === 0),
     `#1646 the washes are current, not stale: 0 orphans after a solid-tint apply (${t2.orphans.map((o) => `${o.name}: ${o.names.length}`).join(', ')})`);
   // The READ adapter carries the value through: alias name + the opacity variable's name.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
   const snap = await readFigmaVariables(tShim as any);
-  const readHover = snap.color.find((v) => v.name === nbVar('color/interactive/primary/subtle-fill/hover'))?.valuesByMode.light as { alias?: string; opacity?: unknown } | undefined;
-  ok(readHover?.alias === nbVar('color/interactive/primary/fill/rest') && readHover?.opacity === nbVar('opacity/20'),
+  const readHover = snap.color.find((v) => v.name === refLegacyVar('color/interactive/primary/subtle-fill/hover'))?.valuesByMode.light as { alias?: string; opacity?: unknown } | undefined;
+  ok(readHover?.alias === refLegacyVar('color/interactive/primary/fill/rest') && readHover?.opacity === refLegacyVar('opacity/20'),
     `#1646 read-back reports the wash as its fill alias at its opacity variable (${JSON.stringify(readHover)})`);
   // ORDER IS LOAD-BEARING: without the FLOAT axes first, the opacity target is absent and every wash is a named
   // miss — never a quiet literal that would stop following the opacity scale.
@@ -793,7 +797,7 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(nbVar('color/
   await opacityFirst(oldShim);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
   await applyWritePlan(plan, oldShim as any);
-  const isIconVar = (v: ShimVar) => v.resolvedType === 'COLOR' && v.name.startsWith(nbVar('color/')) && v.name.split('/').includes('icon');
+  const isIconVar = (v: ShimVar) => v.resolvedType === 'COLOR' && v.name.startsWith(refLegacyVar('color/')) && v.name.split('/').includes('icon');
   const seeded = oldShim.vars.filter(isIconVar);
   for (const v of seeded) v.scopes = ['FRAME_FILL', 'SHAPE_FILL', 'STROKE_COLOR'];
   const idsBefore = seeded.map((v) => v.id).join(',');
@@ -801,7 +805,7 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(nbVar('color/
   const upd = await applyWritePlan(plan, oldShim as any);
   const after = oldShim.vars.filter(isIconVar);
   const wrong = after.filter((v) => [...v.scopes].sort().join(',') !== 'FRAME_FILL,SHAPE_FILL');
-  ok(seeded.length >= 20 && ['color/icon/', 'color/interactive/', 'color/disabled/icon', 'color/inverse/icon/'].every((p) => seeded.some((v) => v.name.startsWith(nbVar(p)))),
+  ok(seeded.length >= 20 && ['color/icon/', 'color/interactive/', 'color/disabled/icon', 'color/inverse/icon/'].every((p) => seeded.some((v) => v.name.startsWith(refLegacyVar(p)))),
     `#2566 the seeded file holds icon variables of every kind (${seeded.length})`);
   ok(upd.colorCreated === 0 && after.map((v) => v.id).join(',') === idsBefore,
     `#2566 re-apply updates the existing icon variables in place (created ${upd.colorCreated}, same ${after.length} ids)`);
@@ -815,29 +819,29 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(nbVar('color/
 // reference brand as it ships (`strong`), and the alias in each mode is read off the shim and resolved to a palette
 // variable's NAME. The expected steps are literals (owner Q825 B), not read off the plan or `SCRIM_STEPS`.
 {
-  const { scrimStrength: _strong, ...standardTheme } = nbThemeFrom(nbMeasured);
+  const { scrimStrength: _strong, ...standardTheme } = refLegacyThemeFrom(refLegacyMeasured);
   const standardPlan = buildWritePlan(buildFigmaColor(standardTheme));
   const sShim = new VariablesShim();
   await opacityFirst(sShim);
   const aliasSteps = (): Record<string, string> => {
-    const v = sShim.vars.find((x) => x.name === nbVar('color/scrim/default'));
+    const v = sShim.vars.find((x) => x.name === refLegacyVar('color/scrim/default'));
     const col = sShim.collections.find((c) => c.id === v?.variableCollectionId);
     const out: Record<string, string> = {};
     for (const m of col?.modes ?? []) {
       const val = v?.valuesByMode[m.modeId];
       const target = val && 'type' in val ? sShim.vars.find((x) => x.id === val.id) : undefined;
-      out[m.name] = target?.name.replace(nbVar('core/palette/'), '') ?? String(JSON.stringify(val));
+      out[m.name] = target?.name.replace(refLegacyVar('core/palette/'), '') ?? String(JSON.stringify(val));
     }
     return out;
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
   await applyWritePlan(standardPlan, sShim as any);
   const before = aliasSteps();
-  const idBefore = sShim.vars.find((x) => x.name === nbVar('color/scrim/default'))?.id;
+  const idBefore = sShim.vars.find((x) => x.name === refLegacyVar('color/scrim/default'))?.id;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
   const re = await applyWritePlan(plan, sShim as any);
   const after = aliasSteps();
-  const idAfter = sShim.vars.find((x) => x.name === nbVar('color/scrim/default'))?.id;
+  const idAfter = sShim.vars.find((x) => x.name === refLegacyVar('color/scrim/default'))?.id;
   const want = (l: number, d: number, hl: number, hd: number) => JSON.stringify({ light: `black-alpha/${l}`, dark: `black-alpha/${d}`, 'hc-light': `black-alpha/${hl}`, 'hc-dark': `black-alpha/${hd}` });
   ok(JSON.stringify(before) === want(40, 60, 60, 70),
     `#3050 standard: color/scrim/default aliases black-alpha 40 / 60 / 60 / 70 (${JSON.stringify(before)})`);

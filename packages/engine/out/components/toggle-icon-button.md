@@ -79,7 +79,7 @@ Use for an icon-only action or mode that stays on until pressed again, usually i
 
 - **Enter:** none (present on mount)
 - **Exit:** none
-- **Reduced motion:** The selected change (tint and outline) and the other state changes run on motion.duration.fast with motion.easing-role.default. The press is Button's subtle scale (0.98) on the same duration and curve, and it stays separate from the selected look. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.duration-reduced.fast, so the state stays perceivable.
+- **Reduced motion:** The selected change (tint and outline) and the other state changes run on the motion.preset.state preset. The press is Button's subtle scale (0.98) and its color change, on the motion.preset.press preset, and it stays separate from the selected look; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable.
 
 ## Content guidelines
 
@@ -157,21 +157,21 @@ Keyed by `size`, `selection`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | `size.md.height` | `size.md.height` | — | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 1px (derived: padding + border) | — | `size.md.height` | `size.md.height` | — | radius `radius.md`; stroke `border-width.thick` |
 | `container/icon` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **size=small, selection=selected**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | `size.sm.height` | `size.sm.height` | — | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 1px (derived: padding + border) | — | `size.sm.height` | `size.sm.height` | — | radius `radius.md`; stroke `border-width.thick` |
 | `container/icon` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, selection=selected**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | `size.lg.height` | `size.lg.height` | — | radius `radius.md`; stroke `border-width.thick` |
+| `container` | 1px (derived: padding + border) | — | `size.lg.height` | `size.lg.height` | — | radius `radius.md`; stroke `border-width.thick` |
 | `container/icon` | — | — | `icon.size.lg` | `icon.size.lg` | — | — |
 
 ### Color

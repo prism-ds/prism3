@@ -63,12 +63,12 @@ import { figmaAnatomyPlan, figmaAnatomySet, planBoundVars, planPaintVars, planTe
 // All in the engine's public entries, which is why the value assertion can be co-located with the node one
 // instead of stranded in `test.ts` the way #1010's was.
 import { ENGINE_VERSION, brandTheme, buildTree, pxOf, leverManifest, parseDesignMd, type BrandInput } from '@prism3/engine';
-import { nbTheme, exampleBrands } from '@prism3/engine/harness';
+import { refLegacyTheme, exampleBrands } from '@prism3/engine/harness';
 // #1608 — the brand's COLOR emission, the host-side oracle for the outline-hover arm.
 import { buildFigmaTextStyles, buildFigmaColor, buildWritePlan } from '@prism3/engine/figma';
 // Source-text only, for `main.ts`'s wiring — see the `(5)` block below for what that can and cannot see.
 import { readFileSync, readdirSync } from 'node:fs';
-// #1605 — the brand materialization `main.ts` projects through, plus NB's real input and emitted styles.
+// #1605 — the brand materialization `main.ts` projects through, plus Ref Legacy's real input and emitted styles.
 import { materializeForBrand } from './src/brand-def';
 import { prebuildDependencies, missingDependencies, DependencyBuildError, SWAP_TARGET as PLUGIN_SWAP_TARGET, labelAfterBuilds } from './src/build-deps';
 import { applyComponentPlan, CHUNK, partialWriteOf, buildReportJson, REF_BACKOFF_MS } from './src/write-components';
@@ -520,9 +520,16 @@ ok(members.every((m) => (m.width as number) > 0 && (m.height as number) > 0), `e
 ok(boxes.size === 1, `every member in the cohort measures the SAME box — border-box holds across appearance (${[...boxes].join(', ')})`);
 // And that the border-box override is what makes it so: the outlined members carry a stroke.
 const strokedCount = members.filter((m) => (partOf(m, String(m.name)) ?? m) && ((m.findAll as () => Node[])().concat([m])).some((n) => (n.strokes as unknown[])?.length > 0)).length;
-ok(strokedCount > 0, `some members carry a stroke, so \`strokesIncludedInLayout=false\` is load-bearing here (${strokedCount})`);
-ok(members.concat((members.flatMap((m) => (m.findAll as () => Node[])()))).filter((n) => (n.strokes as unknown[])?.length > 0).every((n) => n.strokesIncludedInLayout === false),
-  'every stroked node is set to BORDER-BOX, so an outline variant does not measure wider than its filled sibling');
+ok(strokedCount > 0, `some members carry a stroke, so the border in layout is load-bearing here (${strokedCount})`);
+// #4599 (owner decisions Q1 A and Q2 A): the border is IN layout at rest, INSIDE, and EVERY member's container draws a
+// stroke, the filled ones a transparent solid, so each member's weight takes the same space. The SAME box above is
+// then CSS's border-box, not the old out-of-layout stroke.
+// The container is the anatomy root, so the member COMPONENT itself.
+const containers = members;
+ok(containers.length === members.length && containers.every((n) => (n.strokes as unknown[])?.length === 1 && n.strokesIncludedInLayout === true && n.strokeAlign === 'INSIDE'),
+  'every member\'s container draws one stroke, INSIDE and in layout, so an outline variant does not measure wider than its filled sibling');
+ok(containers.some((n) => (n.strokes as { opacity?: number }[])[0]?.opacity === 0),
+  'the filled members\' stroke is the transparent one (opacity 0), so the border-box footprint holds where the def paints no border');
 
 // ---- layout: no two members at one position ------------------------------------------------
 const positions = new Set(members.map((m) => `${m.x},${m.y}`));
@@ -2054,7 +2061,7 @@ ok(labelInstr.progress.every((p) => p.done <= p.total) && labelInstr.progress.so
 // =============================================================================================
 // #1599 — CHARACTERS ARE NEVER DISCARDED FOR WANT OF A LOADED FONT (the font floor)
 // =============================================================================================
-// The owner found this building NB `field-label`: one absent text style (`body/sm/strong`, created by
+// The owner found this building Ref Legacy `field-label`: one absent text style (`body/sm/strong`, created by
 // Apply, not by the component build) emptied EVERY text node — 252 discards on a 24-variant set. The
 // mechanism: the executor loaded only the STYLE'S font, inside the branch where the style was FOUND, so a
 // missing style meant no font loaded at all, and `node.characters = "Label"` threw "unloaded font" and was
@@ -2594,7 +2601,7 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
 // =============================================================================================
 // Owner decision Q137 A: a glyph drawn from the icon set is placed as an instance of `icon/<name>`, sized by the
 // part, inked by `descendantFills`, with no swap property. Before #2380 each was an inline import of the same
-// outline, which did not follow the icon set and whose geometry drifted inside its frame on the NB master
+// outline, which did not follow the icon set and whose geometry drifted inside its frame on the Ref Legacy master
 // (#2379). One row per affected part, built through the real executor against the shim.
 //
 // EXPECTED IS TYPED HERE, never read off the plan: the icon each part draws and the variable its box binds are
@@ -3156,12 +3163,12 @@ ok(misbound.length === 0,
 // …and all three rungs are actually present, or the arm above is true over one size.
 ok(new Set(cb.rows.map((r) => r.size)).size === 3,
   `#1015 reachable: all three size rungs are among the built members (${[...new Set(cb.rows.map((r) => r.size))].join(', ')})`);
-// (2) THE VALUE that name resolves to, in every brand reachable from here — nb through its fixture,
+// (2) THE VALUE that name resolves to, in every brand reachable from here — ref-legacy through its fixture,
 // aurora and harbor through the committed example briefs. Expected is recomputed from the brand's OWN
 // two inputs (the box edge out of `control.size`, `radius.sm` out of the radius ramp); actual is the px
 // the corner's variable resolves to after `deref`, which is what a consumer following the alias gets.
-const brandThemes: Array<{ id: string; theme: ReturnType<typeof nbTheme> }> = [
-  { id: 'nb', theme: nbTheme() },
+const brandThemes: Array<{ id: string; theme: ReturnType<typeof refLegacyTheme> }> = [
+  { id: 'ref-legacy', theme: refLegacyTheme() },
   ...Object.entries(exampleBrands()).map(([id, input]) => ({ id, theme: brandTheme(input as never) })),
 ];
 const badPx: string[] = [];
@@ -3395,7 +3402,9 @@ ok(btnClobbered.length === 0,
 // REACHABILITY, the half the three-control block needed too: `filled` and `text` paint no border at all,
 // so most of these members bind a thickness with nothing to draw — which is exactly the coordinate that
 // enters `claimDefaults`' unstroked branch and the only path into the gate the arm above depends on.
-const btnUnstroked = edgeMembers.filter((n) => ((n.strokes as unknown[]) ?? []).length === 0);
+// Since #4599 (owner decision Q1 A) such a member draws a TRANSPARENT stroke, one solid at opacity 0, so "paints no
+// border" reads as no visible paint; the path into `claimDefaults`' unstroked branch is the same.
+const btnUnstroked = edgeMembers.filter((n) => ((n.strokes as { opacity?: number }[]) ?? []).every((p) => p.opacity === 0));
 // `< edgeMembers.length`, NOT `< btnMembers.length`: `btnUnstroked` is filtered over the POOLED `edgeMembers`
 // (button + icon-button), so proving that BOTH kinds are present — some paint no border, some do — means "not
 // all of the pool are unstroked". Comparing the pooled unstroked count against button's total alone was a
@@ -3440,17 +3449,17 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // =============================================================================================
 // #1602 taught the engine to resolve `field-label`'s weight axis against a brand's shipped body roles
 // (`applyWeightIntent`), and `test.ts` pins that at the projection tier. What it did not reach was the
-// plugin: `main.ts` materialized `controlShape` and nothing else, so an NB file still projected
-// `body/<size>/strong` — a style NB never emits — and every bold member missed its style (#1599's 252).
+// plugin: `main.ts` materialized `controlShape` and nothing else, so a Ref Legacy file still projected
+// `body/<size>/strong` — a style Ref Legacy never emits — and every bold member missed its style (#1599's 252).
 //
 // The subject is `materializeForBrand` (`src/brand-def.ts`), the function `main.ts` calls; it is a module
 // precisely so this arm can run it. The HOST holds the brand's EMITTED text styles — named by
 // `buildFigmaTextStyles` off the brand's theme, the emitter's side, not the projection's — and the styles
 // read back off the built text nodes are compared to HAND-NAMED expectations (docs/34: the expected side
 // is not derived from the code under test). Removing the `applyWeightIntent` wrap puts `strong` back in
-// the plans, the host has no such style, and the NB lines below fail by their #1605 names.
+// the plans, the host has no such style, and the Ref Legacy lines below fail by their #1605 names.
 {
-  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  const refLegacyInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
   const emittedStyles = (input: BrandInput): string[] => buildFigmaTextStyles(brandTheme(input)).styles.map((st) => st.name);
   const appliedStyles = (page: Page): string[] => {
     const set = page.children[0];
@@ -3458,20 +3467,20 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     return texts.map((n) => String(n._textStyleId ?? '').replace(/^S:/, ''));
   };
 
-  // (a) NB — `body: [default, emphasis]`. Bold resolves to `emphasis`, the heaviest body role NB ships.
-  const nbPlans = figmaAnatomySet(materializeForBrand(fieldLabel, nbInput), { swapTarget: SWAP });
-  const nbPage: Page = { children: [] };
-  const nbRun = await run(nbPlans, { ...fullFor(nbPlans), styles: emittedStyles(nbInput), page: nbPage });
-  const nbApplied = appliedStyles(nbPage);
-  ok(nbApplied.length > 0 && nbApplied.every((st) => st !== ''),
-    `#1605 NB field-label: every built text node carries a text style the NB host holds (${nbApplied.length} text nodes, ${nbApplied.filter((st) => st === '').length} unstyled)`);
-  ok(!nbApplied.some((st) => /^body\/.+\/strong$/.test(st)) && !nbRun.misses.some((m) => /body\/[^/]+\/strong/.test(m)),
-    `#1605 NB field-label applies NO body/*/strong — a style NB never emits (misses: ${nbRun.misses.filter((m) => /\.textStyle ->/.test(m)).slice(0, 3).join('; ') || 'none'})`);
+  // (a) Ref Legacy — `body: [default, emphasis]`. Bold resolves to `emphasis`, the heaviest body role Ref Legacy ships.
+  const refLegacyPlans = figmaAnatomySet(materializeForBrand(fieldLabel, refLegacyInput), { swapTarget: SWAP });
+  const refLegacyPage: Page = { children: [] };
+  const refLegacyRun = await run(refLegacyPlans, { ...fullFor(refLegacyPlans), styles: emittedStyles(refLegacyInput), page: refLegacyPage });
+  const refLegacyApplied = appliedStyles(refLegacyPage);
+  ok(refLegacyApplied.length > 0 && refLegacyApplied.every((st) => st !== ''),
+    `#1605 Ref Legacy field-label: every built text node carries a text style the Ref Legacy host holds (${refLegacyApplied.length} text nodes, ${refLegacyApplied.filter((st) => st === '').length} unstyled)`);
+  ok(!refLegacyApplied.some((st) => /^body\/.+\/strong$/.test(st)) && !refLegacyRun.misses.some((m) => /body\/[^/]+\/strong/.test(m)),
+    `#1605 Ref Legacy field-label applies NO body/*/strong — a style Ref Legacy never emits (misses: ${refLegacyRun.misses.filter((m) => /\.textStyle ->/.test(m)).slice(0, 3).join('; ') || 'none'})`);
   // #2266: the label ladder is body xs / sm / md (12 / 14 / 16).
-  const NB_EXPECTED = ['body/md/default', 'body/md/emphasis', 'body/sm/default', 'body/sm/emphasis', 'body/xs/default', 'body/xs/emphasis'];
-  ok(JSON.stringify([...new Set(nbApplied)].sort()) === JSON.stringify(NB_EXPECTED),
-    `#1605 NB field-label applies exactly the body default/emphasis styles, bold → emphasis (${[...new Set(nbApplied)].sort().join(', ')})`);
-  ok(nbRun.variants === 24, `#1605 NB keeps the weight axis — two distinct body roles, 24 members (${nbRun.variants})`);
+  const REF_LEGACY_EXPECTED = ['body/md/default', 'body/md/emphasis', 'body/sm/default', 'body/sm/emphasis', 'body/xs/default', 'body/xs/emphasis'];
+  ok(JSON.stringify([...new Set(refLegacyApplied)].sort()) === JSON.stringify(REF_LEGACY_EXPECTED),
+    `#1605 Ref Legacy field-label applies exactly the body default/emphasis styles, bold → emphasis (${[...new Set(refLegacyApplied)].sort().join(', ')})`);
+  ok(refLegacyRun.variants === 24, `#1605 Ref Legacy keeps the weight axis — two distinct body roles, 24 members (${refLegacyRun.variants})`);
 
   // (b) SINGLE BODY WEIGHT — both intents resolve to `default`, so the axis collapses: 12 members, not 24.
   const aurora = exampleBrands().aurora as BrandInput;
@@ -3481,8 +3490,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const oneRun = await run(onePlans, { ...fullFor(onePlans), styles: emittedStyles(oneWeight), page: onePage });
   ok(oneRun.variants === 12 && oneRun.added === 12,
     `#1605 a single-body-weight brand builds 12 field-label members, not 24 — the weight axis collapses (variants=${oneRun.variants}, added=${oneRun.added})`);
-  ok(nbRun.axes.some((a) => a.startsWith('weight:')) && !oneRun.axes.some((a) => a.startsWith('weight:')) && [...new Set(appliedStyles(onePage))].sort().join(',') === 'body/md/default,body/sm/default,body/xs/default',
-    `#1605 ...with no weight axis on the set (NB keeps one) and only body/*/default applied (axes ${oneRun.axes.join('/')}; ${[...new Set(appliedStyles(onePage))].sort().join(', ')})`);
+  ok(refLegacyRun.axes.some((a) => a.startsWith('weight:')) && !oneRun.axes.some((a) => a.startsWith('weight:')) && [...new Set(appliedStyles(onePage))].sort().join(',') === 'body/md/default,body/sm/default,body/xs/default',
+    `#1605 ...with no weight axis on the set (Ref Legacy keeps one) and only body/*/default applied (axes ${oneRun.axes.join('/')}; ${[...new Set(appliedStyles(onePage))].sort().join(', ')})`);
 
   // (c) NO BRAND — `null` is the identity on both levers, so a themeless file builds exactly as before.
   ok(JSON.stringify(figmaAnatomySet(materializeForBrand(fieldLabel, null), { swapTarget: SWAP })) === JSON.stringify(labelPlans),
@@ -3498,7 +3507,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // #1608 — THE PLUGIN RESOLVES THE OUTLINE HOVER FAMILY PER BRAND
 // =============================================================================================
 // `button` binds `interactive.<c>.overlay.{hover,pressed}` on outline/text hover — a wash the engine
-// EMITS only at `outlineInteraction: overlay-neutral`. The owner's NB file (solid-tint or none) built the
+// EMITS only at `outlineInteraction: overlay-neutral`. The owner's Ref Legacy file (solid-tint or none) built the
 // button with 96 `container.fills` misses. `materializeForBrand` now applies `applyOutlineInteraction`.
 //
 // The HOST holds ONLY the brand's emitted COLOR variables — `buildFigmaColor` off the brand's theme, the
@@ -3507,7 +3516,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // from `materializeForBrand` puts the page wash back in the plans, the host has no such variable, and the
 // lines below fail by their #1608 names.
 {
-  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  const refLegacyInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
   const hostFor = (input: BrandInput, plans: AnatomyPlan[]): ShimOpts => {
     const full = fullFor(plans);
     const colors = buildFigmaColor(brandTheme(input)).color.flatMap((c) => c.variables.map((v) => v.name.replace(/^[^/]+\//, '')));
@@ -3529,7 +3538,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   // the host resets a bound paint's opacity whenever Apply Theme rewrites that paint's variable.
   // "Text button hover: Fill" (#2324) so the text appearance takes the tinted wash too, as it did before the default
   // became "Text & icon only": the arm then holds that Fill composes with solid-tint, on both appearances.
-  const tint = { ...nbInput, outlineInteraction: 'solid-tint', buttonTextHover: 'fill' } as BrandInput;
+  const tint = { ...refLegacyInput, outlineInteraction: 'solid-tint', buttonTextHover: 'fill' } as BrandInput;
   const tintPlans = figmaAnatomySet(materializeForBrand(button, tint), { swapTarget: SWAP });
   const tintPage: Page = { children: [] };
   const tintShim = makeShim({ ...hostFor(tint, tintPlans), page: tintPage });
@@ -3543,19 +3552,19 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const tintDefault = hoverMembers(tintPage, 'default');
   const tintBound = byState(tintDefault);
   ok(tintDefault.length === 48 && JSON.stringify(tintBound) === JSON.stringify(['hover: color/interactive/primary/subtle-fill/hover @ 1', 'pressed: color/interactive/primary/subtle-fill/pressed @ 1']),
-    `#1646 solid-tint NB button: the 48 default-ground outline/text (2 appearances × 2 states × 3 sizes × 4 slot combos) hover+pressed members bind interactive/primary/subtle-fill/{hover,pressed} at paint opacity 1 (${tintDefault.length}: ${tintBound.join(', ')})`);
+    `#1646 solid-tint Ref Legacy button: the 48 default-ground outline/text (2 appearances × 2 states × 3 sizes × 4 slot combos) hover+pressed members bind interactive/primary/subtle-fill/{hover,pressed} at paint opacity 1 (${tintDefault.length}: ${tintBound.join(', ')})`);
   // #1613 — the inverse-band members bind the BAND's wash (`inverse…subtle-fill`, the fill the owner sets per
   // category in the plugin, at the band's own step). Hand-named, both sides.
   const tintInverse = hoverMembers(tintPage, 'inverse');
   const tintInvBound = byState(tintInverse);
   ok(tintInverse.length === 48 && JSON.stringify(tintInvBound) === JSON.stringify(['hover: color/inverse/interactive/primary/subtle-fill/hover @ 1', 'pressed: color/inverse/interactive/primary/subtle-fill/pressed @ 1']),
-    `#1646 solid-tint NB button: the 48 inverse-band outline/text hover+pressed members bind inverse/interactive/primary/subtle-fill/{hover,pressed} at paint opacity 1 (${tintInverse.length}: ${tintInvBound.join(', ')})`);
+    `#1646 solid-tint Ref Legacy button: the 48 inverse-band outline/text hover+pressed members bind inverse/interactive/primary/subtle-fill/{hover,pressed} at paint opacity 1 (${tintInverse.length}: ${tintInvBound.join(', ')})`);
   const tintFill = fillMisses(tintRun.misses);
   ok(tintFill.length === 0,
-    `#1613 solid-tint NB button: 0 container.fills misses on BOTH grounds (${tintFill.length}${tintFill.length ? ` — ${[...new Set(tintFill)].slice(0, 3).join('; ')}` : ''})`);
+    `#1613 solid-tint Ref Legacy button: 0 container.fills misses on BOTH grounds (${tintFill.length}${tintFill.length ? ` — ${[...new Set(tintFill)].slice(0, 3).join('; ')}` : ''})`);
 
   // (a2) THE TINT SURVIVES APPLY THEME (#1646) — the defect this arm exists for. Measured live 2026-09-25: one
-  // Apply Theme reset all 288 tinted-wash paints on the owner's NB file to opacity 1, because the host resets
+  // Apply Theme reset all 288 tinted-wash paints on the owner's Ref Legacy file to opacity 1, because the host resets
   // the opacity of every paint bound to a color variable it rewrites (`component-shim.ts` models that rule).
   // Re-apply = rewrite every color variable of the brand's plan, in every mode, with the value its alias row
   // carries — the fill's alias, laid at the wash's opacity where the row has one. Then read each hover/pressed
@@ -3595,7 +3604,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   };
   const survived = [...tintDefault, ...tintInverse].flatMap(effective);
   ok(rewritten > 0 && tintDefault.length + tintInverse.length === 96 && survived.length === 0,
-    `#1646 solid-tint NB button SURVIVES APPLY THEME: after ${rewritten} color-variable rewrites, all 96 hover/pressed members still resolve to the tint (hover 0.2 on the page and 0.1 on the band / 0.3 pressed, paint opacity 1 × the wash variable's own opacity) in every mode (${survived.length} lost${survived.length ? ` — ${survived.slice(0, 3).join('; ')}` : ''})`);
+    `#1646 solid-tint Ref Legacy button SURVIVES APPLY THEME: after ${rewritten} color-variable rewrites, all 96 hover/pressed members still resolve to the tint (hover 0.2 on the page and 0.1 on the band / 0.3 pressed, paint opacity 1 × the wash variable's own opacity) in every mode (${survived.length} lost${survived.length ? ` — ${survived.slice(0, 3).join('; ')}` : ''})`);
   // The rule the arm leans on is live in the model, not assumed: a paint carrying its own opacity on a
   // rewritten variable reads back at 1. Precondition, so the survive line cannot pass on an inert shim.
   const probePage: Page = { children: [] };
@@ -3614,19 +3623,19 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     `#1646 host model: a paint bound at opacity 0.2 reads back 1 once its variable is rewritten (${before} → ${after})`);
 
   // (b) NONE — no hover expression: no variable asked for, so nothing to miss, and no fill on the member.
-  const none = { ...nbInput, outlineInteraction: 'none' } as BrandInput;
+  const none = { ...refLegacyInput, outlineInteraction: 'none' } as BrandInput;
   const nonePlans = figmaAnatomySet(materializeForBrand(button, none), { swapTarget: SWAP });
   const nonePage: Page = { children: [] };
   const noneRun = await run(nonePlans, { ...hostFor(none, nonePlans), page: nonePage });
   ok(fillMisses(noneRun.misses).length === 0,
-    `#1608 none NB button: 0 container.fills misses (${fillMisses(noneRun.misses).length}${fillMisses(noneRun.misses).length ? ` — ${[...new Set(fillMisses(noneRun.misses))].slice(0, 3).join('; ')}` : ''})`);
+    `#1608 none Ref Legacy button: 0 container.fills misses (${fillMisses(noneRun.misses).length}${fillMisses(noneRun.misses).length ? ` — ${[...new Set(fillMisses(noneRun.misses))].slice(0, 3).join('; ')}` : ''})`);
   const noneHover = [...hoverMembers(nonePage, 'default'), ...hoverMembers(nonePage, 'inverse')];
   ok(noneHover.length === 96 && noneHover.every((m) => fillVar(m) === 'NONE'),
-    `#1608 none NB button: all 96 outline/text hover+pressed members (48 per ground) carry NO fill (${noneHover.length}: ${[...new Set(noneHover.map(fillVar))].join(', ')})`);
+    `#1608 none Ref Legacy button: all 96 outline/text hover+pressed members (48 per ground) carry NO fill (${noneHover.length}: ${[...new Set(noneHover.map(fillVar))].join(', ')})`);
 
   // (c) OVERLAY-NEUTRAL — the default: the materialized plans are byte-identical to the raw def's.
-  const wash = { ...nbInput, outlineInteraction: 'overlay-neutral' } as BrandInput;
-  ok(JSON.stringify(figmaAnatomySet(materializeForBrand(button, wash), { swapTarget: SWAP })) === JSON.stringify(figmaAnatomySet(materializeForBrand(button, { ...nbInput, outlineInteraction: undefined } as BrandInput), { swapTarget: SWAP })),
+  const wash = { ...refLegacyInput, outlineInteraction: 'overlay-neutral' } as BrandInput;
+  ok(JSON.stringify(figmaAnatomySet(materializeForBrand(button, wash), { swapTarget: SWAP })) === JSON.stringify(figmaAnatomySet(materializeForBrand(button, { ...refLegacyInput, outlineInteraction: undefined } as BrandInput), { swapTarget: SWAP })),
     '#1608 overlay-neutral is the default and the identity: an explicit overlay-neutral brand projects the button byte-identically to one that leaves the lever unset');
 }
 
@@ -3636,15 +3645,15 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // `materializeForBrand` reads the four button settings off the raw input (`brandButtonLayout`), and until
 // here nothing on the plugin side ran it with any of them set: `lint-lever-sweep.ts` restates the
 // composition rather than importing it, so hard-coding a setting in `brand-def.ts` left every gate green
-// (found in review of #1759). Each setting below goes through `materializeForBrand` on nb-redesign, and the
+// (found in review of #1759). Each setting below goes through `materializeForBrand` on ref-legacy-redesign, and the
 // medium member of the materialized button is compared to HAND-WRITTEN literals (docs/34): its label type
-// ref and text style, its icon ref, its floor and its pinned icons. nb-redesign's medium button is 44px high
+// ref and text style, its icon ref, its floor and its pinned icons. ref-legacy-redesign's medium button is 44px high
 // with a 12px visual padding, so the floor is 104 at the default 2.25 and 176 at 4. Mutation: hard-code
 // any one setting in `brandButtonLayout` to its default, and that setting's line below fails by name.
 {
-  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  const refLegacyInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
   const medium = (extra: Partial<BrandInput>) => {
-    const def = materializeForBrand(button, { ...nbInput, ...extra } as BrandInput);
+    const def = materializeForBrand(button, { ...refLegacyInput, ...extra } as BrandInput);
     const root = figmaAnatomyPlan(def, 'medium', { leading: true, trailing: true, swapTarget: SWAP, appearance: 'filled', state: 'rest' }).root;
     return {
       type: def.tokens['size.medium.filled.type'], icon: def.tokens['size.medium.icon'], style: planTextStyles(root).join(),
@@ -3653,12 +3662,12 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   };
   const base = medium({});
   ok(base.type === 'type.label.md.emphasis' && base.style === 'label/md/emphasis' && base.icon === 'icon.size.sm' && base.floor === 104 && base.pins === '',
-    `#1667 plugin button settings: nb-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.sm, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
+    `#1667 plugin button settings: ref-legacy-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.sm, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
   const weight = medium({ buttonLabelWeight: 'default' });
   ok(weight.type === 'type.label.md.default' && weight.style === 'label/md/default',
     `#1752 plugin button settings: buttonLabelWeight 'default' builds the medium label at type.label.md.default (label/md/default) (got ${weight.type} / ${weight.style})`);
-  ok(buildFigmaTextStyles(brandTheme({ ...nbInput, buttonLabelWeight: 'default' } as BrandInput)).styles.some((st) => st.name === 'label/md/default'),
-    `#1752 plugin button settings: the nb-redesign host holds label/md/default under buttonLabelWeight 'default', so the medium label resolves`);
+  ok(buildFigmaTextStyles(brandTheme({ ...refLegacyInput, buttonLabelWeight: 'default' } as BrandInput)).styles.some((st) => st.name === 'label/md/default'),
+    `#1752 plugin button settings: the ref-legacy-redesign host holds label/md/default under buttonLabelWeight 'default', so the medium label resolves`);
   const smaller = medium({ buttonContentSize: 'smaller' });
   ok(smaller.type === 'type.label.sm.emphasis' && smaller.icon === 'icon.size.xs',
     `#1667 plugin button settings: buttonContentSize 'smaller' builds the medium label at type.label.sm.emphasis with icon.size.xs (got ${smaller.type}, ${smaller.icon})`);
@@ -3678,16 +3687,16 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // =============================================================================================
 // `materializeForBrand` reads `controlShape` off the raw input (`input?.controlShape ?? 'rounded'`). The #1812 arms
 // below hold that each value MOVES the materialized defs; this one holds WHERE it moves them: each shape goes through
-// `materializeForBrand` on nb-redesign, and the medium filled button's four root corners are compared to HAND-WRITTEN
+// `materializeForBrand` on ref-legacy-redesign, and the medium filled button's four root corners are compared to HAND-WRITTEN
 // variable names (docs/34), never to `CONTROL_SHAPE_RUNG` or `applyControlShape`: unset and `rounded` bind
 // `radius/md`, `pill` `radius/capsule`, `boxed` `radius/none`, `hairline` `radius/hairline`. MUTATIONS, each failing
 // by name: `applyControlShape(def, 'rounded')` in `brand-def.ts` (the read dropped) → the pill, boxed and hairline
 // lines; `?? 'pill'` (a wrong default) → the unset line.
 {
-  const nbInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
-  // nb-redesign sets its own `controlShape`, so each case starts from the lever cleared: "unset" is really unset.
+  const refLegacyInput = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  // ref-legacy-redesign sets its own `controlShape`, so each case starts from the lever cleared: "unset" is really unset.
   const corners = (extra: Partial<BrandInput>) => {
-    const root = figmaAnatomyPlan(materializeForBrand(button, { ...nbInput, controlShape: undefined, ...extra } as BrandInput), 'medium', { leading: false, trailing: false, swapTarget: SWAP, appearance: 'filled', state: 'rest' }).root;
+    const root = figmaAnatomyPlan(materializeForBrand(button, { ...refLegacyInput, controlShape: undefined, ...extra } as BrandInput), 'medium', { leading: false, trailing: false, swapTarget: SWAP, appearance: 'filled', state: 'rest' }).root;
     const b = root.bound as Record<string, string | undefined>;
     return [b.topLeftRadius, b.topRightRadius, b.bottomLeftRadius, b.bottomRightRadius];
   };
@@ -3701,7 +3710,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   for (const [label, extra, want] of CASES) {
     const got = corners(extra);
     ok(got.every((c) => c === want),
-      `#1761 plugin controlShape: nb-redesign with controlShape ${label} binds the medium button's four root corners to ${want} (got ${JSON.stringify(got)})`);
+      `#1761 plugin controlShape: ref-legacy-redesign with controlShape ${label} binds the medium button's four root corners to ${want} (got ${JSON.stringify(got)})`);
   }
 }
 
@@ -4076,13 +4085,13 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 }
 
 // ---- #1611: THE FOOTPRINT HOLDS ACROSS RUNTIME AXES, NOT AUTHORING AXES --------------------
-// The owner-found case: NB's emphasis weight (Medium) sets 1px wider than Regular at `small`, and the build
+// The owner-found case: Ref Legacy's emphasis weight (Medium) sets 1px wider than Regular at `small`, and the build
 // reported four footprint misses on field-label's `weight` — an axis a designer picks ONCE per label, so a
 // bold member and a regular one are never one instance's before and after. The owner's answer to "is a
 // weight axis ever toggled live?" was yes ("something goes bold when selected. That's fairly common."), so
 // the rule is not "exempt weight": it is that the cohort compares across RUNTIME axes and holds AUTHORING
 // ones. Three runs of the real executor over the same plans, differing only in how `weight` is classified
-// and whether the bold width is reserved, with the shim's `textAdvance` standing in for NB's wider cut.
+// and whether the bold width is reserved, with the shim's `textAdvance` standing in for Ref Legacy's wider cut.
 {
   // `small` is body xs since #2266 (12 / 14 / 16), so the seed widens that rung's bold.
   const BOLD_WIDER = { 'body/xs/strong': 1 };
@@ -4120,7 +4129,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   ok(!!shipped.box.get(BOLD) && !!shipped.box.get(REG) && shipped.box.get(BOLD) !== shipped.box.get(REG),
     `#1611 the seed is load-bearing: at size=small a bold field-label measures differently from a regular one (${shipped.box.get(BOLD)} vs ${shipped.box.get(REG)})`);
   ok(shipped.foot.length === 0,
-    `#1611 field-label's authoring \`weight\` is held fixed by the footprint cohort — bold and regular are never compared, so NB's wider Medium reports no miss (${shipped.foot.join('; ') || 'none'})`);
+    `#1611 field-label's authoring \`weight\` is held fixed by the footprint cohort — bold and regular are never compared, so Ref Legacy's wider Medium reports no miss (${shipped.foot.join('; ') || 'none'})`);
 
   // (b) THE BOLD-WHEN-SELECTED SHAPE — the same def with `weight` classified runtime, which is what a label
   // that goes bold on selection is. A runtime change that widens the text is a layout jump, and it is caught.
@@ -4143,7 +4152,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 
 
 // ---- THE MESSAGE ROW RESERVES THE STATUS GLYPH'S HEIGHT (text-field and select keep one footprint) ----
-// Measured live 2026-09-25 on the owner's `nb-redesign` brand: text-field reported 15 footprint misses and
+// Measured live 2026-09-25 on the owner's `ref-legacy-redesign` brand: text-field reported 15 footprint misses and
 // select 12, e.g. "status=error, state=rest measures 320x99 but status=default, state=rest measures 320x98".
 // Cause: the nested field-message draws a glyph beside its caption in the three validation statuses and none
 // in the default, and that brand's caption line box (12px at 1.25 = 15) is shorter than the glyph (16). The
@@ -4205,7 +4214,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     }
     return out;
   };
-  // The nb-redesign shape: a caption line box shorter than the glyph. TWO px under rather than its one since #3360, so the
+  // The ref-legacy-redesign shape: a caption line box shorter than the glyph. TWO px under rather than its one since #3360, so the
   // caption's set-down (half the difference, in every status) is a whole px and the rounded boxes below stay exact.
   const SHORT = GLYPH - 2;
   const SET_DOWN = (GLYPH - SHORT) / 2;
@@ -4317,6 +4326,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   // What the shim binds the control's block padding to: textarea's own comfortable step, `space.100` (the spacing
   // model moved it off `size.md.padding-y`, pixel-identical in a brand; the shim's synthetic value is per name).
   const PAD_Y = varValue('space/100');
+  const BORDER_Y = varValue('border-width/hairline');
   type Metrics = NonNullable<ShimOpts['styleMetrics']>[string];
   const lineOf = (m: Metrics): number => (m.lineHeight.unit === 'PIXELS' ? m.lineHeight.value! : (m.lineHeight.value! / 100) * m.fontSize);
 
@@ -4339,17 +4349,17 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     return { r, controls, heights: [...new Set(controls.map((c) => (c ? Math.round((c.height as number) * 1000) / 1000 : NaN)))], foot: r.misses.filter((x) => x.startsWith('footprint -> ')) };
   };
 
-  // (a) A REAL BRAND'S LINE HEIGHT: the NB fixture's emitted `body/md/default`, its font size resolved
+  // (a) A REAL BRAND'S LINE HEIGHT: the Ref Legacy fixture's emitted `body/md/default`, its font size resolved
   // through the brand's own tree — the emitter, a code path separate from the projection.
-  const nbStyle = buildFigmaTextStyles(nbTheme()).styles.find((s) => s.name === VALUE)!;
-  const { tree: nbTree } = buildTree(nbTheme());
-  const sizeVar = (nbStyle.properties.fontSize as { variable: string }).variable.split('/');
-  const sizeLeaf = sizeVar.slice(1).reduce<any>((o, k) => o?.[k], (nbTree as any)[sizeVar[0]]);
-  const NB: Metrics = { fontSize: pxOf(nbTree as never, sizeLeaf), lineHeight: (nbStyle.properties.lineHeight as { value: Metrics['lineHeight'] }).value };
-  ok(NB.fontSize > 0 && NB.lineHeight.unit === 'PERCENT', `textarea rows seed: the NB value style is ${NB.fontSize}px at ${NB.lineHeight.value}% (one line ${lineOf(NB)}px)`);
+  const refLegacyStyle = buildFigmaTextStyles(refLegacyTheme()).styles.find((s) => s.name === VALUE)!;
+  const { tree: refLegacyTree } = buildTree(refLegacyTheme());
+  const sizeVar = (refLegacyStyle.properties.fontSize as { variable: string }).variable.split('/');
+  const sizeLeaf = sizeVar.slice(1).reduce<any>((o, k) => o?.[k], (refLegacyTree as any)[sizeVar[0]]);
+  const REF_LEGACY: Metrics = { fontSize: pxOf(refLegacyTree as never, sizeLeaf), lineHeight: (refLegacyStyle.properties.lineHeight as { value: Metrics['lineHeight'] }).value };
+  ok(REF_LEGACY.fontSize > 0 && REF_LEGACY.lineHeight.unit === 'PERCENT', `textarea rows seed: the Ref Legacy value style is ${REF_LEGACY.fontSize}px at ${REF_LEGACY.lineHeight.value}% (one line ${lineOf(REF_LEGACY)}px)`);
   // (b) and (c): two metrics that differ from the brand's and from each other, one per unit.
   const CASES: [string, Metrics][] = [
-    ['NB body/md/default', NB],
+    ['Ref Legacy body/md/default', REF_LEGACY],
     ['18px at 140%', { fontSize: 18, lineHeight: { unit: 'PERCENT', value: 140 } }],
     ['a 30px PIXELS line', { fontSize: 20, lineHeight: { unit: 'PIXELS', value: 30 } }],
     // The live case (2026-09-25, owner's MCP testing file): 3 × 16px × 165% = 79.2, which the host stores at
@@ -4358,17 +4368,18 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     ['the live case: 16px at 165%', { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 165 } }],
   ];
   for (const [label, m] of CASES) {
-    const want = ROWS * lineOf(m) + 2 * PAD_Y;
+    // …plus the 1px border top and bottom, in layout since #4599 (owner decisions Q1 A and Q2 A), as CSS's border-box.
+    const want = ROWS * lineOf(m) + 2 * PAD_Y + 2 * BORDER_Y;
     const b = await buildTextarea(m);
     ok(b.controls.length === 28 && b.controls.every(Boolean) && b.heights.length === 1 && Math.abs(b.heights[0] - want) <= 0.01 && b.foot.length === 0 && b.r.misses.length === 0,
-      `textarea rows (${label}): every one of the 28 controls measures ${ROWS} × ${lineOf(m)} + 2 × ${PAD_Y} = ${want} (got [${b.heights.join(', ')}] over ${b.controls.length} member(s); ${b.foot.length} footprint misses; ${b.r.misses.length} misses${b.r.misses.length ? ` — ${b.r.misses[0]}` : ''})`);
+      `textarea rows (${label}): every one of the 28 controls measures ${ROWS} × ${lineOf(m)} + 2 × ${PAD_Y} + 2 × ${BORDER_Y} = ${want} (got [${b.heights.join(', ')}] over ${b.controls.length} member(s); ${b.foot.length} footprint misses; ${b.r.misses.length} misses${b.r.misses.length ? ` — ${b.r.misses[0]}` : ''})`);
   }
 
   // (d) MUTATION, BY NAME: without `lines` the value text is one line and the control is one line tall.
   const unreserved: ComponentDef = { ...textarea, anatomy: { ...textarea.anatomy!, parts: { ...textarea.anatomy!.parts, placeholder: { ...textarea.anatomy!.parts.placeholder, lines: undefined }, value: { ...textarea.anatomy!.parts.value, lines: undefined } } } };
-  const bare = await buildTextarea(NB, unreserved);
-  ok(bare.heights.length === 1 && Math.abs(bare.heights[0] - (lineOf(NB) + 2 * PAD_Y)) < 1e-6,
-    `textarea rows MUTATION: with both text layers' \`lines\` removed the control is ONE line tall, ${lineOf(NB)} + 2 × ${PAD_Y} (got [${bare.heights.join(', ')}]) — so the arms above measure the reserved rows, not a hug that happens to agree`);
+  const bare = await buildTextarea(REF_LEGACY, unreserved);
+  ok(bare.heights.length === 1 && Math.abs(bare.heights[0] - (lineOf(REF_LEGACY) + 2 * PAD_Y + 2 * BORDER_Y)) < 1e-6,
+    `textarea rows MUTATION: with both text layers' \`lines\` removed the control is ONE line tall, ${lineOf(REF_LEGACY)} + 2 × ${PAD_Y} + 2 × ${BORDER_Y} (got [${bare.heights.join(', ')}]) — so the arms above measure the reserved rows, not a hug that happens to agree`);
 }
 
 // ---- THE TEXTAREA'S RESIZE GRIP AND CHARACTER COUNTER (owner decisions (c) and (d), 2026-09-25) ------
@@ -4581,8 +4592,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // THE FOCUS CARET (owner decision, 2026-09-26), `field caret (<def>)`: on text-field and textarea a caret is
 // present at focus-visible and at no other state, binds `color/text/primary`, is `border-width/hairline`
 // wide, sits immediately before the placeholder in the same row, and is exactly one line of the value's type
-// tall. That last oracle is the NB brand's emitted text STYLE (font size × line height, `buildFigmaTextStyles`)
-// against the NB value of the variable the caret binds (`buildTree`): two emitters, neither the def. And the
+// tall. That last oracle is the Ref Legacy brand's emitted text STYLE (font size × line height, `buildFigmaTextStyles`)
+// against the Ref Legacy value of the variable the caret binds (`buildTree`): two emitters, neither the def. And the
 // focus-visible member measures what its rest sibling does. select has no caret at any state (held for the
 // owner: a select takes no typed text). Mutations by name: the caret shown at hover, or its ink secondary.
 {
@@ -4603,19 +4614,19 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const CARET_END_AT: Record<string, string[]> = { 'text-field': ['focus-visible-filled'], textarea: [], select: [] };
   const CARET_INK = 'color/text/primary';
   const CARET_WIDTH = 'border-width/hairline';
-  // One line of NB's value type: the emitted style's font size (through NB's own tree) × its line height.
-  const nbTreeAll = buildTree(nbTheme()).tree as any;
-  const nbStyles = buildFigmaTextStyles(nbTheme()).styles;
-  const nbLineOf = (style: string): number => {
-    const st = nbStyles.find((x) => x.name === style)!;
+  // One line of Ref Legacy's value type: the emitted style's font size (through Ref Legacy's own tree) × its line height.
+  const refLegacyTreeAll = buildTree(refLegacyTheme()).tree as any;
+  const refLegacyStyles = buildFigmaTextStyles(refLegacyTheme()).styles;
+  const refLegacyLineOf = (style: string): number => {
+    const st = refLegacyStyles.find((x) => x.name === style)!;
     const sizeVar = (st.properties.fontSize as { variable: string }).variable.split('/');
-    const px = pxOf(nbTreeAll, sizeVar.slice(1).reduce<any>((o, k) => o?.[k], nbTreeAll[sizeVar[0]]));
+    const px = pxOf(refLegacyTreeAll, sizeVar.slice(1).reduce<any>((o, k) => o?.[k], refLegacyTreeAll[sizeVar[0]]));
     const lh = (st.properties.lineHeight as { value: { unit: string; value: number } }).value;
     return lh.unit === 'PIXELS' ? lh.value : (lh.value / 100) * px;
   };
-  const nbVarPx = (name: string): number => {
+  const refLegacyVarPx = (name: string): number => {
     const segs = name.split('/');
-    return pxOf(nbTreeAll, segs.reduce<any>((o, k) => o?.[k], nbTreeAll[Object.keys(nbTreeAll)[0]]));
+    return pxOf(refLegacyTreeAll, segs.reduce<any>((o, k) => o?.[k], refLegacyTreeAll[Object.keys(refLegacyTreeAll)[0]]));
   };
   const STATUSES = ['default', 'error', 'warning', 'success'];
   // #2266: every field projects three sizes. Each member is keyed by its size too.
@@ -4674,11 +4685,11 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
         endCarets++;
         const ekids = ((parentOf(m, caretEnd)?.children as Node[]) ?? []);
         const eh = boundName(caretEnd, 'height');
-        const eline = shown ? nbLineOf(String(shown._textStyleId ?? '').replace(/^S:/, '')) : NaN;
+        const eline = shown ? refLegacyLineOf(String(shown._textStyleId ?? '').replace(/^S:/, '')) : NaN;
         if (ekids[ekids.indexOf(caretEnd) - 1] !== shown || layer !== 'value') endWrong.push(`${m.name}: end caret is not immediately after the value (row [${ekids.map((k) => k.name).join(', ')}])`);
         else if (paintVar(caretEnd, 'fills') !== CARET_INK) endWrong.push(`${m.name}: end caret ${paintVar(caretEnd, 'fills')}, want ${CARET_INK}`);
         else if (boundName(caretEnd, 'width') !== CARET_WIDTH) endWrong.push(`${m.name}: end caret width ${boundName(caretEnd, 'width')}, want ${CARET_WIDTH}`);
-        else if (!eh || !(Math.abs(nbVarPx(eh) - eline) < 1e-6)) endWrong.push(`${m.name}: end caret height ${eh} is ${eh ? nbVarPx(eh) : '?'}px on NB, want one line of the value type, ${eline}px`);
+        else if (!eh || !(Math.abs(refLegacyVarPx(eh) - eline) < 1e-6)) endWrong.push(`${m.name}: end caret height ${eh} is ${eh ? refLegacyVarPx(eh) : '?'}px on Ref Legacy, want one line of the value type, ${eline}px`);
         if (shown) {
           const content = named(m, 'content');
           const valueRight = (shown.x as number) + (shown.width as number);
@@ -4700,12 +4711,12 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       const row = parentOf(m, caret);
       const kids = ((row?.children as Node[]) ?? []);
       // The caret precedes the text the state shows: the placeholder when empty, the value on a focused filled field (#2318).
-      const lineWant = shown ? nbLineOf(String(shown._textStyleId ?? '').replace(/^S:/, '')) : NaN;
+      const lineWant = shown ? refLegacyLineOf(String(shown._textStyleId ?? '').replace(/^S:/, '')) : NaN;
       const hName = boundName(caret, 'height');
       if (paintVar(caret, 'fills') !== CARET_INK) caretWrong.push(`${m.name}: caret ${paintVar(caret, 'fills')}, want ${CARET_INK}`);
       else if (boundName(caret, 'width') !== CARET_WIDTH) caretWrong.push(`${m.name}: caret width ${boundName(caret, 'width')}, want ${CARET_WIDTH}`);
       else if (!shown || kids[kids.indexOf(caret) + 1] !== shown) caretWrong.push(`${m.name}: caret is not immediately before the ${layer} (row [${kids.map((k) => k.name).join(', ')}])`);
-      else if (!hName || !(Math.abs(nbVarPx(hName) - lineWant) < 1e-6)) caretWrong.push(`${m.name}: caret height ${hName} is ${hName ? nbVarPx(hName) : '?'}px on NB, want one line of the value type, ${lineWant}px`);
+      else if (!hName || !(Math.abs(refLegacyVarPx(hName) - lineWant) < 1e-6)) caretWrong.push(`${m.name}: caret height ${hName} is ${hName ? refLegacyVarPx(hName) : '?'}px on Ref Legacy, want one line of the value type, ${lineWant}px`);
     }
     const missing = SIZES.flatMap((sz) => STATUSES.flatMap((st) => Object.keys(want).filter((s2) => !seen.has(`${sz}|${st}|${s2}`)).map((s2) => `size=${sz}, status=${st}, state=${s2}`)));
     ok(r.misses.length === 0 && members.length === SIZES.length * STATUSES.length * Object.keys(want).length && wrong.length === 0 && missing.length === 0,
@@ -5044,14 +5055,14 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // holds it there. EXPECTED is the literal 64 × 44 and the literal 30. Mutation by name: drop `applyMinWidthRatio`
 // from `materializeForBrand`, or put `minWidthRatio` back to a bound height, and `tag min width` fails.
 {
-  const NB_MD = { 'size/md/height': 44, 'space/150': 12, 'space/100': 8, 'space/075': 6, 'space/0': 0, 'icon/size/md': 24 };
+  const REF_LEGACY_MD = { 'size/md/height': 44, 'space/150': 12, 'space/100': 8, 'space/075': 6, 'space/0': 0, 'icon/size/md': 24 };
   const base = componentDefs.find((d) => d.id === 'tag')!;
   const oneLetter: ComponentDef = { ...base, figmaProperties: { ...base.figmaProperties!, texts: { label: { part: 'label', default: 'T' } } } };
   const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
   const plans = [...project(oneLetter), ...project(componentDefs.find((d) => d.id === 'focus-ring')!)];
   const f = fullFor(plans);
   const page: Page = { children: [] };
-  const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, varPx: NB_MD });
+  const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, varPx: REF_LEGACY_MD });
   const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
   await prebuildDependencies(oneLetter, { defs: componentDefs, project, host: shim as any, build });
   const r = await build(oneLetter);
@@ -5324,16 +5335,18 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const pg: Page = { children: [] };
   await run(grid, { ...full(), page: pg });
   const first = pg.children[0];
-  ok(at(first) === '0,0' && box(first) === '780x120',
+  // 794 since #4599, measured on that branch: the shim now resolves `space/*` and `border-width/*` at their real px
+  // (the literal reserve has to agree with the bound paddings), and each button lays its border out, as CSS does.
+  ok(at(first) === '0,0' && box(first) === '794x120',
     `#1750 the first set on an empty page stays at 0,0; its box is pinned here as the input to the arms below (${at(first)}, ${box(first)})`);
 
   // (b) TWO DEFS ON ONE PAGE, in the taxonomy's order (`↳ Buttons`: button, then button-destructive): the
-  // second lands 160 right of the first (780 + 160 = 940), top-aligned: #2723's visible gap, frame to frame here
+  // second lands 160 right of the first (794 + 160 = 954), top-aligned: #2723's visible gap, frame to frame here
   // because the executor draws no labels (`main.ts` places the set again once they are drawn, `seatNewSet`).
   const rDestructive = await run(destructive, { ...fullFor(destructive), page: pg });
   const second = pg.children[1];
-  ok(rDestructive.set === 'button-destructive' && second.name === 'button-destructive' && at(second) === '940,0',
-    `#1750 the second set on a page lands beside the first, 160px clear and top-aligned, at 940,0 (got ${String(second?.name)} at ${second ? at(second) : '—'})`);
+  ok(rDestructive.set === 'button-destructive' && second.name === 'button-destructive' && at(second) === '954,0',
+    `#1750 the second set on a page lands beside the first, 160px clear and top-aligned, at 954,0 (got ${String(second?.name)} at ${second ? at(second) : '—'})`);
 
   // (c) WHAT SHARES THE ROW PUSHES IT RIGHT; WHAT SITS ABOVE DOES NOT. A header-wide frame above the sets
   // (bottom edge at -80, where `page-header.ts` puts it) and a designer's note in the row at 900..1300.
@@ -5359,7 +5372,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   // (c') A NODE THAT STARTS ABOVE THE ROW AND REACHES INTO IT still shares the row. A frame at x 1000..2900,
   // y -500..500: its top edge is above the sets' top (0), its bottom is inside the new set's row. Expected
   // x: 2900 + 160 = 3060. A check that counted only nodes whose TOP edge falls inside the row would miss it
-  // and land the set at 940,0, over the frame.
+  // and land the set at 954,0, over the frame.
   const pgTall: Page = { children: [] };
   await run(grid, { ...full(), page: pgTall });
   pgTall.children.push({ type: 'FRAME', name: 'tall', x: 1000, y: -500, width: 1900, height: 1000 } as Node);
@@ -5378,7 +5391,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   first.x = 5000;
   first.y = 7000;
   const rAgain = await run(grid, { ...full(), page: pg });
-  ok(rAgain.set === 'button' && rAgain.added === 0 && at(first) === '5000,7000' && at(second) === '940,0',
+  ok(rAgain.set === 'button' && rAgain.added === 0 && at(first) === '5000,7000' && at(second) === '954,0',
     `#1750 a rebuild leaves a set the designer moved where they put it, and its sibling where it was (button at ${at(first)}, button-destructive at ${at(second)})`);
 
   // (f) #2405 — A PAGE THAT HOLDS ONLY ITS SECTION HEADER. Live: the sets on a component page were deleted and
@@ -5392,14 +5405,14 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const underHeader = pgH.children.find((n) => n.name === 'button')!;
   ok(at(underHeader) === '100,0',
     `#2405 on a page holding only its section header, a rebuilt set lands under it on its left edge, 80 below, at 100,0, never beside it (got ${at(underHeader)})`);
-  // ...and its sibling then top-aligns with it, beside it, as on a fresh page: 100 + 780 + 160 = 1040.
+  // ...and its sibling then top-aligns with it, beside it, as on a fresh page: 100 + 794 + 160 = 1054.
   await run(destructive, { ...fullFor(destructive), page: pgH });
   const besideRebuilt = pgH.children.find((n) => n.name === 'button-destructive')!;
-  ok(at(besideRebuilt) === '1040,0',
-    `#2405 the rebuilt set's sibling lands beside it under the header at 1040,0 (got ${at(besideRebuilt)})`);
+  ok(at(besideRebuilt) === '1054,0',
+    `#2405 the rebuilt set's sibling lands beside it under the header at 1054,0 (got ${at(besideRebuilt)})`);
 
   // (g) #2405 — A HEADER AND AN EXISTING SET THE DESIGNER PLACED. The existing set stays where it is (300,500),
-  // and the new one top-aligns with it, beside it: 300 + 780 + 160 = 1240, y 500 — not under the header.
+  // and the new one top-aligns with it, beside it: 300 + 794 + 160 = 1254, y 500 — not under the header.
   const pgHS: Page = { children: [header()] };
   await run(grid, { ...full(), page: pgHS });
   const kept = pgHS.children.find((n) => n.name === 'button')!;
@@ -5408,8 +5421,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   await run(grid, { ...full(), page: pgHS });
   await run(destructive, { ...fullFor(destructive), page: pgHS });
   const nextToKept = pgHS.children.find((n) => n.name === 'button-destructive')!;
-  ok(at(kept) === '300,500' && at(nextToKept) === '1240,500',
-    `#2405 with a header and an existing set, the existing set stays at 300,500 and the new one lands beside it at 1240,500 (got ${at(kept)} and ${at(nextToKept)})`);
+  ok(at(kept) === '300,500' && at(nextToKept) === '1254,500',
+    `#2405 with a header and an existing set, the existing set stays at 300,500 and the new one lands beside it at 1254,500 (got ${at(kept)} and ${at(nextToKept)})`);
 
   // (h) #2405 — A DETACHED HEADER. A designer who detaches the header instance leaves a FRAME of the same name;
   // it is still the header, so the set goes under it at 100,0 as in (f), not beside it at 1260,-300 (1100 + 160).
@@ -5483,7 +5496,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // expected side is the materializer's own output, never the manifest.
 //
 // Bases: a literal minimal brand (the three required fields), aurora (`actionPalette: accent`, sharp
-// corners) and nb-redesign (the owner's NB shape: hairline controls, edge-locked button icons). Three,
+// corners) and ref-legacy-redesign (the owner's Ref Legacy shape: hairline controls, edge-locked button icons). Three,
 // not every brief: each materialization runs one `brandTheme` per def, and this arm is the slowest in
 // the file at three.
 //
@@ -5531,7 +5544,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const materialized = (input: BrandInput): string => JSON.stringify(componentDefs.map((d) => materializeForBrand(d, input)));
   const brief = (f: string): BrandInput => parseDesignMd(readFileSync(new URL(`../../packages/engine/examples/${f}`, import.meta.url), 'utf8')).input;
   const minimal = { id: 'minimal-1812', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
-  const bases: [string, BrandInput][] = [['minimal', minimal], ['aurora', brief('aurora.design.md')], ['nb-redesign', brief('nb-redesign.design.md')]];
+  const bases: [string, BrandInput][] = [['minimal', minimal], ['aurora', brief('aurora.design.md')], ['ref-legacy-redesign', brief('ref-legacy-redesign.design.md')]];
   const baseOut = new Map(bases.map(([id, b]) => [id, materialized(b)]));
   const withDefault = leverManifest.filter((l) => l.default !== undefined);
   const drift: string[] = [];
@@ -5567,7 +5580,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // executor whose 1px fallback wrote over them reads back here with no weight bound. Expected names typed from the
 // decisions (Q333). Mutation: drop the per-side keys from either fallback guard in `write-components.ts`.
 {
-  const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input, fieldStyle: 'underline' } as BrandInput;
+  const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input, fieldStyle: 'underline' } as BrandInput;
   const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP });
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
@@ -5609,7 +5622,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // and ignore `searchFieldStyle` → `search-field takes its own style under outline fields`; change the lever's unset
 // default from `follow` to `outline` in `fieldStyleFor` → `Follow keeps search identical to fieldStyle`.
 {
-  const nb = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input;
+  const nb = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input;
   const find = (n: any, name: string): any => (n.name === name ? n : (n.children ?? []).map((c: any) => find(c, name)).find(Boolean));
   const def = (id: string) => componentDefs.find((d) => d.id === id)!;
   /** The edge every member of `id` draws under `input`, read off its control: `underline`, `outline`, or `mixed`. */
@@ -5730,7 +5743,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // visible gap from the ×. Read back off the host's own nodes. Expected names typed from the decisions (Q513, Q540, Q585,
 // Q589, Q592).
 {
-  const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/nb-redesign.design.md', import.meta.url), 'utf8')).input, tagStyle: 'underline' } as BrandInput;
+  const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input, tagStyle: 'underline' } as BrandInput;
   const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP });
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
@@ -6175,7 +6188,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       ? `#${[p.color.r, p.color.g, p.color.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}` : undefined;
   const offGround = members.flatMap((m) => {
     const provider = /provider=([a-z-]+)/.exec(String(m.name))?.[1] ?? '', style = /style=([a-z-]+)/.exec(String(m.name))?.[1] ?? '';
-    const fills = ((m.fills as unknown[]) ?? []) as Array<Parameters<typeof hexOf>[0]>, strokes = ((m.strokes as unknown[]) ?? []) as Array<Parameters<typeof hexOf>[0]>;
+    // A transparent stroke (#4599, Q1 A) is no edge: a bordered member whose style paints none still lays its weight out.
+    const fills = ((m.fills as unknown[]) ?? []) as Array<Parameters<typeof hexOf>[0]>, strokes = (((m.strokes as unknown[]) ?? []) as Array<Parameters<typeof hexOf>[0] & { opacity?: number }>).filter((p) => p?.opacity !== 0);
     const got = { fill: fills.map(hexOf).join('+') || undefined, edge: strokes.map(hexOf).join('+') || undefined };
     const want = style === 'any' ? {} : GROUND[`${provider}.${style}`] ?? { fill: 'untyped' };
     return got.fill === want.fill && got.edge === want.edge ? [] : [`${String(m.name)}: ${JSON.stringify(got)} vs ${JSON.stringify(want)}`];
@@ -6232,7 +6246,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     const kids = (m.children as Node[] | undefined) ?? [];
     const label = kids.find((c) => c.name === 'label'), mark = kids.find((c) => c.name === 'mark');
     const fills = (m.fills ?? []) as Array<{ type?: string; color?: { r: number; g: number; b: number }; opacity?: number; boundVariables?: object }>;
-    const strokes = (m.strokes ?? []) as typeof fills;
+    // A transparent stroke (#4599, Q1 A) is no edge: a bordered member whose provider paints none still lays its weight out.
+    const strokes = ((m.strokes ?? []) as typeof fills).filter((p) => p?.opacity !== 0);
     const washed = state === 'hover' || state === 'pressed';
     const font = label?.fontName as { family?: string; style?: string } | undefined;
     const why = !r ? `no rule for ${key}`

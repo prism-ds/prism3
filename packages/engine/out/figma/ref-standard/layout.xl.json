@@ -1,0 +1,144 @@
+{
+  "$collection": "layout",
+  "$mode": "xl",
+  "variables": [
+    {
+      "name": "rsds/breakpoint/sm",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 0px (mobile-first). A frame at this breakpoint uses mobile type by default",
+      "value": 0,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-sm)"
+      }
+    },
+    {
+      "name": "rsds/breakpoint/md",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 768px (mobile-first). A frame at this breakpoint uses mobile type by default",
+      "value": 768,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-md)"
+      }
+    },
+    {
+      "name": "rsds/breakpoint/lg",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 1024px (mobile-first). A frame at this breakpoint uses desktop type by default",
+      "value": 1024,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-lg)"
+      }
+    },
+    {
+      "name": "rsds/breakpoint/xl",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 1440px (mobile-first). A frame at this breakpoint uses desktop type by default",
+      "value": 1440,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-xl)"
+      }
+    },
+    {
+      "name": "rsds/breakpoint/2xl",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Min-width 1920px (mobile-first). A frame at this breakpoint uses desktop type by default",
+      "value": 1920,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-2xl)"
+      }
+    },
+    {
+      "name": "rsds/grid/columns",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Grid columns by breakpoint: sm 4 · md 8 · lg–2xl 12",
+      "value": 12,
+      "alias": null
+    },
+    {
+      "name": "rsds/grid/gutter",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "GAP"
+      ],
+      "description": "Grid gutter by breakpoint: sm–md 16px · lg–xl 24px · 2xl 32px",
+      "value": 24,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/space/300"
+      }
+    },
+    {
+      "name": "rsds/grid/margin",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "GAP"
+      ],
+      "description": "Grid margin by breakpoint: sm 16px · md–lg 24px · xl 32px · 2xl 48px",
+      "value": 32,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/space/400"
+      }
+    },
+    {
+      "name": "rsds/container/max",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Content width cap — 1440px (fluid below it)",
+      "value": 1440,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-container-max)"
+      }
+    },
+    {
+      "name": "rsds/container/narrow",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Reading measure — 720px",
+      "value": 720,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-container-narrow)"
+      }
+    },
+    {
+      "name": "rsds/container/min",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Narrowest column — 320px, the reflow width",
+      "value": 320,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-container-min)"
+      }
+    }
+  ]
+}

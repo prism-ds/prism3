@@ -100,7 +100,7 @@ G.removeGlassRole('top-bar');
 ok(!('glassRoles' in store.brandState), '#3106: removing both drops glassRoles, as before');
 
 // ── 4. existing names: the reference brand's card ───────────────────────────────────────────────
-const ref = parseDesignMd(readFileSync(join(REPO, 'packages/engine/examples/nb-redesign.design.md'), 'utf8')).input;
+const ref = parseDesignMd(readFileSync(join(REPO, 'packages/engine/examples/ref-legacy-redesign.design.md'), 'utf8')).input;
 reset(ref);
 const card = G.readGlassRoles().card;
 ok(JSON.stringify(G.readGlassRoles()) === JSON.stringify({ card: { role: 'foreground.primary', alpha: 70 } }),

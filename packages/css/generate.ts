@@ -33,7 +33,7 @@ import { resolve, dirname, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { demoHtml } from './demo';
 import { claimMotion, motionBinding, readUncommitted, uniformRedline } from './emission';
-import { hitTargetFloor, pendingReplacement } from './residual';
+import { hitTargetFloor, outlineMethod, pendingReplacement } from './residual';
 import { tree, TOKEN_ROOT, v, leaf, kebab, tracking, fmt, type Rule } from './tokens';
 import { fieldLabelCss, fieldMessageCss, passwordFieldCss, textFieldCss } from './fields';
 import { isEntry } from './entry.mjs';
@@ -54,6 +54,26 @@ const defs = readUncommitted('component-defs.json').components;
 const spec = specs[COMPONENT];
 const def = defs[COMPONENT].def;
 if (!spec || !def) throw new Error(`no "${COMPONENT}" in the emission`);
+
+// ------------------------------------------------------------------------------------------------ the brand's outline hover
+// `specs.json` is materialized at the default outline method, `overlay-neutral`, so the outline button's hover and
+// pressed fills name the interactive wash. The house brand's method is `none` since #4681 ("Hover fill" None), which
+// emits no wash, so a binding to one would name a token the tree does not have. Under `none` the generator drops each
+// entry that names a wash, page-ground or inverse, the way `applyOutlineInteraction` drops it before projection: the
+// state then writes no fill and the cascade keeps the rest fill (orchestrator option A on #4845). The methods that
+// rebind the wash to another family are refused by name rather than half-followed.
+const OUTLINE_WASH = /^color\.(?:inverse\.)?interactive\.[^.]+\.(?:overlay|subtle-fill)\.[^.]+$/;
+const OUTLINE_METHOD = outlineMethod();
+if (OUTLINE_METHOD === 'none') {
+  spec.colors = spec.colors.map((row: any) => ({
+    ...row,
+    parts: row.parts
+      .map((p: any) => Object.fromEntries(Object.entries(p).filter(([k, t]) => k === 'part' || !OUTLINE_WASH.test(String(t)))))
+      .filter((p: any) => Object.keys(p).length > 1),
+  }));
+} else if (OUTLINE_METHOD !== 'overlay-neutral') {
+  throw new Error(`the house brand's outline hover is "${OUTLINE_METHOD}"; @prism3/css follows overlay-neutral and none only (#4845, option A)`);
+}
 
 
 // ------------------------------------------------------------------------------------------------ selectors
@@ -387,11 +407,11 @@ export const outputs = (): [string, string, number][] => {
  * (`import … from`, `export … from`, a bare `import '…'`, `import(…)` and `require(…)`) that reaches the engine: the
  * `@prism3/engine` package by name, or any relative or absolute path that RESOLVES under `packages/engine/` outside
  * `out/`, however it is spelled (`../engine/x`, `../../packages/engine/x`, `./../engine/x`). Reading `../engine/out/`
- * files and running the emitter as a process are not imports. Only `residual.ts` may import it, and only the two facts
+ * files and running the emitter as a process are not imports. Only `residual.ts` may import it, and only the three facts
  * it names.
  */
 const RESIDUAL = 'residual.ts';
-const RESIDUAL_EXPORTS = ['hitTargetFloor', 'pendingReplacement'];
+const RESIDUAL_EXPORTS = ['hitTargetFloor', 'pendingReplacement', 'outlineMethod'];
 export const engineImports = (): string[] => {
   const bad: string[] = [];
   const SPECIFIER = /\b(?:from|import|require)\s*\(?\s*['"]([^'"]+)['"]/g;

@@ -7,6 +7,21 @@
  *
  * Playwright is loaded at run time from the workspace (it is an `apps/studio` and `apps/plugin` devDependency, #767),
  * the way `tools/block-capture` loads it. The engine package itself still declares no dependency.
+ *
+ * EVERY EVALUATE HAS A BOUND (#4657). Playwright sends `page.evaluate` with no timeout at all, so on a page whose main
+ * thread is busy a read waited for the CI job's own timeout, naming nothing. The browser suites under `apps/` are
+ * bounded by `boundEvaluates` (`apps/studio/test-bounded.mjs`, #4342, #4647), which the engine cannot import, so this
+ * file carries its own small bound: every evaluate goes through `boundedEvaluate`, which rejects after `EVAL_MS` with
+ * the read it was making, and closing the browser is bounded the same way. `lint-chrome-bounds` (test-chrome section
+ * 20) holds that no evaluate here goes around it, and `lint-shadcn-roundtrip` proves the bound on a real page: an
+ * evaluate that never resolves fails by name within it.
+ *
+ * LOADED BY PLAIN NODE (#4657). `packages/tokens/qa/render-qa.mjs` imports `boundedEvaluate` from
+ * `@prism3/engine/shadcn-browser` and runs under plain `node` (type stripping), not `tsx`. So this file keeps its
+ * `./shadcn-browser` entry in the package's `exports`, has no extensionless relative import (write `./x.ts`), and uses
+ * no TypeScript syntax that only runs after a compile (enums, namespaces, parameter properties).
+ * `packages/tokens/qa/check-bound-loads.mjs` (the `check:bound-loads` gate) loads it the same way and fails by name when it no
+ * longer loads.
  */
 export type Rgba = [number, number, number, number];
 /** One `box-shadow` layer as Chromium computes it: lengths in px, the color painted like `read` (opaque rgb + raw alpha). */
@@ -30,7 +45,27 @@ export type ShadcnPage = {
   close: () => Promise<void>;
 };
 
-export const openShadcnPage = async (css: string): Promise<ShadcnPage> => {
+/** How long one evaluate, or closing the browser, may take (#4657). Each read is one synchronous pass over a few dozen
+ *  values on a 1×1 canvas, measured in milliseconds; the bound is there for a page that stopped answering. */
+export const EVAL_MS = 30000;
+
+/** A promise that settles as `p` does, or rejects after `ms` naming `what` (#4657). The timer is cleared either way, so
+ *  a settled call leaves nothing to keep the process alive. */
+const bound = <T>(what: string, p: Promise<T>, ms: number): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stall = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`shadcn-browser: ${what} did not answer within ${ms} ms, so the page stopped answering (#4657)`)), ms);
+  });
+  return Promise.race([p, stall]).finally(() => clearTimeout(timer));
+};
+
+/** `page.evaluate(expr)`, bounded (#4657). The one place in this file that calls `evaluate`; `lint-chrome-bounds` fails by
+ *  name on any other. */
+export const boundedEvaluate = <T = unknown>(page: { evaluate: (expr: string) => Promise<unknown> }, expr: string, what: string, ms = EVAL_MS): Promise<T> =>
+  bound(what, page.evaluate(expr) as Promise<T>, ms);
+
+/** Chromium launched with one blank page, through the workspace's Playwright. `close` is bounded (#4657). */
+export const launchShadcnBrowser = async (): Promise<{ page: any; close: () => Promise<void> }> => {
   let chromium: { launch: () => Promise<any> };
   try {
     ({ chromium } = await import('playwright'));
@@ -39,9 +74,15 @@ export const openShadcnPage = async (css: string): Promise<ShadcnPage> => {
   }
   const browser = await chromium.launch();
   const page = await browser.newPage();
+  // A browser that does not close in time is left to the process's exit, which ends it; the run is not held for it.
+  return { page, close: () => bound('closing the browser', browser.close() as Promise<void>, EVAL_MS).catch(() => {}) };
+};
+
+export const openShadcnPage = async (css: string): Promise<ShadcnPage> => {
+  const { page, close } = await launchShadcnBrowser();
   await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body><div id="probe"></div></body></html>`);
   // A string, not a function: tsx's transform would inject helpers (`__name`) the page does not have.
-  await page.evaluate(`(() => {
+  await boundedEvaluate(page, `(() => {
     const el = document.getElementById('probe');
     const cv = document.createElement('canvas');
     cv.width = cv.height = 1;
@@ -93,15 +134,16 @@ export const openShadcnPage = async (css: string): Promise<ShadcnPage> => {
         return { value: getComputedStyle(host.querySelector(probe.read)).getPropertyValue('--tw-ring-color').trim() };
       },
     };
-  })()`);
-  const call = (fn: 'read' | 'over' | 'ringColor' | 'shadows', mode: 'light' | 'dark', arg: unknown) =>
-    page.evaluate(`(() => { document.documentElement.className = ${JSON.stringify(mode === 'dark' ? 'dark' : '')}; return window.__shadcn.${fn}(${JSON.stringify(arg)}); })()`);
+  })()`, 'installing the page readers');
+  const call = <T>(fn: 'read' | 'over' | 'ringColor' | 'shadows', mode: 'light' | 'dark', arg: unknown) =>
+    boundedEvaluate<T>(page, `(() => { document.documentElement.className = ${JSON.stringify(mode === 'dark' ? 'dark' : '')}; return window.__shadcn.${fn}(${JSON.stringify(arg)}); })()`,
+      `the ${fn} read in ${mode}`);
   return {
     read: (mode, exprs) => call('read', mode, exprs),
     over: (mode, pairs) => call('over', mode, pairs),
     ringColor: (mode, css, probe) => call('ringColor', mode, [css, probe]),
     shadows: (mode, exprs) => call('shadows', mode, exprs),
-    close: () => browser.close(),
+    close,
   };
 };
 

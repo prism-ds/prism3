@@ -73,6 +73,7 @@ type PlanNode = {
   layoutAlign?: 'STRETCH';
   layoutGrow?: number;
   footPin?: boolean;
+  atNextStart?: true;
   absoluteInset?: string;
   absoluteCenter?: unknown;
   cornerInset?: string;
@@ -85,7 +86,7 @@ const SWAP = 'lint-fill-under-hug-swap';
 
 // A child out of the auto-layout flow takes no cell, so it neither fills its parent nor freezes it.
 const outOfFlow = (c: PlanNode): boolean =>
-  c.footPin === true || c.absoluteInset !== undefined || c.absoluteCenter !== undefined || c.cornerInset !== undefined || c.pin !== undefined;
+  c.footPin === true || c.atNextStart === true || c.absoluteInset !== undefined || c.absoluteCenter !== undefined || c.cornerInset !== undefined || c.pin !== undefined;
 const hugsWidth = (n: PlanNode): boolean =>
   n.layoutMode === 'VERTICAL' ? n.counterAxisSizingMode !== 'FIXED' : n.layoutMode === 'HORIZONTAL' ? n.primaryAxisSizingMode !== 'FIXED' : false;
 const hugsHeight = (n: PlanNode): boolean =>

@@ -56,7 +56,7 @@ one.
 emission — **distinct variables**, not per-mode rows, because a rename writes a name once however
 many modes carry a value for it:
 
-| collection | nb | aurora | wendys |
+| collection | ref-legacy | aurora | ref-standard |
 |---|---|---|---|
 | `color` | 236 | 236 | 236 |
 | `core-palette` | 122 | 162 | 182 |
@@ -286,7 +286,7 @@ Figma:
 | **over-claims** (all) | `color`-only rename | **TOTAL — blind** | **423–482 contradicted claims** |
 
 Both figures are **ranges across the three brands**, and per brand they are: under-covers 846 / 926 /
-964 (nb / aurora / wendys), over-claims 423 / 463 / 482 — the latter aggregating to **1,368**, which is
+964 (ref-legacy / aurora / ref-standard), over-claims 423 / 463 / 482 — the latter aggregating to **1,368**, which is
 what the gate prints. **These are a SNAPSHOT at a corpus of 2,076 keys** — both figures are
 functions of the non-`color` population, so every token addition moves them. `#1030`'s six veil leaves
 already did (846–964 → 858–976), and by 2026-08-26 the corpus is **2,112** rather than 2,076 (see the
@@ -298,7 +298,7 @@ figure alone, sitting in the same column as a range. Derived independently in #1
 emission: 659 / 699 / 718 keys per brand, `color` 236 in every brand.)*
 
 The under-covering row is the forcing function firing: it names the unaccounted removals and additions
-individually (`border-width :: border-width/none` → `border-width :: nbds/border-width/none`), so a
+individually (`border-width :: border-width/none` → `border-width :: refds/border-width/none`), so a
 rule that forgets a collection cannot ship.
 
 The over-claiming row is why check 1 must walk the whole before-set. Evaluated only over names that
@@ -413,11 +413,11 @@ template gain the gate, per `lint-doc-gates.ts`.
 | input | `replace(/^prism\./,'')` | `replace(/^[^.]+\./,'')` |
 |---|---|---|
 | `prism.color.background.primary` | `color.background.primary` | `color.background.primary` |
-| `nbds.color.background.primary` | **unchanged** | `color.background.primary` |
+| `refds.color.background.primary` | **unchanged** | `color.background.primary` |
 | `zzclient.color.background.primary` | **unchanged** | `color.background.primary` |
 
 `theme.ts:1683` already refuses a root containing a dot, which is what makes the segment form
-sufficient. Two of the three brands that emit Figma use the root `prism` and one uses `nbds`, so a
+sufficient. Two of the three brands that emit Figma use the root `prism` and one uses `refds`, so a
 hardcoded `prism/` would be caught — **by one brand out of three.** That margin is too thin to rely
 on: the gate must drive the transform with a namespace **no brand uses** (`zzclient`), so the check is
 independent of the corpus rather than a bet on its diversity. This is the "simplification into

@@ -355,7 +355,7 @@ assumption baked into the layout — the layout above supports all three.
     survived a substitution written against `'../schema'`, exactly as (a) predicted. Anchoring on the
     sibling *name* found them.
   - **A fifth form the table does not list: the package specifier a sweep itself creates.** Rewriting
-    `'../../Prism3/schema/nb-measured.json'` → `'@prism3/engine/schema/nb-measured.json'` is correct
+    `'../../Prism3/schema/ref-legacy-measured.json'` → `'@prism3/engine/schema/ref-legacy-measured.json'` is correct
     inside an `import`, and **wrong inside `readFileSync(resolve(HERE, …))`** — an `exports` map is not
     a filesystem path. Three call sites (two plugin tests, `sd.consumer.mjs`) took the substitution and
     would have failed at runtime. The lesson generalizes past this move: **a mechanical sweep that

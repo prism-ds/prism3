@@ -33,7 +33,7 @@ export {
   LETTER_SPACING_KEYS, LETTER_SPACING_LADDER, LINE_HEIGHT_KEYS, LINE_HEIGHT_LADDER, LOOP_ROLES,
   OUTLINE_WASH_DEFAULTS, OUTLINE_WASH_STEPS, PER_MODE_SIZE_GROUPS, REQUIRED_WEIGHT_ROLES, SHIPPED_GLASS_ROLE,
   SPIN_ROLE, TRACKING_SHIFT_KEYS, TYPE_LINK_ALWAYS, TYPE_LINK_DEFAULT, UNDERLINE_BOUNDS, UNDERLINE_ON_DEFAULT,
-  brandTheme, defaultTypeMode, derivedRungFor, isReservedPalette, nbThemeFrom, normalizeDisabledStrategy, shiftRung, typefaceSlug,
+  brandTheme, defaultTypeMode, derivedRungFor, isReservedPalette, refLegacyThemeFrom, normalizeDisabledStrategy, shiftRung, typefaceSlug,
   weightAvailability,
 } from './theme';
 export type {
@@ -58,6 +58,19 @@ export type {
 } from './scale';
 export { CONTRACT_VERSION, ENGINE_VERSION } from './version';
 export { leverManifest } from './levers';
+// The motion editor's read model (#4571): the Studio Motion page's pickers, "used by" lists and advisories.
+export { durationTargetsFor, easingSourceOf, patternsReachedBy, presetAdvisories, presetSlotTargets, slotPathsOf } from './motion-editor';
+export type { EasingSource, PresetAdvisory, SlotTarget } from './motion-editor';
+// The motion previews (#4571 PR 3): a spring as the CSS `linear()` curve a preview plays it on, the patterns' track key.
+export { springLinearEasing } from './spring';
+export { MOTION_PATTERNS, reducedKindOf, trackKey } from './motion-patterns';
+// The track editor (#4571 PR 5): what a track override may set, from the lists `resolvePatterns` checks.
+export { trackTargets } from './motion-editor';
+// The curve editor (#4571 PR 6): the engine's motion checks, run before a write.
+export { motionRefusal } from './motion-editor';
+// The "everywhere" write (#4571 PR 5): each preset half's default slots, so a lever change writes only what moves.
+export { MOTION_PRESET_DEFAULTS, exitStepOf } from './theme-motion';
+export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
 export { parseDesignMd, toDesignMd } from './design-md';
 export { isStandardDesignMd, parseStandardDesignMd, standardToBrandInput } from './standard-design-md';

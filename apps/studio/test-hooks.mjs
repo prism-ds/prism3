@@ -24,8 +24,11 @@
  *   · EVERY `.click(` GOES THROUGH `click()`, which waits through `need()` first. A plain Playwright click
  *     on a missing hook dies as a TimeoutError that takes the run down before `report()`; through `need()`
  *     it fails naming the hook. This one IS enforced: `checkClicks` refuses, by line, any `.click(` in a
- *     suite's code that is not `hooks.click(`. Other actions (`fill`, `selectOption`, `setInputFiles`, `focus`, `hover`) and
- *     unbounded hooked waits are not routed yet and still fail as a TimeoutError naming their selector (#1888).
+ *     suite's code that is not `hooks.click(`. `scrollIntoViewIfNeeded` goes through `scrollIntoView()` the same way,
+ *     and is refused otherwise (#4514). On a timeout both say WHY the element never became actionable: the page
+ *     renders no frame, or what the element is doing (`actionReading`, test-bounded.mjs, #4679). Other actions (`fill`,
+ *     `selectOption`, `setInputFiles`, `focus`, `hover`) and unbounded hooked waits are not routed yet and still fail as
+ *     a TimeoutError naming their selector (#1888).
  *
  * ── independence (docs/34) ───────────────────────────────────────────────────────────────────
  *
@@ -45,8 +48,12 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { actionReading, firstLineAndWhy, framelessReading, WHY } from './test-bounded.mjs';
 
 const HOOK_LITERAL = /data-p3="([a-z0-9]+(?:-[a-z0-9]+)*)"/g;
+/** `WHY` and `firstLineAndWhy` live in test-bounded.mjs, which this file imports, so `bounded()`'s threw path can use
+ *  the helper without an import cycle (#4733); the suites keep importing both from here. */
+export { WHY, firstLineAndWhy };
 
 /** Every spelling of `data-p3` a suite may use. EXPECTED is read from the first one only, so any other
  *  spelling — `[data-p3=role]`, `[data-p3='role']`, a selector built by concatenation — would name a hook
@@ -84,22 +91,24 @@ const checkSpellings = (src, file) => {
   }
 };
 
-/** Refuse any Playwright click that does not go through `hooks.click` (#1831). A plain `.click(` on a
- *  hook that stopped rendering throws a TimeoutError, which ends the run before `report()` prints, and
- *  every check after it never runs. Scanned over CODE only: a line that is wholly a comment is skipped,
- *  and so is a trailing `// …`, so prose may still say `.click()`. Counted per call, not per hook, so a
- *  click on a locator held in a variable is caught too. */
+/** Refuse any Playwright click or `scrollIntoViewIfNeeded` that does not go through the guard (#1831, #4679). A plain
+ *  `.click(` on a hook that stopped rendering throws a TimeoutError, which ends the run before `report()` prints, and
+ *  every check after it never runs; and a plain action that times out on actionability says only which states it waited
+ *  for, so a page that renders no frame reads the same as a moving or covered control (#4679, #4514). Scanned over CODE
+ *  only: a line that is wholly a comment is skipped, and so is a trailing `// …`, so prose may still say `.click()`.
+ *  Counted per call, not per hook, so a call on a locator held in a variable is caught too. */
 const checkClicks = (src, file) => {
   const bad = [];
   src.split('\n').forEach((line, i) => {
     const t = line.trim();
     if (t.startsWith('*') || t.startsWith('//') || t.startsWith('/*')) return;
     const code = line.replace(/(^|\s)\/\/.*$/, '');
-    if (/(?<!\bhooks)\.click\(/.test(code)) bad.push(`${file}:${i + 1}: ${t}`);
+    if (/(?<!\bhooks)\.click\(/.test(code) || /\.scrollIntoViewIfNeeded\(/.test(code)) bad.push(`${file}:${i + 1}: ${t}`);
   });
   if (bad.length) {
-    throw new Error('a click that bypasses the hook guard — write it as hooks.click(<locator>), which waits through '
-      + `need() and fails naming the hook instead of crashing the run as a TimeoutError:\n  ${bad.join('\n  ')}`);
+    throw new Error('a click or scroll that bypasses the hook guard — write it as hooks.click(<locator>) or hooks.scrollIntoView(<locator>), '
+      + 'which wait through need() and, on a timeout, say why the element never became actionable instead of crashing the run as a bare '
+      + `TimeoutError:\n  ${bad.join('\n  ')}`);
   }
 };
 
@@ -145,11 +154,28 @@ export const hookGuard = (suiteUrl) => {
     try {
       if (isSelector) return await page.waitForSelector(target, { timeout: 30000, ...opts });
       return await target.first().waitFor({ timeout: 30000, ...opts });
-    } catch {
+    } catch (e) {
       const desc = isSelector ? target : String(target);
       const roles = [...desc.matchAll(HOOK_LITERAL)].map((m) => `"${m[1]}"`).join(', ') || desc;
+      // #4679: a page that renders no frame cannot show the hook either, so that is said instead of blaming the hook.
+      const frameless = e?.name === 'TimeoutError' ? await framelessReading(isSelector ? page : target.page()) : '';
+      if (frameless) throw new Error(`data-p3 hook ${roles} was not seen, but not because it is missing: ${frameless} (waited for ${desc})`);
       throw new Error(`data-p3 hook ${roles} did not appear in the rendered DOM (waited for ${desc}). `
         + 'A hook removed or renamed in apps/studio/src/main.ts fails here; restore it, or move the suite to the new name.');
+    }
+  };
+
+  /** Run a Playwright action on a hooked element (#4679). On a timeout the error keeps Playwright's message and call log
+   *  and adds one line, `WHY` and `actionReading`'s answer: the page renders no frame (and where it stopped), or what
+   *  the element is doing now (moving, covered and by what, hidden, disabled, detached, its running animations). */
+  const act = async (locator, run) => {
+    try {
+      return await run();
+    } catch (e) {
+      if (e?.name !== 'TimeoutError') throw e;
+      const err = new Error(`${String(e.message ?? e)}\n${WHY} ${await actionReading(locator)}`);
+      err.name = e.name;
+      throw err;
     }
   };
 
@@ -158,7 +184,14 @@ export const hookGuard = (suiteUrl) => {
    *  `opts.timeout` bounds both the wait and the click. `checkClicks` refuses any other spelling of a click. */
   const click = async (locator, opts = {}) => {
     await need(locator.page(), locator, opts.timeout === undefined ? {} : { timeout: opts.timeout });
-    return locator.click(opts);
+    return act(locator, () => locator.click(opts));
+  };
+
+  /** `scrollIntoViewIfNeeded` on a hooked element, the same way (#4514): through `need()`, and on a timeout saying why the
+   *  element never settled. `checkClicks` refuses any other spelling. */
+  const scrollIntoView = async (locator, opts = {}) => {
+    await need(locator.page(), locator, opts.timeout === undefined ? {} : { timeout: opts.timeout });
+    return act(locator, () => locator.scrollIntoViewIfNeeded(opts));
   };
 
   /** An ABSENCE check (#1831). `proof.seen` is whether this same test has shown that the probe can see the
@@ -190,5 +223,5 @@ export const hookGuard = (suiteUrl) => {
    *  another process saw, read from its record. */
   const saw = (roles) => { for (const r of roles) seen.add(r); };
 
-  return { used, seen, saw, watch, need, click, absent, report, role };
+  return { used, seen, saw, watch, need, click, scrollIntoView, absent, report, role };
 };

@@ -1,0 +1,102 @@
+{
+  "$collection": "size",
+  "$mode": "Default",
+  "variables": [
+    {
+      "name": "rsds/size/xs/height",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Control row height — 28px",
+      "value": 28,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/28"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-xs-height)"
+      }
+    },
+    {
+      "name": "rsds/size/sm/height",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Control row height — 36px",
+      "value": 36,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/36"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-sm-height)"
+      }
+    },
+    {
+      "name": "rsds/size/md/height",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Control row height — 44px",
+      "value": 44,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/44"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-md-height)"
+      }
+    },
+    {
+      "name": "rsds/size/md/min-height",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Minimum target size — 44px (WCAG 2.2 SC 2.5.5)",
+      "value": 44,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/44"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-md-min-height)"
+      }
+    },
+    {
+      "name": "rsds/size/lg/height",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Control row height — 56px",
+      "value": 56,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/56"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-lg-height)"
+      }
+    },
+    {
+      "name": "rsds/size/xl/height",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Control row height — 68px",
+      "value": 68,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/dimension/68"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-xl-height)"
+      }
+    }
+  ]
+}

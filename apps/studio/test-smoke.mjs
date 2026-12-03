@@ -48,8 +48,8 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard } from './test-hooks.mjs';
-import { INPUT_MS, makeBounded, rendersFrame, watchStalls } from './test-bounded.mjs';
+import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
+import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, watchStalls } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -67,7 +67,10 @@ const hooks = hookGuard(import.meta.url);
 let failed = 0;
 let executed = 0;
 const failures = [];
+/** The label of the last check made, for a bounded call's failure (#4647). */
+let lastCheck = '';
 const ok = (cond, label) => {
+  lastCheck = label;
   executed++;
   if (cond) return;
   failed++;
@@ -604,18 +607,44 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
 
 /** Export › Download, collecting every file it writes (#2552). The download is the CONSUMER set — the base plus one
  *  overlay per mode, several files — so a test reading one download would see only the base. The count expected is
- *  read off the brand's committed base + overlay files, never from the page. Returns { name → parsed JSON }. */
+ *  read off the brand's committed base + overlay files, never from the page. Returns { name → parsed JSON }.
+ *
+ *  A set that comes back short says why, in its non-enumerable `why` (#4596): how many downloads the click started,
+ *  counted in the page (each anchor with `download` the page clicks), how many of the expected arrived and whether the
+ *  15s ran out, and each file that arrived but could not be read, with the browser's failure. Without it a short set
+ *  read the same whether the click started nothing, the browser dropped a file, or a download failed: #4596's "no base
+ *  file" on one Mac, every run, could not be told apart. The started count is reported, never waited on or compared:
+ *  the expected count stays the committed files', independent of the page (docs/34). */
 const downloadSet = async (page, id, expect) => {
   const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
   const got = new Map();
+  let on;
   const all = new Promise((res) => {
-    const on = (dl) => { got.set(dl.suggestedFilename(), dl); if (got.size >= count) { page.off('download', on); res(); } };
+    on = (dl) => { got.set(dl.suggestedFilename(), dl); if (got.size >= count) res(); };
     page.on('download', on);
   });
+  await page.evaluate(() => {
+    if (!window.__p3Started) {
+      window.__p3Started = [];
+      document.addEventListener('click', (e) => { if (e.target instanceof HTMLAnchorElement && e.target.hasAttribute('download')) window.__p3Started.push(e.target.download); }, true);
+    }
+    window.__p3Started.length = 0;
+  });
   await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  await Promise.race([all, new Promise((res) => setTimeout(res, 15000))]);
+  const inTime = await Promise.race([all.then(() => true), new Promise((res) => setTimeout(() => res(false), 15000))]);
+  page.off('download', on);
+  const started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null);
   const out = {};
-  for (const [name, dl] of got) { try { out[name] = JSON.parse(await readFile(await dl.path(), 'utf8')); } catch { /* reported by the caller */ } }
+  const unread = [];
+  for (const [name, dl] of got) {
+    try { out[name] = JSON.parse(await readFile(await dl.path(), 'utf8')); } catch (e) {
+      unread.push(`${name}: ${(await dl.failure().catch(() => null)) ?? firstLineAndWhy(e)}`);
+    }
+  }
+  Object.defineProperty(out, 'why', {
+    enumerable: false,
+    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
+  });
   return out;
 };
 /** One mode's view of an exported consumer set: the base with that mode's overlay laid over it, as a consumer merges. */
@@ -790,6 +819,11 @@ const BRANDMENU_CONTROLS = ['[data-p3="import-text"]'].map(hooks.role);
 // ---- browser plumbing ------------------------------------------------------------------------
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it.
 const browser = await launchWithoutWebFonts(chromium);
+/** #4647: every evaluate, raw input and CDP command on every page this suite opens is bounded (`boundEvaluates`,
+ *  test-bounded.mjs, as in test-chrome), so a busy page fails the call by name, with its call site and the last check
+ *  reached, in 60 s, not at the job timeout. Installed before any page; `lint-chrome-bounds` holds it there. */
+const evalBounds = await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
+process.on('exit', () => console.log(`bounded calls (#4647): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the 60s bound — ${evalBounds.slowestSite}`));
 
 /** Console errors, uncaught exceptions, and failed requests, collected per page and drained per
  *  state — so a failure names the page × mode it happened on rather than a run-wide total. */
@@ -972,6 +1006,8 @@ const SWEEP_PLACES = {
   type: ['[data-p3="tab-type"]'],
   shape: ['[data-p3="tab-shape"]'],
   depth: ['[data-p3="tab-depth"]'],
+  // #4571 (Q-ME3 A): Motion, split from Depth & motion.
+  motion: ['[data-p3="tab-motion"]'],
   layout: ['[data-p3="tab-layout"]'],
   // #2909 Q2909.9 A: the web's Components is a rail area, as the plugin's is, not a tab.
   components: ['[data-p3="rail-components"]'],
@@ -2219,7 +2255,7 @@ const settledClick = async (page, selector, label) => {
       return { ok: false, why: prev === null ? 'it is not in the page' : `it was still moving after ${frames} frames (last box ${prev})` };
     }, [selector, SETTLE_CLICK_MS]),
     new Promise((r) => setTimeout(() => r({ ok: false, dead: true }), SETTLE_CLICK_MS + 1000)),
-  ]).catch((e) => ({ ok: false, why: String(e?.message ?? e).split('\n')[0] }));
+  ]).catch((e) => ({ ok: false, why: firstLineAndWhy(e) }));
   if (settled.dead) { await closeDead(page, label); return false; }
   if (!settled.ok) { ok(false, `${label}: ${selector} did not settle before its click — ${settled.why}`); return false; }
   try {
@@ -2229,7 +2265,7 @@ const settledClick = async (page, selector, label) => {
     // A renderer that froze AFTER the settle (measured: the click then times out, and the page is dead) is named
     // as dead here, at the first failure, rather than one call later.
     if (!await rendersFrame(page)) { await closeDead(page, label); return false; }
-    ok(false, `${label}: the click on ${selector} did not land — ${String(e?.message ?? e).split('\n')[0]}`);
+    ok(false, `${label}: the click on ${selector} did not land — ${firstLineAndWhy(e)}`);
     return false;
   }
 };
@@ -2927,17 +2963,23 @@ ok(perModeDensityKnobs >= BRANDS.length && perModeDensityMissing.length === 0,
 //   · the preview's text and form controls through the legibility probe, at the bars the sweep above holds.
 console.log(`\nDepth & motion — the moved page, against each brand's emission\n${'='.repeat(78)}`);
 const SG_DEPTH = '[data-p3="preview-body"] [data-p3="depth-style-guide"]';
-/** The Depth & motion preview's sections, by title, in order (V4), and the marker each piece stamps, by the section it
- *  sits in. Literal. */
-const EXPECT_DEPTH_SECTIONS = ['Elevation', 'Motion'];
-const EXPECT_DEPTH_PIECES = { 'shadow-ramp': 'Elevation', 'shadow-tint': 'Elevation', 'motion-curves': 'Motion', 'duration-ramp': 'Motion', springs: 'Motion', 'motion-transitions': 'Motion' };
-/** Open Depth & motion through the tab row (S9.2: it left the Pages menu for the two panes). */
-const gotoDepth = async (page) => {
-  await tabClick(page, 'depth');
-  await hooks.need(page, '[data-p3="depth-levers"]');
-  await hooks.need(page, `${SG_DEPTH} .psec`);
+/** #4571 (owner decision Q-ME3 A): Depth & motion split in two tabs, each with its own preview. */
+const SG_MOTION = '[data-p3="preview-body"] [data-p3="motion-style-guide"]';
+/** Each tab's preview sections, by title, in order (V4), and the marker each piece stamps, by the section it sits in.
+ *  Literal. `fields` is whether the preview draws a form control (Motion's Slow motion select; Depth draws none). */
+const EXPECT_SPLIT = [
+  { tab: 'depth', sel: SG_DEPTH, sections: ['Elevation'], pieces: { 'shadow-ramp': 'Elevation', 'shadow-tint': 'Elevation' }, fields: false },
+  { tab: 'motion', sel: SG_MOTION, sections: ['Motion'], pieces: { 'motion-stage': 'Motion', 'motion-curves': 'Motion', 'duration-ramp': 'Motion', springs: 'Motion', 'motion-transitions': 'Motion' }, fields: true },
+];
+/** Open Depth or Motion through the tab row (S9.2: it left the Pages menu for the two panes). */
+const gotoSplit = async (page, x) => {
+  await tabClick(page, x.tab);
+  await hooks.need(page, `[data-p3="${x.tab}-levers"]`);
+  await hooks.need(page, `${x.sel} .psec`);
   await page.evaluate(() => document.fonts.ready);
 };
+/** Open Motion, where tempo, easing and the durations live since #4571. */
+const gotoMotion = (page) => gotoSplit(page, EXPECT_SPLIT[1]);
 /** THE MOTION ORACLE, from a token tree (the committed emission, or an export the test downloads), in one mode: each
  *  duration step's ms (the mode's own where the leaf carries one), and the curve each easing role resolves to (the
  *  mode's alias where it has one, followed to `motion.easing.<curve>`, its bezier). */
@@ -2989,7 +3031,7 @@ const readDepthMotion = (page) => page.evaluate((sel) => {
     cards: [...(host?.querySelectorAll('[data-sg-section="motion-curves"] [data-p3="curve-card"]') ?? [])].map((c) => ({
       curve: c.querySelector('.mo-ez-name')?.textContent ?? '', roles: [...c.querySelectorAll('[data-p3="curve-role"]')].map((r) => r.textContent) })),
   };
-}, SG_DEPTH);
+}, SG_MOTION);
 const sameBez = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 4 && b.length === 4 && a.every((x, i) => Math.abs(x - b[i]) < 0.002);
 /** Hold what the preview draws for motion against the oracle, in one mode. */
 const checkDepthMotion = (where, got, o) => {
@@ -3017,31 +3059,32 @@ for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
-  await gotoDepth(page);
+  for (const x of EXPECT_SPLIT) {
+  await gotoSplit(page, x);
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   for (const mode of modes) {
     await chooseMode(page, mode);
-    const where = `${brand} / Depth & motion / ${mode}`;
+    const where = `${brand} / ${x.tab === 'depth' ? 'Depth' : 'Motion'} / ${mode}`;
     depthStates++;
     const errs = drain();
     ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
-    const got = await readSections(page, SG_DEPTH);
-    ok(JSON.stringify(got.sections.map((x) => x.name)) === JSON.stringify(EXPECT_DEPTH_SECTIONS),
-      `${where}: the preview draws exactly ${EXPECT_DEPTH_SECTIONS.join(' then ')} (V4) — drew ${got.sections.map((x) => x.name).join(', ')}`);
+    const got = await readSections(page, x.sel);
+    ok(JSON.stringify(got.sections.map((y) => y.name)) === JSON.stringify(x.sections),
+      `${where}: the preview draws exactly ${x.sections.join(' then ')} (V4, #4571) — drew ${got.sections.map((y) => y.name).join(', ')}`);
     const page0 = emission?.role('background.primary', mode)?.hex;
-    for (const name of EXPECT_DEPTH_SECTIONS) {
-      const x = got.sections.find((y) => y.name === name);
-      ok(!!x && x.root && x.ground === page0, `${where}: section ${name} is a specimen root on the emission's background.primary ${page0}${!x ? ' — not drawn' : !x.root ? ' — not a specimen root' : x.ground !== page0 ? ` — on ${x.ground}` : ''}`);
+    for (const name of x.sections) {
+      const z = got.sections.find((y) => y.name === name);
+      ok(!!z && z.root && z.ground === page0, `${where}: section ${name} is a specimen root on the emission's background.primary ${page0}${!z ? ' — not drawn' : !z.root ? ' — not a specimen root' : z.ground !== page0 ? ` — on ${z.ground}` : ''}`);
     }
     const marks = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-sg-section]`)].map((n) => ({
-      key: n.getAttribute('data-sg-section'), in: n.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null })), SG_DEPTH);
-    for (const [key, sec] of Object.entries(EXPECT_DEPTH_PIECES)) {
+      key: n.getAttribute('data-sg-section'), in: n.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null })), x.sel);
+    for (const [key, sec] of Object.entries(x.pieces)) {
       const hits = marks.filter((m) => m.key === key);
       ok(hits.length === 1 && hits[0].in === sec, `${where}: the shared ${key} piece is drawn exactly once, in ${sec} — drawn ${hits.length} time(s)${hits.length ? ` in ${hits.map((h) => h.in).join(', ')}` : ': drawn by something other than preview/sections/, or not at all'}`);
     }
-    checkDepthMotion(where, await readDepthMotion(page), motionOracle(tree, mode));
+    if (x.tab === 'motion') checkDepthMotion(where, await readDepthMotion(page), motionOracle(tree, mode));
     await settle(page, where);
-    const probe = await page.evaluate(LEGIBILITY_PROBE, SG_DEPTH);
+    const probe = await page.evaluate(LEGIBILITY_PROBE, x.sel);
     assertParsed(where, probe.unparsed);
     ok(probe.rootFound && probe.text.length >= STATE_NODE_FLOOR, `${where}: the contrast probe measured ${probe.text.length} text nodes in the preview (floor ${STATE_NODE_FLOOR})`);
     const under = probe.text.filter((r) => r.ratio < CONTRAST_FLOOR);
@@ -3052,11 +3095,56 @@ for (const brand of BRANDS) {
     const unmarked = probe.text.filter((r) => r.inlineInk && !r.specimen);
     ok(unmarked.length === 0, `${where}: every node inked by an inline style is marked data-specimen at its render site${unmarked.length ? ` — ${unmarked.slice(0, 3).map((u) => `${u.cls} "${u.text}"`).join(' | ')}` : ''}`);
     const fieldsUnder = fieldsUnderBar(probe, where);
-    ok(probe.fields.length >= 1 && fieldsUnder.length === 0, `${where}: every one of ${probe.fields.length} form control(s) in the preview inks its value at its text bar${fieldsUnder.length ? ` — ${fieldsUnder.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
+    ok((x.fields ? probe.fields.length >= 1 : true) && fieldsUnder.length === 0, `${where}: every one of ${probe.fields.length} form control(s) in the preview inks its value at its text bar${fieldsUnder.length ? ` — ${fieldsUnder.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
+  }
+  // #4571 PR 4 (review S1): the stage with Reduced motion and Compare on, on a pattern with an off track (surface's
+  // 'dialog/enter'), in the last mode. These states exist only behind the two switches, so the sweep above never reaches
+  // the off row. Represented, not counted: every off row's label is among the nodes the probe measured, each held to
+  // WCAG 1.4.3 with the rest. Mutation this fails by name: the off row back at `opacity: .6` → `<brand> / Motion /
+  // Reduced motion, Compare: every one of … chrome text nodes meets WCAG 1.4.3 … span.mo-tl-ms.mono "surface · off" at 2.47:1`
+  // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
+  if (x.tab === 'motion') {
+    const where = `${brand} / Motion / Reduced motion, Compare`;
+    await page.locator('[data-p3="motion-stage-preset"]').selectOption('surface', { timeout: 15000 });
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
+    for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
+      await hooks.click(page.locator(`[data-p3="${role}"]`));
+      await page.waitForFunction((r) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === 'true', role, { timeout: 5000 });
+    }
+    await hooks.need(page, '[data-p3="motion-compare"]');
+    await settle(page, where);
+    const off = await page.evaluate(() => [...document.querySelectorAll('.mo-tl-off .mo-tl-ms')]
+      .map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44)));
+    const probe = await page.evaluate(LEGIBILITY_PROBE, x.sel);
+    assertParsed(where, probe.unparsed);
+    const missed = off.filter((t) => !probe.text.some((r) => r.cls === 'span.mo-tl-ms.mono' && r.text === t));
+    ok(off.length > 0 && missed.length === 0, `${where}: the stage draws an off row and the probe measures its label (${off.length} off row(s)${missed.length ? `, unmeasured: ${missed.join(' | ')}` : ''})`);
+    const chrome = probe.text.filter((r) => !r.specimen);
+    const chromeUnder = chrome.filter((r) => r.ratio < barOf(r));
+    ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
+    // #4571 PR 5 (§4.3): the same stage with a track's editor open, opened from its name on the timeline. Represented,
+    // not counted: the panel's heading and each of its labels is among the nodes the probe measured, each held to
+    // WCAG 1.4.3 with the rest, and its form controls ink their values at the text bar.
+    const tw = `${brand} / Motion / a track's editor open`;
+    await hooks.click(page.locator('[data-motion-side="brand"] [data-p3="motion-timeline-edit"]').filter({ hasText: 'panel · transform' }));
+    await hooks.need(page, '[data-p3="motion-track-panel"]');
+    await settle(page, tw);
+    const labels = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-panel"] :is(.mo-side-cap, .dm-desc, label)')]
+      .map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()).filter(Boolean));
+    const tp = await page.evaluate(LEGIBILITY_PROBE, x.sel);
+    assertParsed(tw, tp.unparsed);
+    const unseen = labels.filter((t) => !tp.text.some((r) => r.text === t.slice(0, 44)));
+    ok(labels.length >= 3 && unseen.length === 0, `${tw}: the probe measures the panel's heading and every label (${labels.join(' | ')}${unseen.length ? `; unmeasured: ${unseen.join(' | ')}` : ''})`);
+    const tu = tp.text.filter((r) => !r.specimen && r.ratio < barOf(r));
+    ok(tu.length === 0, `${tw}: every one of ${tp.text.filter((r) => !r.specimen).length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${tu.length ? ` — ${tu.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
+    const tf = fieldsUnderBar(tp, tw);
+    ok(tp.fields.length >= 3 && tf.length === 0, `${tw}: every one of ${tp.fields.length} form control(s) in the panel inks its value at its text bar${tf.length ? ` — ${tf.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
+  }
   }
   await ctx.close();
 }
-ok(depthStates >= BRANDS.length * 2, `the Depth & motion sweep visited ${depthStates} brand × mode states (floor ${BRANDS.length * 2})`);
+ok(depthStates >= BRANDS.length * 4, `the Depth and Motion sweep visited ${depthStates} tab × brand × mode states (floor ${BRANDS.length * 4})`);
 
 // =============================================================================================
 // 2. The controls — driven, not merely rendered
@@ -3092,6 +3180,9 @@ const OVERLAY_STEPS = (() => {
   if (!/\['selected', wash\.pressed\]/.test(modesSrc)) throw new Error('OVERLAY_ALPHA in packages/engine/modes.ts no longer gives selected the pressed step — the oracle needs restating');
   return { hover: m[1], pressed: m[2], selected: m[2] };
 })();
+/** The start-screen brands whose Hover fill is None (#4604 entry 2: the default theme), typed from the owner's entry:
+ *  they emit no wash, so the wash arms hold them to drawing none rather than judging one. */
+const NO_WASH_BRANDS = new Set(['Prism3']);
 const OVERLAY_PAL = (() => {
   const m = /const overlayPal\s*=\s*cfg\.family === 'light' \? '([\w-]+)' : '([\w-]+)'/.exec(modesSrc);
   if (!m) throw new Error('the overlayPal polarity ternary not found in packages/engine/modes.ts — this suite\'s oracle reads the wash palettes from there');
@@ -3249,6 +3340,7 @@ s5aArm: for (const brand of BRANDS) {
     const expectPal = dark ? OVERLAY_PAL.dark : OVERLAY_PAL.light;
     const ground = washEmission?.role('background.primary', mode)?.hex;
     const rows = await page.evaluate(READ_OVERLAY_ROWS);
+    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: Hover fill None draws no overlay-wash row (${rows.length})`); continue; }
     // Named, not counted: three built-in action palettes each carry an overlay row under `overlay-neutral`.
     ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
     for (const row of rows) {
@@ -3437,9 +3529,9 @@ s5aArm: for (const brand of BRANDS) {
   // third page must not lose it. A page-local bar would vanish here, which is the state #388 described
   // from the other end — the error existing with nothing rendering it.
   // (Motion until UI redesign S9.2 moved it into Depth & motion's two panes: the third page is that one now.)
-  await gotoDepth(page);
+  await gotoMotion(page);
   const afterNav = await errState();
-  ok(afterNav.shown, `${brand}: the error is still shown after navigating to Depth & motion — it belongs to the chrome, not to a page`);
+  ok(afterNav.shown, `${brand}: the error is still shown after navigating to Motion — it belongs to the chrome, not to a page`);
 
   // Put it back, and check the bar CLEARS. A surface that only ever appears is half a surface, and the
   // rest of this context (and the console-error drain below) needs a resolved theme.
@@ -3533,7 +3625,7 @@ s5aArm: for (const brand of BRANDS) {
   const err8 = await errState();
   ok(thrown8.length === 0 && err8.shown && /at most seven breakpoints/.test(err8.text) && JSON.stringify(rows8) === JSON.stringify(['0', '320', '480', '768', '1024', '1440', '1920', '2560']),
     `${brand}: #2513: eight breakpoints draw on the Layout page with the error line and no page error — rows ${JSON.stringify(rows8)}, line ${err8.shown ? `"${err8.text.slice(0, 80)}"` : 'not shown'}, ${thrown8.length} page error(s)${thrown8.length ? ` (${thrown8[0]})` : ''}`);
-  await hooks.click(page.locator('[data-p3="bp-remove"]').nth(1), { timeout: 5000 }).catch((e) => thrown8.push(`Remove: ${String(e?.message ?? e).split('\n')[0]}`));
+  await hooks.click(page.locator('[data-p3="bp-remove"]').nth(1), { timeout: 5000 }).catch((e) => thrown8.push(`Remove: ${firstLineAndWhy(e)}`));
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="bp-input"]').length === 7, null, { timeout: 5000 }).catch(() => {});
   const cleared8 = await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).then(() => true, () => false);
   await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.layout?.breakpoints?.length === 7; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
@@ -3784,7 +3876,7 @@ const LEVER_TEMPO_LABEL = (v) => TEMPO_LABELS[v] ?? v;
 let rampChecks = 0;
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
-  await gotoDepth(page);
+  await gotoMotion(page);
   const options = await page.locator(`${TEMPO} [role="radio"]`).evaluateAll((os) => os.map((o) => o.dataset.value));
   ok(options.length >= 2, `${brand}: the Tempo control offers ${options.length} tempi`);
   const checkShown = async (where, tempo) => {
@@ -4010,10 +4102,10 @@ const readNewChips = (sel) => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
-  await gotoDepth(page);
+  await gotoMotion(page);
   const c = { key: 'motionPersonality.tempo', group: '[data-p3="lever-motion-personality-tempo"]' };
   const lever = leverOf(c.key);
-  const where = `${brand} / Depth & motion / ${c.key}`;
+  const where = `${brand} / Motion / ${c.key}`;
   const g = await page.evaluate(readNewChips, c.group);
   ok(g.found === 1 && g.tag === 'FIELDSET' && g.legend === lever.label && (g.group ?? '').startsWith(lever.label),
     `${where}: one fieldset whose legend and radio group name the lever ("${g.legend}", "${g.group}", want "${lever.label}")`);
@@ -4053,7 +4145,7 @@ const exportTree = async (page, where, id) => {
   const set = await downloadSet(page, id, id ? undefined : 1);
   // #2909 Q2909.9 A: Export is a rail area drawn as a page, not a dialog that closed on its download, so the arm goes
   // back to the page it exported from (both callers drive Depth).
-  await gotoDepth(page);
+  await gotoMotion(page);
   const own = id ?? Object.keys(set).find((n) => n.endsWith('.base.tokens.json'))?.slice(0, -'.base.tokens.json'.length);
   if (!own || !set[`${own}.base.tokens.json`]) { ok(false, `${where}: the export is a parseable token set`); return null; }
   return { light: mergedFromSet(set, own, 'light'), dark: mergedFromSet(set, own, 'dark') };
@@ -4074,7 +4166,7 @@ let easingTrips = 0;
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
-  await gotoDepth(page);
+  await gotoMotion(page);
   const role = 'enter', curve = 'calm';
   const lightBefore = (await persistedBrand(page))?.motionPersonality?.easingRoles?.[role];
   await chooseMode(page, 'dark');
@@ -4116,7 +4208,7 @@ let easingTrips = 0;
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
   await hooks.click(page.locator('[data-p3="start-blank"]'));
   await hooks.need(page, '[data-p3="frame"]');
-  await gotoDepth(page);
+  await gotoMotion(page);
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   ok(JSON.stringify(modes) === '["light"]', `#2046: Start blank makes a one-mode brand (modes ${JSON.stringify(modes)})`);
   const role = 'enter', curve = 'calm';
@@ -4958,6 +5050,8 @@ for (const brand of BRANDS) {
     return (r + g + b) / 3 - 127.5;
   };
   for (const st of ['hover', 'pressed']) {
+    // Hover fill None (#4604): the Outline cell keeps its rest look, a transparent fill, on both grounds.
+    if (NO_WASH_BRANDS.has(brand)) { ok(onPage[st] === 'rgba(0, 0, 0, 0)' && onBand[st] === 'rgba(0, 0, 0, 0)', `${where}/${st}: Hover fill None paints no Outline wash on either ground — page ${onPage[st]}, band ${onBand[st]}`); continue; }
     const p = polarity(onPage[st]), b = polarity(onBand[st]);
     ok(p !== null && b !== null, `${where}/${st}: both grounds paint a translucent Outline wash — page ${onPage[st]}, band ${onBand[st]}`);
     ok(p !== null && b !== null && Math.sign(p) === -Math.sign(b) && p !== 0,
@@ -5164,10 +5258,15 @@ for (const brand of BRANDS) {
   pages.push('Interactive');
   // Depth & motion (UI redesign S9.2): the shadow, duration, easing, transition and spring pills the legacy Elevation and
   // Motion pages drew, in its preview now.
-  await gotoDepth(page);
+  // #4571 (Q-ME3 A): split in two, Depth's shadow pills and Motion's duration, easing, transition and spring pills.
+  await gotoSplit(page, EXPECT_SPLIT[0]);
   await hooks.need(page, '[data-p3="depth-style-guide"] [data-p3="token-pill"]');
   await walkPills();
-  pages.push('Depth & motion');
+  pages.push('Depth');
+  await gotoMotion(page);
+  await hooks.need(page, '[data-p3="motion-style-guide"] [data-p3="token-pill"]');
+  await walkPills();
+  pages.push('Motion');
   // Layout (UI redesign S10): the breakpoint, grid and container pills the legacy Layout page drew, in its preview now.
   await gotoLayout(page);
   await hooks.need(page, '[data-p3="layout-style-guide"] [data-p3="token-pill"]');
@@ -5901,7 +6000,7 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
     const base = set[`${id}.base.tokens.json`];
     const root = base ? base[Object.keys(base).find((k) => !k.startsWith('$'))] : undefined;
     await gotoType(page);
-    return base ? (root?.core?.font?.underline ?? null) : 'no base file';
+    return base ? (root?.core?.font?.underline ?? null) : `no base file: ${set.why}`;
   };
   await gotoType(page);
   const sw = page.locator('[data-p3="type-underline-switch"]');

@@ -70,6 +70,14 @@ const RESOURCE_TOOLS = ['ListMcpResourcesTool', 'ReadMcpResourceTool'];
 /* ── the agent ──────────────────────────────────────────────────────────────────────────────────────── */
 
 /** The MCP config naming only the bridge, on the arm, recording its calls. Pure. */
+/**
+ * THE CALL LOG STARTS EMPTY (#4796): the bridge's `--record` appends, and the scorer pairs an attempt with its outcome by
+ * `seq`, which each bridge process counts from 1. A re-run of the same index would append its calls to the last run's, so
+ * each run truncates the file before its bridge is started. A bridge restarted mid-run still repeats a `seq` in one file;
+ * the scorer voids that run by name (`voidReason`).
+ */
+export const freshCallLog = (path: string): void => writeFileSync(path, '');
+
 export const mcpConfig = (arm: number, record: string) => ({
   mcpServers: { [BRIDGE_NAME]: { ...bridgeCommand(['--record', record]), env: { PRISM3_BRIDGE_ARM: String(arm) } } },
 });
@@ -466,6 +474,7 @@ if (isMain) {
   const why = preflight(process.env, cwd);
   if (why) { say(`refusing to start: ${why}`); process.exit(1); }
   const calls = join(dir, 'calls.jsonl');
+  freshCallLog(calls);
   const mcpPath = join(dir, 'mcp.json');
   const config = mcpConfig(arm, calls);
   writeFileSync(mcpPath, JSON.stringify(config, null, 2));

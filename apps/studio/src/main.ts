@@ -39,7 +39,7 @@ import type { StatusLend } from './shell/status-strip';
 import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, STRIP_COPY, type StripAgent, type StripRead, type StripRun, type StripVerdict } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type StepKey, type UpdateRun } from './state/update-file';
-import { readSaved, savedDrawCount, savedDrawOptions } from './state/style-guides';
+import { addedAfter, guidesDrawOptions, guidesRunOf, readSaved } from './state/style-guides';
 import type { BarActions, BarView, ExportBlock, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
 // The error line's one Layout fix (owner Q189 A, #2146). The write stays in the Layout domain: `main.ts` makes none.
@@ -286,17 +286,6 @@ const optionEl = (value: string, text: string, selected = false): HTMLOptionElem
   o.value = value; o.textContent = text; if (selected) o.selected = true;
   return o;
 };
-/** The dashboard `<select>` (doc 24 C1). One `.select` base class owns all dropdown cosmetics — border,
- *  radius, background, and the shared chevron — so a styling tweak lands in one place. Size / context are
- *  additive modifiers: `sm` (compact inline) · `fill` (flex to its row) · `cap` (max-width, for cards).
- *  Callers append their own `<option>`s (option-building varies too much to generalise). */
-const selectEl = (mods: string | Mix = ''): HTMLSelectElement => el(
-  'select',
-  // A plain string is `select`'s own modifier vocabulary (`sm`/`fill`/`cap`) and goes through the
-  // scope check like any mint; a caller wanting to size the control from ITS scope says so with
-  // mix(), which is the one shape that legitimately crosses (#770).
-  typeof mods === 'string' ? (mods ? `select ${mods}` : 'select') : mix('select', mods.cls),
-) as HTMLSelectElement;
 /** The resolvable DTCG path for a colour role, for every pill that shows one. One tier, one rule.
  *
  *  This used to be a TIER LOOKUP, and it is worth knowing why it is not one any more, because a pill is
@@ -394,6 +383,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   host = reduce(prev, m);
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
+  // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
+  if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
   // #2700: a set's result while a multi-set run is out posts the next set, before this message's topics fire.
   if (m.kind === 'component-result' && prev.componentState === 'pending') runAfterResult(m, prev.componentDef);
   // #3128: a set the run posted that the host refused gets no verdict, so the run ends on the refusal.
@@ -929,7 +920,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   const ground = (sec: HTMLElement): HTMLElement => sharedGround(c, sec, surf);
 
   const bar = el('div', 'sg-surfbar');
-  const sel = hook(selectEl('cap'), 'style-guide-ground'); sel.className = 'p3-select p3-sg-ground';   // #4188: the chrome's select, the levers' size
+  const sel = hook(el('select', 'p3-select p3-sg-ground'), 'style-guide-ground') as HTMLSelectElement;   // #4188: the chrome's select, the levers' size
   for (const o of SG_SURFACES) sel.append(optionEl(o.key, o.label, o.key === surf.key));
   // The repaint is the caller's (Brand's preview, UI redesign S3), so the select redraws the Style guide in
   // place, never through a legacy tier.
@@ -1388,6 +1379,10 @@ export const syncLeaving = (): void => leaving?.sync(needsOverwriteConfirm(brand
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);
 subscribe('origin', syncLeaving);
+
+/** #4469: Export manifest's download. DRAFT, for owner approval. It names no brand and no file: the manifest holds this
+ *  file's ids, and the name stays free of a file's or a client's name wherever the copy goes. */
+const MANIFEST_FILE = 'component-manifest.json';
 
 /** Trigger a client-side file download (Blob → object URL → anchor click). */
 const download = (filename: string, text: string, mime: string): void => {
@@ -2164,6 +2159,11 @@ const documentationLend: DocumentationLend = {
       commit.postDrawSpecs();
     },
   },
+  // #4469: Export manifest, a read of the file's component manifest, downloaded when it answers (`handleHostMessage`).
+  manifest: {
+    read: () => host.manifestExport,
+    export: () => { setHost({ manifestExport: 'pending' }); hostChanged(); commit.requestManifest(); },
+  },
   // #3137 Q3137.6 A, Q3137.7 A: the sets with no usage panel (the live recount's, else the read's), and the panels drawn.
   panels: {
     missing: () => {
@@ -2196,6 +2196,8 @@ let updateRun: UpdateRun | null = null;
 let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
 /** The style-guide step asked for a fresh catalog and waits for it, to draw with Documentation's saved settings. */
 let guidesWait = false;
+/** #4762: the table keys the Style guides step asked for, so its result takes them out of Docs' queue. */
+let guidesDrawn: string[] = [];
 /** Q2909.8 A: what the person reviewed, set by set, and where the `update` step is: checking fewer sets again, or
  *  waiting on the update's verdict. */
 let updateReviewed: readonly CheckedSetView[] = [];
@@ -2308,11 +2310,29 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
     guidesWait = false;
-    // Documentation's saved selection and options, read against the file's catalog as it is now (Q2909.23 A).
-    styleGuidesLend.draw(savedDrawOptions(m.catalog, readSaved(host.docSettings?.styleGuide)));
+    // #4762: the queued tables the file lacks and the stale ones, read against the file's catalog as it is now, with
+    // Documentation's saved options (Q2909.23 A).
+    const rec = readSaved(host.docSettings?.styleGuide);
+    const o = guidesDrawOptions(m.catalog, rec);
+    guidesDrawn = o.tables ?? m.catalog.tables.map((t) => t.key);
+    styleGuidesLend.draw(o);
     return;
   }
-  if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') { endStep(m.ok, m.headline, false, true); return; }
+  if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
+    // #4762: a run that drew its tables takes them out of Docs' queue, as a built set leaves Components' (#3129); a failed
+    // run leaves the queue as it was.
+    const rec = readSaved(host.docSettings?.styleGuide);
+    if (m.ok && rec && host.docSettings && rec.added.some((k) => guidesDrawn.includes(k))) {
+      commit.saveDocSettings({ panels: host.docSettings.panels, cover: host.docSettings.cover, styleGuide: { ...rec, added: addedAfter(rec, guidesDrawn) } });
+    }
+    guidesDrawn = [];
+    endStep(m.ok, m.headline, false, true);
+    // #4762 (re-review finding 3): the file's tables as the run left them. The catalog the step read still marks the
+    // tables it redrew as changed, so without a fresh one the badge kept counting ", style guides" until Update file or
+    // Docs › Style guides next opened. Asked whatever the verdict: a failed run may have drawn some tables.
+    if (commit.isFigma) commit.requestStyleGuideCatalog();
+    return;
+  }
   // A panel request the host declined behind an agent's run gets no verdict: the step ends with the host's words.
   const refusedStep = STEP_OF_OP[host.refused?.op ?? 'readback'];
   // #3326 PR 2: a set the To add step posted that the host refused carries the queue's own verdict (`runRefused`), so that
@@ -2418,8 +2438,9 @@ const updateFileLend: UpdateFileLend = {
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels !== false,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; },
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, updatesOffError: host.updatesOffError,
-    // #4480 (Q2 A): counted through the step's own options (`savedDrawOptions`), so the row says what the run will draw.
-    guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? savedDrawCount(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)) : null,
+    // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
+    // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
+    guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
   }),
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm) => panelsClean(confirm),

@@ -12,11 +12,11 @@
  * value they do not describe. Measured on `main` immediately before the fix:
  *
  *     2369 aliased colour leaves across all twelve overlays — EVERY ONE — naming a path its own
- *     `$value` does not resolve to. `$value: "{nbds.core.palette.white}"` beside
- *     `aliasOf: "nbds.core.palette.neutral.050"`. 2057 also carried a stale `contrast`.
+ *     `$value` does not resolve to. `$value: "{refds.core.palette.white}"` beside
+ *     `aliasOf: "refds.core.palette.neutral.050"`. 2057 also carried a stale `contrast`.
  *
  * WHY EVERY EXISTING GATE PASSED IT. Nothing was computed wrongly — the mode's rating was present the
- * whole time, 163/163 correct in `nb.hc-light`, merely filed at the wrong depth. `regen --check`
+ * whole time, 163/163 correct in `ref-legacy.hc-light`, merely filed at the wrong depth. `regen --check`
  * compares bytes of what the engine writes and the engine wrote the wrong thing consistently.
  * `lint-overlay-completeness.ts` (#708) asks WHICH leaves are in an overlay and what their `$value`
  * is, which were both right. `lint-ratio-truth.ts` (#956) recomputes ratios from the CANONICAL tree

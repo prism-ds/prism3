@@ -85,7 +85,7 @@ import {
   type VarKey,
 } from './materialization-renames';
 import { deriveVariableRenames } from './rename-map';
-import { comparisonBase, mergeGroupBase } from './comparison-base';
+import { comparisonBase, integrationBase, mergeGroupBase } from './comparison-base';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(HERE, '..', '..');
@@ -223,7 +223,10 @@ if (!mb.ok || !mb.out.trim())
   ]);
 // On the base branch the merge base is HEAD itself, and the first parent is compared instead (#2556):
 // `comparison-base.ts` has the reason, and `lint-push-base.ts` replays it against this gate.
-const cmp = comparisonBase(git, mb.out.trim(), die);
+// A PR into an integration branch that carries `main` commits is compared from where it last took
+// `main` (#3833): `main`'s own renames were judged by their own runs, and a span crossing several brand
+// renames at once pairs files across brands under `git diff -M`, so no brand reads as moved (#4845).
+const cmp = integrationBase(git, baseRef!, mb.out.trim()) ?? comparisonBase(git, mb.out.trim(), die);
 const base = cmp.base;
 
 // Every emitted file the merge base TRACKED — `ls-tree` at that commit, so a file added on this branch
@@ -247,6 +250,44 @@ for (const path of beforeFiles) {
     beforeByBrand.get(brand)!.add(k);
   for (const k of styleKeysFromEmittedFile(parsed, `${base.slice(0, 8)}:${path}`))
     styleBeforeByBrand.get(brand)!.add(k);
+}
+
+// ---- a BRAND renamed on this branch (#4645) -------------------------------------------------------
+//
+// A brand directory the merge base tracked and the working tree lacks, whose EVERY file git pairs (rename detection)
+// into ONE directory the base did not track, is the same brand under a new id: its before-keys are compared under
+// the new id, so a renamed fixture is not read as a deleted brand with no tree to root it. The pairing comes from
+// git's content similarity, never from either side's keys, so it cannot agree with the accounting by construction.
+// It is total: one file unpaired, or paired into a second directory, and the brand stays a deletion and fails below
+// as it always did. No id is written here, so a rename leaves no old id in this file (`lint-client-ids.ts`).
+// `git diff <base>` reads the working tree against the base, so a new directory must be tracked (staged) to pair.
+{
+  const renamed = git('diff', '-M', '--name-status', '--diff-filter=R', base, '--', FIGMA_DIR);
+  if (!renamed.ok)
+    die([`could not read renames under ${FIGMA_DIR} since ${base.slice(0, 8)} — this check CANNOT RUN.`, `    ${renamed.err}`]);
+  const brandOf = (p: string): string => p.slice(`${FIGMA_DIR}/`.length).split('/')[0];
+  const targets = new Map<string, Set<string>>();
+  const paired = new Map<string, number>();
+  for (const line of renamed.out.split('\n').filter(Boolean)) {
+    const [, from, to] = line.split('\t');
+    if (!from?.endsWith('.json') || !to) continue;
+    const ob = brandOf(from), tb = brandOf(to);
+    if (ob === tb) continue;
+    if (!targets.has(ob)) targets.set(ob, new Set());
+    targets.get(ob)!.add(tb);
+    paired.set(ob, (paired.get(ob) ?? 0) + 1);
+  }
+  const onDisk = new Set(brandsOnDisk());
+  for (const [ob, tos] of targets) {
+    const total = beforeFiles.filter((p) => brandOf(p) === ob).length;
+    const [to] = [...tos];
+    if (onDisk.has(ob) || tos.size !== 1 || paired.get(ob) !== total || beforeByBrand.has(to) || !onDisk.has(to)) continue;
+    beforeByBrand.set(to, beforeByBrand.get(ob)!);
+    styleBeforeByBrand.set(to, styleBeforeByBrand.get(ob)!);
+    beforeByBrand.delete(ob);
+    styleBeforeByBrand.delete(ob);
+    console.log(`  brand renamed: all ${total} of its emitted files moved to ${FIGMA_DIR}/${to}/ (git rename detection), so its keys are compared as \`${to}\``);
+  }
 }
 const beforeKeys = new Set<VarKey>([...beforeByBrand].flatMap(([b, ks]) => [...ks].map((k) => varKey(b, k))));
 
@@ -464,7 +505,7 @@ if (!isTotal(acct)) {
     `    base ${base.slice(0, 8)} (${baseRef}, ${cmp.label}) · ${acct.beforeCount} keys → working tree · ${acct.afterCount} keys`,
     // The roots are printed because a wrong one changes every claim silently: with the root mis-read, the
     // #1097 rule's domain matches every live name and the report fills with contradictions that have
-    // nothing to do with the diff. Seeing `nb@nbds` rules that out in one glance.
+    // nothing to do with the diff. Seeing `ref-legacy@refds` rules that out in one glance.
     `    brand roots (from the DTCG trees, not the emission): ${per.map((p) => `${p.brand}@${p.root}`).join(' · ')}`,
     `    ${acct.removed.length} removed · ${acct.added.length} added · ${claimTally}`,
     '',

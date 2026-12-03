@@ -264,7 +264,7 @@ building enforcement. Prism3 is the mirror image, and that inverts what's worth 
 | | Cloudflare's starting point | Prism3 today |
 |---|---|---|
 | Written normative statements | extensive | **implicit** — `avoid_when` prose carries no level |
-| Enforcement | the thing they had to build | **already 5 gates in CI** — `regen --check` (byte-drift), `test.ts`, `nb-regression`, `lint-us-english`, `token-contract --check` (485 pinned paths + `CONTRACT_VERSION`), plus computed contrast contracts and alias resolution |
+| Enforcement | the thing they had to build | **already 5 gates in CI** — `regen --check` (byte-drift), `test.ts`, `ref-legacy-regression`, `lint-us-english`, `token-contract --check` (485 pinned paths + `CONTRACT_VERSION`), plus computed contrast contracts and alias resolution |
 | Mechanism | AI agents, because the standards aren't computable | **deterministic**, because ours mostly are |
 | Structured for agents | the lesson they learned over time | **already done** — `lever-manifest.json`, `preview-spec.json`, the `.ai.json` sidecar |
 

@@ -16,7 +16,7 @@
  *   - A LEAF that later needs siblings is a **MAJOR contract break**. The leaf must become a group,
  *     which removes a path consumers reference and adds new ones. We paid exactly this for
  *     `border.inverse` in #891 — a `CONTRACT_VERSION` major, two `DEPRECATIONS` entries, and a whole
- *     new `NB_KNOWN_RENAMES` mechanism in the Figma fixture gate so a var NB really exports stayed
+ *     new `REF_LEGACY_KNOWN_RENAMES` mechanism in the Figma fixture gate so a var Ref Legacy really exports stayed
  *     value-checked under its new name.
  *   - A GROUP with one child is **verbosity**. `inverse.scrim.default` is a mouthful and nothing else.
  *

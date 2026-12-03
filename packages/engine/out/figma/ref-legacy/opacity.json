@@ -1,0 +1,162 @@
+{
+  "$collection": "opacity",
+  "$mode": "Default",
+  "variables": [
+    {
+      "name": "refds/opacity/0",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "0% opacity",
+      "value": 0,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-0)"
+      }
+    },
+    {
+      "name": "refds/opacity/5",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "5% opacity",
+      "value": 5,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-5)"
+      }
+    },
+    {
+      "name": "refds/opacity/10",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "10% opacity",
+      "value": 10,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-10)"
+      }
+    },
+    {
+      "name": "refds/opacity/20",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "20% opacity",
+      "value": 20,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-20)"
+      }
+    },
+    {
+      "name": "refds/opacity/30",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "30% opacity",
+      "value": 30,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-30)"
+      }
+    },
+    {
+      "name": "refds/opacity/40",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "40% opacity",
+      "value": 40,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-40)"
+      }
+    },
+    {
+      "name": "refds/opacity/50",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "50% opacity",
+      "value": 50,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-50)"
+      }
+    },
+    {
+      "name": "refds/opacity/60",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "60% opacity",
+      "value": 60,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-60)"
+      }
+    },
+    {
+      "name": "refds/opacity/70",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "70% opacity",
+      "value": 70,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-70)"
+      }
+    },
+    {
+      "name": "refds/opacity/80",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "80% opacity",
+      "value": 80,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-80)"
+      }
+    },
+    {
+      "name": "refds/opacity/90",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "90% opacity",
+      "value": 90,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-90)"
+      }
+    },
+    {
+      "name": "refds/opacity/100",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "OPACITY"
+      ],
+      "description": "100% opacity",
+      "value": 100,
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--refds-opacity-100)"
+      }
+    }
+  ]
+}

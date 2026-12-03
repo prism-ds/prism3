@@ -55,6 +55,8 @@
     "73": ["toggle-button", "toggle-icon-button"],
     "74": "all",
     "75": ["image"],
-    "76": ["password-field", "text-field"]
+    "76": "all",
+    "77": ["card-number-field", "password-field", "search-field", "text-field", "textarea"],
+    "78": ["password-field", "text-field"]
   }
 }

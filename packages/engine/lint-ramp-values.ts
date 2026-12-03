@@ -141,7 +141,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { Theme } from './theme.ts';
 import { brandTheme } from './theme.ts';
-import { nbTheme } from './nb-fixture.ts';
+import { refLegacyTheme } from './ref-legacy-fixture.ts';
 import { readExampleBrand } from './emit-dtcg.ts';
 import { resolvePreview } from './resolve-preview.ts';
 import { previewSpec } from './preview.ts';
@@ -216,7 +216,7 @@ const literalReads = (src: string): string[] =>
 const src = FILES.map((f) => readFileSync(f, 'utf8')).join('\n');
 
 const corpus: { id: string; theme: Theme }[] = [
-  { id: 'nb', theme: nbTheme() },
+  { id: 'ref-legacy', theme: refLegacyTheme() },
   { id: 'aurora', theme: brandTheme(readExampleBrand('./examples/aurora.design.md')) },
   { id: 'harbor', theme: brandTheme(readExampleBrand('./examples/harbor.design.md')) },
   // A lever extreme, for the same reason lint-ramp-steps carries one: `rp.dims` is spec-driven and so

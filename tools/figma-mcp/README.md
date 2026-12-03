@@ -33,7 +33,7 @@ npx tsx tools/figma-mcp/plan.ts --brand aurora --apply --build all --cleanup --o
 ```
 
 - `--brand` takes a `.design.md` path (either dialect) or an example id: `aurora`, `harbor`,
-  `nb-redesign`, `wendys`.
+  `ref-legacy-redesign`, `ref-standard`.
 - `--apply` writes the theme scripts: pre-flight, writes, read-back.
 - `--build all` (or `--build button,text-field`) writes the component scripts in dependency order —
   a def's nested and swapped-to defs come first — then one read-back per component page. A set's
@@ -142,7 +142,7 @@ npx tsx tools/figma-mcp/agent-link.ts send apply-theme --brand aurora
 npx tsx tools/figma-mcp/agent-link.ts send build-components '{"def":"button"}'
 npx tsx tools/figma-mcp/agent-link.ts send file-setup
 npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"collections":["color"]}'
-npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"tables":["Primary — nbds"]}'   # one table, by title or key
+npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"tables":["Primary — refds"]}'   # one table, by title or key
 npx tsx tools/figma-mcp/agent-link.ts send prune '{"confirm":false}' --brand aurora
 npx tsx tools/figma-mcp/agent-link.ts send readback
 npx tsx tools/figma-mcp/agent-link.ts send inspect '{"ids":["12:34"],"depth":1}'          # read-only: any layer
@@ -157,8 +157,9 @@ npx tsx tools/figma-mcp/agent-link.ts read <id> --path result.data.apply.misses
 
 The loop:
 
-1. Run the `link` script. `link.on: true` means the plugin is listening; `on: false` or `null` means
-   ask the owner to switch the link on.
+1. Run the `link` script. `link.on: true` means the plugin is listening; `null` (or `on: false` from a
+   build before #4735) means ask the owner to switch the link on. The plugin removes its `link` record
+   when the link is switched off or the plugin closes.
 2. Send `status` first and read it back. It confirms the round trip and reports the engine version,
    the plugin build (#836), the file's themed state and the commands this build answers.
 3. Send one command, then run its `read` script until it returns a result rather than
@@ -192,7 +193,7 @@ Rules:
 
 - **One command in flight at a time.** Send, read until done, then send the next.
 - **Work up to a full style guide one table at a time.** `style-guide` takes `tables`, a list of table titles as
-  drawn ("Primary — nbds") or keys, in any case. A name that matches no table comes back in
+  drawn ("Primary — refds") or keys, in any case. A name that matches no table comes back in
   `result.verdict.summary` with every title the run can draw. A filtered run never deletes or reports another
   table as stale; run without `tables` to have the generator judge those.
 - **`prune` with `confirm: true` deletes.** Send the preview (`confirm: false`) first and report its
@@ -215,7 +216,9 @@ Rules:
 
 The keys live under the `prism3agent` namespace of the file's root shared plugin data: `inbox` (yours),
 and `claimed`, `result:<id>`, `results` and `link` (the plugin's). Each key has one writer, so the two
-sides never overwrite each other.
+sides never overwrite each other. `link` exists only while the link is on. The results, their claims and
+`results` stay after the link goes off, because a `read` writes nothing and the plugin can't tell which
+results you have read.
 
 **On the owner's machine, use the desktop bridge instead** (`tools/figma-bridge/README.md`). It runs the
 same commands over a localhost WebSocket, with no round trip through the file.

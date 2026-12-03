@@ -207,7 +207,7 @@ export const TRACKING_SHIFT_KEYS = ['tighter', 'tight', 'snug', 'normal', 'wide'
  *  or the name lies, which is exactly why value-editing had to go.
  *
  *  Sized from field research, not taste. Both reference systems already ship this two-tier shape —
- *  Prism2 (`lineheight.105…175` + `mostcompact/compact/default/relaxed` aliases) and NB
+ *  Prism2 (`lineheight.105…175` + `mostcompact/compact/default/relaxed` aliases) and Ref Legacy
  *  (`lineheight.1p1…1p5` + `xs/sm/md/lg/xl`) — and the engine's previous six values WERE Prism2's
  *  ladder, flattened into one tier. The density comes from where brands actually need to move: the KB's
  *  archetype guidance ("approachable → generous body 1.5–1.6; expert → controlled headings") was
@@ -392,8 +392,8 @@ export type TypographyInput = {
   /** Per-(category, weight-role) VERBATIM FACE PIN (#1368). A slot may name the exact Figma face —
    *  `{ family, style }` — it should bind, OVERRIDING the numeric-weight → style-name derivation for
    *  that slot only. This is the WIDTH-cut escape hatch: `subtle` (300) otherwise resolves plain
-   *  "Light", never NB's *Light Condensed* (`ITCGaramondStd-LtCond`). The mechanism is general (any
-   *  slot the category ships can name a face) but is populated a slot at a time — NB pins display/subtle
+   *  "Light", never Ref Legacy's *Light Condensed* (`ITCGaramondStd-LtCond`). The mechanism is general (any
+   *  slot the category ships can name a face) but is populated a slot at a time — Ref Legacy pins display/subtle
    *  and title/subtle only.
    *
    *  Constraints (all enforced in `buildComposites`, each with its own by-name refusal): the category
@@ -540,7 +540,7 @@ export const withLabelDefault = (t: TypographyInput | undefined): TypographyInpu
  *
  * Read off `composites` — the same array `tree.ts` emits `type.*` from — so the availability the
  * projection resolves against is the availability a designer's file actually carries. A brand that
- * ships `body: [default, emphasis]` (NB, its heaviest body cut Medium/500) yields `body → [default,
+ * ships `body: [default, emphasis]` (Ref Legacy, its heaviest body cut Medium/500) yields `body → [default,
  * emphasis]` here, and `bold` resolves to `emphasis`, not a `strong` the brand never wanted. Ordered
  * lightest→heaviest by `WEIGHT_ROLE_ORDER` and de-duplicated (link/italic modifiers share a weight
  * role, so they collapse to one entry). Groups the brand does not bind at all are absent.
@@ -851,7 +851,7 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
       if (pin.family !== familyPrimary)
         throw new Error(`typography.faces.${g}.${role}: family '${pin.family}' must match the category's bound family '${familyPrimary}' — a pin names a WIDTH/STYLE cut WITHIN the face, not a different family. The Text Style binds fontFamily to the category's variable, so a divergent family is dropped at the host.`);
       // #1296 — one method per job. Italic is the italics levers' job; a pin is for the cuts the engine
-      // cannot derive (a width cut like NB's "Light Condensed", an optical size). A pin binds its style
+      // cannot derive (a width cut like Ref Legacy's "Light Condensed", an optical size). A pin binds its style
       // VERBATIM and changes nothing else, so an italic pin rendered italic in Figma and upright in code.
       // `isItalicCut` is the recognition rule; see its header for why it is a substring match.
       if (isItalicCut(pin.style))
@@ -1062,7 +1062,7 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
 };
 
 /** Collapse a set of family bindings into the distinct TYPEFACE primitives they bind, UNIONED with the
- *  brand's authored typeface library (#287). Two categories on the same face share one primitive (NB
+ *  brand's authored typeface library (#287). Two categories on the same face share one primitive (Ref Legacy
  *  binds every category to Inter); `variable` ORs, since it is a property of the face, not the binding.
  *
  *  BINDING SETS ARE WALKED FIRST, LIBRARY LAST, and that order is load-bearing twice over:

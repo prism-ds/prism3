@@ -33,6 +33,25 @@
  *      REPRESENTED. Its limit: it reads role names and a handful of deleting words, not the whole sentence, so a
  *      def that names the right role for the wrong track passes; and a row or a group, which describes its
  *      nested control's motion in passing, is not mapped.
+ *      The same defs' `motion.enter` names a `motion.*` token unless it is only "none" (#4554): every recipe binds its
+ *      entrance to one, so an entrance in prose alone ("Fades in.") is a def that dropped it. Its limit: it asks that a
+ *      token is named, not that it is the recipe's (half 5 holds that the name exists); and `motion.exit` is not held,
+ *      because an exit legitimately runs "the same timing" back or leaves with its host.
+ *   5. DEF RESOLUTION (#4745, #4775) — every `motion.*` name a def cites in a field that SHIPS resolves. Half 2's
+ *      resolver (`scanPaths`, the same oracle: each brand's committed `out/<brand>.tokens.json`) runs over every
+ *      `SHIPPED_FIELDS` entry in every registered def (its prop descriptions, `docs.*`, `ai.*`, `accessibility.*`,
+ *      `content.*`, the motion prose and the rest, typed by hand from the `components.ai.json` and `.md` emitters), and
+ *      over each code-only note that names motion. A name is read as a path (`motion.delay.show`) or as its custom
+ *      property (`var(--motion-duration-fast)`, the path with each dot a hyphen); a def field's own name
+ *      (`motion.reduceMotion`, `motion.enter`) is not a token and is not read. A misspelled `motion.preset.fdae` fails as
+ *      DEF UNRESOLVED PATH, naming the def, the field (`props[5].description`) and the name. The token set is read from
+ *      the emission, never from the defs it checks. REPRESENTED: each def `RECIPE_DEFS` governs cites at least one name
+ *      that resolves in every brand, each `SHIPPED_FIELDS` entry is read in at least one def, and a typed floor on names
+ *      read keeps a PATH that rotted from passing on zero. COVERAGE: every string field the committed
+ *      `components.ai.json` ships is in `SHIPPED_FIELDS` or in `NOT_PROSE` (names, ids and enums, each with its reason),
+ *      so a field the emitter starts to ship, or one dropped from the list, fails by name. `notes.*` does not ship and is
+ *      not read. Its limits: a name is checked for existence, not for its job (see below); the `.md`-only part captions
+ *      are held by the typed list alone, since `components.ai.json` does not carry them.
  *
  * WHY THE LITERAL ORACLE IS A SHAPE AND NOT THE EMITTED VALUES (docs/34, sub-shape 2). The tempting
  * version reads the emitted durations and flags any number that equals one. That oracle is derived from
@@ -59,7 +78,13 @@
  * `cubic-bezier(0.2, 0, 0, 1)` in a recipe → CURVE LITERAL; `motion.easing-role.enter` renamed in the
  * skill → UNRESOLVED PATH; `200ms` in a def's `motion.enter` → DURATION LITERAL naming `def:<id>`; the accordion's reduced form back to `…normal` opening and `…fast` closing →
  * REDUCED EXIT LONGER; the banner's `reduceMotion` back to "appears and goes instantly" → DEF REDUCED DELETES and
- * DEF REDUCED ROLES naming `banner`; `tab-item` dropped from the registry's ids in `RECIPE_DEFS` → REPRESENTED.
+ * DEF REDUCED ROLES naming `banner`; the banner's `motion.enter` back to "Fades in." → DEF ENTER UNNAMED naming
+ * `banner`; `tab-item` dropped from the registry's ids in `RECIPE_DEFS` → REPRESENTED; the banner's `motion.enter` token misspelled
+ * `motion.preset.fdae` → DEF UNRESOLVED PATH naming `def:banner (motion.enter)`; every brand's path set emptied →
+ * DEF UNRESOLVED PATH on each def citation and REPRESENTED naming each governed def; the tooltip's `delay` prop
+ * description misspelled `motion.delay.shwo` → DEF UNRESOLVED PATH naming `def:tooltip (props[5].description)`; the
+ * spinner's `var(--motion-duration-spin)` misspelled → DEF UNRESOLVED PATH naming the code-only note;
+ * `props[].description` dropped from `SHIPPED_FIELDS` → COVERAGE naming it (#4775).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -105,7 +130,23 @@ export const scanLiterals = (text: string, file: string): Finding[] => {
 };
 
 // ---- half 2: resolution against the committed emission -------------------------------------------
-const PATH = /(?<![\w.-])motion\.[a-z0-9-]+(?:\.(?:[a-z0-9-]+|\*))*/g;
+// A path ends where a name ends (#4775): not before a letter, so the def field `motion.reduceMotion` is not read as the
+// token `motion.reduce`.
+const PATH = /(?<![\w.-])motion\.[a-z0-9-]+(?:\.(?:[a-z0-9-]+|\*))*(?![\w])/g;
+/** The def's own `motion` field names, which prose cites as fields and never as tokens (#4775). Typed here from
+ *  `ComponentDef['motion']`, not read from it; a brand that emits one of these as a token fails as FIELD NAME IS A TOKEN,
+ *  so the skip cannot hide a real name. */
+export const DEF_FIELD_NAMES: readonly string[] = ['motion.enter', 'motion.exit', 'motion.reduceMotion', 'motion.patterns'];
+/** A token cited as its CSS custom property, `var(--motion-duration-fast)` (#4775). The emitted property is the path with
+ *  each dot a hyphen behind the brand's prefix (`--pds3-motion-duration-fast`); a def writes it prefix-free. */
+const CSS_VAR = /(?<![\w-])--motion-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])/g;
+const cssNamesOf = new WeakMap<Set<string>, Set<string>>();
+/** A brand's path set spelled as custom properties, `motion.duration.fast` → `--motion-duration-fast`. */
+const cssNames = (set: Set<string>): Set<string> => {
+  let out = cssNamesOf.get(set);
+  if (!out) cssNamesOf.set(set, (out = new Set([...set].map((p) => `--${p.replace(/\./g, '-')}`))));
+  return out;
+};
 
 /** Every path under the brand root, leaves AND families, so `motion.duration-reduced.*` and a family named
  *  whole both resolve. Read from the committed DTCG, not from a live engine run. */
@@ -129,11 +170,17 @@ export const scanPaths = (text: string, file: string, brands: Map<string, Set<st
   const findings: Finding[] = [];
   let read = 0;
   for (const m of text.matchAll(PATH)) {
-    read++;
     const raw = m[0];
+    if (DEF_FIELD_NAMES.includes(raw)) continue;
+    read++;
     const want = raw.endsWith('.*') ? raw.slice(0, -2) : raw;
     const missing = [...brands].filter(([, set]) => !set.has(want)).map(([b]) => b);
     if (missing.length) findings.push({ file, kind: 'UNRESOLVED PATH', text: `${raw} (missing in ${missing.length} of ${brands.size} brands)`, line: lineOf(text, m.index!) });
+  }
+  for (const m of text.matchAll(CSS_VAR)) {
+    read++;
+    const missing = [...brands].filter(([, set]) => !cssNames(set).has(m[0])).map(([b]) => b);
+    if (missing.length) findings.push({ file, kind: 'UNRESOLVED PATH', text: `${m[0]} (missing in ${missing.length} of ${brands.size} brands)`, line: lineOf(text, m.index!) });
   }
   return { findings, read };
 };
@@ -272,6 +319,15 @@ export const scanDefReduced = (recipe: string, para: string, def: Pick<Component
   return bad;
 };
 
+/** Half 4's entrance check (#4554): a governed def's `motion.enter` names a `motion.*` token, or says only "none". */
+const NAMES_TOKEN = /(?<![\w-])motion\.[a-z]/;
+const ONLY_NONE = /^none\b[^.]*\.?$/i;
+export const scanDefEnter = (recipe: string, def: Pick<ComponentDef, 'id' | 'motion'>): string[] => {
+  const enter = def.motion?.enter?.trim() ?? '';
+  if (ONLY_NONE.test(enter) || NAMES_TOKEN.test(enter)) return [];
+  return [`DEF ENTER UNNAMED: ${def.id}'s motion.enter names no motion.* token ("${enter || '(empty)'}"); the "${recipe}" recipe binds its entrance to one`];
+};
+
 // ---- half 1 over the defs (#4174) -------------------------------------------------------------------
 /** A code-only note "names motion" when it says the word, as a token (`motion.duration.fast`), a custom property
  *  (`var(--motion-duration-spin)`) or prose (`reduced motion`). */
@@ -279,13 +335,117 @@ const NAMES_MOTION = /motion/i;
 /** Half 1 over one def's motion prose: its three `motion` fields, and each code-only note that names motion. Each
  *  finding's `file` is `def:<id>` and its `kind` keeps the shape's name; `text` leads with the field it was read in.
  *  Shared by the run and the self-check. Returns the findings and how many texts it read. */
-export const scanDefLiterals = (def: Pick<ComponentDef, 'id' | 'motion' | 'anatomy'>): { findings: Finding[]; read: number } => {
+/** A def's motion prose as `[field, text]` pairs: its three `motion` fields, and each code-only note that names motion.
+ *  Halves 1 and 5 both read exactly these texts. */
+export const defMotionTexts = (def: Pick<ComponentDef, 'id' | 'motion' | 'anatomy'>): [string, string][] => {
   const texts: [string, string][] = [];
   for (const k of ['enter', 'exit', 'reduceMotion'] as const) if (def.motion?.[k]) texts.push([`motion.${k}`, def.motion[k]!]);
   codeOnlyText(def.anatomy?.codeOnly).forEach((t, i) => { if (NAMES_MOTION.test(t)) texts.push([`code-only note ${i + 1}`, t]); });
+  return texts;
+};
+export const scanDefLiterals = (def: Pick<ComponentDef, 'id' | 'motion' | 'anatomy'>): { findings: Finding[]; read: number } => {
+  const texts = defMotionTexts(def);
   const findings: Finding[] = [];
   for (const [where, t] of texts) for (const f of scanLiterals(t, `def:${def.id}`)) findings.push({ ...f, text: f.text, line: 0, kind: `${f.kind} (${where})` });
   return { findings, read: texts.length };
+};
+
+// ---- half 5: every motion.* name a def cites resolves (#4745, #4775) ---------------------------------
+/** EVERY SHIPPED DEF FIELD THAT CAN CARRY PROSE, typed by hand (#4775). Read off the two emitters, not off the defs:
+ *  `projectDef` (`project-def.ts`, the `components.ai.json` entry) and the doc section model
+ *  (`component-doc-sections.ts`, the `out/components/<id>.md` page). `[]` walks an array, `*` every key. The COVERAGE
+ *  arm holds this list and `NOT_PROSE` against the committed `components.ai.json`, so a field the emitter starts to ship
+ *  fails by name until it is placed in one of them; the `.md`-only part captions are the one entry it cannot see. */
+export const SHIPPED_FIELDS: readonly string[] = [
+  'name', 'summary', 'description',
+  'props[].type', 'props[].default', 'props[].description',
+  'accessibility.role', 'accessibility.wcag[]', 'accessibility.keyboard', 'accessibility.focus', 'accessibility.aria',
+  'content.labelPattern', 'content.errorPattern', 'content.emptyPattern', 'content.dialogPattern', 'content.metaphorRules',
+  'docs.usage', 'docs.do[]', 'docs.dont[]', 'docs.implementation[]', 'docs.contentGuidelines',
+  'ai.primaryPurpose', 'ai.whenToUse', 'ai.avoidWhen', 'ai.triggerKeywords[]',
+  'motion.enter', 'motion.exit', 'motion.reduceMotion',
+  'composition.replacesPatterns[]',
+  // The `.md` page's anatomy captions (`component-doc-sections.ts`); `components.ai.json` does not carry them.
+  'anatomy.parts.*.note',
+];
+/** The shipped string fields that are names, not prose, each with why it cannot cite a token by spelling. Typed by
+ *  hand. `notes.*` and `anatomy.codeOnly` are not here because neither ships (#1623): `notes.*` is not scanned at all,
+ *  and the code-only notes that name motion stay in scope as half 5 read them before (#4745). */
+export const NOT_PROSE: Record<string, string> = {
+  'id': 'a kebab-case def id',
+  'aliases[]': 'kebab-case ids, validated (#1700)',
+  'category': 'a closed vocabulary',
+  'status': 'draft, stable or deprecated',
+  'inherits': 'a registered def id',
+  'props[].name': 'a prop name',
+  'props[].values[]': 'an enum value',
+  'props[].anyOf[]': 'a def id a slot accepts',
+  'states[]': 'the closed STATES vocabulary',
+  'variants.*.values[]': 'an axis value',
+  'variants.*.kind': 'runtime or authoring',
+  'ai.commonPartners[]': 'a def id',
+  'composition.composesWith[]': 'a def id',
+  'composition.alternativeTo[]': 'a def id',
+  'composition.supersedes[]': 'a def id',
+  'composition.supersededBy[]': 'a def id',
+  'composition.planned[]': 'a planned def id',
+  'motion.patterns[]': 'a pattern name from MOTION_PATTERNS, slash-separated (`dialog/enter`), never a token path (#2857)',
+  'syncBoundary[].class': 'a code-only register class',
+  'syncBoundary[].disposition': 'a disposition name',
+};
+/** The texts at one typed field of a def, each labeled with its concrete path (`props[5].description`). */
+export const fieldTexts = (def: unknown, field: string): [string, string][] => {
+  let at: [string, unknown][] = [['', def]];
+  for (const seg of field.split('.')) {
+    const many = seg.endsWith('[]');
+    const key = many ? seg.slice(0, -2) : seg;
+    const next: [string, unknown][] = [];
+    for (const [p, v] of at) {
+      if (!v || typeof v !== 'object') continue;
+      for (const [k, x] of key === '*' ? Object.entries(v) : [[key, (v as Record<string, unknown>)[key]] as const]) {
+        const q = p ? `${p}.${k}` : k;
+        if (!many) { if (x !== undefined) next.push([q, x]); }
+        else if (Array.isArray(x)) x.forEach((y, i) => next.push([`${q}[${i}]`, y]));
+      }
+    }
+    at = next;
+  }
+  return at.filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].length > 0);
+};
+type DefLike = Pick<ComponentDef, 'id'> & Partial<Omit<ComponentDef, 'id'>>;
+/** The texts half 5 reads in one def, as `[field, label, text]`: every `SHIPPED_FIELDS` entry, then each code-only note
+ *  that names motion. `fields` narrows the shipped list, for the self-check. */
+export const defCitingTexts = (def: DefLike, fields: readonly string[] = SHIPPED_FIELDS): [string, string, string][] => [
+  ...fields.flatMap((f) => fieldTexts(def, f).map(([label, t]) => [f, label, t] as [string, string, string])),
+  ...codeOnlyText(def.anatomy?.codeOnly).flatMap((t, i) => (NAMES_MOTION.test(t) ? [['anatomy.codeOnly', `code-only note ${i + 1}`, t] as [string, string, string]] : [])),
+];
+/** Half 2's resolver over one def's shipped prose and its motion code-only notes, against each brand's emitted path
+ *  set. Each finding's `file` is `def:<id>`, its `kind` names the field, and its `text` is the name with the brands it
+ *  is missing in. `read` counts the names cited, `resolved` those found in every brand (none when there is no brand to
+ *  find them in), and `perField` the texts read per typed field. Shared by the run and the self-check. */
+export const scanDefPaths = (def: DefLike, brands: Map<string, Set<string>>, fields: readonly string[] = SHIPPED_FIELDS): { findings: Finding[]; read: number; resolved: number; perField: Map<string, number> } => {
+  const findings: Finding[] = [];
+  const perField = new Map<string, number>();
+  let read = 0;
+  for (const [field, where, t] of defCitingTexts(def, fields)) {
+    perField.set(field, (perField.get(field) ?? 0) + 1);
+    const res = scanPaths(t, `def:${def.id}`, brands);
+    read += res.read;
+    for (const f of res.findings) findings.push({ ...f, line: 0, kind: `DEF ${f.kind} (${where})` });
+  }
+  return { findings, read, resolved: brands.size ? read - findings.length : 0, perField };
+};
+/** The string fields a `components.ai.json` entry ships, as typed-field spellings (`props[].description`,
+ *  `variants.*.kind`). The COVERAGE arm's oracle: read from the committed emission, never from the lists it checks. */
+export const shippedStringFields = (entry: unknown): Set<string> => {
+  const out = new Set<string>();
+  const walk = (v: unknown, p: string): void => {
+    if (typeof v === 'string') { out.add(p); return; }
+    if (Array.isArray(v)) v.forEach((x) => walk(x, `${p}[]`));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, p ? `${p}.${p === 'variants' ? '*' : k}` : k);
+  };
+  walk(entry, '');
+  return out;
 };
 
 // ---- allowances ------------------------------------------------------------------------------------
@@ -373,11 +533,34 @@ const selfCheck = (): string[] => {
   if (!scanDefReduced('R', para, { id: 'x', motion: {} }).some((b) => b.startsWith('DEF REDUCED MISSING'))) bad.push('DEF REDUCED MISSING no longer fires on a def with no reduced prose');
   const note = { id: 'x', motion: agree.motion, anatomy: { codeOnly: [{ description: 'motion — under prefers-reduced-motion both are instant.' }] } } as unknown as ComponentDef;
   if (!scanDefReduced('R', para, note).some((b) => b.includes('code-only note'))) bad.push('a code-only note that drops the fade under reduced motion passes');
+  if (scanDefEnter('R', { id: 'x', motion: { enter: 'Fades in on motion.preset.fade.' } }).length || scanDefEnter('R', { id: 'x', motion: { enter: 'none (present on mount)' } }).length) bad.push('DEF ENTER UNNAMED fires on an entrance that names a token, or on one that is only "none"');
+  if (!scanDefEnter('R', { id: 'x', motion: { enter: 'Fades in. Its space is reserved.' } }).some((b) => b.startsWith('DEF ENTER UNNAMED'))) bad.push('DEF ENTER UNNAMED no longer fires on an entrance in prose alone');
+  if (!scanDefEnter('R', { id: 'x', motion: {} }).some((b) => b.startsWith('DEF ENTER UNNAMED'))) bad.push('DEF ENTER UNNAMED no longer fires on a def with no entrance');
   if (recipeReduced('### A\n\ntext\n\n**Reduced:** fades on `motion.duration-reduced.fast`.\n\n### B\n\nno reduced form').get('A') !== '**Reduced:** fades on `motion.duration-reduced.fast`.') bad.push('recipeReduced no longer reads a recipe\'s reduced paragraph');
 
   const defFix = { id: 'x', motion: { enter: 'Fades in over `motion.duration.fast`.' }, anatomy: { codeOnly: [{ description: 'motion — the slide is 0ms under reduced motion.' }, { description: 'timing — closes after 6000ms.' }] } } as unknown as ComponentDef;
   const defClean = scanDefLiterals(defFix);
   if (defClean.read !== 2 || defClean.findings.length !== 1 || !defClean.findings[0].kind.startsWith('DURATION LITERAL (code-only note 1)')) bad.push(`scanDefLiterals reads ${defClean.read} texts and finds ${JSON.stringify(defClean.findings.map((f) => f.kind))}; want 2 texts (the enter field and the note that names motion) and one DURATION LITERAL in note 1`);
+  const defBrands = new Map([['a', new Set(['motion.preset', 'motion.preset.fade', 'motion.duration-reduced'])], ['b', new Set(['motion.preset', 'motion.preset.fade', 'motion.duration-reduced'])]]);
+  const resolving = scanDefPaths({ id: 'x', motion: { enter: 'Fades in on motion.preset.fade.', reduceMotion: 'Fades on motion.duration-reduced.* under prefers-reduced-motion.' } }, defBrands);
+  if (resolving.findings.length || resolving.read !== 2 || resolving.resolved !== 2) bad.push(`scanDefPaths on two resolving names reads ${resolving.read}, resolves ${resolving.resolved} and finds ${JSON.stringify(resolving.findings)}; want 2, 2 and none`);
+  const typo = scanDefPaths({ id: 'x', motion: { enter: 'Fades in on motion.preset.fade.' }, anatomy: { codeOnly: [{ description: 'motion — leaves on motion.preset.fdae.' }] } } as unknown as ComponentDef, defBrands);
+  if (!typo.findings.some((f) => f.kind === 'DEF UNRESOLVED PATH (code-only note 1)' && f.file === 'def:x' && f.text.startsWith('motion.preset.fdae (missing in 2 of 2 brands)')) || typo.resolved !== 1) bad.push(`DEF UNRESOLVED PATH no longer fires, by def and field, on a misspelled name in a def (found ${JSON.stringify(typo.findings)})`);
+  if (scanDefPaths({ id: 'x', motion: { enter: 'Fades in on motion.preset.fade.' } }, new Map()).resolved) bad.push('scanDefPaths counts a name as resolved with no brand to resolve it in');
+  // #4775: a def field's name is not a token, whether camel-case (`motion.reduceMotion`, once read as `motion.reduce`) or not.
+  const fieldNames = scanPaths('Set `motion.reduceMotion`, `motion.enter`, `motion.exit` and motion.patterns; the motion.reduceMotion field.', 'fixture', brands);
+  if (fieldNames.read || fieldNames.findings.length) bad.push(`a def field name is read as a token path (read ${fieldNames.read}, found ${JSON.stringify(fieldNames.findings.map((f) => f.text))})`);
+  // #4775: a token cited as its custom property resolves through the brand's path set, and a misspelled one fails.
+  const cssBrands = new Map([['a', new Set(['motion.duration', 'motion.duration.fast', 'motion.duration-reduced.fast'])]]);
+  const css = scanPaths('opacity var(--motion-duration-fast), and var(--motion-duration-reduced-fast) under reduced motion', 'fixture', cssBrands);
+  if (css.read !== 2 || css.findings.length) bad.push(`a resolving var(--motion-…) is not read, or is reported (read ${css.read}, found ${JSON.stringify(css.findings)})`);
+  if (!scanPaths('var(--motion-duration-fsat)', 'fixture', cssBrands).findings.some((f) => f.kind === 'UNRESOLVED PATH' && f.text.startsWith('--motion-duration-fsat'))) bad.push('UNRESOLVED PATH no longer fires on a misspelled var(--motion-…)');
+  // #4775: the shipped fields outside the motion prose are read, labeled by their concrete path; `notes.*` is not.
+  const wide = scanDefPaths({ id: 'x', props: [{ name: 'a', type: 'number', description: 'none' }, { name: 'delay', type: 'number', description: 'Defaults to motion.preset.fdae.' }], docs: { usage: 'u', implementation: ['Fade on `motion.preset.fade`.'] }, notes: { unverified: ['motion.preset.nope'] } } as unknown as DefLike, defBrands);
+  if (wide.read !== 2 || wide.findings.length !== 1 || wide.findings[0].kind !== 'DEF UNRESOLVED PATH (props[1].description)') bad.push(`scanDefPaths over props and docs reads ${wide.read} names and finds ${JSON.stringify(wide.findings.map((f) => f.kind))}; want 2 (notes.* unread) and one DEF UNRESOLVED PATH (props[1].description)`);
+  if (wide.perField.get('docs.implementation[]') !== 1 || wide.perField.get('props[].description') !== 2 || wide.perField.has('notes.unverified[]')) bad.push(`scanDefPaths counts texts per field as ${JSON.stringify([...wide.perField])}`);
+  if (fieldTexts({ anatomy: { parts: { a: { note: 'n' }, b: {} } } }, 'anatomy.parts.*.note').map(([l]) => l).join() !== 'anatomy.parts.a.note') bad.push('fieldTexts no longer walks a `*` key');
+  if ([...shippedStringFields({ id: 'x', props: [{ description: 'd', values: ['a'] }], variants: { size: { kind: 'authoring' } }, required: false })].join() !== 'id,props[].description,props[].values[],variants.*.kind') bad.push('shippedStringFields no longer spells an entry\'s string fields as typed fields');
   if (!scanDefLiterals({ id: 'x', motion: { enter: 'Fades in over 200ms.' } }).findings.some((f) => f.kind === 'DURATION LITERAL (motion.enter)' && f.file === 'def:x')) bad.push('DURATION LITERAL no longer fires on a number in a def\'s motion.enter');
 
   const allow: Allowance[] = [{ file: 'fixture', text: 'five seconds', reason: 'fixture' }];
@@ -438,16 +621,47 @@ let defsRead = 0;
       if (!def) { failures.push(`REPRESENTED: no def "${id}" in the registry, and RECIPE_DEFS maps it to "${recipe}"`); continue; }
       defsRead++;
       failures.push(...scanDefReduced(recipe, para, def));
+      failures.push(...scanDefEnter(recipe, def));
     }
   }
 }
-// Half 1 over the defs (#4174): every registered def's motion prose.
-let defTextsRead = 0;
+// Half 1 over the defs (#4174) and half 5 (#4745): every registered def's motion prose.
+let defTextsRead = 0, defNamesRead = 0, defNamesResolved = 0;
+const resolvingDefs = new Set<string>();
+const fieldTextsRead = new Map<string, number>();
 for (const def of componentDefs) {
   const { findings, read } = scanDefLiterals(def);
   defTextsRead += read;
   for (const x of admit(findings, ALLOWED, used)) failures.push(`${x.kind}: ${x.file} "${x.text}"`);
+  const res = scanDefPaths(def, brands);
+  defNamesRead += res.read;
+  defNamesResolved += res.resolved;
+  for (const [f, n] of res.perField) fieldTextsRead.set(f, (fieldTextsRead.get(f) ?? 0) + n);
+  if (res.resolved) resolvingDefs.add(def.id);
+  for (const x of res.findings) failures.push(`${x.kind}: ${x.file} "${x.text}"`);
 }
+// #4775: each typed shipped field was read in at least one def, so a field whose walk stopped reaching it fails by name.
+for (const f of SHIPPED_FIELDS) if (!fieldTextsRead.get(f)) failures.push(`REPRESENTED: half 5 read no text at ${f} in any of ${componentDefs.length} defs; SHIPPED_FIELDS names it, so the walk is not reaching it`);
+// #4775 COVERAGE: every string field the committed components.ai.json ships is scanned or excluded by name.
+{
+  const aiPath = join(OUT, 'components', 'components.ai.json');
+  const entries = existsSync(aiPath) ? Object.values((JSON.parse(readFileSync(aiPath, 'utf8')) as { components?: Record<string, unknown> }).components ?? {}) : [];
+  if (!entries.length) failures.push('REPRESENTED: out/components/components.ai.json has no components, so no shipped field can be checked against SHIPPED_FIELDS');
+  const shipped = new Map<string, number>();
+  for (const e of entries) for (const f of shippedStringFields(e)) shipped.set(f, (shipped.get(f) ?? 0) + 1);
+  for (const [f, n] of shipped) if (!SHIPPED_FIELDS.includes(f) && !(f in NOT_PROSE)) failures.push(`COVERAGE: components.ai.json ships ${f} (in ${n} defs), which SHIPPED_FIELDS does not scan and NOT_PROSE does not exclude`);
+  for (const f of SHIPPED_FIELDS) if (f in NOT_PROSE) failures.push(`COVERAGE: ${f} is both scanned and excluded as not prose`);
+}
+// The field-name skip cannot hide a token: no brand emits a def field's name as a path.
+for (const [b, set] of brands) for (const n of DEF_FIELD_NAMES) if (set.has(n)) failures.push(`FIELD NAME IS A TOKEN: ${b}.tokens.json emits ${n}, which the path scan skips as a def field name`);
+// Half 5 is represented: each governed def cites a name that resolves, and the scan reached the registry's names.
+for (const [recipe, ids] of Object.entries(RECIPE_DEFS)) for (const id of ids) {
+  if (componentDefs.some((d) => d.id === id) && !resolvingDefs.has(id)) failures.push(`REPRESENTED: ${id}, governed by the "${recipe}" recipe, cites no motion.* name that resolves in every brand, so half 5 resolved nothing for it`);
+}
+// A floor on def names read: 240 motion.* names across 44 defs (2026-12-02, #4775: 213 in the motion prose, 3 in props and
+// docs, 24 spelled `var(--motion-…)`), so a scan reading a handful has stopped reaching them. Raised from 150 by hand.
+const MIN_DEF_NAMES = 200;
+if (defNamesRead < MIN_DEF_NAMES) failures.push(`REPRESENTED: read ${defNamesRead} motion.* names in the defs' shipped fields and motion code-only notes, under the floor of ${MIN_DEF_NAMES}; half 5 is not reaching the registry`);
 // A floor on def texts read: 200 texts across the defs carry motion prose (2026-11-19), so a scan reading a handful has stopped reaching them.
 const MIN_DEF_TEXTS = 150;
 if (defTextsRead < MIN_DEF_TEXTS) failures.push(`REPRESENTED: read ${defTextsRead} def motion texts, under the floor of ${MIN_DEF_TEXTS}; the def scan is not reaching the registry`);
@@ -467,4 +681,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe; ${defTextsRead} def motion text(s) with no literal`);
+console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe and whose entrance names a token; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);

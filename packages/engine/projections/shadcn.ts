@@ -22,6 +22,8 @@
  * shadcn's, not ours.
  */
 
+import { TAILWIND_MOTION } from './tailwind';
+
 export const SHADCN_MAP_VERSION = '1.0.0';
 
 /** A color row's role, per mode. One role serves both of shadcn's modes (`:root` and `.dark`); the emitted overlay
@@ -87,7 +89,8 @@ export const SHADCN_EXTRAS: Readonly<Record<string, string>> = {
 
 /** The registry item's `cssVars.theme`, Tailwind v4 `@theme` keys. Q2997.12 B: every radius rung our scale has
  *  (shadcn's `radius-4xl` has no rung, so it keeps shadcn's derived value). Q2997.16 A: the sans and mono families
- *  only; the display and title families have no stock home. */
+ *  only; the display and title families have no stock home. #4628: the motion presets, the Tailwind theme's own rows
+ *  (`TAILWIND_MOTION`), so the two files carry the same keys. */
 export const SHADCN_THEME_VARS: Readonly<Record<string, string>> = {
   'radius-sm': 'radius.sm',
   'radius-md': 'radius.md',
@@ -97,6 +100,7 @@ export const SHADCN_THEME_VARS: Readonly<Record<string, string>> = {
   'radius-3xl': 'radius.3xl',
   'font-sans': 'core.font.family.body',
   'font-mono': 'core.font.family.code',
+  ...TAILWIND_MOTION,
 };
 
 /** The CSS generic family appended after each mapped typeface, so a page without the brand font still gets the

@@ -36,9 +36,13 @@
  *   REMOVED    in the emission's export, not the shim's;
  *   RETYPED    the same key, a different `$type`;
  *   VALUE      the same key and type, a different `$value` beyond the tolerance below;
- *   DESCRIPTION the same key, a different `$description`.
- * Every count is asserted at 0. `$extensions` is not compared: it carries the host's variable ids, which differ
- * between any two files by construction.
+ *   DESCRIPTION the same key, a different `$description`;
+ *   CODE SYNTAX the same key, a different `$extensions.figma.codeSyntax` (#4667) — the name code knows the variable
+ *               by, which Apply Theme writes with `setVariableCodeSyntax` and the emission states per variable.
+ * Every count is asserted at 0. The rest of `$extensions` is not compared: it carries the host's variable ids, which
+ * differ between any two files by construction. An empty code syntax and none are the same: the real host reads `{}`
+ * on a variable that has none. And because two exports that both lack every code syntax would agree, the shim's
+ * export must also carry at least one.
  *
  * THE TOLERANCE, the only one: a number inside a COLOR (a `components` entry or an `alpha`) may differ by up to
  * HALF AN 8-BIT STEP, 0.5/255. The emission stores a channel as the float32 Figma returns (0.1725490242242813), the
@@ -84,7 +88,7 @@
  *                   `{ damping, stiffness }`: the bounce must be 1 − the damping ratio (the identity spike #2403
  *                   checked against `figma.motion.physicalSpringToNormalized`). Stiffness has no Figma form.
  * A mode other than `Default` reads the leaf's `$extensions.prism3.modes.<mode>` re-point, as the emitter does.
- * It runs on the shim's export for every applied brand, and on the emission's export for every brand, nb included.
+ * It runs on the shim's export for every applied brand, and on the emission's export for every brand, ref-legacy included.
  *
  * ── text spacing: the round trip to the engine's DTCG (#2423) ────────────────────────────────────────
  *
@@ -99,8 +103,8 @@
  * ── which brands ──────────────────────────────────────────────────────────────────────────────────
  *
  * Every brand with a Figma emission, discovered by listing `out/figma/`, each placed in SOURCES (its design.md) or
- * EXCLUDED (with why), and each entry checked against the listing in both directions. `nb` is excluded: its
- * emission is built from `nbTheme()` and the measured reference rather than a BrandInput, so there is no brief to
+ * EXCLUDED (with why), and each entry checked against the listing in both directions. `ref-legacy` is excluded: its
+ * emission is built from `refLegacyTheme()` and the measured reference rather than a BrandInput, so there is no brief to
  * apply. A floor on the gated count stops an empty listing from passing.
  *
  * ── follow-ups, not built here (#2351) ─────────────────────────────────────────────────────────────
@@ -132,21 +136,24 @@ const ok = (cond: boolean, label: string): void => {
 };
 
 /** The brief each brand's emission was compiled from (`emit-figma.ts`), applied here the way a person would. */
-const SOURCES: Record<string, string> = { prism3: 'prism3.design.md', aurora: 'aurora.design.md', harbor: 'harbor.design.md', wendys: 'wendys.design.md' };
+const SOURCES: Record<string, string> = { prism3: 'prism3.design.md', aurora: 'aurora.design.md', harbor: 'harbor.design.md', 'ref-standard': 'ref-standard.design.md' };
 const EXCLUDED: Record<string, string> = {
-  nb: 'the regression fixture: its emission is built from nbTheme() and the measured reference, not from a BrandInput, so there is no brief to apply',
+  'ref-legacy': 'the regression fixture: its emission is built from refLegacyTheme() and the measured reference, not from a BrandInput, so there is no brief to apply',
 };
 const MIN_BRANDS = 3;
 /** Each gated brand plans its tinted washes in every color mode: today one wash in 4 modes. A floor, so an emission that
  *  stopped planning them cannot leave the wash arms passing over nothing (docs/34 shape 9). */
 const MIN_WASHES = 4;
+/** The brands whose Hover fill is None, so their emission plans no wash at all: the house brand since #4604 entry 2.
+ *  Typed here from the owner's entry, never read off the input; each is held to exactly 0. */
+const NO_WASH = new Set(['prism3']);
 /** Half an 8-bit step: the largest channel difference that cannot change the color a designer sees. */
 const COLOR_TOL = 0.5 / 255;
 /** How many differences of each kind to print before summarizing. */
 const SHOW = 12;
 
 // ── the comparison ──────────────────────────────────────────────────────────────────────────────────
-type Leaf = { $type?: string; $value: unknown; $description?: string };
+type Leaf = { $type?: string; $value: unknown; $description?: string; $extensions?: { figma?: { codeSyntax?: Record<string, string> } } };
 
 /** Every token leaf in the export, keyed `<zip file>#<dotted path>`. */
 const leavesOf = (files: Map<string, unknown>): Map<string, Leaf> => {
@@ -172,8 +179,32 @@ const same = (a: unknown, b: unknown, inColor: boolean): boolean => {
   return a === b;
 };
 
-type Diff = { kind: 'ADDED' | 'REMOVED' | 'RETYPED' | 'VALUE' | 'DESCRIPTION'; key: string; detail: string };
+type Diff = { kind: 'ADDED' | 'REMOVED' | 'RETYPED' | 'VALUE' | 'DESCRIPTION' | 'CODE SYNTAX'; key: string; detail: string };
+/** A leaf's exported code syntax (#4667), `{}` for none, keys sorted, so the two sides compare as text. */
+const codeSyntaxOf = (l: Leaf): string => { const c = l.$extensions?.figma?.codeSyntax ?? {}; return JSON.stringify(Object.fromEntries(Object.entries(c).sort())); };
 const J = (x: unknown): string => { const s = JSON.stringify(x); return s && s.length > 140 ? `${s.slice(0, 140)}…` : String(s); };
+
+/**
+ * Does description `d` carry the variable's own code name (#4667, #4750)? Its property, `<path with ->`, with or without
+ * the leading `--` (so `var(--…)` too), bounded by a character no name holds on each side, so a longer property that
+ * only starts or ends with this one (`…-brand-subtle` in `…-brand`'s description) does not count. Case-sensitive, as
+ * custom properties are. The WEB code syntax the file holds still counts whole, as before #4750.
+ */
+const NAME_CHAR = '[A-Za-z0-9_-]';
+const carriesOwnName = (name: string, web: unknown, d: string): boolean => {
+  const bare = name.split('/').join('-').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<!${NAME_CHAR})(?:--)?${bare}(?!${NAME_CHAR})`).test(d) || (typeof web === 'string' && !!web && d.includes(web));
+};
+// The matcher against cases typed here, not derived from it (docs/34): a matcher that matches nothing passes the arm.
+for (const [name, d, want, why] of [
+  ['pds3/color/text/primary', 'Body text. Read it as pds3-color-text-primary.', true, 'the bare name, no --'],
+  ['pds3/color/text/primary', 'Body text; var(--pds3-color-text-primary).', true, 'the var(--…) form'],
+  ['pds3/color/text/primary', 'Body text, --pds3-color-text-primary', true, 'the --name at the end'],
+  ['pds3/color/brand', 'Pairs with --pds3-color-brand-subtle on hover.', false, 'a longer name that starts with this one'],
+  ['pds3/color/brand', 'Pairs with pds3-color-brand-subtle on hover.', false, 'a longer bare name that starts with this one'],
+  ['pds3/color/brand', 'See x-pds3-color-brand.', false, 'a longer name that ends with this one'],
+  ['pds3/color/brand', 'See PDS3-COLOR-BRAND.', false, 'another case, which names no custom property'],
+] as const) ok(carriesOwnName(name, undefined, d) === want, `description matcher (#4750): ${why} ${want ? 'is' : 'is not'} the variable's own code name (${J(d)})`);
 
 const diffExports = (actual: Map<string, Leaf>, expected: Map<string, Leaf>): Diff[] => {
   const out: Diff[] = [];
@@ -184,6 +215,7 @@ const diffExports = (actual: Map<string, Leaf>, expected: Map<string, Leaf>): Di
     if (a.$type !== e.$type) { out.push({ kind: 'RETYPED', key: k, detail: `shim ${a.$type}, emission ${e.$type}` }); continue; }
     if (!same(a.$value, e.$value, a.$type === 'color')) out.push({ kind: 'VALUE', key: k, detail: `shim ${J(a.$value)}, emission ${J(e.$value)}` });
     if ((a.$description ?? '') !== (e.$description ?? '')) out.push({ kind: 'DESCRIPTION', key: k, detail: `shim ${J(a.$description)}, emission ${J(e.$description)}` });
+    if (codeSyntaxOf(a) !== codeSyntaxOf(e)) out.push({ kind: 'CODE SYNTAX', key: k, detail: `shim ${codeSyntaxOf(a)}, emission ${codeSyntaxOf(e)}` });
   }
   return out;
 };
@@ -249,17 +281,6 @@ const MOTION_TYPES = new Set(['duration', 'cubicBezier', 'spring']);
 /** Motion families typed `duration` that have no Figma form yet. Since #2857 a spring's settle time is a hidden TIMING
  *  primitive (a spring preset's duration aliases it), so none is left; the set stays as the place a new one is named. */
 const NO_FIGMA_FORM_YET = new Set<string>([]);
-/**
- * #4593, A KNOWN TOKENPRESS FOLD: TokenPress turns any group whose token children's names contain "duration", "delay"
- * or "easing" into one `transition` composite, so each motion preset's four slots (#2857) come back as a composite at
- * `motion.preset.<name>` (with the wrong duration and a linear curve). It is exempted exactly: a preset counts as folded
- * only when the export holds a `transition` at the preset and none of its four slots. The fold count is asserted equal
- * to the presets the engine emits, so this exemption fails by name the day TokenPress stops folding. Since #2857 phase 2
- * an arriving preset nests its exit half, `motion.preset.<name>.exit.*`; the fold drops it with the preset, so a folded
- * preset also exports none of its exit slots, and those count as folded, not removed.
- */
-const PRESET_SLOTS = ['duration', 'easing', 'delay', 'duration-reduced'];
-const presetFolds: Record<string, { folded: number; presets: number }> = {};
 /** Every DTCG motion leaf with a Figma form under `<root>.motion`, by dotted path, from the engine's own token tree. */
 const dtcgMotion = (brand: string): Map<string, any> => {
   const tree = JSON.parse(readFileSync(join(REPO, 'packages/engine/out', `${brand}.tokens.json`), 'utf8'));
@@ -289,18 +310,9 @@ const motionRoundTrip = (exported: Map<string, Leaf>, dtcg: Map<string, any>): D
     // One mode exports as `shared/`; with more, the emitter's base mode is `Default` and the rest are re-points.
     const mode = file.split('/')[0];
     const first = mode === 'shared' || mode === 'Default';
-    // #4593: the presets TokenPress folded, each exactly (its composite present, none of its slots).
-    const presetGroups = [...new Set([...dtcg.keys()].filter((p) => /\.motion\.preset\.[a-z0-9-]+\.[a-z-]+$/.test(p)).map((p) => p.replace(/\.[a-z-]+$/, '')))];
-    const folded = new Set(presetGroups.filter((g) => exported.get(`${file}#${g}`)?.$type === 'transition'
-      && PRESET_SLOTS.every((sl) => !exported.has(`${file}#${g}.${sl}`) && !exported.has(`${file}#${g}.exit.${sl}`))));
-    /** The preset a slot belongs to, an exit half's included: `….motion.preset.fade.exit.duration` → `….motion.preset.fade`. */
-    const presetOf = (path: string): string => /^(.*\.motion\.preset\.[a-z0-9-]+)\./.exec(path)?.[1] ?? '';
-    const tally = (presetFolds[file + '|' + dtcg.size] ??= { folded: 0, presets: 0 });
-    tally.folded = folded.size; tally.presets = presetGroups.length;
     for (const [k, a] of exported) {
       const [f, path] = k.split('#');
       if (f !== file) continue;
-      if (folded.has(path)) continue;
       const leaf = dtcg.get(path);
       if (!leaf) { out.push({ kind: 'ADDED', key: k, detail: `${a.$type} ${J(a.$value)} — no motion token with a Figma form at this path in the engine's DTCG` }); continue; }
       if (a.$type !== leaf.$type) { out.push({ kind: 'RETYPED', key: k, detail: `export ${a.$type}, engine ${leaf.$type}` }); continue; }
@@ -311,17 +323,9 @@ const motionRoundTrip = (exported: Map<string, Leaf>, dtcg: Map<string, any>): D
         : typeof a.$value?.bounce === 'number' && typeof want?.damping === 'number' && Math.abs(a.$value.bounce - (1 - want.damping)) < 1e-4;
       if (!agree) out.push({ kind: 'VALUE', key: k, detail: `export ${J(a.$value)}, engine ${J(want)}` });
     }
-    for (const path of dtcg.keys()) if (!exported.has(`${file}#${path}`) && !folded.has(presetOf(path))) out.push({ kind: 'REMOVED', key: `${file}#${path}`, detail: `engine ${J(dtcg.get(path).$value)}, not in the export` });
+    for (const path of dtcg.keys()) if (!exported.has(`${file}#${path}`)) out.push({ kind: 'REMOVED', key: `${file}#${path}`, detail: `engine ${J(dtcg.get(path).$value)}, not in the export` });
   }
   return out;
-};
-/** #4593: every preset the engine emits came back folded, and there are twelve (#2857 phase 2 added pop and press). Fails by name once TokenPress stops
- *  folding, so the exemption above cannot outlive the defect. Reads and clears the tallies `motionRoundTrip` left. */
-const presetFoldHolds = (brand: string): void => {
-  const tallies = Object.values(presetFolds);
-  for (const k of Object.keys(presetFolds)) delete presetFolds[k];
-  ok(tallies.length > 0 && tallies.every((t) => t.presets === 12 && t.folded === t.presets),
-    `${brand} motion: #4593 the known TokenPress fold still fires on every preset, so its exemption is still needed (${JSON.stringify(tallies)})`);
 };
 /** The floors, per type: a brand whose DTCG has none of one would make that arm vacuous. */
 const MIN_MOTION: Record<string, number> = { duration: 20, cubicBezier: 10, spring: 3 };
@@ -448,7 +452,8 @@ for (const brand of GATED) {
     const byName = new Map(file.vars.map((v: any) => [v.name, v]));
     const colName = (v: any) => file.collections.find((c: any) => c.id === v.variableCollectionId)?.name ?? '?';
     const diffs = diffExports(actual, expected);
-    ok(washes.length >= MIN_WASHES, `${brand} washes (#2365): the emission plans ${washes.length} wash leaves (at least ${MIN_WASHES})`);
+    ok(NO_WASH.has(brand) ? washes.length === 0 : washes.length >= MIN_WASHES,
+      `${brand} washes (#2365): the emission plans ${washes.length} wash leaves (${NO_WASH.has(brand) ? 'none: Hover fill None, #4604' : `at least ${MIN_WASHES}`})`);
     const offValue: string[] = [];
     for (const w of washes) {
       const leaf = actual.get(washKey(w, byName.has(w.name) ? colName(byName.get(w.name)) : '?'));
@@ -469,7 +474,20 @@ for (const brand of GATED) {
       if (!val || nameOf(val.color) !== w.color || nameOf(val.opacity) !== w.opacity) wrong.push(`${w.name} @${w.mode}: file ${J(val && { color: nameOf(val.color), opacity: nameOf(val.opacity) })}, emission ${J({ color: w.color, opacity: w.opacity })}`);
     }
     ok(wrong.length === 0, `${brand} washes (#2365): each of the ${washes.length} is written as its color alias at its opacity alias, as the emission plans${wrong.length ? ` — ${wrong.slice(0, 4).join('; ')}` : ''}`);
-    report(`${brand} export`, diffs, ['ADDED', 'REMOVED', 'RETYPED', 'VALUE', 'DESCRIPTION']);
+    report(`${brand} export`, diffs, ['ADDED', 'REMOVED', 'RETYPED', 'VALUE', 'DESCRIPTION', 'CODE SYNTAX']);
+    // #4667: the agreement above passes two exports that both lack every code syntax, so the shim's must carry some.
+    const withWeb = [...actual.values()].filter((l) => l.$extensions?.figma?.codeSyntax?.WEB).length;
+    ok(withWeb > 0, `${brand} code syntax (#4667): Apply Theme's file exports ${withWeb} leaves with a WEB code syntax`);
+    // #4667, the owner decision of 2026-11-30: the code name goes in the code syntax field, never into the description.
+    // DESCRIPTION above holds the file to the emission, so an engine that appended the name and regenerated moves both
+    // sides together; this reads only what Apply Theme left in the file, each variable against its own name, spelled
+    // here (`--<path with ->`) and as the code syntax the file holds. The emission side is `check-code-syntax.mjs`'s
+    // [DESCRIPTION]. MUTATION: `writeCodeSyntax` appending the name to `v.description` → this arm, by name. The match
+    // is `carriesOwnName` below the helpers (#4750): the bare name or `--name`, on a name boundary, case-sensitive.
+    const codeNamed = file.vars.filter((v: any) => carriesOwnName(String(v.name), v.codeSyntax?.WEB, String(v.description ?? '')))
+      .map((v: any) => `${v.name}: ${J(v.description)}`);
+    ok(file.vars.length > 0 && codeNamed.length === 0,
+      `${brand} description (#4667): none of Apply Theme's ${file.vars.length} variable descriptions carries the variable's own code name${codeNamed.length ? ` — ${codeNamed.length} do: ${codeNamed.slice(0, 3).join('; ')}` : ''}`);
 
     // #3399 (Q22 A, Q22.1 A): WHAT THE FOCUS EDGE BINDS, AS APPLY THEME WRITES IT. A focused field's edge is its own stroke,
     // weighted by `focus/ring/width` and painted in `color/border/focus` or its status role, at the field's
@@ -508,7 +526,6 @@ for (const brand of GATED) {
     motionFloors(brand, motion);
     report(`${brand} motion, Apply Theme's file → DTCG`, motionRoundTrip(actual, motion), ['ADDED', 'REMOVED', 'RETYPED', 'VALUE']);
     report(`${brand} motion, the emission → DTCG`, motionRoundTrip(expected, motion), ['ADDED', 'REMOVED', 'RETYPED', 'VALUE']);
-    presetFoldHolds(brand);
     // Text spacing, both exports against the engine's DTCG (#2423).
     const textSpacing = dtcgTextSpacing(brand);
     textSpacingFloors(brand, textSpacing);
@@ -535,7 +552,6 @@ for (const brand of Object.keys(EXCLUDED).filter((id) => discovered.includes(id)
     motionFloors(brand, motion);
     const emitted = leavesOf((await runTokenPress(adaptBrand(brand, join(FIGMA_OUT, brand)))).files);
     report(`${brand} motion, the emission → DTCG`, motionRoundTrip(emitted, motion), ['ADDED', 'REMOVED', 'RETYPED', 'VALUE']);
-    presetFoldHolds(brand);
     const textSpacing = dtcgTextSpacing(brand);
     textSpacingFloors(brand, textSpacing);
     report(`${brand} text spacing, the emission → DTCG`, textSpacingRoundTrip(emitted, textSpacing), ['ADDED', 'REMOVED', 'RETYPED', 'VALUE']);

@@ -51,7 +51,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { UpdateProgress } from '../state/host-session';
 import { armEnter, entering, focusables, glyph, h, hook, leave, pendingLabel, setBusy, trapTab } from './dom';
@@ -78,8 +78,9 @@ export type UpdateFileLend = {
     /** The style guide's retired tables (Q412 A), and whether their removal is out. */
     readonly retired: readonly { readonly id: string; readonly name: string }[];
     readonly cleanupBusy: boolean;
-    /** #4480 (Q2 A): how many tables the Style guides step will draw, from Documentation's saved settings over the file's
-     *  tables as the host last listed them; null until the host has listed them. */
+    /** #4480 (Q2 A), #4762: how many tables the Style guides step will draw (`guidesRunOf`: the tables Docs' add action
+     *  queued that the file lacks, and the drawn tables a run would redraw), over the file's tables as the host last listed
+     *  them; null until the host has listed them. The row is listed, and ticked, while it is above zero. */
     readonly guides: number | null;
     /** Q2909.8 A: the background pass's hand edits by set, and the scoped check's last answer (`pending` while out). */
     readonly handEdits: ReadonlyMap<string, { readonly members: number; readonly edited: number }>;
@@ -145,6 +146,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   /** The answer the overlay waits for: the `fileSets` reading from before it asked. */
   let asked: FileSets | null | undefined;
   let ticks: Ticks | null = null;
+  /** #4762: the Style guides tick was changed by hand in this opening; until then it follows whether the row is listed,
+   *  so a listing that lands after the checklist is drawn still opens the row ticked. */
+  let guidesOwn = false;
   /** Clean up's preview was asked for in this opening. */
   let pruneAsked = false;
   /** #3137: Clean up's panel count was asked for in this opening; the Usage panels group's names are shown. */
@@ -199,6 +203,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       const r = lend.read();
       asked = r.fileSets;
       ticks = null;
+      guidesOwn = false;
       liveAtOpen = r.liveDue;
       // #3422 Q44 A: the brand Theme's default tick picks (#3023 Q701 B); a file not set up ticks Theme always.
       lend.check(themeDueOf(liveAtOpen) || r.fileSets?.setUp === false);
@@ -310,7 +315,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     if (!f || f.error) return { body: [hook(h('p', 'p3-sg-error', UPDATE_COPY.readError), 'update-read-error')], foot: footOf([], [btn('p3-btn p3-btn-page', 'update-cancel', 'cancel', UPDATE_COPY.cancel, close)]) };
     if (!rereading) { asked = undefined; shownFile = f; }
     if (!rereading && rechecking && ticks) { rechecking = false; ticks = { ...ticks, update: new Set(dueSetsOf(r.catalog, f)) }; }
-    ticks ??= defaultTicks(r.catalog, f, r.queue, liveAtOpen);
+    ticks ??= defaultTicks(r.catalog, f, r.queue, liveAtOpen, r.guides);
+    if (!guidesOwn && ticks.guides !== guidesTickedOf(r.guides)) ticks = { ...ticks, guides: guidesTickedOf(r.guides) };
     const t = ticks;
     const fresh = !f.setUp;
     const body: HTMLElement[] = [];
@@ -385,8 +391,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const updating = listed.filter((id) => !blocked.includes(id));
     const ticked = [...t.update].filter((id) => !blocked.includes(id));
     // #3129 R6: To add and Due are the two subtitles of one section, Components, at Theme's level. Where a removal takes
-    // the last of To add away, focus goes on to the next control: Due's first tick, else Style guides'.
-    const after = updating.length ? `due=${updating[0]}` : 'item=guides';
+    // the last of To add away, focus goes on to the next control: Due's first tick, else Style guides' while it is listed
+    // (#4762), else Update.
+    const after = updating.length ? `due=${updating[0]}` : guidesTickedOf(r.guides) ? 'item=guides' : 'go';
     const comps = hook(h('section', 'p3-upd-card'), 'update-item-components');
     const compsHead = h('div', 'p3-upd-cardhead');
     compsHead.append(hook(h('b', 'p3-upd-cardtitle p3-upd-title', UPDATE_COPY.components), 'update-components-title'));
@@ -640,11 +647,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       if (!open) comps.replaceChildren(compsHead);
       body.push(comps);
     }
-    // #4480 (Q2 A): the chip says how many tables the step will draw, before the run.
+    // #4762 (owner decisions, 2026-12-02): as Components, the row is listed while Docs' add action has queued a table the
+    // file lacks or a drawn table is stale, and opens ticked then. #4480 (Q2 A): its chip says how many tables the step draws.
     const guides = r.guides;
-    body.push(item('guides', t.guides, UPDATE_COPY.guides, UPDATE_COPY.guidesSub, () => { ticks = { ...t, guides: !t.guides }; },
+    if (guidesTickedOf(guides)) body.push(item('guides', t.guides, UPDATE_COPY.guides, UPDATE_COPY.guidesSub, () => { guidesOwn = true; ticks = { ...t, guides: !t.guides }; },
       guides === null ? null : hook(h('span', 'p3-sg-tag', UPDATE_COPY.guidesCount(guides)), 'update-guides-count')));
-    const t2 = ticks ?? t;
+    // A tick left on from when the row was listed never runs a step the checklist no longer shows.
+    const t2 = listedTicks(ticks ?? t, guides);
     // The update waits on the check's answer: its counts are what the person reviews, and its hash what the update echoes.
     const updatable = answered ? updateDefsOf(t2, answered, panelSets, keptSets) : [];
     const steps = stepsOf({ ...t2, update: new Set(updatable) }, f, queue);
@@ -805,8 +814,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   const paint = (): void => {
     const r = lend.read();
     setBusy(button, !!r.run);
-    const parts = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue);
-    const n = parts.add + parts.due + (parts.theme ? 1 : 0) + (parts.panels ? 1 : 0);
+    const parts = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
+    const n = parts.add + parts.due + (parts.theme ? 1 : 0) + (parts.panels ? 1 : 0) + (parts.guides ? 1 : 0);
     badge.textContent = n ? String(n) : '';
     badge.hidden = !n;
     if (n) button.setAttribute('aria-label', UPDATE_COPY.badgeName(parts)); else button.removeAttribute('aria-label');
@@ -904,7 +913,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     for (const k of [...prev.slice(i + 1), ...prev.slice(0, Math.max(i, 0)).reverse()]) if (same(k) && at(k)) return at(k);
     return at('fold=components');
   };
-  for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run'] as const) cleanups.push(subscribe(t, paint));
+  // #4762: and `host:docs`, where Docs' add action lands, so the badge counts the queued tables at once.
+  for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs'] as const) cleanups.push(subscribe(t, paint));
   cleanups.push(() => layer.replaceChildren());
   paint();
   return { button, layer };

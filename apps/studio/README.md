@@ -34,7 +34,7 @@ npm run typecheck    # tsc --noEmit
 
 The engine core stays **buildless** (run via `tsx`); only this adapter bundles it.
 Imports reach the engine by name (`@prism3/engine/…`) and pull in
-**pure modules only** — never the I/O shells (`nb-fixture`, `emit-*`, `cli`), which
+**pure modules only** — never the I/O shells (`ref-legacy-fixture`, `emit-*`, `cli`), which
 touch `node:` and would not bundle for the browser.
 
 ## Driving it headlessly — read this before writing a probe
@@ -196,13 +196,47 @@ The command line writes them with `cli.ts <brief> --out <dir> --shadcn --tailwin
 `include: ["shadcn", "tailwind"]`. All of them run the projector regen does, so a brand gets the same bytes on every
 surface.
 
+**Dark mode.** The theme switches to dark on the `.dark` class, the way shadcn/ui does. The token CSS
+(`@prism3/tokens`) switches on `data-theme="dark"`, and also follows the system setting when a page sets no
+`data-theme`; the shadcn/ui theme doesn't. On a page that uses both, set both on the same element:
+
+```html
+<html class="dark" data-theme="dark">
+```
+
+In light, set `data-theme="light"` (or remove both), so the token CSS doesn't follow a dark system.
+A page that sets neither gets dark tokens and light components on a dark system.
+
+**Sizes.** The theme carries color, radius and font. Stock shadcn/ui components keep their own sizes, which differ
+from the Prism3 spec. Measured at a 16px root, against the hosted brands' medium size:
+
+| Component | Stock shadcn/ui | Prism3 spec |
+|---|---|---|
+| Button, default size | 36px high (`h-9`) — Prism3's small | 44px high (`size.md.height`) |
+| Switch, default size | 32 × 18.4px track, 16px thumb (`w-8`, `h-[1.15rem]`, `size-4`) | 64 × 32px track, 24px thumb (`control.size.md.*`) |
+
+A brand's density moves the Prism3 values; its `<brand>.tokens.json` holds them. To match the spec, edit the size
+classes in your copy of the component.
+
+**Fonts.** The registry item and the Tailwind theme name the brand's sans and mono fonts in `--font-sans` and
+`--font-mono`, but don't load them. Load each face yourself, with `@font-face` or from a font service, under the exact
+family name the variable starts with. Until a face loads, text falls back to the generic family at the end of the value.
+
+**Motion.** The registry item and the Tailwind theme carry the brand's motion presets as `@theme` keys, so each
+preset is a pair of utilities: `duration-<preset>` and `ease-<preset>`, such as `duration-fade ease-fade`. They hold
+the preset's duration and curve. The five arriving presets, `fade`, `reveal`, `surface`, `settle` and `pop`, also
+have an exit pair, such as `duration-fade-exit ease-fade-exit`, which holds the exit's duration and curve. Neither pair
+carries the preset's reduced duration or its delay.
+
 The registry item carries two rules beyond the theme variables, both for focus. Stock shadcn/ui draws the focus outline
 (`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at 50%, which is 2.0–2.8:1 against the page. The
 ring takes several forms: `focus-visible:` (Button, Input, Select, Checkbox, Switch, Badge, Tabs, Textarea and others),
 the Slider thumb, the Calendar and its focused day, the Input OTP slot, `focus-within:` (Combobox, Attachment), Input
 Group and Bubble. The rules draw all of them at the full `--ring`, 3.7:1 or more on the three hosted brands. A ring on an
 invalid field keeps its stock `destructive` color. In dark mode the destructive Button and Badge focus in the brand's
-`--ring`, about 5:1, not their stock red at 40%, about 1.6:1. The plain `out/shadcn/<brand>.css` carries neither rule. The item's `docs` field points here.
+`--ring`, about 5:1, not their stock red at 40%, about 1.6:1. Where a brand's primary sits within 30 degrees of hue of
+its destructive color, `--ring` comes from its info palette instead (#4604), so a focused Cancel under a red Delete never
+reads as a second warning. The plain `out/shadcn/<brand>.css` carries neither rule. The item's `docs` field points here.
 
 Three stock classes still draw text under 4.5:1. The theme leaves them as shadcn ships them, and `lint-shadcn-contrast`
 measures each one on every run (#4387, #4388, #4411). One class edit in the component raises each. The ratios are the
@@ -228,7 +262,8 @@ npm run build:site --workspace @prism3/studio   # what Vercel runs → apps/stud
 
 `build:site` (`build-site.mjs`) bundles with the same options as `build` (`build.mjs`), then assembles
 `apps/studio/public/` containing exactly `index.html` + `dist/main.js` + `.map`, the `docs/public/` copy and the
-guide pages drawn from it (#3176) — and **fails
+guide pages drawn from it (#3176), and `build.json`, the commit it was built from, which the daily
+production-freshness check reads back (#4634) — and **fails
 non-zero if the output is anything else**, so an emitted-but-unreferenced asset can't ship a
 broken site on a green build. `dev` and `build` are unchanged and remain the local workflow;
 `apps/studio/public/` is gitignored.

@@ -83,7 +83,7 @@ way they come from a committed one.
 variable and style tiers are read off `packages/engine/out/figma/<brand>/`. A supplied config has no
 committed bytes, so they come from `figmaArtifacts(theme)` — the function `regen` itself writes through.
 That is the same emission reached two ways rather than a second derivation of it, and it is measured: for
-aurora's own brief all 27 artifacts are byte-identical to the committed tree, for wendys all 26 are.
+aurora's own brief all 27 artifacts are byte-identical to the committed tree, for ref-standard all 26 are.
 `expected.ts --selftest`'s second arm is that measurement, kept.
 
 **The independence rule this obeys** (`docs/34-gate-independence.md`, shape 1): the config records what
@@ -377,7 +377,7 @@ Merge the chunks into one `State`: `variables`/`collections` from read A, `style
 - `side: 'actual'`, `format: 'prism3-conformance'`, `version: 1`, `contrast: []` (a Figma file does not
   carry a contract; the diff re-measures the engine's against the file's colors).
 - `root`: derive it from the variable names. Do not hardcode it — the brand root is itself a lever
-  (`ads` / `nbds` / `wds`) and `rootOf` throws rather than picking if the file disagrees with itself.
+  (`ads` / `refds` / `rsds`) and `rootOf` throws rather than picking if the file disagrees with itself.
 - `engineVersion`: off the stamps, and **assert they all agree**. A file half-built by two engine versions
   is a real thing (a re-run that failed part way), and picking one silently reports it as clean.
 - Anything in `onPage` that no chunk targeted should still land in `structure` with empty `members` — arm

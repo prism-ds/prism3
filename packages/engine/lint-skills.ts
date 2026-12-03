@@ -170,7 +170,7 @@ const AI_FIELDS = (() => {
  * fix is to widen `DECL` here with a self-check sample, not to drop the quote.
  *
  * A DECLARATION STARTS A LINE (#1725 review). The first cut matched the keyword anywhere, so prose and
- * payload strings declared names: "the type SET" in a comment, "a var NB really exports", `const PLAN=` inside
+ * payload strings declared names: "the type SET" in a comment, "a var Ref Legacy really exports", `const PLAN=` inside
  * an emitted script's template. That is the dangerous direction, since a word a skill invents passes because
  * a comment happens to say it. So `DECL` requires the keyword to open a line, after indentation and an
  * optional `export`/`declare`/`async`/`abstract`. A comment line opens with `*` or `//`, and a declaration
@@ -1021,6 +1021,16 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/photo/i, /`inverse\.text\.primary`[^.]*underline/i, /`veil\.\*`/],
     resolve: ['inverse.text.primary', 'veil.dark.medium'],
   },
+  // #4604 decision A (owner, 2026-11-26): on a screen that also has a destructive action, the routine action uses the
+  // neutral button, not primary, in every brand. Held to the Rules section, beside the `avoid_when` it overrides.
+  {
+    id: '#4604 neutral beside destructive (Rules)',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/beside a destructive action/i, /routine action uses `button-neutral`,\s+not `button`/i, /every brand/i, /wins over the `avoid_when` of `button` and `button-neutral`/i],
+    resolve: [],
+  },
   // #3768: in a file that holds Prism3 locally, never import its published twin by key, because local
   // always wins. A rebind rule with no emitted role, so `roles` and `resolve` are empty and only the skill
   // is held. Three placements, one rule each, so dropping any one of them fails by its own id.
@@ -1047,6 +1057,17 @@ const OWNER_RULES: OwnerRule[] = [
     skills: ['prism3-rebind'],
     roles: [],
     must: [/remote Prism3 key in a file that holds Prism3 locally is a finding/i],
+    resolve: [],
+  },
+  // #4614 (owner direction, 2026-11-26): after the token check, a companion pass against a public, brand-neutral
+  // web-interface rule set, linked rather than copied, and which one wins where they disagree: Prism3 on values, the
+  // companion on general web behavior. Held to the self-check section, so it stays a step of the check.
+  {
+    id: '#4614 a companion pass for general web quality',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/companion pass/i, /https:\/\/github\.com\/vercel-labs\/web-interface-guidelines/, /Prism3's tokens win\s+on every value/i, /motion and reduced motion follow `prism3-motion`/i, /companion\s+wins on other web behavior/i],
     resolve: [],
   },
   // #4468 (owner decision A): every build ends with a ledger under four headings, in this order of the
@@ -1076,6 +1097,17 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/^> \*\*Used:\*\*/m, /^> \*\*Composed:\*\*/m, /^> \*\*Invented:\*\*/m, /^> \*\*Unsure:\*\*/m, /^> \*\*Used:\*\*[^\n]*`link`/m],
     resolve: [],
   },
+  // #4613 (owner direction, 2026-11-26): render the build and look at it, in light and dark and at a phone and a
+  // desktop width, before the ledger, and put each view that couldn't be rendered under Unsure. Held to the
+  // self-check section, the last step before the ledger's own section, so moving it elsewhere fails by this id.
+  {
+    id: '#4613 render it and look before the ledger',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/render the build/i, /light and dark/i, /phone width/i, /desktop width/i, /then write the ledger/i, /\*\*Unsure\*\*/],
+    resolve: [],
+  },
   // #4469 part 1 (owner decision A): a layer built by hand because no component fits is named `GAP / …`, the
   // audit counts those layers by name, Outline view is the check by eye, and the end-of-job note lists them.
   // Four placements, one rule each.
@@ -1103,6 +1135,34 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/Cmd\/Ctrl\+Y/, /library instances in purple/i],
     resolve: [],
   },
+  // #4469 part 2 (owner decision A): the plugin keeps the component manifest in the file's shared plugin data. The skill
+  // names the call that reads it, in section 2 (`apps/plugin/test-component-manifest.ts` holds the call to the key the
+  // module writes), says a variant's default is the set's `defaultVariant`, and keeps keys and file names out of the
+  // shared repository. One rule each, so dropping either fails by its own id.
+  {
+    id: '#4469 read the component manifest (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/`figma\.root\.getSharedPluginData\('prism3', 'componentManifest'\)`/, /before you search the file's whole library/i],
+    resolve: [],
+  },
+  {
+    id: '#4469 the manifest\'s shape (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/`\{ v: 1, engine, sets: \[\{ def, name, id, key, properties \}\] \}`/, /`key` is the published component set's key[^.]*`null` while the set is not published/, /`"VARIANT"`[^.]*`values`[^.]*`default`/, /`defaultVariant`/],
+    resolve: [],
+  },
+  {
+    id: '#4469 manifest keys and file names stay private (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/never copy it, its ids, a\s+component key, a file key or a file's name into the shared repository/i, /Export manifest stays in the brand's private material/i],
+    resolve: [],
+  },
   {
     id: '#4469 the end-of-job note (section 9)',
     skills: ['prism3-rebind'],
@@ -1119,6 +1179,166 @@ const OWNER_RULES: OwnerRule[] = [
     roles: [],
     must: [/list, then get/i, /`list_components`/, /`get_component`/, /before you compose/i],
     resolve: [],
+  },
+  // #4617 (owner decisions, 2026-11-26): `prism3-build-screens` prefers Prism3's own component on each surface, records
+  // every stack stand-in under a Stand-ins ledger heading, and renders and checks every view before the ledger. Each
+  // placement is held to its own section, so moving or dropping one fails by its own id.
+  {
+    id: '#4617 prefer Prism3 components, record each stand-in (section 3)',
+    skills: ['prism3-build-screens'],
+    section: '## 3.',
+    roles: [],
+    must: [/Prefer Prism3's own component on each surface/, /stack's equivalent, restyled to the Prism3\s+spec/, /\*\*Stand-ins\*\*/, /naming the Prism3 component\s+it stands in for/, /Never use a stack component where Prism3's own exists/],
+    resolve: [],
+  },
+  {
+    // The Figma target: instances only, never detached, and a hand-built frame is a `GAP / ` layer (#4469).
+    id: '#4617 Figma: instances, never detached (section 3)',
+    skills: ['prism3-build-screens'],
+    section: '## 3.',
+    roles: [],
+    must: [/as an instance,\s+attached; never detach/, /`GAP \/ `/],
+    resolve: [],
+  },
+  {
+    // A planned or absent component has no spec to restyle to, so it gets no stand-in (owner decision 7175625635).
+    // Scoped to code (owner Q1 A, 2026-11-27); the Figma half is the next rule.
+    id: '#4617 no stand-in without a Prism3 component (section 3)',
+    skills: ['prism3-build-screens'],
+    section: '## 3.',
+    roles: [],
+    must: [/In code, a piece Prism3 has no component for is still left out/, /A stand-in always names the Prism3\s+component it stands in for/, /`planned` list/, /leave it out and name it/],
+    resolve: [],
+  },
+  {
+    // A planned component, such as a card (owner Q1 A, 2026-11-27): in code it is left out (the rule above); on the
+    // Figma canvas it is a hand-built `GAP / <Component>` frame, counted in the ledger, as `prism3-rebind` names it.
+    id: '#4617 Figma: a planned component is a GAP frame (section 3)',
+    skills: ['prism3-build-screens'],
+    section: '## 3.',
+    roles: [],
+    must: [/component Prism3 only plans/, /"GAP \/ [A-Z]/, /counted in the ledger/],
+    resolve: [],
+  },
+  {
+    id: '#4617 Stand-ins in the ledger (section 5)',
+    skills: ['prism3-build-screens'],
+    section: '## 5.',
+    roles: [],
+    must: [/plus a fifth heading: Stand-ins/, /\*\*Used\*\*/, /\*\*Composed\*\*/, /\*\*Invented\*\*/, /\*\*Unsure\*\*/, /\*\*Stand-ins\*\* lists/, /the Prism3 `id` it\s+stands in for/, /off spec/],
+    resolve: [],
+  },
+  {
+    id: '#4617 the Stand-ins list is the hardening backlog (section 5)',
+    skills: ['prism3-build-screens'],
+    section: '## 5.',
+    roles: [],
+    must: [/Stand-ins list is the hardening backlog/],
+    resolve: [],
+  },
+  // The rendered check: one rule per pass, since each pass is its own bullet (a block), so dropping one fails by name.
+  {
+    id: '#4617 rendered check: every view (section 4)',
+    skills: ['prism3-build-screens'],
+    section: '## 4.',
+    roles: [],
+    must: [/1280px and 390px/, /light and dark/, /open and closed/, /horizontal overflow/],
+    resolve: [],
+  },
+  {
+    id: '#4617 rendered check: contrast on resolved colors (section 4)',
+    skills: ['prism3-build-screens'],
+    section: '## 4.',
+    roles: [],
+    must: [/contrast on resolved colors/i, /real surface under it, per mode/],
+    resolve: [],
+  },
+  {
+    id: '#4617 rendered check: the keyboard path (section 4)',
+    skills: ['prism3-build-screens'],
+    section: '## 4.',
+    roles: [],
+    must: [/keyboard path/i, /Escape closes/, /focus returns/],
+    resolve: [],
+  },
+  {
+    id: '#4617 rendered check: reduced motion (section 4)',
+    skills: ['prism3-build-screens'],
+    section: '## 4.',
+    roles: [],
+    must: [/`prefers-reduced-motion`/, /becomes a fade/],
+    resolve: [],
+  },
+  {
+    id: '#4617 rendered check: each unrendered view under Unsure (section 4)',
+    skills: ['prism3-build-screens'],
+    section: '## 4.',
+    roles: [],
+    must: [/could\s+not render/, /\*\*Unsure\*\*/],
+    resolve: [],
+  },
+  // #4604 (owner decision A, comment 7201572369): next to a destructive action, the routine action is the neutral
+  // button, on every brand. Held here; the `prism3-build-ui` half lands with #4604's own build.
+  {
+    id: '#4604 neutral beside destructive (section 3)',
+    skills: ['prism3-build-screens'],
+    section: '## 3.',
+    roles: [],
+    must: [/Next to a destructive action, the routine action uses the neutral button/, /`button-neutral`/, /every\s+brand/],
+    resolve: [],
+  },
+  // #4615 (owner direction, 2026-11-26): `prism3-motion` gets a choreography section and a plain-words-to-preset
+  // table, phrased only in Prism3 presets and tokens (`lint-motion-literals` holds the no-number half). One rule per
+  // choreography point, each held to its section, so dropping or moving any one fails by its own id.
+  {
+    id: '#4615 choreography: cut moving parts first',
+    skills: ['prism3-motion'],
+    section: '## Choreography',
+    roles: [],
+    must: [/\*\*C1\. Cut moving parts first\.\*\*/, /at once/i],
+    resolve: [],
+  },
+  {
+    id: '#4615 choreography: run the rest in parallel',
+    skills: ['prism3-motion'],
+    section: '## Choreography',
+    roles: [],
+    must: [/\*\*C2\. Run the rest in parallel\.\*\*/, /same moment/i],
+    resolve: [],
+  },
+  {
+    id: '#4615 choreography: sequence only when the order carries meaning',
+    skills: ['prism3-motion'],
+    section: '## Choreography',
+    roles: [],
+    must: [/\*\*C3\. Sequence only when the order carries meaning\.\*\*/, /reading order/i, /arrival/i, /`motion\.stagger`/],
+    resolve: [],
+  },
+  {
+    id: '#4615 choreography: a stagger uses tokens and has a cap',
+    skills: ['prism3-motion'],
+    section: '## Choreography',
+    roles: [],
+    must: [/\*\*C4\. A stagger uses the brand's tokens and has a cap\.\*\*/, /`motion\.stagger`/, /no later than one `motion\.preset\.fade\.duration`/],
+    resolve: ['motion.stagger', 'motion.preset.fade.duration'],
+  },
+  {
+    id: "#4615 choreography: exits are shorter and don't wait on their children",
+    skills: ['prism3-motion'],
+    section: '## Choreography',
+    roles: [],
+    must: [/\*\*C5\. Exits are shorter than entrances and don't wait on their children\.\*\*/, /`\.exit` half/, /start at once/i],
+    resolve: [],
+  },
+  {
+    // The table is one block, so every row below must sit in it. `pop` is held beside "bouncy": the row that
+    // answers the issue's own example, and says the preset doesn't overshoot.
+    id: '#4615 plain words to a preset',
+    skills: ['prism3-motion'],
+    section: '## From plain words to a preset',
+    roles: [],
+    must: [/^\| Someone says \| Bind \| Why \|/m, /^\|[^\n]*bouncy[^\n]*`motion\.preset\.pop`[^\n]*\|/m, /^\|[^\n]*`motion\.preset\.surface`[^\n]*\|/m, /^\|[^\n]*`motion\.preset\.press`[^\n]*\|/m, /^\|[^\n]*`motion\.stagger`[^\n]*\|/m],
+    resolve: ['motion.preset.pop', 'motion.preset.surface', 'motion.preset.press', 'motion.stagger'],
   },
 ];
 const blocks = (text: string): string[] => text.split(/\n(?=\s*\n|- |\d+\. )/);
@@ -1230,6 +1450,44 @@ export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, 
   }
   const ui = join(skillsDir, 'prism3-build-ui', 'SKILL.md');
   if (existsSync(ui)) findings.push(...ledgerComponentFindings(readFileSync(ui, 'utf8'), ids, plannedOnly));
+}
+
+// ---- 8c. THE WORKED STAND-INS ENTRY'S COMPONENTS (#4617) ------------------------------------------------------------
+// `prism3-build-screens` teaches what a Stand-ins entry names with one worked entry: "<stack component> for `<id>`". Each
+// `<id>` after "for" must be a registered component, and the entry must name at least one, or it teaches an agent to
+// write a stand-in for a component that has no spec to restyle to (owner rule '#4617 no stand-in without a Prism3
+// component'). A planned-only name fails by the same test: it is not registered. Oracle: the registry; subject: the
+// skill text. WHAT IT CANNOT SEE: whether the stack component named beside each id is a fair equivalent.
+export const standInFindings = (text: string, ids: ReadonlySet<string>): Finding[] => {
+  const file = 'skills/prism3-build-screens/SKILL.md';
+  const lines = text.split('\n');
+  const i = lines.findIndex((l) => l.startsWith('> **Stand-ins:**'));
+  if (i < 0) return [{ file, kind: 'stand-in component', detail: 'the skill has no worked **Stand-ins:** entry to check' }];
+  const body: string[] = [];
+  for (let j = i; j < lines.length && lines[j].startsWith('>') && lines[j].trim() !== '>'; j++) body.push(lines[j].replace(/^>\s?/, ''));
+  const named = [...body.join(' ').matchAll(/\bfor `([^`]+)`/g)].map((m) => m[1]);
+  const out: Finding[] = [];
+  if (!named.length) out.push({ file, kind: 'stand-in component', detail: 'the worked **Stand-ins:** entry names no Prism3 component ("<stack component> for `<id>`")' });
+  for (const n of named) if (!ids.has(n)) out.push({ file, kind: 'stand-in component', detail: `the worked **Stand-ins:** entry stands in for \`${n}\`, which no component definition registers` });
+  return out;
+};
+{
+  const ids = new Set(componentDefs.map((d) => d.id));
+  // Self-check, both directions: real ids pass; a planned-only id fails once; an entry naming no id fails once; no entry fails once.
+  const good = '> **Stand-ins:** shadcn `Button` for `button-neutral` (matches). shadcn `Dialog` for `dialog` (matches).\n';
+  const self: [string, number, number][] = [
+    ['real ids', standInFindings(good, ids).length, 0],
+    ['a planned-only id', standInFindings(good.replace('for `dialog`', 'for `card`'), ids).length, 1],
+    ['no id named', standInFindings('> **Stand-ins:** a stock button, restyled.\n', ids).length, 1],
+    ['no entry', standInFindings('no ledger here\n', ids).length, 1],
+  ];
+  const brokenSelf = self.filter(([, got, want]) => got !== want);
+  if (brokenSelf.length) {
+    console.error(`\n❌ the stand-in component check is broken: ${brokenSelf.map(([w, g, n]) => `${w} gave ${g} finding(s), expected ${n}`).join('; ')}`);
+    process.exit(1);
+  }
+  const screens = join(skillsDir, 'prism3-build-screens', 'SKILL.md');
+  if (existsSync(screens)) findings.push(...standInFindings(readFileSync(screens, 'utf8'), ids));
 }
 
 // ---- 9. RETIRED SKILL NAMES (#3412) --------------------------------------------------------------

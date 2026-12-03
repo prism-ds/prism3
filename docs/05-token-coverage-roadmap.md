@@ -1,7 +1,7 @@
 # 05 — Token Coverage Roadmap (backlog)
 
 > The full token surface the engine should ultimately generate, mapped against
-> what New Balance and Prism2 **actually ship**, with status, the generation lever,
+> what Ref Legacy and Prism2 **actually ship**, with status, the generation lever,
 > effort, and priority. This is the build backlog for "beyond colour + dimension."
 > Decision-level questions live in `03-open-questions`; this is what's left to
 > *build*, not what's left to *decide*.
@@ -12,16 +12,16 @@
 
 | Category | Brand source | Status | Generation lever | Effort |
 |---|---|---|---|---|
-| Colour (primitives + property-led semantic + alpha/scrim/opacity) | NB `color`, Prism2 | ✅ Done | OKLCH ramps + contrast roles | — |
-| Dimension grid · space · radius · sizes | NB `core-dimension`, `space-size`, `radius` | ✅ Done | 4px grid + density + radius scale | — |
-| **Border width** | NB `border-width` (in `space-size`) | ✅ Done | `none/hairline/thick/heavy` → dim 0/1/2/4 | — |
-| **Focus** | NB `focus` | ✅ Done | ring width/offset/offset-field/style; colour = `border.focus` | — |
+| Colour (primitives + property-led semantic + alpha/scrim/opacity) | Ref Legacy `color`, Prism2 | ✅ Done | OKLCH ramps + contrast roles | — |
+| Dimension grid · space · radius · sizes | Ref Legacy `core-dimension`, `space-size`, `radius` | ✅ Done | 4px grid + density + radius scale | — |
+| **Border width** | Ref Legacy `border-width` (in `space-size`) | ✅ Done | `none/hairline/thick/heavy` → dim 0/1/2/4 | — |
+| **Focus** | Ref Legacy `focus` | ✅ Done | ring width/offset/offset-field/style; colour = `border.focus` | — |
 | **Icon 3:1 toggle** | (colour sub-item) | ✅ Done | `iconContrast: 'text' \| '3:1'` theme input | — |
-| **Breakpoints** | NB `core-breakpoint` | ✅ Done (with layout) | 5 t-shirt min-width floors; fluid-vs-fixed RESOLVED → fluid-first + cap | — |
-| **Motion** | NB `core-motion`, `motion` | ✅ Done | `motionPersonality.tempo` → duration ramp; easing roles + springs + composites + derived reduce-motion | — |
-| **Layout** | NB `layout` | ✅ Done | breakpoints + grid (12-col design ladder) + containers; gutter/margin alias the spacing scale; Figma breakpoint-modes | — |
-| **Shadow** | NB `shadows` | ✅ Done | 6-step 2-layer shadow ramp + inset (`softness`+`tint` levers, mode-aware lift-primary, Figma Effect Style). Elevation = a foreground tier + a shadow at the component layer (no `elevation.*` colour group — removed in the docs/06 rework) | — |
-| **Typography** | NB `core-typography`, `typography` | ✅ Done (primitives + composites + fluid + weight axis + links) | curated rem ladder + weight roles + a family per category; semantic composites (display/title/body/label/caption/eyebrow/code), each `type.<group>.<size>.<weight>` with a **per-role weight axis** (display/title `[strong]`, body/caption `[default,strong]`, … — all expandable) + a `-link` underline variant for body+caption; levers typeScale/displayCeiling/titleFloor/responsive/**weights**/**links**; fluid clamp() + Figma desktop/mobile modes from one min/max pair | — |
+| **Breakpoints** | Ref Legacy `core-breakpoint` | ✅ Done (with layout) | 5 t-shirt min-width floors; fluid-vs-fixed RESOLVED → fluid-first + cap | — |
+| **Motion** | Ref Legacy `core-motion`, `motion` | ✅ Done | `motionPersonality.tempo` → duration ramp; easing roles + springs + composites + derived reduce-motion | — |
+| **Layout** | Ref Legacy `layout` | ✅ Done | breakpoints + grid (12-col design ladder) + containers; gutter/margin alias the spacing scale; Figma breakpoint-modes | — |
+| **Shadow** | Ref Legacy `shadows` | ✅ Done | 6-step 2-layer shadow ramp + inset (`softness`+`tint` levers, mode-aware lift-primary, Figma Effect Style). Elevation = a foreground tier + a shadow at the component layer (no `elevation.*` colour group — removed in the docs/06 rework) | — |
+| **Typography** | Ref Legacy `core-typography`, `typography` | ✅ Done (primitives + composites + fluid + weight axis + links) | curated rem ladder + weight roles + a family per category; semantic composites (display/title/body/label/caption/eyebrow/code), each `type.<group>.<size>.<weight>` with a **per-role weight axis** (display/title `[strong]`, body/caption `[default,strong]`, … — all expandable) + a `-link` underline variant for body+caption; levers typeScale/displayCeiling/titleFloor/responsive/**weights**/**links**; fluid clamp() + Figma desktop/mobile modes from one min/max pair | — |
 | **Gradients** | Prism2 `color/gradient/*` | ✅ Done (opt-in) | OFF by default (field abstains); `gradients: true` ships one default brand gradient, or an explicit list. DTCG `gradient` composite, stops alias the ramp; kind/angle/interpolation in `$extensions` (DTCG omits them); OKLCH interpolation + N-stop sRGB pre-sample for Figma; Figma Paint Style (only stop colours bind); worst-case-stop contrast for text-on-gradient | — |
 
 ---
@@ -31,12 +31,12 @@
 ### Quick wins (trivial → low)
 
 > **Shipped (2026-06-27):** border-width, focus ring dims, and the icon 3:1 toggle
-> — all research-grounded (WCAG 2.2 SC 2.4.13/2.4.11, SC 1.4.11), beating the NB
+> — all research-grounded (WCAG 2.2 SC 2.4.13/2.4.11, SC 1.4.11), beating the Ref Legacy
 > single-brand defaults (offset-field=0 for inputs, dual-outline guidance, a
 > separate non-text icon floor). **Breakpoints parked** for the fluid-vs-fixed +
 > grid-coupling discussion. Detail below kept for the record.
 
-- **Border width.** NB ships `border-width/{none,hairline,thin,thick}`. Emit a
+- **Border width.** Ref Legacy ships `border-width/{none,hairline,thin,thick}`. Emit a
   small semantic set aliasing the dimension grid (e.g. hairline→`dimension.1`,
   thin→`dimension.2`, thick→`dimension.4`). ~4 aliases.
 - **Focus (finish it).** Colour is done (`border.interactive.focused`). Add
@@ -131,12 +131,12 @@
 - **Shadow / elevation** — composite, **mode-aware**. **Phase A SHIPPED
   (2026-06-28):** `shadow.{xs..2xl}` + `shadow.inset`, each a **2-layer (key +
   ambient)** DTCG `shadow` composite; **tinted near-black** base (Polaris/Comeau —
-  not pure black; `tint` hue+amount lever, amount 0 = pure black for the NB
+  not pure black; `tint` hue+amount lever, amount 0 = pure black for the Ref Legacy
   dialect); **`softness`** = the blur:offset personality dial (crisp product → soft
   marketing); offsetX 0, spread negative-and-growing. **Mode-aware, lift-primary**
   (field-validated, 10-system survey): full shadow in light (canonical `$value`),
   **reduced** shadow in dark (`$extensions.prism3.modes.dark`, top-weighted) — the
-  surface ladder carries dark elevation; rejected NB's heavier-`inverse` as the
+  surface ladder carries dark elevation; rejected Ref Legacy's heavier-`inverse` as the
   default. Materializes as a Figma **Effect Style** (colour + numerics bindable).
   112/112 tests (incl. shadow invariants). **Phase B (semantic `elevation.*`
   colour ladder) was SHIPPED 2026-06-28 then REMOVED 2026-06-29** by the surface
@@ -148,7 +148,7 @@
   `_research/_inbound/2026-06-28-shadow-elevation-tokens` (10-system survey) +
   31-color-systems §"Shadow tokens — shape, colour, and the elevation lever".
   Original note:
-  NB ships `shadow/{xs..xl}/{default,inverse}`; the split is the light/dark variant.
+  Ref Legacy ships `shadow/{xs..xl}/{default,inverse}`; the split is the light/dark variant.
 - **Layout** — **SHIPPED (2026-06-28).** `breakpoint.{sm..2xl}` (5 min-width
   floors, count-aware names — `xs` prepended at 6+) + `grid.{bp}.{columns,gutter,
   margin}` + `container.{max,narrow,fluid}`. Columns emit a **4/8/12 design ladder**
@@ -161,7 +161,7 @@
   directive mapping them to a **separate layout collection (modes = breakpoints)**
   that composes with the colour light/dark collection. Lever: breakpoint floor
   array + base column count (+ container caps); everything else derived. 621/621
-  (nb) / 618/618 (aurora) aliases, 124/124 tests. *Research:* KB `_research`
+  (ref-legacy) / 618/618 (aurora) aliases, 124/124 tests. *Research:* KB `_research`
   10-system survey (pending filing).
 
 ### Brand-specific / harder to generate
@@ -203,7 +203,7 @@ are assembled by that plugin, not by SD.
 
 **Why composites don't map 1:1 (proven from the raw Figma JSON).** Figma variables
 have only three resolved types — `COLOR` / `FLOAT` / `STRING` — plus a fixed `scopes`
-vocabulary (the NB export uses 17: `FONT_SIZE`, `LINE_HEIGHT`, `LETTER_SPACING`,
+vocabulary (the Ref Legacy export uses 17: `FONT_SIZE`, `LINE_HEIGHT`, `LETTER_SPACING`,
 `FONT_FAMILY`, `CORNER_RADIUS`, `GAP`, `OPACITY`, `STROKE_FLOAT`, `TEXT_FILL`, …).
 There is **no composite variable type**. The composites only exist on the DTCG side:
 
@@ -238,8 +238,8 @@ Rule of thumb: *if the exporter must read it to produce correct output, it's
 sidecar stays descriptive and regenerated — never build input, so it can't drift.
 
 **Two ways to beat the example packages, not copy them:** (1) **no dead variables** —
-NB ships easing/duration as STRING/FLOAT "tokens" that bind to nothing; we tag those
-`code-only` honestly. (2) **a generated style manifest** — NB's text/effect styles are
+Ref Legacy ships easing/duration as STRING/FLOAT "tokens" that bind to nothing; we tag those
+`code-only` honestly. (2) **a generated style manifest** — Ref Legacy's text/effect styles are
 reassembled by hand in Figma (drifts); we'd emit the composite *and* its decomposition
 *and* a manifest telling a companion plugin how to rebuild the Style, so the composite
 survives the trip instead of silently dropping (shadow/transition have **no** variable
@@ -263,7 +263,7 @@ now that this has graduated from analysis to build.
 
 ## Also considered — *not* shipped by either brand (optional / future)
 
-- **Blur / backdrop-filter** (frosted overlays/glassmorphism) — niche; not in NB
+- **Blur / backdrop-filter** (frosted overlays/glassmorphism) — niche; not in Ref Legacy
   or Prism2. (The 108 `blur` hits in the tokens are the `blur` field *inside*
   shadow layers, not a standalone category.)
 - **Z-index / layering** — neither brand ships it; add only if a consuming product
@@ -289,7 +289,7 @@ now that this has graduated from analysis to build.
    Figma, Paint Style materialization, worst-case-stop contrast. Aurora demos a
    linear brand + a radial glow.
 
-The engine now covers **every token category** NB and Prism2 ship, and the
+The engine now covers **every token category** Ref Legacy and Prism2 ship, and the
 cross-cutting plumbing has shipped too: the Figma round-trip writer
 (`emit-figma.ts` + `apps/plugin/src/write-figma.ts`) and the theming playground
 (`apps/studio/`) are both built. What remains is deepening those surfaces, not new
