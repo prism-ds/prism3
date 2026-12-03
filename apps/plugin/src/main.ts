@@ -66,7 +66,7 @@ import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { clearOrphanSpecPanels, drawSpecPanel, specItems, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
-import { COVER_OFF, readDocSettings, readStoredPanels, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
+import { COVER_OFF, readDocSettings, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, lastChangedKey, leadsPanel, PANEL_FORMAT, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
@@ -1325,11 +1325,11 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
     const ids = componentDefs.filter((d) => d.figmaProperties && [d.id, ...formerDefIds(d.id)].some((id) => holds(d, id))).map((d) => d.id);
     // #3137 Q3137.3 A: with every page loaded, the panels census, one search, kept beside the sets so a recount reads
     // both with no page load, whichever way Documentation's switch is turned meanwhile.
-    const paneled = panelCensus(found, frames);
+    const { paneled, any } = panelCensus(found, frames);
     // #2956: the sets whose updates are off, read off each set node the search found, by def id.
     const off = offOf(found, ids);
     if (gen === presentGen) { presentCache = ids; panelCache = paneled; offCache = off; }
-    legacyHasPanels = paneled.length > 0;
+    legacyHasPanels = any;
     watchSets();
     return { ids, nodes: found.nodes, kinds: found.kinds, paneled, off };
   })();
@@ -1424,13 +1424,16 @@ let panelCache: string[] | null = null;
 /** #2956: the sets the last read found with their updates off, beside `presentCache` and cleared with it. */
 let offCache: Record<string, UpdatesOff> | null = null;
 /** #3137: the census, from a read's own searches: the panel frames it collected a page at a time, read against the set ids
- *  it found (`readPresent` keeps it as `panelCache`). Never throws: an unreadable frame reads as no panel. */
-const panelCensus = (found: Found, frames: readonly SearchNode[]): string[] => {
+ *  it found (`readPresent` keeps it as `panelCache`). Never throws: an unreadable frame reads as no panel. `any`: whether
+ *  the file holds any live usage panel at all, a panel whose set is gone included (#4809): the rule a legacy Docs record is
+ *  decided by, the same one `panelsAddedNow` applies, so the read and the build agree on whether panels count as added. */
+const panelCensus = (found: Found, frames: readonly SearchNode[]): { paneled: string[]; any: boolean } => {
   try {
     // The types as the read kept them (#3301): reading `.type` here would read every component again in one turn.
     const setIds = new Set(found.nodes.filter((_, i) => found.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
-    return paneledOf(livePanels({ findAllWithCriteria: () => frames } as unknown as CensusRoot).map((x) => x.tag), setIds);
-  } catch { return []; }
+    const live = livePanels({ findAllWithCriteria: () => frames } as unknown as CensusRoot);
+    return { paneled: paneledOf(live.map((x) => x.tag), setIds), any: live.length > 0 };
+  } catch { return { paneled: [], any: false }; }
 };
 /** #3137 Q3137.7 A: the usage panels in the file, collected a page per turn by `searchPagesYielding`, as a root Clean up's
  *  count and removal search (`panelsCleanCount`, `removeUneditedPanels`): it answers with those frames alone. */
@@ -1440,7 +1443,8 @@ const panelRootYielding = async (): Promise<CensusRoot> => {
   return { findAllWithCriteria: () => frames } as unknown as CensusRoot;
 };
 /** #4809 (owner decision 2026-12-03, item 2): whether the last panels census found usage panels in the file, for a Docs
- *  record from before #4809 (or none), whose panels count as added only if the file holds some (`storedPanelsOf`). Null
+ *  record from before #4809 (or none), whose panels count as added only if the file holds some (`storedPanelsOf`). Any
+ *  live panel counts, one whose set is gone included, on the read (`panelCensus`' `any`) and the build alike. Null
  *  until a census has run. Not cleared by a write: a legacy file's answer holds until a write keeps the record's own. */
 let legacyHasPanels: boolean | null = null;
 /** The file's Docs settings, a legacy record's `panels` decided by the last census (not added before one has run). */
@@ -1454,13 +1458,15 @@ const panelsAddedNow = async (): Promise<boolean> => {
   if (stored !== 'legacy') return stored;
   try { legacyHasPanels = livePanels(await panelRootYielding()).length > 0; } catch { legacyHasPanels = false; }
   const s = docSettingsNow();
-  try { writeDocSettings(figma.root, s); } catch { /* decided again by the next run */ }
+  // #4809 review must-fix 1: and Docs is told, so it never holds a stale "not added" for a file whose record now says added
+  // (its next save could not lower it, `saveDocSettings`, but it would show the add meanwhile).
+  try { postToUi({ type: 'doc-settings', settings: writeDocSettings(figma.root, s) }); } catch { /* decided again by the next run */ }
   return s.panels;
 };
 /** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while usage panels are added (#4809). While
  *  they are not, `addablePanels`: how many present sets that lead a family have no panel, the count Docs' add names. */
 const unpaneledNow = (present: readonly string[], paneled: readonly string[]): { unpaneled: string[]; panelLeads: number } | { addablePanels: number } =>
-  readDocSettings(figma.root, paneled.length > 0).panels ? { unpaneled: unpaneledOf(present, paneled), panelLeads: panelLeadsOf(present) } : { addablePanels: unpaneledOf(present, paneled).length };
+  docSettingsNow().panels ? { unpaneled: unpaneledOf(present, paneled), panelLeads: panelLeadsOf(present) } : { addablePanels: unpaneledOf(present, paneled).length };
 /**
  * #3091: A SET ADDED, DELETED OR RENAMED BY HAND DROPS THE CACHED SETS, so the badge's next recount reads the file again
  * instead of counting a set the file no longer holds, or missing one it now does. Figma's `documentchange` reports every
@@ -2841,7 +2847,9 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'doc-settings-save':
       // #2909 (Q2909.23 A): Documentation's settings, kept in the file. A read of nothing else; never guarded.
-      try { postToUi({ type: 'doc-settings', settings: writeDocSettings(figma.root, msg.settings) }); }
+      // #4809 review must-fix 1: never lowering the added state (`saveDocSettings`): Docs saves its whole record on a Cover
+      // or Style guides change, and may still hold "not added" for a file whose first read has not yet decided it.
+      try { postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, msg.settings, legacyHasPanels ?? false) }); }
       catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
       return;
     case 'set-activity-height':

@@ -30,7 +30,7 @@
  * writes every set it lacks into the queue (Q3129.9 A, Q3129.10 A, kept). With neither group, no Components section.
  *
  * USAGE PANELS (#3137, Q3137.1 A, Q3137.2 A, Q3137.4 A, Q3137.5 A): the third subtitle under Components, after To add and
- * Due, while Documentation has panels on and a set in the file has no usage panel (`panelSetsOf`). One tick, "Draw {n}
+ * Due, while usage panels are added in Docs (#4809) and a set in the file has no usage panel (`panelSetsOf`). One tick, "Draw {n}
  * usage panels", on by default; up to six names inline, past six under "Show the {n} sets", closed. The panels ride the
  * in-place update: the scoped check reads these sets with Due, and the update step takes them (`updateDefsOf`). The
  * section's line "Saves a version first…" closes it and covers them too. The badge counts the group as one item.

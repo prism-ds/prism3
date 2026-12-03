@@ -636,6 +636,44 @@ ok(onDue === 1 && livePanel().length === 1,
   const again = await build('badge');
   ok(!!again && livePanel().length === 1 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
     `#4809 existing file: the next build in a file that holds a panel draws its set's panel, and keeps "added" in the record (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
+
+  // #4809 review must-fix 1: A DOCS SAVE BEFORE THE FILE'S FIRST READ NEVER LOWERS "ADDED". The same old record, Badge's
+  // panel drawn, and no read since the record was planted: Docs, told "not added" at open (no census yet), saves its whole
+  // record on a Cover flip (`panels: false`, `cover: false`). Expected by hand: the save keeps the Cover off but leaves the
+  // record undecided (no `panelsAdded: false`), so the next build's census decides it as added, draws the set's panel and
+  // keeps "added", and tells Docs so (`doc-settings`, panels true). Then a save with `panels: false` over an added record
+  // keeps it added. MUTATIONS: the save writes what Docs sent (`writeDocSettings(figma.root, msg.settings)`) →
+  // `#4809 save before the read: …` and `#4809 save keeps added: …`; `panelsAddedNow` keeps the record without posting it
+  // → `#4809 build tells Docs: …`.
+  sharedData.set(DOCS_KEY, legacy);
+  const saved = await ask({ type: 'doc-settings-save', settings: { panels: false, cover: false, styleGuide: null } }, 'doc-settings');
+  const afterSave = JSON.parse(sharedData.get(DOCS_KEY) ?? 'null');
+  ok(livePanel().length === 1 && saved.length === 1 && !saved[0]?.error && afterSave?.cover === false && afterSave?.panelsAdded !== false && afterSave?.panels !== false,
+    `#4809 save before the read: a Cover flip saved with "not added" before the census keeps the Cover off and does not write "not added" over an old record in a file with a panel (${sharedData.get(DOCS_KEY)})`);
+  const told = await build('badge');
+  const toldDocs = posted.filter((m) => m?.type === 'doc-settings');
+  ok(!!told && livePanel().length === 1 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.cover === false,
+    `#4809 save before the read: the next build still draws its set's panel and keeps "added", with the Cover still off (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
+  ok(toldDocs.length > 0 && toldDocs.every((m) => m?.settings?.panels === true),
+    `#4809 build tells Docs: a build that keeps "added" in the record posts it to Docs, so Docs stops offering the add (${JSON.stringify(toldDocs.map((m) => m?.settings))})`);
+  await ask({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, 'doc-settings');
+  ok(JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
+    `#4809 save keeps added: a save that says "not added" over an added record keeps it added: nothing un-adds panels (${sharedData.get(DOCS_KEY)})`);
+
+  // #4809 review nit: ONE RULE FOR "THE FILE HOLDS PANELS", on the read and the build. The only live panel names a set the
+  // file no longer holds (an orphan), and the record is the old one. Expected by hand: the read counts it, as the build's
+  // census (`panelsAddedNow`, any live panel) does, so Docs is told the panels count as added rather than shown the add a
+  // build would then contradict. MUTATION: the read counts only sets with a panel (`legacyHasPanels = paneled.length > 0`)
+  // → `#4809 orphan panel: …`.
+  const pn = livePanel()[0] as any;
+  const tag = String(pn?.getSharedPluginData?.('prism3', 'docPanel') ?? '');
+  pn?.setSharedPluginData?.('prism3', 'docPanel', JSON.stringify({ ...JSON.parse(tag || '{}'), set: 'gone:0' }));
+  sharedData.set(DOCS_KEY, legacy);
+  await ask({ type: 'file-sets-request' }, 'file-sets');
+  const docsO = posted.find((m) => m?.type === 'doc-settings');
+  ok(livePanel().length === 1 && docsO?.settings?.panels === true,
+    `#4809 orphan panel: a file whose only live panel names a set it no longer holds counts as holding panels on the read, as on the build (${JSON.stringify(docsO?.settings ?? null)})`);
+  pn?.setSharedPluginData?.('prism3', 'docPanel', tag);
   panelsOn();
 }
 

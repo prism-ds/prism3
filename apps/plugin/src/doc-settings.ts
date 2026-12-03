@@ -19,7 +19,15 @@
  * (`storedPanelsOf`): panels count as added only if the file already holds some (owner decision 2026-12-03, item 2), which
  * only the main thread can see (its panel census), so it hands that in (`readDocSettings`' `hasPanels`). A legacy
  * `panels: false` was a person's choice, and stays not added. A write keeps `panelsAdded`, and `panels` beside it with the
- * same value, so a plugin from before #4809 reads the same answer.
+ * same value, so a plugin from before #4809 reads the same answer. The other way round, a save from a plugin from before
+ * #4809 writes `{ panels, cover, styleGuide }` with no `panelsAdded`, so the record reads `'legacy'` again and the census
+ * decides it once more: a file holding panels reads as added still, and its old `panels: false` as not added.
+ *
+ * NOTHING UN-ADDS PANELS, SO A DOCS SAVE NEVER LOWERS THE ADDED STATE (#4809 review must-fix 1, `saveDocSettings`). Docs
+ * saves its whole record on any change (the Cover switch, a Style guides option, Style guides' add), and it may hold
+ * `panels: false` only because the file's first read has not yet run the census, or because a build kept "added" since.
+ * So a save adds panels when it says so, keeps them added when the record says so, and leaves a legacy record legacy for
+ * the census to decide: it never writes "not added" over either.
  *
  * Pure: the root is passed in, so a Node test drives it on a fake.
  */
@@ -87,6 +95,21 @@ export const writeDocSettings = (root: DataRoot, next: unknown): DocSettings => 
   const s = docSettingsOf(next);
   writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, panelsAdded: s.panels }));
   return s;
+};
+
+/** #4809: keep Docs' save (`doc-settings-save`), which NEVER LOWERS the added state: panels are added if the save adds
+ *  them or the record already holds them added. A save that does not add them to a legacy record keeps that record legacy
+ *  (no `panelsAdded`, `panels` not `false`), so only the census decides it (`readDocSettings`' `hasPanels`), never a stale
+ *  `false` Docs held before the file's first read finished. Returns what the file now says, a legacy record's `panels`
+ *  from `hasPanels`. A refused write throws, for the caller to report. */
+export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false): DocSettings => {
+  const s = docSettingsOf(next);
+  const stored = readStoredPanels(root);
+  if (stored === 'legacy' && !s.panels) {
+    writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, panels: true }));
+    return { ...s, panels: hasPanels };
+  }
+  return writeDocSettings(root, { ...s, panels: s.panels || stored === true });
 };
 
 /** The cover's outcome when the switch is off: nothing drawn, and the reason. DRAFT wording (#2909 Q2909.10 A). */
