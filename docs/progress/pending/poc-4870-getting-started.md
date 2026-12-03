@@ -6,7 +6,7 @@ asked for.
 
 ### The change
 
-- **`docs/poc/GETTING-STARTED.md`**, linked from the root README twice (under the Studio link and in "Where to go
+- **`docs/poc/GETTING-STARTED.md`**, linked from the root README twice (under the signpost note and in "Where to go
   next"). It covers what arm 1 is and what a finished evaluation looks like; Node 22.23 from `.node-version`, `npm ci`
   and `npx playwright install chromium`, with the 12 audit findings traced to dev tooling (`npm audit --omit=dev`
   reports 0); the Storybook dev command and port, the pinned version behind the "Upgrade now" banner, and the

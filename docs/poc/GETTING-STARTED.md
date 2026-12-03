@@ -131,8 +131,8 @@ The client's `package.json` installs the packages from tarballs beside it:
 "@prism3/tokens": "file:../tarballs/prism3-tokens-0.0.0.tgz"
 ```
 
-The packages aren't published to a registry. `npm pack` makes the tarballs, and the client reads them from
-`../tarballs/`. To move the client, move its parent folder, which holds both `client/` and `tarballs/`. A product team
+The packages aren't published to a registry. `npm pack` makes the tarballs, and the client reads them from the
+`tarballs/` folder beside `client/`. To move the client, move its parent folder, which holds both `client/` and `tarballs/`. A product team
 would install from a registry instead.
 
 ## 5. The scorecard
@@ -176,10 +176,11 @@ npx tsx tools/poc-scorecard/scorecard.ts render --out card.md
 ```
 
 All 15 rows took 26 minutes here. The slowest were axe (8 minutes), the keyboard pass (3.5 minutes) and the three
-KPI 1 rows (about 2 minutes each). `record` prints a line as each row starts, so a long row shows which one is
+rows that work in a fresh copy of the repo (`kpi1-cli-scratch`, `kpi1-cli-update` and `kpi3-one-edit`, about 2
+minutes each). `record` prints a line as each row starts, so a long row shows which one is
 running, but nothing more until that row ends.
 
-Most of the time goes to two things. Each of the six Storybook rows rebuilds the Storybook first. The three KPI 1 rows
+Most of the time goes to two things. Each of the six Storybook rows rebuilds the Storybook first. Those three rows
 each work in a fresh copy of the repo, and two of them (`kpi1-cli-update` and `kpi3-one-edit`) run the same update.
 
 **The Figma geometry row (`kpi2-geometry-figma`) compares against a record captured in Figma on a Mac.** That record
