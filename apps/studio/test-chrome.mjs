@@ -26540,9 +26540,9 @@ if (runs('3977')) {
 //   · the accent read from the loaded brand (the shell setting `--p3-tool-accent` on the frame from the brand's primary)
 //     → `#4810 … aurora: the selected tab's underline draws the tool accent rgb(96, 40, 208) …`;
 //   · the accent on a second rule (`.p3-seg-tab[aria-selected="true"] { border-color: var(--p3-tool-accent) }`) → the
-//     build's `[brand] apps/studio/src/chrome.css: ".p3-seg-tab[aria-selected="true"]" reads --p3-tool-accent …`, and,
+//     build's `[scoped] apps/studio/src/chrome.css:<line>: ".p3-seg-tab[aria-selected="true"]" reads --p3-tool-accent …`, and,
 //     with that check removed, here: `#4810 … no other chrome rule reads the tool accent …`;
-//   · the rule widened back to every tab row (`.p3-tab[aria-selected="true"]`, with TOOL_ACCENT_READS widened to match)
+//   · the rule widened back to every tab row (`.p3-tab[aria-selected="true"]`, with SCOPED_ALLOW widened to match)
 //     → `#4810 … Inspect's selected tab keeps its underline in its text ink, not the tool accent …` (and Export's, and in
 //     the plugin Documentation's and Update file's), and the rule's own arm by name.
 const TOOL_ACCENT = { light: 'rgb(96, 40, 208)', dark: 'rgb(164, 149, 249)' };   // #6028d0, #a495f9

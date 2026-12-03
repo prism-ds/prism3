@@ -163,7 +163,8 @@ export const PRODUCT_VARS = [
   // light, `accent.300` in dark. Read from the default theme the chrome is built from, never the loaded brand, so the
   // tool's color does not move with the brand beside it. It reads the accent palette, so `brandLeaks` lets it through
   // by this name, on these two paths, only (BRAND_ALLOW, `tokens.mjs`). One rule reads it, the top tab row's
-  // selected underline (TOOL_ACCENT_READS, `esbuild-plugin.mjs`), until the owner reviews the next use.
+  // selected underline, until the owner reviews the next use: SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two
+  // paths and that rule.
   ['tool-accent', 'core.palette.accent.600', 'core.palette.accent.300', C, 'the top tab row\'s selected underline (#4810)'],
   // S12: the start window's width unit, from the dimension grid: the window is five of these (640px, the mockup's) and
   // the guard over it three and three quarters (480px).

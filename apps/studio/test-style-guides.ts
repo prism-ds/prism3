@@ -88,7 +88,7 @@ console.log('\nboxes, counts and words');
 const sel1 = new Set([1]);
 ok(same([boxOf(trees[0].tables, sel1), boxOf([0, 1], sel1), boxOf([1], sel1), boxOf([2], sel1)], ['mixed', 'mixed', 'on', 'off']), 'box: mixed while part of its tables are selected, on, off');
 const every = new Set(CAT.tables.map((_, i) => i));
-ok(same(countsOf(CAT, every), { tables: 6, variables: 10, textStyles: 2, effectStyles: 0, gradientStyles: 0, gridStyles: 0 }), `counts: every table draws 10 variables and 2 text styles, never the later-phase ones (${JSON.stringify(countsOf(CAT, every))})`);
+ok(same(countsOf(CAT, every), { tables: 6, variables: 10, textStyles: 2, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 0 }), `counts: every table draws 10 variables and 2 text styles, never the later-phase ones (${JSON.stringify(countsOf(CAT, every))})`);
 ok(same(summaryText(countsOf(CAT, every)), { lead: '6 tables', rest: '10 variables, 2 text styles' }) && same(summaryText(countsOf(CAT, new Set([5]))), { lead: '1 table', rest: '2 text styles' })
   && same(summaryText(countsOf(CAT, new Set([3]))), { lead: '1 table', rest: '2 variables' }) && summaryText(countsOf(CAT, new Set())) === null,
   'summary: "6 tables · 10 variables, 2 text styles", singular for one, none for nothing selected');
@@ -98,10 +98,24 @@ const CAT2A: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
   { id: 'gradient-styles', name: 'Gradient styles', modes: [], gradientStyles: true, items: [{ name: 'gradient/brand', table: 7, value: '' }] }],
   tables: [...CAT.tables, { key: 'shadow|effect-styles|', title: 'Effect styles', kind: 'effect', page: 'Semantic tokens', rows: 3 },
     { key: 'gradient|gradient-styles|gradient', title: 'Gradient styles', kind: 'gradient', page: 'Semantic tokens', rows: 1 }] };
-ok(same(countsOf(CAT2A, new Set([5, 6, 7])), { tables: 3, variables: 0, textStyles: 2, effectStyles: 3, gradientStyles: 1, gridStyles: 0 })
+ok(same(countsOf(CAT2A, new Set([5, 6, 7])), { tables: 3, variables: 0, textStyles: 2, effectStyles: 3, gradientStyles: 1, gridStyles: 0, patterns: 0 })
   && same(summaryText(countsOf(CAT2A, new Set([5, 6, 7]))), { lead: '3 tables', rest: '2 text styles, 3 effect styles, 1 gradient style' }),
   `summary: effect and gradient styles are counted as such, never as variables or text styles (${JSON.stringify(summaryText(countsOf(CAT2A, new Set([5, 6, 7]))))})`);
-ok(drawLabel(32) === 'Draw 32 tables' && drawLabel(1) === 'Draw 1 table' && drawLabel(0) === 'Draw', `draw: "Draw 32 tables", "Draw 1 table", "Draw" (${drawLabel(32)})`);
+// #4815: the Animation styles entry puts its table in view, so the page counts and picks it; its rows are patterns
+// (owner decision, PR #4828 comment 7366607384), so the summary reads "1 table · 3 patterns" and counts no variable.
+const CAT4815: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
+  { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 6, value: '' }, { name: 'Toast/exit', table: 6, value: '' }, { name: 'State/hover', table: 6, value: '' }] }],
+  tables: [...CAT.tables, { key: 'animation|animation-styles|', title: 'Animation styles', kind: 'animation', page: 'Semantic tokens', rows: 3 }] };
+ok(tablesInView(CAT4815, treesOf(CAT4815), null).includes(6) && same(tablesInView(CAT4815, treesOf(CAT4815), 'animation-styles'), [6])
+  && same(countsOf(CAT4815, new Set([6])), { tables: 1, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 3 })
+  && same(summaryText(countsOf(CAT4815, new Set([6]))), { lead: '1 table', rest: '3 patterns' }),
+  `#4815 animation: the Animation styles table is in view and pickable, and its rows count as patterns, never variables (${JSON.stringify(summaryText(countsOf(CAT4815, new Set([6]))))})`);
+// One row reads in the singular, as every other count does.
+const CAT4815ONE: StyleGuideCatalog = { ...CAT4815, collections: [...CAT.collections,
+  { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 6, value: '' }] }] };
+ok(same(summaryText(countsOf(CAT4815ONE, new Set([6]))), { lead: '1 table', rest: '1 pattern' }),
+  `#4815 animation: one animation row reads "1 pattern" (${JSON.stringify(summaryText(countsOf(CAT4815ONE, new Set([6]))))})`);
+ok(drawLabel(32) === 'Draw 32 tables' && drawLabel(1) === 'Draw 1 table' && drawLabel(0) === 'Draw',`draw: "Draw 32 tables", "Draw 1 table", "Draw" (${drawLabel(32)})`);
 ok(same([...kindsOf(CAT, new Set([0, 3]))], ['color']) && !hasLengths(kindsOf(CAT, new Set([0, 3]))) && hasLengths(kindsOf(CAT, new Set([2]))) && hasLengths(kindsOf(CAT, new Set([5]))),
   'kinds: a color-only selection holds no length kind, so no REM (H1, H6); a dimension or a text style does');
 ok(same(tablesInView(CAT, trees, null), [0, 1, 2, 3, 4, 5]) && same(tablesInView(CAT, trees, 'C:color'), [3, 4]) && same(tablesInView(CAT, trees, 'C:opacity'), []),
@@ -182,6 +196,14 @@ console.log('#4762 style guides in Update file');
     `#4762 queued: each queued table the file lacks is listed (${JSON.stringify([...guidesRunOf(NONE, queued)])})`);
   ok(same(guidesDrawOptions(NONE, queued).tables, ['color|C:core|pds3/core/palette', 'color|C:color|pds3/color/text']) && guidesDrawOptions(NONE, queued).rem === true,
     '#4762 queued: the step draws the queued tables by key, in catalog order, with Docs\' saved options');
+  // #4815 WITH #4762: the Animation styles entry is added like any other table. With it in view, the add queues its key;
+  // Update file lists it until drawn, draws it by key, and lists it again once it is stale.
+  const AN = (d?: Drawn): StyleGuideCatalog => ({ ...CAT4815, tables: CAT4815.tables.map((t, i) => (i === 6 && d ? { ...t, drawn: d } : { ...t })) });
+  const anAdded = addedWith(AN(), new Set([6]), 'animation-styles');
+  const anQueued = { ...SETTINGS_ONLY, added: anAdded };
+  ok(same(anAdded, ['animation|animation-styles|']) && same([...guidesRunOf(AN(), anQueued)], [6]) && same(guidesDrawOptions(AN(), anQueued).tables, ['animation|animation-styles|'])
+    && same([...guidesRunOf(AN('current'), { ...anQueued, added: addedAfter(anQueued, ['animation|animation-styles|']) })], []) && same([...guidesRunOf(AN('changed'), null)], [6]),
+    `#4815 add then update: adding Animation styles queues its key, Update file draws it by key, a drawn current table leaves the run, and a stale one returns (${JSON.stringify(anAdded)})`);
   ok(guidesRunOf(CURRENT, null).size === 0 && guidesRunOf(CURRENT, SETTINGS_ONLY).size === 0, '#4762 all current: every table drawn and current offers none while nothing is queued');
   // Re-review finding 1 a (owner, 2026-12-02): THE ADD MEANS "DRAW THESE". A queued table the file holds, current, runs
   // with Docs' options as they are now, so a changed option reaches tables already drawn.
