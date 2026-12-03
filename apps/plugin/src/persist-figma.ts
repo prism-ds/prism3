@@ -15,7 +15,8 @@
  * slice of the node API the adapter touches, so it's unit-testable against an in-memory shim
  * (`apps/plugin/test-persist.ts`) with no live Figma; `figma.root` structurally satisfies it.
  */
-import { type BrandInput, serializeBrandInput, deserializeBrandInput } from '@prism3/engine';
+import { type BrandInput, serializeBrandInput, deserializeBrandInput, UnrecognizedPersistedInputError } from '@prism3/engine';
+import { failureDetail } from './host-detail';
 
 /** The minimal shared-plugin-data surface the adapter needs — the slice of Figma's `PluginDataMixin`
  *  that `figma.root` exposes. Declaring it as a port is what lets the Node harness drive persist/
@@ -64,4 +65,16 @@ export const holdsInput = (root: SharedDataPort, input: BrandInput): boolean => 
     const held = restoreInput(root);
     return !!held && canon(held) === canon(deserializeBrandInput(serializeBrandInput(input)));
   } catch { return false; }
+};
+
+/**
+ * #4808 (owner decision 2026-12-02): the answer to the bar's Reset, `saved-input-request`. The brand the file
+ * holds, read when Reset is chosen rather than at boot, because an Apply Theme since boot stored a newer one: Reset
+ * returns to the last Apply. `null` when the file holds none; a blob this build cannot read is `null` with its `error`,
+ * never a throw, so the panel always hears back. The error is the engine's refusal sentence, or a host throw as its class
+ * (`failureDetail`, #4253), as `restoreToUi` posts it.
+ */
+export const savedInputReply = (root: SharedDataPort): { type: 'saved-input'; input: BrandInput | null; error?: string } => {
+  try { return { type: 'saved-input', input: restoreInput(root) }; }
+  catch (e) { return { type: 'saved-input', input: null, error: e instanceof UnrecognizedPersistedInputError ? e.message : failureDetail(e) }; }   // #4253: a host throw as its class
 };

@@ -502,6 +502,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary } };
     case 'component-manifest':
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };
+    // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
+    case 'saved-input':
+      return s;
     case 'doc-settings':
       return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, error: m.error } };
     case 'file-sets':
@@ -606,6 +609,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
+    case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];
     case 'file-due': return next === prev ? [] : JSON.stringify(next.addQueue) === JSON.stringify(prev.addQueue) ? ['host:update'] : ['host:update', 'host:components'];
     case 'add-queue': return ['host:update', 'host:components'];

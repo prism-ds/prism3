@@ -28,6 +28,8 @@ import * as store from './src/state/store';
 import { editCount, isDirty, needsOverwriteConfirm } from './src/provenance';
 import { BRAND_KEY, ORIGIN_KEY, persistInput, restoreSession, type LocalStore } from './src/persist-local';
 import { stashBefore, stillOffered } from './src/state/undo-load';
+import { canReset, savedFrom } from './src/state/reset-brand';
+import { leaveGuard, type LeaveTarget } from './src/state/leave-guard';
 
 let failed = 0;
 let executed = 0;
@@ -510,6 +512,109 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   ok(JSON.stringify(store.provenance) === JSON.stringify(store.bootProvenance) && Object.isFrozen(store.provenance) && Object.isFrozen(store.provenance.baseline),
     '#4215 restoreInput: the restored provenance is the boot one by value, and frozen as every provenance is');
   ok(isDirty(store.brandState, store.provenance), '#4215 restoreInput: the boot brand\'s edit comes back still unsaved');
+}
+
+// ---- #4808: Reset to last save (owner decision 2026-12-02) ------------------------------------------------------------
+// The levers go back to the last save at once, with one Undo: on the web the last load or import (the brand the session
+// loaded), in the plugin the last Apply (the brand the file holds, which the host reads when Reset is chosen). EXPECTED
+// from outside the store: the brands are the engine's examples, the edits are typed here, the file's brand is a copy
+// typed here, "quiet" is the leave guard's own `armed()` after a `sync` with the replace confirm's rule, and "Undo
+// returns the edits" is the edited values typed here.
+// Mutations that fail here BY NAME: `resetToSaved` ignoring `saved` (`resetProvenance` returning `p`) → `#4808 plugin
+// reset: …`; it putting back the live brand instead of the baseline → `#4808 web reset: …`; it rebasing on the live brand
+// (`provenanceOf(origin, brandState)`) → `#4808 web reset: …` and `#4808 plugin reset: …`; it keeping no stash →
+// `#4808 Undo reset: …`; `canReset` true whatever differs → `#4808 canReset: …`; `savedFrom` taking a blob the engine
+// refuses → `#4808 savedFrom: …`.
+{
+  const recorder = (): { target: LeaveTarget } => ({ target: { addEventListener: () => {}, removeEventListener: () => {} } });
+  const shipped = structuredClone((exampleBrands as Record<string, BrandInput>)['aurora']);
+  store.setPersist(null);
+
+  // The web: back to the last load.
+  store.initSession(structuredClone(shipped), { kind: 'example', id: 'aurora' });
+  ok(!canReset(store.brandState, store.provenance), '#4808 canReset: nothing to reset on an untouched brand');
+  store.brandState.density = 'compact';
+  store.brandState.name = 'Aurora, edited';
+  store.rebuild();
+  ok(canReset(store.brandState, store.provenance), '#4808 canReset: offered once a lever moved');
+  const web = leaveGuard(recorder().target);
+  web.sync(needsOverwriteConfirm(store.brandState, store.provenance));
+  ok(web.armed(), '#4808 premise: the leave guard is armed over the edits');
+  const u = store.resetToSaved(null, 'Aurora, edited');
+  ok(store.brandState.density === 'comfortable' && store.brandState.name === 'Aurora' && same(store.brandState, shipped),
+    `#4808 web reset: the levers are the brand as last loaded (density ${store.brandState.density}, name ${store.brandState.name})`);
+  web.sync(needsOverwriteConfirm(store.brandState, store.provenance));
+  ok(!isDirty(store.brandState, store.provenance) && !canReset(store.brandState, store.provenance) && !web.armed(),
+    '#4808 web reset: nothing differs after it, so Reset is off and the leave guard is quiet');
+  ok(same(store.theme, brandTheme(shipped)) && store.lastError === null, '#4808 web reset: it resolves the brand it put back');
+  // Undo: the edits come back, still unsaved, so Reset and the guard come back with them.
+  ok(u !== null && stillOffered(u, store.brandState, store.provenance), '#4808 Undo reset: offered until the next edit');
+  store.restoreInput(u!.input, u!.provenance, u!.lastGood);
+  web.sync(needsOverwriteConfirm(store.brandState, store.provenance));
+  ok(store.brandState.density === 'compact' && store.brandState.name === 'Aurora, edited' && isDirty(store.brandState, store.provenance) && web.armed(),
+    `#4808 Undo reset: the edits are back, still unsaved (density ${store.brandState.density}, name ${store.brandState.name})`);
+
+  // The plugin: back to the last Apply, which is not the brand the panel loaded.
+  store.initSession(structuredClone(shipped), { kind: 'file' });
+  const applied: BrandInput = { ...structuredClone(shipped), density: 'compact' };   // what Apply Theme stored
+  store.brandState.density = 'compact';
+  store.rebuild();
+  store.brandState.name = 'edited after Apply';
+  store.rebuild();
+  const saved = savedFrom(JSON.parse(JSON.stringify(applied)));
+  const p = store.resetToSaved(saved, 'edited after Apply');
+  ok(store.brandState.density === 'compact' && store.brandState.name === 'Aurora' && same(store.brandState, applied),
+    `#4808 plugin reset: the levers are the brand the file holds, its last Apply, not the brand loaded at boot (density ${store.brandState.density}, name ${store.brandState.name})`);
+  ok(store.provenance.origin.kind === 'file' && !isDirty(store.brandState, store.provenance) && !canReset(store.brandState, store.provenance),
+    '#4808 plugin reset: the file\'s brand is the baseline after it, so nothing differs');
+  store.restoreInput(p!.input, p!.provenance, p!.lastGood);
+  ok(store.brandState.name === 'edited after Apply' && store.brandState.density === 'compact' && isDirty(store.brandState, store.provenance),
+    `#4808 Undo reset (plugin): the edit made after Apply is back, still unsaved (name ${store.brandState.name})`);
+
+  // Right after an Apply the brand differs from the one loaded, not from the file's: the reset changes no value, makes the
+  // file's brand the baseline, and offers no Undo of nothing.
+  store.initSession(structuredClone(shipped), { kind: 'file' });
+  store.brandState.density = 'compact';
+  store.rebuild();
+  const none = store.resetToSaved(savedFrom(JSON.parse(JSON.stringify(applied))), 'Aurora');
+  ok(none === null && same(store.brandState, applied) && !isDirty(store.brandState, store.provenance),
+    '#4808 plugin reset over a just-applied brand: no value moves, the file\'s brand becomes the baseline, and no Undo');
+
+  // The review of #4808 (must-fix 1): in the plugin, Reset is measured against the last successful Apply (`applied`), not
+  // the provenance, which an Apply does not move (#3081). Typed: a brand loaded from the file, then applied with compact
+  // density.
+  store.initSession(structuredClone(shipped), { kind: 'file' });
+  store.brandState.density = 'compact';
+  store.rebuild();
+  ok(!canReset(store.brandState, store.provenance, applied), '#4808 canReset after an Apply: the brand just applied differs from nothing, so Reset is off');
+  store.brandState.density = 'comfortable';
+  store.rebuild();
+  ok(canReset(store.brandState, store.provenance, applied), '#4808 canReset after an Apply: an edit back to the loaded values differs from the Apply, so Reset is on');
+  ok(!canReset(store.brandState, store.provenance, null), '#4808 canReset with no Apply: measured against the provenance, as the web is');
+
+  // The owner's decision (2026-12-03): after a reset the page and mode in view stay; only the values change back. Undo
+  // reset keeps them too (`keepView`), while a load and Undo load still return to the first page and mode. Typed: the
+  // Typography page and the dark mode, chosen before the reset. Mutation that fails here BY NAME: `resetToSaved` calling
+  // `restoreInput` without `keepView` → `#4808 reset keeps the view`.
+  store.initSession(structuredClone(shipped), { kind: 'example', id: 'aurora' });
+  store.setPage('typography');
+  store.setCurrentMode('dark');
+  store.brandState.density = 'compact';
+  store.rebuild();
+  const kept = store.resetToSaved(null, 'Aurora');
+  ok(store.page === 'typography' && store.currentMode === 'dark' && store.brandState.density === 'comfortable',
+    `#4808 reset keeps the view: the page and mode stay, only the values change back (page ${store.page}, mode ${store.currentMode}, density ${store.brandState.density})`);
+  store.restoreInput(kept!.input, kept!.provenance, kept!.lastGood, true);
+  ok(store.page === 'typography' && store.currentMode === 'dark' && store.brandState.density === 'compact',
+    `#4808 Undo reset keeps the view (page ${store.page}, mode ${store.currentMode}, density ${store.brandState.density})`);
+  store.restoreInput(kept!.input, kept!.provenance, kept!.lastGood);
+  ok(store.page === 'palettes' && store.currentMode === store.rp.modes[0],
+    `#4808 Undo load still returns to the first page and mode (page ${store.page}, mode ${store.currentMode})`);
+
+  // A file that holds no brand this build takes: back to the last load, as the web.
+  ok(savedFrom(null) === null && savedFrom('{}') === null, '#4808 savedFrom: no brand, or not an object, is none');
+  ok(savedFrom({ ...structuredClone(shipped), primary: { l: 'not a number' } }) === null, '#4808 savedFrom: a blob the engine refuses is none');
+  ok(same(savedFrom(JSON.parse(JSON.stringify(applied))), applied), '#4808 savedFrom: a stored brand comes back as stored');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);
