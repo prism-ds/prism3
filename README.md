@@ -12,6 +12,9 @@ re-resolve.
 > docs linked below; this file points, it doesn't restate. For agent conventions read
 > [`CLAUDE.md`](CLAUDE.md); to pick up work, start with [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+**Evaluating the code PoC, arm 1?** Start with [`docs/poc/GETTING-STARTED.md`](docs/poc/GETTING-STARTED.md): the install,
+the Storybook, both ejection modes and the scorecard, with the time each takes.
+
 ## Layout
 
 | Path | What it is |
@@ -75,6 +78,7 @@ checklist lives in [`CONTRIBUTING.md`](CONTRIBUTING.md) §3.
 
 ## Where to go next
 
+- [`docs/poc/GETTING-STARTED.md`](docs/poc/GETTING-STARTED.md) — evaluating arm 1 of the code PoC, for a developer outside the team.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — the workflow, the gates in full, how to brief an agent on this repo, and where each kind of durable state lives.
 - [`docs/00-progress.md`](docs/00-progress.md) — status, the decisions log, and prioritized next steps (read this for handoff).
 - [`docs/07-e2e-journey.md`](docs/07-e2e-journey.md) — the designer ↔ developer ↔ agent pipeline and the portable-core architecture.

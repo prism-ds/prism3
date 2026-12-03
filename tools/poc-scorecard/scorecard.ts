@@ -69,6 +69,24 @@ export const record = (arm: string, m: Measure): Record_ => {
   };
 };
 
+/**
+ * The line `record` prints as a row starts (#4870): a row runs for up to several minutes and prints nothing until it
+ * ends, so without this a full run looks stuck. A row with a setup names it, as that setup (a Storybook rebuild) is
+ * most of its time.
+ */
+export const startLine = (m: Measure, i: number, n: number): string =>
+  `recording ${m.id} (${i + 1} of ${n}${m.setup?.length ? `; setup first: ${m.setup.map((c) => c.join(' ')).join(', then ')}` : ''})…`;
+
+/** Runs each measurement in order: its start line, then the record, then its cell. `run`, `write` and `log` are passed in so the self-test can hold the order. */
+export const recordAll = (arm: string, ms: Measure[], io: { run: (arm: string, m: Measure) => Record_; write: (r: Record_) => void; log: (line: string) => void }): void => {
+  ms.forEach((m, i) => {
+    io.log(startLine(m, i, ms.length));
+    const r = io.run(arm, m);
+    io.write(r);
+    io.log(`${m.id}: ${cell(r, undefined)} [${r.seconds}s]`);
+  });
+};
+
 /** One cell: what an arm's record (or its absence) says about one row. */
 export const cell = (r: Record_ | undefined, pendingWhy: string | undefined): string => {
   if (!r) return pendingWhy ? `not measured: ${pendingWhy}` : 'not measured';
@@ -186,6 +204,17 @@ export const SELF: { name: string; check: () => string | null }[] = [
     // Typed here, not read from measures.ts: the card a reader sees must say how the press is measured.
     const line = render({}).split('\n').find((l) => l.startsWith('| KPI 2 | Geometry against Figma'));
     return line?.includes('layout only, transforms set aside (the press is motion)') ? null : `the row reads: ${line ?? '(no row)'}`; } },
+  { name: 'record prints a line as each row starts, before that row runs (#4870)', check: () => {
+    // Literal lines, not built with startLine: the check must not share the code it holds.
+    const ms: Measure[] = [
+      { id: 'kpi3-axe', setup: [['npm', 'run', 'x']], cmds: [['x']], value: [], unit: 'checks' },
+      { id: 'eject-package', cmds: [['y']], value: [], unit: 'references' },
+    ];
+    const log: string[] = [];
+    recordAll('arm-1', ms, { run: (_a, m) => { log.push(`ran ${m.id}`); return planted({ id: m.id }); }, write: () => {}, log: (l) => log.push(l) });
+    const want = ['recording kpi3-axe (1 of 2; setup first: npm run x)…', 'ran kpi3-axe', 'recording eject-package (2 of 2)…', 'ran eject-package'];
+    const got = log.filter((l) => l.startsWith('recording ') || l.startsWith('ran '));
+    return got.join('\n') === want.join('\n') ? null : `printed ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`; } },
   { name: 'every arm 1 row is measured or names why not', check: () => {
     const arm = ARMS['arm-1'];
     const gaps = ROWS.filter((x) => !arm.measures.some((m) => m.id === x.id) && !arm.pending[x.id]);
@@ -206,11 +235,11 @@ if (isEntry(import.meta.url)) {
     const ms = (ARMS[arm]?.measures ?? []).filter((m) => !only || only.includes(m.id));
     if (!ms.length) { console.log(`no measurements for ${arm}${only ? ` matching ${only.join(',')}` : ''}`); process.exit(0); }
     mkdirSync(resolve(RECORDS, arm), { recursive: true });
-    for (const m of ms) {
-      const r = record(arm, m);
-      writeFileSync(resolve(RECORDS, arm, `${m.id}.json`), `${JSON.stringify(r, null, 1)}\n`);
-      console.log(`${m.id}: ${cell(r, undefined)} [${r.seconds}s]`);
-    }
+    recordAll(arm, ms, {
+      run: record,
+      write: (r) => writeFileSync(resolve(RECORDS, arm, `${r.id}.json`), `${JSON.stringify(r, null, 1)}\n`),
+      log: (l) => console.log(l),
+    });
   } else if (process.argv[2] === 'render') {
     const card = render(readRecords());
     const out = arg('--out');
