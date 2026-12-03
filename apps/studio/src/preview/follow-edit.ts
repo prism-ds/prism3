@@ -231,6 +231,9 @@ export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
   'Every text type': 'Weights and styles',
   // Shape (S7, owner decision D1 A): the base radius moves every radius size, so it reveals the preview's Radius.
   'Base radius': 'Radius',
+  // Shape & depth (#4812): Shadow tint left Elevation's Show advanced for a section of its own, and still reveals the
+  // preview's Elevation, which draws the shadow color (QA-B9).
+  'Shadow tint': 'Elevation',
 };
 
 /** The preview section headed as the lever section `title` pairs with, in `body`, or null. */

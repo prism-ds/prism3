@@ -861,7 +861,8 @@ const FIT_SEEN = () => {
 /** The places a slice has moved into the two panes (S2: Color › Palettes; S3: Brand; S4a: Color › Surfaces & fills;
  *  S5.2: Color › Interactive; S6.2: Type; S7: Shape; S9.2: Depth & motion; S10: Layout; S8.2: Components, the last tab).
  *  Every place, since the legacy frame went in H12 (#2289): a place not here fails by name. */
-const NEW_PAGES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];
+// #4812 (owner, 2026-12-02): Depth merged into Shape, one place, `shape` ("Shape & depth").
+const NEW_PAGES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout', 'components'];
 
 /** How each place is reached in the tab row: its tab's hook, then its sub-page's when it has one. */
 const PLACE_CLICKS = {
@@ -870,8 +871,7 @@ const PLACE_CLICKS = {
   'color-fills': ['[data-p3="tab-color"]', '[data-p3="color-sub-fills"]'],
   'color-interactive': ['[data-p3="tab-color"]', '[data-p3="color-sub-interactive"]'],
   type: ['[data-p3="tab-type"]'],
-  shape: ['[data-p3="tab-shape"]'],
-  depth: ['[data-p3="tab-depth"]'],
+  shape: ['[data-p3="tab-shape"]'],   // #4812: Shape & depth
   // #4571 (owner decision Q-ME3 A): Motion split from Depth & motion.
   motion: ['[data-p3="tab-motion"]'],
   layout: ['[data-p3="tab-layout"]'],
@@ -882,7 +882,7 @@ const PLACE_CLICKS = {
 /** Each column's controls, by hook, on the opening page (Color › Palettes). Wide is 1280 and 640; narrow is
  *  380. Away from Color the sub-pages are not drawn (`expectFor`). (D8's Depth & motion switch went with S9.2.) */
 // #2909: Components left the tab row for the rail, on both hosts since Q2909.9 A.
-const TABS = ['[data-p3="tab-brand"]', '[data-p3="tab-color"]', '[data-p3="tab-type"]', '[data-p3="tab-shape"]', '[data-p3="tab-depth"]', '[data-p3="tab-motion"]', '[data-p3="tab-layout"]'];
+const TABS = ['[data-p3="tab-brand"]', '[data-p3="tab-color"]', '[data-p3="tab-type"]', '[data-p3="tab-shape"]', '[data-p3="tab-motion"]', '[data-p3="tab-layout"]'];
 const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills"]', '[data-p3="color-sub-interactive"]'];
 /** The plugin's own top-bar controls (S1.4): the Agent chip (IA-3), the Figma menu, and Apply Theme. (The Pages menu
  *  went with the old Style guide page in H12, #2289, owner PG1 A; section 26 holds its absence on both hosts.) */
@@ -939,14 +939,13 @@ const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namesp
  *  face for each text type, Show advanced; the way on to Shape). The lent legacy region is `INSPECT_LEGACY`'s. */
 const TYPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="face-add-input"]', '[data-p3="face-add"]', '[data-p3="family-select"]',
   '[data-p3="family-all-apply"]', '[data-p3="type-advanced"]', '[data-p3="type-continue"]'];
-/** Shape in the two panes (S7): the controls its levers must render, by hook (Density's chips and the way to
- *  Components, Radius' slider and Control shape chips, Show advanced, the way on to Depth & motion). */
+/** Shape & depth in the two panes (S7; #4812 merged Depth's in): the controls its levers must render, by hook (Density's
+ *  chips and the way to Components, Radius' slider and Control shape's line, Base radius' picker, the shadow softness
+ *  and the two tint sliders, every one shown since #4812, and the way on to Motion). */
 const SHAPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="density-choice-comfortable"]', '[data-p3="shape-see-components"]',
   // #2909 Q2909.4 A: Control shape's chips moved to Components' shared block; Shape draws its read-only line's link.
-  '[data-p3="radius-scale-slider"]', '[data-p3="shape-control-shape-link"]', '[data-p3="shape-advanced"]', '[data-p3="shape-continue"]'];
-/** Depth & motion in the two panes (S9.2), previewing Light: the softness slider, Elevation's Show advanced, the tempo
- *  chips, an easing picker button per role, the way on to Layout. The rest is section 23's. */
-const DEPTH_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="shadow-softness"]', '[data-p3="depth-tint-advanced"]', '[data-p3="depth-continue"]'];
+  '[data-p3="radius-scale-slider"]', '[data-p3="shape-control-shape-link"]', '[data-p3="base-radius-pick"]',
+  '[data-p3="shadow-softness"]', '[data-p3="shadow-tint-hue"]', '[data-p3="shadow-tint-amount"]', '[data-p3="shape-continue"]'];
 /** #4571: Motion's controls, split from Depth & motion: tempo, the easing pickers, and the presets' pickers and Exit. */
 const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snappy"]', '[data-p3="easing-pick"]', '[data-p3="preset-pick"]',
   '[data-p3="preset-exit-toggle"]', '[data-p3="motion-continue"]'];
@@ -958,7 +957,7 @@ const COMPONENTS_LEVERS_CONTROLS = ['[data-p3="cp-name"]', '[data-p3="cp-fold"]'
   '[data-p3="control-shape-choice-rounded"]', '[data-p3="shared-density-link"]'];
 /** Each moved place's levers, by place. */
 const LEVERS_CONTROLS = { 'color-palettes': PALETTES_LEVERS_CONTROLS, brand: BRAND_LEVERS_CONTROLS, 'color-fills': FILLS_LEVERS_CONTROLS,
-  'color-interactive': INTERACTIVE_LEVERS_CONTROLS, type: TYPE_LEVERS_CONTROLS, shape: SHAPE_LEVERS_CONTROLS, depth: DEPTH_LEVERS_CONTROLS, motion: MOTION_LEVERS_CONTROLS,
+  'color-interactive': INTERACTIVE_LEVERS_CONTROLS, type: TYPE_LEVERS_CONTROLS, shape: SHAPE_LEVERS_CONTROLS, motion: MOTION_LEVERS_CONTROLS,
   components: COMPONENTS_LEVERS_CONTROLS };
 /** The preview header: the mode choice and Inspect. The mode choice is the radios, or, where they do not all fit
  *  (640, or a brand with more modes, S3 review), the select of the same modes: either one represents it (an
@@ -1041,8 +1040,8 @@ const INSPECT_LEGACY = ['[data-p3="inspect-contrast-table"]', '[data-p3="inspect
   // S7: Shape's preview, the same way (section 24).
   '[data-p3="shape-style-guide"]',
 
-  // S9.2: Depth & motion's preview, the same way (section 23); #4571 split it into Depth's and Motion's.
-  '[data-p3="depth-style-guide"]',
+  // S9.2: Depth & motion's preview, the same way (section 23); #4571 split it into Depth's and Motion's, and #4812 drew
+  // Depth's in Shape's (above).
   '[data-p3="motion-style-guide"]',
   // S8.2: Components' preview, the same way (section 26). Its set list's radios and Build button are the preview's own
   // controls, on the brand's page, held there.
@@ -2656,7 +2655,7 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
   'typography.titleFloor': 'lever-type-title', 'typography.captionFloor': 'lever-type-caption', 'typography.sizeFloor': 'lever-type-caption',
   'typography.weights': 'lever-type-display', 'typography.italics': 'lever-type-display', 'typography.italicDefault': 'lever-type-display' };
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
-const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];
+const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
 if (runs('6b')) {
 const levers = manifest.levers.filter((l) => !l.deprecated);
 ok(levers.length >= 50 && SEARCH_SAMPLE.every((s) => levers.some((l) => l.key === s.key)), `#3093: the manifest lists the levers to sweep (${levers.length}) and every sampled key`);
@@ -2808,8 +2807,9 @@ if (runs('7')) console.log(`\nHomes (V1, V12) — one home per page, never moved
  *  title the preview header shows for it. */
 const EXPECT_HOME = {
   brand: ['guide', 'Brand overview'], 'color-palettes': ['palettes', 'Palettes'], 'color-fills': ['surfaces', 'Surfaces & fills'],
-  'color-interactive': ['interactive', 'Interactive'], type: ['type', 'Type'], shape: ['shape', 'Shape'],   // #3553 Q-UI9 A: the tab's own word
-  depth: ['depth', 'Depth'], motion: ['motion', 'Motion'], layout: ['layout', 'Layout'], components: ['comps', 'Components'],   // #4571 Q-ME3 A
+  'color-interactive': ['interactive', 'Interactive'], type: ['type', 'Type'],
+  shape: ['shape', 'Shape & depth'],   // #3553 Q-UI9 A: the tab's own word; #4812: the owner's label, Depth merged in
+  motion: ['motion', 'Motion'], layout: ['layout', 'Layout'], components: ['comps', 'Components'],   // #4571 Q-ME3 A
 };
 const previewView = (page) => page.evaluate(() => ({
   view: document.querySelector('[data-p3="preview-body"]')?.dataset.view ?? null,
@@ -2844,9 +2844,8 @@ if (runs('7')) for (const host of ['web', 'figma']) {
       ok(now === before, `V1 scroll: ${host} ${place} scrolled to ${at * 100}% and the preview stayed ${before} (now ${now})`);
     }
     const n = await page.evaluate((sc) => document.querySelectorAll(`${sc} :is(button, input, select, textarea, [tabindex="0"])`).length, scope);
-    // #4571: Depth, split from Depth & motion (Q-ME3 A), holds the shadow alone: its softness slider, Elevation's Show
-    // advanced, an info button and Continue. Its floor is that count; every other page keeps 10.
-    const focusFloor = place === 'depth' ? 4 : 10;
+    // #4812: Depth's page, the one with a lower floor (#4571), merged into Shape & depth, so every page keeps 10.
+    const focusFloor = 10;
     if (moved) ok(n >= focusFloor, `V1 focus: ${host} ${place} offers ${n} controls to focus in its levers (floor ${focusFloor})`);
     const step = Math.max(1, Math.floor(n / 12));
     for (let i = 0; i < n; i += step) {
@@ -10263,17 +10262,23 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
 //     writes modeLevers.dark.shadow.softness and not the brand value …`; a custom mode's Auto from its base's
 //     override → `Q22: previewing custom-1 (based on Dark), Auto names Light's value …`; the traces playing under
 //     reduced motion → `D9: under reduced motion, a Motion edit plays nothing …`; a section drawn on the chrome card →
-//     `specimen ground: depth … is the chrome card`.
+//     `specimen ground: shape … is the chrome card`.
+//
+//     #4812 (owner decisions, 2026-12-02): Depth merged into Shape & depth, and Shadow tint left its Show advanced. So
+//     Depth's arms here run on the merged page (`openDepth` opens it); mutations: Shadow tint put back behind a fold →
+//     `#4812 …: Shadow tint is drawn with no Show advanced`; Continue sent back to Depth → `#4812 …: Continue to Motion
+//     opens the Motion tab`.
 // =============================================================================================
 if (runs('23')) console.log(`\nDepth and Motion (S9.2; split by #4571, Q-ME3 A)\n${'='.repeat(78)}`);
-/** The preview's two sections (V4), each a specimen root on the brand's page; and each lever section with the preview
- *  section it pairs with (Q23; Shadow tint is drawn inside Elevation, D8 A, so it pairs with Elevation too). */
-const EXPECT_DEPTH_SPECIMENS = ['Elevation'];
+/** The preview's sections (V4), each a specimen root on the brand's page; and each lever section with the preview
+ *  section it pairs with (Q23; Shadow tint pairs with Elevation, `PREVIEW_HEADING`). #4812: Elevation is drawn on Shape &
+ *  depth's preview, after Density and Radius. */
+const EXPECT_DEPTH_SPECIMENS = ['Density', 'Radius', 'Elevation'];
 /** #4571 (Q-ME3 A): Motion, split from Depth & motion, its own preview. */
 const EXPECT_MOTION_SPECIMENS = ['Motion'];
 /** The APPROVED copy (owner, 2026-10-04), literal. */
 const DEPTH_COPY = {
-  intro: 'Shadow character: how soft the shadows are, and their color.',   // #4571, DRAFT
+  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT (Shape & depth's)
   Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
@@ -10284,24 +10289,25 @@ const DEPTH_COPY = {
   springs: 'Physics presets for platforms that animate with springs. Read-only.',
   blocks: 'Every millisecond value the durations use.',
   reduced: 'Reduced motion is on: playing once on request.',
-  next: 'Continue to Motion',   // #4571, DRAFT
+  next: 'Continue to Motion',   // #4571, DRAFT; #4812: Shape & depth's Continue
   slow: ['Off', '1/2', '1/4', '1/8'],
   /** #4571: Motion's intro and Continue (DRAFT), and its Presets line (DRAFT). */
   motionIntro: 'Motion tempo, the curve each role follows, and what each preset points at.',
   motionNext: 'Continue to Layout',
   Presets: 'The duration, easing and delay of each preset. One edit re-times every component motion that plays on it.',
 };
-/** Each lever, by hook, drawn once (represented, not counted); Shadow tint's only behind Elevation's Show advanced. */
+/** Each lever, by hook, drawn once (represented, not counted); since #4812 Shadow tint's too, with no Show advanced. */
 const DEPTH_LEVERS = ['lever-shadow-softness'];
 /** #4571: Motion's levers, each drawn once. */
 const MOTION_LEVERS = ['lever-motion-personality-tempo', 'lever-motion-personality-easing-roles', 'lever-motion-personality-presets'];
 const EASING_ROLES = ['default', 'enter', 'exit', 'emphasized'];
 const CURVES = ['linear', 'standard', 'decelerate', 'accelerate', 'expressive', 'calm'];
+/** #4812: Depth's levers and preview are on Shape & depth's page. */
 const openDepth = async (page) => {
-  await goPlace(page, 'depth');
-  await hooks.need(page, '[data-p3="depth-levers"]');
+  await goPlace(page, 'shape');
+  await hooks.need(page, '[data-p3="shape-levers"]');
   // The preview is drawn at every width; at 380 it sits on the hidden pane, so it is waited for attached.
-  await hooks.need(page, '[data-p3="depth-style-guide"] .psec', { state: 'attached' });
+  await hooks.need(page, '[data-p3="shape-style-guide"] .psec', { state: 'attached' });
 };
 /** #4571: Motion, split from Depth & motion (Q-ME3 A). */
 const openMotion = async (page) => {
@@ -10318,11 +10324,9 @@ const chooseModeAny = async (page, mode) => {
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
     || document.querySelector('[data-p3="mode-select"]')?.value === m, mode, { timeout: 5000 }).catch(() => {});
 };
+/** #4812: Shadow tint is always drawn (its Show advanced went), so this only waits for it. */
 const openTint = async (page) => {
-  const sel = '[data-p3="depth-tint-advanced"]';
-  await hooks.need(page, sel);
-  if ((await page.locator(sel).getAttribute('aria-expanded')) !== 'true') await hooks.click(page.locator(sel));
-  await hooks.need(page, '[data-p3="shadow-tint-hue"]');
+  await hooks.need(page, '[data-p3="shadow-tint-hue"]', { state: 'attached' });
 };
 /** Move a slider to `v` the way a drag does: the value, then `input`. */
 // A set as a user's ends: `input`, then the release (`change`). Since #2487 PR 2 a drag stores on its release, so an
@@ -10337,7 +10341,7 @@ for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {
     const { ctx, page } = await open({ host, theme, w: 1280, h: 900 });
     try {
-      for (const [pg, open1, hookName, SPECS] of [['depth', openDepth, 'depth-style-guide', EXPECT_DEPTH_SPECIMENS], ['motion', openMotion, 'motion-style-guide', EXPECT_MOTION_SPECIMENS]]) {
+      for (const [pg, open1, hookName, SPECS] of [['shape', openDepth, 'shape-style-guide', EXPECT_DEPTH_SPECIMENS], ['motion', openMotion, 'motion-style-guide', EXPECT_MOTION_SPECIMENS]]) {
       await open1(page);
       for (const [mode] of EXPECT_MODES) {
         if (host === 'figma' && mode.startsWith('hc')) continue;
@@ -10390,7 +10394,9 @@ const READ_SPLIT_PAGE = (page, [levers, guide, next]) => page.evaluate(([lv, g, 
   return {
     counts: lv.map((hk) => pane.querySelectorAll(`[data-p3="${hk}"]`).length), secs, psecs,
     tintIn: tint?.closest('[data-p3="lever-section"]')?.querySelector('.p3-lsec-title')?.textContent ?? null, tintInFold: !!tint?.closest('.p3-advbody'),
-    tintDesc: tint?.textContent.includes('Shifts the shadow color off pure black, toward a hue.') ?? false,
+    // #4812: the line is its own section's description now.
+    tintDesc: tint?.closest('[data-p3="lever-section"]')?.textContent.includes('Shifts the shadow color off pure black, toward a hue.') ?? false,
+    folds: pane.querySelectorAll('[aria-controls^="p3-advb-"]').length,
     intro: pane.querySelector('.p3-intro')?.textContent ?? null, next: document.querySelector(`[data-p3="${nx}"]`)?.textContent.trim() ?? null,
     rows: [...pane.querySelectorAll('[data-p3="easing-row"]')].map((row) => ({ role: row.dataset.role, first: row.querySelector('.p3-fill-name')?.firstElementChild?.className ?? null,
       label: row.querySelector('.p3-fill-label')?.textContent ?? null, tok: row.querySelector('.p3-fill-tok')?.textContent ?? null })),
@@ -10402,28 +10408,26 @@ const READ_SPLIT_PAGE = (page, [levers, guide, next]) => page.evaluate(([lv, g, 
 for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   try {
-    // ── Depth ──
+    // ── Shape & depth's shadow (#4812: Depth merged in) ──
     await openDepth(page);
-    const before = await page.evaluate(() => ({ tint: document.querySelectorAll('[data-p3="levers-pane"] [data-p3="lever-shadow-tint"]').length }));
-    ok(before.tint === 0, `D8: ${host}: Shadow tint is behind Elevation's Show advanced until it is opened (${before.tint} drawn)`);
-    await openTint(page);
-    const r = await READ_SPLIT_PAGE(page, [[...DEPTH_LEVERS, 'lever-shadow-tint', ...MOTION_LEVERS], 'depth-style-guide', 'depth-continue']);
+    const r = await READ_SPLIT_PAGE(page, [[...DEPTH_LEVERS, 'lever-shadow-tint', ...MOTION_LEVERS], 'shape-style-guide', 'shape-continue']);
     const dl = [...DEPTH_LEVERS, 'lever-shadow-tint', ...MOTION_LEVERS];
     ok(r.counts.slice(0, 2).every((n) => n === 1) && r.counts.slice(2).every((n) => n === 0),
-      `#4571 ${host}: every Depth lever draws its hook once, and no Motion lever is on Depth (${dl.map((h, i) => `${h} ${r.counts[i]}`).join(', ')})`);
-    ok(r.tintIn === 'Elevation' && r.tintInFold && r.tintDesc, `D8 A: ${host}: Shadow tint sits inside Elevation, behind its own Show advanced, with its approved line (in ${r.tintIn}, fold ${r.tintInFold}, line ${r.tintDesc})`);
-    const wantDepth = [['Elevation', DEPTH_COPY.Elevation]];
-    ok(JSON.stringify(r.secs) === JSON.stringify(wantDepth) && JSON.stringify(r.psecs) === JSON.stringify(wantDepth),
-      `Q23: ${host}: Depth's lever section and preview section are Elevation, one heading and description — levers ${JSON.stringify(r.secs)}, preview ${JSON.stringify(r.psecs)}`);
-    ok(r.intro === DEPTH_COPY.intro && r.next === DEPTH_COPY.next, `${host}: Depth's intro and Continue read "${r.intro}" and "${r.next}"`);
-    ok(r.title === 'Depth' && r.view === 'depth', `V4: ${host}: Depth's preview sits under its one home (title "${r.title}", view ${r.view})`);
-    ok(r.notes.includes(DEPTH_COPY.note), `D7: ${host}: Depth's preview says the approved "${DEPTH_COPY.note}"`);
+      `#4571, #4812 ${host}: every shadow lever draws its hook once, with no Show advanced opened, and no Motion lever is on Shape & depth (${dl.map((h, i) => `${h} ${r.counts[i]}`).join(', ')})`);
+    ok(r.tintIn === 'Shadow tint' && !r.tintInFold && r.tintDesc && r.folds === 0,
+      `#4812 ${host}: Shadow tint is drawn with no Show advanced, in its own section, with its approved line, and the page has no fold (in ${r.tintIn}, fold ${r.tintInFold}, line ${r.tintDesc}, ${r.folds} fold(s))`);
+    const wantDepth = [['Elevation', DEPTH_COPY.Elevation], ['Shadow tint', DEPTH_COPY.tint]];
+    ok(JSON.stringify(r.secs.slice(-2)) === JSON.stringify(wantDepth) && JSON.stringify(r.psecs.slice(-1)) === JSON.stringify(wantDepth.slice(0, 1)),
+      `Q23, #4812: ${host}: Shape & depth's last lever sections are Elevation then Shadow tint, and its last preview section Elevation, one heading and description each — levers ${JSON.stringify(r.secs)}, preview ${JSON.stringify(r.psecs)}`);
+    ok(r.intro === DEPTH_COPY.intro && r.next === DEPTH_COPY.next, `#4812 ${host}: Shape & depth's intro and Continue read "${r.intro}" and "${r.next}"`);
+    ok(r.title === 'Shape & depth' && r.view === 'shape', `V4, #4812: ${host}: the shadow's preview sits under Shape & depth's one home (title "${r.title}", view ${r.view})`);
+    ok(r.notes.includes(DEPTH_COPY.note), `D7: ${host}: Shape & depth's preview says the approved "${DEPTH_COPY.note}"`);
     const dw = await PLAIN_WORDS(page);
-    ok(dw.length === 0, `D16 plain words: ${host}: no "ramp", "ladder", "band", "rung", "face", "muted" or "column" on Depth${dw.length ? ` — found ${dw.slice(0, 4).map((x) => `"${x}"`).join(', ')}` : ''}`);
-    await hooks.click(page.locator('[data-p3="depth-continue"]'));
+    ok(dw.length === 0, `D16 plain words: ${host}: no "ramp", "ladder", "band", "rung", "face", "muted" or "column" on Shape & depth${dw.length ? ` — found ${dw.slice(0, 4).map((x) => `"${x}"`).join(', ')}` : ''}`);
+    await hooks.click(page.locator('[data-p3="shape-continue"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'motion', null, { timeout: 5000 }).catch(() => {});
     const at = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place ?? null);
-    ok(at === 'motion', `#4571 ${host}: Continue to Motion opens the Motion tab (on ${at})`);
+    ok(at === 'motion', `#4812 ${host}: Continue to Motion opens the Motion tab (on ${at})`);
     // ── Motion ──
     await openMotion(page);
     const m = await READ_SPLIT_PAGE(page, [[...MOTION_LEVERS, ...DEPTH_LEVERS], 'motion-style-guide', 'motion-continue']);
@@ -10529,7 +10533,8 @@ for (const host of ['web', 'figma']) {
     await chooseModeAny(page, 'hc-light');
     const held = (guide) => page.evaluate((g) => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
-      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && n.dataset.p3 !== 'depth-tint-advanced' && n.dataset.p3 !== 'preset-exit-toggle');
+      // #4812: Shape & depth's way to Components and Control shape's line only navigate, so they stay live (RX1 A).
+      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && !['preset-exit-toggle', 'shape-see-components', 'shape-control-shape-link'].includes(n.dataset.p3));
       return { n: ctl.length, enabled: ctl.filter((n) => !n.matches(':disabled')).map((n) => n.dataset.p3), line: !!document.querySelector('[data-p3="levers-derived-note"]'),
         preview: document.querySelectorAll(`[data-p3="${g}"] .psec`).length };
     }, guide);
@@ -10538,9 +10543,9 @@ for (const host of ['web', 'figma']) {
       `Q59: previewing HC light, every control on Motion is disabled under the derived line, and the preview is drawn — ${dm.n} controls, enabled ${JSON.stringify(dm.enabled)}, line ${dm.line}, ${dm.preview} preview sections`);
     await openDepth(page);
     await openTint(page);
-    const d = await held('depth-style-guide');
-    ok(d.n >= 3 && d.enabled.length === 0 && d.line && d.preview === 1,
-      `Q59: previewing HC light, every control on Depth is disabled under the derived line, and the preview is drawn — ${d.n} controls, enabled ${JSON.stringify(d.enabled)}, line ${d.line}, ${d.preview} preview sections`);
+    const d = await held('shape-style-guide');
+    ok(d.n >= 3 && d.enabled.length === 0 && d.line && d.preview === EXPECT_DEPTH_SPECIMENS.length,
+      `Q59: previewing HC light, every control on Shape & depth is disabled under the derived line, and the preview is drawn — ${d.n} controls, enabled ${JSON.stringify(d.enabled)}, line ${d.line}, ${d.preview} preview sections`);
     ok(errors.length === 0, `Q22/Q59 Depth and Motion: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S9.2 Q22/Q59: the case stopped at a step that threw — ${stopped(e)}`);
@@ -10592,7 +10597,7 @@ for (const host of ['web', 'figma']) {
       try {
         await openDepth(page);
         await openTint(page);
-        const where = `${host} ${theme} ${w} / depth (tint open)`;
+        const where = `${host} ${theme} ${w} / shape & depth (tint shown)`;
         check(await measure(page, where, host, w), where, columnOf(host, w), PLACE_FLOOR);
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s92-${host}-${theme}-${w}-depth.png`) });
         // #4571: Motion, an easing picker open.
@@ -11157,9 +11162,16 @@ const LAYOUT_MANIFEST = JSON.parse(readFileSync(join(REPO, 'packages/engine/sche
 ok(LAYOUT_MANIFEST.length === 4, `the committed manifest homes ${LAYOUT_MANIFEST.length} levers in its layout group (want 4: breakpoints, columns, the two containers) — ${LAYOUT_MANIFEST.join(', ')}`);
 /** The preview's sections, by title, and the lever sections they pair with (Q23). Literal. */
 const EXPECT_LAYOUT_SECTIONS = ['Grid', 'Breakpoints', 'Containers'];  // #683 (Q111 A): Grid first.
+/** #4812 (owner, 2026-12-02): after the paired sections, the read-only Spacing and Building blocks, moved from Shape's
+ *  preview, with their approved descriptions (owner, 2026-10-04). Literal. */
+const LAYOUT_READ_ONLY = [
+  { title: 'Spacing', desc: 'The 8px rhythm is the same for every brand. Steps below 8px are for fine adjustments.' },
+  { title: 'Building blocks', desc: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.' },
+];
+const EXPECT_LAYOUT_SPECIMENS = [...EXPECT_LAYOUT_SECTIONS, ...LAYOUT_READ_ONLY.map((x) => x.title)];
 /** The approved copy (owner, S10 scope), literal. */
 const LAYOUT_APPROVED = {
-  intro: 'Breakpoints, the grid and content widths.',
+  intro: 'Breakpoints, the grid, content widths and spacing.',
   Breakpoints: 'Where each layout starts. Names follow the count.',
   Grid: 'Columns, gutter and margin for each breakpoint. Auto follows the default steps.',
   Containers: 'Content stretches up to the maximum width. The content container is narrower, for long text.',
@@ -11202,12 +11214,12 @@ for (const host of ['web', 'figma']) {
         const where = `${host} ${theme} 1280, previewing ${mode}`;
         const g = await groundsIn(page, 'layout-style-guide');
         const want = EMITTED[mode];
-        for (const name of EXPECT_LAYOUT_SECTIONS) {
+        for (const name of EXPECT_LAYOUT_SPECIMENS) {
           const r = g.roots.find((x) => x.name === name);
           ok(!!r && r.root && r.ground === want, `specimen ground: layout ${where}: ${name} is a specimen root on background.primary ${want}${
             !r ? ' — not drawn' : !r.root ? ` — not a specimen root, on ${r.ground}` : r.ground !== want ? ` — is ${r.ground}` : ''}`);
         }
-        const unlisted = g.roots.filter((x) => !EXPECT_LAYOUT_SECTIONS.includes(x.name)).map((x) => x.name);
+        const unlisted = g.roots.filter((x) => !EXPECT_LAYOUT_SPECIMENS.includes(x.name)).map((x) => x.name);
         ok(unlisted.length === 0, `specimen ground: layout ${where}: every section ground drawn is a listed specimen${unlisted.length ? ` — unlisted ${unlisted.join(', ')}` : ''}`);
         // D14: a label on a tint takes the ink that has the more contrast on that tint, so it reads in every mode.
         const inks = await page.evaluate(() => {
@@ -11239,7 +11251,9 @@ for (const host of ['web', 'figma']) {
     ok(r.intro === LAYOUT_APPROVED.intro, `Layout: ${host}: the intro is the approved one — "${r.intro}"`);
     ok(JSON.stringify(r.secs.map((x) => x.title)) === JSON.stringify(EXPECT_LAYOUT_SECTIONS) && r.secs.every((x) => x.desc === LAYOUT_APPROVED[x.title]),
       `Layout: ${host}: the lever sections are ${EXPECT_LAYOUT_SECTIONS.join(', ')}, each with its approved description — ${JSON.stringify(r.secs)}`);
-    ok(JSON.stringify(r.psecs) === JSON.stringify(r.secs), `Q23: Layout: ${host}: the preview's sections are the lever sections, one heading and description on both sides — preview ${JSON.stringify(r.psecs)}`);
+    ok(JSON.stringify(r.psecs.slice(0, r.secs.length)) === JSON.stringify(r.secs), `Q23: Layout: ${host}: the preview's sections open with the lever sections, one heading and description on both sides — preview ${JSON.stringify(r.psecs)}`);
+    ok(JSON.stringify(r.psecs.slice(r.secs.length)) === JSON.stringify(LAYOUT_READ_ONLY),
+      `#4812: Layout: ${host}: then the read-only Spacing and Building blocks, moved from Shape's preview, each with its approved description — ${JSON.stringify(r.psecs.slice(r.secs.length))}`);
     ok(JSON.stringify(r.hints) === JSON.stringify(LAYOUT_APPROVED.hints), `Layout: ${host}: the preview's hints are the approved ones — ${JSON.stringify(r.hints)}`);
     ok(LAYOUT_APPROVED.labels.every((l) => r.labels.includes(l)), `Layout: ${host}: the labels read ${LAYOUT_APPROVED.labels.join(', ')} (D17) — ${JSON.stringify(r.labels)}`);
     ok(!LAYOUT_BANNED.test(r.text), `D16: Layout: ${host}: no retired word in the visible copy${LAYOUT_BANNED.test(r.text) ? ` — "${r.text.match(LAYOUT_BANNED)[0]}"` : ''}`);
@@ -11518,7 +11532,8 @@ for (const host of ['web', 'figma']) {
       ok(d.n >= LAYOUT_DERIVED_FLOOR && d.enabled.length === 0, `Q59: previewing ${label}, every control on Layout is disabled (${d.n - d.enabled.length}/${d.n}, floor ${LAYOUT_DERIVED_FLOOR})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
       for (const hk of ['bp-input', 'bp-remove', 'bp-add', 'layout-columns-pick', 'bp-cols-pick', 'bp-gutter-pick', 'bp-margin-pick', 'container-max-range', 'container-narrow-range'])
         ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control on Layout is among those held disabled`);
-      ok(d.sections === 3, `Q59: previewing ${label}, the Layout preview still draws its three sections (${d.sections})`);
+      // #4812: five, Spacing and Building blocks having joined from Shape's preview.
+      ok(d.sections === 5, `Q59: previewing ${label}, the Layout preview still draws its five sections (${d.sections})`);
     }
     await chooseAnyMode(page, 'light');
     const back = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="levers-derived-note"]'), add: document.querySelector('[data-p3="bp-add"]')?.disabled, pick: document.querySelector('[data-p3="layout-columns-pick"]')?.disabled }));
@@ -11537,6 +11552,12 @@ for (const host of ['web', 'figma']) {
 //     brand-wide values from any mode (Q54); every control held in a derived mode with the preview still drawn (Q59);
 //     D6's height labels; the retired hairline switch gone (#2053); the routes by tab; the plugin reaching the Button
 //     options through the Pages menu (D4 B) under "Size & radius" (D5 B); and the chrome on Shape.
+//
+//     #4812 (owner decisions, 2026-12-02): Shape and Depth are one page, "Shape & depth", every setting shown (Base radius
+//     and Shadow tint out of their folds), and its preview draws Density, Radius and Elevation; Spacing and Building
+//     blocks are Layout's (section 25). Mutations: Base radius put back behind Show advanced → `Shape: every lever
+//     pages.ts places renders once — missing lever-base-md ×0`; Spacing drawn back on Shape → `… Shape's preview
+//     sections, in order: Density, Radius, Elevation — drew …`.
 //
 //     Independence (docs/34): the lever keys, the hooks, the copy, the pairs, the expected writes and the button sizes
 //     are literals typed here from the owner's decisions and the legacy page's bytes; the page colors, the sample roles
@@ -11557,15 +11578,16 @@ if (runs('24')) console.log(`\nShape (S7)\n${'='.repeat(78)}`);
 // `lever-tag-style`) if either is. Search field style (#2888) left the same way, for Fields › Search options (#2952,
 // #2905 Q5 A): drawn on Shape again → `also drawn lever-search-field-style`.
 // #2909 Q2909.4 A: Control shape's lever block is Components' now (its shared block); Shape draws its read-only line.
-const SHAPE_LEVERS = ['lever-density', 'lever-radius-scale', 'lever-base-md'];
-/** The preview's sections, in order (D1 A). Literal. */
-const EXPECT_SHAPE_SPECIMENS = ['Density', 'Radius', 'Spacing', 'Building blocks'];
-/** Q23: each lever section, in order, and the preview section it pairs with (Base radius with Radius, D1 A). */
-/** #3553 Q-UI14 A: Base radius is drawn inside Radius, behind that card's Show advanced, so it is no lever section of its own. */
-const SHAPE_PAIRS = [['Density', 'Density'], ['Radius', 'Radius']];
+// #4812: Depth's two levers joined, each drawn with no Show advanced opened.
+const SHAPE_LEVERS = ['lever-density', 'lever-radius-scale', 'lever-base-md', 'lever-shadow-softness', 'lever-shadow-tint'];
+/** The preview's sections, in order (D1 A; #4812: Elevation joined, Spacing and Building blocks left for Layout). Literal. */
+const EXPECT_SHAPE_SPECIMENS = ['Density', 'Radius', 'Elevation'];
+/** Q23: each lever section, in order, and the preview section it pairs with (Base radius with Radius, D1 A; Shadow tint
+ *  with Elevation). #4812: Base radius and Shadow tint are lever sections of their own again, with no Show advanced. */
+const SHAPE_PAIRS = [['Density', 'Density'], ['Radius', 'Radius'], ['Base radius', 'Radius'], ['Elevation', 'Elevation'], ['Shadow tint', 'Elevation']];
 /** The approved copy (owner, 2026-10-04), verbatim. */
 const SHAPE_COPY = {
-  intro: 'Control heights and corners. Padding is set per component.',
+  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT
   Density: 'How tall controls are. Each component sets its own padding.',
   Radius: 'How round corners are, and the shape of buttons and other pill-able controls.',
   densityMode: 'Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.',
@@ -11573,7 +11595,7 @@ const SHAPE_COPY = {
   blocks: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.',
   usedByNone: 'No component uses this yet.',
   padding: 'Padding is set per component.', paddingLink: 'Set it in Components',
-  next: 'Continue to Depth',   // #4571 (Q-ME3 A), DRAFT
+  next: 'Continue to Motion',   // #4812, DRAFT (Depth's, #4571)
 };
 /** The Button definition's three sizes and the control heights they bind (D6). Literal. */
 const BUTTON_HEIGHTS = [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']];
@@ -11606,10 +11628,8 @@ if (runs('24')) ok(['foreground.secondary', 'border.primary'].every((r) => /^#[0
   `the oracle resolves foreground.secondary and border.primary in Light and Dark from the emission (${['light', 'dark'].map((m) => `${EMITTED_ROLE('foreground.secondary', m)}/${EMITTED_ROLE('border.primary', m)}`).join(', ')})`);
 /** The emission's control height for a size step, in px (Light; the default theme sets no per-mode density). */
 const HEIGHT_PX = (step) => OUT[OUT_ROOT]?.size?.[step]?.height?.$extensions?.prism3?.px;
-/** Open the page's Show advanced, so Base radius is drawn. */
+/** Wait for Base radius. #4812: the page's Show advanced went, so it is drawn with nothing opened. */
 const openShapeAdvanced = async (page) => {
-  await hooks.need(page, '[data-p3="shape-advanced"]');
-  if ((await page.locator('[data-p3="shape-advanced"]').getAttribute('aria-expanded')) !== 'true') await hooks.click(page.locator('[data-p3="shape-advanced"]'));
   await hooks.need(page, '[data-p3="lever-base-md"]');
 };
 // Specimen grounds, Q24's gray containers and D2's sample colors: both hosts, both themes, every mode.
@@ -11687,8 +11707,8 @@ for (const host of ['web', 'figma']) {
       ok(!!lev && !!pre && (title !== want || lev[1] === pre[1]), `Q23: ${host}: the lever section "${title}" pairs with the preview's "${want}"${title === want ? ', one description on both sides' : ''} — levers ${JSON.stringify(lev)}, preview ${JSON.stringify(pre)}`);
       if (SHAPE_COPY[title]) ok(lev?.[1] === SHAPE_COPY[title], `${host}: "${title}" reads "${SHAPE_COPY[title]}" (${JSON.stringify(lev?.[1])})`);
     }
-    ok(r.psec.find(([t]) => t === 'Spacing')?.[1] === SHAPE_COPY.spacing && r.psec.find(([t]) => t === 'Building blocks')?.[1] === SHAPE_COPY.blocks,
-      `${host}: the read-only Spacing and Building blocks sections carry the approved descriptions (${JSON.stringify(r.psec.slice(2))})`);
+    // #4812: the read-only Spacing and Building blocks are Layout's now (section 25 holds their copy there).
+    ok(!r.psec.some(([t]) => t === 'Spacing' || t === 'Building blocks'), `#4812 ${host}: Shape & depth's preview draws no Spacing or Building blocks (${JSON.stringify(r.psec.map(([t]) => t))})`);
     ok(JSON.stringify(r.pad) === JSON.stringify([SHAPE_COPY.padding, SHAPE_COPY.paddingLink]) && r.next === SHAPE_COPY.next,
       `${host}: the way to Components reads "${SHAPE_COPY.padding} ${SHAPE_COPY.paddingLink}" and Continue "${SHAPE_COPY.next}" (${JSON.stringify(r.pad)}, "${r.next}")`);
     // The radius sizes are the emission's, all of them, in its order (#1881's container sizes and #2053's hairline).
@@ -11828,7 +11848,9 @@ for (const host of ['web', 'figma']) {
   } finally { await ctx.close(); }
 }
 // #3700: a mode chosen while the header's fit is still owed. S7 Shape edits goes from Brand, where five modes put the
-// select in the header at 1280, to Shape, where the radios fit, and chooses the custom mode at once. On CI the choice
+// select in the header at 1280, to Shape, where the radios fit, and chooses the custom mode at once. #4812: since the
+// tab is "Shape & depth", its longer title leaves five radios no room at 1280 (the select, as on Brand; #4422 is the
+// header's room for five), so this arm crosses from Brand to Type, whose short title still fits them. On CI the choice
 // could land before the fit: it read the select, the fit then hid it, and `selectOption` waited 30 s. Natural speed
 // hits that window only some of the time, so here every frame is slowed 600 ms from Brand on, which holds the fit
 // back (`data-fit-pending` set) when Shape opens, every run. EXPECTED: the window is there (the first check, so a
@@ -11845,11 +11867,11 @@ for (const host of ['web', 'figma']) {
 // owed: Shape opens with Brand's select still shown and its fit still owed — fit radios, data-fit-pending false`,
 // 10 runs of 10; with the recorded transition, 0 of 30 under the same pause.
 {
-  const where = '#3700 web light 1280, Brand to Shape with the fit owed';
+  const where = '#3700 web light 1280, Brand to Type with the fit owed';
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'brand');
-    // Brand B (#1729) removed first: this case needs five modes, the count at which Shape's header fits radios once the
+    // Brand B (#1729) removed first: this case needs five modes, the count at which Type's header fits radios once the
     // fit has run, so the window it holds open is the one #3700 found. Six never fit radios at 1280.
     await hooks.click(page.locator('[data-p3="custom-mode-remove"]'));
     await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));   // it carries a swap and a face, so it asks first
@@ -11863,7 +11885,7 @@ for (const host of ['web', 'figma']) {
       window.cancelAnimationFrame = (id) => clearTimeout(id);
     });
     // #4605: the window is the app's own signal, read at the moment it is raised, never at a moment the test picks. The
-    // header sets `data-fit-pending` when its observer sees Shape's header, and clears it once the fit has run (600 ms
+    // header sets `data-fit-pending` when its observer sees Type's header, and clears it once the fit has run (600 ms
     // later here). A read after `goPlace` landed on either side of that on a slow runner: before the flag was set
     // ("fit select, data-fit-pending false") or after the fit had run ("fit radios"). So the transition is recorded as it
     // happens, with the control's state at that instant, and the arm waits on the record.
@@ -11871,17 +11893,17 @@ for (const host of ['web', 'figma']) {
       window.__p3FitOwed = null;
       const mo = new MutationObserver(() => {
         const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
-        if (window.__p3FitOwed || document.querySelector('[data-p3="frame"]')?.dataset.place !== 'shape' || !w?.hasAttribute('data-fit-pending')) return;
+        if (window.__p3FitOwed || document.querySelector('[data-p3="frame"]')?.dataset.place !== 'type' || !w?.hasAttribute('data-fit-pending')) return;
         window.__p3FitOwed = { fit: w.dataset.fit ?? null, pending: true };
         mo.disconnect();
       });
       mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-fit-pending', 'data-place'] });
     });
-    await goPlace(page, 'shape');
+    await goPlace(page, 'type');
     // `requestAnimationFrame` is slowed above, so the wait polls on an interval rather than on frames.
     await page.waitForFunction(() => window.__p3FitOwed !== null, null, { polling: 50, timeout: 10000 }).catch(() => {});
     const owed = await page.evaluate(() => window.__p3FitOwed ?? { fit: null, pending: false });
-    ok(owed.fit === 'select' && owed.pending, `${where}: Shape opens with Brand's select still shown and its fit still owed — fit ${owed.fit}, data-fit-pending ${owed.pending}`);
+    ok(owed.fit === 'select' && owed.pending, `${where}: Type opens with Brand's select still shown and its fit still owed — fit ${owed.fit}, data-fit-pending ${owed.pending}`);
     await chooseAnyMode(page, 'custom-1');
     const now = await page.evaluate(() => { const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
       return { fit: w?.dataset.fit ?? null, checked: document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null }; });
@@ -11891,7 +11913,7 @@ for (const host of ['web', 'figma']) {
     if (!e?.reported) ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// Q59: in each derived mode every control on Shape is disabled, the advanced one included, under the derived line, and
+// Q59: in each derived mode every control on Shape is disabled, Base radius and the shadow's included, under the derived line, and
 // the preview is still drawn. Enumerated from the DOM: every button and input in a lever section but the info toggletips
 // and the way to Components (it only navigates).
 {
@@ -11908,8 +11930,8 @@ for (const host of ['web', 'figma']) {
       const d = await page.evaluate(() => {
         const pane = document.querySelector('[data-p3="levers-pane"]');
         // #2909: Control shape's line only navigates too (its home is Components), so it stays live, as the way to Components does.
-        // #3553 Q-UI14 A: Show advanced sits in Radius now, and stays live as a disclosure (`STAYS_LIVE`), as Depth & motion's does.
-        const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="shape-see-components"], [data-p3="shape-control-shape-link"], [data-p3="shape-advanced"]'));
+        // #4812: the page has no Show advanced, so no disclosure stays live.
+        const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="shape-see-components"], [data-p3="shape-control-shape-link"]'));
         return { n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled')).map((n) => n.getAttribute('data-p3') ?? n.tagName), hooks: [...new Set(ctls.map((n) => n.getAttribute('data-p3')))],
           line: document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null,
           preview: [...document.querySelectorAll('[data-p3="shape-style-guide"] .psec-t')].map((t) => t.textContent),
@@ -11919,7 +11941,7 @@ for (const host of ['web', 'figma']) {
       ok(d.line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`, `Q59: previewing ${label}, the panel's derived line shows (N-3 A) on Shape ("${d.line}")`);
       // #2909: Control shape's four chips left for Components, so the floor is five, not nine.
       ok(d.n >= 5 && d.enabled.length === 0, `Q59: previewing ${label}, every control on Shape is disabled, Base radius included (${d.n - d.enabled.length}/${d.n})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
-      for (const hk of ['density-choice-compact', 'radius-scale-slider', 'base-radius-pick']) ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control on Shape is among those held disabled`);
+      for (const hk of ['density-choice-compact', 'radius-scale-slider', 'base-radius-pick', 'shadow-softness', 'shadow-tint-amount']) ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control on Shape is among those held disabled`);
       ok(JSON.stringify(d.preview) === JSON.stringify(EXPECT_SHAPE_SPECIMENS), `Q59: previewing ${label}, the Shape preview is still drawn (${d.preview.join(', ')})`);
       // Every size is drawn at 0px, as the emission draws wireframe; the two pill sizes still read "Pill" (#2078: the
       // label is which size it is, not its px).
@@ -11931,7 +11953,7 @@ for (const host of ['web', 'figma']) {
     ok(false, `S7 derived modes: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// The routes by tab, on both hosts: Continue lands on Depth & motion's page; See Components lands on the Components tab,
+// The routes by tab, on both hosts: Continue lands on Motion's page (#4812); See Components lands on the Components tab,
 // its own two panes on both hosts since S8.2 (D4 B's Pages menu route to "Size & radius" retired with that page). Type's
 // Continue lands on Shape's levers.
 for (const host of ['web', 'figma']) {
@@ -11943,10 +11965,10 @@ for (const host of ['web', 'figma']) {
     const t = await page.evaluate(() => ({ place: document.querySelector('[data-p3="frame"]')?.dataset.place, levers: !!document.querySelector('[data-p3="shape-levers"]') }));
     ok(t.place === 'shape' && t.levers, `${host}: Type's Continue opens Shape's levers (${JSON.stringify(t)})`);
     await hooks.click(page.locator('[data-p3="shape-continue"]'));
-    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'depth', null, { timeout: 5000 }).catch(() => {});
-    // S9.2 moved Depth & motion into the two panes: the tab is its own page now, and no legacy page shows.
-    const c = await page.evaluate(() => ({ place: document.querySelector('[data-p3="frame"]')?.dataset.place, levers: !!document.querySelector('[data-p3="depth-levers"]') }));
-    ok(c.place === 'depth' && c.levers, `${host}: "Continue to Depth" opens the Depth tab's levers (${JSON.stringify(c)})`);
+    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'motion', null, { timeout: 5000 }).catch(() => {});
+    // #4812: Depth is on this page now, so Continue goes on to Motion.
+    const c = await page.evaluate(() => ({ place: document.querySelector('[data-p3="frame"]')?.dataset.place, levers: !!document.querySelector('[data-p3="motion-levers"]') }));
+    ok(c.place === 'motion' && c.levers, `${host}: "Continue to Motion" opens the Motion tab's levers (${JSON.stringify(c)})`);
     await goPlace(page, 'shape');
     await hooks.click(page.locator('[data-p3="shape-see-components"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="components-levers"]'), null, { timeout: 5000 }).catch(() => {});
@@ -11962,6 +11984,9 @@ for (const host of ['web', 'figma']) {
 }
 // QA-B9: an edit on Shape eases the preview to the section its lever section pairs with (Q23): Density to Density,
 // radius softness to Radius, and Base radius to Radius too (D1 A). From the preview's far end, so each reveal moves.
+// #4812: the shadow's sections joined, Elevation and Shadow tint, each revealing the preview's Elevation, its last
+// section, so those two start from the preview's top. Mutation: `'Shadow tint': 'Elevation'` dropped from
+// `PREVIEW_HEADING` → `QA-B9: editing tint amount on Shape brings the preview's Elevation section into view …`.
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
@@ -11969,8 +11994,8 @@ for (const host of ['web', 'figma']) {
     await openShapeAdvanced(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await watchStalls(page);   // #3044: the radius softness press below goes through `bounded`
-    const reveal = async (what, act, want) => {
-      await page.evaluate(() => { const b = document.querySelector('[data-p3="preview-body"]'); b.scrollTop = b.scrollHeight; });
+    const reveal = async (what, act, want, fromTop = false) => {
+      await page.evaluate((top) => { const b = document.querySelector('[data-p3="preview-body"]'); b.scrollTop = top ? 0 : b.scrollHeight; }, fromTop);
       await act();
       await page.waitForTimeout(120);
       const s = await page.evaluate((t) => {
@@ -11984,6 +12009,16 @@ for (const host of ['web', 'figma']) {
     await reveal('Density', () => hooks.click(page.locator('[data-p3="density-choice-compact"]')), 'Density');
     await reveal('radius softness', async () => { await page.locator('[data-p3="radius-scale-slider"]').focus(); await bounded(page, 'S7 reveal: ArrowRight on radius softness', () => page.keyboard.press('ArrowRight')); }, 'Radius');
     await reveal('Base radius', async () => { await hooks.click(page.locator('[data-p3="base-radius-pick"]')); await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="8"]')); }, 'Radius');
+    await page.keyboard.press('Escape');
+    const elevAway = await page.evaluate(() => {
+      const body = document.querySelector('[data-p3="preview-body"]');
+      body.scrollTop = 0;
+      const head = [...body.querySelectorAll('[data-p3="section-title"]')].find((n) => n.textContent === 'Elevation');
+      return !!head && head.getBoundingClientRect().top >= body.getBoundingClientRect().bottom - 40;
+    });
+    ok(elevAway, '#4812 fixture: with the preview at its top, Elevation is out of view, so the two reveals below move it');
+    await reveal('shadow softness', async () => { await page.locator('[data-p3="shadow-softness"]').focus(); await bounded(page, '#4812 reveal: ArrowRight on shadow softness', () => page.keyboard.press('ArrowRight')); }, 'Elevation', true);
+    await reveal('tint amount', async () => { await page.locator('[data-p3="shadow-tint-amount"]').focus(); await bounded(page, '#4812 reveal: ArrowRight on tint amount', () => page.keyboard.press('ArrowRight')); }, 'Elevation', true);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     ok(errors.length === 0, `shape reveal: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -12073,7 +12108,7 @@ const COMPONENTS_PREVIEW_SECTIONS = ['Preview', 'Sets in this family'];
 const COMPONENTS_COPY = {
   // #2905 Q10 A: wireframe v2's words.
   options: 'How buttons place their icons, size and weight their label, and set their minimum width. Icon buttons are not affected.',
-  density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape › Density'],
+  density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, DRAFT
   web: 'Building sets needs the Figma plugin.',
   // #2909 (Q2909.5 A): the plugin's line, a DRAFT (Q2909.10 A).
   plugin: 'Sets not in this file are added from Update file.',
@@ -13536,7 +13571,7 @@ const FOCUS_PLACE_FLOOR = 15;
  *  display-only since Q196, so it has none). Anything else that turns focusable in those views is read too, and must
  *  hold the same contract. */
 const SWEPT_LEGACY = ['[data-p3="components-style-guide"]', '[data-p3="inspect-token-list"]', '[data-p3="brand-style-guide"]',
-  '[data-p3="depth-style-guide"]', '[data-p3="motion-style-guide"]', '[data-p3="interactive-style-guide"]'];   // #4571: Motion's, split from Depth's
+  '[data-p3="motion-style-guide"]', '[data-p3="interactive-style-guide"]'];   // #4571: Motion's, split from Depth's; #4812: Depth's went with its page
 const FOCUS_SWEEP_SKIP = INSPECT_LEGACY.filter((h) => !SWEPT_LEGACY.includes(h));
 /** B2 (#2487): the legacy controls that drew the browser's 1px ring, each of which the sweep must now reach and measure:
  *  Brand's surface select, Depth & motion's replay and speed, and the token list's segments (Inspect › Token list, on
@@ -14559,7 +14594,7 @@ for (const host of ['web', 'figma']) {
       const bad = [], dashed = [];
       // #2366: the held segmented choices, each by its hook, against the .p3-mode mapping (checked: outline; others: text).
       const choices = [], badChoices = [];
-      for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components']) {
+      for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout', 'components']) {   // #4812
         await goPlace(page, place);
         if (place === 'type') await openTypeAdvanced(page).catch(() => {});
         const n = await page.evaluate(() => {
@@ -15104,14 +15139,11 @@ const EXPECT_HEADINGS = {
     L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights it ships'],
     TH: ['Family', 'Size', 'Desktop', 'Mobile', 'Size · fixed', 'All screens', 'Size · one size on every screen'],
   },
+  // #4812: Shape & depth, Depth merged in and every setting shown: Base radius and Shadow tint are sections of their
+  // own again (L1), each lever promoted into its title (BG1 A); the tint's two sliders are L3.
   shape: {
-    // #3553 Q-UI14 A: Base radius sits in Radius, behind its Show advanced, a lever at L2 as Shadow tint is in Elevation.
-    L1: ['Density', 'Radius'],
-    L2: ['Radius softness', 'Control shape', 'Base radius'],
-  },
-  depth: {
-    L1: ['Elevation'],
-    L2: ['Shadow softness', 'Shadow tint'],
+    L1: ['Density', 'Radius', 'Base radius', 'Elevation', 'Shadow tint'],
+    L2: ['Radius softness', 'Control shape', 'Shadow softness'],
     L3: ['Tint hue', 'Tint amount'],
   },
   // #4571 (Q-ME3 A): split from Depth & motion, with the presets' lever.
@@ -15155,7 +15187,7 @@ const EXPECT_HEADINGS = {
 /** Each page's Show advanced disclosures, opened before the sweep so the advanced levers' headings are measured too. */
 const HEADING_ADVANCED = {
   'color-palettes': ['[data-p3="palettes-advanced"]'], type: ['[data-p3="type-advanced"]'],
-  shape: ['[data-p3="shape-advanced"]'], depth: ['[data-p3="depth-tint-advanced"]'],
+  // #4812: Shape & depth has no Show advanced.
   // #2844: a family's settings are closed behind their line; the audit reads them open.
   components: ['[data-p3="cp-opts-toggle"][data-key="opts=buttons"]', '[data-p3="cp-opts-toggle"][data-key="opts=fields"]', '[data-p3="cp-opts-toggle"][data-key="opts=search"]', '[data-p3="cp-opts-toggle"][data-key="opts=tags"]',
     '[data-p3="cp-opts-toggle"][data-key="opts=dialogs"]', '[data-p3="cp-opts-toggle"][data-key="opts=banners"]',
@@ -17081,20 +17113,20 @@ const RO_DERIVED = [['hc-light', 'HC light'], ['hc-dark', 'HC dark'], ['wirefram
 const RO_EDITABLE = ['light', 'dark'];
 // #2700: Components left this list. Its levers pane is the list of sets and the action bar, which edit no brand setting;
 // the Button options it shapes sit in the preview pane and hold themselves (held in section 26's Q59 arm).
-const RO_PLACES = ['color-fills', 'color-interactive', 'type', 'depth', 'motion', 'shape', 'layout'];
+const RO_PLACES = ['color-fills', 'color-interactive', 'type', 'motion', 'shape', 'layout'];   // #4812: Depth is on Shape & depth
 const RO_LINE = (name) => `${name} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`;
 /** RX1 A's exceptions, by hook: help, the Show advanced folds, the Jump to links, the "way to" links, Continue. */
 const RO_EXCEPTIONS = [
   'lever-info',
   // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
-  'type-advanced', 'shape-advanced', 'depth-tint-advanced',
+  'type-advanced',   // #4812: Shape & depth's two folds went
   'fills-jump-link', 'interactive-jump-link',
   'shape-see-components', 'components-density-link', 'type-fluid-layout',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
   'shape-control-shape-link',
   // #3093: the panel over the scrim's read-only row on Surfaces & fills only opens Dialog surface's home.
   'raised-surface-link',
-  'fills-continue', 'interactive-continue', 'type-continue', 'depth-continue', 'motion-continue', 'shape-continue', 'layout-continue',
+  'fills-continue', 'interactive-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
 const RO_NOTE_CLASSES = ['p3-sg-note', 'p3-sg-warn'];
@@ -17248,8 +17280,8 @@ for (const host of ['web', 'figma']) {
               `${at}: a Tab walk from the line stops only on the named exceptions (${walk.fwd.length} stops${strays.length ? `; reached ${[...new Set(strays)].slice(0, 6).join(', ')}` : ''}; Shift+Tab ${walk.backInPane ? `stayed in the pane on ${walk.backHook}` : 'left the pane'})`);
             const ax = await roAxUnderPane(page);
             const axLive = ax.enabled.filter((x) => !RO_EXCEPTIONS.includes(x.hook));
-            // #4571: Depth, split from Depth & motion, holds one setting with Shadow tint folded: its softness slider.
-            const axFloor = place === 'depth' ? 1 : RO_AX_DISABLED_FLOOR;
+            // #4812: Depth's page, with its floor of 1 (#4571), merged into Shape & depth, so every page keeps the floor.
+            const axFloor = RO_AX_DISABLED_FLOOR;
             ok(ax.found && axLive.length === 0 && ax.disabled >= axFloor,
               `${at}: the accessibility tree reports every setting under the levers pane disabled (pane found ${ax.found}; ${ax.disabled} disabled, floor ${axFloor}${axLive.length ? `; enabled: ${axLive.slice(0, 5).map((x) => `${x.role} "${x.name}" [${x.hook}]`).join(', ')}` : ''})`);
             ok(ax.names.includes(RO_LINE(name)), `${at}: the accessibility tree reads the line under the levers pane`);
@@ -17325,7 +17357,7 @@ const RO_DEPTH_READ = ([q, exceptions]) => {
     amount: document.querySelector('[data-p3="levers-pane"] [data-p3="shadow-tint-amount"]')?.value ?? null };
 };
 for (const host of ['web', 'figma']) {
-  const where = `#1984 ${host} light 1280 hc-light on depth, a brand change while held`;
+  const where = `#1984 ${host} light 1280 hc-light on shape & depth, a brand change while held`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
   try {
     // On Depth & motion, not the opening Palettes, where the mode control is held (PM1 B, #2321).
@@ -17564,7 +17596,7 @@ if (runs('36')) {
 const PM_FROM = ['dark', 'hc-light', 'hc-dark'];
 // #3129 R4: Components shows no mode control, so it is not a place the control is live on (section 3129 holds its absence).
 // Q3129.14 B pins it to Light by this same mechanism, with no control or line to read; section 3129 holds that pin.
-const PM_LIVE_PLACES = ['brand', 'color-fills', 'color-interactive', 'type', 'depth', 'motion', 'shape', 'layout'];
+const PM_LIVE_PLACES = ['brand', 'color-fills', 'color-interactive', 'type', 'motion', 'shape', 'layout'];   // #4812
 const PM_LINE = 'Palettes always show Light. Ramps are the same in every mode.';
 const PM_LABEL = 'Light';
 /** The mode control as drawn, and every element whose own text is the line. Runs in the page. */
@@ -17817,7 +17849,7 @@ for (const host of ['web', 'figma']) {
 // asserted here: the level rule is "no skip", and section 30 holds the levers' visual levels.
 if (runs('37')) {
 const PAGE_H1 = { brand: 'Brand', 'color-palettes': 'Palettes', 'color-fills': 'Surfaces & fills', 'color-interactive': 'Interactive',
-  type: 'Type', shape: 'Shape', depth: 'Depth', motion: 'Motion', layout: 'Layout', components: 'Components' };
+  type: 'Type', shape: 'Shape & depth', motion: 'Motion', layout: 'Layout', components: 'Components' };   // #4812
 /** #2909: the plugin's Build style guides page became the Documentation area's Style guides tab, under the area's h1. */
 const SG_H1 = 'Docs';   // #3553 Q-UI9 A: the rail's word, "Documentation" does not fit its tile
 /** At least this many headings per outline (Shape, Depth & motion and Components at 380 on their Settings pane, the
@@ -17849,8 +17881,8 @@ const checkOutline = (o, where, h1) => {
   const skips = [];
   for (let i = 1; i < o.length; i++) if (o[i][0] > o[i - 1][0] + 1) skips.push(`h${o[i - 1][0]} "${o[i - 1][1]}" then h${o[i][0]} "${o[i][1]}"`);
   const show = o.slice(0, 8).map(([l, n]) => `h${l} ${n}`).join(' | ');
-  // #4571: Depth, split from Depth & motion (Q-ME3 A), has one section, Elevation: the h1 and it.
-  const floor = / \/ depth \(/.test(where) ? 2 : OUTLINE_FLOOR;
+  // #4812: Depth's page (one section, floor 2, #4571) merged into Shape & depth, so every page keeps the floor.
+  const floor = OUTLINE_FLOOR;
   ok(o.length >= floor, `#2212 ${where}: the accessibility tree holds ${o.length} headings (floor ${floor})`);
   ok(o[0]?.[0] === 1 && ones.length === 1 && ones[0][1] === h1, `#2212 ${where}: the outline opens on one h1, "${h1}", and holds no other — read ${show}`);
   ok(skips.length === 0, `#2212 ${where}: no heading skips a level after the one before it${skips.length ? ` — ${skips.slice(0, 4).join(' | ')}` : ''}`);
@@ -17909,12 +17941,12 @@ for (const host of ['web', 'figma']) {
 // Mutations, each in a `wip:` commit, each failing here by name (the PR records the lines): (a) the tab row's selection
 // left out; (b) the sub-row's selection left out; (c) two tabs marked selected.
 if (runs('40')) {
-const CS_TABS = ['Brand', 'Color', 'Type', 'Shape', 'Depth', 'Motion', 'Layout', 'Components'];   // #4571 Q-ME3 A
+const CS_TABS = ['Brand', 'Color', 'Type', 'Shape & depth', 'Motion', 'Layout', 'Components'];   // #4571 Q-ME3 A; #4812
 const CS_SUBS = ['Palettes', 'Surfaces & fills', 'Interactive'];
 /** Each place: the domain the tab row must report, and the Color page the sub-row must report (null: no sub-row). */
 const CS_PLACES = {
   brand: ['Brand', null], 'color-palettes': ['Color', 'Palettes'], 'color-fills': ['Color', 'Surfaces & fills'],
-  'color-interactive': ['Color', 'Interactive'], type: ['Type', null], shape: ['Shape', null], depth: ['Depth', null], motion: ['Motion', null],
+  'color-interactive': ['Color', 'Interactive'], type: ['Type', null], shape: ['Shape & depth', null], motion: ['Motion', null],
   layout: ['Layout', null], components: ['Components', null],
 };
 /** At 640: the places read there (the select's width), each reached by a control drawn whole at that width. */
@@ -18131,7 +18163,7 @@ for (const host of ['web', 'figma']) {
 // page (9 read) — color-palettes scrollWidth 405 > clientWidth 268 | …`.
 if (runs('38')) {
 const SUB_TABS_1975 = [['color-palettes', 'color-sub-palettes'], ['color-fills', 'color-sub-fills'], ['color-interactive', 'color-sub-interactive']];
-const MOVED_1975 = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];
+const MOVED_1975 = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
 console.log(`\nThe two panes between the tiers (#1975) and the narrow plugin's error line (#2105)\n${'='.repeat(78)}`);
 for (const [host, w] of [['web', 800], ['web', 640], ['web', 380], ['figma', 640], ['figma', 380]]) {
   const where = `#1975 ${host} light ${w}`;
@@ -23596,7 +23628,7 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
 } // 3149
 // 3013. THE MODE CONTROL KEEPS FOCUS WHEN IT SWITCHES (#3013, WCAG 2.4.3). The preview header's mode control shows its
 //     radios when they fit and the select otherwise (#2383), hiding the other with `display: none`. Focus in the one
-//     that gives way used to fall to the body. On both hosts, Depth & motion, light chrome: from 1600 px the checked
+//     that gives way used to fall to the body. On both hosts, Shape & depth (Depth & motion until #4812), light chrome: from 1600 px the checked
 //     radio is focused and the window narrows 100 px at a time until the select shows; focus must be on the select.
 //     Then the window widens back and focus must be on the checked radio. The control: focus on Inspect, beside it,
 //     through the same switch both ways, stays on Inspect, so a fit that pulls focus in from elsewhere fails too.
@@ -23617,9 +23649,9 @@ const focusNow = (page) => page.evaluate(() => {
 for (const host of ['figma', 'web']) {
   const where = `3013 ${host}`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1600, h: 900 });
-  let step = 'Depth & motion';
+  let step = 'Shape & depth';
   try {
-    await goPlace(page, 'depth');
+    await goPlace(page, 'shape');   // #4812: Depth's page merged into Shape & depth
     await frames3(page);
     const wide = await focusNow(page);
     ok(wide.fit === 'radios', `${where}: fixture: at 1600 px the mode control shows its radios (${JSON.stringify(wide)})`);
@@ -23767,10 +23799,10 @@ const RHYTHM_PLACES = {
   // measured 8 rows and 3 pairs.
   'color-interactive': DEFAULT_WASH ? { rows: 9, pairs: 4 } : { rows: 8, pairs: 3 },
   // #3079: Type's per-text-type levers moved into one card each, a card one row; measured 18 rows and 4 pairs.
-  type: { rows: 18, pairs: 4 }, shape: { rows: 4, pairs: 1 },
-  // #4571 (Q-ME3 A): Depth keeps softness and Shadow tint (2 rows; tint sits in Elevation's fold, so no pair), and
-  // Motion holds tempo and easing (a pair) and Presets.
-  depth: { rows: 2, pairs: 0 }, motion: { rows: 3, pairs: 1 },
+  // #4812: Shape & depth holds Shape's rows and Depth's (#4571: softness and Shadow tint), every one shown.
+  type: { rows: 18, pairs: 4 }, shape: { rows: 6, pairs: 1 },
+  // #4571 (Q-ME3 A): Motion holds tempo and easing (a pair) and Presets.
+  motion: { rows: 3, pairs: 1 },
   layout: { rows: 4, pairs: 1 }, components: { rows: 19, pairs: 10 }, export: { rows: 5, pairs: 4 },
 };
 /** Every control the second check holds off a name. */
@@ -24488,8 +24520,8 @@ if (runs('3553-me')) {
 // they now take Q24's levers gray (`p3-sgsec`), as every other preview's sections do, the card still pinned light.
 // Held: each Brand section's ground is the ground Surfaces & fills' sections are drawn on, read from that page (another
 // renderer). Q-UI14: Shape's Show advanced sat below the cards at page level while Depth & motion's sits in Elevation;
-// both now sit in the card they belong to, Base radius in Radius. Held: each Show advanced, closed and open, is inside
-// its card, and Base radius opens there. Both hosts, both themes, at 1280 and 380. MUTATIONS (each after a `wip:`
+// both then sat in the card they belong to, Base radius in Radius. #4812 retired both folds: held now, Base radius and
+// Shadow tint are sections of their own, with no Show advanced, and Base radius keeps its approved words. Both hosts, both themes, at 1280 and 380. MUTATIONS (each after a `wip:`
 // commit): the `p3-sgsec` loop dropped from `preview/brand.ts` → `#3553 Q-UI12 … Brand's style guide sections take the
 // levers gray`; Shape's fold put back at page level (`unhosted = adv`) → `#3553 Q-UI14 … Show advanced sits in its card`.
 if (runs('3553-cards')) {
@@ -24513,35 +24545,29 @@ if (runs('3553-cards')) {
         if (SHOTS && theme === 'dark' && host === 'web') await page.screenshot({ path: join(SHOTS, `s3553-cards-${host}-brand-dark.png`) });
         await pickMode(page, 'light');
       }
-      for (const [place, fold, card, inner] of [['shape', 'shape-advanced', 'Radius', 'base-radius-pick'], ['depth', 'depth-tint-advanced', 'Elevation', 'shadow-tint-hue']]) {
-        step = place;
-        await goPlace(page, place);
-        await hooks.need(page, `[data-p3="${fold}"]`);
-        const inCard = (sel) => page.evaluate((q) => {
-          const n = document.querySelector(q);
-          return n?.closest('.p3-lsec')?.querySelector(':scope > .p3-lsec-head .p3-lsec-title')?.textContent ?? null;
-        }, sel);
-        const closed = await inCard(`[data-p3="${fold}"]`);
-        if ((await page.locator(`[data-p3="${fold}"]`).getAttribute('aria-expanded')) !== 'true') await hooks.click(page.locator(`[data-p3="${fold}"]`));
-        await hooks.need(page, `[data-p3="${inner}"]`);
-        const open = await inCard(`[data-p3="${inner}"]`);
-        ok(closed === card && open === card, `#3553 Q-UI14 ${where} ${place}: Show advanced sits in its card, ${card}, and opens there (button in ${JSON.stringify(closed)}, opened lever in ${JSON.stringify(open)})`);
-        // Moving Base radius out of its own section moved its approved words with it (review of #3646): the line under
-        // the lever and its ⓘ, typed here as the owner approved them (BG1 A's PROMOTED entry held the ⓘ before Q-UI14),
-        // as D8 A holds Shadow tint's line inside Elevation.
-        if (place === 'shape') {
-          const words = await page.evaluate(() => {
-            const lv = document.querySelector('[data-p3="base-radius-pick"]')?.closest('.p3-lever');
-            const btn = lv?.querySelector('.p3-lever-head [aria-describedby], .p3-lever-head [aria-controls]');
-            const tipId = btn?.getAttribute('aria-describedby') ?? btn?.getAttribute('aria-controls');
-            return { line: lv?.querySelector('.p3-lever-ctl')?.textContent ?? null, tip: (tipId && document.getElementById(tipId)?.textContent) || lv?.querySelector(':scope > [id^="p3-tip-"]')?.textContent || null };
-          });
-          const LINE = 'The medium radius at standard softness. Every other radius size is a multiple of it.';
-          const TIP = 'The medium radius at standard softness, 2 to 12px. Every other size is a multiple.';   // #4193: the 90-character tip (DRAFT; the approved line was 100)
-          ok(!!words.line?.includes(LINE) && !!words.tip?.includes(TIP), `#3553 Q-UI14 ${where} shape: Base radius, opened in Radius, carries its approved line and its ⓘ (line ${JSON.stringify(words.line?.slice(0, 90))}, ⓘ ${JSON.stringify(words.tip?.slice(0, 110))})`);
-        }
-        await hooks.click(page.locator(`[data-p3="${fold}"]`));
+      // #4812 (owner decisions, 2026-12-02): Q-UI14's folds went. Base radius and Shadow tint are each a section of their
+      // own on Shape & depth, drawn with nothing opened, and the page offers no Show advanced.
+      step = 'shape';
+      await goPlace(page, 'shape');
+      for (const [card, inner] of [['Base radius', 'base-radius-pick'], ['Shadow tint', 'shadow-tint-hue']]) {
+        await hooks.need(page, `[data-p3="${inner}"]`, { state: 'attached' });
+        const got = await page.evaluate((q) => ({
+          card: document.querySelector(q)?.closest('.p3-lsec')?.querySelector(':scope > .p3-lsec-head .p3-lsec-title')?.textContent ?? null,
+          folds: document.querySelectorAll('[data-p3="levers-pane"] [aria-controls^="p3-advb-"]').length,
+        }), `[data-p3="${inner}"]`);
+        ok(got.card === card && got.folds === 0, `#4812 ${where}: ${card} is a section of its own, drawn with no Show advanced, and the page has no fold (in ${JSON.stringify(got.card)}, ${got.folds} fold(s))`);
       }
+      // Base radius' approved words came back with its section (review of #3646): the section's line and its ⓘ, typed here
+      // as the owner approved them.
+      const words = await page.evaluate(() => {
+        const sec = document.querySelector('[data-p3="base-radius-pick"]')?.closest('.p3-lsec');
+        const btn = sec?.querySelector('.p3-lsec-head [aria-describedby], .p3-lsec-head [aria-controls]');
+        const tipId = btn?.getAttribute('aria-describedby') ?? btn?.getAttribute('aria-controls');
+        return { line: sec?.querySelector(':scope > .p3-lsec-head .p3-lsec-desc')?.textContent ?? null, tip: (tipId && document.getElementById(tipId)?.textContent) || null };
+      });
+      const LINE = 'The medium radius at standard softness. Every other radius size is a multiple of it.';
+      const TIP = 'The medium radius at standard softness, 2 to 12px. Every other size is a multiple.';   // #4193: the 90-character tip (DRAFT; the approved line was 100)
+      ok(words.line === LINE && !!words.tip?.includes(TIP), `#4812 ${where} shape: Base radius carries its approved line and its ⓘ (line ${JSON.stringify(words.line?.slice(0, 90))}, ⓘ ${JSON.stringify(words.tip?.slice(0, 110))})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -24606,11 +24632,11 @@ if (runs('3553-shell')) {
         ok(want && a.inBar, `#3553 Q-UI10 ${where}: the Agent switch shows its label (${w < 600 ? 'the agent glyph' : 'the word'}) inside the bar (${JSON.stringify(a)})`);
         ok(a.trim !== 'trim', `#3553 Q-UI10 ${where}: the brand switcher keeps its whole name beside it, no trim (${JSON.stringify(a)})`);
       }
-      // Q-UI9: Shape's preview title.
+      // Q-UI9: Shape's preview title, the tab's own word; #4812: the owner's "Shape & depth", Depth merged in.
       step = 'shape';
       await goPlace(page, 'shape');
       const title = await page.evaluate(() => document.querySelector('[data-p3="preview-title"]')?.textContent ?? null);
-      ok(title === 'Shape', `#3553 Q-UI9 ${where}: Shape's preview is titled "Shape" (read ${JSON.stringify(title)})`);
+      ok(title === 'Shape & depth', `#3553 Q-UI9, #4812 ${where}: Shape & depth's preview is titled "Shape & depth" (read ${JSON.stringify(title)})`);
       if (SHOTS && theme === 'light' && host === 'figma') await page.screenshot({ path: join(SHOTS, `s3553-shell-plugin-${w}.png`) });
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -24646,7 +24672,7 @@ if (runs('3553-m1')) {
     const { ctx, page, errors } = await open({ host, theme, w, h });
     let step = 'open';
     try {
-      for (const place of ['brand', 'color-fills', 'type', 'shape', 'depth', 'motion', 'layout', 'components']) {
+      for (const place of ['brand', 'color-fills', 'type', 'shape', 'motion', 'layout', 'components']) {
         step = place;
         await goPlace(page, place);
         await hooks.click(page.locator('[data-p3="search-open"]'));
@@ -24694,7 +24720,7 @@ if (runs('3553-m1')) {
         }
         if (m.nav && m.status && m.close) ok(m.status.r <= m.nav.r + ALIGN_TOLERANCE && m.close.r <= m.nav.r + ALIGN_TOLERANCE,
           `#3553 M1 ${at}: the status and Close stay inside the levers column (status ${m.status.r.toFixed(1)}, Close ${m.close.r.toFixed(1)}, column ${m.nav.r.toFixed(1)})`);
-        if (SHOTS && theme === 'light' && place === 'depth') await page.screenshot({ path: join(SHOTS, `s3553-m1-${host}-${w}-${place}.png`) });
+        if (SHOTS && theme === 'light' && place === 'shape') await page.screenshot({ path: join(SHOTS, `s3553-m1-${host}-${w}-${place}.png`) });
         await hooks.click(page.locator('[data-p3="search-close"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="search"]')?.dataset.open !== 'true');
         if (place !== 'components') {
@@ -25071,7 +25097,7 @@ if (runs('3553-q1')) {
       await hooks.click(page.locator('[data-p3="custom-mode-remove"]'));
       await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
       await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="brand-b"], [data-p3="mode-select"] option[value="brand-b"]'), null, { timeout: 5000 });
-      for (const place of ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'depth', 'motion', 'layout']) {
+      for (const place of ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout']) {
         step = place;
         await goPlace(page, place);
         await settleModes(page);
@@ -25853,14 +25879,19 @@ if (runs('markup-audit')) {
       // each Shape section's wrappers are read here, grouped by section. EXPECTED (typed here): the four Shape sections
       // each hold at least one wrapper, and every wrapper is a Tab stop and a named group. Mutation that fails here BY
       // NAME: `shapeTable`'s `scrollBox(name)` back to `el('div', 'mtbl-scroll')` → `#4223 … Shape`.
+      // #4812: Spacing and Building blocks moved to Layout's preview, so the four sections are read on two pages: Density
+      // and Radius on Shape & depth, Spacing and Building blocks on Layout.
       step = 'Shape, the preview tables';
-      await goPlace(page, 'shape');
-      await hooks.need(page, '.mtbl-scroll');
-      const sh = await page.evaluate(() => [...document.querySelectorAll('[data-p3="section-head"]')].map((h) => h.parentElement)
-        .filter((sec) => sec.querySelector('.mtbl-scroll')).map((sec) => ({
-          section: sec.querySelector('[data-p3="section-title"]')?.textContent ?? '',
-          scrolls: [...sec.querySelectorAll('.mtbl-scroll')].map((s) => ({ tab: s.tabIndex, role: s.getAttribute('role'), name: s.getAttribute('aria-label') ?? '' })),
-        })));
+      const tablesIn = async (place, want) => {
+        await goPlace(page, place);
+        await hooks.need(page, '.mtbl-scroll');
+        return page.evaluate((w) => [...document.querySelectorAll('[data-p3="section-head"]')].map((h) => h.parentElement)
+          .filter((sec) => w.includes(sec.querySelector('[data-p3="section-title"]')?.textContent ?? '') && sec.querySelector('.mtbl-scroll')).map((sec) => ({
+            section: sec.querySelector('[data-p3="section-title"]')?.textContent ?? '',
+            scrolls: [...sec.querySelectorAll('.mtbl-scroll')].map((s) => ({ tab: s.tabIndex, role: s.getAttribute('role'), name: s.getAttribute('aria-label') ?? '' })),
+          })), want);
+      };
+      const sh = [...await tablesIn('shape', ['Density', 'Radius']), ...await tablesIn('layout', ['Spacing', 'Building blocks'])];
       const shOff = sh.filter((s) => s.scrolls.some((x) => x.tab !== 0 || x.role !== 'group' || !x.name.trim()));
       ok(sh.length >= 4 && shOff.length === 0, `#4223 ${where}: each Shape section's table wrappers are Tab stops and named groups (${sh.length} section(s); off ${JSON.stringify(shOff.slice(0, 2))})`);
       // #4221: Export's settings are radio groups. EXPECTED (typed here): each named by its label, one checked radio, one
