@@ -447,7 +447,7 @@
     },
     "text-field": {
       "members": 84,
-      "sha256": "46924e2bcb04028287ecc604ae90fb264ee22fcb5ab777063b0e57b6f5c2d2bf",
+      "sha256": "34aac3b759e1d7d66c2e47237cf22a7849b63f0002609b4453df36f0b7468aab",
       "properties": [
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
@@ -766,7 +766,7 @@
     },
     "password-field": {
       "members": 84,
-      "sha256": "d3cff8a1863dfa4c717023ed52d342601e3d06d661f224a3d924c88a365cc208",
+      "sha256": "72f7872cb6f35a2653c7f50b7dbbc59a2e9c21f4f62a15631be06f62af942c08",
       "properties": [
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
