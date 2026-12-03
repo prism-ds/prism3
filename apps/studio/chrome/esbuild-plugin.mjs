@@ -181,13 +181,13 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
   brandLeaks({ [mode]: modes[mode] }, [[name, typeof path === 'string' ? path : path[mode], kind]]));
 
 /**
- * WHERE THE TOOL ACCENT MAY BE READ (#4810, the owner's option B, 2026-12-03): the selected tab's underline, and
- * nothing else until the owner reviews the next use. Typed here as [selector, property], the selector word for word
+ * WHERE THE TOOL ACCENT MAY BE READ (#4810, the owner's option B, 2026-12-03): the top tab row's (`.p3-nav`)
+ * selected underline, and nothing else until the owner reviews the next use: not the other tab rows. Typed here as [selector, property], the selector word for word
  * and at the top level, never read from `chrome.css`, so a rule cannot widen the place it is held to. Every
  * declaration in `chrome.css` whose value reads `var(--p3-tool-accent)`, at any nesting level, must be one of these;
  * each must be read once. BRAND_ALLOW lets the variable through the brand scan; this keeps it on one rule.
  */
-export const TOOL_ACCENT_READS = [['.p3-tab[aria-selected="true"]', 'border-bottom-color']];
+export const TOOL_ACCENT_READS = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bottom-color']];
 /** Every `var(--p3-tool-accent)` read in `css`, as { at: the enclosing preludes joined by " » ", prop }. Comments and
  *  strings are blanked first, so neither can hide a brace or a read. */
 export function toolAccentReads(css) {
@@ -224,17 +224,19 @@ export function toolAccentFindings(css, where, allowed = TOOL_ACCENT_READS) {
   return out;
 }
 /** The accent check's own canaries: [what, css, must fail]. Each is a whole stylesheet, so the "read once" half runs too. */
-const ONE = '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }';
+const ONE = '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }';
 export const TOOL_ACCENT_CANARIES = [
   ['the selected tab\'s underline alone', ONE, false],
   ['the underline beside unrelated rules and a comment naming the variable', `.a { color: var(--p3-text) } /* var(--p3-tool-accent) */ ${ONE}`, false],
   ['a second rule reading it', `${ONE} .p3-seg-tab[aria-pressed="true"] { border-color: var(--p3-tool-accent); }`, true],
-  ['the selected tab reading it on a second property', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }', true],
+  ['every tab row\'s selected underline (the rule unscoped from the top row)', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }', true],
+  ['the top row and another tab row both reading it', `${ONE} .p3-docs-tabs .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }`, true],
+  ['the selected tab reading it on a second property', '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }', true],
   ['a nested rule reading it', `${ONE} .p3-nav { & .p3-tab { color: var(--p3-tool-accent) } }`, true],
-  ['the same selector inside an at-rule', `${ONE} @media (min-width: 1px) { .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent) } }`, true],
+  ['the same selector inside an at-rule', `${ONE} @media (min-width: 1px) { .p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent) } }`, true],
   ['another custom property carrying it', `${ONE} .p3-frame { --p3-x: var(--p3-tool-accent); }`, true],
-  ['a selector list that includes the tab', '.p3-tab[aria-selected="true"], .p3-step { border-bottom-color: var(--p3-tool-accent); }', true],
-  ['the underline dropped', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-text); }', true],
+  ['a selector list that includes the tab', '.p3-nav .p3-tab[aria-selected="true"], .p3-step { border-bottom-color: var(--p3-tool-accent); }', true],
+  ['the underline dropped', '.p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-text); }', true],
 ];
 
 /**
