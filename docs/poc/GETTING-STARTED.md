@@ -1,8 +1,7 @@
 # Getting started with the code PoC, arm 1
 
-> **DRAFT — the wording is the owner's to approve (#4870).** The commands and timings are real: each one ran in a
-> fresh worktree of `poc/arm-1` on 2026-12-03, on a Linux cloud container with a warm npm cache. A first install on
-> your machine takes longer, and a Mac's timings differ.
+> The commands and timings are real: each one ran in a fresh worktree of `poc/arm-1` on 2026-12-03, on a Linux cloud
+> container with a warm npm cache. A first install on your machine takes longer, and a Mac's timings differ.
 
 This guide is for a developer outside the team who wants to evaluate arm 1 of the code proof of concept (PoC). Each
 term in **bold** on first use is in the [glossary](#7-glossary) at the end.
@@ -22,8 +21,7 @@ The PoC covers three components: the button, the text field and the password fie
 3. recorded the fast scorecard rows and rendered the card;
 4. written your answers to the questions in [section 6](#6-what-to-look-at).
 
-Steps 1–3 take about 5 minutes. The full scorecard adds 25–40 minutes, and a quick six-row version takes about a
-minute.
+Steps 1–3 take about 5 minutes. The full scorecard adds 25–40 minutes.
 
 ## 2. Prerequisites
 

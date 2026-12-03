@@ -1,7 +1,7 @@
 ## (2026-12-03) — PoC arm 1: a getting-started guide for an outside developer, and a start line per scorecard row (#4870)
 
 A fresh-clone dry run of `poc/arm-1` found that every step worked but no path led a developer outside the team through
-them (#4870, 12 findings). This adds that path, as a DRAFT for the owner to approve, and the one code fix the issue
+them (#4870, 12 findings). This adds that path, its wording approved by the owner on 2026-12-03, and the one code fix the issue
 asked for.
 
 ### The change
