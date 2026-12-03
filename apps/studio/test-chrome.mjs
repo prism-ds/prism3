@@ -24852,6 +24852,68 @@ if (runs('3553-shell')) {
     } finally { await ctx.close(); }
   }
 } // 3553-shell
+// #4808 (owner decisions 2026-12-03): THE TOP BAR'S GLYPHS SHARE ONE STROKE AND ONE INK, AND THE SWITCHER KEEPS ITS NAME
+// BESIDE RESET. The agent's robot head (the Agent switch's label at 380) drew in `icon`, darker than Restore beside it in
+// `icon-2`. Every glyph the bar draws at rest (Reset, enabled here by one lever edit; the switcher's chevron; the agent
+// glyph at the narrow tier; any other) is read for its computed stroke width, its drawn size and its stroke color, and each
+// must equal the values typed here: a 1.5 stroke on a 16px glyph (the chrome's `glyph()` and `--p3-icon-xs`), and the
+// bar's resting icon ink per host and theme, read off the approved build (`icon-2`), never off another glyph. At the
+// narrow tier the switcher drops the brand's swatch so its whole name fits beside Reset (Q-UI10), and the wider tiers keep
+// it; the name is never cut at any width. Both hosts, both themes, at 1280, 1024, 640 and 380. REPRESENTED: the arm fails
+// when Reset's glyph or the chevron is not among those read, or, in the plugin at 380, the agent glyph. MUTATIONS (each
+// after a `wip:` commit): the agent glyph's ink back to `icon` in `chrome.css` → `#4808 4808-bar figma … 380: every bar
+// glyph at rest draws a 1.5 stroke at 16px in the bar's icon ink`; the narrow swatch rule dropped → `#4808 4808-bar figma
+// … 380: the switcher drops the swatch …` and `#3553 Q-UI10 … no trim`.
+const BAR_GLYPH = { stroke: '1.5px', size: 16 };
+const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(128, 130, 132)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(128, 130, 132)' };
+if (runs('4808-bar')) {
+  console.log(`\nThe bar's glyphs share one stroke and one ink; the switcher's whole name beside Reset (#4808)\n${'='.repeat(78)}`);
+  for (const host of ['web', 'figma']) for (const [w, h] of [[1280, 900], [1024, 768], [640, 800], [380, 420]]) for (const theme of ['light', 'dark']) {
+    const where = `4808-bar ${host} ${theme} ${w}`;
+    // Screenshots a person reads take a device scale of 2 (#3911); the measures are CSS pixels, the same at either.
+    const { ctx, page, errors } = await open({ host, theme, w, h, scale: SHOTS ? 2 : 1 });
+    let step = 'edit';
+    try {
+      // One lever edit, so Reset is enabled and drawn at rest, not in the disabled skin (X4 A holds that one).
+      await goPlace(page, 'shape');
+      const slider = page.locator('[data-p3="shape-levers"] input[type="range"]:not([disabled])').first();
+      const was = await slider.inputValue();
+      await slider.press(Number(await slider.evaluate((el) => el.max)) <= Number(was) ? 'ArrowLeft' : 'ArrowRight');
+      await page.waitForFunction(() => document.querySelector('[data-p3="bar-reset"]')?.getAttribute('aria-disabled') !== 'true', null, { timeout: 5000 }).catch(() => {});
+      await page.mouse.move(w - 1, h - 1);
+      await page.evaluate(() => document.activeElement?.blur?.());
+      await settle(page);
+      step = 'read';
+      const r = await page.evaluate(() => {
+        const vis = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).display !== 'none' && getComputedStyle(n).visibility !== 'hidden';
+        const bar = document.querySelector('[data-p3="top-bar"]');
+        const glyphs = [...bar.querySelectorAll('svg.p3-ico')].filter((g) => vis(g) && !g.closest('[data-p3="brand-menu"], [aria-disabled="true"], :disabled'))
+          .map((g) => {
+            const cs = getComputedStyle(g), b = g.getBoundingClientRect();
+            const path = g.querySelector('path'), ps = path ? getComputedStyle(path) : null;
+            return { glyph: g.dataset.glyph ?? '?', stroke: ps?.strokeWidth ?? cs.strokeWidth,
+              w: Math.round(b.width * 10) / 10, h: Math.round(b.height * 10) / 10, ink: ps?.stroke === 'currentcolor' ? cs.color : (ps?.stroke ?? cs.stroke), color: cs.color };
+          });
+        const sw = document.querySelector('[data-p3="brand-switcher"] .p3-swatch');
+        const nm = document.querySelector('[data-p3="brand-switcher"] .p3-brand-name');
+        return { glyphs, swatch: vis(sw), name: nm?.textContent ?? null, cut: !!nm && nm.scrollWidth > nm.clientWidth + 0.5,
+          resetOn: document.querySelector('[data-p3="bar-reset"]')?.getAttribute('aria-disabled') !== 'true' };
+      });
+      const ink = BAR_ICON_INK[`${host} ${theme}`];
+      const wrong = r.glyphs.filter((g) => g.stroke !== BAR_GLYPH.stroke || g.w !== BAR_GLYPH.size || g.h !== BAR_GLYPH.size || g.ink !== ink || g.color !== ink);
+      const seen = new Set(r.glyphs.map((g) => g.glyph));
+      const need = ['reset', 'chev', ...(host === 'figma' && w < 600 ? ['agent'] : [])];
+      ok(r.resetOn && need.every((n) => seen.has(n)), `#4808 ${where}: premise, Reset is enabled and the bar's glyphs are read, ${need.join(', ')} among them (${JSON.stringify([...seen])}, Reset on ${r.resetOn})`);
+      ok(wrong.length === 0, `#4808 ${where}: every bar glyph at rest draws a ${BAR_GLYPH.stroke} stroke at ${BAR_GLYPH.size}px in the bar's icon ink ${ink} (${JSON.stringify(wrong.length ? wrong : r.glyphs)})`);
+      ok(r.swatch === (w >= 600), `#4808 ${where}: the switcher ${w < 600 ? 'drops the swatch at the narrow tier' : 'keeps the swatch'} (drawn ${r.swatch})`);
+      ok(!r.cut, `#4808 ${where}: the switcher's brand name is whole, its visible name the brand (${JSON.stringify(r.name)}, cut ${r.cut})`);
+      if (SHOTS && (w === 380 || w === 1280)) await page.screenshot({ path: join(SHOTS, `s4808-bar-${host}-${theme}-${w}.png`) });
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+} // 4808-bar
 // #3553 M1 (the owner's M1 A): SEARCH AT EVERY WIDTH TAKES THE ROW. At the wide tier an open field was `flex: 0 1 50%`
 // beside tabs that kept their width: about 52px of field, "Depth & motion" cut, the no-match status run about 180px past
 // the levers column and over the preview's title, and Close outside the row; on Components Close ran past the column at

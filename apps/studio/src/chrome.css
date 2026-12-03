@@ -577,6 +577,14 @@
    switcher's name short, below. The narrow tier takes `trim` too (#2262), when its own first row would not fit. */
 .p3-frame[data-w="narrow"] :is(.p3-btn, .p3-brand) { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
 .p3-frame[data-w="narrow"] .p3-brand { padding: 0 var(--p3-space-100); }
+/* #4808 (owner decision 2026-12-03): at the narrow tier the switcher drops the brand's swatch, so its whole name fits
+   beside the Reset tile (Q-UI10, no trim). The swatch is decorative: the visible name is the switcher's brand, and its
+   accessible name. The wider tiers keep it. */
+.p3-frame[data-w="narrow"] .p3-brand > .p3-swatch { display: none; }
+/* And the bar's spacer takes back the second gap it adds, so it costs the row one gap, not two: with the swatch gone the
+   plugin's row was still 4px short of the whole name beside Reset, the Agent switch and Update file. Nothing moves while
+   the row has room, since the spacer grows into it; `fitBar` counts the margin. */
+.p3-frame[data-w="narrow"] .p3-bar-main > .p3-spacer { margin-inline-end: calc(-1 * var(--p3-space-075)); }
 .p3-frame[data-w="narrow"] .p3-btn-icon { min-width: var(--p3-ctl-h-xs); }
 .p3-frame[data-w="narrow"] .p3-nav { gap: var(--p3-space-100); padding: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-nav .p3-tabs { display: none; }
@@ -908,7 +916,9 @@
    agent glyph rather than the word, so the brand switcher keeps its room. Only the wide bar's fit steps drop it, with the
    other bar labels. */
 .p3-agent-switch-label { display: inline-flex; align-items: center; }
-.p3-agent-switch-label > .p3-ico { display: none; color: var(--p3-icon); }
+/* #4808 (owner decision 2026-12-03): the glyph takes the bar's one resting icon ink, `icon-2`, as every other bar glyph
+   does (Reset, the switcher's chevron); `icon` drew it darker than Restore beside it. */
+.p3-agent-switch-label > .p3-ico { display: none; color: var(--p3-icon-2); }
 .p3-frame[data-w="wide"][data-bar-fit] .p3-agent-switch-label { display: none; }
 .p3-frame[data-w="narrow"] .p3-agent-switch-label > .p3-ico { display: block; }
 .p3-frame[data-w="narrow"] .p3-agent-switch-word { display: none; }

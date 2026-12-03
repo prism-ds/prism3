@@ -5167,6 +5167,23 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(undone.shape && undone.mode === second, `#4808 web: Undo reset keeps the page in view (Shape & depth ${undone.shape}, mode ${undone.mode})`);
   const again = await page.locator(SLIDER).first().inputValue();
   ok(again === edited && await leaveAsks() === true, `#4808 web: Undo reset brings the edit back, still unsaved (radius ${again}, edited to ${edited})`);
+  // Reset on a page that forces Light (the review's should-fix, owner 2026-12-03): Color › Palettes shows Light while the
+  // chosen mode is kept for the way out (PM1 B). Reset there stays on Palettes, and leaving it for Shape & depth shows the
+  // mode chosen before (`second`), not Light. EXPECTED: `second`, typed above by the choice made through the radios.
+  // MUTATION: `invalidate('mode')` unconditional in `restoreInput` (`store.ts`) → `#4808 web: Reset on Light-pinned Palettes…`.
+  await tabClick(page, 'color');
+  await hooks.click(page.locator('[data-p3="color-sub-palettes"]'));
+  await hooks.need(page, '[data-p3="palettes-levers"]');
+  const pinned = await page.evaluate(() => document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null);
+  const onPal = await off() === false;
+  if (onPal) await hooks.click(page.locator(reset));
+  await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-disabled') === 'true', reset, { timeout: 5000 }).catch(() => {});
+  const stayed = await page.evaluate(() => !!document.querySelector('[data-p3="palettes-levers"]'));
+  await tabClick(page, 'shape');
+  await hooks.need(page, SLIDER);
+  const out = await view();
+  ok(onPal && pinned === 'light' && stayed && out.shape && out.mode === second,
+    `#4808 web: Reset on Light-pinned Palettes stays there, and leaving it shows the mode kept (${out.mode}, want ${second}; Palettes showed ${pinned}, Reset on ${onPal}, stayed ${stayed})`);
   const errs = drain();
   ok(errs.length === 0, `#4808 reset to last save: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
