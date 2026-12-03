@@ -21,7 +21,8 @@
  * resend/hand · server-proof/<arm> · forget-code/<arm> · pair/relay · pair/not-in-file · pair/refused · e2e/routes · e2e/parity · resend/e2e · resend/running ·
  * mcp/args (#2639; mutation: the hand-typed args line back → `mcp/args`) · mcp/build-claim (#4690; mutation: the old timeoutMs text back → `mcp/build-claim`) ·
  * status/commands-none · status/commands-dev · status/commands-release · status/accepted-dev · status/accepted-release (#4690; mutation: run-code dropped
- * from the dev build's list → `status/commands-dev`) · e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
+ * from the dev build's list → `status/commands-dev`) · status/commands-after-disconnect (#4690 review; mutation: the `plugin ? pluginState : null` guard
+ * dropped → `status/commands-after-disconnect`) · e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
  * arm/0-starts · arm/1-starts · arm/<n>-context · arm/<n>-resources · arm/no-leak · arm/1-note · record/calls · record/args · arm/bad-value (#3440;
  * mutation: one sentence of the note leaked into arm 0's figma_status description → `arm/no-leak: arm 0's tools/list …`;
  * one appended to the context refusal's message → `arm/no-leak: arm 0's context refusal …`)
@@ -1308,6 +1309,20 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
     }
     g.PRISM3_DEV = true;
     await call('figma_run', { cmd: 'status', timeoutMs: 8000 });
+    // #4690 review should-fix 2: the dev build disconnects. `detach` keeps the last published state, so only the
+    // `plugin ? … : null` guard in `status()` keeps run-code out of the list now. EXPECTED: the hand-typed stable list,
+    // as with no plugin ever connected; the dev build's list is checked first, so the drop is what moves it.
+    let before: unknown = null;
+    for (let n = 0; n < 50; n++) { before = (await call('figma_status')).value?.commands; if (JSON.stringify(before) === JSON.stringify(DEV_BUILD_COMMANDS)) break; await sleep(20); }
+    refuse = true;
+    sock!.close();
+    let gone: any = null;
+    for (let n = 0; n < 100; n++) { gone = (await call('figma_status')).value; if (gone?.connected === false) break; await sleep(20); }
+    ok(JSON.stringify(before) === JSON.stringify(DEV_BUILD_COMMANDS) && gone?.connected === false
+      && JSON.stringify(gone?.commands) === JSON.stringify(RELEASE_COMMANDS),
+      `#4690 status/commands-after-disconnect: once a dev build disconnects, figma_status lists the commands every build answers (${JSON.stringify(before)} → connected ${gone?.connected}, ${JSON.stringify(gone?.commands)})`);
+    refuse = false;
+    ok(await until(() => relay!.connected()), 'status/commands-after-disconnect: the relay reconnects');
   }
 
   // #2853: the dev build's scan-facts, through the real server (its figma_run takes any cmd) and the real relay into the
