@@ -56,6 +56,7 @@
     { "file": "test-agent-bridge.ts", "floor": 308 },
     { "file": "test-build-completed.ts", "floor": 140 },
     { "file": "test-update-fresh.ts", "floor": 70 },
+    { "file": "test-fresh-file-due.ts", "floor": 10 },
     { "file": "test-update-doc-block.ts", "floor": 71 },
     { "file": "test-update-owner-run.ts", "floor": 34 },
     { "file": "test-update-cover.ts", "floor": 10 },
