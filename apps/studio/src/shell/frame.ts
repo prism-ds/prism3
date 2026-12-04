@@ -514,6 +514,9 @@ export const mountFrame = (app: HTMLElement, opts: {
   const exportPage = hook(h('div', 'p3-export-host'), 'export-host');
   let lastTheme: PageKey = isMenuPage(page) || page === 'components' ? pageOfTab('brand') : page;
   const goArea = (a: AreaId): void => {
+    // #4888 (the owner, 2026-12-03): changing sections closes the Activity drawer. A rail area only: a tab or a sub-page
+    // inside a section leaves it as it is.
+    if (a !== areaOfPage(page)) activity?.sectionChanged();
     if (a === 'theme') setPage(lastTheme);
     else if (a === 'components') setPage(pageOfTab('components'));
     else setPage(a);
