@@ -151,16 +151,32 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
  *  Tabler's 24-unit grid with a 1.5 stroke in `currentColor`, round caps and joins, at the size `chrome.css`
  *  gives `.p3-ico`. */
 export const glyph = (name: Glyph): SVGSVGElement => {
+  const svg = drawn(TABLER[GLYPHS[name]]);
+  // Its name, so a test can say which glyph a control draws (#2995: the rail's icons, read against Q2909.19 A),
+  // and the Tabler icon it draws (#3083).
+  svg.dataset.glyph = name;
+  svg.dataset.icon = GLYPHS[name];
+  return svg;
+};
+/**
+ * The plugin window's resize grip (#4879, the owner's Q2, 2026-12-03: "the conventional diagonal-lines resize grip"): two
+ * diagonal lines in the corner, the long one and a short one nearer the corner. Tabler has no such icon (its `resize` is a
+ * cropped square, its `grip-*` are dots), so this is the one chrome glyph that is not a vendored Tabler icon. It is drawn as
+ * `glyph()` draws every other one: the 24 grid, the 1.5 stroke in `currentColor`, round caps and joins, decorative.
+ */
+const GRIP_LINES = ['M20 9l-11 11', 'M20 15l-5 5'] as const;
+export const gripGlyph = (): SVGSVGElement => {
+  const svg = drawn(GRIP_LINES);
+  svg.dataset.glyph = 'resize';
+  return svg;
+};
+const drawn = (paths: readonly string[]): SVGSVGElement => {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'p3-ico');
   svg.setAttribute('viewBox', '0 0 24 24');
   for (const [k, v] of [['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.5'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) svg.setAttribute(k, v);
   svg.setAttribute('aria-hidden', 'true');
-  // Its name, so a test can say which glyph a control draws (#2995: the rail's icons, read against Q2909.19 A),
-  // and the Tabler icon it draws (#3083).
-  svg.dataset.glyph = name;
-  svg.dataset.icon = GLYPHS[name];
-  for (const d of TABLER[GLYPHS[name]]) {
+  for (const d of paths) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', d);
     svg.append(path);

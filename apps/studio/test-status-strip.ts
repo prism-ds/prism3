@@ -1,5 +1,5 @@
 /**
- * THE STATUS STRIP'S RULES (#3170 part 2, the owner's Q3170.1–6, all A), in Node: `state/status-strip.ts`.
+ * THE STATUS STRIP'S RULES (#3170 part 2, the owner's Q3170.1–5 A; #4859 option C, which replaced Q3170.6 A), in Node: `state/status-strip.ts`.
  *
  *   npx tsx apps/studio/test-status-strip.ts
  *
@@ -12,9 +12,9 @@
  *   still/…    "Still working on <set>" after 3 s with no reading, and not before (Q3170.5 A).
  *   stop/…     "Stop after <set>", and "Stopping after <set>…" once asked (Q3170.4 A).
  *   rows/…     a due row reads Updating while its set is written, Updated once passed, nothing before (Q3170.2 A).
- *   verdict/…  the line the run leaves: done with its time, stopped after a set with what it kept, stopped at a set with
- *              its cause (Q3170.6 A).
- *   order/…    a run wins over the read after open, which wins over a verdict.
+ *   verdict/…  the run's result as `stripVerdict` words it: done with its time, stopped after a set with what it kept,
+ *              stopped at a set with its cause. Since #4859 Activity's bar row and the run's row draw it, not the strip.
+ *   order/…    a run wins over the read after open.
  *   agent/…    #3189: an agent's Capture baseline or Adopt, in its Activity words: indeterminate while it reads the file,
  *              then n of N defs and a bar by defs done; no Stop, no clock. A panel run wins over it; it wins over the read.
  * #3189 mutations, each failing by name: the agent's reading dropped from `stripView` → `agent/check`, `agent/work`;
@@ -47,11 +47,11 @@ console.log('The status strip (#3170 part 2)');
 
 // ── the read after open ──
 {
-  const v0 = stripView({ read: { done: 0, total: 60 }, run: null, step: null, verdict: null, now: T0, nameOf });
+  const v0 = stripView({ read: { done: 0, total: 60 }, run: null, step: null, now: T0, nameOf });
   ok(v0.kind === 'reading' && v0.what === 'Reading this file…' && v0.n === null && v0.fill === null, `read/start: "Reading this file…", indeterminate, no count (${J(v0)})`);
-  const v = stripView({ read: { done: 24, total: 60 }, run: null, step: null, verdict: null, now: T0, nameOf });
+  const v = stripView({ read: { done: 24, total: 60 }, run: null, step: null, now: T0, nameOf });
   ok(v.kind === 'reading' && v.n === 'page 24 of 60' && v.fill === 0.4 && v.sub === 'The panel works meanwhile. Counts may still change.', `read/pages: "page 24 of 60", filled 0.4 (${J(v)})`);
-  ok(stripView({ read: null, run: null, step: null, verdict: null, now: T0, nameOf }).kind === 'idle', 'read/idle: no read and no run, the strip is hidden');
+  ok(stripView({ read: null, run: null, step: null, now: T0, nameOf }).kind === 'idle', 'read/idle: no read and no run, the strip is hidden');
 }
 
 // ── the update ──
@@ -59,45 +59,45 @@ const step = { step: 'update' as const, stopping: false, queue: null };
 let r: StripRun = startStripRun(T0);
 r = withReading(r, { run: 'update', phase: 'check', item: null, done: 0, total: 12 }, T0 + 500);
 {
-  const v = stripView({ read: null, run: r, step, verdict: null, now: T0 + 1000, nameOf });
+  const v = stripView({ read: null, run: r, step, now: T0 + 1000, nameOf });
   ok(v.kind === 'running' && v.what === 'Checking 12 sets before writing' && v.n === '0:01' && v.fill === null && v.stop.label === 'Stop after the check',
     `run/check: before the first write, the check with no count and no fill (#3177) (${J(v)})`);
 }
 r = withReading(r, { run: 'update', phase: 'work', item: 'button', done: 0, total: 12 }, T0 + 2000);
 r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, total: 12 }, T0 + 41_000);
 {
-  const v = stripView({ read: null, run: r, step, verdict: null, now: T0 + 41_500, nameOf });
+  const v = stripView({ read: null, run: r, step, now: T0 + 41_500, nameOf });
   ok(v.kind === 'running' && v.what === 'Updating Checkbox' && v.n === '5 of 12 · 0:41', `run/set: "Updating Checkbox", "5 of 12 · 0:41" (${J(v)})`);
   ok(v.kind === 'running' && Math.abs((v.fill ?? -1) - 4 / 12) < 1e-9, `run/fill: the bar by sets done, 4 of 12 (${v.kind === 'running' ? v.fill : null})`);
   ok(v.kind === 'running' && v.stop.label === 'Stop after Checkbox' && !v.stop.disabled, `stop/label: "Stop after Checkbox" (${v.kind === 'running' ? J(v.stop) : ''})`);
   ok(v.kind === 'running' && v.still === null, 'still/not yet: heard from 0.5 s ago, no "Still working"');
-  const late = stripView({ read: null, run: r, step, verdict: null, now: T0 + 44_000, nameOf });
+  const late = stripView({ read: null, run: r, step, now: T0 + 44_000, nameOf });
   ok(late.kind === 'running' && late.still === 'Still working on Checkbox', `still/after 3 s: "Still working on Checkbox" (${late.kind === 'running' ? late.still : null})`);
-  const early = stripView({ read: null, run: r, step, verdict: null, now: T0 + 43_999, nameOf });
+  const early = stripView({ read: null, run: r, step, now: T0 + 43_999, nameOf });
   ok(early.kind === 'running' && early.still === null, 'still/after 3 s: not at 2.999 s');
-  const back = stripView({ read: null, run: heard(r, T0 + 44_000), step, verdict: null, now: T0 + 44_500, nameOf });
+  const back = stripView({ read: null, run: heard(r, T0 + 44_000), step, now: T0 + 44_500, nameOf });
   ok(back.kind === 'running' && back.still === null, 'still/heard: a message from the run clears it');
   // #4476: a run the host reads as throttled says so in place of "Still working on…", at once and to the run's end; a
   // reading without the flag does not take it back. Mutation: `still` ignoring `throttled` → `still/throttled` fails.
   const NOTE = 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.';
   const slow = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, total: 12, throttled: true }, T0 + 41_000);
-  const t1 = stripView({ read: null, run: slow, step, verdict: null, now: T0 + 41_100, nameOf });
-  const t2 = stripView({ read: null, run: withReading(slow, { run: 'update', phase: 'work', item: 'tag', done: 5, total: 12 }, T0 + 42_000), step, verdict: null, now: T0 + 42_100, nameOf });
-  const t3 = stripView({ read: null, run: heard(r, T0 + 41_000, true), step, verdict: null, now: T0 + 41_100, nameOf });
+  const t1 = stripView({ read: null, run: slow, step, now: T0 + 41_100, nameOf });
+  const t2 = stripView({ read: null, run: withReading(slow, { run: 'update', phase: 'work', item: 'tag', done: 5, total: 12 }, T0 + 42_000), step, now: T0 + 42_100, nameOf });
+  const t3 = stripView({ read: null, run: heard(r, T0 + 41_000, true), step, now: T0 + 41_100, nameOf });
   ok(t1.kind === 'running' && t1.still === NOTE && t2.kind === 'running' && t2.still === NOTE && t3.kind === 'running' && t3.still === NOTE,
     `still/throttled: the note at once, kept by a later reading, and from a build's or style guide's reading (${J([t1, t2, t3].map((v) => (v.kind === 'running' ? v.still : null)))})`);
   ok(withThrottleNote('Drawing table 29 of 45…', true) === `Drawing table 29 of 45… · ${NOTE}` && withThrottleNote('Building variants…', false) === 'Building variants…' && withThrottleNote('Building variants…', undefined) === 'Building variants…',
     `note/line: the Build set and Style guides line carries the note only when throttled (${J([withThrottleNote('Drawing table 29 of 45…', true), withThrottleNote('Building variants…', false)])})`);
-  const stopping = stripView({ read: null, run: r, step: { ...step, stopping: true }, verdict: null, now: T0 + 41_500, nameOf });
+  const stopping = stripView({ read: null, run: r, step: { ...step, stopping: true }, now: T0 + 41_500, nameOf });
   ok(stopping.kind === 'running' && stopping.stop.label === 'Stopping after Checkbox…' && stopping.stop.disabled, `stop/asked: "Stopping after Checkbox…", off (${stopping.kind === 'running' ? J(stopping.stop) : ''})`);
   ok(rowState(r, 'button') === 'updated' && rowState(r, 'checkbox') === 'updating' && rowState(r, 'tag') === null,
     `rows/updating: Button Updated, Checkbox Updating, Tag not reached (${J([rowState(r, 'button'), rowState(r, 'checkbox'), rowState(r, 'tag')])})`);
-  ok(stripView({ read: { done: 3, total: 60 }, run: r, step, verdict: { tone: 'ok', what: 'x', n: 'y', sub: 'z' }, now: T0, nameOf }).kind === 'running', 'order/run: a run wins over the read after open and a verdict');
-  ok(stripView({ read: { done: 3, total: 60 }, run: null, step: null, verdict: { tone: 'ok', what: 'x', n: 'y', sub: 'z' }, now: T0, nameOf }).kind === 'reading', 'order/read: the read after open wins over a verdict');
+  ok(stripView({ read: { done: 3, total: 60 }, run: r, step, now: T0, nameOf }).kind === 'running', 'order/run: a run wins over the read after open');
+  ok(stripView({ read: { done: 3, total: 60 }, run: null, step: null, now: T0, nameOf }).kind === 'reading', 'order/read: the read after open shows with no run');
 }
 {
   const fin = withReading(r, { run: 'update', phase: 'finish', item: null, done: 12, total: 12 }, T0 + 100_000);
-  const v = stripView({ read: null, run: fin, step, verdict: null, now: T0 + 100_000, nameOf });
+  const v = stripView({ read: null, run: fin, step, now: T0 + 100_000, nameOf });
   ok(v.kind === 'running' && v.what === 'Finishing the update' && v.n === '12 of 12 · 1:40' && v.fill === 1, `run/finish: "Finishing the update", "12 of 12" (${J(v)})`);
   ok(rowState(fin, 'checkbox') === 'updated', 'rows/updated: every set the update reached reads Updated once it finishes');
   const ended = stepEnded(fin, T0 + 112_000);
@@ -162,19 +162,19 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
 // ── Apply Theme and the build queue ──
 {
   const a = withReading(startStripRun(T0), { run: 'apply-theme', phase: 'work', item: 'color', done: 1, total: 7 }, T0);
-  const v = stripView({ read: null, run: a, step: { step: 'theme', stopping: false, queue: null }, verdict: null, now: T0 + 12_000, nameOf });
+  const v = stripView({ read: null, run: a, step: { step: 'theme', stopping: false, queue: null }, now: T0 + 12_000, nameOf });
   ok(v.kind === 'running' && v.what === 'Writing color variables' && v.n === '2 of 7 · 0:12' && Math.abs((v.fill ?? 0) - 1 / 7) < 1e-9 && v.stop.label === 'Stop after Theme',
     `run/theme: "Writing color variables", "2 of 7", by stages done (${J(v)})`);
-  const late = stripView({ read: null, run: a, step: { step: 'theme', stopping: false, queue: null }, verdict: null, now: T0 + 3_000, nameOf });
+  const late = stripView({ read: null, run: a, step: { step: 'theme', stopping: false, queue: null }, now: T0 + 3_000, nameOf });
   ok(late.kind === 'running' && late.still === 'Still working on color variables', `still/theme: "Still working on color variables" (${late.kind === 'running' ? late.still : null})`);
-  const q = stripView({ read: null, run: startStripRun(T0), step: { step: 'sets', stopping: false, queue: { id: 'tag', at: 3, of: 7 } }, verdict: null, now: T0, nameOf });
+  const q = stripView({ read: null, run: startStripRun(T0), step: { step: 'sets', stopping: false, queue: { id: 'tag', at: 3, of: 7 } }, now: T0, nameOf });
   ok(q.kind === 'running' && q.what === 'Adding Tag' && q.n === '3 of 7 · 0:00' && q.stop.label === 'Stop after Tag', `run/sets: "Adding Tag", "3 of 7" (${J(q)})`);
   ok(elapsed(3_723_000) === '62:03' && elapsed(-5) === '0:00', 'elapsed: m:ss, never negative');
 }
 
 // ── an agent's Capture baseline and Adopt (#3189) ──
 {
-  const at = (agent: Parameters<typeof stripView>[0]['agent'], read: { done: number; total: number } | null = null) => stripView({ read, agent, run: null, step: null, verdict: null, now: T0, nameOf });
+  const at = (agent: Parameters<typeof stripView>[0]['agent'], read: { done: number; total: number } | null = null) => stripView({ read, agent, run: null, step: null, now: T0, nameOf });
   const c = at({ run: 'capture', phase: 'check', done: 0, total: 60 });
   ok(J(c) === J({ kind: 'reading', what: 'Saving what was built…', n: null, fill: null, sub: 'An agent runs this. Details in Activity.' }),
     `agent/check: while it reads the file, its Activity words, no count, indeterminate (${J(c)})`);
@@ -185,8 +185,8 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(f.kind === 'reading' && f.n === '60 of 60' && f.fill === 1, `agent/finish: every def done, the bar full (${J(f)})`);
   ok(at({ run: 'capture', phase: 'work', done: 3, total: 60 }, { done: 10, total: 60 }).kind === 'reading' && (at({ run: 'capture', phase: 'work', done: 3, total: 60 }, { done: 10, total: 60 }) as { what: string }).what === 'Saving what was built…',
     'order/agent: an agent\'s run wins over the read after open');
-  ok(stripView({ read: null, agent: { run: 'adopt', phase: 'work', done: 1, total: 2 }, run: r, step, verdict: null, now: T0, nameOf }).kind === 'running', 'order/agent-run: a panel run wins over an agent\'s');
-  ok(at(null).kind === 'idle', 'agent/none: no agent run, no read, no verdict: the strip is hidden');
+  ok(stripView({ read: null, agent: { run: 'adopt', phase: 'work', done: 1, total: 2 }, run: r, step, now: T0, nameOf }).kind === 'running', 'order/agent-run: a panel run wins over an agent\'s');
+  ok(at(null).kind === 'idle', 'agent/none: no agent run, no read and no run: the strip is hidden');
   // M-C (#3210 review): the agent's run as the panel hears the host. Its readings set it; `agent-finished` clears it, so
   // the strip is hidden again rather than sitting on "60 of 60"; other messages leave it alone.
   // Mutation: `agentHeard` no longer clears on `agent-finished` → `agent/cleared`.
