@@ -39,10 +39,10 @@
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
 import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
-import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
+import { SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
-import { findCellSets, pickVariant, SAMPLE_TEXT, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
+import { findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
 import type { CellNode } from './style-guide-cells';
 import { realYield } from './write-components';
 import type { YieldFn } from './write-components';
@@ -3078,14 +3078,19 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         return;
       }
       if (spec.kind === 'animation') {
-        // AN ANIMATION STYLE'S SPECIMEN (#2857 motion phase 3): the swatches set's type=default member, painted the cell's
-        // white, its own layers hidden, with the style applied, so it plays what the style plays. A style-guide-only row
-        // (no style) draws the card alone. A Figma with no Motion keeps the card, and the miss is named.
+        // AN ANIMATION STYLE'S SPECIMEN (#2857 motion phase 3): the swatches set's type=default member, its own layers
+        // hidden, with the style applied, so it plays what the style plays. A style-guide-only row (no style) draws the
+        // card alone. A Figma with no Motion keeps the card, and the miss is named. The card is the style guide's own
+        // furniture, never the brand's (#4865, owner 2026-12-03): the cell's secondary gray with the table's 1px row
+        // line as its border, inside, so it shows on the white cell and its motion can be seen without selecting it.
         const v = variantOf(swatches, { type: 'default' }, 'type=default');
         if (!v?.createInstance) { missAt(noLayer, 'type=default', where); return; }
         const inst = v.createInstance() as SgNode;
         for (const k of (inst.children ?? []) as SgNode[]) k.visible = false;
-        inst.fills = CELL_FILL;
+        inst.fills = solid(SECONDARY_CELL);
+        inst.strokes = GRID_LINE;
+        inst.strokeWeight = 1;
+        inst.strokeAlign = 'INSIDE';
         if (row.variableId) {
           let bound = false;
           try { if (inst.applyAnimationStyle) { inst.applyAnimationStyle(row.variableId, { type: 'CUSTOM' }); bound = true; } } catch { /* named below */ }
