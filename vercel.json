@@ -13,7 +13,8 @@
       "fix/*": false,
       "feat/*": false,
       "net/*": false,
-      "conv-*": false
+      "conv-*": false,
+      "poc/*": false
     }
   },
   "headers": [
