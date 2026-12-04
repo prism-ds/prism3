@@ -18,6 +18,7 @@ import { leverHook } from '../levers/controls';
 import { glyph, h, hook, switchEl } from '../shell/dom';
 import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits } from '../state/store';
 import { noteSectionEdit } from '../preview/follow-edit';
+import { floatingTip } from './floating-tip';
 
 export const leverOf = (key: string): Lever | undefined => leverManifest.find((l) => l.key === key);
 const slug = (k: string): string => leverHook(k).slice('lever-'.length);
@@ -220,7 +221,8 @@ export const promoteLever = (section: HTMLElement, b: LeverBlock): void => {
 
 /** An info button and the toggletip it opens, as a lever's head draws them, for a control INSIDE a lever that has
  *  its own note (S4f, QA-B6: Surfaces & fills' contrast floor row). The same classes and the same hook as the
- *  lever's (`lever-info`): it opens help and edits nothing. The caller places the tip. */
+ *  lever's (`lever-info`): it opens help and edits nothing. The caller places the tip, right after the button in reading
+ *  order; since #4872 it opens as a floating tip (`floatingTip`) over the page, so where it sits moves nothing. */
 export const infoTip = (id: string, label: string, text: string): { button: HTMLButtonElement; tip: HTMLElement } => {
   const button = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-info'), 'lever-info');
   button.type = 'button';
@@ -228,19 +230,11 @@ export const infoTip = (id: string, label: string, text: string): { button: HTML
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', id);
   button.append(glyph('info'));
-  const tip = h('p', 'p3-tip', text);
+  const tip = h('div', 'p3-tip');
   tip.id = id;
-  tip.hidden = true;
-  button.onclick = () => { const open = tip.hidden; tip.hidden = !open; button.setAttribute('aria-expanded', String(open)); };
-  // Escape closes an open tip and keeps focus on the ⓘ, as every other opener in the chrome does (#4225). Only while
-  // open, and it stops there, so an enclosing dialog's Escape waits for the next press.
-  button.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || tip.hidden) return;
-    e.preventDefault();
-    e.stopPropagation();
-    tip.hidden = true;
-    button.setAttribute('aria-expanded', 'false');
-  });
+  const say = h('p', 'p3-tip-text', text);
+  tip.append(say);
+  floatingTip(button, tip, say);
   return { button, tip };
 };
 
