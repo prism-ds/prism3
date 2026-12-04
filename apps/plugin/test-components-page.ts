@@ -24,6 +24,8 @@
  *      then rebuilds `_Label` clear of every node. Nothing else moves.
  *   7. `second run`: Set up file again on that file. Nothing moves: the pair is no longer at 0,0.
  *   8. `moved by hand`: the stacked pair dragged together off 0,0. Set up file leaves it as it found it, still stacked.
+ *      Then only `_Section-header` dragged off, `_Headings` left at 0,0; and either set at 1,0, the other at 0,0.
+ *      Nothing moves in any of them: the pair is tidied only when both sets sit at exactly 0,0.
  *   9. `only …`: either set of the pair deleted, the other at 0,0. Nothing moves, and the missing one is not rebuilt.
  *
  * THE HOST is #3308's (`test-update-doc-block.ts`): the shared component shim with its strict default (#3215), a fresh
@@ -42,7 +44,10 @@
  * no two …`; `placeClear` measuring none of the page (`others` empty), which stacks every set onto `_Section-header` as
  * the owner's screenshot shows → every `no two …` arm, `#4917 fresh: the page's order …` and `#4917 existing file: the
  * rebuilt _Label …`; the host's `setsHug` off (every template set 0 by 0) → every `no two …` arm, by its "unmeasured" list.
- * #4919's three are recorded in its PR: `tidyLeftoverPair` without its 0,0 check, moving every set, and running every time.
+ * #4919's, in `tidyLeftoverPair`: moving both sets → `#4919 existing file: nothing already … moves`; never tidying →
+ * `#4919 existing file: _Headings sits 160 right …`; dropping `_Section-header`'s 0,0 check → `#4919 only _Section-header
+ * moved: nothing … moves` and `#4919 _Section-header at 1,0: nothing … moves`; allowing 1px off 0,0 → `#4919
+ * _Section-header at 1,0: nothing … moves` and `#4919 _Headings at 1,0: nothing … moves`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -294,6 +299,24 @@ const STACKED = JSON.stringify(['_Section-header × _Headings']);
   await setUp('#4919 moved by hand');
   still('#4919 moved by hand', before);
   ok(JSON.stringify(overlaps()) === STACKED, `#4919 moved by hand: Set up file leaves a pair moved off 0,0 as it found it (${overlaps().join(', ') || 'none'})`);
+}
+{
+  // Only _Section-header dragged off 0,0; _Headings still there. The pair is not both at 0,0, so nothing moves.
+  await legacyFile('#4919 only _Section-header moved');
+  const sh = page().children.find((k) => k.name === '_Section-header')!;
+  sh.x = -2400; sh.y = 800;
+  const before = at();
+  await setUp('#4919 only _Section-header moved');
+  still('#4919 only _Section-header moved', before);
+}
+for (const [nudged, left] of [['_Section-header', '_Headings'], ['_Headings', '_Section-header']]) {
+  // One set 1px off 0,0, the other at 0,0: 0,0 means exactly 0,0, so nothing moves.
+  await legacyFile(`#4919 ${nudged} at 1,0`);
+  page().children.find((k) => k.name === nudged)!.x = 1;
+  const before = at();
+  ok(before.get(nudged) === '1,0' && before.get(left) === '0,0', `#4919 ${nudged} at 1,0: the file starts with ${nudged} at 1,0 and ${left} at 0,0 (${before.get(nudged)}; ${before.get(left)})`);
+  await setUp(`#4919 ${nudged} at 1,0`);
+  still(`#4919 ${nudged} at 1,0`, before);
 }
 
 /* ── 9. only one of the pair: nothing to move apart ─────────────────────────────────────────────────────────────── */
