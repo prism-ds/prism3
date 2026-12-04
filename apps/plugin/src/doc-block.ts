@@ -39,7 +39,7 @@
  * `ensureFurnitureTemplates` rule. A set already there is repaired in place (`repairDocBlock`, #2902), never rebuilt.
  * What a shim cannot verify, as for every template here, is the rendered result.
  */
-import { autoLayout, isTemplateSet, stackVariants } from './file-components';
+import { autoLayout, isTemplateSet, placeClear, stackVariants } from './file-components';
 import type { FNode } from './file-components';
 import type { TemplatesApi, TemplatesPage } from './furniture-templates';
 
@@ -332,8 +332,7 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     if (swapId && r.specimen) r.specimen.componentPropertyReferences = { mainComponent: swapId };
   }
   stackVariants(set, roots.map((r) => r.root));
-  const boxes = ((page.children ?? []) as { x?: number; width?: number }[]).filter((n) => n !== (set as unknown));
-  if (boxes.length) { (set as { x?: unknown }).x = Math.max(...boxes.map((b) => (b.x ?? 0) + (b.width ?? 0))) + 160; (set as { y?: unknown }).y = 0; }
+  placeClear(page, [set]);
   out.misses = [...new Set(out.misses)];
   return { ...out, status: 'built' };
 };
