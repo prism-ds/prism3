@@ -219,7 +219,7 @@ const g = globalThis as Record<string, unknown>;
 g.figma = shim; g.__html__ = ''; g.PRISM3_BUILD = '2026-10-30T00:00:00Z tree-test0000';
 const log = console.log;
 console.log = (...a: unknown[]) => {
-  if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) { if (a[0].startsWith('[prism3 #701] wire lookups')) telemetry++; return; }
+  if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) { if (/^\[prism3 #701\] wire lookups/.test(a[0])) telemetry++; return; }
   log(...a);
 };
 
