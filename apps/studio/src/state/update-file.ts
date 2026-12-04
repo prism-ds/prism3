@@ -363,11 +363,11 @@ const andList = (names: readonly string[]): string =>
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[] }): string | null =>
   o.off ? o.off : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
 
-/** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 /** #4878: Clean up's rows, in their order. */
 export const CLEAN_KINDS = ['styles', 'variables', 'modes', 'collections', 'furniture', 'panels', 'tables'] as const;
 export type CleanKind = typeof CLEAN_KINDS[number];
 
+/** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
   button: 'Update file',
   busy: 'Updating',

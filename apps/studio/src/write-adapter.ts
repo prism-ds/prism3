@@ -328,15 +328,6 @@ export type StyleGuideOptionsMsg = StyleGuideOptions;
 /** Post one message to the main thread; the bridge unwraps `{ pluginMessage }`. */
 const post = (msg: UiToMain): void => parent.postMessage({ pluginMessage: msg }, '*');
 
-/** The INBOUND wire shape is the plugin's own `MainToUi` (#1840), imported as a TYPE like `UiToMain` above.
- *
- *  It still arrives over `postMessage`, so it is validated field by field rather than cast: the sender is
- *  another context, and an older or newer host build can send a different shape. What changed is where
- *  the validator gets its field NAMES. It used to read a loose shape written out here beside `MainToUi`,
- *  so a field renamed in `messages.ts` kept being read under its old name, arrived as `undefined`, and
- *  no typecheck or test noticed. Each validator below now receives `Untrusted<member>`: the member's own
- *  keys, every value `unknown`. Reading a key the member does not have is a compile error at the read,
- *  while every value is still checked before it is used. */
 /** #4878: a prune preview's items by kind, checked at the boundary. Anything malformed drops them whole, and Clean up
  *  then shows the preview's summary, as before. */
 const strs = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
@@ -355,6 +346,15 @@ export const pruneGroupsOf = (v: unknown): PruneGroups | null => {
 };
 const withGroups = (v: unknown): { groups?: PruneGroups } => { const g = pruneGroupsOf(v); return g ? { groups: g } : {}; };
 
+/** The INBOUND wire shape is the plugin's own `MainToUi` (#1840), imported as a TYPE like `UiToMain` above.
+ *
+ *  It still arrives over `postMessage`, so it is validated field by field rather than cast: the sender is
+ *  another context, and an older or newer host build can send a different shape. What changed is where
+ *  the validator gets its field NAMES. It used to read a loose shape written out here beside `MainToUi`,
+ *  so a field renamed in `messages.ts` kept being read under its old name, arrived as `undefined`, and
+ *  no typecheck or test noticed. Each validator below now receives `Untrusted<member>`: the member's own
+ *  keys, every value `unknown`. Reading a key the member does not have is a compile error at the read,
+ *  while every value is still checked before it is used. */
 type Untrusted<M> = { readonly [K in keyof M]?: unknown };
 type Validator<K extends MainToUi['type']> = (m: Untrusted<OfType<MainToUi, K>>) => HostMessage | null;
 

@@ -246,8 +246,6 @@ export type CheckedSet = {
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
   changes?: { count: number; lines: string[]; kinds: ChangeKinds };
 };
-/** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
- *  member, or take the set out of the library. The three add up to `count`. */
 /** #4878 (owner decision A): what a prune preview would remove, by kind, as Update file › Clean up lists it: each style
  *  kind's names (and those admitted by their description alone, `renamed`), the variables and the modes by collection,
  *  the stranded collections, and the stale canvas labels and backdrops as the set each was drawn for (one entry each). */
@@ -259,6 +257,8 @@ export type PruneGroups = {
   furniture: string[];
 };
 
+/** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
+ *  member, or take the set out of the library. The three add up to `count`. */
 export type ChangeKinds = { breaks: number; retired: number; leaves: number };
 
 /** A style-guide specimen (#259) — the `type` axis of `_style-guide-swatches` a table row instances. */
