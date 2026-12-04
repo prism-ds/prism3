@@ -1627,6 +1627,19 @@ jobs:
       - name: "The motion stage plays the emitted presets (#4571)"
         run: npm run -w @prism3/studio test:plays-the-data
 
+      # #4902: the ACCEPT path of the live-css gate, run end to end. `lint:live-css` (studio job) checks styles.css
+      # against live-css.json and never sweeps, so #4894's first head broke `--accept` ("opened no frame carrying
+      # apps/studio/src/styles.css": the sweep's fingerprint was read from the source, and a frame holds the minified
+      # sheet) with every gate green. This runs the real accept, `--dry-run` so nothing is written: it rebuilds both
+      # bundles, rides test:smoke, test:verdict and test:start under the sweep, and refuses by name when a suite opens
+      # no frame it recognizes, when a corner (web/figma x light/dark) drew no frame, or when the sweep would forget a
+      # live rule. test:chrome, the fourth suite a real accept rides, is left out for time (CI shards it three ways);
+      # these three already reach every corner. AFTER BOTH BUILDS (it rebuilds them itself, as a real accept does).
+      # The browser comes from the install step above.
+      - name: "The live-css accept path sees every corner's frame (#4902)"
+        timeout-minutes: 30
+        run: npm run -w @prism3/studio check:live-css-accept
+
       # TokenPress's own 263 assertions, ported from vitest onto tsx (the suite it arrived with). It
       # runs the exporter end to end against Figma-shaped fixtures, so it is the only thing here that
       # can catch a regression in the OUT direction (Figma -> DTCG). Its runner asserts a per-file
