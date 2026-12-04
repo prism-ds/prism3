@@ -4359,6 +4359,50 @@ for (const host of ['web', 'figma']) {
         const sp0 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
           return { label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null, off: b?.getAttribute('aria-disabled') ?? null, result: r && !r.hidden ? r.textContent : null }; });
         ok(sp0.label === 'Draw specs' && sp0.off === null && sp0.result === null, `${where}: #2830 Q2830.3 A: Specs offers Draw specs, available, with no result yet (${JSON.stringify(sp0)})`);
+        // #4881 (owner decision A): opening Specs asks the host which family leads' sets are on the current page; until it
+        // answers, Draw specs offers itself as before (sp0, no line). On a page with none it is off, says where to go, and
+        // a click posts nothing, even from a control left available (the draw's own guard); on a component page it is on
+        // and names what it will draw; each page change the host reports moves the line. The answers are planted as the
+        // main thread posts them; the expected words are typed here (DRAFT, #4881). Mutation: Draw specs left available
+        // off a component page → `specs/no lead set`.
+        const specLine = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const w = document.querySelector('[data-p3="docs-specs-where"]');
+          return { off: b?.getAttribute('aria-disabled') ?? null, line: w && !w.hidden ? w.textContent : null, described: !!w && b?.getAttribute('aria-describedby') === w.id }; });
+        // Leave Specs for another tab and come back, counting the asks the return posts (`spec-page-request`).
+        await page.evaluate(() => { window.__specAsks = 0; if (!window.__specAsking) { window.__specAsking = true; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'spec-page-request') window.__specAsks++; }); } });
+        if (narrow) { await page.locator('[data-p3="docs-select"]').selectOption('cover'); await page.locator('[data-p3="docs-select"]').selectOption('specs'); }
+        else { await hooks.click(page.locator('[data-p3="docs-tab-cover"]'), WAIT); await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT); }
+        await hooks.need(page, '[data-p3="docs-specs-draw"]');
+        await page.waitForFunction(() => window.__specAsks > 0, null, { timeout: 5000 }).catch(() => {});
+        const spAsks = await page.evaluate(() => window.__specAsks);
+        const spUnknown = await specLine();
+        ok(spAsks >= 1 && spUnknown.line === null, `${where}: #4881 specs/asks: opening Specs asks the host for the page's lead sets, and shows no line before it answers (asks ${spAsks}, ${JSON.stringify(spUnknown)})`);
+        const specPageIs = async (defs, off) => {
+          await postMsg(page, { type: 'spec-page', defs });
+          await page.waitForFunction((o) => (document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null) === o, off, { timeout: 5000 }).catch(() => {});
+          await settle(page);
+          return specLine();
+        };
+        const spNone = await specPageIs([], 'true');
+        await settleWrites(page);
+        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
+        const spNoneW = await settleWrites(page);
+        await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.removeAttribute('aria-disabled'));
+        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
+        const spNoneW2 = await settleWrites(page);
+        ok(spNone.off === 'true' && spNone.line === 'Open a component page to draw its specs.' && spNone.described && spNoneW.length === 0 && spNoneW2.length === 0,
+          `${where}: #4881 specs/no lead set: on a page with no lead set, Draw specs is off, the line beside it says where to go, and a click posts nothing, even from a control left available (${JSON.stringify(spNone)}, posted ${JSON.stringify(spNoneW)}, then ${JSON.stringify(spNoneW2)})`);
+        const spOne = await specPageIs(['button'], null);
+        const spTwo = await specPageIs(['badge', 'divider'], null);
+        const spThree = await specPageIs(['badge', 'divider', 'avatar'], null);
+        const spMany = await specPageIs(['badge', 'divider', 'avatar', 'link'], null);
+        const spBack = await specPageIs([], 'true');
+        const spBtn = await specPageIs(['button'], null);
+        ok(spOne.off === null && spOne.line === 'Draws specs for Button.' && spOne.described,
+          `${where}: #4881 specs/component page: on Button's page, Draw specs is on and the line names what it will draw (${JSON.stringify(spOne)})`);
+        ok(spTwo.line === 'Draws specs for Badge and Divider.' && spThree.line === 'Draws specs for Badge, Divider and Avatar.' && spMany.line === 'Draws specs for Badge, Divider and 2 more.' && spMany.off === null,
+          `${where}: #4881 specs/names: two or three sets are each named, the last with "and"; past three, the first two and how many more (${JSON.stringify(spTwo)}, ${JSON.stringify(spThree)}, ${JSON.stringify(spMany)})`);
+        ok(spBack.off === 'true' && spBack.line === 'Open a component page to draw its specs.' && spBtn.off === null && spBtn.line === 'Draws specs for Button.',
+          `${where}: #4881 specs/page change: each page change moves the line and the button with it (to a bare page ${JSON.stringify(spBack)}, back to Button's ${JSON.stringify(spBtn)})`);
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
         const spW = await takeWrites(page);

@@ -38,9 +38,12 @@ export type DocumentationLend = {
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
   readonly styleGuides: StyleGuidesLend;
   /** Specs' Draw specs (Q2830.3 A): its last state, whether another write holds the canvas, why it cannot run now (the
-   *  file's brand did not restore) or null, and the draw itself, for the current page (`draw-specs`). */
+   *  file's brand did not restore) or null, and the draw itself, for the current page (`draw-specs`). #4881 (owner
+   *  decision A): `sets`, the names of the family leads whose set is on the current page, what the draw would draw:
+   *  empty on a page with none, where Draw specs is off; null until the host has said. `ask` asks the host for them. */
   readonly specs: {
-    readonly read: () => { readonly state: ActionState; readonly busy: boolean; readonly off: string | null };
+    readonly read: () => { readonly state: ActionState; readonly busy: boolean; readonly off: string | null; readonly sets: readonly string[] | null };
+    readonly ask: () => void;
     readonly draw: () => void;
   };
   /** #4469: Export manifest: its last state, and the request, which the host answers with the file's manifest. */
@@ -77,6 +80,10 @@ export const DOCS_COPY = {
   specsDesc: 'Measured drawings of each set on this page, beside its usage panel. Drawn only from here.',
   specsDraw: 'Draw specs',
   specsBusy: 'Drawing specs',
+  /** #4881 (owner decision A). DRAFT, for owner approval. Beside Draw specs: on a page with no lead set, where to go; on
+   *  a component page, what will be drawn. Up to three names in full; past three, the first two and how many more. */
+  specsNoPage: 'Open a component page to draw its specs.',
+  specsWill: (names: readonly string[]): string => `Draws specs for ${names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.`,
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
   /** #4469 (owner decision A). DRAFT, for owner approval. */
   manifest: 'Component manifest',
@@ -221,9 +228,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     draw.type = 'button';
     draw.append(pendingLabel(DOCS_COPY.specsDraw, DOCS_COPY.specsBusy));
     draw.onclick = () => { if (draw.getAttribute('aria-disabled') !== 'true') lend.specs.draw(); };
+    // #4881 (owner decision A): beside the button, what it will draw on this page, or where to go on a page with nothing.
+    const where = hook(h('p', 'p3-sub', ''), 'docs-specs-where');
+    where.id = 'p3-docs-specs-where';
+    draw.setAttribute('aria-describedby', where.id);
     const result = hook(h('p', 'p3-upd-summary', ''), 'docs-specs-result');
     result.setAttribute('aria-live', 'polite');
-    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), draw, result);
+    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), draw, where, result);
     // #4469: Export manifest, a read of the file, so never held by another write.
     const mCard = hook(h('section', 'p3-docs-card'), 'docs-manifest');
     const mGo = hook(h('button', 'p3-btn p3-btn-page'), 'docs-manifest-export');
@@ -235,11 +246,15 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     mCard.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.manifest), h('p', 'p3-sub', DOCS_COPY.manifestDesc), mGo, mLine);
     body.append(card, mCard);
     const paint = (): void => {
-      const { state, busy, off } = lend.specs.read();
+      const { state, busy, off, sets } = lend.specs.read();
       const pending = state === 'pending';
       setBusy(draw, pending);
-      // Another write out, or no brand: unavailable, and named so; drawing, it says so in its own label.
-      if (!pending && (busy || off)) draw.setAttribute('aria-disabled', 'true');
+      // #4881: on a page with no lead set the draw could only fail, so it is off, and the line says where to go.
+      const nothing = sets !== null && sets.length === 0;
+      where.textContent = sets === null ? '' : nothing ? DOCS_COPY.specsNoPage : DOCS_COPY.specsWill(sets);
+      where.hidden = sets === null;
+      // Another write out, no brand, or nothing on this page: unavailable, and named so; drawing, it says so in its own label.
+      if (!pending && (busy || off || nothing)) draw.setAttribute('aria-disabled', 'true');
       else draw.removeAttribute('aria-disabled');
       draw.title = off ?? '';
       const v = state && state !== 'pending' ? state : null;
@@ -252,6 +267,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     };
     paint();
     tabCleanups.push(subscribe('host', paint));
+    // #4881: ask which lead sets this page holds; the host says again on each page change in Figma.
+    lend.specs.ask();
   };
 
   const show = (id: DocTabId, focus: boolean): void => {

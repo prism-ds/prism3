@@ -65,6 +65,7 @@
  * after the usage panel (Q2830.3 A: specs are drawn on request only) → `specs/never on build`, `specs/never on update`.
  * #3091 (section 6d): `watchSets`' listener a no-op, so a set deleted or added by hand stays miscounted until the next
  * read → `hand/delete` and `hand/add`.
+ * #4881 (section 8e): the `spec-page` re-post after `postVerdict` dropped → `specpage/after a build`.
  * The panel's Draw specs (section 8) scoped to the file, not the current page (`main.ts`'s `draw-specs` case passing
  * `'file'`, or `specTargets` ignoring `page`) → `specs/this page`. Draw specs' causes dropped (sections 8a, 8b, #3404) →
  * `causes/draw specs noted`, `causes/draw specs none`, `causes/draw specs refused`, `causes/every verdict`; their kind
@@ -1099,6 +1100,56 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
   ok(threw?.ok === false && threw?.headline === '✗ draw specs failed'
     && JSON.stringify(threw?.causes) === JSON.stringify([{ kind: 'bad', subject: null, what: 'draw specs failed', reasons: ['Error: the file could not be read'] }]), // #4205: `failureDetail`'s class in front
     `causes/draw specs threw: a run that threw is a failure, as its ✗ headline, the error its reason (${JSON.stringify({ headline: threw?.headline, causes: threw?.causes })})`);
+}
+
+// 8d. #4881 (owner decision A): Docs › Specs hears, before any press, which family leads' sets are on the current page
+//     (`spec-page`), through `main.ts`'s own switch and Figma's page-change event. Expected lists are literals: Switch
+//     row's page holds the switch-row lead (its nested switch-control is a member, not a lead); a page with no set holds
+//     none; a page change says the new page's list without being asked. The shim's pages carry no search of their own,
+//     so each page here gets Figma's, walking its children. Mutations: `postSpecPage` posting every lead in the file →
+//     `specpage/bare`; the `currentpagechange` listener not registered → `specpage/follows`.
+{
+  const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)];
+  const searchable = (p: any): any => { p.findAllWithCriteria ??= (c: { types: string[] }) => walk(p).slice(1).filter((n) => c.types.includes(n.type)); return p; };
+  const bare = searchable(mkPage(false));
+  searchable(rowPage);
+  shim.currentPage = rowPage;
+  const onRow = (await ask({ type: 'spec-page-request' }, 'spec-page')).at(-1);
+  ok(JSON.stringify(onRow?.defs) === JSON.stringify(['switch-row']),
+    `specpage/request: asked on Switch row's page, the host names its one lead set (${JSON.stringify(onRow)})`);
+  shim.currentPage = bare;
+  const onBare = (await ask({ type: 'spec-page-request' }, 'spec-page')).at(-1);
+  ok(JSON.stringify(onBare?.defs) === JSON.stringify([]),
+    `specpage/bare: asked on a page with no set, the host names none (${JSON.stringify(onBare)})`);
+  const pageChange = async (to: unknown): Promise<any> => {
+    shim.currentPage = to;
+    posted.length = 0;
+    for (const fn of listeners['currentpagechange'] ?? []) fn(undefined);
+    return posted.filter((m) => m?.type === 'spec-page').at(-1);
+  };
+  const toRow = await pageChange(rowPage);
+  const toBare = await pageChange(bare);
+  ok(JSON.stringify(toRow?.defs) === JSON.stringify(['switch-row']) && JSON.stringify(toBare?.defs) === JSON.stringify([]),
+    `specpage/follows: each page change in Figma says the new page's lead sets, unasked (to Switch row's page ${JSON.stringify(toRow)}, to a bare page ${JSON.stringify(toBare)})`);
+  shim.currentPage = shownPage;
+
+  // 8e. #4881, the third trigger (the #4906 review, should-fix 1): a components write re-posts the page's list after its
+  //     verdict, unasked, so the line beside Draw specs is true once a build lands a set on the page in view. From a bare
+  //     page, the panel builds Progress, a set the file does not hold yet; the build moves the view to the page it lands on, as Figma's does (`setCurrentPageAsync`,
+  //     made real for this run alone and firing no page-change event, so the verdict is the only thing that can post).
+  //     Expected: after the verdict, with no `spec-page-request` sent, a `spec-page` naming Progress, literal. Mutation: the
+  //     re-post after `postVerdict` dropped (`main.ts`) → `specpage/after a build`.
+  shim.currentPage = bare;
+  const realSetPage = shim.setCurrentPageAsync;
+  shim.setCurrentPageAsync = async (p: unknown) => { shim.currentPage = searchable(p); };
+  const landed = await build('progress');
+  shim.setCurrentPageAsync = realSetPage;
+  const at = posted.findIndex((m) => m?.type === 'component-result');
+  const after = posted.slice(at + 1).filter((m) => m?.type === 'spec-page');
+  ok(at >= 0 && landed?.completed === true && !!pageOfSet('progress') && shim.currentPage === pageOfSet('progress')
+    && after.length > 0 && JSON.stringify(after.at(-1)?.defs) === JSON.stringify(['progress']),
+    `specpage/after a build: a build from a bare page that lands Progress on the page in view says that page's lead sets after its verdict, unasked (${JSON.stringify({ headline: landed?.headline, inView: shim.currentPage === pageOfSet('progress'), after })})`);
+  shim.currentPage = shownPage;
 }
 
 // 9. The review of #3034 (Nit 1, and its gap): `specTargets` counts two sets of one name over the WHOLE file before it

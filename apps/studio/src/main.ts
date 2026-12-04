@@ -2210,9 +2210,11 @@ const documentationLend: DocumentationLend = {
   styleGuides: styleGuidesLend,
   // #2830 Q2830.3 A: Draw specs, for the current page, under the build's guard: never beside another components write.
   specs: {
-    read: () => ({ state: host.specsState, busy: componentBusy() || !!updateRun, off: writeOff() }),
+    // #4881 (owner decision A): `sets`, the page's lead sets by name, as the host last said; an empty list holds the draw off.
+    read: () => ({ state: host.specsState, busy: componentBusy() || !!updateRun, off: writeOff(), sets: host.specPage && host.specPage.map(setName) }),
+    ask: () => commit.requestSpecPage(),
     draw: () => {
-      if (componentBusy() || updateRun || restoreFailure) return;
+      if (componentBusy() || updateRun || restoreFailure || host.specPage?.length === 0) return;
       setHost({ specsState: 'pending' });
       hostChanged();
       commit.postDrawSpecs();
