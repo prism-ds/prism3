@@ -33,6 +33,11 @@
  *      a fresh file (not `_Doc-block`, which cannot be built yet); nothing once set up; `_Doc-block` once the four sets
  *      are in; each deleted template and cell set, with `setUp` still true; nothing again after Set up file.
  *
+ * #4900 (JOB 128): the owner's Mac drew Tag's panel, the first one waiting, straight after building `_Doc-block`, and its
+ * anatomy specimen kept the swap's Badge default: a new instance listed the template's Specimen property only from the
+ * host's next turn. The host here does the same (`propsListedNextTurn`), and `0b` and `1` read each waiting panel's
+ * specimen off the canvas (`specimensIn`). With that switch off, the build that drew them without waiting passes both.
+ *
  * THE HOST is #3323's (`test-update-owner-run.ts`): the shared component shim with its strict default (#3215), a fresh
  * file's pages added as properties the host lacks, and the shim's own `liveRoot` search over every page (`pages`), so a
  * set that nests another finds it built. (`test-update-fresh.ts`'s patched search cannot build a nesting set: #3325.)
@@ -53,6 +58,8 @@
  * `_Doc-block` check dropped (`setup-incomplete.ts`) → `setup incomplete/doc block`, `setup incomplete/deleted`; its
  * "once it can be built" condition dropped → `setup incomplete/fresh`; its furniture-template checks dropped →
  * `setup incomplete/deleted`; the read not posted (`main.ts` `fileSets`) → every `setup incomplete/…` arm that lists.
+ * #4900: `docBlockNow` drawing the waiting panels without `docBlockListed`'s wait (`main.ts`), its probe answering true
+ * at once, or its wait not handing the thread back (`async () => {}`) → `#4900 panels-only: …` and `#4900 panels/on: …`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -101,12 +108,17 @@ const posted: any[] = [];
 const brand = Object.values(exampleBrands as Record<string, unknown>)[0] as BrandInput;
 const plans = componentDefs.flatMap((d) => [d, materializeForBrand(d, brand)]).flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
 // No opt-out: the strict host (#3215). `page` is the current page, where the shim's own `currentPage` appends.
+// #4892: the variables as a live set (`liveVars`), so one arm can model a file Theme has not run on, then put them back.
+const THEME_VARS = [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))];
+const themeVars = new Set(THEME_VARS);
 const shim = makeShim({
-  vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+  liveVars: themeVars,
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true }) as Record<string, any>;
+  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true,
+  // #4900: the owner's Mac lists a set's new property on its instances only from the host's next turn (JOB 128).
+  propsListedNextTurn: true }) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>();
 const sharedData = new Map<string, string>();
@@ -179,6 +191,28 @@ const queued = queuedOf(catalog, { present: [] }, queue);
 /** Every node on the file's pages. */
 const onPages = (): Node[] => { const out: Node[] = []; const walk = (n: Node) => { out.push(n); for (const c of (n.children as Node[] | undefined) ?? []) walk(c); }; for (const p of pages) for (const c of p.children) walk(c); return out; };
 const setNamed = (name: string): boolean => onPages().some((n) => n.type === 'COMPONENT_SET' && n.name === name);
+/**
+ * #4900: EACH SPECIMEN IN `def`'s LIVE USAGE PANEL, as what its block's `Specimen` property shows: `def` when it names a
+ * member of `def`'s set, the swap's default (a Badge member) otherwise, `none` with no property listed. Read off the
+ * panel's `Type=Specimen` block instances, in the order drawn, and the sets' members by id: the shim's instances carry
+ * none of their main's layers, so the swapped-in member is read from the property, as the panel wrote it.
+ */
+const specimensIn = (def: string): string[] => {
+  const ofSet = (id: unknown): string | undefined => onPages().find((n) => n.type === 'COMPONENT_SET' && (n.children as Node[] | undefined ?? []).some((m) => m.id === id))?.name as string | undefined;
+  const panel = onPages().find((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' && t.def === def; });
+  const out: string[] = [];
+  const walk = (n: Node): void => {
+    const main = (n as { mainComponent?: { name?: string } }).mainComponent;
+    if (n.type === 'INSTANCE' && main?.name === 'Type=Specimen, Size=sm') {
+      const props = ((n as { componentProperties?: Record<string, { value: unknown }> }).componentProperties) ?? {};
+      const key = Object.keys(props).find((k) => k.startsWith('Specimen#'));
+      out.push(key ? ofSet(props[key].value) ?? `? ${String(props[key].value)}` : 'none');
+    }
+    for (const c of (n.children as Node[] | undefined) ?? []) walk(c);
+  };
+  if (panel) walk(panel);
+  return out;
+};
 const livePanels = (): string[] => onPages().flatMap((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' ? [t.def] : []; });
 /** Back to a fresh file: one empty page, no data. The shim keeps its own counters, which no assertion reads. */
 const freshFile = (): void => {
@@ -287,6 +321,13 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   // Literal, sorted. (mutation: `docBlockNow` no longer drawing the waiting panels → this arm, `(none)`)
   ok(JSON.stringify([...livePanels()].sort()) === '["badge","divider","tag"]' && panelFamily('list-item')?.lead === 'list',
     `#4809 panels-only: the sets step draws one panel each beside Badge, Divider and Tag, and none beside List item, whose family's panel is List's (${livePanels().sort().join(', ') || 'none'})`);
+  // #4900 (JOB 128): each waiting panel was drawn once `_Doc-block`'s instances list its Specimen property, so each one's
+  // specimen is its own set. On the Mac, Tag's (drawn first) showed the swap's Badge default. Literal: one Specimen block
+  // each here, since the shim's instances carry no layers to mark more parts on. (mutation: `docBlockNow` drawing the
+  // waiting panels without `docBlockListed`'s wait, or that wait not handing the thread back → this arm, `none` each)
+  const shown = JSON.stringify(Object.fromEntries(['tag', 'divider', 'badge'].map((d) => [d, specimensIn(d)])));
+  ok(shown === '{"tag":["tag"],"divider":["divider"],"badge":["badge"]}',
+    `#4900 panels-only: each waiting panel's specimen is its own set: Tag's shows Tag, not the swap's Badge default (${shown})`);
   // The update step: checked again (the sets step moved the file), held against what was reviewed, then applied.
   const again = await send({ type: 'update-check-request', defs: updatable }, ['update-check']);
   ok(!!again && recheckHolds(updatable, answered?.sets ?? [], again.sets ?? []),
@@ -295,6 +336,63 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
   ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage panels drawn')),
     `#4809 panels-only: the update draws the panels, with no "No usage panels drawn" line (${said(u)} ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
+}
+
+/* ── 0c. an unthemed file, panels added, no Theme step (#4892, the review nit on `panelsFirstOf`) ─────────────────── */
+// `panelsFirstOf` does not ask whether the file holds the theme `_Doc-block` binds. Measured here, it need not: in a
+// file with no variables and no text styles, the scoped check reads Link and Focus Ring as blocked by the theme, and
+// `updateDefsOf` keeps only the panel sets the check does not block, so `panelsFirstOf` is handed none, answers null, and
+// the run has no sets step. A build asked as that step asks (`docBlock: true`) builds the set alone: the build's own ask
+// reads the theme (`docBlockThemed`). Once Theme has run (the variables and styles put back), the same plan builds the
+// template's sets first, then `_Doc-block`, so the file converges on the next Update file. Expected values typed by hand.
+// MUTATIONS: `updateDefsOf` keeping a panel set the check blocks (its `!c.blocked` dropped, `update-file.ts`) →
+// `#4892 unthemed: the run …`; the build's ask not reading the theme (`docBlockThemed` dropped from `blockFirst`,
+// `main.ts`) → `#4892 unthemed: asked …`.
+{
+  freshFile();
+  const textStyles = (await shim.getLocalTextStylesAsync()) as unknown[];
+  const keptStyles = textStyles.splice(0);
+  themeVars.clear();
+  try {
+    await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+    await setUp('#4892 unthemed');
+    const b = await build('link', false);
+    ok(b?.completed === true && setNamed('link') && livePanels().length === 0 && !setNamed('_Doc-block'),
+      `#4892 unthemed: fixture: Link built in a file with no theme, with no panel and no _Doc-block (${said(b)})`);
+    const f = await fileRead();
+    const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.docBlockLacks ? { docBlockLacks: f.docBlockLacks } : {}), ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
+    const panelSets = panelSetsOf(catalog, view, []);
+    const t = defaultTicks(catalog, view, []);
+    const answered = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, view), t, panelSets) }, ['update-check']);
+    const blocked = (answered?.sets ?? []).filter((c: any) => c.blocked && c.themeBlocked).map((c: any) => c.def).sort();
+    const updatable = updateDefsOf(t, answered ?? { sets: [] }, panelSets);
+    const firstSets = panelsFirstOf(catalog, view, [], t.panels, updatable.filter((id) => panelSets.includes(id)));
+    const steps = stepsOf({ ...t, update: new Set(updatable) }, view, firstSets ?? [], firstSets !== null);
+    ok(t.panels && !t.theme && JSON.stringify(panelSets) === '["focus-ring","link"]' && JSON.stringify(f?.docBlockLacks) === '["badge","tag","list-item","divider"]'
+      && JSON.stringify(blocked) === '["focus-ring","link"]' && JSON.stringify(updatable) === '[]' && firstSets === null && !steps.includes('sets'),
+      `#4892 unthemed: the run, Theme unticked, updates no panel set the check blocks on the theme, so it builds none of _Doc-block's sets (${JSON.stringify({ panels: t.panels, theme: t.theme, panelSets, lacks: f?.docBlockLacks, blocked, updatable, first: firstSets, steps })})`);
+    const a = await build('badge', true);
+    ok(a?.completed === true && setNamed('badge') && !['tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block'),
+      `#4892 unthemed: asked as the sets step asks, Badge's build builds Badge alone: no Tag, List item, Divider or _Doc-block (${said(a)}; ${['tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+  } finally {
+    for (const v of THEME_VARS) themeVars.add(v);
+    textStyles.push(...keptStyles);
+  }
+  // Theme has run: the next Update file's plan builds the three sets the file lacks, then the update.
+  const f2 = await fileRead();
+  const view2: FileSets = { present: f2?.present ?? [], setUp: f2?.setUp === true, error: null, due: f2?.due ?? {}, ...(f2?.docBlockLacks ? { docBlockLacks: f2.docBlockLacks } : {}), ...(f2?.unpaneled ? { unpaneled: f2.unpaneled, panelLeads: f2.panelLeads } : {}) };
+  const panelSets2 = panelSetsOf(catalog, view2, []);
+  const t2 = defaultTicks(catalog, view2, []);
+  const answered2 = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, view2), t2, panelSets2) }, ['update-check']);
+  const updatable2 = updateDefsOf(t2, answered2 ?? { sets: [] }, panelSets2);
+  const first2 = panelsFirstOf(catalog, view2, [], t2.panels, updatable2.filter((id) => panelSets2.includes(id)));
+  const steps2 = stepsOf({ ...t2, update: new Set(updatable2) }, view2, first2 ?? [], first2 !== null);
+  ok(JSON.stringify(first2) === '["tag","divider","list-item"]' && JSON.stringify(steps2) === '["sets","update"]',
+    `#4892 unthemed: once Theme has run, the next run builds the three sets _Doc-block lacks first, then updates (${JSON.stringify({ updatable: updatable2, first: first2, steps: steps2 })})`);
+  const made = new Set<string>();
+  for (const id of first2 ?? []) { if (made.has(id)) continue; const r = await build(id, true); for (const x of Array.isArray(r?.alsoBuilt) ? r.alsoBuilt : []) made.add(x); }
+  ok(setNamed('_Doc-block') && ['badge', 'tag', 'list-item', 'divider'].every(setNamed),
+    `#4892 unthemed: and that sets step builds _Doc-block (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
 }
 
 /* ── 1. panels on ─────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -329,6 +427,13 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     // `alsoBuilt` → `panels/on: sets/badge: also built as data`)
     if (i === 0) ok(JSON.stringify(r?.alsoBuilt) === JSON.stringify(['icon', 'focus-ring', 'tag', 'list-item', 'divider']),
       `panels/on: sets/${id}: also built as data: the result carries the ids it built first (${JSON.stringify(r?.alsoBuilt ?? null)})`);
+    // #4900: main's queued path draws the same waiting panels, Tag's first, so the same holds. Literal, as in `0b`.
+    // (mutation: as `#4900 panels-only` → this arm)
+    if (i === 0) {
+      const shown = JSON.stringify(Object.fromEntries(['tag', 'divider', 'badge'].map((d) => [d, specimensIn(d)])));
+      ok(shown === '{"tag":["tag"],"divider":["divider"],"badge":["badge"]}',
+        `#4900 panels/on: sets/${id}: each waiting panel's specimen is its own set: Tag's shows Tag, not the swap's Badge default (${shown})`);
+    }
   }
   ok(setNamed('_Doc-block'), 'panels/on: _Doc-block: the template is in the file');
   ok(['badge', 'tag', 'list-item', 'divider'].every(setNamed), `panels/on: the four sets _Doc-block is built from are in the file`);

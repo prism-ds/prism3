@@ -643,6 +643,13 @@ ok(onDue === 1 && livePanel().length === 1,
   ok(livePanel().length === 1 && docs?.settings?.panels === true && Array.isArray(fsL?.unpaneled) && !('addablePanels' in fsL),
     `#4809 existing file: with a panel in the file, an old record counts as added: Docs is told so, and the read lists the sets with no panel (${JSON.stringify({ docs: docs?.settings ?? null, unpaneled: fsL?.unpaneled, addable: fsL?.addablePanels })})`);
   ok(JSON.stringify(fsL?.due?.badge) === '{"state":"due","reason":"panel"}', `#4809 existing file: an out-of-date panel is Due, so Update file lists it, ticked (${JSON.stringify(fsL?.due?.badge)})`);
+  // #4892: THE BADGE'S RECOUNT HOLDS THE SAME CREDIT. Update file's badge recounts with no page load (`fileDue`), from the
+  // census the read above cached; Badge has its panel, so it is not in the unpaneled list, and its out-of-date panel is
+  // Due in the recount as in the read. Expected by hand: `{"state":"due","reason":"panel"}`, Badge absent from
+  // `unpaneled`. MUTATION: `fileDue` handing `dueOf` `present` as the unpaneled list → `#4892 existing file (recount): …`.
+  const fdL = (await ask({ type: 'due-request', seq: 4892 }, 'file-due'))[0];
+  ok(JSON.stringify(fdL?.due?.badge) === '{"state":"due","reason":"panel"}' && Array.isArray(fdL?.unpaneled) && !fdL.unpaneled.includes('badge'),
+    `#4892 existing file (recount): the badge's recount reads the same out-of-date panel as Due, so the badge counts it (${JSON.stringify({ recount: fdL?.due?.badge, unpaneled: fdL?.unpaneled })})`);
   pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: entry } }));
   // Every panel gone, the same old record: not added.
   for (const n of livePanel()) badgePage!.children.splice(badgePage!.children.indexOf(n as Node), 1);
