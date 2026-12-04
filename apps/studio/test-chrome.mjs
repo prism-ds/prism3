@@ -26533,14 +26533,32 @@ if (runs('4810')) {
 //  (j) `role="status"` dropped → `#4872 … the tip's text is a status region holding its words`;
 //  (k) `shut?.()` dropped → `#4872 … opening another ⓘ closes the first`;
 //  (m) the `scroll` listener dropped → `#4872 … scrolling the levers pane keeps the tip open, 8px from its ⓘ`.
+// The fix lane on #4880 (owner decisions 2026-12-03) adds, each failing by name:
+//  (n) `if (!seen(b, W, H)) { close(); return; }` dropped → `#4872 … once its ⓘ has scrolled out of the levers pane, the tip closes`;
+//  (o) the `.p3-tip` box-shadow rule dropped from `chrome.css` (and SANCTIONED_SHADOWS) → `#4872 … the tip casts the sanctioned shadow`;
+//  (p) the ×'s hover rule dropped → `#4872 … the × draws no edge under the pointer`;
+//  (q) Escape's `e.stopPropagation()` dropped → `#4872 … Escape stops at the tip: a listener below the window waits for the next press`;
+//  (r) the `requestAnimationFrame` re-announce dropped → `#4872 … on open the status region's words are put back once`;
+//  (s) the key listener's `!tip.isConnected` guard dropped → `#4872 … once a rebuild takes the open tip out of the page, Escape is not swallowed`.
+// Its shadow ink is the emission's scrim, read by this file's own walk (DRAWER_SHADOW_INK, #3113); its geometry is typed.
 if (runs('4872')) {
 const FT_GAP = 8;   // space-100: the gap to the ⓘ, and the margin the tip keeps inside the window
 const FT_LOOK = { light: { bg: 'rgb(13, 13, 14)', ink: 'rgb(247, 247, 247)' }, dark: { bg: 'rgb(247, 247, 247)', ink: 'rgb(13, 13, 14)' } };
 const FT_RADIUS = '4px';
-const FT_CLOSE = 'Close';   // DRAFT (#4872): the ×'s accessible name, the owner's to confirm
+const FT_CLOSE = 'Close';   // the ×'s accessible name, approved by the owner on #4880 (2026-12-03)
 const FT_HIT = 24;          // hit-min
 const FT_INFO = '[data-p3="levers-pane"] [data-p3="lever-info"]';
 const FT_SWEEP = { 'color-palettes': 4, 'color-contrast': 3 };   // the ⓘs each page draws today, a floor
+const FT_SHADOW = { x: 0, y: 6, blur: 20, spread: -4 };   // #4880: space-075 down, a space-250 blur, drawn in space-050
+const FT_NO_EDGE = 'rgba(0, 0, 0, 0)';   // the ×'s border at rest and under the pointer
+/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
+ *  press the tip let through changes nothing else on the page. */
+const ftEscWatch = (page, on) => page.evaluate((on) => {
+  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
+  document.removeEventListener('keydown', window.__ftEscFn, true);
+  return window.__ftEsc;
+}, on);
+const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 console.log(`\n#4872: the ⓘ's floating tip\n${'='.repeat(78)}`);
 /** The `i`th drawn ⓘ in the levers pane and its tip, read together. */
 const ftRead = (page, i) => page.evaluate(([sel, i]) => {
@@ -26554,7 +26572,7 @@ const ftRead = (page, i) => page.evaluate(([sel, i]) => {
     after: !!(b.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING),
     b: { l: br.left, r: br.right, t: br.top, bt: br.bottom }, tp: { l: tr.left, r: tr.right, t: tr.top, bt: tr.bottom, w: tr.width, h: tr.height },
     W: document.documentElement.clientWidth, H: document.documentElement.clientHeight,
-    bg: cs.backgroundColor, ink: cs.color, radius: cs.borderTopLeftRadius,
+    bg: cs.backgroundColor, ink: cs.color, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow,
     status: t.querySelector('[role="status"]')?.textContent ?? null, text: t.textContent.trim(),
     x: x && xr ? { name: x.getAttribute('aria-label'), w: xr.width, h: xr.height, held: x.disabled || x.getAttribute('aria-disabled') === 'true' } : null,
     focus: a === b ? 'info' : t.contains(a) ? (a?.getAttribute('data-p3') ?? 'tip') : (a?.getAttribute('data-p3') ?? a?.tagName ?? null) };
@@ -26569,7 +26587,8 @@ for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {
     for (const w of [1280, 640, 380]) {
       const where = `#4872 ${host} ${theme} ${w}`;
-      const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+      // Screenshots for the owner at deviceScaleFactor 2; every check reads CSS pixels, so the scale moves none.
+      const { ctx, page, errors } = await open({ host, theme, w, h: 900, scale: SHOTS ? 2 : 1 });
       let step = 'open';
       try {
         await showLevers(page, w);
@@ -26579,6 +26598,11 @@ for (const host of ['web', 'figma']) {
         await settle(page);
         step = 'open the first ⓘ';
         const before = await ftBoxes(page);
+        await first.evaluate((b) => {
+          const say = document.getElementById(b.getAttribute('aria-controls') ?? '')?.querySelector('[role="status"]');
+          window.__ftSaid = [];
+          if (say) new MutationObserver((ms) => { for (const m of ms) window.__ftSaid.push({ out: [...m.removedNodes].map((n) => n.textContent).join(''), in: [...m.addedNodes].map((n) => n.textContent).join('') }); }).observe(say, { childList: true });
+        });
         await hooks.click(first);
         await settle(page);
         const o = await ftRead(page, 0);
@@ -26596,6 +26620,20 @@ for (const host of ['web', 'figma']) {
           `${where}: the tip is the tiles' dark bubble: fill ${FT_LOOK[theme].bg}, ink ${FT_LOOK[theme].ink}, radius ${FT_RADIUS} (${JSON.stringify(o && { bg: o.bg, ink: o.ink, radius: o.radius })})`);
         ok(!!o?.x && o.x.name === FT_CLOSE && o.x.w >= FT_HIT && o.x.h >= FT_HIT,
           `${where}: the tip draws a × named "${FT_CLOSE}", at least ${FT_HIT} × ${FT_HIT} (${JSON.stringify(o?.x)})`);
+        const said = await page.evaluate(() => window.__ftSaid);
+        ok(!!o && said.length === 1 && said[0].out === o.status && said[0].in === o.status,
+          `${where}: on open the status region's words are put back once, the same words, so a screen reader says them (${JSON.stringify(said)})`);
+        const sh = parseShadow(o?.shadow);
+        const ink = DRAWER_SHADOW_INK[theme];
+        ok(!!sh && sh.x === FT_SHADOW.x && sh.y === FT_SHADOW.y && sh.blur === FT_SHADOW.blur && sh.spread === FT_SHADOW.spread && sh.rgba === ink,
+          `${where}: the tip casts the sanctioned shadow, ${FT_SHADOW.y}px down with a ${FT_SHADOW.blur}px blur, in the emission's scrim (${ink}) — drew ${JSON.stringify(o?.shadow)}`);
+        const xEdge = () => page.locator('[data-p3="tip-close"]').evaluate((n) => getComputedStyle(n).borderTopColor);
+        const restEdge = await xEdge();
+        await page.locator('[data-p3="tip-close"]').hover();
+        await settle(page);
+        const hoverEdge = await xEdge();
+        ok(restEdge === FT_NO_EDGE && hoverEdge === FT_NO_EDGE,
+          `${where}: the × draws no edge under the pointer, as the tiles' bubble draws none (at rest ${restEdge}, hovered ${hoverEdge})`);
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `tip-4872-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}.png`) });
 
         step = 'a second click';
@@ -26610,6 +26648,20 @@ for (const host of ['web', 'figma']) {
         await settle(page);
         r = await ftRead(page, 0);
         ok(!!r && !r.open && r.expanded === 'false' && r.focus === 'info', `${where}: Escape closes it and focus stays on the ⓘ (${JSON.stringify(r && { open: r.open, expanded: r.expanded, focus: r.focus })})`);
+
+        step = 'Escape stops at the tip';
+        // #4225: an enclosing dialog's Escape waits for the next press. The tip's listener is the window's, so a listener
+        // on the document, below it, stands in for the dialog: it must not see the press that closes the tip, and must
+        // see the next one.
+        await hooks.click(first);
+        await ftEscWatch(page, true);
+        await page.keyboard.press('Escape');
+        const esc1 = await ftEscSeen(page);
+        r = await ftRead(page, 0);
+        await page.keyboard.press('Escape');
+        const esc2 = await ftEscWatch(page, false);
+        ok(esc1 === 0 && esc2 === 1 && !!r && !r.open,
+          `${where}: Escape stops at the tip: a listener below the window waits for the next press (#4225) (saw ${esc1} on the closing press, ${esc2} after the next; open ${r?.open})`);
 
         step = 'Escape from the ×';
         await hooks.click(first);
@@ -26663,6 +26715,34 @@ for (const host of ['web', 'figma']) {
         ok(top1 !== top0 && !!r && r.open && (Math.abs(r.tp.t - r.b.bt - FT_GAP) <= 0.5 || Math.abs(r.b.t - r.tp.bt - FT_GAP) <= 0.5),
           `${where}: scrolling the levers pane keeps the tip open, ${FT_GAP}px from its ⓘ (scrollTop ${top0} → ${top1}; ${JSON.stringify(r && { open: r.open, b: r.b, tp: r.tp })})`);
         await hooks.click(first);
+
+        step = 'scrolled out';
+        // #4880 (owner, 2026-12-03): once its ⓘ has scrolled out of the levers pane, the tip closes, so it never floats
+        // over the bar or the tabs above. Half out, it stays open and inside the pane: a click on a part-hidden ⓘ scrolls
+        // it into view after the tip opens, so that must not close it.
+        await hooks.scrollIntoView(first);
+        await hooks.click(first);
+        await settle(page);
+        /** Scrolls the pane so the first drawn ⓘ is half above the pane's visible top edge, or (`whole`) 4px past it. */
+        const ftScrollOut = (whole) => page.locator('[data-p3="levers-pane"]').evaluate((p, [sel, whole]) => {
+          const b = [...p.querySelectorAll(sel)].find((x) => x.getClientRects().length > 0);
+          const top = () => p.getBoundingClientRect().top + p.clientTop;
+          const br = b.getBoundingClientRect();
+          p.scrollTop += br.top - top() + (whole ? br.height + 4 : br.height / 2);
+          const nr = b.getBoundingClientRect();
+          return { paneTop: top(), b: { t: nr.top, bt: nr.bottom } };
+        }, ['[data-p3="lever-info"]', whole]);
+        const half = await ftScrollOut(false);
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(!!r && r.open && half.b.t < half.paneTop && half.b.bt > half.paneTop && r.tp.t >= half.paneTop,
+          `${where}: with its ⓘ half out of the levers pane, the tip stays open, inside the pane (${JSON.stringify({ half, open: r?.open, tipTop: r?.tp.t })})`);
+        const gone = await ftScrollOut(true);
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(!!r && gone.b.bt < gone.paneTop && !r.open && r.expanded === 'false',
+          `${where}: once its ⓘ has scrolled out of the levers pane, the tip closes and never floats over the chrome above it (${JSON.stringify({ gone, open: r?.open, expanded: r?.expanded, tipTop: r?.tp.t })})`);
+        if (SHOTS && r?.open) await page.screenshot({ path: join(SHOTS, `tip-4872-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-scrolled-out.png`) });
 
         step = 'one at a time';
         await hooks.scrollIntoView(first);
@@ -26745,6 +26825,26 @@ for (const host of ['web', 'figma']) {
         ok(fc.active && fc.open && !!fc.edge && fc.edge.w >= 1 && fc.edge.wl >= 1 && fc.edge.style === 'solid' && fc.edge.color === fc.ink && fc.fill === fc.ground && fc.ink !== fc.ground,
           `${where}: under forced colors the tip keeps a CanvasText edge on a Canvas fill (${JSON.stringify(fc)})`);
         await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+        await hooks.click(fi);
+        await settle(page);
+
+        step = 'a rebuilt pane';
+        // A pane rebuilt while a tip is open takes the tip out of the page, and the platform hides it without an event.
+        // Its window listeners must not outlive it: the next Escape reaches a listener below the window.
+        await hooks.click(fi);
+        await settle(page);
+        const gone2 = await page.evaluate((sel) => {
+          const b = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0);
+          const t = b && document.getElementById(b.getAttribute('aria-controls') ?? '');
+          const was = !!t?.matches(':popover-open');
+          (b?.closest('.p3-lsec') ?? b?.parentElement)?.remove();
+          return { was, inPage: !!t?.isConnected };
+        }, FT_INFO);
+        await ftEscWatch(page, true);
+        await page.keyboard.press('Escape');
+        const escR = await ftEscWatch(page, false);
+        ok(gone2.was && !gone2.inPage && escR === 1,
+          `${where}: once a rebuild takes the open tip out of the page, Escape is not swallowed: a listener below the window sees it (${JSON.stringify({ ...gone2, saw: escR })})`);
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
       } catch (e) {
         ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

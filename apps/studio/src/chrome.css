@@ -1074,6 +1074,12 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-tip > .p3-btn { min-width: var(--p3-hit-min); min-height: var(--p3-hit-min); }
 .p3-tip > .p3-btn .p3-ico { color: var(--p3-inv-text); }
 .p3-tip > .p3-btn:focus-visible { outline-color: var(--p3-inv-text); outline-offset: calc(-1 * var(--p3-focus-width)); }
+/* The × draws no edge under the pointer, as the tiles' bubble draws none: the levers' ghost hover edge stops here. */
+.p3-tip > .p3-btn:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: transparent; }
+/* T5, a sanctioned shadow (owner, 2026-12-03, on #4880): the tip is a floating layer over content, so it casts one down,
+   in the chrome's scrim, close to the tiles' bubble's. Only while open: a closed tip draws nothing, and T5's sweep reads
+   every element, drawn or not. Recorded in SANCTIONED_SHADOWS (`chrome/spec.mjs`) word for word. */
+.p3-tip:popover-open { box-shadow: 0 var(--p3-space-075) var(--p3-space-250) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }
 .p3-lever-ctl { display: grid; gap: var(--p3-rhythm-hint); min-width: 0; }
 .p3-lever-state:empty { display: none; }
 .p3-sub { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
