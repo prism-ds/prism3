@@ -938,6 +938,19 @@ export const GATES: Gate[] = [
     precondition: chromiumPrecondition,
   },
   {
+    // #4902: the gate above never sweeps, so nothing ran its --accept path, and #4894's first head broke it ("opened
+    // no frame carrying styles.css") with every gate green. This runs the real accept with --dry-run over test:smoke,
+    // test:verdict and test:start, which reach all four corners. It rebuilds both bundles and drives them, so it runs
+    // after both builds. Measured 739s in a 4-CPU cloud container; the default limit is 1200s, so it is raised.
+    id: 'live-css-accept',
+    ciStep: "The live-css accept path sees every corner's frame (#4902)",
+    cmd: ws('@prism3/studio', 'check:live-css-accept'),
+    after: ['build-web', 'build-plugin'],
+    why: 'it rebuilds and drives the built dist/main.js and dist/ui.html in a browser',
+    precondition: chromiumPrecondition,
+    timeoutS: 1800,
+  },
+  {
     // #2997 gate 1 — renders the shadcn projection itself and measures it in Chromium (hence the precondition and
     // the studio job, where CI installs the browser). Reads no bundle, so no `after`.
     id: 'lint-shadcn-contrast',

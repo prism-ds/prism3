@@ -1553,6 +1553,16 @@ npm run lint:live-css -w @prism3/studio     # no LIVE styles.css rule was remove
                                             #   moves only by `-- --accept`, which re-sweeps and
                                             #   refuses to forget a rule the DOM still draws unless
                                             #   it is named with `--allow '<key>'`
+npm run check:live-css-accept -w @prism3/studio # that accept path, end to end (#4902): `--accept
+                                            #   --dry-run` over test:smoke, test:verdict and
+                                            #   test:start, which reach all four corners. Writes
+                                            #   nothing. Fails by name when a suite opens no frame
+                                            #   the sweep recognizes, a corner drew no frame, or the
+                                            #   sweep would forget a live rule. #4894's first head
+                                            #   broke the accept (fingerprint read from the source,
+                                            #   not the shipped CSS) with every gate green. AFTER
+                                            #   BOTH BUILDS; it rebuilds them, as an accept does.
+                                            #   CI: the `surfaces` job.
 npm run typecheck -w @prism3/plugin      # BOTH contexts — main (no DOM) and ui (no figma.*)
 npm run test      -w @prism3/plugin      # write / readback / persist / float / styles shims
 npm run build     -w @prism3/plugin      # dist/main.js must contain 0 `node:` builtins — asserted by
