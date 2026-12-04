@@ -18,9 +18,13 @@
  *      builds `_Doc-block` (#846). It lands clear, and nothing moves.
  *   5. `panels first`: Set up file, Link built without the ask, then Badge, Tag, Divider and List item each built with
  *      the ask, the order #4835's panels-only run posts them in. `_Doc-block` lands clear, and nothing moves.
- *   6. `existing file`: a file set up before this fix, its `_Headings` over its `_Section-header`, and its `_Label`
- *      deleted. Set up file rebuilds `_Label` clear of every node, and leaves the pair as it found it: Set up file (and
- *      Update file's Set up file step, which posts the same message) does not lay out sets already in the file.
+ *   6. `existing file`: a file set up before this fix, its `_Headings` over its `_Section-header`, both at 0,0, and its
+ *      `_Label` deleted. Set up file (and Update file's Set up file step, which posts the same message) moves `_Headings`
+ *      off the pair by `placeClear`, once (#4919, owner decision B; this flips #4917's pin, which held the pair as found),
+ *      then rebuilds `_Label` clear of every node. Nothing else moves.
+ *   7. `second run`: Set up file again on that file. Nothing moves: the pair is no longer at 0,0.
+ *   8. `moved by hand`: the stacked pair dragged together off 0,0. Set up file leaves it as it found it, still stacked.
+ *   9. `only …`: either set of the pair deleted, the other at 0,0. Nothing moves, and the missing one is not rebuilt.
  *
  * THE HOST is #3308's (`test-update-doc-block.ts`): the shared component shim with its strict default (#3215), a fresh
  * file's pages added as properties the host lacks, and the shim's own `liveRoot` search over every page. One more opt-in,
@@ -38,6 +42,7 @@
  * no two …`; `placeClear` measuring none of the page (`others` empty), which stacks every set onto `_Section-header` as
  * the owner's screenshot shows → every `no two …` arm, `#4917 fresh: the page's order …` and `#4917 existing file: the
  * rebuilt _Label …`; the host's `setsHug` off (every template set 0 by 0) → every `no two …` arm, by its "unmeasured" list.
+ * #4919's three are recorded in its PR: `tidyLeftoverPair` without its 0,0 check, moving every set, and running every time.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -242,25 +247,63 @@ console.log('The File Components page is laid out, not stacked (#4917)');
 }
 
 /* ── 6. existing file: set up before this fix, then Set up file ──────────────────────────────────────────────────── */
-{
+/** A file Set up file built before #4917: its `_Headings` at 0,0, over its `_Section-header` (also at 0,0). */
+const legacyFile = async (arm: string): Promise<void> => {
   freshFile();
-  await setUp('#4917 existing file');
-  // A file set up before #4917: its `_Headings` sat at 0,0 over its `_Section-header`. And its `_Label` was deleted.
-  const kids = page().children;
-  const headings = kids.find((n) => n.name === '_Headings')!;
+  await setUp(arm);
+  const headings = page().children.find((n) => n.name === '_Headings')!;
   headings.x = 0; headings.y = 0;
-  kids.splice(kids.findIndex((n) => n.name === '_Label'), 1);
+};
+const drop = (name: string): void => { const kids = page().children; kids.splice(kids.findIndex((n) => n.name === name), 1); };
+const STACKED = JSON.stringify(['_Section-header × _Headings']);
+{
+  await legacyFile('#4917 existing file');
+  // And its `_Label` was deleted.
+  drop('_Label');
   const before = at();
-  ok(JSON.stringify(overlaps()) === JSON.stringify(['_Section-header × _Headings']),
+  ok(JSON.stringify(overlaps()) === STACKED,
     `#4917 existing file: the file starts with its _Headings over its _Section-header, and nothing else overlapping (${overlaps().join(', ')})`);
   await setUp('#4917 existing file');
   const label = boxes().find((b) => b.name === '_Label');
   const touching = label ? boxes().filter((b) => b.name !== '_Label' && meet(label, b)).map((b) => b.name) : ['(no _Label)'];
   ok(!!label && label.w > 0 && touching.length === 0, `#4917 existing file: the rebuilt _Label overlaps no node on the page (${touching.join(', ') || 'none'})`);
-  // Held, not fixed: a re-layout of sets already in a file is the owner's call (#4919).
-  still('#4917 existing file', before);
-  ok(JSON.stringify(overlaps()) === JSON.stringify(['_Section-header × _Headings']),
-    `#4917 existing file: Set up file leaves the pair it found as it was, not tidied (${overlaps().join(', ')})`);
+  // #4919, owner decision B: the leftover pair is moved apart. Flipped from #4917's pin, which held it as found.
+  clear('#4919 existing file');
+  const row = [...boxes()].sort((a, b) => a.x - b.x);
+  ok(JSON.stringify(row.map((b) => b.name)) === JSON.stringify(['_Section-header', '_inverse-backdrop', '_scrim-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells', '_Headings', '_Label']),
+    `#4919 existing file: Set up file moves _Headings off _Section-header, to the end of the row, then builds _Label (${row.map((b) => b.name).join(', ')})`);
+  const hd = row.find((b) => b.name === '_Headings');
+  const ends = Math.max(...row.filter((b) => b.name !== '_Headings' && b.name !== '_Label').map((b) => b.x + b.w));
+  ok(!!hd && hd.x === ends + GAP && hd.y === 0, `#4919 existing file: _Headings sits 160 right of what the page held, top in line (${hd?.x},${hd?.y}; the page ended at ${ends})`);
+  before.delete('_Headings');
+  still('#4919 existing file', before);
+
+  /* ── 7. a second run: the pair is apart now, so nothing moves ─────────────────────────────────────────────────── */
+  const again = at();
+  await setUp('#4919 second run');
+  clear('#4919 second run');
+  still('#4919 second run', again);
+}
+
+/* ── 8. a pair a designer already moved: left alone, even still stacked ─────────────────────────────────────────── */
+{
+  await legacyFile('#4919 moved by hand');
+  // Dragged together, off 0,0: no longer where Set up file put them, so it is the designer's.
+  for (const n of page().children.filter((k) => k.name === '_Section-header' || k.name === '_Headings')) { n.x = -2400; n.y = 800; }
+  const before = at();
+  await setUp('#4919 moved by hand');
+  still('#4919 moved by hand', before);
+  ok(JSON.stringify(overlaps()) === STACKED, `#4919 moved by hand: Set up file leaves a pair moved off 0,0 as it found it (${overlaps().join(', ') || 'none'})`);
+}
+
+/* ── 9. only one of the pair: nothing to move apart ─────────────────────────────────────────────────────────────── */
+for (const [kept, gone] of [['_Section-header', '_Headings'], ['_Headings', '_Section-header']]) {
+  await legacyFile(`#4919 only ${kept}`);
+  drop(gone);
+  const before = at();
+  await setUp(`#4919 only ${kept}`);
+  still(`#4919 only ${kept}`, before);
+  ok(!page().children.some((n) => n.name === gone), `#4919 only ${kept}: Set up file builds no ${gone} beside it (${boxes().map((b) => b.name).join(', ')})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
