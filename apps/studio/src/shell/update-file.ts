@@ -128,7 +128,7 @@ export type UpdateFileLend = {
   readonly countGuides: () => void;
 };
 
-/** #4864: the mounted overlay's open, for the plugin's add notice (its Open, `open-update-file`, read by the plugin's UI
+/** #4864: the mounted overlay's open, for the plugin's add notice (its View updates, `open-update-file`, read by the plugin's UI
  *  entry). Nothing while no Update file is mounted. */
 let opener: (() => void) | null = null;
 export const openUpdateFile = (): void => { opener?.(); };

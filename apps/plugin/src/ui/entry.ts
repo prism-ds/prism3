@@ -31,7 +31,7 @@ window.addEventListener('message', (e: MessageEvent) => {
   const m = e.data && (e.data as { pluginMessage?: { type?: unknown; pref?: unknown; px?: unknown } }).pluginMessage;
   if (m && m.type === 'theme-pref') restoreFigmaTheme(m.pref);
   if (m && m.type === 'activity-height') restoreActivityHeight(m.px);
-  // #4864: the add notice's Open (`../add-notice.ts`): Update file, as its own button opens it.
+  // #4864: the add notice's View updates (`../add-notice.ts`): Update file, as its own button opens it.
   if (m && m.type === 'open-update-file') openUpdateFile();
 });
 // The Activity drawer's height (#2176, the owner's AD1), kept the same way: each kept height is posted as

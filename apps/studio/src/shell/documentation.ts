@@ -30,14 +30,18 @@ import { DOC_TABS, type DocTabId } from './pages';
 import { glyph, h, hook, pendingLabel, setBusy, switchEl } from './dom';
 import { mountStyleGuides, type StyleGuidesLend } from './style-guides';
 
+/** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes the queue, `again` re-adds what it holds. */
+type AddKind = 'new' | 'again';
+
 export type DocumentationLend = {
   /** The file's settings as the host last said them; `null` until it has. */
   readonly read: () => DocSettingsView | null;
   /** #3170 Q3170.3 A: why a save to the file is off now (Update file's run is out, or the brand did not restore), or null. */
   readonly off: () => string | null;
-  /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), which the plugin
-   *  confirms with its add notice; a setting changed is not one. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown }, add?: boolean) => void;
+  /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), `new` when it changes
+   *  the queue and `again` when the queue already holds it, which the plugin confirms with its add notice; a setting
+   *  changed is not one. */
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown }, add?: AddKind) => void;
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
   readonly styleGuides: StyleGuidesLend;
   /** Specs' Draw specs (Q2830.3 A): its last state, whether another write holds the canvas, why it cannot run now (the
@@ -161,7 +165,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   };
 
   /** The whole record, with one field changed. */
-  const saveWith = (patch: Partial<DocRecord>, add?: boolean): void => {
+  const saveWith = (patch: Partial<DocRecord>, add?: AddKind): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
     lend.save(record, add);
@@ -206,7 +210,9 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       const card = hook(h('section', 'p3-docs-card'), 'docs-panels');
       const add = hook(h('button', 'p3-btn p3-btn-primary'), 'docs-panels-add');
       add.type = 'button';
-      add.onclick = () => { if (!add.disabled && !known().panels) saveWith({ panels: true }, true); };
+      // #4864 (the owner's decisions on #4926): the guard that kept a second add from saving now tells it apart: already
+      // added (a press before the answer hides the button), the record is kept as it is and the notice says so.
+      add.onclick = () => { if (!add.disabled) saveWith({ panels: true }, known().panels ? 'again' : 'new'); };
       const line = hook(h('p', 'p3-sub', ''), 'docs-panels-missing-line');
       const drawnLine = hook(h('p', 'p3-sub', ''), 'docs-panels-drawn');
       const err = hook(h('p', 'p3-sg-error', ''), 'docs-panels-error');

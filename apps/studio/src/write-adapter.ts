@@ -248,8 +248,8 @@ export interface HostCommit {
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
   /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. #4864: `add`
-   *  marks a Docs add, which the plugin confirms with its add notice. */
-  saveDocSettings(settings: unknown, add?: boolean): void;
+   *  marks a Docs add, `new` or a re-add (`again`), which the plugin confirms with its add notice. */
+  saveDocSettings(settings: unknown, add?: 'new' | 'again'): void;
   /** #2909: ask which sets the file holds (`file-sets-request`), and what is due against `input`, the brand the panel
    *  holds (Q699 A; `unknown` for the reason `postTheme`'s is), or, `undefined` with Theme unticked, the file's stored
    *  brand (#3023 Q701 B). Figma only; inert on the web. */
@@ -662,7 +662,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'theme-pref': null,
   // The Activity drawer's kept height (#2176): read by the plugin's UI entry, not here.
   'activity-height': null,
-  // #4864: the add notice's Open: read by the plugin's UI entry, which opens Update file (`shell/update-file.ts`).
+  // #4864: the add notice's View updates: read by the plugin's UI entry, which opens Update file (`shell/update-file.ts`).
   'open-update-file': null,
   // #2909. A record with a switch that is not a boolean reads that switch as on, the main thread's own default.
   'doc-settings': (m) => {
@@ -826,7 +826,7 @@ const figmaCommit = (): HostCommit => ({
     post({ type: 'panels-clean', confirm });
   },
   saveDocSettings(settings, add) {
-    post({ type: 'doc-settings-save', settings, ...(add ? { add: true as const } : {}) });
+    post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });
   },
   postDrawSpecs() {
     post({ type: 'draw-specs' });

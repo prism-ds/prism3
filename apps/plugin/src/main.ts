@@ -2898,8 +2898,8 @@ onUiMessage((msg: UiToMain) => {
       // or Style guides change, and may still hold "not added" for a file whose first read has not yet decided it.
       try {
         postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, msg.settings, legacyHasPanels ?? false) });
-        // #4864: a Docs add, kept, is confirmed by the add notice; Open opens Update file. One at a time.
-        if (msg.add === true) addNotice = showAddNotice((m, o) => figma.notify(m, o), addNotice, () => { setMinimized(false); postToUi({ type: 'open-update-file' }); });
+        // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
+        if (msg.add === 'new' || msg.add === 'again') addNotice = showAddNotice((m, o) => figma.notify(m, o), addNotice, msg.add, () => { setMinimized(false); postToUi({ type: 'open-update-file' }); });
       } catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
       return;
     case 'set-activity-height':
