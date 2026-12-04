@@ -4359,6 +4359,50 @@ for (const host of ['web', 'figma']) {
         const sp0 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
           return { label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null, off: b?.getAttribute('aria-disabled') ?? null, result: r && !r.hidden ? r.textContent : null }; });
         ok(sp0.label === 'Draw specs' && sp0.off === null && sp0.result === null, `${where}: #2830 Q2830.3 A: Specs offers Draw specs, available, with no result yet (${JSON.stringify(sp0)})`);
+        // #4881 (owner decision A): opening Specs asks the host which family leads' sets are on the current page; until it
+        // answers, Draw specs offers itself as before (sp0, no line). On a page with none it is off, says where to go, and
+        // a click posts nothing, even from a control left available (the draw's own guard); on a component page it is on
+        // and names what it will draw; each page change the host reports moves the line. The answers are planted as the
+        // main thread posts them; the expected words are typed here (DRAFT, #4881). Mutation: Draw specs left available
+        // off a component page → `specs/no lead set`.
+        const specLine = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const w = document.querySelector('[data-p3="docs-specs-where"]');
+          return { off: b?.getAttribute('aria-disabled') ?? null, line: w && !w.hidden ? w.textContent : null, described: !!w && b?.getAttribute('aria-describedby') === w.id }; });
+        // Leave Specs for another tab and come back, counting the asks the return posts (`spec-page-request`).
+        await page.evaluate(() => { window.__specAsks = 0; if (!window.__specAsking) { window.__specAsking = true; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'spec-page-request') window.__specAsks++; }); } });
+        if (narrow) { await page.locator('[data-p3="docs-select"]').selectOption('cover'); await page.locator('[data-p3="docs-select"]').selectOption('specs'); }
+        else { await hooks.click(page.locator('[data-p3="docs-tab-cover"]'), WAIT); await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT); }
+        await hooks.need(page, '[data-p3="docs-specs-draw"]');
+        await page.waitForFunction(() => window.__specAsks > 0, null, { timeout: 5000 }).catch(() => {});
+        const spAsks = await page.evaluate(() => window.__specAsks);
+        const spUnknown = await specLine();
+        ok(spAsks >= 1 && spUnknown.line === null, `${where}: #4881 specs/asks: opening Specs asks the host for the page's lead sets, and shows no line before it answers (asks ${spAsks}, ${JSON.stringify(spUnknown)})`);
+        const specPageIs = async (defs, off) => {
+          await postMsg(page, { type: 'spec-page', defs });
+          await page.waitForFunction((o) => (document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null) === o, off, { timeout: 5000 }).catch(() => {});
+          await settle(page);
+          return specLine();
+        };
+        const spNone = await specPageIs([], 'true');
+        await settleWrites(page);
+        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
+        const spNoneW = await settleWrites(page);
+        await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.removeAttribute('aria-disabled'));
+        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
+        const spNoneW2 = await settleWrites(page);
+        ok(spNone.off === 'true' && spNone.line === 'Open a component page to draw its specs.' && spNone.described && spNoneW.length === 0 && spNoneW2.length === 0,
+          `${where}: #4881 specs/no lead set: on a page with no lead set, Draw specs is off, the line beside it says where to go, and a click posts nothing, even from a control left available (${JSON.stringify(spNone)}, posted ${JSON.stringify(spNoneW)}, then ${JSON.stringify(spNoneW2)})`);
+        const spOne = await specPageIs(['button'], null);
+        const spTwo = await specPageIs(['badge', 'divider'], null);
+        const spThree = await specPageIs(['badge', 'divider', 'avatar'], null);
+        const spMany = await specPageIs(['badge', 'divider', 'avatar', 'link'], null);
+        const spBack = await specPageIs([], 'true');
+        const spBtn = await specPageIs(['button'], null);
+        ok(spOne.off === null && spOne.line === 'Draws specs for Button.' && spOne.described,
+          `${where}: #4881 specs/component page: on Button's page, Draw specs is on and the line names what it will draw (${JSON.stringify(spOne)})`);
+        ok(spTwo.line === 'Draws specs for Badge and Divider.' && spThree.line === 'Draws specs for Badge, Divider and Avatar.' && spMany.line === 'Draws specs for Badge, Divider and 2 more.' && spMany.off === null,
+          `${where}: #4881 specs/names: two or three sets are each named, the last with "and"; past three, the first two and how many more (${JSON.stringify(spTwo)}, ${JSON.stringify(spThree)}, ${JSON.stringify(spMany)})`);
+        ok(spBack.off === 'true' && spBack.line === 'Open a component page to draw its specs.' && spBtn.off === null && spBtn.line === 'Draws specs for Button.',
+          `${where}: #4881 specs/page change: each page change moves the line and the button with it (to a bare page ${JSON.stringify(spBack)}, back to Button's ${JSON.stringify(spBtn)})`);
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
         const spW = await takeWrites(page);
@@ -9076,7 +9120,8 @@ for (const host of ['web', 'figma']) {
     ok(inUse.every((x) => !x), `type: a face a text type uses offers no remove (${JSON.stringify(inUse)})`);
     // #4806: "None — no code styles" omits the code face, since an omitted code face ships no code styles, and the
     // select reads None back from the omission itself. Last in the case: the face it drops is then neither bound nor in the
-    // library, so the select no longer offers it (as with the older `code: null`); a face is named again from the library.
+    // library. #4852 (owner decision 2026-12-03): the select still offers the built-in JetBrains Mono there, and picking
+    // it names the code face again in one step, so the preview draws a code style again.
     {
       const codeSel = page.locator('[data-p3="family-select"][data-group="code"]');
       const codeFace = p0?.typography?.families?.code;   // the brand as loaded names one
@@ -9086,6 +9131,43 @@ for (const host of ['web', 'figma']) {
       const shown = await page.evaluate(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.selectedOptions[0]?.textContent);
       ok(typeof codeFace === 'string' && pn?.typography?.families && !('code' in pn.typography.families) && shown === 'None — no code styles',
         `#4806: type: "None — no code styles" omits typography.families.code and the select reads None from the omission (families ${JSON.stringify(pn?.typography?.families)}, shows ${shown})`);
+      const codeRow = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="type-style-guide"] [data-p3="faces-type-row"]')].find((r) => r.dataset.group === 'code')?.querySelectorAll('td')[1]?.textContent ?? null);
+      const offered = await page.evaluate(() => [...(document.querySelector('[data-p3="family-select"][data-group="code"]')?.options ?? [])].map((o) => o.textContent));
+      const rowNone = await codeRow();
+      ok(offered.filter((t) => t === 'JetBrains Mono').length === 1 && offered.at(-1) === 'None — no code styles' && rowNone === null,
+        `#4852: type: with no code face, the Code family select still offers JetBrains Mono, once, before None, and the preview draws no code row (offers ${JSON.stringify(offered)}, code row ${rowNone})`);
+      await codeSel.selectOption('JetBrains Mono');
+      await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.value === 'JetBrains Mono', null, { timeout: 5000 }).catch(() => {});
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="type-style-guide"] [data-p3="faces-type-row"]')].some((r) => r.dataset.group === 'code'), null, { timeout: 5000 }).catch(() => {});
+      const pj = await persisted(page);
+      const rowOn = await codeRow();
+      ok(pj?.typography?.families?.code === 'JetBrains Mono' && rowOn === 'JetBrains Mono',
+        `#4852: type: picking JetBrains Mono writes typography.families.code and the preview draws the code row in it (families ${JSON.stringify(pj?.typography?.families)}, code row ${rowOn})`);
+      // Owner decision 2026-12-04: any mode may override the code face, the built-in one included. With Light's code
+      // face set to Inter, previewing Dark offers JetBrains Mono once, and choosing it writes Dark's override only.
+      await codeSel.selectOption('Inter');
+      await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.value === 'Inter', null, { timeout: 5000 }).catch(() => {});
+      await chooseMode(page, 'dark');
+      const darkOffered = await page.evaluate(() => [...(document.querySelector('[data-p3="family-select"][data-group="code"]')?.options ?? [])].map((o) => o.textContent));
+      ok(darkOffered[0] === 'Auto · follows Light (Inter)' && darkOffered.filter((t) => t === 'JetBrains Mono').length === 1,
+        `#4852: type: previewing Dark, the Code family select offers JetBrains Mono once, after Auto (offers ${JSON.stringify(darkOffered)})`);
+      await codeSel.selectOption('JetBrains Mono');
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="family-reset"][data-group="code"]'), null, { timeout: 5000 }).catch(() => {});
+      const pd = await persisted(page);
+      const darkRow = await codeRow();
+      ok(pd?.modeLevers?.dark?.families?.code === 'JetBrains Mono' && pd?.typography?.families?.code === 'Inter' && darkRow === 'JetBrains Mono',
+        `#4852: type: choosing JetBrains Mono in Dark writes modeLevers.dark.families.code, leaves Light's Inter, and the Dark preview draws the code row in it (modeLevers ${JSON.stringify(pd?.modeLevers)}, code ${JSON.stringify(pd?.typography?.families?.code)}, code row ${darkRow})`);
+      // Turning code styles off stays brand-wide: Light's None takes Dark's override with it, and Dark then has nothing
+      // to override, so its select is one disabled Auto line, and code cannot be turned on from Dark.
+      await chooseMode(page, 'light');
+      await codeSel.selectOption('__none__');
+      await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.selectedOptions[0]?.textContent === 'None — no code styles', null, { timeout: 5000 }).catch(() => {});
+      const po = await persisted(page);
+      await chooseMode(page, 'dark');
+      const darkOff = await page.evaluate(() => { const s = document.querySelector('[data-p3="family-select"][data-group="code"]'); return { disabled: s?.disabled, offers: [...(s?.options ?? [])].map((o) => o.textContent) }; });
+      ok(!('code' in (po?.typography?.families ?? {})) && JSON.stringify(po?.modeLevers) === BRAND_B_LEVERS && darkOff.disabled === true && JSON.stringify(darkOff.offers) === '["Auto · follows Light (None — no code styles)"]',
+        `#4852: type: None in Light clears Dark's code override too, and Dark's Code family select is then one disabled Auto line (modeLevers ${JSON.stringify(po?.modeLevers)}, Dark ${JSON.stringify(darkOff)})`);
+      await chooseMode(page, 'light');
     }
     ok((await previewView(page)).view === view0, `V1 edit: Type's edits never move the preview's home (${view0})`);
     ok(errors.length === 0, `type edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -17720,6 +17802,92 @@ if (SHOTS) for (const theme of ['light', 'dark']) {
   } finally { await ctx.close(); }
 }
 } // 4859
+// #4888 (the owner, 2026-12-03): changing sections on the rail closes the Activity drawer, with its own close motion (none
+// under reduced motion). It reopens only by hand or when a new run starts (#4879's rules). A tab inside a section leaves it
+// open: "changes sections" is the rail's areas. A run that opens the drawer in the same moment as the switch keeps it
+// open; a run that opened it earlier and still runs does not. Focus inside the drawer moves to the drawer's own row, not
+// BODY. INDEPENDENCE: every expectation is a literal typed here ('true', 'false', the exit's keyframes name `p3-drawer-down`,
+// the toggle's hook), read off the page as drawn, in the same task as the click where the moment matters.
+// MUTATION (after a `wip:` commit): the frame's `activity?.sectionChanged()` dropped from `goArea` (`frame.ts`) → `#4888 … a rail
+// section switch closes the open drawer`, by name; `ranOpen` never set (`activity.ts`) → `#4888 … a run that opens the
+// drawer in the same moment as the switch keeps it open`, by name.
+if (runs('4888')) {
+console.log(`\n#4888 — a section change closes the Activity drawer\n${'='.repeat(78)}`);
+/** The drawer, its toggle and focus, read at once: in the same task as a click, so the exit is seen as it starts. */
+const DRAWER_NOW = () => {
+  const d = document.querySelector('[data-p3="activity-drawer"]');
+  const t = document.querySelector('[data-p3="activity-toggle"]');
+  const a = document.activeElement;
+  return { open: d?.dataset.open ?? null, expanded: t?.getAttribute('aria-expanded') ?? null, closing: d?.dataset.closing ?? null,
+    anims: d ? d.getAnimations().map((x) => x.animationName ?? null).filter(Boolean) : [], focus: a === document.body ? 'BODY' : a?.getAttribute('data-p3') ?? a?.tagName ?? null };
+};
+for (const reduced of [false, true]) {
+  const where = `#4888 figma light 1280${reduced ? ' reduced motion' : ''}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, liveMotion: true });
+  let step = 'open';
+  try {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(`window.__drawerNow = ${DRAWER_NOW.toString()}`);
+    const idle = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, WAIT).catch(() => {});
+    step = 'open the drawer';
+    await openDrawer(page);
+    await idle();
+    // A tab inside the Theme section: the drawer stays open.
+    step = 'a tab inside the section';
+    const tab = page.locator('[role="tablist"][aria-label="Settings domains"] [role="tab"][aria-selected="false"]').first();
+    const tabId = await tab.getAttribute('data-p3');
+    await hooks.click(tab);
+    await page.waitForFunction((id) => document.querySelector(`[data-p3="${id}"]`)?.getAttribute('aria-selected') === 'true', tabId, WAIT).catch(() => {});
+    const afterTab = await page.evaluate(DRAWER_NOW);
+    ok(afterTab.open === 'true' && afterTab.expanded === 'true', `${where}: a tab inside the section (${tabId}) leaves the drawer open (${JSON.stringify(afterTab)})`);
+    await page.locator('[data-p3="activity-toggle"]').blur();
+    // The rail: Theme → Components, clicked with the pointer. The page's animations are slowed 50× (CDP) for the read, so
+    // the exit is seen while it plays, never raced.
+    step = 'a rail section switch';
+    await idle();
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    const sw = await page.evaluate(() => window.__drawerNow());
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    ok(sw.open === 'false' && sw.expanded === 'false', `${where}: a rail section switch closes the open drawer: data-open false, aria-expanded false on its toggle (${JSON.stringify(sw)})`);
+    if (!reduced) ok(sw.closing === 'true' && sw.anims.includes('p3-drawer-down'), `${where}: the switch closes it with its own close motion, p3-drawer-down, not an instant hide (${JSON.stringify(sw)})`);
+    else ok(sw.closing === null && !sw.anims.includes('p3-drawer-down'), `${where}: under reduced motion the switch closes it without the motion (${JSON.stringify(sw)})`);
+    await idle();
+    const rested = await page.evaluate(DRAWER_NOW);
+    ok(rested.open === 'false' && rested.closing === null, `${where}: the exit over, the drawer rests closed (${JSON.stringify(rested)})`);
+    // Focus inside the drawer (its handle) when the section changes: it lands on the drawer's own row, never BODY.
+    step = 'focus inside the drawer';
+    await openDrawer(page);
+    await idle();
+    await page.locator(GRIP).focus();
+    const inFocus = await page.evaluate(DRAWER_NOW);
+    // Clicked in the page (a synthetic click moves no focus), as a section change that does not start at the rail tile would.
+    const fsw = await page.evaluate(() => { document.querySelector('[data-p3="rail-documentation"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return window.__drawerNow(); });
+    ok(inFocus.focus === 'activity-grip' && fsw.open === 'false' && fsw.focus === 'activity-toggle',
+      `${where}: focus inside the drawer when the section changes moves to the drawer's own row, not BODY (before ${inFocus.focus}; after ${JSON.stringify(fsw)})`);
+    await idle();
+    // A run that opens the drawer in the same moment as the switch keeps it open; once it runs, a later switch closes it.
+    step = 'a run in the same moment';
+    const same = await page.evaluate(() => {
+      window.dispatchEvent(new MessageEvent('message', { data: { pluginMessage: { type: 'agent-started', id: 'ag4888', cmd: 'build-components' } } }));
+      const opened = document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null;
+      document.querySelector('[data-p3="rail-theme"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return { opened, ...window.__drawerNow() };
+    });
+    ok(same.opened === 'true' && same.open === 'true' && same.expanded === 'true', `${where}: a run that opens the drawer in the same moment as the switch keeps it open (${JSON.stringify(same)})`);
+    await idle();
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    const later = await page.evaluate(DRAWER_NOW);
+    ok(later.open === 'false' && later.expanded === 'false', `${where}: while that run goes on, a later section switch closes the drawer (${JSON.stringify(later)})`);
+    await postMsg(page, { type: 'agent-finished', id: 'ag4888', cmd: 'build-components' });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step (${step}) that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4888
 /** Under the levers pane, from the accessibility tree: the controls it reports enabled (with their hook, read off the
  *  DOM node the tree names) and how many it reports disabled, and every name it holds. */
 if (runs('35')) {
@@ -22314,7 +22482,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: Q3306.5 A: To add's one Also adds line names the sets the chosen ones need, out of their family too, while the badge counts the chosen ones (${JSON.stringify(u.also)})`);
     ok(u.ticks === 0 && JSON.stringify(u.removes) === JSON.stringify(S_ORDER.map(([, n]) => `Remove ${n} from To add`)) && u.removeAll === 'Remove all',
       `${where}: Q3129.7 A, Q3129.8 A: a queued set has no tick, only Remove, named "Remove {set} from To add", and the subtitle's line has Remove all (${JSON.stringify({ ticks: u.ticks, removes: u.removes.length, removeAll: u.removeAll })})`);
-    ok(u.line === '7 sets chosen on Components. Each is added with its usage panel while Docs has panels on.' && u.dueLine === '3 sets to update in place. Ticked by default.',
+    ok(u.line === '7 sets chosen on Components. Each is added with its usage panel once usage panels are added in Docs.' && u.dueLine === '3 sets to update in place. Ticked by default.',
       `${where}: the groups' lines, DRAFT (${JSON.stringify([u.line, u.dueLine])})`);
     ok(JSON.stringify(u.due) === JSON.stringify([['button', 'Button', 'true'], ['text-field', 'Text field', 'true'], ['tag', 'Tag', 'true']]),
       `${where}: P5: Due names its sets as Components does, ticked (${JSON.stringify(u.due)})`);
@@ -22410,9 +22578,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //     "Draw 8 usage panels", the all-missing line, the names under a closed "Show the 8 sets"; opened, the eight names in
 //     catalog order. The scoped check reads the eight sets. The badge counts one item and its name ends ", usage panels".
 //   · A working file (three of ten lack a panel, one of them Due): two names inline, no disclosure, the Due set left out.
-//   · Documentation, panels on: the count line and "Draw them with Update file", which opens the checklist.
-//   · Panels off: Clean up counts the drawn panels as it opens, names how many, and Remove posts the removal; the
-//     Documentation off line names how many stay.
+//   · Docs, panels added (#4809): the count line, and no add (Update file lists them); no switch.
+//   · Panels not added (a file whose panels were off before #4809): Clean up counts the drawn panels as it opens, names
+//     how many, and Remove posts the removal; Docs' line names how many stay, beside the add.
 // Mutations, failing here by name: the disclosure dropped (every name inline) → `… Q3137.5 A: past six …`; the panel
 // sets left out of the scoped check → `… Q3137.2 A: the scoped check reads …`; the Clean up item drawn and counted while
 // panels are on → `… Q3137.7 A: with panels on, Clean up offers no panels`; the shell's badge sum leaving the group out →
@@ -22498,49 +22666,45 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const wk = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="update-panels-row"]')].filter((r) => r.checkVisibility()).map((r) => r.dataset.id),
       show: !!document.querySelector('[data-p3="update-panels-show"]'), line: document.querySelector('[data-p3="update-panels-line"]')?.textContent ?? null,
       tick: document.querySelector('[data-p3="update-check-panels"]')?.textContent ?? null,
+      also: document.querySelectorAll('[data-p3="update-panels-also"]').length,
       subgroups: [...document.querySelectorAll('[data-p3="update-item-components"] > [data-p3^="update-group-"]')].map((n) => n.getAttribute('data-p3')) }));
     hooks.absent(ok, { seen: g.show[0] !== null, state: 'the disclosure drawn on the template file' }, !wk.show && JSON.stringify(wk.rows) === '["badge","tag"]',
       `${where}: Q3137.5 A: up to six names show inline, with no disclosure, and the Due set is left out of the group (${JSON.stringify(wk.rows)})`);
     ok(JSON.stringify(wk.subgroups) === '["update-group-due","update-group-panels"]' && wk.tick === 'Draw 2 usage panels'
-      && wk.line === '2 sets in this file have no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.',
-      `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT) (${JSON.stringify(wk)})`);
+      && wk.line === '2 sets in this file have no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.'
+      && wk.also === 0,
+      `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT), and a file with _Doc-block has no "Also adds" line (#4809 A) (${JSON.stringify(wk)})`);
     await page.keyboard.press('Escape');
-    step = 'Documentation, panels on';
+    step = 'Docs, panels added';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
     if (w === 380) await page.locator('[data-p3="docs-select"]').selectOption('panels');
     else await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-    await hooks.need(page, '[data-p3="docs-panels-switch"]');
+    await hooks.need(page, '[data-p3="docs-panels"]');
     await postMsg(page, P_TEMPLATE);
     await settle(page);
-    const on = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-panels-missing-line"]')?.textContent ?? null, shown: !!document.querySelector('[data-p3="docs-panels-missing"]')?.checkVisibility(),
-      draw: document.querySelector('[data-p3="docs-panels-draw"]')?.textContent ?? null }));
-    ok(on.shown && on.line === 'No set in this file has its usage panel yet.' && on.draw === 'Draw them with Update file',
-      `${where}: Q3137.6 A: with panels on, Documentation says no set has its panel yet, and offers "Draw them with Update file" (${JSON.stringify(on)})`);
+    const on = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-panels-missing-line"]')?.textContent ?? null, shown: !!document.querySelector('[data-p3="docs-panels-missing-line"]')?.checkVisibility(),
+      add: !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility(), sw: !!document.querySelector('[data-p3="docs-panels"] [role="switch"]') }));
+    ok(on.shown && on.line === 'No set in this file has its usage panel yet.' && !on.add && !on.sw,
+      `${where}: Q3137.6 A, #4809: with panels added, Docs says no set has its panel yet, with no add and no switch (${JSON.stringify(on)})`);
     await postMsg(page, P_WORKING);
     await settle(page);
     const some = await page.evaluate(() => document.querySelector('[data-p3="docs-panels-missing-line"]')?.textContent ?? null);
     ok(some === '3 sets in this file have no usage panel yet.', `${where}: Q3137.6 A: with some missing, the count (DRAFT) (${some})`);
-    // An area is measured at the wide tier, as Documentation › Specs is (S1.4).
-    if (w > 560) {
-      const md = await measure(page, `${where} / Documentation, panels missing`, 'figma', w);
-      check(md, `${where} / Documentation, panels missing`, columnOf('figma', w), PLACE_FLOOR, { state: 'area', only: ['[data-p3="docs-panels-draw"]'] });
-    }
-    await hooks.click(page.locator('[data-p3="docs-panels-draw"]'));
+    await hooks.click(page.locator('[data-p3="update-file"]'));
     await hooks.need(page, '[data-p3="update-dialog"]');
-    ok(await page.evaluate(() => !!document.querySelector('[data-p3="update-dialog"]')), `${where}: Q3137.6 A: "Draw them with Update file" opens Update file's checklist`);
-    step = 'Clean up, panels on';
+    step = 'Clean up, panels added';
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await settle(page);
     const onClean = await page.evaluate(() => ({ item: !!document.querySelector('[data-p3="clean-panels"]'), lead: !!document.querySelector('[data-p3="update-body"] .p3-upd-lead') }));
-    hooks.absent(ok, { seen: onClean.lead, state: 'Clean up drawn' }, !onClean.item && !(await lastOf('panels-clean')), `${where}: Q3137.7 A: with panels on, Clean up offers no panels and asks for no count`);
+    hooks.absent(ok, { seen: onClean.lead, state: 'Clean up drawn' }, !onClean.item && !(await lastOf('panels-clean')), `${where}: Q3137.7 A: with panels added, Clean up offers no panels and asks for no count`);
     await page.keyboard.press('Escape');
-    step = 'panels off: Clean up';
+    step = 'panels not added: Clean up';
     // Over a Theme place, which the chrome's measure reads beside the dialog.
     await goPlace(page, 'brand');
     await postMsg(page, P_DOCS(false));
     await settle(page);
     await hooks.click(page.locator('[data-p3="update-file"]'));
-    await postMsg(page, { ...P_TEMPLATE, unpaneled: undefined, panelLeads: undefined });
+    await postMsg(page, { ...P_TEMPLATE, unpaneled: undefined, panelLeads: undefined, addablePanels: 8 });
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await page.waitForFunction(() => window.__q.some((m) => m.type === 'panels-clean'), null, { timeout: 5000 }).catch(() => {});
     const count = await lastOf('panels-clean');
@@ -22549,9 +22713,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const cl = await page.evaluate(() => ({ summary: document.querySelector('[data-p3="clean-panels-summary"]')?.textContent ?? null,
       keep: document.querySelector('[data-p3="clean-panels"] .p3-sub')?.textContent ?? null, rm: document.querySelector('[data-p3="clean-panels-confirm"]')?.textContent ?? null,
       group: !!document.querySelector('[data-p3="update-group-panels"]') }));
-    ok(canon(count) === canon({ type: 'panels-clean', confirm: false }) && cl.summary === '32 usage panels, drawn while Docs had panels on.'
-      && cl.keep === 'Panels edited by hand stay. Turning panels on again draws them back.' && cl.rm === 'Remove 30 panels',
-      `${where}: Q3137.7 A: with panels off, Clean up counts the drawn panels as it opens, names them, and offers "Remove 30 panels" (DRAFT) (${JSON.stringify({ count, ...cl })})`);
+    ok(canon(count) === canon({ type: 'panels-clean', confirm: false }) && cl.summary === '32 usage panels already in this file.'
+      && cl.keep === 'Panels edited by hand stay. Adding usage panels in Docs draws them back.' && cl.rm === 'Remove 30 panels',
+      `${where}: Q3137.7 A: with panels not added, Clean up counts the drawn panels as it opens, names them, and offers "Remove 30 panels" (DRAFT) (${JSON.stringify({ count, ...cl })})`);
     const mc = await measure(page, `${where} / Clean up, panels`, 'figma', w);
     check(mc, `${where} / Clean up, panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-panels-confirm"]'] });
     await hooks.click(page.locator('[data-p3="clean-panels-confirm"]'));
@@ -22560,7 +22724,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
     await settle(page);
     const after = await page.evaluate(() => ({ summary: document.querySelector('[data-p3="clean-panels-summary"]')?.textContent ?? null, rm: !!document.querySelector('[data-p3="clean-panels-confirm"]') }));
-    ok(after.summary === '2 usage panels, drawn while Docs had panels on.' && !after.rm, `${where}: after the removal, the edited panels left are named, with nothing more to remove (${JSON.stringify(after)})`);
+    ok(after.summary === '2 usage panels already in this file.' && !after.rm, `${where}: after the removal, the edited panels left are named, with nothing more to remove (${JSON.stringify(after)})`);
     // #3712 (Q-UD4 A, the owner's decision of 2026-11-14): Clean up with all three findings at once (stale items, panels
     // to remove, retired tables), the state that drew four foot buttons whose labels clipped at 380. Remove panels and
     // Remove tables are each their own card's button, in a row at the card's foot; the dialog's foot holds two (Close,
@@ -22592,14 +22756,75 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
     await settle(page);
     await page.keyboard.press('Escape');
-    step = 'panels off: Documentation';
+    step = 'panels not added: Docs';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
     if (w === 380) await page.locator('[data-p3="docs-select"]').selectOption('panels');
     else await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-    await hooks.need(page, '[data-p3="docs-panels-off"]');
-    const off = await page.evaluate(() => ({ off: document.querySelector('[data-p3="docs-panels-off"]')?.textContent ?? null, missing: !!document.querySelector('[data-p3="docs-panels-missing"]')?.checkVisibility() }));
-    hooks.absent(ok, { seen: on.shown, state: 'the missing line drawn with panels on' }, !off.missing && off.off === 'Off: Update file draws no new panels. The 2 already drawn stay. Update file › Clean up can remove them.',
-      `${where}: Q3137.7 A: with panels off, the off line names how many stay and points to Clean up (DRAFT), and the missing line is gone (${JSON.stringify(off)})`);
+    await hooks.need(page, '[data-p3="docs-panels-drawn"]');
+    const off = await page.evaluate(() => ({ off: document.querySelector('[data-p3="docs-panels-drawn"]')?.textContent ?? null, missing: !!document.querySelector('[data-p3="docs-panels-missing-line"]')?.checkVisibility(),
+      add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null }));
+    hooks.absent(ok, { seen: on.shown, state: 'the missing line drawn with panels added' }, !off.missing && off.off === 'Update file draws no new panels until you add them. The 2 already drawn stay. Update file › Clean up can remove them.'
+      && off.add === 'Add 8 panels to file',
+      `${where}: Q3137.7 A, #4809: with panels not added, the line names how many stay and points to Clean up (DRAFT), beside the add, and the missing line is gone (${JSON.stringify(off)})`);
+    // An area is measured at the wide tier, as Documentation › Specs is (S1.4).
+    if (w > 560) {
+      const md = await measure(page, `${where} / Docs, panels to add`, 'figma', w);
+      check(md, `${where} / Docs, panels to add`, columnOf('figma', w), PLACE_FLOOR, { state: 'area', only: ['[data-p3="docs-panels-add"]'] });
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4809 (JOB 124, the owner's Mac check step 5): A PANELS-ONLY RUN IN A FILE WITH NO `_Doc-block`. Usage panels added, the
+// file holding Link and Focus Ring with no panel and none of `_Doc-block`'s four sets, nothing queued. Update file's Go
+// posts the template's first lacking set, asking for `_Doc-block` first (#3308's `docBlock`), BEFORE any update; a build
+// that made the other three as well ends the sets step, and the update then checks Link and Focus Ring again (that build
+// moved the file) and applies with that check's hash. Before the fix, Go posted the update alone, and no run built the
+// template. Once, at the figma host's wide tier: the run is the same at every width. MUTATION: `panelsFirstOf` gated on a
+// queue again (`apps/studio/src/state/update-file.ts`) → `3137 panels first: Go builds …`.
+{
+  const where = '3137 panels first';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'the file';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-sets-request', 'update-check-request', 'build-components', 'update-sets'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    const F = { type: 'file-sets', present: ['link', 'focus-ring', 'icon'], setUp: true, queued: [], due: { link: { state: 'current' }, 'focus-ring': { state: 'current' }, icon: { state: 'current' } },
+      unpaneled: ['focus-ring', 'link'], panelLeads: 2, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
+    await postMsg(page, P_DOCS(true));
+    await postMsg(page, F);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
+    await postMsg(page, F);
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
+    await postMsg(page, checkOf(['focus-ring', 'link']));
+    step = 'Go';
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    // #4809 (owner decision A, 2026-12-03): the Usage panels group names the four sets the run builds first, in To add's
+    // own "Also adds" line. Components opens folded here (no due or blocked set, Q-UD3 A), so it is opened first, as a
+    // person would. MUTATION: the line not drawn → `3137 panels first: A: the Usage panels group says …`.
+    await hooks.click(page.locator('[data-p3="update-components-fold"]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-group-panels"]'), null, { timeout: 5000 }).catch(() => {});
+    const pAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-group-panels"] [data-p3="update-panels-also"]')].map((n) => ({ text: n.textContent, cls: n.className })));
+    ok(canon(pAlso) === canon([{ text: 'Also adds: Tag, Badge, Divider, List Item.', cls: 'p3-sub p3-upd-sub' }]),
+      `${where}: A: the Usage panels group says "Also adds: Tag, Badge, Divider, List Item.", as To add's line reads (${JSON.stringify(pAlso)})`);
+    await page.evaluate(() => { window.__q = []; });
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await page.waitForFunction(() => window.__q.length > 0, null, { timeout: 5000 }).catch(() => {});
+    const went = await page.evaluate(() => window.__q.map((m) => ({ type: m.type, def: m.def ?? null, docBlock: m.docBlock ?? null })));
+    ok(canon(went) === canon([{ type: 'build-components', def: 'badge', docBlock: true }]),
+      `${where}: Go builds _Doc-block's first lacking set, asking for the template first, before any update (${JSON.stringify(went)})`);
+    step = 'the build answers';
+    await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 50 variants', summary: 'built', lines: ['Built _Doc-block'], alsoBuilt: ['tag', 'list-item', 'divider'] });
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
+    const again = await page.evaluate(() => window.__q.filter((m) => m.type !== 'file-sets-request').map((m) => ({ type: m.type, defs: m.defs ?? null, def: m.def ?? null })));
+    ok(canon(again) === canon([{ type: 'build-components', def: 'badge', defs: null }, { type: 'update-check-request', def: null, defs: ['focus-ring', 'link'] }]),
+      `${where}: the build that made the other three ends the sets step, and the update checks Link and Focus Ring again (${JSON.stringify(again)})`);
+    await postMsg(page, { ...checkOf(['focus-ring', 'link']), previewHash: 'H-4809-again' });
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
+    const upd = await page.evaluate(() => window.__q.find((m) => m.type === 'update-sets') ?? null);
+    ok(canon(upd?.defs) === canon(['focus-ring', 'link']) && upd?.previewHash === 'H-4809-again',
+      `${where}: the update applies to Link and Focus Ring with the second check's hash (${JSON.stringify(upd && { defs: upd.defs, previewHash: upd.previewHash })})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -22940,7 +23165,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
       if (w === 380) await page.locator('[data-p3="docs-select"]').selectOption('panels');
       else await hooks.click(page.locator('[data-p3="docs-tab-panels"]'), WAIT);
-      const sw = await page.evaluate(() => { const s = document.querySelector('[data-p3="docs-panels-switch"]'); return s ? [s.disabled, s.getAttribute('title')] : null; });
+      // #4809: the Usage panels add, which writes to the file as the switch it replaced did.
+      const sw = await page.evaluate(() => { const s = document.querySelector('[data-p3="docs-panels-add"]'); return s ? [s.disabled, s.getAttribute('title')] : null; });
       if (w === 380) await page.locator('[data-p3="docs-select"]').selectOption('specs');
       else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
       const draw = await page.evaluate(() => { const d = document.querySelector('[data-p3="docs-specs-draw"]'); return d ? [d.getAttribute('aria-disabled') === 'true', d.getAttribute('title')] : null; });
@@ -22948,7 +23174,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     };
     const during = await offs();
     ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update is running') && JSON.stringify(during.sw) === '[true,"Update is running"]' && JSON.stringify(during.draw) === '[true,"Update is running"]',
-      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, the panels switch and Draw specs (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
+      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, the Usage panels add and Draw specs (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
     // ── Q3170.5 A ──
     step = 'the silence';
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });

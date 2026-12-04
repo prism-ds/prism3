@@ -77,7 +77,9 @@ export type ActivityRun = {
   readonly built: { readonly commit: string | null; readonly build: string };
 };
 
-/** The kinds that carry a verdict the drawer shows, and the operation each is (`VERDICT_OP` in `host-session.ts`). */
+/** The kinds that carry a verdict the drawer shows, and the operation each is (`VERDICT_OP` in `host-session.ts`). One
+ *  kind is two rows: Draw specs posts its verdict as a `component-update-result`, and the drawer shows it under Specs
+ *  (#2830 Q713 A), so a verdict posted inside `asSpecs` is logged as `specs` (#4893). */
 export const VERDICT_KINDS: Readonly<Record<string, ActivityOp>> = {
   'apply-result': 'apply', 'component-result': 'components', 'component-update-result': 'components', 'file-setup-result': 'filesetup',
   'style-guide-result': 'styleguide', 'prune-result': 'prune', 'seed-info': 'readback',
@@ -133,6 +135,8 @@ export const createActivityLog = (o: { readonly now: () => Date; readonly commit
   const runs: ActivityRun[] = [];
   let running: ActivityRunning[] = [];
   let seq = 0;
+  /** #4893: true while Draw specs posts (`asSpecs`). */
+  let specs = false;
   const push = (r: Omit<ActivityRun, 'seq' | 'at' | 'built'>): void => {
     runs.push({ seq: ++seq, op: r.op, by: r.by, cmd: r.cmd, at: o.now().toISOString(), verdict: r.verdict, headline: r.headline, summary: r.summary,
       lines: r.lines, problems: r.problems, causes: r.causes, publish: r.publish, steps: r.steps, built: { commit: o.commit, build: o.build } });
@@ -142,11 +146,23 @@ export const createActivityLog = (o: { readonly now: () => Date; readonly commit
     /** Record `m` if it is a verdict the drawer shows. A prune preview is not one: it opens the confirm, or is a pill. Nor
      *  is a `set-override` preview (#3394): it writes nothing. A refused write is recorded. */
     post(m: Msg, by: 'panel' | 'agent', cmd: string | null): void {
-      const op = VERDICT_KINDS[m.type];
+      const kind = VERDICT_KINDS[m.type];
+      // #4893: Draw specs' verdict is Specs', as the drawer files it (`host-session.ts`, `specsState`); every other
+      // `component-update-result` (an update, a baseline, an adopt) stays the components row's.
+      const op: ActivityOp | undefined = specs && m.type === 'component-update-result' ? 'specs' : kind;
       if (!op || (m.type === 'prune-result' && !m.applied) || (m.type === 'override-result' && m.preview)) return;
       const summary = typeof m.summary === 'string' ? m.summary : '';
       push({ op, by, cmd, verdict: { type: m.type, ok: !!m.ok }, headline: typeof m.headline === 'string' ? m.headline : '', summary,
         lines: Array.isArray(m.lines) ? [...m.lines] : summary ? [summary] : [], problems: [], causes: causesIn(m.causes), publish: str(m.publish) ? m.publish : null, steps: [] });
+    },
+    /** #4893: run `f`, which posts synchronously, with any `component-update-result` it posts logged as Draw specs' run.
+     *  Draw specs wraps its sink in this (`main.ts`, `drawSpecs`), so its verdict is `specs` whoever ran it: the panel's
+     *  (`cmd: null`) and an agent's (`draw-specs`) alike. Scoped to one synchronous post, never across an `await`, so no
+     *  other run's verdict can land inside it. */
+    asSpecs<T>(f: () => T): T {
+      const was = specs;
+      specs = true;
+      try { return f(); } finally { specs = was; }
     },
     /** Record the panel's own summary of a run of several writes (`activity-note`), with the causes and, for Update
      *  file's run, the steps its drawer draws (#4875). */

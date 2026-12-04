@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { UPDATE_COPY, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 
@@ -541,6 +541,31 @@ ok(!compsOpensOf({ blocked: 0, due: 0 }), '#3712 Q-UD3 open: none: nothing block
   // #4227: the Kept edits line agrees with its count, as offSub does.
   ok(UPDATE_COPY.keptSub(1).startsWith('1 set holds hand edits ') && UPDATE_COPY.keptSub(2).startsWith('2 sets hold hand edits '),
     `#4227 keptSub agrees with its count (${UPDATE_COPY.keptSub(1).slice(0, 26)} / ${UPDATE_COPY.keptSub(2).slice(0, 26)})`);
+  // #4809 (owner decision b, 2026-12-03): Clean up's panel count names the panels as in the file, singular at one.
+  ok(UPDATE_COPY.cleanPanels(4) === '4 usage panels already in this file.' && UPDATE_COPY.cleanPanels(1) === '1 usage panel already in this file.',
+    `#4809 b Clean up panel count: "N usage panels already in this file.", singular at one (${UPDATE_COPY.cleanPanels(4)} / ${UPDATE_COPY.cleanPanels(1)})`);
+}
+
+// #4809 (JOB 124, the owner's Mac check step 5): a run whose update draws the Usage panels group in a file with no
+// `_Doc-block` builds the template's lacking sets FIRST, in its sets step, before the update. With a queue, the queue in
+// its run order (its first build makes the template); with none, the lacking sets in catalog order. Else no change: no
+// panel set in the update, the panels not added, or nothing lacking. Literals typed here.
+// MUTATION: `panelsFirstOf` gated on a queue again → `#4809 panels first: nothing queued …`.
+{
+  const CATB = [entry('button'), entry('tag'), entry('badge'), entry('link'), entry('divider')] as unknown as Catalog;
+  const lacks = { docBlockLacks: ['divider', 'badge', 'tag'] };
+  ok(same(panelsFirstOf(CATB, lacks, [], true, ['link']), ['tag', 'badge', 'divider']),
+    `#4809 panels first: nothing queued, the update draws Link's panel, no _Doc-block: the sets step builds Tag, Badge, Divider (${JSON.stringify(panelsFirstOf(CATB, lacks, [], true, ['link']))})`);
+  ok(same(panelsFirstOf(CATB, lacks, ['button', 'badge'], true, ['link']), ['badge', 'button']),
+    `#4809 panels first: with a queue, the queue in its run order, a template set first (${JSON.stringify(panelsFirstOf(CATB, lacks, ['button', 'badge'], true, ['link']))})`);
+  ok(panelsFirstOf(CATB, lacks, [], true, []) === null && panelsFirstOf(CATB, lacks, [], false, ['link']) === null
+    && panelsFirstOf(CATB, { docBlockLacks: [] }, [], true, ['link']) === null && panelsFirstOf(CATB, {}, [], true, ['link']) === null,
+    '#4809 panels first: no panel set in the update, panels not added, nothing lacking, or the template in the file: no change');
+  const t = { setup: false, theme: false, guides: false, panels: true, update: new Set(['link']), handEdits: 'keep' as const, kept: new Map() };
+  ok(same(stepsOf(t, SET_UP, ['tag'], true), ['sets', 'update']) && same(stepsOf({ ...t, theme: true }, SET_UP, ['tag'], true), ['theme', 'sets', 'update']),
+    `#4809 panels first: steps: the sets step goes before the update, after Theme (${stepsOf({ ...t, theme: true }, SET_UP, ['tag'], true).join(', ')})`);
+  ok(same(stepsOf(t, SET_UP, ['tag']), ['update', 'sets']) && same(stepsOf(t, SET_UP, [], true), ['update']),
+    `#4809 panels first: steps: otherwise the update goes first, as before; with nothing to build, no sets step (${stepsOf(t, SET_UP, ['tag']).join(', ')})`);
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

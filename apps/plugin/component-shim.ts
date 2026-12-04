@@ -515,6 +515,16 @@ export type ShimOpts = {
    * `loose-host-register.json`, a register that can only shrink (`test-loose-host.ts`). An empty reason is refused.
    */
   looseHost?: string;
+  /** #4917 — A SET THAT NEVER RESIZES HUGS ITS MEMBERS, opt-in. The executor's sets are sized by its own `resize` (the box
+   *  below does not follow the members, on purpose). The plugin's template sets on the File Components page (`_Section-header`,
+   *  `_Headings`, `_Label`, `_Doc-block`, the style-guide cells) are never resized: `stackVariants` gives each a hugging
+   *  auto-layout, and on the host each then measures its members plus its padding and gaps. Without this every one of them
+   *  measured 0 by 0 here, so a set placed on top of another could not be told from one placed clear of it. On: a set with
+   *  a `layoutMode` and no `resize` yet measures its visible children along its axis (sum plus `itemSpacing` between) and
+   *  across it (the widest), plus its padding. Off, the box is `resize`'s alone, as before. Limits: the padding is added
+   *  even with no measured members, so a set whose members are all 0 reads 80 by 80, not 0; and `primaryAxisSizingMode`
+   *  and `layoutPositioning: 'ABSOLUTE'` members are not modeled (the plugin's template sets use neither). */
+  setsHug?: boolean;
 };
 
 
@@ -2198,10 +2208,21 @@ export const makeShim = (opts: ShimOpts = {}) => {
       };
       // A SET RESIZES, and its box does NOT follow its members — the whole reason the executor calls
       // `resize` at all. A stub whose width tracked its children would let that call be deleted green.
-      let w = 0, h = 0;
+      let w = 0, h = 0, resized = false;
+      // #4917 (`setsHug`): an unresized set with a layout hugs its visible members, padding and gaps included.
+      const hugs = (): boolean => !!opts.setsHug && !resized && (set.layoutMode === 'VERTICAL' || set.layoutMode === 'HORIZONTAL');
+      const hug = (axis: 'width' | 'height'): number => {
+        const kids = (set.children as Node[]).filter((c) => c.visible !== false);
+        const along = (set.layoutMode === 'VERTICAL') === (axis === 'height');
+        const sizes = kids.map((c) => Number(c[axis]) || 0);
+        const pad = (k: string): number => Number(set[k]) || 0;
+        const padding = axis === 'width' ? pad('paddingLeft') + pad('paddingRight') : pad('paddingTop') + pad('paddingBottom');
+        const content = along ? sizes.reduce((a, b) => a + b, 0) + (Number(set.itemSpacing) || 0) * Math.max(0, kids.length - 1) : Math.max(0, ...sizes);
+        return content + padding;
+      };
       Object.defineProperties(set, {
-        width: { configurable: true, get: () => w },
-        height: { configurable: true, get: () => h },
+        width: { configurable: true, get: () => (hugs() ? hug('width') : w) },
+        height: { configurable: true, get: () => (hugs() ? hug('height') : h) },
       });
       // #1516 — under `deferSettleToWire` the settle is HELD past the layout `resize` (and
       // `addComponentProperty` below), so it fires only once the wire loop begins — after the executor has
@@ -2211,7 +2232,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // that had already resized is a later stop than the one this mode is for.
         if (opts.abortAfterCombine) throw new Error(`in resize: the run stopped on ${String(set.id)} after the combine`);
         if (!opts.deferSettleToWire) settle();
-        w = nw; h = nh;
+        w = nw; h = nh; resized = true;
       };
       set.appendChild = (c: Node) => {
         // #971: a node elsewhere (a member built onto the page, as the host creates it) leaves its old parent first.

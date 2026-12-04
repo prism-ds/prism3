@@ -30,7 +30,7 @@
  * writes every set it lacks into the queue (Q3129.9 A, Q3129.10 A, kept). With neither group, no Components section.
  *
  * USAGE PANELS (#3137, Q3137.1 A, Q3137.2 A, Q3137.4 A, Q3137.5 A): the third subtitle under Components, after To add and
- * Due, while Documentation has panels on and a set in the file has no usage panel (`panelSetsOf`). One tick, "Draw {n}
+ * Due, while usage panels are added in Docs (#4809) and a set in the file has no usage panel (`panelSetsOf`). One tick, "Draw {n}
  * usage panels", on by default; up to six names inline, past six under "Show the {n} sets", closed. The panels ride the
  * in-place update: the scoped check reads these sets with Due, and the update step takes them (`updateDefsOf`). The
  * section's line "Saves a version first…" closes it and covers them too. The badge counts the group as one item.
@@ -51,7 +51,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { UpdateProgress } from '../state/host-session';
 import { armEnter, entering, focusables, glyph, h, hook, leave, pendingLabel, setBusy, trapTab } from './dom';
@@ -549,6 +549,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
         grp.append(more);
       }
       grp.append(list);
+      // #4809 (owner decision A): a panels-only run that builds the template's sets first names them here, in To add's
+      // own "Also adds" line. The same sets the run's sets step builds (`panelsFirstOf`), over the same inputs as below.
+      const panelsFirst = answered ? panelsFirstOf(r.catalog, f, queue, r.panels, updateDefsOf(t, answered, panelSets, keptSets).filter((id) => panelSets.includes(id))) : null;
+      const panelsAlso = panelsAlsoOf(r.catalog, panelsFirst, queue);
+      if (panelsAlso.length) grp.append(hook(h('p', 'p3-sub p3-upd-sub', UPDATE_COPY.alsoAdds(panelsAlso)), 'update-panels-also'));
       comps.append(grp);
     }
     // #3421 (Q39 A): Kept edits, the fourth subtitle: each set whose last update kept hand edits over changes the plan
@@ -656,7 +661,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const t2 = listedTicks(ticks ?? t, guides);
     // The update waits on the check's answer: its counts are what the person reviews, and its hash what the update echoes.
     const updatable = answered ? updateDefsOf(t2, answered, panelSets, keptSets) : [];
-    const steps = stepsOf({ ...t2, update: new Set(updatable) }, f, queue);
+    // #4809: while the update draws the Usage panels group in a file with no `_Doc-block`, the sets step builds the
+    // template's sets first (`panelsFirstOf`), and the update checks its sets again after it, since that build moved the file.
+    const first = panelsFirstOf(r.catalog, f, queue, r.panels, updatable.filter((id) => panelSets.includes(id)));
+    const runSets = first ?? (queue.length ? runOrderOf(f, queue, r.panels) : []);
+    const steps = stepsOf({ ...t2, update: new Set(updatable) }, f, runSets, first !== null);
     const asks = t2.update.size > 0 || (t2.panels && panelSets.length > 0) || keptSets.some((id) => (t2.kept.get(id) ?? 'keep') !== 'keep');
     const waiting = asks && !answered;
     // #3711 (Q-UF2 A): the changes this update passes on to files that use the library, named above the button, which
@@ -671,8 +680,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     go.onclick = () => {
       if (go.disabled || !answered && asks) return;
       // #3421: a set only Theme's variables and styles block is checked again after Theme, so its hash is not echoed.
-      const exact = !!answered && !recheckFirst(updatable, checkedFor, answered);
-      lend.run(steps, steps.includes('sets') ? runOrderOf(f, queue, r.panels) : [],
+      const exact = !!answered && first === null && !recheckFirst(updatable, checkedFor, answered);
+      lend.run(steps, steps.includes('sets') ? runSets : [],
         updatable.length && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable) } : null);
       close();
     };

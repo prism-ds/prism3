@@ -68,7 +68,7 @@ export type UiToMain =
    *  offers only ids it derived from `componentDefs`, so a bad one means the two sides disagree about the
    *  catalogue, and the designer needs to be told that rather than watch a build never answer. */
   | { type: 'build-components'; def?: string;
-      /** #3308 (Q3308.3 A): Update file's sets step asks it. While Documentation has the usage panels on and the file has
+      /** #3308 (Q3308.3 A): Update file's sets step asks it. While usage panels are added in this file (#4809) and it has
        *  no `_Doc-block`, the build first makes the sets the template is built from that the file lacks, then the
        *  template, so this set and each of those gets its usage panel. Absent, the build is as it was. */
       docBlock?: true }
@@ -163,6 +163,9 @@ export type UiToMain =
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
+  /** #4881 (owner decision A): Docs › Spec drawings asks which family leads' sets are on the current page, so Draw specs
+   *  can say what it will draw, or stay off where it would draw nothing. Answered with one `spec-page`. */
+  | { type: 'spec-page-request' }
   /** #4808 (owner decision 2026-12-02): the bar's Reset, which returns the levers to the last save. A read of the
    *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
@@ -656,6 +659,10 @@ export type MainToUi =
   /** #4469: the answer to `manifest-export`: the file's component manifest as JSON to download, or `null` when the file
    *  holds none (no set built or updated since the manifest existed), with `error` when it could not be read. */
   | { type: 'component-manifest'; text: string | null; error?: string }
+  /** #4881: the family leads whose set is on the current page, by def id, in the order `specTargets` reads them: what
+   *  Documentation › Specs' Draw specs would draw. On `spec-page-request`, on every page change in Figma, and after each
+   *  components write, which can land a set on the page. Empty on a page that holds no lead set. */
+  | { type: 'spec-page'; defs: readonly string[] }
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
   | { type: 'saved-input'; input: BrandInput | null; error?: string }
@@ -680,20 +687,24 @@ export type MainToUi =
        *  the `↳ File Components` page, a page-furniture template, a style-guide cell set, or `_Doc-block` once it can be
        *  built. Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */
       setupIncomplete?: string[];
-      /** #3137 Q3137.3 A: while Documentation has panels on, the present sets that lead a panel family and have no live
-       *  panel (`panel-census.ts`), from one search for panel tags in the read that loaded every page. Absent on the
-       *  ledger's read at open, which loads no page, and while panels are off. */
+      /** #3137 Q3137.3 A: while usage panels are added in this file (#4809), the present sets that lead a panel family and
+       *  have no live panel (`panel-census.ts`), from one search for panel tags in the read that loaded every page. Absent
+       *  on the ledger's read at open, which loads no page, and while panels are not added. */
       unpaneled?: string[];
       /** #3137: beside `unpaneled`, how many present sets lead a panel family, the count it is out of. */
-      panelLeads?: number }
+      panelLeads?: number;
+      /** #4809: while usage panels are not added, how many present sets that lead a family have no panel: the N of Docs'
+       *  "Add N panels to file". In place of `unpaneled`, never beside it. */
+      addablePanels?: number }
   /** #3081 Q810 A: the answer to `due-request`, by its `seq`: the sets the file holds (as the last `file-sets` read found
    *  them, or read again after a write), each read against the ledger under the panel's brand, and `theme`: the file does
    *  not hold that brand, so Apply Theme would change it. `error` when the file could not be read. */
   | { type: 'file-due'; seq: number; present: string[]; theme: boolean; due: Record<string, SetDue>; error?: string; queued: string[];
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while
-       *  Documentation has panels off. */
+       *  usage panels are not added (#4809), with `addablePanels` in its place. */
       unpaneled?: string[];
-      panelLeads?: number }
+      panelLeads?: number;
+      addablePanels?: number }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */

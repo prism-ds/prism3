@@ -113,6 +113,23 @@ export const runOrderOf = (f: Pick<FileSets, 'docBlockLacks'> | null, queued: re
   const first = queued.filter((id) => lacks.includes(id));
   return [...first, ...queued.filter((id) => !first.includes(id))];
 };
+/** #4809: THE USAGE PANELS' PREREQUISITES. While usage panels are added, the file has no `_Doc-block` and lacks some of
+ *  the sets it is made from (`docBlockLacks`), and the run's update draws the Usage panels group's sets (`panelDefs`), the
+ *  run's sets step goes BEFORE its update, so the template exists when the update draws those panels. That step builds
+ *  the queue in `runOrderOf`'s order or, with nothing queued, the lacking sets in catalog order; its first build asks for
+ *  `_Doc-block` first (#3308's `docBlock`) and makes every lacking set and the template. Null otherwise: the run is as it
+ *  was, the update before the queue. #3308's prerequisite rode only a queued build, so a run whose only work was the
+ *  panels never built the template, and drew no panel. */
+export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks'> | null, queued: readonly string[], panels: boolean, panelDefs: readonly string[]): string[] | null => {
+  if (!panels || !panelDefs.length || !f?.docBlockLacks?.length) return null;
+  return queued.length ? runOrderOf(f, queued, panels) : catalog.filter((e) => f.docBlockLacks!.includes(e.id) && e.buildable).map((e) => e.id);
+};
+/** #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run whose sets step builds the template's sets first
+ *  (`panelsFirstOf` non-null, nothing queued) names them under the Usage panels group in To add's own "Also adds" line
+ *  (`UPDATE_COPY.alsoAdds`), as `alsoAddsOf` names them: each as Components names it, in list order, a private part
+ *  unnamed. Empty with a queue, whose To add line already names them, or with `first` null. */
+export const panelsAlsoOf = (catalog: Catalog, first: readonly string[] | null, queued: readonly string[]): string[] =>
+  first && !queued.length ? inListOrder(catalog, first.filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
 /** The sets the ledger reads as due (Q2909.8 A), in catalog order. */
 export const dueSetsOf = (catalog: Catalog, f: FileSets): string[] => catalog.filter((e) => f.present.includes(e.id) && f.due[e.id]?.state === 'due').map((e) => e.id);
 /** #3421 (Q39 A): the sets whose last update kept hand edits over changes the plan makes, in catalog order. Listed under
@@ -206,11 +223,15 @@ export const listedTicks = (t: Ticks, guides: number | null): Ticks => (t.guides
 export const setupOfferedOf = (f: Pick<FileSets, 'setUp' | 'setupIncomplete'>): boolean => !f.setUp || !!f.setupIncomplete?.length;
 
 /** The steps a set of ticks runs, in order. Set up file is a step only while it is offered (`setupOfferedOf`); `sets`
- *  only while the add queue holds a set (`queuedOf`); `cover` only after Set up file and Theme both run on a file that is
- *  not set up (#3308, Q3308.4 A). */
-export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[]): StepKey[] =>
-  STEP_ORDER.filter((k) => (k === 'setup' ? setupOfferedOf(f) && t.setup : k === 'sets' ? queued.length > 0 : k === 'update' ? t.update.size > 0
+ *  only while it has a set to build (the add queue, `queuedOf`, or the panels' prerequisites, `panelsFirstOf`); `cover`
+ *  only after Set up file and Theme both run on a file that is not set up (#3308, Q3308.4 A). `setsFirst` (#4809,
+ *  `panelsFirstOf`): the sets step goes before the update. */
+export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[], setsFirst = false): StepKey[] => {
+  const steps = STEP_ORDER.filter((k) => (k === 'setup' ? setupOfferedOf(f) && t.setup : k === 'sets' ? queued.length > 0 : k === 'update' ? t.update.size > 0
     : k === 'cover' ? !f.setUp && t.setup && t.theme : t[k]));
+  const u = steps.indexOf('update');
+  return setsFirst && u >= 0 && steps.includes('sets') ? [...steps.slice(0, u), 'sets', ...steps.slice(u).filter((k) => k !== 'sets')] : steps;
+};
 
 /** The brand Update file's due read, its check and its update measure against (Q699 A, #3023 Q701 B): the panel's when
  *  the run's steps include Theme, which stores it before the update; else nothing, and the host reads the file's stored
@@ -364,7 +385,8 @@ export const UPDATE_COPY = {
    *  R6 (the owner, 2026-10-28): both sit under one section, Components, at Theme's level, as its two subtitles. */
   components: 'Components',
   toAdd: 'To add',
-  toAddSub: (n: number): string => `${plural(n)} chosen on Components. Each is added with its usage panel while Docs has panels on.`,
+  /** #4809: DRAFT, panels are added in Docs, not switched on. */
+  toAddSub: (n: number): string => `${plural(n)} chosen on Components. Each is added with its usage panel once usage panels are added in Docs.`,
   removeSet: (name: string): string => `Remove ${name} from To add`,
   /** #3306 Q3306.5 A: the line under To add's rows naming the sets they nest that the file lacks. DRAFT, the proposal's words. */
   alsoAdds: (names: readonly string[]): string => `Also adds: ${names.join(', ')}.`,
@@ -436,8 +458,9 @@ export const UPDATE_COPY = {
   panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.',
   panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.`,
   panelsShow: (n: number): string => `Show the ${n} sets`,
-  cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'}, drawn while Docs had panels on.`,
-  cleanPanelsKeep: 'Panels edited by hand stay. Turning panels on again draws them back.',
+  cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'} already in this file.`,
+  /** #4809: DRAFT, no switch to turn on again. */
+  cleanPanelsKeep: 'Panels edited by hand stay. Adding usage panels in Docs draws them back.',
   removePanels: (n: number): string => `Remove ${n} panel${n === 1 ? '' : 's'}`,
   guides: 'Style guides',
   /** #3308 (Q3308.4 A): the last step of a run that sets the file up and writes its theme. DRAFT. */

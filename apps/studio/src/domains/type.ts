@@ -53,7 +53,7 @@ import {
 } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
-  TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily,
+  TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices, modeFamilyChoices,
   setTypeScale, shapeBlocked, releasePinnedSizes, pinnedSizeCount, rowsOf, widestRowsOf, brandSizePin, modeSizePin, viewportPin,
   setSizePin, setMobileSize, setFluid, setResponsiveViewport, viewportRefusal, setDisplayCeiling, ceilingPx, ceilingBlocked, titleFloorBlocked, fluidBlocked, setTitleFloor, setCaptionFloor, setSizeFloor,
   setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, setItalicStyle, italicStyleOf, setFacePin,
@@ -461,8 +461,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       if (mode === 'light' || derived) {
         // Light writes the brand value. A derived mode carries no families of its own: it shows the brand
         // value, read-only (the legacy page's #423 rule).
-        const opts = ty.typefaces.map((t) => ({ v: t.name, l: t.name }));
-        if (base && !opts.some((o) => o.v === base)) opts.push({ v: base, l: base });
+        // #4852: code also offers the built-in code face, so a brand turns code styles on without a library face.
+        const opts = familyChoices(g, ty.typefaces.map((t) => t.name), base).map((v) => ({ v, l: v }));
         if (g === 'code') opts.push({ v: NONE, l: CODE_NONE });
         s.set(opts, unbound ? NONE : base);
       } else if (unbound) {
@@ -474,8 +474,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         const ov = Array.isArray(raw) ? raw[0] as string | undefined : raw as string | undefined;
         // An override equal to the brand value is inert (the engine drops it), so it reads as Auto.
         const name = ov && ov !== base ? ov : undefined;
-        const opts = [{ v: '', l: familyAuto(base) }, ...ty.typefaces.filter((t) => t.name !== base).map((t) => ({ v: t.name, l: t.name }))];
-        if (name && !ty.typefaces.some((t) => t.name === name)) opts.push({ v: name, l: name });
+        // #4852 (owner decision 2026-12-04): any mode may override the code face, the built-in one included.
+        const opts = [{ v: '', l: familyAuto(base) }, ...modeFamilyChoices(g, ty.typefaces.map((t) => t.name), base, name).map((v) => ({ v, l: v }))];
         s.set(opts, name ?? '');
         if (name) {
           s.select.dataset.set = 'true';

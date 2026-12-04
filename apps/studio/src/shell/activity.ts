@@ -357,6 +357,9 @@ export type Activity = {
   /** The status line a write's start and finish are announced on, for the top bar: outside the drawer, which is not
    *  drawn until something has run, so it is in the document before its first announcement. */
   readonly live: HTMLElement;
+  /** #4888 (the owner, 2026-12-03): the user changed sections on the rail, so an open drawer closes, with its close
+   *  motion. It reopens only by hand or when a new run starts. Not when a run opened it in this same moment. */
+  readonly sectionChanged: () => void;
 };
 
 /** The words the Activity button's name adds: concept v6's, with the attention count split (Q3113.3 A). */
@@ -551,6 +554,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   let unread = false;   // a result landed while it was closed
   let dotShown = false; // #3150: the last bar row drew the unread dot
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** #4888: a run opened the drawer by itself in the task now running (a start, or a failure or a warning landing), so a
+   *  section change in that same moment leaves it open. Cleared once the task is done. */
+  let ranOpen = false;
   let last = read();
   /** Whether the status line holds a run's words (its start, or a declined request) rather than a finish (Q194). */
   let liveRunning = false;
@@ -1234,6 +1240,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     // even when its words are the same.
     if (said.length) { live.textContent = said.join(' '); liveRunning = false; }
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
+    const wasOpen = open;
     if (settledBad) {
       // A failure or a warning stays open until it is closed, and at 380 it opens the sheet.
       open = true; auto = false; unread = false; clear();
@@ -1242,6 +1249,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
       // At 380 the strip shows the run instead (F2); the sheet opens only for a failure or a warning.
       if (!open && !narrow()) { open = true; auto = true; unread = false; }
     }
+    if (!wasOpen && open && !ranOpen) { ranOpen = true; queueMicrotask(() => { ranOpen = false; }); }
     if (!settledBad && (settledOk || landedOk)) {
       if (!open) unread = true;
       else if (auto && !stillRunning && settledOk) { clear(); timer = setTimeout(tick, COLLAPSE_MS); }
@@ -1363,6 +1371,14 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     show(false, true);
     focusBack();
   });
+  // #4888: a section change on the rail closes an open drawer, as its toggle does (the close motion, none under reduced
+  // motion). Focus inside the drawer would be left on a hidden node, so it moves to the drawer's own row, which stays drawn.
+  const sectionChanged = (): void => {
+    if (!open || ranOpen) return;
+    const had = document.activeElement;
+    show(false, true);
+    if (had instanceof HTMLElement && had !== toggle && drawer.contains(had)) toggle.focus({ preventScroll: true });
+  };
   cleanups.push(subscribe('host', onHost), subscribe('host:detail', onHost), subscribe('host:progress', onProgress), clear);
   linkWatchers.add(paint);
   // #2909: the agent status's words follow the width tier, which the frame sets on itself.
@@ -1373,5 +1389,5 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   }
   cleanups.push(() => linkWatchers.delete(paint));
   paint();
-  return { button, drawer, live };
+  return { button, drawer, live, sectionChanged };
 };

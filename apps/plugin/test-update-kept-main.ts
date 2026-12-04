@@ -181,6 +181,8 @@ const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promi
 const stateOf = (f: any): Record<string, string> => Object.fromEntries(IDS.map((id) => [id, String(f?.due?.[id]?.state)]));
 
 // 0. Before the run, main.ts reads both sets due.
+// #4809: usage panels added in Docs, as the add saves them (a new file has none added).
+await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
 const f0 = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(JSON.stringify(stateOf(f0)) === '{"radio-control":"due","tag":"due"}', `main/due before: main.ts reads both sets due (${JSON.stringify(stateOf(f0))})`);
 
@@ -228,7 +230,7 @@ const ledger = readLedger(root as never) as Record<string, { held?: { members: n
 const held = ledger['radio-control']?.held;
 ok(!!held && held.members === 12 && ['rest', 'hover', 'pressed'].every((st) => held.changes.includes(`border → color/interactive/primary/indicator/${st}`)) && !ledger.tag?.held,
   `main/held recorded: main.ts recorded what radio-control's kept edits hold back, and nothing on tag (${JSON.stringify(held)})`);
-// #2889 / #3937 — THE PANEL FIELDS main.ts WRITES: the usage panels are on (the file's default), tag leads its panel and
+// #2889 / #3937 — THE PANEL FIELDS main.ts WRITES: the usage panels are added (#4809: saved above), tag leads its panel and
 // radio-control does not. So tag's entry, written by the update, carries today's panel format (#3205) and its "Last
 // changed in" block's key (#2889), and radio-control's carries neither. Built by hand, as the doc-panel arms build it,
 // the entry cannot see `panelFormatOf` drop a field; read from the root, it can.
@@ -269,8 +271,8 @@ ok(u2?.ok === true && f2?.due?.['radio-control']?.state === 'current' && ringBou
 
   `main/overwrite chosen: Overwrite chosen for the kept set alone replaces its edits: the 12 rings Prism3 binds to the indicator hold it, and the set reads current (${JSON.stringify({ headline: u2?.headline, state: f2?.due?.['radio-control']?.state, ringBound })})`);
 
-// 6. #3870 — THE PANELS SWITCH TURNED ON MID-RUN: Documentation's usage panels off, tag checked and updated, and the
-// switch turned on while the update runs (`doc-settings-save` is never guarded). The run drew no panel for tag, so the
+// 6. #3870 — USAGE PANELS ADDED MID-RUN (#4809: the switch's "on" is now Docs' add): usage panels not added, tag checked
+// and updated, and the panels added while the update runs (`doc-settings-save` is never guarded). The run drew no panel for tag, so the
 // entry it writes must not claim today's panel format: tag reads due for its panel, as it does when the switch turns on
 // after the run. Before the fix, `ledgerNow` read the switch a second time, after the apply, and recorded `panel`.
 // The world: tag's entry carries no panel stamp yet, as a set recorded before its panel was ever checked (the run above
@@ -281,7 +283,10 @@ if (stored.sets?.tag) { delete stored.sets.tag.panel; delete stored.sets.tag.cha
 pluginData.set(LEDGER_KEY, JSON.stringify(stored));
 ok(readLedger(root as never).tag?.panel === undefined, 'fixture: tag recorded with no panel format before the run');
 const post = (m: unknown): void => (shim.ui as { onmessage: (m: unknown) => void }).onmessage(m);
-post({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } });
+// #4809: nothing un-adds panels, so a Docs save cannot turn them off (`saveDocSettings`). The not-added record is the
+// fixture's state, as a file whose panels were turned off before #4809 holds it, written to the root's shared data
+// directly; the save mid-run below is Docs' add.
+sharedData.set('prism3:prism3:docSettings', JSON.stringify({ panels: false, cover: true, styleGuide: null, panelsAdded: false }));
 const cOff = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
 posted.length = 0;
 post({ type: 'update-sets', defs: ['tag'], previewHash: cOff?.previewHash, handEdits: 'overwrite' });
@@ -293,8 +298,9 @@ for (const t0 = Date.now(); !uOff && Date.now() - t0 < 120_000; await new Promis
 ok(midRun && uOff?.ok === true, `premise: the switch turned on while tag's update ran, and the update answered ok (${JSON.stringify({ midRun, headline: uOff?.headline })})`);
 const tagOff = (readLedger(root as never) as Record<string, { panel?: unknown; changed?: unknown }>).tag;
 const fOff = await send({ type: 'file-sets-request' }, ['file-sets']);
-ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.tag?.state === 'due' && fOff?.due?.tag?.reason === 'panel',
-  `main/panel read once per run: an update that drew no panel records no panel format, so tag reads due for its panel (${JSON.stringify({ panel: tagOff?.panel, changed: tagOff?.changed, due: fOff?.due?.tag })})`);
+// #4809: tag has no panel, so the read lists it for one (`unpaneled`) and it reads current, not due for a panel it lacks.
+ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.tag?.state === 'current' && (fOff?.unpaneled ?? []).includes('tag'),
+  `main/panel read once per run: an update that drew no panel records no panel format, so tag is listed for its panel (${JSON.stringify({ panel: tagOff?.panel, changed: tagOff?.changed, due: fOff?.due?.tag, unpaneled: fOff?.unpaneled })})`);
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

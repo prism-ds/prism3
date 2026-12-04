@@ -23,6 +23,9 @@
  *   · routes/<cmd>: the UI message and the agent command reach the same `ACTIONS` entry
  *   · specs/panel, specs/agent: Documentation › Specs' `draw-specs` reaches `ACTIONS.drawSpecs` for the current page, the
  *     agent's for the whole file (#2830 Q2830.3 A)
+ *   · specs/activity-panel, specs/activity-agent, specs/activity-update (#4893): `activity` logs the panel's and an agent's
+ *     Draw specs as op 'specs', the drawer's Specs row, and a component update after it as 'components' (mutation:
+ *     `drawSpecs` posting through its bare sink, no `asSpecs` → the first two fail)
  *   · parity/<cmd>: the agent's `result.verdict` is byte-for-byte what the UI path posted, less the panel's `lines`
  *   · #2177 agent/<cmd>, #2177 panel/<cmd>: the Activity drawer's one-line-per-item copy of a summary (`lines`) reaches
  *     the panel, and never the agent: the agent's verdict has exactly the keys, in order, its kind had before #2177 (a
@@ -472,12 +475,31 @@ section('update — the dry run and the baseline capture reach their handlers, r
     const vS = posted.filter((m) => m.type === 'component-update-result').pop() as { headline?: string; summary?: string } | undefined;
     ok(seenS.length === 1 && seenS[0][0] === undefined && seenS[0][1] === 'page' && vS?.headline === '✗ no sets to spec' && /on this page/.test(String(vS?.summary)),
       `specs/panel: the panel's draw-specs reaches ACTIONS.drawSpecs for the current page, and its verdict comes back to the panel (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))}, "${vS?.headline}": ${String(vS?.summary).slice(0, 60)})`);
+    // #4893: what `activity` logs for it, read through the link's own command. Typed here: the drawer's Specs row.
+    const newest = async (): Promise<{ op?: string; by?: string; cmd?: string | null; verdict?: { type?: string } }> => {
+      const a = await send('activity', { limit: 1 });
+      await tick();
+      return (((await read(a.id)) as AgentResult).result?.data as { runs?: any[] } | undefined)?.runs?.[0] ?? {};
+    };
+    const rP = await newest();
+    ok(rP.op === 'specs' && rP.by === 'panel' && rP.cmd === null && rP.verdict?.type === 'component-update-result',
+      `specs/activity-panel: the panel's Draw specs is logged as op 'specs', as the drawer's Specs row shows it (${JSON.stringify({ op: rP.op, by: rP.by, cmd: rP.cmd })})`);
     seenS.length = 0;
     const ds = await send('draw-specs', {});
     await tick();
     await read(ds.id);
     actions.drawSpecs = origS;
     ok(seenS.length === 1 && seenS[0][1] === 'file', `specs/agent: the agent's draw-specs reaches the same entry for the whole file (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))})`);
+    const rA = await newest();
+    ok(rA.op === 'specs' && rA.by === 'agent' && rA.cmd === 'draw-specs',
+      `specs/activity-agent: an agent's draw-specs is logged as op 'specs' (${JSON.stringify({ op: rA.op, by: rA.by, cmd: rA.cmd })})`);
+    // A component update after it stays the components row's.
+    const uc = await send('update-components', { def: 'no-such-def' });
+    await tick();
+    await read(uc.id);
+    const rU = await newest();
+    ok(rU.op === 'components' && rU.cmd === 'update-components',
+      `specs/activity-update: a component update, after a Draw specs, is logged as op 'components' (${JSON.stringify({ op: rU.op, cmd: rU.cmd })})`);
   }
   // No def: every set the engine projects, none of which this file holds. (That a check writes nothing is
   // `test-update-components.ts`'s, which has sets to write to.)
@@ -2051,13 +2073,14 @@ section('doc-settings — Documentation\'s settings are kept in the file and rea
   const back = posted.find((m) => m?.type === 'doc-settings');
   ok(back?.settings?.panels === false && back?.settings?.cover === false && back?.settings?.styleGuide?.view === 'Theme',
     `doc-settings/readback: ui-ready sends the file's record back — ${JSON.stringify(back)}`);
-  // A malformed switch reads as on, the default, never as off.
+  // A malformed value reads as the default: the cover on, never off; usage panels not added (#4809), never added by a
+  // save that did not say so.
   await toUi({ type: 'doc-settings-save', settings: { panels: 'no', cover: null } });
   posted.length = 0;
   await toUi({ type: 'ui-ready' });
   const def = posted.find((m) => m?.type === 'doc-settings');
-  ok(def?.settings?.panels === true && def?.settings?.cover === true && def?.settings?.styleGuide === null,
-    `doc-settings/defaults: a malformed record reads as both switches on — ${JSON.stringify(def)}`);
+  ok(def?.settings?.panels === false && def?.settings?.cover === true && def?.settings?.styleGuide === null,
+    `doc-settings/defaults: a malformed record reads as the defaults, the cover on and #4809 panels not added — ${JSON.stringify(def)}`);
 }
 
 /* ── strip-relaunch (#3416; review of #3420, S1) ─────────────────────────────────────────────────────── */

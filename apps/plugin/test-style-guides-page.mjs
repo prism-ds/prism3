@@ -22,7 +22,7 @@
  *   · #4480 (Q1 A, Q2 A): a collection in view narrows what is drawn to its ticked tables, and Update file's Style guides
  *     row counts, before the run, the tables the run then draws.
  *   · Q668 A, Q412 A: Clean up lists the retired tables and removes them only on its confirm.
- *   · Q667 A, #2977: the Usage panels and Cover switches save the whole record with that switch flipped.
+ *   · #4809, #2977: the Usage panels add and the Cover switch save the whole record, panels added or the switch flipped.
  *   · #2995: two switches flipped before the host answers the first both stick.
  *   · Q2909.21 A: at 380 the tabs are a select.
  * RETIRED with the run UI (#2909, Q2909.23 A): P1, P6, P7, P9, P11 (the page's run, Draw it again, Cancel, the pinned
@@ -655,29 +655,37 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
   await page.close();
 }
 
-// ── Q667 A, #2977: the Usage panels and Cover switches ────────────────────────────────────────────
-console.log('\nthe Usage panels and Cover switches (Q667 A, #2977)');
+// ── #4809, #2977: the Usage panels add and the Cover switch ────────────────────────────────────────
+// #4809 (owner decisions 2026-12-02, 2026-12-03): Usage panels has no switch. Not added, it offers "Add N panels to file"
+// (DRAFT), N the sets the host counts (`addablePanels`); the add saves the whole record with panels added, and once the
+// host says so the add is gone. EXPECTED typed here. MUTATIONS: the add saving the record unchanged (`saveWith({ panels:
+// true })` dropped, `documentation.ts`) → `#4809 add saves`; the add drawn once added (`add.hidden = added` dropped) →
+// `#4809 added hides the add`.
+console.log('\nthe Usage panels add and the Cover switch (#4809, #2977)');
 {
-  const record = { panels: true, cover: true, styleGuide: SAVED };
+  const record = { panels: false, cover: true, styleGuide: SAVED };
   const { page, errors } = await openPage(1280, 820, record);
   await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-  await hooks.need(page, '[data-p3="docs-panels-switch"]');
-  const on = await page.evaluate(() => ({ sw: document.querySelector('[data-p3="docs-panels-switch"]')?.getAttribute('aria-checked'), off: document.querySelector('[data-p3="docs-panels-off"]')?.hidden }));
-  ok(on.sw === 'true' && on.off === true, `Q667 A: Usage panels reads the file's switch, on, and no off line (${JSON.stringify(on)})`);
-  await hooks.click(page.locator('[data-p3="docs-panels-switch"]'));
+  await hooks.need(page, '[data-p3="docs-panels-add"]');
+  await post(page, { type: 'file-sets', present: ['badge', 'tag', 'divider'], setUp: true, queued: [], due: {}, addablePanels: 3 });
+  await until(page, 'the add counted', () => document.querySelector('[data-p3="docs-panels-add"]')?.textContent === 'Add 3 panels to file');
+  const first = await page.evaluate(() => ({ add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null, shown: !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility(),
+    sw: !!document.querySelector('[data-p3="docs-panels"] [role="switch"]') }));
+  ok(first.add === 'Add 3 panels to file' && first.shown && !first.sw, `#4809 not added: Usage panels offers "Add 3 panels to file" (DRAFT), and no switch (${JSON.stringify(first)})`);
+  await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
   await posted(page, 'doc-settings-save', 1);
   let st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: false, cover: true, styleGuide: SAVED }), `Q667 A: the switch saves the whole record, panels off, the rest as the file had it (${JSON.stringify(lastSave(st))})`);
-  await post(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: SAVED } });
-  await until(page, 'the panels switch off', () => document.querySelector('[data-p3="docs-panels-switch"]')?.getAttribute('aria-checked') === 'false');
-  const offLine = await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-panels-off"]'); return n && !n.hidden ? n.textContent : null; });
-  ok(offLine === 'Off: Update file draws no new panels. Panels already in the file stay.', `Q667 A: off, the line says what Update file does (${JSON.stringify(offLine)})`);
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: SAVED }), `#4809 add saves: the add saves the whole record, panels added, the rest as the file had it (${JSON.stringify(lastSave(st))})`);
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
+  await until(page, 'the add gone', () => !document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility());
+  const added = await page.evaluate(() => !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility());
+  ok(!added, `#4809 added hides the add: once the file has panels added, there is nothing to add (${added})`);
   await hooks.click(page.locator('[data-p3="docs-tab-cover"]'));
   await hooks.need(page, '[data-p3="docs-cover-switch"]');
   await hooks.click(page.locator('[data-p3="docs-cover-switch"]'));
   await posted(page, 'doc-settings-save', 2);
   st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: false, cover: false, styleGuide: SAVED }), `#2977: the cover switch saves the whole record, cover off, panels as the file now has them (${JSON.stringify(lastSave(st))})`);
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: SAVED }), `#2977: the cover switch saves the whole record, cover off, panels as the file now has them (${JSON.stringify(lastSave(st))})`);
   await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
   const specs = await page.evaluate(() => document.querySelector('[data-p3="docs-specs"]')?.textContent ?? null);
   ok(specs === 'Spec drawingsMeasured drawings of each set on this page, beside its usage panel. Drawn only from here.Draw specs… Drawing specs',
@@ -686,35 +694,35 @@ console.log('\nthe Usage panels and Cover switches (Q667 A, #2977)');
   await page.close();
 }
 
-// ── #2995 (nit 6): two switches flipped before the host answers the first ────────────────────────
-// Each save is built from the page's own unanswered save, not the host's last echo. EXPECTED is typed here: both off,
-// in the second save and on screen through both answers. MUTATION: `saveWith` built from `lend.read()` again
-// (`documentation.ts`) → `#2995: the second save keeps the first switch's change`.
-console.log('\ntwo switches before the host answers (#2995)');
+// ── #2995 (nit 6): two saves before the host answers the first ───────────────────────────────────
+// Each save is built from the page's own unanswered save, not the host's last echo. EXPECTED is typed here: panels added
+// and cover off, in the second save and on screen through both answers. MUTATION: `saveWith` built from `lend.read()`
+// again (`documentation.ts`) → `#2995: the second save keeps the first change`.
+console.log('\ntwo saves before the host answers (#2995)');
 {
-  const record = { panels: true, cover: true, styleGuide: SAVED };
+  const record = { panels: false, cover: true, styleGuide: SAVED };
   const { page, errors } = await openPage(1280, 820, record);
   await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-  await hooks.need(page, '[data-p3="docs-panels-switch"]');
-  await hooks.click(page.locator('[data-p3="docs-panels-switch"]'));
+  await hooks.need(page, '[data-p3="docs-panels-add"]');
+  await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
   await posted(page, 'doc-settings-save', 1);
   await hooks.click(page.locator('[data-p3="docs-tab-cover"]'));
   await hooks.need(page, '[data-p3="docs-cover-switch"]');
   await hooks.click(page.locator('[data-p3="docs-cover-switch"]'));
   await posted(page, 'doc-settings-save', 2);
   const st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: false, cover: false, styleGuide: SAVED }),
-    `#2995: the second save keeps the first switch's change, panels and cover both off (${JSON.stringify(lastSave(st))})`);
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: SAVED }),
+    `#2995: the second save keeps the first change, panels added and cover off (${JSON.stringify(lastSave(st))})`);
   // The first answer lands: the cover switch the designer just turned off stays off.
-  await post(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: SAVED } });
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const mid = await page.evaluate(() => document.querySelector('[data-p3="docs-cover-switch"]')?.getAttribute('aria-checked'));
   ok(mid === 'false', `#2995: the first save's answer does not turn the cover back on (cover switch ${mid})`);
-  await post(page, { type: 'doc-settings', settings: { panels: false, cover: false, styleGuide: SAVED } });
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: SAVED } });
   await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-  await hooks.need(page, '[data-p3="docs-panels-switch"]');
-  const end = await page.evaluate(() => document.querySelector('[data-p3="docs-panels-switch"]')?.getAttribute('aria-checked'));
-  ok(end === 'false', `#2995: once both are answered, both switches stick off (panels switch ${end})`);
+  await hooks.need(page, '[data-p3="docs-panels"]');
+  const end = await page.evaluate(() => !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility());
+  ok(!end, `#2995: once both are answered, panels stay added, with no add drawn (${end})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

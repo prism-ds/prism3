@@ -138,6 +138,7 @@
 - [ ] `npm run -w @prism3/studio test:plays-the-data` → _N/N passed_ — the motion stage plays the engine's data (#4571): each element Theme › Motion's stage moves has, as Chromium computes it, the duration, curve and delay its track's preset resolves to in the emitted token tree, in every mode, for the example brands (the committed `out/`) and a fixture brand compiled by the engine's CLI. Run it **after** the web build: it drives `dist/main.js`.
 - [ ] `npm run -w @prism3/studio lint:contrast` → clean
 - [ ] `npm run -w @prism3/studio lint:live-css` → clean — no live `styles.css` rule removed (#2201). A deliberate removal is named with `-- --accept --allow '<key>'`
+- [ ] `npm run -w @prism3/studio check:live-css-accept` → ends `✓ live-css --accept --dry-run: would hold …` — the accept path itself, end to end (#4902): `--accept --dry-run` over `test:smoke`, `test:verdict` and `test:start`, which reach all four corners, writing nothing. Run it **after both** the web and plugin builds (it rebuilds them, as an accept does)
 - [ ] `npm run -w @prism3/plugin typecheck` → clean
 - [ ] `npm run -w @prism3/plugin test` → _N/N passed_
 - [ ] `npm run -w @prism3/plugin build` → succeeds, 0 `node:` builtins in `dist/main.js`
