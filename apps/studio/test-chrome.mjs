@@ -9099,6 +9099,31 @@ for (const host of ['web', 'figma']) {
       const rowOn = await codeRow();
       ok(pj?.typography?.families?.code === 'JetBrains Mono' && rowOn === 'JetBrains Mono',
         `#4852: type: picking JetBrains Mono writes typography.families.code and the preview draws the code row in it (families ${JSON.stringify(pj?.typography?.families)}, code row ${rowOn})`);
+      // Owner decision 2026-12-04: any mode may override the code face, the built-in one included. With Light's code
+      // face set to Inter, previewing Dark offers JetBrains Mono once, and choosing it writes Dark's override only.
+      await codeSel.selectOption('Inter');
+      await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.value === 'Inter', null, { timeout: 5000 }).catch(() => {});
+      await chooseMode(page, 'dark');
+      const darkOffered = await page.evaluate(() => [...(document.querySelector('[data-p3="family-select"][data-group="code"]')?.options ?? [])].map((o) => o.textContent));
+      ok(darkOffered[0] === 'Auto · follows Light (Inter)' && darkOffered.filter((t) => t === 'JetBrains Mono').length === 1,
+        `#4852: type: previewing Dark, the Code family select offers JetBrains Mono once, after Auto (offers ${JSON.stringify(darkOffered)})`);
+      await codeSel.selectOption('JetBrains Mono');
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="family-reset"][data-group="code"]'), null, { timeout: 5000 }).catch(() => {});
+      const pd = await persisted(page);
+      const darkRow = await codeRow();
+      ok(pd?.modeLevers?.dark?.families?.code === 'JetBrains Mono' && pd?.typography?.families?.code === 'Inter' && darkRow === 'JetBrains Mono',
+        `#4852: type: choosing JetBrains Mono in Dark writes modeLevers.dark.families.code, leaves Light's Inter, and the Dark preview draws the code row in it (modeLevers ${JSON.stringify(pd?.modeLevers)}, code ${JSON.stringify(pd?.typography?.families?.code)}, code row ${darkRow})`);
+      // Turning code styles off stays brand-wide: Light's None takes Dark's override with it, and Dark then has nothing
+      // to override, so its select is one disabled Auto line, and code cannot be turned on from Dark.
+      await chooseMode(page, 'light');
+      await codeSel.selectOption('__none__');
+      await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.selectedOptions[0]?.textContent === 'None — no code styles', null, { timeout: 5000 }).catch(() => {});
+      const po = await persisted(page);
+      await chooseMode(page, 'dark');
+      const darkOff = await page.evaluate(() => { const s = document.querySelector('[data-p3="family-select"][data-group="code"]'); return { disabled: s?.disabled, offers: [...(s?.options ?? [])].map((o) => o.textContent) }; });
+      ok(!('code' in (po?.typography?.families ?? {})) && JSON.stringify(po?.modeLevers) === BRAND_B_LEVERS && darkOff.disabled === true && JSON.stringify(darkOff.offers) === '["Auto · follows Light (None — no code styles)"]',
+        `#4852: type: None in Light clears Dark's code override too, and Dark's Code family select is then one disabled Auto line (modeLevers ${JSON.stringify(po?.modeLevers)}, Dark ${JSON.stringify(darkOff)})`);
+      await chooseMode(page, 'light');
     }
     ok((await previewView(page)).view === view0, `V1 edit: Type's edits never move the preview's home (${view0})`);
     ok(errors.length === 0, `type edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);

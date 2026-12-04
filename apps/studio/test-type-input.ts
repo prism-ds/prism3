@@ -101,7 +101,33 @@ ok((store.brandState.typography as any).families.code === 'JetBrains Mono' && en
     `#4852: None removes families.code again, and the engine emits no code family or code styles (${JSON.stringify((store.brandState.typography as any)?.families)})`);
   ok(JSON.stringify(T.familyChoices('code', faces(), '')) === '["Inter","JetBrains Mono"]', '#4852: after None, the Code family select still offers JetBrains Mono');
   ok(JSON.stringify(T.familyChoices('code', ['Inter', 'jetbrains mono'], '')) === '["Inter","jetbrains mono"]', '#4852: a library face that is JetBrains Mono by slug is not listed a second time');
+  // Owner decision 2026-12-04: any mode may override the code face with another, the built-in one included, as the
+  // other categories do per mode; turning code styles on or off stays brand-wide.
+  T.setFamily('light', 'code', 'Inter');
+  ok(JSON.stringify(T.modeFamilyChoices('code', faces(), 'Inter')) === '["JetBrains Mono"]',
+    `#4852: a mode other than Light offers JetBrains Mono for a per-mode code override (${JSON.stringify(T.modeFamilyChoices('code', faces(), 'Inter'))})`);
+  T.setFamily('dark', 'code', 'JetBrains Mono');
+  const darkCode = (): any => tree().core?.font?.family?.code;
+  ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"families":{"code":"JetBrains Mono"}}}' && (store.brandState.typography as any).families.code === 'Inter' && takes()
+    && darkCode()?.$value === '{hds.core.font.typeface.inter}' && darkCode()?.$extensions?.prism3?.modes?.dark?.$value === '{hds.core.font.typeface.jetbrains-mono}'
+    && !!tree().core?.font?.typeface?.['jetbrains-mono'],
+    `#4852: choosing JetBrains Mono in Dark writes modeLevers.dark.families.code, and the engine emits Dark's code family as JetBrains Mono over Light's Inter (${JSON.stringify(store.brandState.modeLevers)}, ${JSON.stringify(darkCode()?.$extensions?.prism3?.modes)})`);
+  ok(JSON.stringify(T.modeFamilyChoices('code', engine().typefaces.map((t) => t.name), 'Inter', 'JetBrains Mono')) === '["JetBrains Mono"]',
+    '#4852: once Dark names it, the per-mode code select lists JetBrains Mono once');
+  ok(JSON.stringify(T.modeFamilyChoices('code', ['Inter', 'JetBrains Mono'], 'JetBrains Mono')) === '["Inter"]',
+    '#4852: a mode whose Light code face is JetBrains Mono offers the other faces, not JetBrains Mono again (Auto already gives it)');
+  // None stays brand-wide: it takes the per-mode code override with it, or the engine would refuse the brand.
+  T.setFamily('light', 'code', null);
+  ok(store.brandState.modeLevers === undefined && !('code' in ((store.brandState.typography as any)?.families ?? {})) && takes() && shipsNoCode(),
+    `#4852: None in Light also clears every mode's code override, so the brand builds and ships no code styles in any mode (${JSON.stringify(store.brandState.modeLevers)})`);
 }
+// #4852: the other categories' per-mode lists are unchanged by the built-in code face (Prism3: Playfair Display, Inter
+// and JetBrains Mono, which it binds as code). Typed here, not read from the module.
+reset();
+ok(JSON.stringify(T.modeFamilyChoices('body', ['Playfair Display', 'Inter', 'JetBrains Mono'], 'Inter')) === '["Playfair Display","JetBrains Mono"]'
+  && JSON.stringify(T.modeFamilyChoices('body', ['Inter'], 'Inter')) === '[]'
+  && JSON.stringify(T.modeFamilyChoices('display', ['Playfair Display', 'Inter'], 'Playfair Display', 'Roboto')) === '["Inter","Roboto"]',
+  '#4852: the other categories offer per mode what they did: the brand\'s faces but Light\'s, plus the mode\'s own override, and no built-in face');
 reset();
 T.setFamily('dark', 'body', 'JetBrains Mono');
 ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"families":{"body":"JetBrains Mono"}}}' && ty() === JSON.stringify(P3) && takes(),
