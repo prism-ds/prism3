@@ -1212,12 +1212,16 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-btn.p3-chip { min-height: var(--p3-ctl-h-xs); padding: 0 var(--p3-space-150); gap: var(--p3-space-050); font-weight: var(--p3-fw-default); }
 .p3-btn.p3-chip[aria-pressed="true"] { border-color: var(--p3-ctl-edge); }
 /* Modes: a check per mode, its name and its note on one line (concept v6). The row is the control and its
-   target; the box is the drawn edge (field-edge on the page, B1), so the row itself shows an edge only on hover.
-   Light is a fixed row, not a control: its box is dashed, as v6 draws a check that cannot change. */
+   target; the box is the drawn edge (field-edge on the page, B1). Light is a fixed row, not a control: its box is
+   dashed, as v6 draws a check that cannot change.
+   #4889 (owner decision B, 2026-12-03): the row draws no hover, no edge and no fill, in every check list (Update
+   file, Modes, Docs). Under the pointer only an unticked box darkens its own edge; a ticked box is already filled.
+   The whole row stays the target, and keyboard focus still draws the ring. */
 .p3-checks { display: grid; gap: var(--p3-space-025); }
 .p3-check { display: flex; align-items: center; gap: var(--p3-space-150); min-height: var(--p3-ctl-h-xs); padding: var(--p3-space-050) var(--p3-space-100); border: var(--p3-bw-hairline) solid transparent; border-radius: var(--p3-radius-lg); }
 .p3-btn.p3-check { justify-content: flex-start; width: 100%; border-color: transparent; background-color: transparent; white-space: normal; text-align: left; font-weight: var(--p3-fw-default); }
-.p3-btn.p3-check:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+.p3-btn.p3-check:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: transparent; }
+.p3-btn.p3-check:where(:not(:disabled, [aria-disabled="true"])):not([aria-checked="true"], [aria-checked="mixed"]):hover .p3-check-box { border-color: var(--p3-field-edge-hover); }
 .p3-check-box {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--p3-space-200); height: var(--p3-space-200);
   border: var(--p3-bw-hairline) solid var(--p3-field-edge); border-radius: var(--p3-radius-md); background: var(--p3-bg-page);
@@ -1922,6 +1926,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-sg-kinds { display: grid; gap: var(--p3-space-100); min-width: 0; margin: 0; padding: 0; border: 0; }
 .p3-sg-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-sg-chips > .p3-sg-check { width: auto; border-color: var(--p3-edge); }
+/* #4889 B: a kind chip keeps its resting edge under the pointer, as a check row draws no hover of its own; only its box
+   answers (the check rows' rule). Without this the rows' transparent hover would take the chip's edge away. */
+.p3-sg-chips > .p3-btn.p3-sg-check:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-edge); }
 .p3-sg-n { color: var(--p3-text-2); font-size: var(--p3-fs-12); }
 .p3-check[aria-checked="mixed"] .p3-check-box { background: var(--p3-text); border-color: var(--p3-text); }
 .p3-check[aria-checked="mixed"] .p3-check-box > .p3-ico { display: block; color: var(--p3-bg-page); }
