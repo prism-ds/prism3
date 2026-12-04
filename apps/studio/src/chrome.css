@@ -1089,7 +1089,25 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-lsec-end { display: inline-flex; align-items: center; gap: var(--p3-space-100); margin-inline-start: auto; }
 :is(.p3-lsec-titlerow > .p3-info, .p3-lsec-end > *) { margin-block: calc(-1 * var(--p3-hit-min)); }
 .p3-lever .p3-btn-ghost:where(:not(:disabled, [aria-disabled="true"])):hover, .p3-picker .p3-btn-ghost:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-edge); }
-.p3-tip { margin: 0; padding: var(--p3-space-150) var(--p3-space-200); border-radius: var(--p3-radius-lg); background: var(--p3-fill-1); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
+/* #4872 (owner decisions 2026-12-03): the ⓘ's tip floats over the page (`ui/floating-tip.ts`): the top layer, placed by
+   script, so it moves nothing. The tiles' dark bubble, `.p3-tile-tip`'s tokens, radius and width, never wider than the
+   window less the positioner's `space-100` margins. The × is a hit-min target at its top end, inked as the text. */
+.p3-tip {
+  position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(calc(var(--p3-l-col) * 3), calc(100% - 2 * var(--p3-space-100)));
+  padding: var(--p3-space-050) var(--p3-space-050) var(--p3-space-050) var(--p3-space-100); border: 0; border-radius: var(--p3-radius-md);
+  overflow: visible; background: var(--p3-inv-bg); color: var(--p3-inv-text); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy);
+}
+.p3-tip:popover-open { display: flex; align-items: flex-start; gap: var(--p3-space-050); }
+.p3-tip-text { margin: 0; padding-block: var(--p3-space-025); }
+.p3-tip > .p3-btn { min-width: var(--p3-hit-min); min-height: var(--p3-hit-min); }
+.p3-tip > .p3-btn .p3-ico { color: var(--p3-inv-text); }
+.p3-tip > .p3-btn:focus-visible { outline-color: var(--p3-inv-text); outline-offset: calc(-1 * var(--p3-focus-width)); }
+/* The × draws no edge under the pointer, as the tiles' bubble draws none: the levers' ghost hover edge stops here. */
+.p3-tip > .p3-btn:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: transparent; }
+/* T5, a sanctioned shadow (owner, 2026-12-03, on #4880): the tip is a floating layer over content, so it casts one down,
+   in the chrome's scrim, close to the tiles' bubble's. Only while open: a closed tip draws nothing, and T5's sweep reads
+   every element, drawn or not. Recorded in SANCTIONED_SHADOWS (`chrome/spec.mjs`) word for word. */
+.p3-tip:popover-open { box-shadow: 0 var(--p3-space-075) var(--p3-space-250) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }
 .p3-lever-ctl { display: grid; gap: var(--p3-rhythm-hint); min-width: 0; }
 .p3-lever-state:empty { display: none; }
 .p3-sub { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
@@ -2342,6 +2360,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* Q2995.2 A (#2909): when the rail would run past the window's bottom edge, its logo hides (`rail.ts` measures it). */
 .p3-rail[data-tight="true"] > .p3-rail-mark { display: none; }
 @media (forced-colors: active) {
+  /* #4872: the floating tip keeps an edge: its fill is forced to the page's, so without one it would sit on the page unseen. */
+  .p3-tip { border: var(--p3-bw-hairline) solid CanvasText; background-color: Canvas; color: CanvasText; }
   /* A glyph takes the forced ink, not the chrome color it names: `HighlightText` on a selected control and `GrayText` on a
      disabled one, below. */
   .p3-ico { forced-color-adjust: auto; }
@@ -2467,6 +2487,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* Fade. A tooltip fades in and goes at once. */
 .p3-tile-tip { transition: opacity var(--p3-motion-fast) var(--p3-ease-enter); }
 @starting-style { .p3-tile:is(:hover, :focus-visible):not([aria-expanded="true"]) > .p3-tile-tip { opacity: 0; } }
+/* #4872: the ⓘ's floating tip fades as the tooltip does: in on the fast duration, gone at once. */
+.p3-tip { transition: opacity var(--p3-motion-fast) var(--p3-ease-enter); }
+@starting-style { .p3-tip:popover-open { opacity: 0; } }
 /* Fade. The error strip fades in and out; the notices row holds through the exit, and its height snaps. */
 .p3-notices { transition-property: display; transition-duration: var(--p3-motion-fast); transition-behavior: allow-discrete; }
 .p3-errstrip {
@@ -2521,6 +2544,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
     :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)) {
     transition-property: opacity; transition-duration: var(--p3-motion-reduced);
   }
+  /* #4872: the floating tip, as the tooltip above. */
+  .p3-tip { transition-property: opacity; transition-duration: var(--p3-motion-reduced); }
   /* The pairing prompt keeps its exit as a fade (#3245): the menus' line above drops `display`, which would end its fade at
      once. Placed after it, at the specificity it needs to win. */
   .p3-popwrap > .p3-menu.p3-agent-pair { transition-property: opacity, display; transition-duration: var(--p3-motion-reduced); transition-behavior: allow-discrete; }

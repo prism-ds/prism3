@@ -12,7 +12,8 @@
  *
  *   [raw]       `chrome.css` carries a raw hex, color function, length, duration or shadow (v6 check 4), but a
  *               sanctioned shadow (T5), a SANCTIONED_SHADOWS rule (`spec.mjs`, #3113) word for word, its value only
- *               chrome variables and its color the scrim (SHADOW_CANARIES: the recorded rule alone passes);
+ *               chrome variables and its color the scrim (SHADOW_CANARIES: the recorded rule alone passes;
+ *               SHADOW_SHAPE_CANARIES: the value shape still refuses a raw length or color, #4880);
  *               a named color, `currentColor`, a `var()` fallback, or a `url()` or `image-set()`
  *               source that is not a `data:` URI (`scanRawStrict`); or reads a variable that is not
  *               `--p3-*`.
@@ -126,7 +127,10 @@ const ICON_PERMISSION = 'Permission is hereby granted, free of charge, to any pe
  * blur from chrome variables (`0`, `var(--p3-*)`, `calc(-1 * var(--p3-*))`), and the scrim as its color. Returns the text
  * to scan and what is wrong with a recorded rule, if anything.
  */
-const SHADOW_VALUE = /^0 calc\(-1 \* var\(--p3-[a-z0-9-]+\)\) var\(--p3-[a-z0-9-]+\) calc\(-1 \* var\(--p3-[a-z0-9-]+\)\) var\(--p3-scrim\)$/;
+// #4880: each length is one of the three forms named above (the tip's shadow casts down, so its y offset is a bare
+// variable), and the blur is never negated.
+const SHADOW_LEN = String.raw`(?:0|var\(--p3-[a-z0-9-]+\)|calc\(-1 \* var\(--p3-[a-z0-9-]+\)\))`;
+const SHADOW_VALUE = new RegExp(String.raw`^${SHADOW_LEN} ${SHADOW_LEN} (?:0|var\(--p3-[a-z0-9-]+\)) ${SHADOW_LEN} var\(--p3-scrim\)$`);
 export const withoutSanctionedShadows = (css, list = SANCTIONED_SHADOWS) => {
   let text = css.replace(/\/\*[\s\S]*?\*\//g, (c) => ' '.repeat(c.length));
   const problems = [];
@@ -139,6 +143,17 @@ export const withoutSanctionedShadows = (css, list = SANCTIONED_SHADOWS) => {
 };
 /** The sanctioned shadows' own canary: [what, css, must be flagged]. The recorded rule alone passes [raw]. */
 export const SHADOW_CANARIES = SANCTIONED_SHADOWS.map(({ rule }, i) => [`sanctioned shadow ${i + 1} alone`, rule, false]);
+/** The recorded-value shape's own canaries (#4880, when it took a downward offset): [what, value, must be refused]. A
+ *  shape that let a raw length, a raw color, a second layer or a negated blur through fails [raw] by name. */
+export const SHADOW_SHAPE_CANARIES = [
+  ['a raw length', '0 6px var(--p3-space-250) 0 var(--p3-scrim)', true],
+  ['a raw color', '0 var(--p3-space-075) var(--p3-space-250) 0 rgba(0, 0, 0, .28)', true],
+  ['a chrome color that is not the scrim', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-text)', true],
+  ['a second layer', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim), 0 0 0 var(--p3-space-025) var(--p3-scrim)', true],
+  ['a negated blur', '0 var(--p3-space-075) calc(-1 * var(--p3-space-250)) 0 var(--p3-scrim)', true],
+  ['an inset shadow', 'inset 0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim)', true],
+  ['a downward offset in variables and the scrim passes', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim)', false],
+];
 
 export const RAW_CANARIES = [
   ['a named color in a nested rule', '.a { gap: var(--p3-x); & .b { color: red } }', 'named color "red"'],
@@ -626,6 +641,11 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
     scanRawStrict(text, 'canary', got);
     if (mustFail && !got.length) fail('raw', `self-check: the sanctioned shadows no longer refuse ${label}`);
     if (!mustFail && got.length) fail('raw', `self-check: the sanctioned shadows now refuse ${label}: ${got.join('; ')}`);
+  }
+  for (const [label, value, mustRefuse] of SHADOW_SHAPE_CANARIES) {
+    const { problems } = withoutSanctionedShadows('', [{ rule: `.canary { box-shadow: ${value}; }` }]);
+    if (mustRefuse && !problems.length) fail('raw', `self-check: the sanctioned shadows' value shape no longer refuses ${label}`);
+    if (!mustRefuse && problems.length) fail('raw', `self-check: the sanctioned shadows' value shape now refuses ${label}: ${problems.join('; ')}`);
   }
   // [raw] the hand-written rules carry no raw value and read only chrome variables, but the sanctioned shadows' rules.
   const where = rel(chromeCssFile);
