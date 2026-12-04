@@ -41,9 +41,10 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { UPDATE_COPY, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
+import { pruneGroupsOf } from './src/write-adapter';
 
 let failed = 0;
 let executed = 0;
@@ -566,6 +567,49 @@ ok(!compsOpensOf({ blocked: 0, due: 0 }), '#3712 Q-UD3 open: none: nothing block
     `#4809 panels first: steps: the sets step goes before the update, after Theme (${stepsOf({ ...t, theme: true }, SET_UP, ['tag'], true).join(', ')})`);
   ok(same(stepsOf(t, SET_UP, ['tag']), ['update', 'sets']) && same(stepsOf(t, SET_UP, [], true), ['update']),
     `#4809 panels first: steps: otherwise the update goes first, as before; with nothing to build, no sets step (${stepsOf(t, SET_UP, ['tag']).join(', ')})`);
+}
+
+// #4878 (owner decision A, 2026-12-03; #4882 Q9): Clean up's rows, one per kind with something to remove, in order: the
+// prune preview's items by kind, the removable usage panels, the retired tables. Literals typed here.
+// MUTATIONS: `cleanRowsOf` counting a usage-panel row by `drawn` → `#4878 rows: panels count what Remove takes`; the
+// Modes row counted by collection (`g.modes.length`) → `#4878 rows: modes …`.
+{
+  const groups = {
+    styles: [{ kind: 'paint', names: ['brand/old', 'brand/older'], renamed: ['Mine'] }, { kind: 'text', names: ['display/2xl'], renamed: [] }],
+    variables: [{ collection: 'color', names: ['surface.raised', 'surface.sunken'] }, { collection: 'size', names: ['gap.9'] }],
+    modes: [{ collection: 'color', names: ['wireframe', 'dim'] }], collections: ['old-motion'], furniture: ['button', 'button', 'tag'],
+  };
+  const rows = cleanRowsOf({ groups, panels: { drawn: 6, removable: 4 }, tables: [{ name: 'Elevation' }], setName: (id) => id[0].toUpperCase() + id.slice(1) });
+  ok(same(rows.map((r) => [r.kind, r.n]), [['styles', 3], ['variables', 3], ['modes', 2], ['collections', 1], ['furniture', 3], ['panels', 4], ['tables', 1]]),
+    `#4878 rows: one per kind with something to remove, in order, each with its count (${JSON.stringify(rows.map((r) => [r.kind, r.n]))})`);
+  ok(same(rows[1].groups, [{ head: 'color', names: ['surface.raised', 'surface.sunken'] }, { head: 'size', names: ['gap.9'] }]),
+    `#4878 rows: variables grouped by collection, every name, no cap (${JSON.stringify(rows[1].groups)})`);
+  ok(same(rows[0].groups.map((g) => g.head), ['Color', 'Text']) && rows[0].notes[0] === 'Renamed by hand: Mine. Included because each still carries the description Prism3 wrote.',
+    `#4878 rows: styles by kind, the renamed ones named in a note (${JSON.stringify(rows[0])})`);
+  ok(rows[2].kind === 'modes' && rows[2].n === 2 && UPDATE_COPY.cleanRow(UPDATE_COPY.cleanKind[rows[2].kind], rows[2].n) === 'Modes · 2' && same(rows[2].groups, [{ head: 'color', names: ['wireframe', 'dim'] }])
+    && same(rows[2].notes, ['Removing a mode drops its value from every variable in its collection.']),
+    `#4878 rows: modes counted one by one, two in one collection reading "Modes · 2", grouped by collection, with their note (${JSON.stringify(rows[2])})`);
+  ok(same(rows[4].groups, [{ head: null, names: ['Button · 2', 'Tag'] }]), `#4878 rows: canvas labels by set, a set once with its count (${JSON.stringify(rows[4].groups)})`);
+  ok(rows[5].n === 4 && same(rows[5].notes, ['6 usage panels already in this file.', 'Panels edited by hand stay. Adding usage panels in Docs draws them back.']),
+    `#4878 rows: panels count what Remove takes (${JSON.stringify(rows[5])})`);
+  ok(cleanRowsOf({ groups: { ...groups, styles: [], variables: [], modes: [] }, panels: null, tables: [], setName: String }).every((r) => r.kind !== 'modes'),
+    '#4878 rows: no Modes row with no stale mode');
+  ok(cleanRowsOf({ groups: null, panels: { drawn: 2, removable: 0 }, tables: [], setName: String }).length === 0,
+    '#4878 rows: with nothing to remove (only hand-edited panels), no row');
+  // #4927 (owner decision (b), 2026-12-04): the consequence line only with a Styles or a Variables row.
+  // MUTATION: `cleanConsequenceOf` always true → `#4927 consequence: usage panels and style-guide tables only …`.
+  ok(!cleanConsequenceOf(cleanRowsOf({ groups: null, panels: { drawn: 6, removable: 4 }, tables: [{ name: 'Elevation' }], setName: String })),
+    '#4927 consequence: usage panels and style-guide tables only: no line');
+  ok(cleanConsequenceOf(cleanRowsOf({ groups: { ...groups, variables: [] }, panels: null, tables: [], setName: String }))
+    && cleanConsequenceOf(cleanRowsOf({ groups: { ...groups, styles: [] }, panels: null, tables: [], setName: String })),
+    '#4927 consequence: a Styles row brings the line, and so does a Variables row');
+  ok(UPDATE_COPY.cleanRow(UPDATE_COPY.cleanKind.furniture, 7) === 'Canvas labels and backdrops · 7' && UPDATE_COPY.remove(31) === 'Remove 31 items' && UPDATE_COPY.remove(1) === 'Remove 1 item',
+    `#4878 copy: a row reads "Kind · N"; Remove keeps its count (${UPDATE_COPY.remove(31)})`);
+  // The boundary: a preview's groups kept whole, or dropped whole when malformed.
+  ok(same(pruneGroupsOf(groups), groups) && pruneGroupsOf({ ...groups, variables: [{ collection: 'color', names: [1] }] }) === null && pruneGroupsOf(null) === null,
+    '#4878 boundary: a preview\'s items by kind kept, a malformed one dropped whole');
+  const s1 = reduce(initialHostSession, { kind: 'prune-result', ok: true, applied: false, count: 3, summary: 'x', previewHash: 'h', groups });
+  ok(same(s1.prunePreview?.groups, groups), '#4878 host session: a preview keeps its items by kind');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

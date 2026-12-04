@@ -26,7 +26,7 @@ import { onUiMessage, postToUi } from './bridge-main';
 import { assertNever } from './messages';
 import { restorePlacement, stripPlacement } from './window-place';
 import type { Point, WindowAt } from './window-place';
-import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind } from './messages';
+import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
 import { announces, agentStartLine, agentDoneNotice } from './agent-run-notice';
 import type { WriteCmd } from './run-guard';
@@ -771,7 +771,15 @@ const prune = async (input: BrandInput, confirm: boolean, previewHash: string | 
     if (!confirm) {
       const n = prunePlanCount(plan);
       const summary = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) : prunePreviewSummary(plan) + furnText(false, staleFurn.length);
-      sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length, summary, previewHash: hash });
+      // #4878: and the same items by kind, for Clean up's rows.
+      const groups: PruneGroups = {
+        styles: plan.styles.map((g) => ({ kind: g.kind, names: g.names, renamed: g.byProvenance })),
+        variables: plan.variables.map((g) => ({ collection: g.collection, names: g.names })),
+        modes: plan.modes.map((g) => ({ collection: g.collection, names: g.modes.map((m) => m.name) })),
+        collections: plan.collections,
+        furniture: staleFurn.map((f) => f.tag.def),
+      };
+      sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length, summary, previewHash: hash, groups });
       return;
     }
     const refusal = pruneConfirmRefusal({ holdsInput: holdsInput(figma.root, input), previewHash: previewHash ?? '', currentHash: hash });

@@ -637,20 +637,22 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
     retired: [{ id: '12:34', name: 'Style guide — Inverse' }, { id: '12:99', name: 'Style guide — Legacy' }] });
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
-  await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-tables"]'));
-  const offer = await page.evaluate(() => ({ text: document.querySelector('[data-p3="clean-tables"]')?.textContent ?? '', names: [...document.querySelectorAll('[data-p3="clean-tables"] li')].map((li) => li.textContent),
-    label: document.querySelector('[data-p3="clean-tables-confirm"]')?.textContent ?? null }));
+  // #4878 (owner decision A): the tables are Clean up's "Style-guide tables" row, its names under the row's disclosure, and
+  // the one Remove takes them.
+  await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
+  const offer = await page.evaluate(() => ({ row: document.querySelector('[data-p3="clean-row-tables"]')?.textContent ?? '', names: [...document.querySelectorAll('#p3-upd-clean-tables li')].map((li) => li.textContent),
+    label: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
   let st = await read(page);
-  ok(offer.text.includes('2 style-guide tables Prism3 no longer draws.') && JSON.stringify(offer.names) === JSON.stringify(['Style guide — Inverse', 'Style guide — Legacy']) && sentOf(st, 'style-guide-cleanup').length === 0,
-    `Q668 A, Q412 A: Clean up lists each retired table by name, and removes nothing (${JSON.stringify(offer)})`);
-  await hooks.click(page.locator('[data-p3="clean-tables-confirm"]'));
+  ok(offer.row === 'Style-guide tables · 2' && JSON.stringify(offer.names) === JSON.stringify(['Style guide — Inverse', 'Style guide — Legacy']) && sentOf(st, 'style-guide-cleanup').length === 0,
+    `Q668 A, Q412 A, #4878: Clean up lists each retired table by name, under its row, and removes nothing (${JSON.stringify(offer)})`);
+  await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await posted(page, 'style-guide-cleanup', 1);
   st = await read(page);
-  ok(offer.label === 'Remove 2 tables' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
+  ok(offer.label === 'Remove 2 items' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
     `Q412 A: "${offer.label}" asks the main thread to remove exactly the listed tables, by id (${JSON.stringify(sentOf(st, 'style-guide-cleanup')[0])})`);
   await post(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['12:34', '12:99'], summary: '2 tables removed: Style guide — Inverse, Style guide — Legacy' });
-  await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-tables"]'));
-  ok(await page.locator('[data-p3="clean-tables"]').count() === 0, 'Q412 A: once removed, Clean up no longer offers them');
+  await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-row-tables"]'));
+  ok(await page.locator('[data-p3="clean-row-tables"]').count() === 0, 'Q412 A: once removed, Clean up no longer offers them');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

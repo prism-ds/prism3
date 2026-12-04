@@ -2293,9 +2293,10 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-card > .p3-upd-sub { padding-left: calc(var(--p3-bw-hairline) + var(--p3-space-200) + var(--p3-space-150)); }
 .p3-upd-card > .p3-upd-saves { padding-top: var(--p3-space-050); }
 .p3-upd-card > .p3-upd-summary, .p3-upd-card > .p3-upd-line { padding: var(--p3-space-050) 0; }
-/* #3712 (Q-UD4 A): a Clean up card's own action (Remove panels, Remove tables) in a row at its foot, at its end. */
-.p3-upd-cardacts { display: flex; justify-content: flex-end; padding-top: var(--p3-space-050); }
-.p3-upd-cardacts > .p3-btn { flex: 0 1 auto; min-width: 0; }
+/* #4878: Clean up's rows, a list of disclosures (`.p3-upd-disclose`), each over its names' box (`.p3-upd-liblist`). */
+.p3-upd-cleanrows { display: grid; gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
+.p3-upd-cleanrows > li { display: grid; gap: var(--p3-space-050); }
+.p3-upd-cleanrows .p3-upd-disclose { margin-left: calc(-1 * var(--p3-space-100)); }
 /* The owner (2026-11-17): the inset one step lighter, and no white chip on it. `levers-bg` is that step in both themes:
    neutral 025 in light (fill-1 is 050), and neutral 900 in dark, fill-1's own step, since 850 puts text-2 at 4.17:1.
    A chip in it keeps the tag's own fill (`.p3-sg-tag`), so no white pill sits on gray. DRAFT: the owner's call. */

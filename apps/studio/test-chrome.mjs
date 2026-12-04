@@ -22600,7 +22600,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
   let step = 'the template file';
   try {
-    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-sets-request', 'update-check-request', 'panels-clean'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-sets-request', 'update-check-request', 'panels-clean', 'prune', 'style-guide-cleanup'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
     const lastOf = (type) => page.evaluate((t) => window.__q.filter((m) => m.type === t).at(-1) ?? null, type);
     await postMsg(page, P_DOCS(true));
     await postMsg(page, P_TEMPLATE);
@@ -22695,7 +22695,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     step = 'Clean up, panels added';
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await settle(page);
-    const onClean = await page.evaluate(() => ({ item: !!document.querySelector('[data-p3="clean-panels"]'), lead: !!document.querySelector('[data-p3="update-body"] .p3-upd-lead') }));
+    const onClean = await page.evaluate(() => ({ item: !!document.querySelector('[data-p3="clean-row-panels"]'), lead: !!document.querySelector('[data-p3="update-body"] .p3-upd-lead') }));
     hooks.absent(ok, { seen: onClean.lead, state: 'Clean up drawn' }, !onClean.item && !(await lastOf('panels-clean')), `${where}: Q3137.7 A: with panels added, Clean up offers no panels and asks for no count`);
     await page.keyboard.press('Escape');
     step = 'panels not added: Clean up';
@@ -22709,49 +22709,124 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await page.waitForFunction(() => window.__q.some((m) => m.type === 'panels-clean'), null, { timeout: 5000 }).catch(() => {});
     const count = await lastOf('panels-clean');
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0 });
-    await hooks.need(page, '[data-p3="clean-panels"]');
-    const cl = await page.evaluate(() => ({ summary: document.querySelector('[data-p3="clean-panels-summary"]')?.textContent ?? null,
-      keep: document.querySelector('[data-p3="clean-panels"] .p3-sub')?.textContent ?? null, rm: document.querySelector('[data-p3="clean-panels-confirm"]')?.textContent ?? null,
-      group: !!document.querySelector('[data-p3="update-group-panels"]') }));
-    ok(canon(count) === canon({ type: 'panels-clean', confirm: false }) && cl.summary === '32 usage panels already in this file.'
-      && cl.keep === 'Panels edited by hand stay. Adding usage panels in Docs draws them back.' && cl.rm === 'Remove 30 panels',
-      `${where}: Q3137.7 A: with panels not added, Clean up counts the drawn panels as it opens, names them, and offers "Remove 30 panels" (DRAFT) (${JSON.stringify({ count, ...cl })})`);
+    await hooks.need(page, '[data-p3="clean-row-panels"]');
+    const cl = await page.evaluate(() => ({ row: document.querySelector('[data-p3="clean-row-panels"]')?.textContent ?? null,
+      notes: [...document.querySelectorAll('#p3-upd-clean-panels [data-p3="clean-row-note"]')].map((n) => n.textContent), rm: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null,
+      group: !!document.querySelector('[data-p3="update-group-panels"]'), consequence: !!document.querySelector('[data-p3="clean-consequence"]') }));
+    ok(canon(count) === canon({ type: 'panels-clean', confirm: false }) && cl.row === 'Usage panels · 30'
+      && JSON.stringify(cl.notes) === JSON.stringify(['32 usage panels already in this file.', 'Panels edited by hand stay. Adding usage panels in Docs draws them back.']) && cl.rm === 'Remove 30 items',
+      `${where}: Q3137.7 A, #4878: with panels not added, Clean up counts the drawn panels as it opens, as the row "Usage panels · 30", and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
+    // #4927 (owner decision (b), 2026-12-04): the consequence line speaks of styles and variables, so a Clean up holding
+    // only usage panels has none. The arm below, with a Styles row, has it once. MUTATION: `cleanConsequenceOf` always
+    // true (`state/update-file.ts`) → `#4927 consequence line: none with only usage panels`, by name.
+    ok(cl.row === 'Usage panels · 30' && !cl.consequence, `${where}: #4927 consequence line: none with only usage panels (${JSON.stringify(cl)})`);
     const mc = await measure(page, `${where} / Clean up, panels`, 'figma', w);
-    check(mc, `${where} / Clean up, panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-panels-confirm"]'] });
-    await hooks.click(page.locator('[data-p3="clean-panels-confirm"]'));
+    check(mc, `${where} / Clean up, panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]'] });
+    await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
     await page.waitForFunction(() => window.__q.filter((m) => m.type === 'panels-clean').length >= 2, null, { timeout: 5000 }).catch(() => {});
-    ok(canon(await lastOf('panels-clean')) === canon({ type: 'panels-clean', confirm: true }), `${where}: Q3137.7 A: Remove posts the removal`);
+    ok(canon(await lastOf('panels-clean')) === canon({ type: 'panels-clean', confirm: true }) && !(await lastOf('prune'))?.confirm, `${where}: Q3137.7 A: Remove posts the panels' removal, and no prune with nothing stale`);
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
     await settle(page);
-    const after = await page.evaluate(() => ({ summary: document.querySelector('[data-p3="clean-panels-summary"]')?.textContent ?? null, rm: !!document.querySelector('[data-p3="clean-panels-confirm"]') }));
-    ok(after.summary === '2 usage panels already in this file.' && !after.rm, `${where}: after the removal, the edited panels left are named, with nothing more to remove (${JSON.stringify(after)})`);
-    // #3712 (Q-UD4 A, the owner's decision of 2026-11-14): Clean up with all three findings at once (stale items, panels
-    // to remove, retired tables), the state that drew four foot buttons whose labels clipped at 380. Remove panels and
-    // Remove tables are each their own card's button, in a row at the card's foot; the dialog's foot holds two (Close,
-    // Delete) on one row, inside the foot, no label clipped. Q-UD2's foot rule holds: no button stacked. Read at 380 and
-    // at 1280. MUTATION: Remove panels pushed back to the foot (`foot.push(rm)` for `box.append(cardActs(rm))`,
-    // `shell/update-file.ts`) → `#3712 Q-UD4 Clean up foot`, by name.
-    step = 'Clean up, panels and tables';
+    const after = await page.evaluate(() => ({ row: !!document.querySelector('[data-p3="clean-row-panels"]'), rm: !!document.querySelector('[data-p3="clean-prune-confirm"]') }));
+    ok(!after.row && !after.rm, `${where}: #4878: after the removal, only hand-edited panels are left: no row, nothing to remove (${JSON.stringify(after)})`);
+    // #4878 (owner decision A, 2026-12-03; #4882 Q9): Clean up with stale items, panels to remove and retired tables at
+    // once. One row per kind, collapsed, each a disclosure (`aria-expanded`) over its names; ONE consequence line under
+    // the rows; ONE Remove, in the foot beside Close, counting every row, none clipped (#3712's foot rule: one row). A row
+    // opens by keyboard to its names, variables grouped by collection. Remove runs the removals one after another, each on
+    // the one before's answer (the host holds the file for each). Read at 380 and at 1280. MUTATIONS: the paragraph back
+    // (`clean-prune-summary` for the rows, `shell/update-file.ts`) → `#4878 Clean up rows`, by name; a Remove per row
+    // (`li.append(btn(…))`) → `#4878 Clean up rows`, by name.
+    step = 'Clean up, rows';
+    const G4878 = { styles: [{ kind: 'paint', names: ['old/brand'], renamed: [] }], variables: [{ collection: 'color', names: ['surface.raised', 'surface.sunken', 'ink.muted'] }, { collection: 'size', names: ['gap.9', 'gap.10'] }],
+      modes: [], collections: [], furniture: ['button', 'button'] };
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0 });
-    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 12, summary: '12 stale items: 12 variables.' });
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 8, summary: 'the paragraph', previewHash: 'h4878', groups: G4878 });
     await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [{ id: 't1', name: 'Elevation' }, { id: 't2', name: 'Opacity' }, { id: 't3', name: 'Breakpoints' }] });
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="clean-panels-confirm"]') && !!document.querySelector('[data-p3="clean-tables-confirm"]') && !!document.querySelector('[data-p3="clean-prune-confirm"]'), null, { timeout: 5000 }).catch(() => {});
-    const four = await page.evaluate(() => {
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="clean-rows"] > li').length === 5, null, { timeout: 5000 }).catch(() => {});
+    const rows = await page.evaluate(() => {
       const foot = document.querySelector('[data-p3="update-dialog"] .p3-bardlg-foot');
       const r = (n) => n.getBoundingClientRect();
       const fb = [...(foot?.querySelectorAll('button') ?? [])];
       const top = Math.min(...fb.map((b) => r(b).top));
-      const inCard = (card, b) => { const c = document.querySelector(`[data-p3="${card}"]`), x = document.querySelector(`[data-p3="${b}"]`); return !!c && !!x && x.closest('[data-p3="clean-card-actions"]')?.parentElement === c; };
-      const all = [...document.querySelectorAll('[data-p3="update-dialog"] button.p3-btn-primary, [data-p3="update-dialog"] .p3-bardlg-foot button')];
-      return { foot: fb.map((b) => b.getAttribute('data-p3')), oneRow: fb.every((b) => Math.abs(r(b).top - top) <= 1),
-        inside: !!foot && fb.every((b) => r(b).right <= r(foot).right + 0.5 && r(b).left >= r(foot).left - 0.5),
-        panels: inCard('clean-panels', 'clean-panels-confirm'), tables: inCard('clean-tables', 'clean-tables-confirm'),
-        labels: [document.querySelector('[data-p3="clean-panels-confirm"]')?.textContent ?? null, document.querySelector('[data-p3="clean-tables-confirm"]')?.textContent ?? null],
-        clipped: all.filter((b) => b.scrollWidth > b.clientWidth + 0.5).map((b) => b.getAttribute('data-p3')) };
+      const all = [...document.querySelectorAll('[data-p3="update-dialog"] button')];
+      const shows = [...document.querySelectorAll('[data-p3="clean-rows"] > li > button')];
+      return { rows: shows.map((b) => b.textContent), expanded: shows.map((b) => b.getAttribute('aria-expanded')),
+        controls: shows.every((b) => document.getElementById(b.getAttribute('aria-controls') ?? '')?.hidden === true),
+        list: document.querySelector('[data-p3="clean-rows"]')?.tagName ?? null,
+        consequence: [...document.querySelectorAll('[data-p3="clean-consequence"]')].map((n) => n.textContent),
+        removes: [...document.querySelectorAll('[data-p3="update-dialog"] button')].filter((b) => /^Remove/.test(b.textContent ?? '')).map((b) => b.getAttribute('data-p3')),
+        paragraph: !!document.querySelector('[data-p3="clean-prune-summary"]'),
+        foot: fb.map((b) => b.getAttribute('data-p3')), label: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null,
+        oneRow: fb.every((b) => Math.abs(r(b).top - top) <= 1), clipped: all.filter((b) => b.scrollWidth > b.clientWidth + 0.5).map((b) => b.getAttribute('data-p3')) };
     });
-    ok(JSON.stringify(four.foot) === JSON.stringify(['update-cancel', 'clean-prune-confirm']) && four.oneRow && four.inside && four.panels && four.tables
-      && JSON.stringify(four.labels) === JSON.stringify(['Remove 30 panels', 'Remove 3 tables']) && four.clipped.length === 0,
-      `${where}: #3712 Q-UD4 Clean up foot: with stale items, panels and tables, the foot holds two buttons (Close, Delete) on one row, and Remove panels and Remove tables are each their card's own button, none clipped (${JSON.stringify(four)})`);
+    ok(JSON.stringify(rows.rows) === JSON.stringify(['Styles · 1', 'Variables · 5', 'Canvas labels and backdrops · 2', 'Usage panels · 30', 'Style-guide tables · 3'])
+      && rows.expanded.every((x) => x === 'false') && rows.controls && rows.list === 'UL' && !rows.paragraph
+      && JSON.stringify(rows.consequence) === JSON.stringify(['Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.'])
+      && JSON.stringify(rows.removes) === JSON.stringify(['clean-prune-confirm']) && JSON.stringify(rows.foot) === JSON.stringify(['update-cancel', 'clean-prune-confirm'])
+      && rows.label === 'Remove 41 items' && rows.oneRow && rows.clipped.length === 0,
+      `${where}: #4878 Clean up rows: one row per kind, collapsed, each a disclosure over hidden names, in a list; one consequence line; one Remove, "Remove 41 items", in the foot beside Close, none clipped (${JSON.stringify(rows)})`);
+    await page.locator('[data-p3="clean-row-variables"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const opened = await page.evaluate(() => {
+      const b = document.querySelector('[data-p3="clean-row-variables"]');
+      const box = document.getElementById(b?.getAttribute('aria-controls') ?? '');
+      return { expanded: b?.getAttribute('aria-expanded') ?? null, focus: document.activeElement?.getAttribute('data-p3') ?? null, shown: !!box?.checkVisibility(),
+        heads: [...(box?.querySelectorAll('[data-p3="clean-row-head"]') ?? [])].map((n) => n.textContent),
+        names: [...(box?.querySelectorAll('ul') ?? [])].map((u) => [u.getAttribute('aria-label'), [...u.querySelectorAll('li')].map((li) => li.textContent)]),
+        region: box?.getAttribute('role') ?? null, others: [...document.querySelectorAll('[data-p3="clean-rows"] > li > button')].filter((x) => x !== b).every((x) => x.getAttribute('aria-expanded') === 'false') };
+    });
+    ok(opened.expanded === 'true' && opened.focus === 'clean-row-variables' && opened.shown && opened.region === 'region' && opened.others
+      && JSON.stringify(opened.heads) === JSON.stringify(['color', 'size'])
+      && JSON.stringify(opened.names) === JSON.stringify([['color', ['surface.raised', 'surface.sunken', 'ink.muted']], ['size', ['gap.9', 'gap.10']]]),
+      `${where}: #4878 Clean up rows: Enter on a row opens it, focus kept, its names grouped by collection, the other rows closed (${JSON.stringify(opened)})`);
+    const mr = await measure(page, `${where} / Clean up, a row open`, 'figma', w);
+    check(mr, `${where} / Clean up, a row open`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]', '[data-p3="clean-row-variables"]'] });
+    // One Remove runs every row's removal, one after another.
+    const q0 = await page.evaluate(() => window.__q.length);
+    const sent = () => page.evaluate((n) => window.__q.slice(n).map((m) => m.type === 'prune' ? `prune:${m.confirm}` : m.type === 'panels-clean' ? `panels:${m.confirm}` : m.type === 'style-guide-cleanup' ? `tables:${m.ids.join(',')}` : null).filter(Boolean), q0);
+    await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
+    await settle(page);
+    const s1 = await sent();
+    await postMsg(page, { type: 'prune-result', ok: true, applied: true, count: 8, summary: 'Removed 8 stale items.' });
+    await settle(page);
+    const s2 = await sent();
+    // #4927 (review nit 3): closed and opened again onto Clean up while the panels' removal is out, the dialog asks for
+    // no dry run beside it. MUTATION: `cleanBody` asking while `removing` holds a removal → this arm, by name.
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+    await settle(page);
+    const s2b = await sent();
+    ok(JSON.stringify(s2b) === JSON.stringify(['prune:true', 'panels:true']),
+      `${where}: #4927 Clean up rows: opened again while Remove's removals run, it asks for no dry run beside them (${JSON.stringify(s2b)})`);
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
+    await settle(page);
+    const s3 = await sent();
+    ok(JSON.stringify(s1) === JSON.stringify(['prune:true']) && JSON.stringify(s2) === JSON.stringify(['prune:true', 'panels:true']) && JSON.stringify(s3) === JSON.stringify(['prune:true', 'panels:true', 'tables:t1,t2,t3']),
+      `${where}: #4878 Clean up rows: one Remove removes every row's items, one after another, each on the answer before (${JSON.stringify([s1, s2, s3])})`);
+    await postMsg(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['t1', 't2', 't3'], summary: '3 tables removed' });
+    await settle(page);
+    // #4927 (review nit 2): a prune that fails stops the rest. Remove posts the prune; the host refuses it (`ok:false`, as
+    // `main.ts` posts a refusal); no panels and no tables removal follows. MUTATION: `advance` without its stop on a
+    // failed prune (`shell/update-file.ts`) → `#4927 Clean up rows: a failed prune stops …`, by name.
+    step = 'Clean up, a failed prune';
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0 });
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 8, summary: 'the paragraph', previewHash: 'h4927', groups: G4878 });
+    await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [{ id: 't4', name: 'Elevation' }] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="clean-rows"] > li').length === 5, null, { timeout: 5000 }).catch(() => {});
+    const q1 = await page.evaluate(() => window.__q.length);
+    const sentFail = () => page.evaluate((n) => window.__q.slice(n).map((m) => m.type === 'prune' ? `prune:${m.confirm}` : m.type === 'panels-clean' ? `panels:${m.confirm}` : m.type === 'style-guide-cleanup' ? `tables:${m.ids.join(',')}` : null).filter(Boolean), q1);
+    await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
+    await settle(page);
+    const f1 = await sentFail();
+    await postMsg(page, { type: 'prune-result', ok: false, applied: false, count: 0, summary: 'Another write holds this file.' });
+    await settle(page);
+    const f2 = await sentFail();
+    ok(JSON.stringify(f1) === JSON.stringify(['prune:true']) && JSON.stringify(f2) === JSON.stringify(['prune:true']),
+      `${where}: #4927 Clean up rows: a failed prune stops the panels and tables removals after it (${JSON.stringify([f1, f2])})`);
+    await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [] });
     // The panels' count put back as the removal left it, which the Documentation step below reads.
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
     await settle(page);
