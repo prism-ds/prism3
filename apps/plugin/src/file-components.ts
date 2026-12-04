@@ -232,6 +232,31 @@ export const paintSetBorder = (set: FNode): void => {
   set.cornerRadius = SET_BORDER.radius;
 };
 
+/**
+ * THE FILE COMPONENTS PAGE'S ONE PLACEMENT RULE (#4917). Every set or component the plugin builds onto that page goes
+ * right of everything the page already holds, 160 clear (the visible gap between sets, #2723), the tops in line with the
+ * page's top-most node, and a run that builds several places them left to right in the order given. Measured once the
+ * nodes are built, so each `width` is what it hugs to. Nothing already on the page moves.
+ *
+ * WHY ONE RULE: four builders put nodes on this page, and each placed its own. `buildFileComponents` placed none, so
+ * `_Section-header` and `_Headings` both sat at 0,0, one over the other, in every file Set up file built (#4917). The
+ * other three each had a copy of the rule, one of them with a different top. One function, called by each, is the rule.
+ */
+export const TEMPLATE_GAP = 160;
+type Placed = { x?: unknown; y?: unknown; readonly width?: unknown };
+export const placeClear = (page: { readonly children?: readonly unknown[] }, fresh: readonly object[]): void => {
+  const mine = new Set<unknown>(fresh);
+  const others = ((page.children ?? []) as Placed[]).filter((n) => !mine.has(n));
+  const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  let x = others.length ? Math.max(...others.map((n) => num(n.x) + num(n.width))) + TEMPLATE_GAP : 0;
+  const y = others.length ? Math.min(...others.map((n) => num(n.y))) : 0;
+  for (const n of fresh as Placed[]) {
+    n.x = x;
+    n.y = y;
+    x += num(n.width) + TEMPLATE_GAP;
+  }
+};
+
 const SET_ITEM_SPACING = 80;
 const SET_PADDING = 40;
 export const stackVariants = (set: FNode, members: readonly FNode[]): void => {
@@ -386,11 +411,12 @@ const buildHeadings = (
 
 /**
  * Build the two file components onto the given page. Loads the three Inter faces up front, records any
- * that will not load, and reports which sets were built. Placement (the page) is `file-setup`'s.
+ * that will not load, and reports which sets were built. The page is `file-setup`'s; the two sets are placed on it
+ * clear of what it holds, side by side (`placeClear`, #4917).
  */
 export const buildFileComponents = async (
   api: FileComponentsApi,
-  page: { appendChild(child: unknown): void },
+  page: { readonly children?: readonly unknown[]; appendChild(child: unknown): void },
 ): Promise<FileComponentsResult> => {
   const fontMisses: string[] = [];
   const loaded = new Set<string>();
@@ -403,6 +429,7 @@ export const buildFileComponents = async (
   built.push(String(sh.name ?? SECTION_HEADER_SET));
   const hd = buildHeadings(api, page, loaded, fontMisses);
   built.push(String(hd.name ?? HEADINGS_SET));
+  placeClear(page, [sh, hd]);
   // De-dupe the per-node font misses into one line per missing face.
   const uniqueMisses = [...new Set(fontMisses.map((m) => m.split(' unavailable')[0]))].filter((face) => !loaded.has(face)).map((face) => `${face} unavailable — used ${fontKey(REGULAR)}`);
   return { built, fontMisses: uniqueMisses };
@@ -410,6 +437,7 @@ export const buildFileComponents = async (
 
 /** The page file setup builds onto: a real `PageNode` satisfies it (`findOne` searches the whole page). */
 export interface FileComponentsPage {
+  readonly children?: readonly unknown[];
   appendChild(child: unknown): void;
   findOne?(predicate: (node: unknown) => boolean): unknown;
 }
