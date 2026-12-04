@@ -85,6 +85,8 @@ export const COLOR_GAP = 8;
 const SWATCH = 12;
 const SWATCH_GAP = 6;
 const SIZE: DocBlockSize = 'sm';
+/** Up to this many members that bind no color of their own are named in the Color section; more are counted. */
+const BARE_NAMES = 5;
 /** Raise when the panel's layout moves without its plan moving, so every drawn panel reads as due again. 2: its own
  *  column beside the usage panel, and the color table in fixed columns (Q2830.1 B, Q2830.8 A). 3: every auto-layout frame
  *  and color cell hugs its height, so a value cell no longer clips to 1px and a row no longer keeps 100 (#4883). */
@@ -218,15 +220,18 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
     if (out.every((r) => !r.bindings.length)) { bare.push(k ? sentence(k) : 'Every member'); continue; }
     color.push({ type: 'Colors', title: k ? sentence(k) : 'Every member', rows: out });
   }
-  if (bare.length && bare.length === groups.size) color.splice(0, color.length, { type: 'Paragraph', text: 'No member binds a color of its own.' });
+  // The nested parts are named only where the set nests a component: a mark drawn in literal art nests none.
+  const nests = spec.nesting.some((n) => n.kind !== 'slot');
+  const theirs = nests ? '; their nested parts carry theirs, in their own tables' : '';
+  if (bare.length && bare.length === groups.size) color.splice(0, color.length, { type: 'Paragraph', text: `No member binds a color of its own${theirs}.` });
+  // A long list is counted, not named (owner, 2026-12-03): Provider logo's 75 names were a wall of text.
+  else if (bare.length > BARE_NAMES) color.splice(1, 0, { type: 'Paragraph', text: `${bare.length} members bind no color of their own${theirs}.` });
   else if (bare.length) {
     // Member names hold commas ("Path full, separator slash"), so a list of more than two is split by semicolons.
     const list = bare.length === 1 ? bare[0] : `${bare.slice(0, -1).join(bare.length > 2 && bare.some((b) => b.includes(',')) ? '; ' : ', ')} and ${bare[bare.length - 1]}`;
-    // The nested parts are named only where the set nests a component: a mark drawn in literal art nests none.
-    const nests = spec.nesting.some((n) => n.kind !== 'slot');
     color.splice(1, 0, { type: 'Paragraph', text: bare.length === 1
       ? `${list} binds no color of its own${nests ? '; its nested parts carry theirs, in their own tables' : ''}.`
-      : `${list} bind no color of their own${nests ? '; their nested parts carry theirs, in their own tables' : ''}.` });
+      : `${list} bind no color of their own${theirs}.` });
   }
   if (spec.codeOnlyStates.length) color.push({ type: 'Paragraph', text: `No colors for ${spec.codeOnlyStates.join(', ')}: code-only, with no design-file member.` });
   sections.push({ id: 'color', title: 'Color', blocks: color });

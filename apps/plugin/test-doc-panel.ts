@@ -242,7 +242,7 @@ import { docBlockLine, drawFurniture, furnishUpdate, furnitureLayout, seatNewSet
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, previewHashOf } from './src/update-apply';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
-import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
+import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecDef, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
 
 let failed = 0;
 let executed = 0;
@@ -3064,6 +3064,12 @@ section('specs/cells — every color table hugs its rows, and every value is rea
       });
       ok(values.length > 0 && (want ? values.length === want.values : values.length > 100) && !clipped.length,
         `specs/cells value fits, ${id}: ${values.length} value cells ${VALUE_W}×${ROW}, each swatch and hex whole inside${clipped.length ? `; clipped: ${clipped.slice(0, 3).join('; ')}` : ''}`);
+      // Every cell of a row, and every hex, is left hugging (review nit 1 on #4897): a one-line text cell measures 16 either
+      // way, so only the sizing it was left with shows a dropped `hugY` before the host's own wrap does.
+      const cells = rows.flatMap((row) => row.children).concat(values.flatMap((v) => v.children.filter((k) => k.name === 'hex')));
+      const fixed = cells.filter((c) => c.layoutSizingVertical !== 'HUG').map((c) => `"${c.name}" ${String(c.layoutSizingVertical)}`);
+      ok(cells.length > 0 && !fixed.length,
+        `specs/cells cells hug, ${id}: ${cells.length} cells and hexes left hugging their height${fixed.length ? `; not: ${fixed.slice(0, 3).join('; ')}` : ''}`);
     } finally { strictHeight = false; }
   }
 }
@@ -3108,15 +3114,35 @@ section('specs/bare — a member that binds no color of its own gets no table, o
 }
 
 {
-  // Every member bare: the section says so in one line and holds no table. List's members bind nothing; its items do.
+  // Every member bare: the section says so in one line and holds no table. List's members bind nothing; its items do,
+  // so the line says where the colors are (owner, 2026-12-03, on #4897).
   const colorOf = (id: string) => planSpecPanel(def(id)).defs.find((d) => d.def === id)!.sections.find((x) => x.id === 'color')!.blocks;
+  const read = (blocks: ReturnType<typeof colorOf>) => blocks.map((b) => (b.type === 'Paragraph' ? `"${b.text}"` : b.type)).join(', ');
   const list = colorOf('list');
-  ok(list.length === 1 && list[0].type === 'Paragraph' && list[0].text === 'No member binds a color of its own.',
-    `specs/bare every member: List's Color section is one line and no table (${list.map((b) => (b.type === 'Paragraph' ? `"${b.text}"` : b.type)).join(', ')})`);
-  // A set that nests no component draws its marks in literal art: the line names no nested parts it does not have.
-  const logo = colorOf('provider-logo').flatMap((b) => (b.type === 'Paragraph' && b.text.includes('no color of') ? [b.text] : []));
-  ok(logo.length === 1 && logo[0].startsWith('Name button/apple pay black, Name button/apple pay white, ') && logo[0].endsWith(' and Name social/youtube mono bind no color of their own.'),
-    `specs/bare no nesting: Provider logo's line names no nested parts (${logo[0]?.slice(-80)})`);
+  ok(list.length === 1 && list[0].type === 'Paragraph' && list[0].text === 'No member binds a color of its own; their nested parts carry theirs, in their own tables.',
+    `specs/bare every member, nests: List's Color section is one line, pointing to its nested parts, and no table (${read(list)})`);
+  // Every member bare in a set that nests nothing. No def is that today, so the fixture is Provider logo (which nests no
+  // component) with its one paint, the tile edge, taken away: the line keeps to the short form, with no nested parts.
+  const logoDef = def('provider-logo');
+  const unedged = (o: unknown): unknown => (Array.isArray(o) ? o.map(unedged) : o && typeof o === 'object'
+    ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'tileEdge').map(([k, v]) => [k, unedged(v)])) : o);
+  const plain = planSpecDef({ ...logoDef, anatomy: unedged(logoDef.anatomy), tokens: Object.fromEntries(Object.entries(logoDef.tokens ?? {}).filter(([k]) => k !== 'tile.border')) } as ComponentDef)
+    .sections.find((x) => x.id === 'color')!.blocks;
+  ok(plain.length === 1 && plain[0].type === 'Paragraph' && plain[0].text === 'No member binds a color of its own.',
+    `specs/bare every member, nests nothing: the Color section is the short line alone (${read(plain)})`);
+  // More than five bare members are counted, not named (owner, 2026-12-03). Provider logo: 75 of its members bind no color.
+  const lineOf = (blocks: ReturnType<typeof colorOf>) => blocks.flatMap((b) => (b.type === 'Paragraph' && b.text.includes('no color of') ? [b.text] : []));
+  const logo = lineOf(colorOf('provider-logo'));
+  ok(logo.length === 1 && logo[0] === '75 members bind no color of their own.',
+    `specs/bare count: Provider logo's line counts its bare members, with no nested parts (${logo.map((x) => `"${x.slice(0, 120)}"`).join('; ')})`);
+  // The boundary, on Provider logo cut to one edged tile and five or six marks that bind nothing: five are named, six counted.
+  const names = logoDef.variants!.name as string[];
+  const cut = (n: number) => lineOf(planSpecDef({ ...logoDef, variants: { ...logoDef.variants, name: [...names.slice(0, n), 'payment/affirm'] } } as ComponentDef).sections.find((x) => x.id === 'color')!.blocks);
+  const five = cut(5), six = cut(6);
+  ok(five.length === 1 && five[0] === 'Name button/apple pay black, Name button/apple pay white, Name button/apple pay white outline, Name button/google pay black and Name button/google pay white bind no color of their own.',
+    `specs/bare five named: five bare members are named (${five.map((x) => `"${x}"`).join('; ')})`);
+  ok(six.length === 1 && six[0] === '6 members bind no color of their own.',
+    `specs/bare six counted: six bare members are counted (${six.map((x) => `"${x}"`).join('; ')})`);
 }
 
 section('census/… — the sets with no usage panel, from one search for panel tags (#3137, Q3137.3 A)');
