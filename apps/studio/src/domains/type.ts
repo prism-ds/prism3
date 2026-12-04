@@ -53,7 +53,7 @@ import {
 } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
-  TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily,
+  TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices,
   setTypeScale, shapeBlocked, releasePinnedSizes, pinnedSizeCount, rowsOf, widestRowsOf, brandSizePin, modeSizePin, viewportPin,
   setSizePin, setMobileSize, setFluid, setResponsiveViewport, viewportRefusal, setDisplayCeiling, ceilingPx, ceilingBlocked, titleFloorBlocked, fluidBlocked, setTitleFloor, setCaptionFloor, setSizeFloor,
   setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, setItalicStyle, italicStyleOf, setFacePin,
@@ -461,8 +461,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       if (mode === 'light' || derived) {
         // Light writes the brand value. A derived mode carries no families of its own: it shows the brand
         // value, read-only (the legacy page's #423 rule).
-        const opts = ty.typefaces.map((t) => ({ v: t.name, l: t.name }));
-        if (base && !opts.some((o) => o.v === base)) opts.push({ v: base, l: base });
+        // #4852: code also offers the built-in code face, so a brand turns code styles on without a library face.
+        const opts = familyChoices(g, ty.typefaces.map((t) => t.name), base).map((v) => ({ v, l: v }));
         if (g === 'code') opts.push({ v: NONE, l: CODE_NONE });
         s.set(opts, unbound ? NONE : base);
       } else if (unbound) {

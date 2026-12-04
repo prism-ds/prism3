@@ -18,7 +18,7 @@
  * takes it" is the engine's own `brandTheme`, and "it resolves to the edit" reads the engine's composites. A
  * cleared edit is held against the brand as it was loaded, serialized, so pruning is checked byte for byte.
  */
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { brandTheme, buildTree, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import { isDirty } from './src/provenance';
@@ -76,6 +76,32 @@ ok(!('code' in (store.brandState.typography as any).families) && takes() && !eng
 T.setFamily('light', 'code', 'JetBrains Mono');
 ok((store.brandState.typography as any).families.code === 'JetBrains Mono' && engine().composites.some((c) => c.group === 'code'),
   '#4806: naming a code face again writes families.code, and the engine ships the code styles');
+// #4852 (owner decision 2026-12-03): the Code family select offers JetBrains Mono for any brand. Harbor names no face
+// and no library, so its typefaces are Inter alone and it ships no code styles as loaded. Every expectation below is
+// typed here: the face's name, the option lists, and the emitted paths (docs/34), never read from the module.
+{
+  reset('harbor');
+  const faces = (): string[] => engine().typefaces.map((t) => t.name);
+  const tree = (): any => { const t = buildTree(brandTheme(structuredClone(store.brandState))).tree; return t[Object.keys(t)[0]]; };
+  const shipsCode = (): boolean => engine().families.some((f) => f.group === 'code') && engine().composites.some((c) => c.group === 'code')
+    && !!tree().core?.font?.family?.code && !!tree().type?.code?.inline;
+  const shipsNoCode = (): boolean => !engine().families.some((f) => f.group === 'code') && !engine().composites.some((c) => c.group === 'code')
+    && !tree().core?.font?.family?.code && !tree().type?.code;
+  ok(JSON.stringify(faces()) === '["Inter"]' && shipsNoCode(), `#4852: Harbor as loaded names Inter alone and ships no code family or code styles (${JSON.stringify(faces())})`);
+  ok(JSON.stringify(T.familyChoices('code', faces(), '')) === '["Inter","JetBrains Mono"]',
+    `#4852: the Code family select offers JetBrains Mono on a brand whose library has no monospace (${JSON.stringify(T.familyChoices('code', faces(), ''))})`);
+  ok(JSON.stringify(T.familyChoices('body', faces(), 'Inter')) === '["Inter"]', '#4852: only the code select offers the built-in face; body offers the library alone');
+  T.setFamily('light', 'code', 'JetBrains Mono');
+  ok((store.brandState.typography as any)?.families?.code === 'JetBrains Mono' && takes() && shipsCode()
+    && engine().families.find((f) => f.group === 'code')?.stack[0] === 'JetBrains Mono' && JSON.stringify(engine().composites.filter((c) => c.group === 'code').map((c) => c.path)) === '["code.inline.default"]',
+    `#4852: picking JetBrains Mono writes typography.families.code, and the engine emits core.font.family.code and type.code.inline.default (${JSON.stringify((store.brandState.typography as any)?.families)})`);
+  ok(JSON.stringify(T.familyChoices('code', faces(), 'JetBrains Mono')) === '["Inter","JetBrains Mono"]', '#4852: once bound, JetBrains Mono is listed once, not twice');
+  T.setFamily('light', 'code', null);
+  ok(!('code' in ((store.brandState.typography as any)?.families ?? {})) && takes() && shipsNoCode(),
+    `#4852: None removes families.code again, and the engine emits no code family or code styles (${JSON.stringify((store.brandState.typography as any)?.families)})`);
+  ok(JSON.stringify(T.familyChoices('code', faces(), '')) === '["Inter","JetBrains Mono"]', '#4852: after None, the Code family select still offers JetBrains Mono');
+  ok(JSON.stringify(T.familyChoices('code', ['Inter', 'jetbrains mono'], '')) === '["Inter","jetbrains mono"]', '#4852: a library face that is JetBrains Mono by slug is not listed a second time');
+}
 reset();
 T.setFamily('dark', 'body', 'JetBrains Mono');
 ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"families":{"body":"JetBrains Mono"}}}' && ty() === JSON.stringify(P3) && takes(),

@@ -9076,7 +9076,8 @@ for (const host of ['web', 'figma']) {
     ok(inUse.every((x) => !x), `type: a face a text type uses offers no remove (${JSON.stringify(inUse)})`);
     // #4806: "None — no code styles" omits the code face, since an omitted code face ships no code styles, and the
     // select reads None back from the omission itself. Last in the case: the face it drops is then neither bound nor in the
-    // library, so the select no longer offers it (as with the older `code: null`); a face is named again from the library.
+    // library. #4852 (owner decision 2026-12-03): the select still offers the built-in JetBrains Mono there, and picking
+    // it names the code face again in one step, so the preview draws a code style again.
     {
       const codeSel = page.locator('[data-p3="family-select"][data-group="code"]');
       const codeFace = p0?.typography?.families?.code;   // the brand as loaded names one
@@ -9086,6 +9087,18 @@ for (const host of ['web', 'figma']) {
       const shown = await page.evaluate(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.selectedOptions[0]?.textContent);
       ok(typeof codeFace === 'string' && pn?.typography?.families && !('code' in pn.typography.families) && shown === 'None — no code styles',
         `#4806: type: "None — no code styles" omits typography.families.code and the select reads None from the omission (families ${JSON.stringify(pn?.typography?.families)}, shows ${shown})`);
+      const codeRow = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="type-style-guide"] [data-p3="faces-type-row"]')].find((r) => r.dataset.group === 'code')?.querySelectorAll('td')[1]?.textContent ?? null);
+      const offered = await page.evaluate(() => [...(document.querySelector('[data-p3="family-select"][data-group="code"]')?.options ?? [])].map((o) => o.textContent));
+      const rowNone = await codeRow();
+      ok(offered.filter((t) => t === 'JetBrains Mono').length === 1 && offered.at(-1) === 'None — no code styles' && rowNone === null,
+        `#4852: type: with no code face, the Code family select still offers JetBrains Mono, once, before None, and the preview draws no code row (offers ${JSON.stringify(offered)}, code row ${rowNone})`);
+      await codeSel.selectOption('JetBrains Mono');
+      await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.value === 'JetBrains Mono', null, { timeout: 5000 }).catch(() => {});
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="type-style-guide"] [data-p3="faces-type-row"]')].some((r) => r.dataset.group === 'code'), null, { timeout: 5000 }).catch(() => {});
+      const pj = await persisted(page);
+      const rowOn = await codeRow();
+      ok(pj?.typography?.families?.code === 'JetBrains Mono' && rowOn === 'JetBrains Mono',
+        `#4852: type: picking JetBrains Mono writes typography.families.code and the preview draws the code row in it (families ${JSON.stringify(pj?.typography?.families)}, code row ${rowOn})`);
     }
     ok((await previewView(page)).view === view0, `V1 edit: Type's edits never move the preview's home (${view0})`);
     ok(errors.length === 0, `type edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);

@@ -86,6 +86,19 @@ export const setFamily = (mode: string, cat: string, face: string | null | undef
   }
   setModeLever(mode, `families.${cat}`, face || undefined);
 };
+/** The one built-in code face (owner decision 2026-12-03, #4852): the engine's default code face before #4806. The
+ *  Code family select offers it for any brand, so picking it turns code styles on in one step, without adding a face
+ *  to the library first. It is a Google font, so the web preview can load it and Figma serves it. */
+export const CODE_BUILTIN_FACE = 'JetBrains Mono';
+/** The faces a category's Light select offers, in order: the brand's typefaces (the library and every bound face), the
+ *  category's bound face when that list lacks it, and, for `code` only, the built-in code face when neither names it
+ *  (matched by slug). The code row's None is the page's, not a face. */
+export const familyChoices = (cat: string, faces: readonly string[], bound: string): string[] => {
+  const out = [...faces];
+  if (bound && !out.includes(bound)) out.push(bound);
+  if (cat === 'code' && !out.some((n) => typefaceSlug(n) === typefaceSlug(CODE_BUILTIN_FACE))) out.push(CODE_BUILTIN_FACE);
+  return out;
+};
 /** "Apply to all": one face for every category but `code`, brand-wide. An empty choice writes nothing. */
 export const setAllFamilies = (face: string): void => {
   if (!face) return;
