@@ -571,23 +571,29 @@ ok(!compsOpensOf({ blocked: 0, due: 0 }), '#3712 Q-UD3 open: none: nothing block
 
 // #4878 (owner decision A, 2026-12-03; #4882 Q9): Clean up's rows, one per kind with something to remove, in order: the
 // prune preview's items by kind, the removable usage panels, the retired tables. Literals typed here.
-// MUTATION: `cleanRowsOf` counting a usage-panel row by `drawn` → `#4878 rows: panels count what Remove takes`.
+// MUTATIONS: `cleanRowsOf` counting a usage-panel row by `drawn` → `#4878 rows: panels count what Remove takes`; the
+// Modes row counted by collection (`g.modes.length`) → `#4878 rows: modes …`.
 {
   const groups = {
     styles: [{ kind: 'paint', names: ['brand/old', 'brand/older'], renamed: ['Mine'] }, { kind: 'text', names: ['display/2xl'], renamed: [] }],
     variables: [{ collection: 'color', names: ['surface.raised', 'surface.sunken'] }, { collection: 'size', names: ['gap.9'] }],
-    modes: [], collections: ['old-motion'], furniture: ['button', 'button', 'tag'],
+    modes: [{ collection: 'color', names: ['wireframe', 'dim'] }], collections: ['old-motion'], furniture: ['button', 'button', 'tag'],
   };
   const rows = cleanRowsOf({ groups, panels: { drawn: 6, removable: 4 }, tables: [{ name: 'Elevation' }], setName: (id) => id[0].toUpperCase() + id.slice(1) });
-  ok(same(rows.map((r) => [r.kind, r.n]), [['styles', 3], ['variables', 3], ['collections', 1], ['furniture', 3], ['panels', 4], ['tables', 1]]),
-    `#4878 rows: one per kind with something to remove, in order, each with its count; no Modes row with no stale mode (${JSON.stringify(rows.map((r) => [r.kind, r.n]))})`);
+  ok(same(rows.map((r) => [r.kind, r.n]), [['styles', 3], ['variables', 3], ['modes', 2], ['collections', 1], ['furniture', 3], ['panels', 4], ['tables', 1]]),
+    `#4878 rows: one per kind with something to remove, in order, each with its count (${JSON.stringify(rows.map((r) => [r.kind, r.n]))})`);
   ok(same(rows[1].groups, [{ head: 'color', names: ['surface.raised', 'surface.sunken'] }, { head: 'size', names: ['gap.9'] }]),
     `#4878 rows: variables grouped by collection, every name, no cap (${JSON.stringify(rows[1].groups)})`);
   ok(same(rows[0].groups.map((g) => g.head), ['Color', 'Text']) && rows[0].notes[0] === 'Renamed by hand: Mine. Included because each still carries the description Prism3 wrote.',
     `#4878 rows: styles by kind, the renamed ones named in a note (${JSON.stringify(rows[0])})`);
-  ok(same(rows[3].groups, [{ head: null, names: ['Button · 2', 'Tag'] }]), `#4878 rows: canvas labels by set, a set once with its count (${JSON.stringify(rows[3].groups)})`);
-  ok(rows[4].n === 4 && same(rows[4].notes, ['6 usage panels already in this file.', 'Panels edited by hand stay. Adding usage panels in Docs draws them back.']),
-    `#4878 rows: panels count what Remove takes (${JSON.stringify(rows[4])})`);
+  ok(rows[2].kind === 'modes' && rows[2].n === 2 && UPDATE_COPY.cleanRow(UPDATE_COPY.cleanKind[rows[2].kind], rows[2].n) === 'Modes · 2' && same(rows[2].groups, [{ head: 'color', names: ['wireframe', 'dim'] }])
+    && same(rows[2].notes, ['Removing a mode drops its value from every variable in its collection.']),
+    `#4878 rows: modes counted one by one, two in one collection reading "Modes · 2", grouped by collection, with their note (${JSON.stringify(rows[2])})`);
+  ok(same(rows[4].groups, [{ head: null, names: ['Button · 2', 'Tag'] }]), `#4878 rows: canvas labels by set, a set once with its count (${JSON.stringify(rows[4].groups)})`);
+  ok(rows[5].n === 4 && same(rows[5].notes, ['6 usage panels already in this file.', 'Panels edited by hand stay. Adding usage panels in Docs draws them back.']),
+    `#4878 rows: panels count what Remove takes (${JSON.stringify(rows[5])})`);
+  ok(cleanRowsOf({ groups: { ...groups, styles: [], variables: [], modes: [] }, panels: null, tables: [], setName: String }).every((r) => r.kind !== 'modes'),
+    '#4878 rows: no Modes row with no stale mode');
   ok(cleanRowsOf({ groups: null, panels: { drawn: 2, removable: 0 }, tables: [], setName: String }).length === 0,
     '#4878 rows: with nothing to remove (only hand-edited panels), no row');
   ok(UPDATE_COPY.cleanRow(UPDATE_COPY.cleanKind.furniture, 7) === 'Canvas labels and backdrops · 7' && UPDATE_COPY.remove(31) === 'Remove 31 items' && UPDATE_COPY.remove(1) === 'Remove 1 item',
