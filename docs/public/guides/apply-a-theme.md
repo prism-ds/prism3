@@ -33,7 +33,7 @@ The variables the plugin writes match the ones the engine emits for the same bra
 1. Set the brand in Studio. See [Theme a brand](theme-a-brand.md).
 2. Choose **Update file** in the top bar. The dialog opens with **Theme** ticked, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Update file".."theme: 'Theme'," -->
 3. Untick anything else that should wait, then choose **Update file**. The top bar's button reads **Updating** while it runs. <!-- src: apps/studio/src/state/update-file.ts@"busy: 'Updating'," -->
-4. When the theme is written, the status strip says "Theme applied". The full result is in the Activity drawer. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
+4. When the theme is written, the Activity row at the foot of the panel says "Theme applied". The full result is in the Activity drawer. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
 
 | Result | Meaning |
 |---|---|

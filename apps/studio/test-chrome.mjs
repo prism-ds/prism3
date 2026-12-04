@@ -2244,12 +2244,18 @@ if (runs('1')) for (const host of ['web', 'figma']) {
           const ps = [...s.querySelectorAll('path')];
           const cs = getComputedStyle(s), b = s.getBoundingClientRect();
           return { cls: s.getAttribute('class'), glyph: s.dataset.glyph ?? null, icon: s.dataset.icon ?? null, vb: s.getAttribute('viewBox'),
+            grip: !!s.parentElement?.matches('[data-p3="resize-grip"]'),
             other: s.querySelectorAll(':scope *:not(path)').length, ds: ps.map((n) => n.getAttribute('d')), w: b.width, shown: b.width > 0,
             sw: ps.map((n) => getComputedStyle(n).strokeWidth), cap: cs.strokeLinecap, join: cs.strokeLinejoin, fill: cs.fill, stroke: cs.stroke, color: cs.color };
         }));
-        const stray = gl.filter((g) => !(g.cls ?? '').split(/\s+/).includes('p3-ico') || g.vb !== '0 0 24 24' || g.other > 0 || !g.icon || !TABLER_SET.has(g.icon)
-          || JSON.stringify(TABLER_SET.get(g.icon)) !== JSON.stringify(g.ds));
-        ok(gl.length >= 5 && stray.length === 0, `glyphs ${where}: every glyph is a vendored Tabler icon, drawn as its paths and nothing else, on the 24 grid (#3083, Q813 A) (${gl.length} drawn${stray.length ? `; stray: ${stray.slice(0, 3).map((g) => `${g.glyph ?? g.cls} (${g.icon}) ${JSON.stringify(g.ds)}`).join(' | ')}` : ''})`);
+        // The one exception (#4879, the owner's Q2, 2026-12-03: "the conventional diagonal-lines resize grip", which Tabler
+        // does not draw): the plugin window's resize grip, and only it, draws its two lines, typed here, and no Tabler name.
+        // MUTATION: `gripGlyph()` given a third line in `dom.ts` → this arm, by name (and §4859's grip arm).
+        const GRIP_DS = ['M20 9l-11 11', 'M20 15l-5 5'];
+        const stray = gl.filter((g) => !(g.cls ?? '').split(/\s+/).includes('p3-ico') || g.vb !== '0 0 24 24' || g.other > 0
+          || (g.grip ? g.icon !== null || JSON.stringify(g.ds) !== JSON.stringify(GRIP_DS)
+            : !g.icon || !TABLER_SET.has(g.icon) || JSON.stringify(TABLER_SET.get(g.icon)) !== JSON.stringify(g.ds)));
+        ok(gl.length >= 5 && stray.length === 0, `glyphs ${where}: every glyph is a vendored Tabler icon, drawn as its paths and nothing else, on the 24 grid (#3083, Q813 A), but the window grip's two lines (#4879) (${gl.length} drawn${stray.length ? `; stray: ${stray.slice(0, 3).map((g) => `${g.glyph ?? g.cls} (${g.icon}) ${JSON.stringify(g.ds)}`).join(' | ')}` : ''})`);
         // The line (Q813 A: "a lighter line, about 1.5px", Tabler at stroke 1.5): every glyph strokes 1.5 on its 24 grid in
         // round caps and joins, its ink `currentColor`, no fill; so at the rail's 24px the line renders 1.5px. Literals from
         // the decision. MUTATION: `stroke-width` back to Tabler's 2 in `glyph()` → both arms, by name.
@@ -4279,12 +4285,14 @@ for (const host of ['web', 'figma']) {
         await settle(page);
         const pfU = await updBtn();
         const pfC = (await drawerState(page)).ops['update'];
+        // #4859 (option C): the run's result is the bar row's, not a strip line; the strip is gone once the run ends.
         const pfS = await page.evaluate(() => {
           const s = document.querySelector('[data-p3="status-strip"]');
-          return { tone: s?.dataset.tone ?? null, what: s?.querySelector('[data-p3="status-what"]')?.textContent ?? null };
+          const v = document.querySelector('[data-p3="activity-toggle"] [data-p3="activity-verdict"]');
+          return { strip: !!s && !s.hidden && s.checkVisibility(), tone: v?.dataset.state ?? null, what: v?.textContent ?? null };
         });
-        ok(!pfU.busy && pfS.what === 'Stopped at To add' && pfS.tone === 'bad' && pfC?.kind === 'bad',
-          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, the strip reads "Stopped at To add", and Activity reads a failure (Update file ${JSON.stringify(pfU)}, strip ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        ok(!pfU.busy && pfS.what === 'Stopped at To add' && pfS.tone === 'bad' && !pfS.strip && pfC?.kind === 'bad',
+          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, the bar row reads "Stopped at To add" with no strip line, and Activity reads a failure (Update file ${JSON.stringify(pfU)}, bar ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
         // #4476 (#4506 review, should-fix 3): THE THROTTLE NOTE AT ITS THREE CALL SITES, read as drawn. One Update file run on a
         // fresh file, one set queued, Style guides ticked: its build and its style guide each get a reading with
         // `throttled`, as `main.ts` posts one once its hand-backs read as throttled. Read through the reducer into what is
@@ -16001,8 +16009,8 @@ const LINK_PROBE = () => {
   const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const hex = (c) => `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
   const ground = (el) => { const stack = []; for (let x = el; x && x.nodeType === 1; x = x.parentElement) stack.push(parse(getComputedStyle(x).backgroundColor)); let g = { r: 255, g: 255, b: 255, a: 1 }; for (const c of stack.reverse()) if (c && c.a > 0) g = over(c, g); return g; };
-  const icos = row ? [...row.children].filter((n) => n.tagName.toLowerCase() === 'svg') : [];
-  const caret = icos[icos.length - 1] ?? null;
+  // #4879: the caret is the row's last child, the ghost icon button's box (the glyph turns inside it).
+  const caret = row?.querySelector(':scope > [data-p3="activity-caret"]') ?? null;
   const sum = row?.querySelector('.p3-drawer-last') ?? null;
   const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let x = n; x && x.nodeType === 1; x = x.parentElement) if (getComputedStyle(x).display === 'none') return false; return true; };
   const ownText = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join('');
@@ -16038,8 +16046,17 @@ const LINK_PROBE = () => {
     text: vis(word) && getComputedStyle(word).clipPath === 'none' ? word.textContent : null, wordHidden: !!word && (!vis(word) || getComputedStyle(word).clipPath !== 'none'), dotShown: vis(ldot), glyphShown: vis(lglyph) && lglyph.dataset.glyph === 'agent',
     title: ln?.getAttribute('title') ?? null, cut: !!ln && ln.scrollWidth > ln.clientWidth + 1,
     lastBeforeCaret: !!ln && !ln.nextElementSibling && ln.parentElement?.nextElementSibling === caret, rects: ln ? ln.getClientRects().length : 0, ink, runs,
+    // #4859: the vertical centers of the link's glyph, its dot and its words (the word's own box; none while it is clipped
+    // away at 380).
+    mids: { glyph: lglyph ? (box(lglyph).t + box(lglyph).b) / 2 : null, dot: ldot ? (box(ldot).t + box(ldot).b) / 2 : null,
+      word: vis(word) && getComputedStyle(word).clipPath === 'none' ? (box(word).t + box(word).b) / 2 : null },
   };
 };
+/** #4859: the most two of the link's glyph, dot and words sit apart vertically, center to center, in CSS px; null when the
+ *  glyph or the dot is not drawn. */
+const midMiss = (m) => { const ys = [m?.glyph, m?.dot, m?.word].filter((x) => typeof x === 'number'); return m?.glyph == null || m?.dot == null ? null : Math.round((Math.max(...ys) - Math.min(...ys)) * 100) / 100; };
+/** #4859 (the owner's decision on the issue): the glyph, the dot and the words share one center, within this. Literal. */
+const MID_TOL = 0.5;
 /** The open drawer's body: its agent line (or none), whether it is the body's first drawn line above the run rows (the
  *  sheet's Close control aside), and its ink on its ground. */
 const DETAIL_PROBE = () => {
@@ -16049,7 +16066,11 @@ const DETAIL_PROBE = () => {
   const drawn = body ? [...body.children].filter((n) => vis(n) && n.getAttribute('data-p3') !== 'activity-sheet-head') : [];
   const rows = body?.querySelector('.p3-ops');
   const firstOp = rows?.querySelector('[data-p3="activity-op"]');
+  const mid = (n) => { if (!n || !vis(n)) return null; const r = n.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+  const kids = d ? [...d.children] : [];
   return { bodyShown: vis(body), shown: vis(d), text: vis(d) ? d.textContent : null, first: drawn[0] === d,
+    // #4859: the full line's glyph, dot and words, center to center.
+    mids: { glyph: mid(kids.find((n) => n.tagName.toLowerCase() === 'svg')), dot: mid(d?.querySelector('.p3-drawer-link-dot')), word: mid(kids.find((n) => n.tagName === 'SPAN' && !n.classList.contains('p3-dot'))) },
     above: !!d && !!firstOp && d.getBoundingClientRect().bottom <= firstOp.getBoundingClientRect().top + 0.5, ops: rows?.children.length ?? 0 };
 };
 /** The short status's and the row's names as the browser computes them (CDP `Accessibility.getPartialAXTree`), never
@@ -16116,6 +16137,11 @@ for (const theme of ['light', 'dark']) {
           else ok(s.lineShown && s.text === want.short && s.dotShown && s.glyphShown,
             `Q3113.7 A ${where} ${k}: the bar row's agent status is the link's glyph, a dot and "${want.short}" (read ${JSON.stringify(s.text)}, shown ${s.lineShown}, dot ${s.dotShown}, glyph ${s.glyphShown})`);
           ok(s.ink?.dot === LINK_INK[`${theme} ${want.dot}`], `Q3113.7 A ${where} ${k}: the status's dot draws in the emission's ${want.dot} ${LINK_INK[`${theme} ${want.dot}`]} (read ${s.ink?.dot})`);
+          // #4859: the owner saw the dot sit low (1.7px under the glyph's center on main). Mutation: `.p3-drawer-link` back
+          // to an inline run with `vertical-align: middle` on the dot → this arm, by name.
+          const mm = midMiss(s.mids);
+          ok(mm !== null && mm <= MID_TOL && (narrow31 || s.mids.word !== null),
+            `#4859 ${where} ${k}: the bar row's agent glyph, its dot${narrow31 ? '' : ' and its word'} share one center, within ${MID_TOL}px (${mm}px apart: ${JSON.stringify(s.mids)})`);
           if (s.line) {
             const leftEdge = Math.max(s.sum?.r ?? 0, s.when?.r ?? 0);
             const gap = s.caret ? s.caret.l - s.line.r : null;
@@ -16141,6 +16167,9 @@ for (const theme of ['light', 'dark']) {
         if (want.full) {
           ok(d.shown && d.text === full && d.first && d.above,
             `${where} ${k}: the open drawer's first line is the full line, agentLinkStatusText(state), above the runs (want "${full}", read ${JSON.stringify(d.text)}, first ${d.first}, above the runs ${d.above})`);
+          const dm = midMiss(d.mids);
+          ok(dm !== null && dm <= MID_TOL && d.mids.word !== null,
+            `#4859 ${where} ${k}: the open drawer's agent line: its glyph, dot and words share one center, within ${MID_TOL}px (${dm}px apart: ${JSON.stringify(d.mids)})`);
           if (k !== 'offStale') await shoot(`open-${k}`, '[data-p3="activity-drawer"]');
         } else {
           hooks.absent(ok, { seen: d.bodyShown && d.ops > 0, state: 'the open drawer, its runs drawn' }, !d.shown,
@@ -17034,7 +17063,18 @@ for (const { name, patch, keep, why } of NO_HUE_CASES) {
 // the start height plus the pointer's travel; a key's step is the literal 24 below. `aria-valuenow` is then held to the
 // height the drawer is MEASURED at. The name is the browser's computed one (CDP `getPartialAXTree`), not the attribute.
 //
+// #4859 (the owner's E + F, 2026-12-03) moves part of AD1: the handle is drawn closed too (focusable only open), a drag
+// follows the pointer from the closed drawer (its bar row) to the tallest, and letting go snaps to the nearest of three
+// heights: closed, today's open height, the tallest (flush under the preview header, as #2176 approved). A flick goes on to
+// the next height its way; snapped closed, the drawer closes; a tap on the handle toggles it. The range is measured once
+// per drag: a 24-move drag flips the drawer's `data-sized` at most 3 times (the old drag flipped it twice per move). The
+// caret points up while closed and down while open. Every expected height is a measurement of the drawn page (the
+// closed drawer's height, today's open height, the room under the header) or a literal typed here; the expected snap is
+// typed per case from those, never read from `snapOf`.
 // Mutations, each after a `wip:` commit, each failing here by name:
+//   (#4859 a) `range()` back in the drag's every move → `32 … the range is measured once per drag …`
+//   (#4859 b) no snap (the drag keeps the height it let go at) → `32 … let go nearer today's open height, it snaps to it …`
+//   (#4859 c) the caret's turn back on the open drawer → `32 … the caret points up while closed …`
 //   (a) no clamp at the most (`within` caps at no max)    → `32 … dragged past the preview header, the drawer stops just under it …`
 //   (b) the height not kept (`keepNow` a no-op)           → `32 … the height is kept …` and `… after a reload …`
 //   (c) the arrow keys ignored                            → `32 … Arrow Up steps the drawer 24px taller …`
@@ -17082,6 +17122,34 @@ const gripAx = async (page) => {
     return { name: n?.name?.value ?? null, role: n?.role?.value ?? null };
   } finally { await cdp.detach(); }
 };
+/** #4859: no flick. The pointer rests this long before it lets go, longer than the flick's window (100 ms). Literal. */
+const REST_MS = 200;
+/** #4859: a drag's start and its 24 moves set `data-sized` at most this many times: the one measure as it starts (off and
+ *  back) and the drag's own height. The old drag measured on every move, two flips each. Literal. */
+const SIZED_FLIPS_MAX = 3;
+/** #4859: drag the handle to `y` slowly: 24 moves, then a rest, so it lets go with no speed. `hold` keeps the button down
+ *  and returns, to read the drawer mid-drag. */
+const slowDrag = async (page, y, { hold = false } = {}) => {
+  const b = await page.locator(GRIP).boundingBox();
+  const x = b.x + b.width / 2, y0 = b.y + b.height / 2;
+  await page.mouse.move(x, y0);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 24 });
+  await page.waitForTimeout(REST_MS);
+  if (!hold) await page.mouse.up();
+  return y0;
+};
+/** #4859: the bar row's caret, settled: the Tabler icon it draws, and its turn (the computed transform's first term, -1
+ *  for a half turn, 1 for none). `chevron-down` points down unturned, so -1 points up. */
+const caretOf = async (page) => {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  return page.evaluate(() => {
+    const c = document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"] > svg');
+    const t = c ? getComputedStyle(c).transform : null;
+    const a = !t || t === 'none' ? 1 : Number(/^matrix\(([^,]+)/.exec(t)?.[1]);
+    return { icon: c?.dataset.icon ?? null, a: Math.round(a * 100) / 100 };
+  });
+};
 /** Drag the handle from its center to `y` (a viewport y), in steps, with the mouse. */
 const dragGrip = async (page, y) => {
   const b = await page.locator(GRIP).boundingBox();
@@ -17112,10 +17180,24 @@ for (const host of ['figma']) for (const theme of ['light', 'dark']) {
   const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
   try {
     await page.evaluate(() => { window.__heightPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'set-activity-height') window.__heightPosts.push(m.px); }); });
-    // Closed, the handle is not drawn (AD1: only while the drawer is open).
+    // #4859 (F): closed, the handle is drawn, for a drag that opens the drawer, but takes no focus and is not in the tree:
+    // closed, the bar row is the toggle.
+    if (await page.evaluate(() => !document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"]'))) await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await settle(page);
     const c0 = await gripState(page);
-    hooks.absent(ok, { seen: !!c0.drawer, state: 'the drawer in the frame' }, !c0.open && !c0.gripShown, `${where}: with the drawer closed, no handle is drawn (open ${c0.open}, handle ${c0.gripShown})`);
-    await openDrawer(page);
+    const closedH = c0.drawer.h;
+    const c0x = await page.evaluate(() => document.querySelector('[data-p3="activity-grip"]')?.getAttribute('aria-hidden') ?? null);
+    ok(!c0.open && c0.gripShown && c0.tab === -1 && c0x === 'true', `${where}: #4859 with the drawer closed, the handle is drawn but takes no focus and is hidden from the tree (open ${c0.open}, handle ${c0.gripShown}, tabIndex ${c0.tab}, aria-hidden ${c0x})`);
+    const cc = await caretOf(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-closed.png`) }).catch(() => {});
+    ok(cc.icon === 'chevron-down' && cc.a === -1, `${where}: #4859 the caret points up while closed (chevron-down turned a half turn: ${JSON.stringify(cc)})`);
+    // A tap on the closed handle opens the drawer, as the bar row it sits on does.
+    await hooks.click(page.locator(GRIP));
+    await settle(page);
+    ok((await gripState(page)).open, `${where}: #4859 a tap on the closed drawer's handle opens it`);
+    const co = await caretOf(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-open.png`) }).catch(() => {});
+    ok(co.icon === 'chevron-down' && co.a === 1, `${where}: #4859 the caret points down while open (chevron-down unturned: ${JSON.stringify(co)})`);
     const s0 = await gripState(page);
     // Today's open height, measured as it first opens with nothing kept: the least the handle may set.
     const least = s0.drawer.h;
@@ -17135,22 +17217,49 @@ for (const host of ['figma']) for (const theme of ['light', 'dark']) {
     ok(near((s0.pill.left + s0.pill.right) / 2, (s0.drawer.left + s0.drawer.right) / 2, 1), `${where}: the pill is centered on the drawer's top edge (pill ${fx((s0.pill.left + s0.pill.right) / 2)}, drawer ${fx((s0.drawer.left + s0.drawer.right) / 2)})`);
     ok((s0.pillRatio ?? 0) >= NONTEXT_MIN, `${where}: the pill draws at ${NONTEXT_MIN}:1 on the drawer's ground (${s0.pillRatio?.toFixed(2)}:1)`);
     ok(s0.grip.w >= 24 && s0.grip.h >= 24, `${where}: the handle's target is at least 24 × 24 (${fx(s0.grip.w)} × ${fx(s0.grip.h)})`);
-    // A pointer drag: the drawer follows the pointer's travel, and the preview body keeps the rest of the column.
-    const to = (await page.locator(GRIP).boundingBox()).y - 150;
-    const travel = (await dragGrip(page, to)) - to;
+    // #4859: a slow drag, held: the drawer follows the pointer's travel, the range measured once (no `data-sized` flip per
+    // move), and the preview body keeps the rest of the column.
+    await page.evaluate(() => { window.__sized = 0; new MutationObserver((ms) => { window.__sized += ms.length; }).observe(document.querySelector('[data-p3="activity-drawer"]'), { attributes: true, attributeFilter: ['data-sized'] }); });
+    const up = Math.round((most - least) / 4);
+    const to = (await page.locator(GRIP).boundingBox()).y - up;
+    const travel = (await slowDrag(page, to, { hold: true })) - to;
     const s1 = await gripState(page);
-    ok(near(s1.drawer.h, least + travel, 1), `${where}: a pointer drag up by ${fx(travel)}px makes the drawer that much taller (from ${fx(least)} to ${fx(s1.drawer.h)}, want ${fx(least + travel)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dragging.png`) }).catch(() => {});
+    ok(near(s1.drawer.h, least + travel, 1), `${where}: a pointer drag up by ${fx(travel)}px makes the drawer that much taller while held (from ${fx(least)} to ${fx(s1.drawer.h)}, want ${fx(least + travel)})`);
     ok(near(s1.now, s1.drawer.h, 1) && near(s1.body.bottom, s1.drawer.top, 1) && near(s1.drawer.bottom, s0.drawer.bottom, 1),
-      `${where}: after the drag, aria-valuenow is the height drawn and the preview body ends where the drawer starts (now ${s1.now}, drawn ${fx(s1.drawer.h)}; body bottom ${fx(s1.body.bottom)}, drawer top ${fx(s1.drawer.top)}, bottom ${fx(s1.drawer.bottom)})`);
-    // Clamped at the most: dragged far past the preview header, it stops just under it.
-    await dragGrip(page, 2);
+      `${where}: during the drag, aria-valuenow is the height drawn and the preview body ends where the drawer starts (now ${s1.now}, drawn ${fx(s1.drawer.h)}; body bottom ${fx(s1.body.bottom)}, drawer top ${fx(s1.drawer.top)}, bottom ${fx(s1.drawer.bottom)})`);
+    const flips = await page.evaluate(() => window.__sized);
+    await page.mouse.up();
+    ok(flips <= SIZED_FLIPS_MAX, `${where}: #4859 the range is measured once per drag: its start and 24 moves set data-sized ${flips} times, at most ${SIZED_FLIPS_MAX}`);
+    // Let go a quarter of the way up, nearer today's open height than the tallest: it snaps back to today's open height.
+    const s1b = await gripState(page);
+    ok(near(s1b.drawer.h, least, 1) && near(s1b.now, least, 1) && s1b.open, `${where}: #4859 let go nearer today's open height, it snaps to it (height ${fx(s1b.drawer.h)}, want ${fx(least)}; now ${s1b.now})`);
+    // Let go three quarters of the way up: it snaps to the tallest, flush under the preview header.
+    await slowDrag(page, (await page.locator(GRIP).boundingBox()).y - 3 * up);
+    const s1c = await gripState(page);
+    ok(near(s1c.drawer.top, s0.head.bottom, 1) && near(s1c.drawer.h, most, 1), `${where}: #4859 let go nearer the tallest, it snaps to it, flush under the preview header (top ${fx(s1c.drawer.top)}, header bottom ${fx(s0.head.bottom)}; height ${fx(s1c.drawer.h)}, want ${fx(most)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-tallest.png`) }).catch(() => {});
+    // Clamped at the most: dragged far past the preview header, held, it stops just under it.
+    await slowDrag(page, 2, { hold: true });
     const s2 = await gripState(page);
+    await page.mouse.up();
     ok(near(s2.drawer.top, s0.head.bottom, 1) && near(s2.drawer.h, most, 1) && near(s2.now, most, 1) && s2.drawer.bottom <= s2.vh + 0.5 && near(s2.head.bottom, s0.head.bottom, 0.5),
       `${where}: dragged past the preview header, the drawer stops just under it (top ${fx(s2.drawer.top)}, header bottom ${fx(s0.head.bottom)}; height ${fx(s2.drawer.h)}, max ${fx(most)}; now ${s2.now}; bottom ${fx(s2.drawer.bottom)} of ${s2.vh})`);
-    // Clamped at the least: dragged far below, it stops at today's open height.
-    await dragGrip(page, 899);
+    // A flick down from the tallest goes on to the next height down, today's open height, not back to the nearest.
+    await dragGrip(page, (await page.locator(GRIP).boundingBox()).y + up);
+    const s2f = await gripState(page);
+    ok(s2f.open && near(s2f.drawer.h, least, 1), `${where}: #4859 a flick down from the tallest goes to today's open height (height ${fx(s2f.drawer.h)}, want ${fx(least)})`);
+    // Dragged down past today's open height, held: it follows on down to the closed drawer and no further.
+    await slowDrag(page, 899, { hold: true });
     const s3 = await gripState(page);
-    ok(near(s3.drawer.h, least, 1) && near(s3.now, least, 1), `${where}: dragged down past today's open height, the drawer stops at it (height ${fx(s3.drawer.h)}, want ${fx(least)}; now ${s3.now})`);
+    await page.mouse.up();
+    ok(near(s3.drawer.h, closedH, 1), `${where}: #4859 dragged down past today's open height, the drawer follows to its closed height and stops there (height ${fx(s3.drawer.h)}, want ${fx(closedH)})`);
+    const s3c = await gripState(page);
+    ok(!s3c.open && near(s3c.drawer.h, closedH, 1), `${where}: #4859 let go at the closed height, the drawer closes (open ${s3c.open}, height ${fx(s3c.drawer.h)}, want ${fx(closedH)})`);
+    // From closed, a slow drag up to near today's open height opens it there.
+    await slowDrag(page, (await page.locator(GRIP).boundingBox()).y - (least - closedH) + 8);
+    const s4 = await gripState(page);
+    ok(s4.open && near(s4.drawer.h, least, 1), `${where}: #4859 dragged up from closed and let go near today's open height, the drawer opens at it (open ${s4.open}, height ${fx(s4.drawer.h)}, want ${fx(least)})`);
     // The keyboard (the window splitter pattern): focus the handle, then step it.
     await page.locator(GRIP).focus();
     await page.keyboard.press('ArrowUp');
@@ -17379,6 +17488,237 @@ const roShowMode = async (page, mode) => {
   await page.waitForFunction((m) => [...document.querySelectorAll('[data-p3="mode-option"]')].some((b) => b.dataset.mode === m && b.getAttribute('aria-checked') === 'true'), mode, { timeout: 5000 }).catch(() => {});
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
 };
+// =============================================================================================
+// #4859 — THE PLUGIN WINDOW'S RESIZE GRIP (the owner's decision on #4859, 2026-12-03: "a proper resize icon, from the
+// chrome's icon set and colors, replacing the legacy two-border corner")
+// =============================================================================================
+// The plugin, light and dark at 1280. The grip (#144, `mountResizeGrip`) sits flush in the window's bottom-right corner,
+// the 16 × 16 target #144 drew, and draws one chrome glyph: since #4879 (the owner's Q2) the conventional two diagonal
+// lines, the one chrome glyph that is not Tabler's (Tabler draws none), at the stroke every chrome glyph draws, in the chrome's secondary glyph ink (`color.icon.secondary`), at 3:1 on
+// what it sits over. The legacy corner (an `::after` drawing two borders of a square) is gone. The web draws no grip.
+// INDEPENDENCE (docs/34): the icon's name, the stroke, the target and the role are literals typed here; the ink's hex is
+// walked from the emission (`packages/engine/out`), never from `tokens.mjs` or the stylesheet; the position is measured.
+// Mutations, each failing by name: the glyph not appended (`mountResizeGrip` back to the bare box) → `#4859 grip … draws
+// the conventional two diagonal lines`; the ink back to the legacy `--faint` (or any other) → `#4859 grip … in the emission's
+// color.icon.secondary`.
+if (runs('4859')) {
+console.log(`\n#4859 — the plugin window's resize grip\n${'='.repeat(78)}`);
+/** The emission's hex for a color role in each chrome theme, aliases followed (written again here so it leans on no other
+ *  section's walk). */
+const EMITTED = (role) => {
+  const out = join(REPO, 'packages', 'engine', 'out');
+  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8'));
+  const dark = JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8'));
+  const at = (tree, path) => path.split('.').reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
+  const walk = (mode, path, hops = 0) => {
+    const o = mode === 'dark' ? at(dark, path) : undefined;
+    const v = (o?.$value !== undefined ? o : at(base, path))?.$value;
+    const m = typeof v === 'string' && /^\{([^}]+)\}$/.exec(v);
+    if (m && hops < 16) return walk(mode, m[1], hops + 1);
+    return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null;
+  };
+  return { light: walk('light', `pds3.${role}`), dark: walk('dark', `pds3.${role}`) };
+};
+const GRIP_INK = EMITTED('color.icon.secondary');
+ok(/^#[0-9a-f]{6}$/.test(GRIP_INK.light ?? '') && /^#[0-9a-f]{6}$/.test(GRIP_INK.dark ?? '') && GRIP_INK.light !== GRIP_INK.dark,
+  `#4859 grip: the oracle resolved color.icon.secondary from the emission, distinct in light and dark (${JSON.stringify(GRIP_INK)})`);
+/** The target #144 drew, in CSS px; the stroke every chrome glyph draws (`glyph()`, Tabler's grid); the grip's two lines
+ *  on that grid (#4879, the owner's Q2: the conventional diagonal-lines grip, a long line and a short one nearer the
+ *  corner). Literals. */
+const GRIP_TARGET = 16, GLYPH_STROKE = '1.5', GRIP_LINES = ['M20 9l-11 11', 'M20 15l-5 5'];
+const gripProbe = () => {
+  const g = document.querySelector('[data-p3="resize-grip"]');
+  if (!g) return null;
+  const r = g.getBoundingClientRect();
+  const svg = g.querySelector('svg');
+  const caret = document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"] > svg');
+  const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const hex = (c) => `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  // What the grip sits over: the first element under its center that is not the grip, its ground composited up its tree.
+  const under = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find((n) => !g.contains(n) && n !== g);
+  const stack = [];
+  for (let x = under; x && x.nodeType === 1; x = x.parentElement) stack.push(parse(getComputedStyle(x).backgroundColor));
+  let gr = { r: 255, g: 255, b: 255, a: 1 };
+  for (const c of stack.reverse()) if (c && c.a > 0) gr = { r: c.r * c.a + gr.r * (1 - c.a), g: c.g * c.a + gr.g * (1 - c.a), b: c.b * c.a + gr.b * (1 - c.a), a: 1 };
+  const ink = parse(getComputedStyle(svg ?? g).color);
+  const ratio = ink ? Math.floor(((Math.max(lum(ink), lum(gr)) + 0.05) / (Math.min(lum(ink), lum(gr)) + 0.05)) * 100) / 100 : null;
+  return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight,
+    icon: svg?.dataset.icon ?? null, glyph: svg?.dataset.glyph ?? null, ds: svg ? [...svg.querySelectorAll('path')].map((n) => n.getAttribute('d')) : null, stroke: svg?.getAttribute('stroke-width') ?? null, caretStroke: caret?.getAttribute('stroke-width') ?? null,
+    ink: ink ? hex(ink) : null, ground: hex(gr), ratio, after: getComputedStyle(g, '::after').content, cursor: getComputedStyle(g).cursor, glyphs: g.querySelectorAll('svg').length };
+};
+for (const theme of ['light', 'dark']) {
+  const where = `#4859 grip figma ${theme} 1280`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await settle(page);
+    const g = await page.evaluate(gripProbe);
+    ok(!!g && near(g.r, g.vw, 0.5) && near(g.b, g.vh, 0.5) && near(g.w, GRIP_TARGET, 0.5) && near(g.h, GRIP_TARGET, 0.5) && g.cursor === 'nwse-resize',
+      `${where}: the grip sits flush in the window's bottom-right corner, the ${GRIP_TARGET} × ${GRIP_TARGET} target #144 drew, its cursor nwse-resize (${JSON.stringify(g && { l: g.l, t: g.t, r: g.r, b: g.b, vw: g.vw, vh: g.vh, cursor: g.cursor })})`);
+    ok(!!g && g.glyphs === 1 && g.icon === null && JSON.stringify(g.ds) === JSON.stringify(GRIP_LINES) && g.glyph === 'resize' && g.stroke === GLYPH_STROKE && g.caretStroke === GLYPH_STROKE,
+      `${where}: #4879 the grip draws the conventional two diagonal lines ${JSON.stringify(GRIP_LINES)}, one glyph, no Tabler icon, at the ${GLYPH_STROKE} stroke the drawer's caret draws (${JSON.stringify(g && { glyphs: g.glyphs, icon: g.icon, ds: g.ds, glyph: g.glyph, stroke: g.stroke, caret: g.caretStroke })})`);
+    ok(!!g && g.ink === GRIP_INK[theme], `${where}: the grip's glyph draws in the emission's color.icon.secondary ${GRIP_INK[theme]} (read ${g?.ink})`);
+    ok(!!g && g.ratio >= NONTEXT_MIN, `${where}: the grip holds ${NONTEXT_MIN}:1 on what it sits over (${g?.ink} on ${g?.ground}, ${g?.ratio}:1)`);
+    ok(!!g && (g.after === 'none' || g.after === 'normal'), `${where}: the legacy corner is gone: the grip draws no ::after (content ${JSON.stringify(g?.after)})`);
+    if (SHOTS) {
+      await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-grip-corner.png`), clip: { x: 1280 - 96, y: 900 - 64, width: 96, height: 64 } }).catch(() => {});
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4879 (the review's should-fix 1): at 380 the grip clears the bar row's caret. The narrow bar row's caret sat at x 352–368
+// over the grip's 364–380, so the grip's mark read as part of the caret. Now the two boxes do not overlap and stand at
+// least GRIP_CLEAR apart. Expectations typed here: the 380 × 420 window, the grip's corner box (364–380, 404–420), the
+// caret's 24 px square, the 4 px clearance. MUTATION: the narrow row's `padding-inline-end` rule dropped from
+// `chrome.css` → `#4879 grip … 380 … clears the caret`, by name.
+const GRIP_CLEAR = 4, CARET_BOX = 24;
+for (const theme of ['light', 'dark']) {
+  const where = `#4879 grip figma ${theme} 380`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await page.waitForFunction(() => (document.querySelector('[data-p3="activity-toggle"]')?.getBoundingClientRect().height ?? 0) > 0, null, WAIT).catch(() => {});
+    await settle(page);
+    const at = await page.evaluate(() => {
+      const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+      return { w: document.querySelector('[data-p3="frame"]')?.dataset.w ?? null, grip: box(document.querySelector('[data-p3="resize-grip"]')),
+        caret: box(document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"]')), row: box(document.querySelector('[data-p3="activity-toggle"]')) };
+    });
+    const { grip: g, caret: c } = at;
+    ok(at.w === 'narrow' && !!g && g.l === 364 && g.t === 404 && g.r === 380 && g.b === 420,
+      `${where}: the grip's box is the window's corner, x 364–380, y 404–420 (${JSON.stringify(g)})`);
+    const apart = g && c ? Math.max(g.l - c.r, c.l - g.r, g.t - c.b, c.t - g.b) : null;
+    ok(!!c && c.w === CARET_BOX && c.h === CARET_BOX && apart !== null && apart >= GRIP_CLEAR && c.r <= g.l - GRIP_CLEAR,
+      `${where}: the grip clears the caret: their boxes do not overlap and stand at least ${GRIP_CLEAR}px apart (caret ${c?.l}–${c?.r} × ${c?.t}–${c?.b}, grip ${g?.l}–${g?.r} × ${g?.t}–${g?.b}, ${apart}px apart)`);
+    ok(!!c && !!at.row && c.l >= at.row.l && c.r <= at.row.r && c.t >= at.row.t && c.b <= at.row.b,
+      `${where}: the caret stays inside the bar row (${JSON.stringify(at.row)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4879 (the owner's Q1, 2026-12-03): the bar row's caret is a ghost icon button, with its own hover and press; the row
+// stays the one toggle and draws no hover (as #4889 B). The keyboard reaches the toggle once: the caret is the row's mark,
+// hidden from assistive technology and never focusable, and the row is the button with the name and `aria-expanded`.
+// INDEPENDENCE: the edges are walked from the emission (`color.field.border.rest` light and `color.border.tertiary` dark,
+// the ghost's edge B1; `color.field.border.hover` pressed), the 24 px square is typed, the states are read as drawn under a
+// real pointer. MUTATIONS, each by name: the caret's `:hover` rule dropped → `#4879 caret … hovered draws the ghost's
+// edge`; its `:active` rule dropped → `… pressed draws …`; a hover fill on `.p3-drawer-bar` → `… the row draws no hover`;
+// `tabIndex = 0` on the caret → `… one tab stop`.
+const CARET_EDGE = { light: EMITTED('color.field.border.rest').light, dark: EMITTED('color.border.tertiary').dark };
+const CARET_PRESS = EMITTED('color.field.border.hover');
+for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const theme of ['light', 'dark']) {
+  const where = `#4879 caret figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h, scale: SHOTS ? 2 : 1 });
+  try {
+    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await page.waitForFunction(() => (document.querySelector('[data-p3="activity-toggle"]')?.getBoundingClientRect().height ?? 0) > 0, null, WAIT).catch(() => {});
+    await settle(page);
+    const read = () => page.evaluate(() => {
+      const row = document.querySelector('[data-p3="activity-toggle"]');
+      const c = row?.querySelector(':scope > [data-p3="activity-caret"]');
+      const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+      const hex = (x) => (x && x.a > 0 ? `#${[x.r, x.g, x.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}` : 'none');
+      const cs = c ? getComputedStyle(c) : null, rs = row ? getComputedStyle(row) : null;
+      const r = c?.getBoundingClientRect();
+      return { edge: cs ? hex(parse(cs.borderTopColor)) : null, edgeW: cs?.borderTopWidth ?? null, rowBg: rs ? hex(parse(rs.backgroundColor)) : null, rowEdge: rs?.borderTopStyle ?? null,
+        w: r?.width ?? null, h: r?.height ?? null, cx: r ? r.left + r.width / 2 : null, cy: r ? r.top + r.height / 2 : null,
+        rowTag: row?.tagName.toLowerCase() ?? null, expanded: row?.getAttribute('aria-expanded') ?? null, caretTag: c?.tagName.toLowerCase() ?? null,
+        hidden: c?.getAttribute('aria-hidden') ?? null, tab: c ? c.tabIndex : null, focusables: c ? c.querySelectorAll('button, a[href], input, select, textarea, [tabindex]').length : null,
+        sumBox: (() => { const s = row?.querySelector('.p3-drawer-last')?.getBoundingClientRect(); return s ? { x: s.left + 4, y: s.top + s.height / 2 } : null; })() };
+    });
+    const rest = await read();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-bar-corner.png`), clip: { x: 0, y: h - 64, width: w, height: 64 } }).catch(() => {});
+    ok(rest.w === CARET_BOX && rest.h === CARET_BOX && rest.edge === 'none' && rest.rowBg === 'none',
+      `${where}: at rest the caret is a ${CARET_BOX} × ${CARET_BOX} ghost icon button, its edge transparent, the row unfilled (${JSON.stringify({ w: rest.w, h: rest.h, edge: rest.edge, rowBg: rest.rowBg })})`);
+    ok(rest.rowTag === 'button' && rest.expanded === 'false' && rest.caretTag !== 'button' && rest.hidden === 'true' && rest.tab < 0 && rest.focusables === 0,
+      `${where}: one tab stop: the row is the button (aria-expanded), the caret its mark, hidden from assistive technology and not focusable (${JSON.stringify({ row: rest.rowTag, expanded: rest.expanded, caret: rest.caretTag, hidden: rest.hidden, tab: rest.tab, inner: rest.focusables })})`);
+    // Tab from the row: focus leaves the row and never lands inside it.
+    await page.locator('[data-p3="activity-toggle"]').focus();
+    await page.keyboard.press('Tab');
+    const inRow = await page.evaluate(() => { const a = document.activeElement; const row = document.querySelector('[data-p3="activity-toggle"]'); return !!a && a !== row && !!row?.contains(a); });
+    ok(!inRow, `${where}: one tab stop: Tab from the row does not land on the caret`);
+    await page.locator('[data-p3="activity-toggle"]').blur();
+    // The row, hovered away from the caret: no fill and no edge on the row, nothing on the caret (#4889 B).
+    if (rest.sumBox) await page.mouse.move(rest.sumBox.x, rest.sumBox.y);
+    await page.waitForTimeout(50);
+    const rowHover = await read();
+    ok(!!rest.sumBox && rowHover.rowBg === 'none' && rowHover.rowEdge === 'none' && rowHover.edge === 'none',
+      `${where}: hovered away from the caret, the row draws no hover: no fill, no edge, and the caret stays at rest (${JSON.stringify({ rowBg: rowHover.rowBg, rowEdge: rowHover.rowEdge, caret: rowHover.edge })})`);
+    await page.mouse.move(rest.cx, rest.cy);
+    await page.waitForTimeout(50);
+    const hov = await read();
+    ok(hov.edge === CARET_EDGE[theme] && hov.edgeW !== '0px' && hov.rowBg === 'none',
+      `${where}: hovered, the caret draws the ghost's edge ${CARET_EDGE[theme]} and the row stays unfilled (edge ${hov.edge} ${hov.edgeW}, row ${hov.rowBg})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-caret-hover.png`), clip: { x: Math.max(0, rest.cx - 60), y: rest.cy - 24, width: 72, height: 48 } }).catch(() => {});
+    await page.mouse.down();
+    await page.waitForTimeout(50);
+    const press = await read();
+    ok(press.edge === CARET_PRESS[theme] && press.rowBg === 'none',
+      `${where}: pressed, the caret draws the field's hover edge ${CARET_PRESS[theme]}, one step stronger, and the row stays unfilled (edge ${press.edge}, row ${press.rowBg})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-caret-press.png`), clip: { x: Math.max(0, rest.cx - 60), y: rest.cy - 24, width: 72, height: 48 } }).catch(() => {});
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, WAIT).catch(() => {});
+    const opened = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null);
+    ok(opened === 'true', `${where}: a click on the caret toggles the drawer open, as the row does (open ${opened})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4859: on a page of the shell's own (Docs, the `page` layout), the closed drawer's handle sits on the drawer's top edge,
+// centered, as it does under the panes: the drawer is its containing block there too. Mutation: the page layout's drawer
+// back to `position: static` → this arm, by name (the handle lands at the frame's top, under the top bar).
+for (const theme of ['light']) {
+  const where = `#4859 handle figma ${theme} 1280 Docs`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await hooks.click(page.locator('[data-p3="rail-documentation"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.layout === 'page', null, WAIT).catch(() => {});
+    await settle(page);
+    const at = await page.evaluate(() => {
+      const d = document.querySelector('[data-p3="activity-drawer"]')?.getBoundingClientRect();
+      const g = document.querySelector('[data-p3="activity-grip"]')?.getBoundingClientRect();
+      return { layout: document.querySelector('[data-p3="frame"]')?.dataset.layout ?? null, open: document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null,
+        d: d && { t: d.top + parseFloat(getComputedStyle(document.querySelector('[data-p3="activity-drawer"]')).borderTopWidth), l: d.left, r: d.right }, g: g && { t: g.top, l: g.left, r: g.right, w: g.width } };
+    });
+    ok(at.layout === 'page' && at.open === 'false' && !!at.g && at.g.w > 0 && near(at.g.t, at.d.t, 0.5) && near((at.g.l + at.g.r) / 2, (at.d.l + at.d.r) / 2, 1),
+      `${where}: the closed drawer's handle sits on its top edge (inside its top border), centered, in the page layout (${JSON.stringify(at)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The Listening dot's zoom, for the PR's screenshots only (its check is section 31's `#4859 …` arms): drawn at 4×.
+if (SHOTS) for (const theme of ['light', 'dark']) {
+  const { ctx, page } = await open({ host: 'figma', theme, w: 1280, h: 900, scale: 4 });
+  try {
+    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
+    await postMsg(page, { type: 'agent-link-state', state: LINK_STATES.listeningBridge });
+    await settle(page);
+    const b = await page.locator('[data-p3="activity-toggle"] [data-p3="activity-agent-link"]').boundingBox();
+    if (b) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dot-zoom.png`), clip: { x: b.x - 8, y: b.y - 8, width: b.width + 16, height: b.height + 16 } });
+    await hooks.click(page.locator('[data-p3="activity-toggle"]'));
+    await settle(page);
+    const d = await page.locator('[data-p3="activity-agent-detail"]').boundingBox();
+    if (d) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dot-zoom-open.png`), clip: { x: d.x - 8, y: d.y - 8, width: Math.min(d.width, 420) + 16, height: d.height + 16 } });
+    const g = await page.locator('[data-p3="resize-grip"]').boundingBox();
+    if (g) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-grip-zoom.png`), clip: { x: 1280 - 48, y: 900 - 48, width: 48, height: 48 } });
+  } catch (e) { console.log(`  (#4859 dot-zoom shots not taken: ${e.message.split("\n")[0]})`); } finally { await ctx.close(); }
+}
+{
+  const where = '#4859 grip web light 1280';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    const g = await page.evaluate(() => document.querySelectorAll('[data-p3="resize-grip"], .resize-grip').length);
+    hooks.absent(ok, { seen: await page.evaluate(() => !!document.querySelector('[data-p3="frame"]')), state: 'the web frame' }, g === 0, `${where}: the web draws no window grip (${g})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } finally { await ctx.close(); }
+}
+} // 4859
 /** Under the levers pane, from the accessibility tree: the controls it reports enabled (with their hook, read off the
  *  DOM node the tree names) and how many it reports disabled, and every name it holds. */
 if (runs('35')) {
@@ -22534,9 +22874,10 @@ for (const host of ['web', 'figma']) {
 //     Draw specs) is off, its hover reason "Update is running", and on again when the run ends;
 //   · Q3170.5 A: "Still working on Button" after 3 s with no reading, and not at 1 s;
 //   · Q3170.4 A: "Stop after Button" posts `update-stop` and reads "Stopping after Button…", off;
-//   · Q3170.6 A: the run's end turns the strip into the verdict line ("Stopped after Button", "1 of 2 updated", what it
-//     kept), which stays until the next action (Clean up's dry run here) ends it; Apply Theme's "Writing color variables",
-//     "2 of 7", and its own line, "Theme applied";
+//   · #4859 (option C, replacing Q3170.6 A): the run's end leaves no strip line. The strip is hidden, and the bar row
+//     carries the result in its words and tone ("2 sets updated", "Stopped after Button", a warning that names no stop)
+//     with the run's elapsed time, m:ss, after its time of day; Apply Theme's "Writing color variables", "2 of 7", and
+//     its result on the bar row, "Theme applied";
 //   · the chrome audit (`measure`, `check`) in the reading and running states: the strip's words at their floor, its Stop
 //     a classified control at least 24 × 24.
 // INDEPENDENCE (docs/34): every string, count and fill is a literal typed from the decisions and the wireframe; nothing is
@@ -22545,6 +22886,8 @@ for (const host of ['web', 'figma']) {
 // after open shows …`; the read's end ignored (`stripHears`' file-sets arm dropped) → `3170 … the strip goes once the full
 // read lands`; `writeOff` ignoring the run → `3170 … Q3170.3 A: …`; `stop` not posting `update-stop` → `3170 … Q3170.4 A:
 // Stop posts update-stop …`; `rowState` dropped from the lend (every row Due) → `3170 … Q3170.2 A: the rows read …`.
+// #4859 mutations: `stripView` returning the run's result again (the strip's verdict kind back) → `3170 … #4859 the run's
+// end leaves no strip line …`; the bar row's elapsed time dropped (`activity-took` not drawn) → the same arm, by name.
 if (runs('3170')) {
 console.log(`\n#3170 — the status strip, Update file's rows, its Stop and the writes it holds\n${'='.repeat(78)}`);
 const T_FILE = { type: 'file-sets', present: ['button', 'tag', 'badge'], setUp: true, queued: [],
@@ -22560,9 +22903,24 @@ const strip = (page) => page.evaluate(() => {
   return { shown: !!s && !s.hidden && s.checkVisibility(), kind: s?.dataset.kind ?? null, tone: s?.dataset.tone ?? null, what: t('status-what'), n: t('status-n'), line: t('status-line'),
     bar: bar && !bar.hidden && bar.checkVisibility() ? (bar.hasAttribute('value') ? Number(bar.value) : 'indeterminate') : null,
     stop: stop && !stop.hidden && stop.checkVisibility() ? { label: stop.textContent, disabled: stop.disabled } : null,
-    inDrawer: !!s?.closest('[data-p3="activity-drawer"]') };
+    inDrawer: !!s?.closest('[data-p3="activity-drawer"]'),
+    // #4859 (E): the strip sits under the drawer's bar row, never above it.
+    belowBar: (() => { const b = document.querySelector('[data-p3="activity-toggle"]'); const r = b?.getBoundingClientRect(); return !!s && !!r && r.height > 0 ? s.getBoundingClientRect().top >= r.bottom - 0.5 : null; })() };
 });
-const N_CLOCK = /^(\d+ of \d+ · )?\d+:\d\d$/;
+/** #4859: the closed drawer's height less its bar row's: its top border alone once no strip line stands. */
+const closedExtra = (page) => page.evaluate(() => {
+  const d = document.querySelector('[data-p3="activity-drawer"]'), b = d?.querySelector('[data-p3="activity-toggle"]');
+  return d?.dataset.open === 'false' && b ? Math.round((d.getBoundingClientRect().height - b.getBoundingClientRect().height) * 100) / 100 : null;
+});
+/** #4859: the bar row's result as drawn: its words, their tone, its time of day and the run's elapsed time. */
+const barRow = (page) => page.evaluate(() => {
+  const b = document.querySelector('[data-p3="activity-toggle"]');
+  const v = b?.querySelector('[data-p3="activity-verdict"]');
+  const took = b?.querySelector('[data-p3="activity-took"]');
+  return { what: v?.textContent ?? null, tone: v?.dataset.state ?? null,
+    took: took ? took.textContent.replace(/^took /, '') : null, said: took?.textContent ?? null };
+});
+const M_SS = /^\d+:\d\d$/;
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `3170 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
@@ -22661,6 +23019,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.need(page, '[data-p3="update-run-row"]', WAIT);
     const rows = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-run-state"]')?.textContent]));
     const rw0 = await rows();
+    const pos = await strip(page);
+    if (w !== 380) ok(pos.shown && pos.belowBar === true, `${where}: #4859 the strip sits under the drawer's bar row while the run is out, so the bar row is the drawer's top line (${JSON.stringify({ shown: pos.shown, belowBar: pos.belowBar })})`);
     ok(JSON.stringify(rw0) === '[["button","Updating"],["tag","Due"]]', `${where}: Q3170.2 A: the rows read Button Updating, Tag Due (${JSON.stringify(rw0)})`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await settle(page);
@@ -22682,11 +23042,20 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 36 in place', summary: 'done', lines: ['done'] });
     await settle(page);
     const v = await strip(page);
-    ok(v.kind === 'verdict' && v.tone === 'ok' && v.what === '2 sets updated' && /^\d+:\d\d$/.test(v.n ?? '') && v.line === 'Details in Activity.' && v.bar === null && v.stop === null,
-      `${where}: Q3170.6 A: the run's end turns the strip into its verdict line, "2 sets updated" and its time (${JSON.stringify(v)})`);
+    const vb = await barRow(page);
+    ok(!v.shown && vb.what === '2 sets updated' && vb.tone === 'ok' && M_SS.test(vb.took ?? '') && vb.said === `took ${vb.took}`,
+      `${where}: #4859 the run's end leaves no strip line: the bar row reads "2 sets updated" and the run's m:ss, "took" to assistive technology (strip ${JSON.stringify(v)}, bar ${JSON.stringify(vb)})`);
     const after = await offs();
     ok(after.boxes.length > 0 && after.boxes.every(([d]) => !d) && after.sw?.[1] === null && after.draw?.[0] === false, `${where}: Q3170.3 A: the run ended, every writing control is on again (${JSON.stringify({ boxes: [...new Set(after.boxes.map(String))], sw: after.sw, draw: after.draw })})`);
-    ok((await strip(page)).kind === 'verdict', `${where}: Q3170.6 A: the verdict line stays while nothing else runs`);
+    ok(!(await strip(page)).shown, `${where}: #4859 no strip line stands while nothing else runs`);
+    // The closed drawer is its bar row again (and its top border), with no line above or below it.
+    if (w !== 380) {
+      if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true')) await hooks.click(page.locator('[data-p3="activity-toggle"]'), WAIT);
+      await settle(page);
+      const extra = await closedExtra(page);
+      ok(extra !== null && extra <= 1.5, `${where}: #4859 after the run the closed drawer is its bar row alone, its top border aside (${extra}px more than the bar row)`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-${w}-closed-after-run.png`) }).catch(() => {});
+    }
     // ── a run the person stops after the first set ──
     step = 'a stopped run';
     // #4762: no table stale or queued from here, so Style guides is not listed and each run below is the update alone.
@@ -22703,16 +23072,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     }
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-go"]')?.disabled, null, WAIT).catch(() => {});
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-    ok((await strip(page)).kind === 'running', `${where}: Q3170.6 A: the next run replaces the verdict line`);
+    ok((await strip(page)).kind === 'running', `${where}: the next run shows on the strip again`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     await hooks.click(page.locator('[data-p3="status-stop"]'), WAIT);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 1, total: 2 });
     await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ stopped after button: 1 of 2 sets updated', summary: 'Stopped after button, as asked.', lines: ['Stopped after button, as asked.'] });
     await settle(page);
-    const vs = await strip(page);
-    ok(vs.tone === 'warn' && vs.what === 'Stopped after Button' && vs.n === '1 of 2 updated' && vs.line === 'The 1 set updated keeps its changes; the other 1 is unchanged. Details in Activity.',
-      `${where}: Q3170.6 A: "Stopped after Button", "1 of 2 updated", what it kept (${JSON.stringify(vs)})`);
+    const vs = await barRow(page);
+    ok(!(await strip(page)).shown && vs.tone === 'warn' && vs.what === 'Stopped after Button' && M_SS.test(vs.took ?? ''),
+      `${where}: #4859 a stopped run: the bar row reads "Stopped after Button" as a warning, with its m:ss, and no strip line (${JSON.stringify(vs)})`);
     // ── #3711 (Q-UF3 A): every set written, some left to check ──
     // The owner's run of 2026-11-12 read "Stopped at the update" though it wrote every set. The host's `completed` says
     // the update went through every set, so the step warns and the run goes on. (mutation: `main.ts` passing `false`
@@ -22735,16 +23104,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'component-update-result', ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 field still differs from the plan.', lines: ['tag: 1 field still differs from the plan.'],
       causes: [{ kind: 'warn', subject: 'tag', what: 'not verified', reasons: ['1 field still differs from the plan.'] }] });
     await settle(page);
-    const vw = await strip(page);
-    ok(vw.kind === 'verdict' && vw.tone === 'warn' && vw.what === '2 sets updated' && vw.line === 'Updated 2 sets · 1 to check. Details in Activity.',
-      `${where}: #3711 Q-UF3 A: an update that wrote every set, 1 to check, ends as a warning, never "Stopped at" (${JSON.stringify(vw)})`);
-    // The next action ends the line: Clean up's dry run.
-    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-    await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
-    await settle(page);
-    ok(!(await strip(page)).shown, `${where}: Q3170.6 A: the next action the panel starts (Clean up's dry run) ends the verdict line`);
-    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'Nothing stale.' });
-    await hooks.click(page.locator('[data-p3="update-x"]'), WAIT);
+    const vw = await barRow(page);
+    ok(vw.tone === 'warn' && vw.what === '2 sets updated',
+      `${where}: #3711 Q-UF3 A: an update that wrote every set, 1 to check, ends as a warning on the bar row, never "Stopped at" (${JSON.stringify(vw)})`);
     // ── Apply Theme ──
     step = 'Apply Theme';
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -22765,8 +23127,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: Q3170.2 A: Apply Theme: "Writing color variables", "2 of 7", by stages done, "Stop after Theme" (${JSON.stringify(a)})`);
     await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
     await settle(page);
-    const av = await strip(page);
-    ok(av.kind === 'verdict' && av.what === 'Theme applied' && N_CLOCK.test(av.n ?? ''), `${where}: Q3170.6 A: "Theme applied" and its time (${JSON.stringify(av)})`);
+    const av = await barRow(page);
+    ok(!(await strip(page)).shown && av.what === 'Theme applied' && M_SS.test(av.took ?? ''), `${where}: #4859 Apply Theme's run: the bar row reads "Theme applied" and its m:ss, no strip line (${JSON.stringify(av)})`);
     // ── #4219 (owner A): one announcer per run, Activity's, and a failure says why ──
     // Every write to both polite regions is recorded through one run that fails: the drawer's `activity-status` speaks
     // once at the start and once at the end, the strip's `status-live` not at all (it keeps only "Still working on …",
@@ -23144,7 +23506,7 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     // Slide up: the Activity drawer at every width, its body held through the exit, its chevron turning with it.
     ['rule', '.p3-drawer[data-open="true"]'], ['rule', '.p3-frame:not([data-w="narrow"]) .p3-drawer[data-closing="true"]'],
     ['rule', '.p3-frame[data-w="narrow"] .p3-drawer[data-closing="true"]'], ['rule', '.p3-drawer-body'],
-    ['rule', '.p3-drawer-bar > .p3-ico:last-of-type'], ['rule', '.p3-drawer[data-open="true"] .p3-drawer-bar > .p3-ico:last-of-type'],
+    ['rule', '.p3-drawer-caret > .p3-ico'], ['rule', '.p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico'],
     // Shift: the 380 strip.
     ['rule', '.p3-frame[data-w="narrow"] .p3-drawer'], ['start', '.p3-frame[data-w="narrow"] .p3-drawer'],
     // Pop: the status dot on the drawer's bar row (a result nobody has opened).
@@ -23168,7 +23530,7 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     ['start', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)[data-enter="true"]'],
     // Reduced motion: the drawer's slide and the transforms drop; every surface crossfades.
     ['reduced', '.p3-frame[data-w] .p3-drawer[data-open]'],
-    ['reduced', '.p3-drawer-bar > .p3-ico:last-of-type, .p3-drawer[data-open="true"] .p3-drawer-bar > .p3-ico:last-of-type, :is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog)'],
+    ['reduced', '.p3-drawer-caret > .p3-ico, .p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico, :is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog)'],
     ['reduced-start', '.p3-drawer-body'],
     ['reduced', ':is(.p3-drawer-body, .p3-errstrip, .p3-errstrip[hidden])'],
     ['reduced', ':is(.p3-frame[data-w="narrow"] .p3-drawer, .p3-drawer-bar .p3-status-dot[data-state="unread"], .p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body))'],
@@ -23304,7 +23666,7 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       await slow();
       await hooks.click(page.locator('[data-p3="activity-toggle"]'));
       const dOpen = await movesOf(page, '[data-p3="activity-drawer"]');
-      const chev = await movesOf(page, '[data-p3="activity-toggle"] > .p3-ico:last-of-type');
+      const chev = await movesOf(page, '[data-p3="activity-caret"] > .p3-ico');
       const bOpen = await movesOf(page, '[data-p3="activity-body"]');
       if (!reduced) {
         const up = one(dOpen, 'p3-drawer-up');

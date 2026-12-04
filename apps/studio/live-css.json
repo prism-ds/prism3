@@ -2,10 +2,10 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 407,
-  "web|dark": 137,
-  "figma|light": 362,
-  "figma|dark": 152
+  "web|light": 413,
+  "web|dark": 141,
+  "figma|light": 368,
+  "figma|dark": 157
  },
  "live": {
   ":root #1": {
@@ -2031,7 +2031,7 @@
     "top"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2056,7 +2056,7 @@
     "width"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2073,7 +2073,7 @@
     "row-gap"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2128,6 +2128,82 @@
     "left",
     "top",
     "width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tabs #1": {
+   "sel": ".mo-tabs",
+   "conds": [],
+   "props": [
+    "border-bottom-color",
+    "border-bottom-style",
+    "border-bottom-width",
+    "column-gap",
+    "display",
+    "grid-template-columns",
+    "left",
+    "padding-bottom",
+    "position",
+    "right",
+    "row-gap",
+    "top"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tab #1": {
+   "sel": ".mo-tab",
+   "conds": [],
+   "props": [
+    "margin-bottom",
+    "margin-left",
+    "margin-right",
+    "margin-top"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-underline #1": {
+   "sel": ".mo-underline",
+   "conds": [],
+   "props": [
+    "bottom",
+    "height",
+    "left",
+    "width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-tabpanel #1": {
+   "sel": ".mo-tabpanel",
+   "conds": [],
+   "props": [
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "height",
+    "left",
+    "right",
+    "top"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -2485,45 +2561,6 @@
     "host": "figma",
     "scheme": "light",
     "url": "/plugin?figma=light"
-   }
-  },
-  ".mo-tl-changed #1": {
-   "sel": ".mo-tl-changed",
-   "conds": [],
-   "props": [
-    "border-bottom-color",
-    "border-bottom-left-radius",
-    "border-bottom-right-radius",
-    "border-bottom-style",
-    "border-bottom-width",
-    "border-image-outset",
-    "border-image-repeat",
-    "border-image-slice",
-    "border-image-source",
-    "border-image-width",
-    "border-left-color",
-    "border-left-style",
-    "border-left-width",
-    "border-right-color",
-    "border-right-style",
-    "border-right-width",
-    "border-top-color",
-    "border-top-left-radius",
-    "border-top-right-radius",
-    "border-top-style",
-    "border-top-width",
-    "color",
-    "font-size",
-    "padding-bottom",
-    "padding-left",
-    "padding-right",
-    "padding-top"
-   ],
-   "seen": {
-    "suite": "test:start",
-    "host": "figma",
-    "scheme": "light",
-    "url": "/"
    }
   },
   ".mo-tl-edit #1": {
@@ -3012,9 +3049,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".btnl-row #1": {
@@ -3029,9 +3066,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".btnl-lab #1": {
@@ -3046,9 +3083,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".btnl-btn #1": {
@@ -3077,9 +3114,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".btnl-icon #1": {
@@ -3106,9 +3143,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".btnl-label #1": {
@@ -3121,9 +3158,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".btnl-icon.btnl-pinned #1": {
@@ -3166,9 +3203,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-item #1": {
@@ -3185,9 +3222,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-head #1": {
@@ -3204,9 +3241,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-name #1": {
@@ -3217,9 +3254,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-parts #1": {
@@ -3231,9 +3268,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-body #1": {
@@ -3248,9 +3285,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-summary #1": {
@@ -3267,9 +3304,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-meta #1": {
@@ -3286,9 +3323,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-spacing #1": {
@@ -3305,9 +3342,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-note #1": {
@@ -3324,9 +3361,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-summary #2": {
@@ -3337,9 +3374,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".cset-spacing #2": {
@@ -3350,9 +3387,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "web",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ":is(.pvseg-b, .pv-tscroll):focus-visible #1": {
@@ -7051,66 +7088,6 @@
     "url": "/index.html"
    }
   },
-  ".resize-grip #1": {
-   "sel": ".resize-grip",
-   "conds": [],
-   "props": [
-    "bottom",
-    "color",
-    "cursor",
-    "height",
-    "position",
-    "right",
-    "touch-action",
-    "width",
-    "z-index"
-   ],
-   "seen": {
-    "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
-   }
-  },
-  ".resize-grip::after #1": {
-   "sel": ".resize-grip::after",
-   "conds": [],
-   "props": [
-    "border-bottom-color",
-    "border-bottom-right-radius",
-    "border-bottom-style",
-    "border-bottom-width",
-    "border-right-color",
-    "border-right-style",
-    "border-right-width",
-    "bottom",
-    "content",
-    "height",
-    "opacity",
-    "position",
-    "right",
-    "width"
-   ],
-   "seen": {
-    "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
-   }
-  },
-  ".resize-grip:hover::after #1": {
-   "sel": ".resize-grip:hover::after",
-   "conds": [],
-   "props": [
-    "opacity"
-   ],
-   "seen": {
-    "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
-   }
-  },
   ".sg-ratio #1": {
    "sel": ".sg-ratio",
    "conds": [],
@@ -7372,10 +7349,6 @@
   ".mo-acc-head #1",
   ".mo-acc-ind #1",
   ".mo-acc-panel #1",
-  ".mo-tabs #1",
-  ".mo-tab #1",
-  ".mo-underline #1",
-  ".mo-tabpanel #1",
   ".mo-switch #1",
   ".mo-thumb #1",
   ".mo-seg #1",
@@ -7389,6 +7362,7 @@
   "@container (max-width: 260px) » .mo-track > .mo-slowmo #1",
   "@container (max-width: 260px) » .mo-track-ask > .p3-btn #1",
   ".mo-track .mo-slowmo > select.p3-select #1",
+  ".mo-tl-changed #1",
   ".mo-track > .mo-side-cap #1",
   ".mo-track > .dm-desc #1",
   ".cset-last #1",
