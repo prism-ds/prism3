@@ -2619,6 +2619,9 @@ for (const w of [1280, 380]) {
 // MUTATIONS, each failing here by name:
 //   · `postRunning` posting nothing (its `commit.noteRunning` call dropped) → `#4875 running`.
 //   · the run's note posted without its steps (`{ steps: activitySteps(runReading()) }` dropped) → `#4875 ended`.
+//   · the run's note posted before the run is marked done (in `endStep`, `commit.noteActivity('update', …)` moved back
+//     above `activityRun = { …, done: true, … }`), so a step the run never reached reads `running` and the ones after it
+//     `wait` in a finished run → `#4875 stopped`.
 {
   const at = '#4875';
   const { page, errors } = await openPanel();
@@ -2656,6 +2659,38 @@ for (const w of [1280, 380]) {
     `${at} ended: every text the drawer draws for Update file's run is in the run's note to the main thread, its To add step whole — not drawn ${JSON.stringify(missingDrawn)}, not sent ${JSON.stringify(missingSent)}, step ${JSON.stringify(step)}`);
   const lastRunning = await page.evaluate(() => window.__running.at(-1) ?? null);
   ok(JSON.stringify(lastRunning) === '[]', `${at} idle: once the run ends, the panel posts that nothing runs — posted ${JSON.stringify(lastRunning)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+// #4875 stopped: a run of two steps (Theme, then To add) whose first step fails stops before its last. The note the panel
+// posts reads the run finished: the step it never reached reads `skip`, never `running` or `wait`, and nothing runs.
+{
+  const at = '#4875 stopped';
+  const { page, errors } = await openPanel();
+  await page.evaluate(() => {
+    window.__running = [];
+    window.__notes = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage;
+      if (m && m.type === 'activity-running') window.__running.push(m.rows);
+      if (m && m.type === 'activity-note') window.__notes.push(m); });
+  });
+  await openUpdate(page, { present: [], setUp: true, queued: ['tag'] });
+  await tickTheme(page, { present: [], setUp: true, queued: ['tag'] });
+  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await page.waitForFunction(() => window.__running.some((rows) => rows.length > 0), null, { timeout: 3000 }).catch(() => {});
+  await post(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'write failed' });
+  await idleAgain(page);
+  await page.waitForFunction(() => window.__notes.some((n) => n.op === 'update'), null, { timeout: 5000 }).catch(() => {});
+  const note = await page.evaluate(() => window.__notes.filter((n) => n.op === 'update').at(-1) ?? null);
+  const states = (note?.steps ?? []).map((x) => [x.title, x.state]);
+  const toAdd = (note?.steps ?? []).find((x) => x.title === 'To add') ?? null;
+  const lastRunning = await page.evaluate(() => window.__running.at(-1) ?? null);
+  // Typed here: Theme ended bad, To add was never reached, so it reads skip with nothing of its own.
+  ok(JSON.stringify(states) === JSON.stringify([['Theme', 'bad'], ['To add', 'skip']])
+    && JSON.stringify(toAdd) === JSON.stringify({ title: 'To add', op: 'components', state: 'skip', words: '', lines: [], causes: [], publish: null })
+    && !(note?.steps ?? []).some((x) => x.state === 'running' || x.state === 'wait')
+    && note?.ok === false && JSON.stringify(lastRunning) === '[]',
+    `${at}: an Update file run that stops at its first of two steps posts its note with the step it never reached reading skip, none running or waiting, and nothing left running — steps ${JSON.stringify(states)}, To add ${JSON.stringify(toAdd)}, ok ${JSON.stringify(note?.ok)}, running ${JSON.stringify(lastRunning)}`);
   ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
