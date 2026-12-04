@@ -8,10 +8,12 @@
  * Its tabs (`DOC_TABS`, `pages.ts`), a select at the narrow tier as Theme's pages are:
  *   · Style guides: every setting the old Build style guides page had, mounted from `shell/style-guides.ts` in its
  *     settings-only mode;
- *   · Usage panels: one switch, on unless the file says off: a panel beside each set a build or an update writes (#846).
- *     On, with sets in the file that have no panel, it says how many and offers "Draw them with Update file", which opens
- *     Update file's checklist (#3137 Q3137.6 A). Off, with panels drawn, its off line says how many stay and that Update
- *     file › Clean up can remove them (Q3137.7 A);
+ *   · Usage panels: an add, no switch (#4809, owner decisions 2026-12-02 and 2026-12-03, the add-then-update model of
+ *     Style guides and Components). A new file has none added. "Add N panels to file" adds them, and Update file then
+ *     draws a panel beside each set that has none, ticked; from then on a build or an update draws a set's panel with
+ *     it (#846). Added, with sets that have no panel, it says how many (#3137 Q3137.6 A); Update file lists them. Not
+ *     added, with panels drawn (a file whose panels were turned off before #4809), its line says how many stay and that
+ *     Update file › Clean up can remove them (Q3137.7 A);
  *   · Cover: one switch, on unless the file says off: the library cover and the file thumbnail (#2977);
  *   · Specs: Draw specs (#2830 Q2830.3 A), the spec panel beside each usage panel for the sets on the current page,
  *     through the agent's `draw-specs` action, with its result line under it. Under it, Export manifest (#4469, owner
@@ -51,28 +53,32 @@ export type DocumentationLend = {
     readonly read: () => 'pending' | 'done' | 'empty' | 'error' | null;
     readonly export: () => void;
   };
-  /** #3137: Usage panels' reads. `missing`: with panels on, how many sets in the file have no usage panel, and whether
-   *  that is every set that leads one (null before the host has said, or with panels off). `drawn`: with panels off, how
-   *  many live panels the file holds (null before the count has answered). `count` asks for that count; `openUpdate`
-   *  opens Update file's checklist. */
+  /** #3137, #4809: Usage panels' reads. `missing`: with panels added, how many sets in the file have no usage panel, and
+   *  whether that is every set that leads one (null before the host has said, or with panels not added). `addable`: with
+   *  panels not added, how many sets that lead a family have no panel, the add's count (null before the host has said).
+   *  `drawn`: with panels not added, how many live panels the file holds (null before the count has answered). `count`
+   *  asks for that count. */
   readonly panels: {
     readonly missing: () => { readonly n: number; readonly all: boolean } | null;
+    readonly addable: () => number | null;
     readonly drawn: () => number | null;
     readonly count: () => void;
-    readonly openUpdate: () => void;
   };
 };
 
 export const DOCS_COPY = {
   heading: 'Docs',   // #3553 Q-UI9 A: the rail's word (`RAIL_AREAS`)
   panels: 'Usage panels',
-  panelsDesc: 'A panel beside each component set, with its overview, anatomy, usage and accessibility notes. Update file draws one beside each set in this file that has none. A panel edited by hand keeps its edits.',
-  panelsOff: 'Off: Update file draws no new panels. Panels already in the file stay.',
+  /** #4809: DRAFT, for owner approval: the panels are added here, then drawn by Update file. */
+  panelsDesc: 'A panel beside each component set, with its overview, anatomy, usage and accessibility notes. Once you add them, Update file draws one beside each set in this file that has none, and each set you build gets one. A panel edited by hand keeps its edits.',
   /** #3137 (Q3137.6 A, Q3137.7 A). DRAFT, the wireframe's words. */
   panelsMissing: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel yet.`,
   panelsMissingAll: 'No set in this file has its usage panel yet.',
-  panelsDraw: 'Draw them with Update file',
-  panelsOffDrawn: (n: number): string => `Off: Update file draws no new panels. The ${n} already drawn stay. Update file › Clean up can remove them.`,
+  /** #4809 (owner decision 2026-12-02): the add, after Style guides' approved "Add N tables to file". DRAFT words, the
+   *  decision's example; with no set to count, "Add panels to file". */
+  panelsAdd: (n: number): string => (n ? `Add ${n} panel${n === 1 ? '' : 's'} to file` : 'Add panels to file'),
+  /** #4809: DRAFT. Not added, with panels drawn (a file whose panels were off before #4809): they stay. */
+  panelsNotAddedDrawn: (n: number): string => `Update file draws no new panels until you add them. The ${n} already drawn stay. Update file › Clean up can remove them.`,
   cover: 'Cover',
   coverDesc: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   coverOff: 'Off: Update file leaves the Cover page and the file thumbnail alone.',
@@ -150,7 +156,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   const known = (): DocRecord => {
     if (pending) return pending.record;
     const d = lend.read();
-    return { panels: d?.panels ?? true, cover: d?.cover ?? true, styleGuide: d?.styleGuide ?? null };
+    return { panels: d?.panels ?? false, cover: d?.cover ?? true, styleGuide: d?.styleGuide ?? null };
   };
 
   /** The whole record, with one field changed. */
@@ -161,14 +167,14 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   };
 
   /** A switch card: its title and switch on one row, its description, and the line for off. */
-  const switchCard = (role: string, title: string, desc: string, offLine: string | (() => string), on: () => boolean, set: (on: boolean) => void, more?: { readonly el: HTMLElement; readonly paint: () => void }): (() => void) => {
+  const switchCard = (role: string, title: string, desc: string, offLine: string, on: () => boolean, set: (on: boolean) => void): (() => void) => {
     const card = hook(h('section', 'p3-docs-card'), `docs-${role}`);
     const row = h('div', 'p3-docs-cardrow');
     const sw = switchEl(`docs-${role}-switch`, title, (v) => set(v));
     row.append(h('h2', 'p3-docs-cardtitle', title), sw.el);
-    const off = hook(h('p', 'p3-sub', typeof offLine === 'string' ? offLine : offLine()), `docs-${role}-off`);
+    const off = hook(h('p', 'p3-sub', offLine), `docs-${role}-off`);
     const err = hook(h('p', 'p3-sg-error', ''), `docs-${role}-error`);
-    card.append(row, h('p', 'p3-sub', desc), off, ...(more ? [more.el] : []), err);
+    card.append(row, h('p', 'p3-sub', desc), off, err);
     body.append(card);
     const paint = (): void => {
       const d = lend.read();
@@ -178,8 +184,6 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       sw.el.disabled = d === null || why !== null;
       if (why) sw.el.title = why; else sw.el.removeAttribute('title');
       off.hidden = on();
-      if (typeof offLine !== 'string') off.textContent = offLine();
-      more?.paint();
       err.textContent = d?.error ? DOCS_COPY.saveError : '';
       err.hidden = !d?.error;
     };
@@ -195,25 +199,39 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       return;
     }
     if (id === 'panels') {
-      // #3137 Q3137.6 A: on, with sets that have no panel, the count and a way to Update file; Q3137.7 A: off, how many
-      // stay drawn, counted as the tab opens (and again after a switch is turned off).
-      const missing = hook(h('div', 'p3-docs-missing'), 'docs-panels-missing');
+      // #4809 (owner decisions 2026-12-02, 2026-12-03): no switch. Not added, the add (Style guides' and Components' model:
+      // add here, and Update file draws them, ticked); added, with sets that have no panel, the count (#3137 Q3137.6 A),
+      // which Update file lists. Not added with panels drawn, how many stay (Q3137.7 A), counted once as the tab opens.
+      const card = hook(h('section', 'p3-docs-card'), 'docs-panels');
+      const add = hook(h('button', 'p3-btn p3-btn-primary'), 'docs-panels-add');
+      add.type = 'button';
+      add.onclick = () => { if (!add.disabled && !known().panels) saveWith({ panels: true }); };
       const line = hook(h('p', 'p3-sub', ''), 'docs-panels-missing-line');
-      const go = hook(h('button', 'p3-btn p3-btn-page'), 'docs-panels-draw');
-      go.type = 'button';
-      go.textContent = DOCS_COPY.panelsDraw;
-      go.onclick = () => lend.panels.openUpdate();
-      missing.append(line, go);
+      const drawnLine = hook(h('p', 'p3-sub', ''), 'docs-panels-drawn');
+      const err = hook(h('p', 'p3-sg-error', ''), 'docs-panels-error');
+      card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.panels), h('p', 'p3-sub', DOCS_COPY.panelsDesc), line, drawnLine, add, err);
+      body.append(card);
       let counted = false;
-      const paintMissing = (): void => {
-        const m = known().panels ? lend.panels.missing() : null;
-        missing.hidden = !m || m.n === 0;
-        if (m && m.n) line.textContent = m.all ? DOCS_COPY.panelsMissingAll : DOCS_COPY.panelsMissing(m.n);
-        if (known().panels) counted = false;
-        else if (!counted) { counted = true; lend.panels.count(); }
+      const paint = (): void => {
+        const d = lend.read();
+        const added = known().panels;
+        add.hidden = added;
+        add.textContent = DOCS_COPY.panelsAdd(lend.panels.addable() ?? 0);
+        // Q3170.3 A: the add writes to the file, so it waits while a run is out, and says why on hover.
+        const why = lend.off();
+        add.disabled = d === null || why !== null;
+        if (why) add.title = why; else add.removeAttribute('title');
+        const m = added ? lend.panels.missing() : null;
+        line.hidden = !m || m.n === 0;
+        line.textContent = m && m.n ? (m.all ? DOCS_COPY.panelsMissingAll : DOCS_COPY.panelsMissing(m.n)) : '';
+        const n = added ? null : lend.panels.drawn();
+        drawnLine.hidden = !n;
+        drawnLine.textContent = n ? DOCS_COPY.panelsNotAddedDrawn(n) : '';
+        if (!added && d !== null && !counted) { counted = true; lend.panels.count(); }
+        err.textContent = d?.error ? DOCS_COPY.saveError : '';
+        err.hidden = !d?.error;
       };
-      const offLine = (): string => { const n = lend.panels.drawn(); return n ? DOCS_COPY.panelsOffDrawn(n) : DOCS_COPY.panelsOff; };
-      const paint = switchCard('panels', DOCS_COPY.panels, DOCS_COPY.panelsDesc, offLine, () => known().panels, (v) => saveWith({ panels: v }), { el: missing, paint: paintMissing });
+      paint();
       tabCleanups.push(subscribe('host:docs', paint), subscribe('host:run', paint), subscribe('host:update', paint));
       return;
     }

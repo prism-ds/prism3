@@ -2226,16 +2226,19 @@ const documentationLend: DocumentationLend = {
     export: () => { setHost({ manifestExport: 'pending' }); hostChanged(); commit.requestManifest(); },
   },
   // #3137 Q3137.6 A, Q3137.7 A: the sets with no usage panel (the live recount's, else the read's), and the panels drawn.
+  // #4809: and, while panels are not added, how many sets the add would give a panel.
   panels: {
     missing: () => {
-      const f = (liveShown() && host.liveDue && !host.liveDue.error ? host.liveDue : null) ?? (host.fileSets && !host.fileSets.error ? host.fileSets : null);
+      const f = panelsRead();
       return f?.unpaneled ? { n: f.unpaneled.length, all: f.unpaneled.length > 0 && f.unpaneled.length >= (f.panelLeads ?? Infinity) } : null;
     },
+    addable: () => panelsRead()?.addablePanels ?? null,
     drawn: () => host.panelsClean.count?.drawn ?? null,
     count: () => panelsClean(false),
-    openUpdate: () => document.querySelector<HTMLButtonElement>('[data-p3="update-file"]')?.click(),
   },
 };
+/** #3137: the file's last panels read: the live recount's, else the full read's. */
+const panelsRead = () => (liveShown() && host.liveDue && !host.liveDue.error ? host.liveDue : null) ?? (host.fileSets && !host.fileSets.error ? host.fileSets : null);
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
 const panelsClean = (confirm: boolean): void => {
@@ -2499,7 +2502,7 @@ const updateFileLend: UpdateFileLend = {
     fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
-    handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels !== false,
+    handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; },
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and

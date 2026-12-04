@@ -300,7 +300,9 @@ export const needsPrint = (ledger: Ledger, present: readonly string[], now: (def
  */
 export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: string) => LedgerEntry | null, print: (def: string) => PlanPrint | null = () => null,
   /** #2956: the present sets whose updates are off, read off each set node (`updates-off.ts`), by def id. */
-  off: Readonly<Record<string, 'auto' | 'designer'>> = {}): Record<string, SetDue> => {
+  off: Readonly<Record<string, 'auto' | 'designer'>> = {},
+  /** #4809: the present lead sets the read's panel census found with no usage panel, while usage panels are added. */
+  unpaneled: readonly string[] = []): Record<string, SetDue> => {
   const out: Record<string, SetDue> = {};
   for (const id of present) {
     const was = ledger[id];
@@ -326,8 +328,11 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
   // set is never in Update file's check, and its panel is never offered or redrawn. A set due for another reason is
   // checked anyway, and the check reads the panel's own plan (`docPanelDue`). THE BLOCK'S CREDIT (#2889, owner decision
   // A): the same when the panel's "Last changed in" block reads differently now, which a fold can do to a set it leaves
-  // current; a fold that leaves the block's text alone leaves the set current.
+  // current; a fold that leaves the block's text alone leaves the set current. NOT A SET WITH NO PANEL (#4809): the credit
+  // brings a drawn panel up to date, and a set the census found without one has none to bring. Update file's Usage panels
+  // group lists it (#3137) and its update draws the panel, so the set is listed once, there, never as Due as well.
   for (const id of present) {
+    if (unpaneled.includes(id)) continue;
     const was = ledger[id];
     const is = now(id);
     if (out[id].state === 'current' && is?.panel !== undefined && (was?.panel !== is.panel || (is.changed !== undefined && was?.changed !== is.changed))) out[id] = { state: 'due', reason: 'panel' };

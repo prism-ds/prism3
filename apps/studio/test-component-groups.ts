@@ -71,7 +71,7 @@ const TAG_STYLE_PARTS = reach('tagStyle');
 const DIALOG_TITLE_TYPE_KEYS = reach('dialogTitleSize');
 const BANNER_STYLE_FILL_KEYS = reach('bannerStyle');
 import { currentOf, positionOf, record, runVerdict, startRun, stopRun, RUN_COPY } from './src/state/build-queue';
-import { alsoAddsOf, badgeParts, queuedOf, UPDATE_COPY } from './src/state/update-file';
+import { alsoAddsOf, badgeParts, panelsAlsoOf, panelsFirstOf, queuedOf, UPDATE_COPY } from './src/state/update-file';
 
 let failed = 0;
 let executed = 0;
@@ -365,6 +365,19 @@ ok(JSON.stringify(allAlso) === JSON.stringify(['Button', 'Divider', 'List Item',
   `Also adds (owner, A and B): one line, the needed sets and the _Doc-block sets together, each once, no private part ("${UPDATE_COPY.alsoAdds(allAlso)}")`);
 ok(JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false)) === JSON.stringify(['Button', 'Divider', 'Spinner']),
   `Also adds: with the panels off, only the needed sets (${JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false))})`);
+// #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run in a new file (nothing queued, the update drawing Link's
+// panel, none of `_Doc-block`'s four sets present) names the sets its sets step builds first under the Usage panels
+// group, in To add's own line, the four in Components' order, worded as To add's line for a queued Link. None once the file has the template
+// (`panelsFirstOf` null), and none with a queue (To add's line names them). MUTATION: `panelsAlsoOf` returning [] →
+// `#4809 A: a panels-only run in a new file …`.
+const pfFirst = panelsFirstOf(catalog, { docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, [], true, ['link']);
+const pfAlso = panelsAlsoOf(catalog, pfFirst, []);
+ok(UPDATE_COPY.alsoAdds(pfAlso) === 'Also adds: Tag, Badge, Divider, List Item.'
+  && UPDATE_COPY.alsoAdds(pfAlso) === UPDATE_COPY.alsoAdds(alsoAddsOf(catalog, { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, ['link'], true)),
+  `#4809 A: a panels-only run in a new file names the template's four sets in To add's "Also adds" line ("${UPDATE_COPY.alsoAdds(pfAlso)}")`);
+const pfHeld = panelsFirstOf(catalog, {}, [], true, ['link']);
+ok(pfHeld === null && panelsAlsoOf(catalog, pfHeld, []).length === 0 && panelsAlsoOf(catalog, pfFirst, ['button']).length === 0,
+  `#4809 A: no line once the file has _Doc-block, or with a queue, whose To add line names them`);
 
 // Q3306.6 A: an on family box takes out only the sets chosen in it; a set a chosen set elsewhere needs stays held.
 const icons = ['icon', 'provider-logo'];

@@ -68,7 +68,7 @@ export type UiToMain =
    *  offers only ids it derived from `componentDefs`, so a bad one means the two sides disagree about the
    *  catalogue, and the designer needs to be told that rather than watch a build never answer. */
   | { type: 'build-components'; def?: string;
-      /** #3308 (Q3308.3 A): Update file's sets step asks it. While Documentation has the usage panels on and the file has
+      /** #3308 (Q3308.3 A): Update file's sets step asks it. While usage panels are added in this file (#4809) and it has
        *  no `_Doc-block`, the build first makes the sets the template is built from that the file lacks, then the
        *  template, so this set and each of those gets its usage panel. Absent, the build is as it was. */
       docBlock?: true }
@@ -687,20 +687,24 @@ export type MainToUi =
        *  the `↳ File Components` page, a page-furniture template, a style-guide cell set, or `_Doc-block` once it can be
        *  built. Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */
       setupIncomplete?: string[];
-      /** #3137 Q3137.3 A: while Documentation has panels on, the present sets that lead a panel family and have no live
-       *  panel (`panel-census.ts`), from one search for panel tags in the read that loaded every page. Absent on the
-       *  ledger's read at open, which loads no page, and while panels are off. */
+      /** #3137 Q3137.3 A: while usage panels are added in this file (#4809), the present sets that lead a panel family and
+       *  have no live panel (`panel-census.ts`), from one search for panel tags in the read that loaded every page. Absent
+       *  on the ledger's read at open, which loads no page, and while panels are not added. */
       unpaneled?: string[];
       /** #3137: beside `unpaneled`, how many present sets lead a panel family, the count it is out of. */
-      panelLeads?: number }
+      panelLeads?: number;
+      /** #4809: while usage panels are not added, how many present sets that lead a family have no panel: the N of Docs'
+       *  "Add N panels to file". In place of `unpaneled`, never beside it. */
+      addablePanels?: number }
   /** #3081 Q810 A: the answer to `due-request`, by its `seq`: the sets the file holds (as the last `file-sets` read found
    *  them, or read again after a write), each read against the ledger under the panel's brand, and `theme`: the file does
    *  not hold that brand, so Apply Theme would change it. `error` when the file could not be read. */
   | { type: 'file-due'; seq: number; present: string[]; theme: boolean; due: Record<string, SetDue>; error?: string; queued: string[];
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while
-       *  Documentation has panels off. */
+       *  usage panels are not added (#4809), with `addablePanels` in its place. */
       unpaneled?: string[];
-      panelLeads?: number }
+      panelLeads?: number;
+      addablePanels?: number }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
