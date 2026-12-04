@@ -132,8 +132,9 @@ export const DERIVED_READONLY_NOTE = (m: string): string => `${m} is auto-derive
 /** RX1 A (owner, 2026-10-07): what stays usable in a derived mode's read-only levers panel, because it edits nothing:
  *  the ⓘ help buttons, the Show advanced folds (each names its body `p3-advb-…`), the Jump to links, the "way to" links
  *  between pages, and Continue. Everything else in the panel that a keyboard or a pointer can operate is a setting.
- *  #3079: Type's Show advanced settings switch (`.p3-disclose`) only shows rows, so it stays live as the folds do. */
-const STAYS_LIVE = ['.p3-info', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
+ *  #3079: Type's Show advanced settings switch (`.p3-disclose`) only shows rows, so it stays live as the folds do.
+ *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does. */
+const STAYS_LIVE = ['.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
 /** Everything a keyboard or a pointer can operate (#1991's reach: native controls, ARIA widgets, editable regions and
  *  anything in the tab order). */
 const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 'a[href]', '[contenteditable]:not([contenteditable="false"])',
@@ -486,8 +487,9 @@ export const mountFrame = (app: HTMLElement, opts: {
 
   // The Activity status line rides in the top bar, which is always drawn, on the bar's own ground.
   if (activity) bar.append(activity.live);
-  // #3170 part 2: the status strip, at the panel's foot: first in the drawer, above its bar row (plugin only).
-  if (opts.status && activity) activity.drawer.prepend(mountStatusStrip(opts.status, cleanups));
+  // #3170 part 2: the status strip, at the panel's foot (plugin only). #4859 (E): under the drawer's bar row, so the bar row,
+  // the drawer's one toggle, is always its top line and never moves down under it.
+  if (opts.status && activity) activity.drawer.querySelector('[data-p3="activity-toggle"]')!.after(mountStatusStrip(opts.status, cleanups));
   // The Build style guides page (S11.2): a full-width page of the shell's own, shown in the `page` layout.
   const menuPage = hook(h('main', 'p3-sgpage'), 'menu-page');
   menuPage.id = 'p3-menu-page';

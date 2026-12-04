@@ -324,10 +324,19 @@ export const INACTIVE = ['disabled-fill', 'disabled-edge', 'disabled-ink', 'disa
 //   own scrim (`scrim`, the engine's `color.scrim.default`, already mapped), so no token or pair is added; its offsets and
 //   blur are the chrome's spacing variables. `test:chrome` holds the drawn side to its own literal: the open drawer or
 //   strip casts it upward, and the closed bar row casts none.
+// · The ⓘ's floating tip (the owner, on #4880, 2026-12-03): a floating layer over content, so it casts a shadow down,
+//   close to the tiles' bubble's (`0 6px 20px` at 28% black in `styles.css`). The same scrim and spacing variables:
+//   6px down, a 20px blur, drawn in 4px so the scrim's 40% (60% dark) reads near the tiles' lighter shadow. Under
+//   forced colors the platform drops it, and the tip's own edge takes over. Only while open (`:popover-open`), so
+//   a closed tip carries none for `test:chrome`'s T5 sweep, which reads every element, drawn or not, to find. `test:chrome` #4872 holds it down, in the scrim.
 // The product build lets each recorded rule through the raw scan word for word (`esbuild-plugin.mjs`).
 export const SANCTIONED_SHADOWS = [
   {
     rule: '.p3-drawer[data-open="true"], .p3-frame[data-w="narrow"] .p3-drawer { box-shadow: 0 calc(-1 * var(--p3-space-025)) var(--p3-space-150) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
     why: 'the owner, #3113 (2026-10-28): the Activity drawer reads as an overlay that slides up and over the preview',
+  },
+  {
+    rule: '.p3-tip:popover-open { box-shadow: 0 var(--p3-space-075) var(--p3-space-250) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
+    why: 'the owner, on #4880 (2026-12-03): the ⓘ\'s floating tip is a floating layer over content',
   },
 ];

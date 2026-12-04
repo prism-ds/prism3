@@ -13,7 +13,9 @@
  *   - "Still working on <set>" after `SILENCE_MS` with no reading. It claims only that the panel has not heard from the
  *     run since;
  *   - "Stop after <set>" (Q3170.4 A): the run finishes the set it is on and stops at the boundary;
- *   - when the run ends, the verdict line, which stays until the next action (Q3170.6 A). Details stay in Activity;
+ *   - nothing once the run ends (#4859, option C, which replaced Q3170.6 A's verdict line): the run's result, its words
+ *     and its elapsed time, is Activity's bar row, the one line that already said it. `stripVerdict` still words it, for
+ *     that row and for the agent link;
  *   - #3189: an agent's Capture baseline or Adopt, which the panel never starts: the command's own Activity words, the
  *     def it has reached and n of N, a bar by defs done, indeterminate while it reads the file. No Stop and no clock:
  *     the panel holds no run of its own to stop or time. Cleared when the agent's command ends (`agent-finished`).
@@ -101,7 +103,7 @@ export const agentHeard = (agent: StripAgent, m: StripAgentHears): StripAgent =>
 /** The read after open (Q3170.1 A): `done` of `total` pages, or null when no read is going. */
 export type StripRead = { readonly done: number; readonly total: number } | null;
 
-/** The verdict line (Q3170.6 A), kept until the next action. */
+/** The run's result once it ends (#3170; since #4859 drawn by Activity's bar row and the run's row, never by the strip). */
 export type StripVerdict = { readonly tone: 'ok' | 'warn' | 'bad'; readonly what: string; readonly n: string; readonly sub: string };
 
 /** What the strip draws. `fill` is 0–1, or null for an indeterminate bar. */
@@ -109,8 +111,7 @@ export type StripView =
   | { readonly kind: 'idle' }
   | { readonly kind: 'reading'; readonly what: string; readonly n: string | null; readonly fill: number | null; readonly sub: string }
   | { readonly kind: 'running'; readonly what: string; readonly n: string; readonly fill: number | null; readonly still: string | null;
-      readonly stop: { readonly label: string; readonly disabled: boolean } }
-  | { readonly kind: 'verdict'; readonly tone: 'ok' | 'warn' | 'bad'; readonly what: string; readonly n: string; readonly sub: string };
+      readonly stop: { readonly label: string; readonly disabled: boolean } };
 
 /** Apply Theme's seven write stages, by the key the host sends (`APPLY_STAGES` in `apps/plugin/src/apply-theme.ts`). */
 export type ApplyStageKey = 'float' | 'color' | 'styles' | 'grid' | 'type-vars' | 'text-styles' | 'motion';
@@ -151,7 +152,7 @@ export const STRIP_COPY = {
   throttled: 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.',
   stopAfter: (what: string): string => `Stop after ${what}`,
   stopping: (what: string): string => `Stopping after ${what}…`,
-  /** Each step's words once it is done, for the verdict line. */
+  /** Each step's words once it is done, for the run's result. */
   done: { setup: 'File set up', theme: 'Theme applied', sets: 'Sets added', guides: 'Style guides drawn', cover: 'Cover page drawn' } as Record<Exclude<StepKey, 'update'>, string>,
   updated: (n: number): string => `${sets(n)} updated`,
   fileUpdated: 'File updated',
@@ -187,14 +188,13 @@ export type StripStep = {
 };
 
 /** The strip, from what the panel holds now. Running wins over an agent's run (#3189), which wins over the read after
- *  open, which wins over a verdict. */
+ *  open. With none of them the strip is idle (hidden): a run that ended leaves no line (#4859). */
 export const stripView = (x: {
   readonly read: StripRead;
   /** #3189: an agent's Capture baseline or Adopt. Absent is none. */
   readonly agent?: StripAgent;
   readonly run: StripRun | null;
   readonly step: StripStep | null;
-  readonly verdict: StripVerdict | null;
   readonly now: number;
   /** A set's name as Components names it. */
   readonly nameOf: (id: string) => string;
@@ -247,14 +247,13 @@ export const stripView = (x: {
     const { done, total } = x.read;
     return { kind: 'reading', what: STRIP_COPY.reading, n: done > 0 ? STRIP_COPY.pages(done, total) : null, fill: done > 0 && total ? done / total : null, sub: STRIP_COPY.readingSub };
   }
-  if (x.verdict) return { kind: 'verdict', ...x.verdict };
   return { kind: 'idle' };
 };
 
 /** One step's result, as Update file's run records it (`StepResult`). */
 type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number };
 
-/** The verdict line once Update file's run has ended (Q3170.6 A). `stopped`: the person asked it to stop. The update's
+/** Update file's run's result once it has ended (#3170; Activity draws it since #4859). `stopped`: the person asked it to stop. The update's
  *  count is the run's (`StripRun.updated`): a reading of `finish` with fewer sets done than ticked is the host's stop at a
  *  set boundary, never an error, which posts no `finish`. */
 export const stripVerdict = (x: {
