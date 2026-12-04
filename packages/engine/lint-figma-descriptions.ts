@@ -35,7 +35,7 @@
  *   AVOID-WHEN line 3 is labeled `Avoid when:` and the rest equals the def's `ai.avoidWhen`, backticks dropped.
  *   (a fourth line, or a missing one, is a LINES failure.)
  *
- * THE SUBJECT is `componentDescription` from `@prism3/engine/components`, the function each plugin writer calls (the
+ * THE SUBJECT is `componentDescription` (`figma-description.ts`, exported from `@prism3/engine/components`), the function each plugin writer calls (the
  * build, Update file, the MCP paste). THE ORACLE is this gate's own reading of each def's fields, split and compared
  * line by line — not a call to the composer, and not its label constants (docs/34 shape 2). Because both sides read
  * the same def object, two descriptions are also typed out here in full (Breadcrumbs, Badge: HAND-TYPED), so a
@@ -76,7 +76,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { figmaArtifacts } from './emit-figma';
 import { brandTheme, BrandInput } from './theme';
-import { componentDefs, componentDescription } from './index-components';
+import { componentDefs } from './components/index';
+import { componentDescription } from './figma-description';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = join(here, 'out');
