@@ -21,10 +21,11 @@
  * nodes, never the apply's report. The due read is parsed by the panel's `toHostMessage` and scoped by its `dueSetsOf`.
  *
  * Mutations this fails by name:
- *   · `dueOf`'s description arm removed (`as-built-ledger.ts`) → `description/at open`, `description/due`, and through
- *     them `description/run`;
- *   · `entryFor` records no `desc` → `description/settled`;
- *   · the panel's parser drops the `description` reason (`write-adapter.ts`) → `description/due`.
+ *   · `dueOf`'s description arm removed (`as-built-ledger.ts`), the Mac check's world → `description/at open`,
+ *     `description/due`, `description/check` and `description/run`;
+ *   · `entryFor` records no `desc` → the same four;
+ *   · the apply's `ledgerAfter` records the entry without its `desc` → `description/settled`;
+ *   · the panel's parser drops the `description` reason (`write-adapter.ts`) → the four above and `description/settled`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
