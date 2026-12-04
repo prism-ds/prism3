@@ -11,8 +11,9 @@
  * it produces, plus the inputs they need, plus one rule of the product's own, [hover]:
  *
  *   [raw]       `chrome.css` carries a raw hex, color function, length, duration or shadow (v6 check 4), but a
- *               sanctioned shadow (T5), a SANCTIONED_SHADOWS rule (`spec.mjs`, #3113) word for word, its value only
- *               chrome variables and its color the scrim (SHADOW_CANARIES: the recorded rule alone passes;
+ *               sanctioned shadow (T5), a SANCTIONED_SHADOWS rule (`spec.mjs`, #3113) word for word and whole, from a
+ *               rule start through its `}` (#4898), its value only chrome variables and its color the scrim
+ *               (SHADOW_CANARIES: the recorded rule alone passes, and at the end of a longer selector list fails;
  *               SHADOW_SHAPE_CANARIES: the value shape still refuses a raw length or color, #4880);
  *               a named color, `currentColor`, a `var()` fallback, or a `url()` or `image-set()`
  *               source that is not a `data:` URI (`scanRawStrict`); or reads a variable that is not
@@ -126,7 +127,7 @@ const ICON_PERMISSION = 'Permission is hereby granted, free of charge, to any pe
  */
 /**
  * T5'S SANCTIONED SHADOWS (#3113): the strict scan runs over `chrome.css` with each SANCTIONED_SHADOWS rule taken out, word
- * for word. Each recorded value must be the shape the owner sanctioned, typed here, not read from the rule: offsets and
+ * for word, where it stands as a whole rule (#4898). Each recorded value must be the shape the owner sanctioned, typed here, not read from the rule: offsets and
  * blur from chrome variables (`0`, `var(--p3-*)`, `calc(-1 * var(--p3-*))`), and the scrim as its color. Returns the text
  * to scan and what is wrong with a recorded rule, if anything.
  */
@@ -140,12 +141,35 @@ export const withoutSanctionedShadows = (css, list = SANCTIONED_SHADOWS) => {
   for (const { rule } of list) {
     const value = /\{\s*box-shadow:\s*([^;]+);\s*\}$/.exec(rule)?.[1] ?? null;
     if (!value || !SHADOW_VALUE.test(value)) problems.push(`a SANCTIONED_SHADOWS value is not chrome spacing variables and the scrim: ${JSON.stringify(value)}`);
-    else text = text.split(rule).join('');
+    // #4898: the rule is taken out only where it is a whole rule, from a rule start (the start of the text, or a `}`, then
+    // whitespace; a comment is blanked to whitespace above) through its own closing `}`. A selector list that ends in a
+    // recorded rule's text (`.p3-bar, <rule>`) keeps its box-shadow in the scanned text, so [raw] refuses it.
+    else text = text.replace(new RegExp(String.raw`(?<=^|\})(\s*)` + rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '$1');
   }
   return { text, problems };
 };
-/** The sanctioned shadows' own canary: [what, css, must be flagged]. The recorded rule alone passes [raw]. */
-export const SHADOW_CANARIES = SANCTIONED_SHADOWS.map(({ rule }, i) => [`sanctioned shadow ${i + 1} alone`, rule, false]);
+/** The sanctioned shadows' own canaries: [what, css, must be flagged]. The recorded rule alone passes [raw], and so does
+ *  the rule after whitespace, a comment or another rule's `}`; the rule's text at the end of a longer selector list, inside
+ *  another rule, or with a declaration added is refused (#4898). Every recorded rule is held to each case. */
+export const SHADOW_CANARIES = SANCTIONED_SHADOWS.flatMap(({ rule }, i) => {
+  const n = `sanctioned shadow ${i + 1}`;
+  const close = rule.lastIndexOf('}');
+  const open = rule.indexOf('{') + 1;
+  return [
+    [`${n} alone`, rule, false],
+    [`${n} after whitespace`, `\n\t  ${rule}`, false],
+    [`${n} after a comment`, `/* recorded */ ${rule}`, false],
+    [`${n} after another rule`, `.a { gap: var(--p3-x); }\n${rule}`, false],
+    [`${n} directly after another rule`, `.a { gap: var(--p3-x); }${rule}`, false],
+    [`${n} at the end of a selector list`, `.p3-bar, ${rule}`, true],
+    [`${n} at the end of a selector list across lines`, `.p3-bar,\n${rule}`, true],
+    [`${n} at the end of a selector list, after a comment`, `.p3-bar, /* recorded */ ${rule}`, true],
+    [`${n} at the end of a selector list, after another rule`, `.a { gap: var(--p3-x); }\n.p3-bar, ${rule}`, true],
+    [`${n} nested in another rule`, `.a { ${rule} }`, true],
+    [`${n} with a declaration before its shadow`, `${rule.slice(0, open)} gap: var(--p3-x);${rule.slice(open)}`, true],
+    [`${n} with a declaration after its shadow`, `${rule.slice(0, close)}gap: var(--p3-x); }`, true],
+  ];
+});
 /** The recorded-value shape's own canaries (#4880, when it took a downward offset): [what, value, must be refused]. A
  *  shape that let a raw length, a raw color, a second layer or a negated blur through fails [raw] by name. */
 export const SHADOW_SHAPE_CANARIES = [
