@@ -65,6 +65,7 @@
  * after the usage panel (Q2830.3 A: specs are drawn on request only) → `specs/never on build`, `specs/never on update`.
  * #3091 (section 6d): `watchSets`' listener a no-op, so a set deleted or added by hand stays miscounted until the next
  * read → `hand/delete` and `hand/add`.
+ * #4881 (section 8e): the `spec-page` re-post after `postVerdict` dropped → `specpage/after a build`.
  * The panel's Draw specs (section 8) scoped to the file, not the current page (`main.ts`'s `draw-specs` case passing
  * `'file'`, or `specTargets` ignoring `page`) → `specs/this page`. Draw specs' causes dropped (sections 8a, 8b, #3404) →
  * `causes/draw specs noted`, `causes/draw specs none`, `causes/draw specs refused`, `causes/every verdict`; their kind
@@ -1130,6 +1131,24 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
   const toBare = await pageChange(bare);
   ok(JSON.stringify(toRow?.defs) === JSON.stringify(['switch-row']) && JSON.stringify(toBare?.defs) === JSON.stringify([]),
     `specpage/follows: each page change in Figma says the new page's lead sets, unasked (to Switch row's page ${JSON.stringify(toRow)}, to a bare page ${JSON.stringify(toBare)})`);
+  shim.currentPage = shownPage;
+
+  // 8e. #4881, the third trigger (the #4906 review, should-fix 1): a components write re-posts the page's list after its
+  //     verdict, unasked, so the line beside Draw specs is true once a build lands a set on the page in view. From a bare
+  //     page, the panel builds Progress, a set the file does not hold yet; the build moves the view to the page it lands on, as Figma's does (`setCurrentPageAsync`,
+  //     made real for this run alone and firing no page-change event, so the verdict is the only thing that can post).
+  //     Expected: after the verdict, with no `spec-page-request` sent, a `spec-page` naming Progress, literal. Mutation: the
+  //     re-post after `postVerdict` dropped (`main.ts`) → `specpage/after a build`.
+  shim.currentPage = bare;
+  const realSetPage = shim.setCurrentPageAsync;
+  shim.setCurrentPageAsync = async (p: unknown) => { shim.currentPage = searchable(p); };
+  const landed = await build('progress');
+  shim.setCurrentPageAsync = realSetPage;
+  const at = posted.findIndex((m) => m?.type === 'component-result');
+  const after = posted.slice(at + 1).filter((m) => m?.type === 'spec-page');
+  ok(at >= 0 && landed?.completed === true && !!pageOfSet('progress') && shim.currentPage === pageOfSet('progress')
+    && after.length > 0 && JSON.stringify(after.at(-1)?.defs) === JSON.stringify(['progress']),
+    `specpage/after a build: a build from a bare page that lands Progress on the page in view says that page's lead sets after its verdict, unasked (${JSON.stringify({ headline: landed?.headline, inView: shim.currentPage === pageOfSet('progress'), after })})`);
   shim.currentPage = shownPage;
 }
 

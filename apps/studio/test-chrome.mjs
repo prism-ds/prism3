@@ -4393,13 +4393,14 @@ for (const host of ['web', 'figma']) {
           `${where}: #4881 specs/no lead set: on a page with no lead set, Draw specs is off, the line beside it says where to go, and a click posts nothing, even from a control left available (${JSON.stringify(spNone)}, posted ${JSON.stringify(spNoneW)}, then ${JSON.stringify(spNoneW2)})`);
         const spOne = await specPageIs(['button'], null);
         const spTwo = await specPageIs(['badge', 'divider'], null);
+        const spThree = await specPageIs(['badge', 'divider', 'avatar'], null);
         const spMany = await specPageIs(['badge', 'divider', 'avatar', 'link'], null);
         const spBack = await specPageIs([], 'true');
         const spBtn = await specPageIs(['button'], null);
         ok(spOne.off === null && spOne.line === 'Draws specs for Button.' && spOne.described,
           `${where}: #4881 specs/component page: on Button's page, Draw specs is on and the line names what it will draw (${JSON.stringify(spOne)})`);
-        ok(spTwo.line === 'Draws specs for Badge and Divider.' && spMany.line === 'Draws specs for Badge, Divider and 2 more.' && spMany.off === null,
-          `${where}: #4881 specs/names: two sets are named with "and"; past three, the first two and how many more (${JSON.stringify(spTwo)}, ${JSON.stringify(spMany)})`);
+        ok(spTwo.line === 'Draws specs for Badge and Divider.' && spThree.line === 'Draws specs for Badge, Divider and Avatar.' && spMany.line === 'Draws specs for Badge, Divider and 2 more.' && spMany.off === null,
+          `${where}: #4881 specs/names: two or three sets are each named, the last with "and"; past three, the first two and how many more (${JSON.stringify(spTwo)}, ${JSON.stringify(spThree)}, ${JSON.stringify(spMany)})`);
         ok(spBack.off === 'true' && spBack.line === 'Open a component page to draw its specs.' && spBtn.off === null && spBtn.line === 'Draws specs for Button.',
           `${where}: #4881 specs/page change: each page change moves the line and the button with it (to a bare page ${JSON.stringify(spBack)}, back to Button's ${JSON.stringify(spBtn)})`);
         await settleWrites(page);

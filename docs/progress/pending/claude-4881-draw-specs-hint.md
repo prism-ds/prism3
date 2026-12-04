@@ -27,4 +27,13 @@ says it before the press. The longer-term shape of specs is #4882's.
   counts the whole file and skips that family with its reason, so in that one case the line can name a set the run
   then skips.
 - An agent's `draw-specs` (`agent-dispatch.ts`, whole file) is unchanged; so is the panel's `draw-specs` message, which
-  still answers "✗ no sets to spec" if it arrives from a page with none (only a race with a page change could send it).
+  still answers "✗ no sets to spec" if it arrives from a page with none: from a race with a page change, or after the
+  lead set is deleted or renamed by hand while Specs is open (Figma fires no event the plugin listens to for that). That
+  verdict re-posts the page, so the line corrects itself after the one failed run.
+
+### Tests (review fix)
+
+- `test-build-completed` §8e: a build from a bare page that lands Progress on the page in view posts a `spec-page`
+  naming it after the verdict, with no request sent. Dropping the re-post in `postVerdict` fails `specpage/after a
+  build` (146/147); before this arm every plugin suite stayed green under that mutation.
+- `test-chrome` `specs/names` now also checks exactly three names ("Badge, Divider and Avatar").
