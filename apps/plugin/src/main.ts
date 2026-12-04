@@ -281,8 +281,31 @@ figma.showUI(__html__, { ...DEFAULT_SIZE, themeColors: true });
  * written by whichever build wrote it, and stamping this build's identity onto it would attribute a
  * previous build's variables to this one — the precise confusion #836 is about, inverted.
  */
-const postVerdict = (m: Extract<MainToUi, { type: 'apply-result' | 'component-result' | 'component-update-result' }>, sink: ActionSink): void =>
+const postVerdict = (m: Extract<MainToUi, { type: 'apply-result' | 'component-result' | 'component-update-result' }>, sink: ActionSink): void => {
   sink.post({ ...m, summary: appendBuildNote(m.summary, PRISM3_BUILD), lines: withBuildLine(m.lines) });
+  // #4881: a components write can land a set on the page in view, so Docs › Specs hears the page again after each one.
+  if (m.type !== 'apply-result') postSpecPage();
+};
+
+/**
+ * #4881 (owner decision A): WHAT DRAW SPECS WOULD DRAW, SAID BEFORE THE PRESS. The family leads whose set is on the
+ * current page (`specTargets`, the draw's own reading, scoped to that page), so Docs › Specs names them beside Draw specs,
+ * or holds the button off on a page with none, where the draw could only fail. The current page is always loaded, so
+ * this reads it alone, never every page (`documentAccess: dynamic-page`). A second set of one name on another page is not
+ * seen from here; the draw itself still skips that family and says why. A read that throws posts nothing: the panel
+ * keeps what it knew, and the draw still answers for itself.
+ */
+const postSpecPage = (): void => {
+  let defs: string[];
+  try { defs = specTargets({ root: figma.currentPage } as unknown as SpecApi).targets.map((t) => t.def.id); } catch { return; }
+  postToUi({ type: 'spec-page', defs });
+};
+let watchingPage = false;
+/** #4881: Figma's page change re-posts `spec-page`, so the line beside Draw specs follows the page in view. Once. */
+const watchPage = (): void => {
+  if (watchingPage) return;
+  try { figma.on('currentpagechange', postSpecPage); watchingPage = true; } catch { /* a host without the event: the panel asks on each open of the tab */ }
+};
 /** The build clause as the last of a verdict's lines (#2177): the note `appendBuildNote` adds to the summary, whole, so
  *  the two say the same words. */
 const withBuildLine = (lines: string[]): string[] => {
@@ -2814,6 +2837,11 @@ onUiMessage((msg: UiToMain) => {
     case 'manifest-export':
       // #4469: a read of the file's component manifest, to download. Never guarded.
       exportManifest();
+      return;
+    case 'spec-page-request':
+      // #4881: which lead sets are on the current page, for Docs › Specs' line beside Draw specs. A read; never guarded.
+      watchPage();
+      postSpecPage();
       return;
     case 'saved-input-request':
       // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.

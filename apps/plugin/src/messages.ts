@@ -163,6 +163,9 @@ export type UiToMain =
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
+  /** #4881 (owner decision A): Docs › Spec drawings asks which family leads' sets are on the current page, so Draw specs
+   *  can say what it will draw, or stay off where it would draw nothing. Answered with one `spec-page`. */
+  | { type: 'spec-page-request' }
   /** #4808 (owner decision 2026-12-02): the bar's Reset, which returns the levers to the last save. A read of the
    *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
@@ -656,6 +659,10 @@ export type MainToUi =
   /** #4469: the answer to `manifest-export`: the file's component manifest as JSON to download, or `null` when the file
    *  holds none (no set built or updated since the manifest existed), with `error` when it could not be read. */
   | { type: 'component-manifest'; text: string | null; error?: string }
+  /** #4881: the family leads whose set is on the current page, by def id, in the order `specTargets` reads them: what
+   *  Documentation › Specs' Draw specs would draw. On `spec-page-request`, on every page change in Figma, and after each
+   *  components write, which can land a set on the page. Empty on a page that holds no lead set. */
+  | { type: 'spec-page'; defs: readonly string[] }
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
   | { type: 'saved-input'; input: BrandInput | null; error?: string }

@@ -1101,6 +1101,38 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
     `causes/draw specs threw: a run that threw is a failure, as its ✗ headline, the error its reason (${JSON.stringify({ headline: threw?.headline, causes: threw?.causes })})`);
 }
 
+// 8d. #4881 (owner decision A): Docs › Specs hears, before any press, which family leads' sets are on the current page
+//     (`spec-page`), through `main.ts`'s own switch and Figma's page-change event. Expected lists are literals: Switch
+//     row's page holds the switch-row lead (its nested switch-control is a member, not a lead); a page with no set holds
+//     none; a page change says the new page's list without being asked. The shim's pages carry no search of their own,
+//     so each page here gets Figma's, walking its children. Mutations: `postSpecPage` posting every lead in the file →
+//     `specpage/bare`; the `currentpagechange` listener not registered → `specpage/follows`.
+{
+  const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)];
+  const searchable = (p: any): any => { p.findAllWithCriteria ??= (c: { types: string[] }) => walk(p).slice(1).filter((n) => c.types.includes(n.type)); return p; };
+  const bare = searchable(mkPage(false));
+  searchable(rowPage);
+  shim.currentPage = rowPage;
+  const onRow = (await ask({ type: 'spec-page-request' }, 'spec-page')).at(-1);
+  ok(JSON.stringify(onRow?.defs) === JSON.stringify(['switch-row']),
+    `specpage/request: asked on Switch row's page, the host names its one lead set (${JSON.stringify(onRow)})`);
+  shim.currentPage = bare;
+  const onBare = (await ask({ type: 'spec-page-request' }, 'spec-page')).at(-1);
+  ok(JSON.stringify(onBare?.defs) === JSON.stringify([]),
+    `specpage/bare: asked on a page with no set, the host names none (${JSON.stringify(onBare)})`);
+  const pageChange = async (to: unknown): Promise<any> => {
+    shim.currentPage = to;
+    posted.length = 0;
+    for (const fn of listeners['currentpagechange'] ?? []) fn(undefined);
+    return posted.filter((m) => m?.type === 'spec-page').at(-1);
+  };
+  const toRow = await pageChange(rowPage);
+  const toBare = await pageChange(bare);
+  ok(JSON.stringify(toRow?.defs) === JSON.stringify(['switch-row']) && JSON.stringify(toBare?.defs) === JSON.stringify([]),
+    `specpage/follows: each page change in Figma says the new page's lead sets, unasked (to Switch row's page ${JSON.stringify(toRow)}, to a bare page ${JSON.stringify(toBare)})`);
+  shim.currentPage = shownPage;
+}
+
 // 9. The review of #3034 (Nit 1, and its gap): `specTargets` counts two sets of one name over the WHOLE file before it
 //    keeps the current page's, so the panel's Draw specs skips the family the agent's whole-file command skips; and it
 //    knows the page by its id, not by the object (the plugin API is not promised to hand back one object per page). The

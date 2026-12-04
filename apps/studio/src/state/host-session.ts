@@ -134,6 +134,10 @@ export interface HostSession {
   /** #4469: Docs › Spec drawings' Export manifest: `pending` from its request to its answer; then whether the file held a
    *  manifest (`done`, downloaded by `main.ts`), held none (`empty`), or could not be read (`error`). */
   readonly manifestExport: 'pending' | 'done' | 'empty' | 'error' | null;
+  /** #4881 (owner decision A): the family leads whose set is on the current Figma page, by def id, as the host last said
+   *  (`spec-page`): what Draw specs would draw. Empty: a page with none, where Draw specs is off. `null` until the host
+   *  has said (and always on the web), when Draw specs offers itself as before and its verdict answers for it. */
+  readonly specPage: readonly string[] | null;
   /** #3394: the agent link's last `set-override` write this session: its verdict. A preview leaves it. Never `pending`: the
    *  panel sends none, and an agent's running row is `agentRun`'s. */
   readonly overrideState: ActionState;
@@ -304,6 +308,7 @@ export const initialHostSession = (): HostSession => ({
   componentLatest: null,
   specsState: null,
   manifestExport: null,
+  specPage: null,
   overrideState: null,
   fileSetupState: null,
   styleGuideState: null,
@@ -500,6 +505,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary } };
     case 'component-manifest':
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };
+    case 'spec-page':
+      // #4881: the same list again (a write's re-post on an unchanged page) is no change.
+      return s.specPage && s.specPage.join('\n') === m.defs.join('\n') ? s : { ...s, specPage: m.defs };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     case 'saved-input':
       return s;
@@ -607,6 +615,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
+    case 'spec-page': return next === prev ? [] : ['host'];   // #4881: the same painter, which names the page's sets
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];
     case 'file-due': return next === prev ? [] : JSON.stringify(next.addQueue) === JSON.stringify(prev.addQueue) ? ['host:update'] : ['host:update', 'host:components'];
