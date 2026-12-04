@@ -101,8 +101,11 @@ const posted: any[] = [];
 const brand = Object.values(exampleBrands as Record<string, unknown>)[0] as BrandInput;
 const plans = componentDefs.flatMap((d) => [d, materializeForBrand(d, brand)]).flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
 // No opt-out: the strict host (#3215). `page` is the current page, where the shim's own `currentPage` appends.
+// #4892: the variables as a live set (`liveVars`), so one arm can model a file Theme has not run on, then put them back.
+const THEME_VARS = [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))];
+const themeVars = new Set(THEME_VARS);
 const shim = makeShim({
-  vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+  liveVars: themeVars,
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
@@ -295,6 +298,63 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
   ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage panels drawn')),
     `#4809 panels-only: the update draws the panels, with no "No usage panels drawn" line (${said(u)} ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
+}
+
+/* ── 0c. an unthemed file, panels added, no Theme step (#4892, the review nit on `panelsFirstOf`) ─────────────────── */
+// `panelsFirstOf` does not ask whether the file holds the theme `_Doc-block` binds. Measured here, it need not: in a
+// file with no variables and no text styles, the scoped check reads Link and Focus Ring as blocked by the theme, and
+// `updateDefsOf` keeps only the panel sets the check does not block, so `panelsFirstOf` is handed none, answers null, and
+// the run has no sets step. A build asked as that step asks (`docBlock: true`) builds the set alone: the build's own ask
+// reads the theme (`docBlockThemed`). Once Theme has run (the variables and styles put back), the same plan builds the
+// template's sets first, then `_Doc-block`, so the file converges on the next Update file. Expected values typed by hand.
+// MUTATIONS: `updateDefsOf` keeping a panel set the check blocks (its `!c.blocked` dropped, `update-file.ts`) →
+// `#4892 unthemed: the run …`; the build's ask not reading the theme (`docBlockThemed` dropped from `blockFirst`,
+// `main.ts`) → `#4892 unthemed: asked …`.
+{
+  freshFile();
+  const textStyles = (await shim.getLocalTextStylesAsync()) as unknown[];
+  const keptStyles = textStyles.splice(0);
+  themeVars.clear();
+  try {
+    await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+    await setUp('#4892 unthemed');
+    const b = await build('link', false);
+    ok(b?.completed === true && setNamed('link') && livePanels().length === 0 && !setNamed('_Doc-block'),
+      `#4892 unthemed: fixture: Link built in a file with no theme, with no panel and no _Doc-block (${said(b)})`);
+    const f = await fileRead();
+    const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.docBlockLacks ? { docBlockLacks: f.docBlockLacks } : {}), ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
+    const panelSets = panelSetsOf(catalog, view, []);
+    const t = defaultTicks(catalog, view, []);
+    const answered = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, view), t, panelSets) }, ['update-check']);
+    const blocked = (answered?.sets ?? []).filter((c: any) => c.blocked && c.themeBlocked).map((c: any) => c.def).sort();
+    const updatable = updateDefsOf(t, answered ?? { sets: [] }, panelSets);
+    const firstSets = panelsFirstOf(catalog, view, [], t.panels, updatable.filter((id) => panelSets.includes(id)));
+    const steps = stepsOf({ ...t, update: new Set(updatable) }, view, firstSets ?? [], firstSets !== null);
+    ok(t.panels && !t.theme && JSON.stringify(panelSets) === '["focus-ring","link"]' && JSON.stringify(f?.docBlockLacks) === '["badge","tag","list-item","divider"]'
+      && JSON.stringify(blocked) === '["focus-ring","link"]' && JSON.stringify(updatable) === '[]' && firstSets === null && !steps.includes('sets'),
+      `#4892 unthemed: the run, Theme unticked, updates no panel set the check blocks on the theme, so it builds none of _Doc-block's sets (${JSON.stringify({ panels: t.panels, theme: t.theme, panelSets, lacks: f?.docBlockLacks, blocked, updatable, first: firstSets, steps })})`);
+    const a = await build('badge', true);
+    ok(a?.completed === true && setNamed('badge') && !['tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block'),
+      `#4892 unthemed: asked as the sets step asks, Badge's build builds Badge alone: no Tag, List item, Divider or _Doc-block (${said(a)}; ${['tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+  } finally {
+    for (const v of THEME_VARS) themeVars.add(v);
+    textStyles.push(...keptStyles);
+  }
+  // Theme has run: the next Update file's plan builds the three sets the file lacks, then the update.
+  const f2 = await fileRead();
+  const view2: FileSets = { present: f2?.present ?? [], setUp: f2?.setUp === true, error: null, due: f2?.due ?? {}, ...(f2?.docBlockLacks ? { docBlockLacks: f2.docBlockLacks } : {}), ...(f2?.unpaneled ? { unpaneled: f2.unpaneled, panelLeads: f2.panelLeads } : {}) };
+  const panelSets2 = panelSetsOf(catalog, view2, []);
+  const t2 = defaultTicks(catalog, view2, []);
+  const answered2 = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, view2), t2, panelSets2) }, ['update-check']);
+  const updatable2 = updateDefsOf(t2, answered2 ?? { sets: [] }, panelSets2);
+  const first2 = panelsFirstOf(catalog, view2, [], t2.panels, updatable2.filter((id) => panelSets2.includes(id)));
+  const steps2 = stepsOf({ ...t2, update: new Set(updatable2) }, view2, first2 ?? [], first2 !== null);
+  ok(JSON.stringify(first2) === '["tag","divider","list-item"]' && JSON.stringify(steps2) === '["sets","update"]',
+    `#4892 unthemed: once Theme has run, the next run builds the three sets _Doc-block lacks first, then updates (${JSON.stringify({ updatable: updatable2, first: first2, steps: steps2 })})`);
+  const made = new Set<string>();
+  for (const id of first2 ?? []) { if (made.has(id)) continue; const r = await build(id, true); for (const x of Array.isArray(r?.alsoBuilt) ? r.alsoBuilt : []) made.add(x); }
+  ok(setNamed('_Doc-block') && ['badge', 'tag', 'list-item', 'divider'].every(setNamed),
+    `#4892 unthemed: and that sets step builds _Doc-block (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
 }
 
 /* ── 1. panels on ─────────────────────────────────────────────────────────────────────────────────────────────── */
