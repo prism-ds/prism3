@@ -112,7 +112,7 @@ export const BRIDGE_INSTRUCTIONS = [
   "- Bind semantic roles by exact name (`color.*`, `space.*`), never `core.*` primitives. Read a role's `avoid_when` before you use it.",
   '- Save a named version before a write. Never delete a page.',
   'Start with figma_status, then figma_run `context`. Full rules: prism3://skills/prism3-rebind and prism3://skills/prism3-build-ui. Each command, with what it writes and refuses: prism3://commands.',
-  // #4875 (owner decision 2026-12-03 A): DRAFT wording, listed in the PR for the owner.
+  // #4875 (owner decision 2026-12-03 A): wording approved by the owner (2026-12-03).
   'After a run the owner started from the panel, or when they mention Activity or a result, run `activity` instead of asking them to paste it.',
 ].join('\n');
 
