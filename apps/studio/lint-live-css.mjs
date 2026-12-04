@@ -370,6 +370,11 @@ const accept = async () => {
     if (seen[r.key]) live[r.key] = { sel: r.sel, conds: r.conds, props: r.props, seen: seen[r.key] };
     else dead.push(r.key);
   }
+  // The floor the check holds the baseline to, applied before a dry run passes or anything is written:
+  // a sweep that recognizes every frame but records no hit would otherwise write a baseline the check
+  // rejects only afterwards (#4920 review).
+  const held = Object.keys(live).length;
+  if (held < MIN_LIVE) { console.error(`✗ live-css --accept: the sweep found ${held} live rules, under the floor of ${MIN_LIVE}; it drew too little to be a baseline.`); process.exit(1); }
   const doc = { file: CSS_PATH, note: 'Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.', coverage, live, dead };
   if (dry) { for (const d of dropped) console.log(`  would drop: ${d}`); for (const k of used) console.log(`  would allow: ${k}`); console.log(`✓ live-css --accept --dry-run: would hold ${Object.keys(live).length} live, ${dead.length} drawn by no page. Nothing written.`); return; }
   writeFileSync(join(REPO, BASELINE_PATH), `${JSON.stringify(doc, null, 1)}\n`);
