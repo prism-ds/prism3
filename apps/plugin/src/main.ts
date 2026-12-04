@@ -2051,7 +2051,10 @@ const adoptMembers = async (defId: string | undefined, sink: ActionSink): Promis
  * the def as this file builds it (`materializeForBrand` with the saved brand), so its tokens are the ones the sets bind.
  * A panel's failure is CAUGHT per family and reported: the others still draw.
  */
-const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page', sink: ActionSink): Promise<void> => {
+const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page', outer: ActionSink): Promise<void> => {
+  // #4893: its verdict is a `component-update-result`, the components operation's kind, but the drawer shows it under
+  // Specs (#2830 Q713 A); each post is logged as Specs' run, the panel's and an agent's alike (`activity-log.ts`).
+  const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
   try {
     if (defId !== undefined && !componentDefs.some((d) => d.id === defId)) return unknownDef(defId, sink);
     let brandInput: BrandInput | null = null;

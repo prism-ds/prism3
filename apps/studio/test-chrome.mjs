@@ -17720,6 +17720,92 @@ if (SHOTS) for (const theme of ['light', 'dark']) {
   } finally { await ctx.close(); }
 }
 } // 4859
+// #4888 (the owner, 2026-12-03): changing sections on the rail closes the Activity drawer, with its own close motion (none
+// under reduced motion). It reopens only by hand or when a new run starts (#4879's rules). A tab inside a section leaves it
+// open: "changes sections" is the rail's areas. A run that opens the drawer in the same moment as the switch keeps it
+// open; a run that opened it earlier and still runs does not. Focus inside the drawer moves to the drawer's own row, not
+// BODY. INDEPENDENCE: every expectation is a literal typed here ('true', 'false', the exit's keyframes name `p3-drawer-down`,
+// the toggle's hook), read off the page as drawn, in the same task as the click where the moment matters.
+// MUTATION (after a `wip:` commit): the frame's `activity?.sectionChanged()` dropped from `goArea` (`frame.ts`) → `#4888 … a rail
+// section switch closes the open drawer`, by name; `ranOpen` never set (`activity.ts`) → `#4888 … a run that opens the
+// drawer in the same moment as the switch keeps it open`, by name.
+if (runs('4888')) {
+console.log(`\n#4888 — a section change closes the Activity drawer\n${'='.repeat(78)}`);
+/** The drawer, its toggle and focus, read at once: in the same task as a click, so the exit is seen as it starts. */
+const DRAWER_NOW = () => {
+  const d = document.querySelector('[data-p3="activity-drawer"]');
+  const t = document.querySelector('[data-p3="activity-toggle"]');
+  const a = document.activeElement;
+  return { open: d?.dataset.open ?? null, expanded: t?.getAttribute('aria-expanded') ?? null, closing: d?.dataset.closing ?? null,
+    anims: d ? d.getAnimations().map((x) => x.animationName ?? null).filter(Boolean) : [], focus: a === document.body ? 'BODY' : a?.getAttribute('data-p3') ?? a?.tagName ?? null };
+};
+for (const reduced of [false, true]) {
+  const where = `#4888 figma light 1280${reduced ? ' reduced motion' : ''}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, liveMotion: true });
+  let step = 'open';
+  try {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(`window.__drawerNow = ${DRAWER_NOW.toString()}`);
+    const idle = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, WAIT).catch(() => {});
+    step = 'open the drawer';
+    await openDrawer(page);
+    await idle();
+    // A tab inside the Theme section: the drawer stays open.
+    step = 'a tab inside the section';
+    const tab = page.locator('[role="tablist"][aria-label="Settings domains"] [role="tab"][aria-selected="false"]').first();
+    const tabId = await tab.getAttribute('data-p3');
+    await hooks.click(tab);
+    await page.waitForFunction((id) => document.querySelector(`[data-p3="${id}"]`)?.getAttribute('aria-selected') === 'true', tabId, WAIT).catch(() => {});
+    const afterTab = await page.evaluate(DRAWER_NOW);
+    ok(afterTab.open === 'true' && afterTab.expanded === 'true', `${where}: a tab inside the section (${tabId}) leaves the drawer open (${JSON.stringify(afterTab)})`);
+    await page.locator('[data-p3="activity-toggle"]').blur();
+    // The rail: Theme → Components, clicked with the pointer. The page's animations are slowed 50× (CDP) for the read, so
+    // the exit is seen while it plays, never raced.
+    step = 'a rail section switch';
+    await idle();
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    const sw = await page.evaluate(() => window.__drawerNow());
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    ok(sw.open === 'false' && sw.expanded === 'false', `${where}: a rail section switch closes the open drawer: data-open false, aria-expanded false on its toggle (${JSON.stringify(sw)})`);
+    if (!reduced) ok(sw.closing === 'true' && sw.anims.includes('p3-drawer-down'), `${where}: the switch closes it with its own close motion, p3-drawer-down, not an instant hide (${JSON.stringify(sw)})`);
+    else ok(sw.closing === null && !sw.anims.includes('p3-drawer-down'), `${where}: under reduced motion the switch closes it without the motion (${JSON.stringify(sw)})`);
+    await idle();
+    const rested = await page.evaluate(DRAWER_NOW);
+    ok(rested.open === 'false' && rested.closing === null, `${where}: the exit over, the drawer rests closed (${JSON.stringify(rested)})`);
+    // Focus inside the drawer (its handle) when the section changes: it lands on the drawer's own row, never BODY.
+    step = 'focus inside the drawer';
+    await openDrawer(page);
+    await idle();
+    await page.locator(GRIP).focus();
+    const inFocus = await page.evaluate(DRAWER_NOW);
+    // Clicked in the page (a synthetic click moves no focus), as a section change that does not start at the rail tile would.
+    const fsw = await page.evaluate(() => { document.querySelector('[data-p3="rail-documentation"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return window.__drawerNow(); });
+    ok(inFocus.focus === 'activity-grip' && fsw.open === 'false' && fsw.focus === 'activity-toggle',
+      `${where}: focus inside the drawer when the section changes moves to the drawer's own row, not BODY (before ${inFocus.focus}; after ${JSON.stringify(fsw)})`);
+    await idle();
+    // A run that opens the drawer in the same moment as the switch keeps it open; once it runs, a later switch closes it.
+    step = 'a run in the same moment';
+    const same = await page.evaluate(() => {
+      window.dispatchEvent(new MessageEvent('message', { data: { pluginMessage: { type: 'agent-started', id: 'ag4888', cmd: 'build-components' } } }));
+      const opened = document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null;
+      document.querySelector('[data-p3="rail-theme"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return { opened, ...window.__drawerNow() };
+    });
+    ok(same.opened === 'true' && same.open === 'true' && same.expanded === 'true', `${where}: a run that opens the drawer in the same moment as the switch keeps it open (${JSON.stringify(same)})`);
+    await idle();
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    const later = await page.evaluate(DRAWER_NOW);
+    ok(later.open === 'false' && later.expanded === 'false', `${where}: while that run goes on, a later section switch closes the drawer (${JSON.stringify(later)})`);
+    await postMsg(page, { type: 'agent-finished', id: 'ag4888', cmd: 'build-components' });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step (${step}) that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4888
 /** Under the levers pane, from the accessibility tree: the controls it reports enabled (with their hook, read off the
  *  DOM node the tree names) and how many it reports disabled, and every name it holds. */
 if (runs('35')) {
