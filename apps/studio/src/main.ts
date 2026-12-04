@@ -2206,7 +2206,7 @@ const styleGuidesLend: StyleGuidesLend = {
 const documentationLend: DocumentationLend = {
   read: () => host.docSettings,
   off: () => writeOff(),
-  save: (next) => commit.saveDocSettings(next),
+  save: (next, add) => commit.saveDocSettings(next, add),
   styleGuides: styleGuidesLend,
   // #2830 Q2830.3 A: Draw specs, for the current page, under the build's guard: never beside another components write.
   specs: {

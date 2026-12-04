@@ -35,8 +35,9 @@ export type DocumentationLend = {
   readonly read: () => DocSettingsView | null;
   /** #3170 Q3170.3 A: why a save to the file is off now (Update file's run is out, or the brand did not restore), or null. */
   readonly off: () => string | null;
-  /** Keep the whole record in the file. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown }) => void;
+  /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), which the plugin
+   *  confirms with its add notice; a setting changed is not one. */
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown }, add?: boolean) => void;
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
   readonly styleGuides: StyleGuidesLend;
   /** Specs' Draw specs (Q2830.3 A): its last state, whether another write holds the canvas, why it cannot run now (the
@@ -160,10 +161,10 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   };
 
   /** The whole record, with one field changed. */
-  const saveWith = (patch: Partial<DocRecord>): void => {
+  const saveWith = (patch: Partial<DocRecord>, add?: boolean): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    lend.save(record);
+    lend.save(record, add);
   };
 
   /** A switch card: its title and switch on one row, its description, and the line for off. */
@@ -195,7 +196,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     release();
     if (id === 'guides') {
       // #4762: `saved` reads this page's own unanswered save first, so a settings change right after the add keeps its queue.
-      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec) => saveWith({ styleGuide: rec }) } }, narrow, tabCleanups);
+      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec, add) => saveWith({ styleGuide: rec }, add) } }, narrow, tabCleanups);
       return;
     }
     if (id === 'panels') {
@@ -205,7 +206,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       const card = hook(h('section', 'p3-docs-card'), 'docs-panels');
       const add = hook(h('button', 'p3-btn p3-btn-primary'), 'docs-panels-add');
       add.type = 'button';
-      add.onclick = () => { if (!add.disabled && !known().panels) saveWith({ panels: true }); };
+      add.onclick = () => { if (!add.disabled && !known().panels) saveWith({ panels: true }, true); };
       const line = hook(h('p', 'p3-sub', ''), 'docs-panels-missing-line');
       const drawnLine = hook(h('p', 'p3-sub', ''), 'docs-panels-drawn');
       const err = hook(h('p', 'p3-sg-error', ''), 'docs-panels-error');

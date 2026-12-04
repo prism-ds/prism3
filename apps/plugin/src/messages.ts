@@ -155,8 +155,9 @@ export type UiToMain =
   | { type: 'set-activity-height'; px: number }
   /** Documentation's settings (#2909, owner decisions Q667 A and Q2909.23 A; the cover switch, #2977), kept in the
    *  file's root plugin data so they travel with it (`doc-settings.ts`). The main thread normalizes them, keeps them and
-   *  answers `doc-settings` with what it kept. */
-  | { type: 'doc-settings-save'; settings: unknown }
+   *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
+   *  the main thread confirms with the add notice once the save is kept (`add-notice.ts`). */
+  | { type: 'doc-settings-save'; settings: unknown; add?: true }
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
   | { type: 'draw-specs' }
@@ -653,6 +654,8 @@ export type MainToUi =
   /** The Activity drawer's height this person last chose (`set-activity-height`, #2176), read from `clientStorage` on
    *  `ui-ready`. Not sent when nothing was kept: the drawer opens at its own height. Read by the plugin's UI entry. */
   | { type: 'activity-height'; px: number }
+  /** #4864: the add notice's Open: open Update file. Read by the plugin's UI entry (`ui/entry.ts`), not the shared body. */
+  | { type: 'open-update-file' }
   /** The file's Documentation settings (#2909, `doc-settings.ts`): on `ui-ready`, and as the answer to each
    *  `doc-settings-save`, with `error` when the save was refused (the settings are then the file's, unchanged). */
   | { type: 'doc-settings'; settings: DocSettings; error?: string }

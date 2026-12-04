@@ -91,6 +91,7 @@ import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
 import { createActivityLog, type ActivityProblem } from './activity-log';
 import { runNotice } from './run-notice';
+import { showAddNotice } from './add-notice';
 import { createDispatcher, componentCensus } from './agent-dispatch';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import type { ActionSink, AgentActions } from './agent-dispatch';
@@ -2650,6 +2651,8 @@ export const ACTIONS: AgentActions = {
 let agentCmd: string | null = null;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: NotificationHandler | null } | null = null;
+/** #4864: the last Docs add's notice, cancelled by the next add's (`add-notice.ts`); never an agent's or a run's. */
+let addNotice: NotificationHandler | null = null;
 /** #4690: every command this build answers, in `status`'s order. A dev build answers its dev commands after the stable
  *  ones (#2530); a release build's list has none. Read at call time, like every `PRISM3_DEV` branch. The link publishes
  *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
@@ -2893,8 +2896,11 @@ onUiMessage((msg: UiToMain) => {
       // #2909 (Q2909.23 A): Documentation's settings, kept in the file. A read of nothing else; never guarded.
       // #4809 review must-fix 1: never lowering the added state (`saveDocSettings`): Docs saves its whole record on a Cover
       // or Style guides change, and may still hold "not added" for a file whose first read has not yet decided it.
-      try { postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, msg.settings, legacyHasPanels ?? false) }); }
-      catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
+      try {
+        postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, msg.settings, legacyHasPanels ?? false) });
+        // #4864: a Docs add, kept, is confirmed by the add notice; Open opens Update file. One at a time.
+        if (msg.add === true) addNotice = showAddNotice((m, o) => figma.notify(m, o), addNotice, () => { setMinimized(false); postToUi({ type: 'open-update-file' }); });
+      } catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
       return;
     case 'set-activity-height':
       // The Activity drawer's height, kept per person (#2176).

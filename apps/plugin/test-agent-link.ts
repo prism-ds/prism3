@@ -74,6 +74,10 @@
  *     panel's line, 6000 ms, not the error style, and Restore as its button, which restores the window; with the full
  *     window up, or after Restore, nothing is shown (mutation: `runNotice` ignoring `minimized` → run-notice/full-window
  *     and run-notice/after-restore fail by name).
+ *   · add-notice/<arm> (#4864, the owner's decision of 2026-12-03): a Docs add (`doc-settings-save` with `add: true`)
+ *     shows one `figma.notify`, "Added to Update file." with Open, whose action posts `open-update-file`; a second add
+ *     cancels the first add's notice and no other; a save that is not an add shows none (mutations: `prev?.cancel()`
+ *     dropped → add-notice/one-at-a-time; the line's period dropped → add-notice/shown, both by name).
  *   · strip/<arm> (#2949): minimizing to the link strip resizes the window and nothing else — the link stays on, the
  *     poll stays armed and a command sent while minimized is run; the strip skips the 380×420 floor, is never kept as
  *     the window size, ignores a late drag, and Restore returns to the size from before; Turn off (the link switched
@@ -1369,6 +1373,52 @@ section('run-notice — a run that ends while minimized shows one short host not
   ok(notices.length === 1, `run-notice/after-restore: once restored, a run's end shows no notice (${notices.length} shown)`);
 
   ui.resize = origResize;
+  delete host.notify;
+}
+
+/* ── add-notice (#4864, the owner's decision of 2026-12-03) ─────────────────────────────────────────── */
+section('add-notice — a Docs add shows one host notice with Open, which opens Update file; the next add cancels it');
+{
+  // The expected words are typed here (DRAFT, the owner's to change), never read from `add-notice.ts`.
+  type Notice = { message: string; timeout?: number; button?: { text: string; action: () => boolean | void }; cancelled: boolean };
+  const notices: Notice[] = [];
+  host.notify = (message: string, o: Omit<Notice, 'message' | 'cancelled'> = {}) => {
+    const n: Notice = { message, ...o, cancelled: false };
+    notices.push(n);
+    return { cancel: () => { n.cancelled = true; } };
+  };
+  const rec = { panels: false, cover: true, styleGuide: null };
+  // The adds below mark panels added, which a save never lowers (#4809), so the file's record is put back after.
+  const keptDocs = root.getSharedPluginData('prism3', 'prism3:docSettings');
+
+  await toUi({ type: 'doc-settings-save', settings: rec });
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, cover: false } });
+  ok(notices.length === 0, `add-notice/setting: a settings change that is not an add shows no notice (${notices.length} shown)`);
+
+  // A notice that is not an add's (the run notice, shown minimized) is never cancelled by an add.
+  await toUi({ type: 'minimize-ui', minimized: true });
+  await toUi({ type: 'run-ended', line: 'Update file finished.' });
+  await toUi({ type: 'minimize-ui', minimized: false });
+  const other = notices.length;
+
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, panels: true }, add: true });
+  const first = notices[other];
+  ok(notices.length === other + 1 && first?.message === 'Added to Update file.',
+    `add-notice/shown: an add shows one notice, "Added to Update file." (${JSON.stringify(notices.slice(other).map((x) => x.message))})`);
+  ok(first?.button?.text === 'Open' && typeof first?.button?.action === 'function', `add-notice/action: its one button is Open (${JSON.stringify(first?.button?.text)})`);
+
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, panels: true, styleGuide: { added: ['t1'] } }, add: true });
+  const second = notices[other + 1];
+  ok(notices.length === other + 2 && first?.cancelled === true && second?.cancelled === false && second?.message === 'Added to Update file.',
+    `add-notice/one-at-a-time: a second add cancels the first add's notice before showing its own (${JSON.stringify(notices.slice(other).map((x) => ({ m: x.message, c: x.cancelled })))})`);
+  ok(other > 0 && notices.slice(0, other).every((x) => !x.cancelled), `add-notice/others-kept: an add cancels no notice but an add's (${JSON.stringify(notices.slice(0, other).map((x) => x.cancelled))})`);
+
+  posted.length = 0;
+  second?.button?.action();
+  for (let i = 0; i < 5; i++) await settle();
+  ok(posted.filter((m) => m.type === 'open-update-file').length === 1, `add-notice/open: Open posts one open-update-file to the panel (${JSON.stringify(posted.map((m) => m.type))})`);
+
+  root.setSharedPluginData('prism3', 'prism3:docSettings', keptDocs);
   delete host.notify;
 }
 
