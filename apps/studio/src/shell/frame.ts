@@ -487,8 +487,9 @@ export const mountFrame = (app: HTMLElement, opts: {
 
   // The Activity status line rides in the top bar, which is always drawn, on the bar's own ground.
   if (activity) bar.append(activity.live);
-  // #3170 part 2: the status strip, at the panel's foot: first in the drawer, above its bar row (plugin only).
-  if (opts.status && activity) activity.drawer.prepend(mountStatusStrip(opts.status, cleanups));
+  // #3170 part 2: the status strip, at the panel's foot (plugin only). #4859 (E): under the drawer's bar row, so the bar row,
+  // the drawer's one toggle, is always its top line and never moves down under it.
+  if (opts.status && activity) activity.drawer.querySelector('[data-p3="activity-toggle"]')!.after(mountStatusStrip(opts.status, cleanups));
   // The Build style guides page (S11.2): a full-width page of the shell's own, shown in the `page` layout.
   const menuPage = hook(h('main', 'p3-sgpage'), 'menu-page');
   menuPage.id = 'p3-menu-page';
