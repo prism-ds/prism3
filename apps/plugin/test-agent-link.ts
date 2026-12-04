@@ -1570,9 +1570,12 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const want = {
       runs: [{ seq: at0.latest + 1, op: 'components', by: 'agent', cmd: 'build-components', at: AT, verdict: { type: 'component-result', ok: false },
         headline: '✗ unknown def', summary, lines: [summary.replace(/ Built from .*$/, '').replace(/\.$/, ''), 'Built from tree-test0000 at 2026-09-25T00:00:00Z.'],
-        problems: [], built: { commit: null, build: '2026-09-25T00:00:00Z tree-test0000' } }],
+        // #4875: the verdict's cause, as the drawer draws it: no set named, what happened, the sentence as its one reason.
+        problems: [], causes: [{ kind: 'bad', subject: null, what: 'unknown def', reasons: [summary.replace(/ Built from .*$/, '').replace(/\.$/, '')] }], publish: null, steps: [],
+        built: { commit: null, build: '2026-09-25T00:00:00Z tree-test0000' } }],
       total: Math.min(at0.total + 1, ACTIVITY_KEEP),
       latest: at0.latest + 1,
+      running: [],
     };
     ok(canon(atRead(got)) === canon(want),
       `activity/agent: an agent's build-components is logged as the agent's run, named by its command — got ${canon(atRead(got)).slice(0, 300)}`);

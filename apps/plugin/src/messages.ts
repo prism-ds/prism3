@@ -28,6 +28,7 @@ import type { WriteCmd } from './run-guard';
 import type { LibraryFile } from './file-kind';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
+import type { ActivityStep, ActivityRunning } from './activity-log';
 
 /** Messages the UI iframe sends TO the main thread. Wrapped in `{ pluginMessage }` on the wire. */
 export type UiToMain =
@@ -191,7 +192,13 @@ export type UiToMain =
   /** #3309: the panel's own summary of a run of several writes, which only the panel computes: a build of several sets
    *  (`components`) or Update file's run (`update`), as the Activity drawer and the status strip show it. Kept in the
    *  main thread's activity log for the agent link's `activity` command. Writes nothing; never refused. */
-  | { type: 'activity-note'; op: 'components' | 'update'; ok: boolean; headline: string; lines: string[] }
+  | { type: 'activity-note'; op: 'components' | 'update'; ok: boolean; headline: string; lines: string[];
+      /** #4875: the run's causes as the drawer draws them (a build of several sets), and Update file's steps (`update`),
+       *  from the reading the drawer draws the run from. */
+      causes?: Cause[]; steps?: ActivityStep[] }
+  /** #4875: what the Activity drawer shows running now, each row with its phase and progress, posted by the panel each
+   *  time the list changes, for the agent link's `activity`. Writes nothing; never refused. */
+  | { type: 'activity-running'; rows: ActivityRunning[] }
   /** #533 (Q110 A): a run the panel started has ended, and `line` is the Activity drawer's short line for it. The main
    *  thread shows it through `figma.notify` only while the window is the link strip (`run-notice.ts`). Writes nothing. */
   | { type: 'run-ended'; line: string }

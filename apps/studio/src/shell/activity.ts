@@ -43,6 +43,7 @@
 import { subscribe } from '../state/store';
 import type { OpKey } from '../state/host-session';
 import type { Cause } from '../../../plugin/src/messages';
+import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity-log';
 import { armEnter, enterMark, glyph, h, hook, leave, tile } from './dom';
 import { REPORT_COPY } from '../state/report';
 import { runTime } from './run-time';
@@ -255,6 +256,55 @@ export type ActivityReading = { readonly ops: Readonly<Record<OpKey, OpReading>>
 /** A drawer row: an operation's own, or Update file's run (`update`). */
 export type RowKey = OpKey | 'update';
 export type ActivitySource = () => ActivityReading;
+
+/** Update file's step that is out now, if any. */
+export const runningStepOf = (r: ActivityReading): UpdateStepReading | null =>
+  (r.update && !r.update.done ? r.update.steps.find((s) => s.state === 'running') ?? null : null);
+/** #3326 PR 2: what a row reads as while it runs. Update file's run reads its running step: that step's operation, its
+ *  phase and progress while the operation is out, else the step's name (the step is checking or waiting on a read).
+ *  #4875: pure and exported, so the agent link's `activity` reads a running row through the function the drawer draws it
+ *  with (`runningRows`). */
+export const liveReading = (r: ActivityReading, k: RowKey): OpReading => {
+  if (k !== 'update') return r.ops[k];
+  const st = runningStepOf(r);
+  const u = r.update;
+  if (!st || !u) return { ...EMPTY, state: u && !u.done ? 'running' : 'idle' };
+  const o = r.ops[st.op];
+  return o.state === 'running' ? { ...o, agent: false } : { ...EMPTY, state: 'running', phase: st.title };
+};
+/** A row's phase as the bar row words it while the row runs: its own, or, for Update file's run, its running step's
+ *  phase, else the step's name. */
+export const phaseReading = (r: ActivityReading, k: RowKey): string | null => {
+  if (k !== 'update') return r.ops[k].phase;
+  const st = runningStepOf(r);
+  return st ? (r.ops[st.op].state === 'running' ? r.ops[st.op].phase ?? st.title : st.title) : null;
+};
+/** Whether operation `k` runs now as Update file's running step (the panel's own write, never an agent's): the run's row
+ *  shows it, so it has no row of its own. */
+const ownedRunning = (r: ActivityReading, k: OpKey): boolean => {
+  const o = r.ops[k];
+  return o.state === 'running' && !o.agent && !!r.update && !r.update.done && r.update.steps.some((s) => s.state === 'running' && s.op === k);
+};
+/** #4875: Update file's steps as the agent link's `activity` returns them: the reading the drawer draws the run from,
+ *  without the `ref` it matches a verdict by. The panel posts them with the run's `activity-note`. */
+export const activitySteps = (u: UpdateReading | null | undefined): ActivityStep[] =>
+  (u?.steps ?? []).map((st) => ({ title: st.title, op: st.op, state: st.state, words: st.words, lines: [...st.lines], causes: [...st.causes], publish: st.publish }));
+/**
+ * #4875 (owner decision 2026-12-03 B): every row the drawer shows running now, with its phase (the bar row's words) and
+ * progress (the row's bar), and who started it (the row's Agent tag). The panel posts this list to the main thread each
+ * time it changes (`activity-running`), and the agent link's `activity` returns it as `running`, so the drawer and an
+ * agent read a run in progress from one reading.
+ */
+export const runningRows = (r: ActivityReading): ActivityRunning[] => {
+  const out: ActivityRunning[] = (Object.keys(r.ops) as OpKey[])
+    .filter((k) => r.ops[k].state === 'running' && !ownedRunning(r, k))
+    .map((k) => ({ op: k, by: r.ops[k].agent ? 'agent' : 'panel', phase: phaseReading(r, k), progress: r.ops[k].progress ? { done: r.ops[k].progress!.done, total: r.ops[k].progress!.total } : null }));
+  if (r.update && !r.update.done) {
+    const o = liveReading(r, 'update');
+    out.push({ op: 'update', by: 'panel', phase: phaseReading(r, 'update'), progress: o.progress ? { done: o.progress.done, total: o.progress.total } : null });
+  }
+  return out;
+};
 /** What `main.ts` lends the drawer: the reading, and how to say a requested result has been shown. `again` (#3113,
  *  Q3113.4 A) runs an operation again through the write call Update file, Components or Documentation already makes, with
  *  no new message: `can` says whether it may start now (nothing else in its way), `run` starts it. Absent, no
@@ -515,18 +565,14 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
    *  or a verdict a step ended on. */
   const owned = (r: ActivityReading, k: OpKey): boolean => {
     const o = r.ops[k];
-    if (o.state === 'running') return !o.agent && !!r.update && !r.update.done && r.update.steps.some((s) => s.state === 'running' && s.op === k);
+    if (o.state === 'running') return ownedRunning(r, k);
     return o.state !== 'idle' && (runRefs.has(o.ref) || !!r.update?.steps.some((s) => s.ref !== null && s.ref === o.ref));
   };
   /** The run's step that is out now, if any. */
-  const runningStep = (r: ActivityReading): UpdateStepReading | null => (r.update && !r.update.done ? r.update.steps.find((s) => s.state === 'running') ?? null : null);
+  const runningStep = runningStepOf;
   /** A row as the bar row and the ranking read it: running, or its phase while it runs. */
   const runningOf = (k: RowKey): boolean => (k === 'update' ? !!last.update && !last.update.done : last.ops[k].state === 'running');
-  const phaseOf = (k: RowKey): string | null => {
-    if (k !== 'update') return last.ops[k].phase;
-    const st = runningStep(last);
-    return st ? (last.ops[st.op].state === 'running' ? last.ops[st.op].phase ?? st.title : st.title) : null;
-  };
+  const phaseOf = (k: RowKey): string | null => phaseReading(last, k);
   /** The rendered rows, keyed, so a repaint keeps the header that holds focus. */
   const rowEls = new Map<RowKey, { root: HTMLElement; head: HTMLButtonElement; mark: HTMLElement; tag: HTMLElement; words: HTMLElement; when: HTMLElement; body: HTMLElement; progress: HTMLElement | null }>();
   /** The earlier result each drawn history entry shows, so an open one is found again by its result (#3113 review). */
@@ -781,16 +827,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     return out;
   };
 
-  /** #3326 PR 2: what a row reads as while it runs. Update file's run reads its running step: that step's operation, its
-   *  phase and progress while the operation is out, else the step's name (the step is checking or waiting on a read). */
-  const liveOf = (k: RowKey): OpReading => {
-    if (k !== 'update') return last.ops[k];
-    const st = runningStep(last);
-    const u = last.update;
-    if (!st || !u) return { ...EMPTY, state: u && !u.done ? 'running' : 'idle' };
-    const o = last.ops[st.op];
-    return o.state === 'running' ? { ...o, agent: false } : { ...EMPTY, state: 'running', phase: st.title };
-  };
+  /** What a row reads as while it runs (`liveReading`). */
+  const liveOf = (k: RowKey): OpReading => liveReading(last, k);
   const paintRow = (k: RowKey, rec: Rec, o: OpReading): void => {
     let el = rowEls.get(k);
     if (!el) {

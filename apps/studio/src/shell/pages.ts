@@ -112,7 +112,6 @@ export const RADIO_DESC = 'How big the dot in a selected radio is.';
 // #3345: the owner's copy (Q3 A on #3345), in Radio's pattern.
 export const PAGE_NAV_DESC = 'How wide the line under the current page is.';
 // #2909 Q2909.4 A: DRAFT for the owner (Q2909.10 A), after the round-4 wireframe's block.
-// #4812: the tab's name in it follows the merge ("Shape & depth"), DRAFT.
 export const SHARED_DESC = 'Settings every component family follows.';
 export const SETS_DESC = 'Every component set, what it contains, and its spacing at your density.';
 
@@ -365,7 +364,7 @@ export const DOMAINS = [
     // #4812 (owner decisions, 2026-12-02): Shape and Depth are one tab, "Shape & depth" (the owner's label), and every
     // setting on it is shown: Base radius and Shadow tint left the Show advanced fold, so no section here is `advanced`
     // (`test-pages.ts` holds the page FIRST_CLASS). The Elevation and Shadow tint copy is APPROVED (owner, 2026-10-04);
-    // the intro is DRAFT. The id stays `shape`, so the levers are `domains/shape.ts` (the shadow's from
+    // the intro is approved on #4829 (2026-12-03). The id stays `shape`, so the levers are `domains/shape.ts` (the shadow's from
     // `domains/depth.ts`) and the preview `preview/shape.ts` (Elevation from `preview/depth.ts`).
     id: 'shape', label: 'Shape & depth', home: 'shape', intro: 'Control heights, corners and shadows. Padding is set per component.',
     sections: [

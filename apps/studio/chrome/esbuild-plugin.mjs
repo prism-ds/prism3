@@ -12,7 +12,8 @@
  *
  *   [raw]       `chrome.css` carries a raw hex, color function, length, duration or shadow (v6 check 4), but a
  *               sanctioned shadow (T5), a SANCTIONED_SHADOWS rule (`spec.mjs`, #3113) word for word, its value only
- *               chrome variables and its color the scrim (SHADOW_CANARIES: the recorded rule alone passes);
+ *               chrome variables and its color the scrim (SHADOW_CANARIES: the recorded rule alone passes;
+ *               SHADOW_SHAPE_CANARIES: the value shape still refuses a raw length or color, #4880);
  *               a named color, `currentColor`, a `var()` fallback, or a `url()` or `image-set()`
  *               source that is not a `data:` URI (`scanRawStrict`); or reads a variable that is not
  *               `--p3-*`.
@@ -51,6 +52,8 @@
  *   [glyphs]    the chrome can be handed a code point the embedded UI face does not carry: in an engine
  *               decision note, a host verdict or the shell's own copy (`glyphs.mjs`, #1924).
  *   [map]       SHELL_VARS names a variable no mockup row maps.
+ *   [minify]    esbuild warns while minifying the generated sheet (`minify-css.mjs`, #4869). The sheet ships minified,
+ *               whitespace only, its comments kept; [offline] and [license] read that shipped text.
  *
  * WHY THE CHECKS ARE INDEPENDENT OF WHAT THEY CHECK (docs/34). The subject is the hand-written
  * `chrome.css` and the generated text. The oracles are the scan patterns in `tokens.mjs` (RAW, BRAND_RE),
@@ -70,6 +73,7 @@ import {
   scanRawStrict, ratio, fmtRatio,
 } from './tokens.mjs';
 import { chromeTexts, glyphGaps, glyphWatchFiles } from './glyphs.mjs';
+import { minifyCss, minifyCssKeepingComments } from './minify-css.mjs';
 import { VARS_FOR, PRODUCT_FOR, ALIAS, SHELL_VARS, PAIRS as MOCKUP_PAIRS, PRODUCT_PAIRS, DECORATIVE, INACTIVE, SANCTIONED_SHADOWS } from './spec.mjs';
 
 const PAIRS = [...MOCKUP_PAIRS, ...PRODUCT_PAIRS];
@@ -126,7 +130,10 @@ const ICON_PERMISSION = 'Permission is hereby granted, free of charge, to any pe
  * blur from chrome variables (`0`, `var(--p3-*)`, `calc(-1 * var(--p3-*))`), and the scrim as its color. Returns the text
  * to scan and what is wrong with a recorded rule, if anything.
  */
-const SHADOW_VALUE = /^0 calc\(-1 \* var\(--p3-[a-z0-9-]+\)\) var\(--p3-[a-z0-9-]+\) calc\(-1 \* var\(--p3-[a-z0-9-]+\)\) var\(--p3-scrim\)$/;
+// #4880: each length is one of the three forms named above (the tip's shadow casts down, so its y offset is a bare
+// variable), and the blur is never negated.
+const SHADOW_LEN = String.raw`(?:0|var\(--p3-[a-z0-9-]+\)|calc\(-1 \* var\(--p3-[a-z0-9-]+\)\))`;
+const SHADOW_VALUE = new RegExp(String.raw`^${SHADOW_LEN} ${SHADOW_LEN} (?:0|var\(--p3-[a-z0-9-]+\)) ${SHADOW_LEN} var\(--p3-scrim\)$`);
 export const withoutSanctionedShadows = (css, list = SANCTIONED_SHADOWS) => {
   let text = css.replace(/\/\*[\s\S]*?\*\//g, (c) => ' '.repeat(c.length));
   const problems = [];
@@ -139,6 +146,17 @@ export const withoutSanctionedShadows = (css, list = SANCTIONED_SHADOWS) => {
 };
 /** The sanctioned shadows' own canary: [what, css, must be flagged]. The recorded rule alone passes [raw]. */
 export const SHADOW_CANARIES = SANCTIONED_SHADOWS.map(({ rule }, i) => [`sanctioned shadow ${i + 1} alone`, rule, false]);
+/** The recorded-value shape's own canaries (#4880, when it took a downward offset): [what, value, must be refused]. A
+ *  shape that let a raw length, a raw color, a second layer or a negated blur through fails [raw] by name. */
+export const SHADOW_SHAPE_CANARIES = [
+  ['a raw length', '0 6px var(--p3-space-250) 0 var(--p3-scrim)', true],
+  ['a raw color', '0 var(--p3-space-075) var(--p3-space-250) 0 rgba(0, 0, 0, .28)', true],
+  ['a chrome color that is not the scrim', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-text)', true],
+  ['a second layer', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim), 0 0 0 var(--p3-space-025) var(--p3-scrim)', true],
+  ['a negated blur', '0 var(--p3-space-075) calc(-1 * var(--p3-space-250)) 0 var(--p3-scrim)', true],
+  ['an inset shadow', 'inset 0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim)', true],
+  ['a downward offset in variables and the scrim passes', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim)', false],
+];
 
 export const RAW_CANARIES = [
   ['a named color in a nested rule', '.a { gap: var(--p3-x); & .b { color: red } }', 'named color "red"'],
@@ -546,9 +564,10 @@ const watchFiles = () => [
 /**
  * Builds the chrome CSS and runs every check. Returns `{ css, errors }`; `css` is null when anything
  * failed. Exported so a Node test can call it without esbuild. `names` defaults to SHELL_VARS. `outDir` is the
- * emission directory, given only by a test (#3914); the build reads `packages/engine/out`.
+ * emission directory, given only by a test (#3914); the build reads `packages/engine/out`. `minify: false` returns the
+ * sheet as written, given only by `test-shipped-css.mjs`, which compares it with the minified one (#4869).
  */
-export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_FILE, outDir } = {}) {
+export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_FILE, outDir, minify = true } = {}) {
   const errors = [];
   const fail = (check, msg) => errors.push(`[${check}] ${msg}`);
 
@@ -626,6 +645,11 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
     scanRawStrict(text, 'canary', got);
     if (mustFail && !got.length) fail('raw', `self-check: the sanctioned shadows no longer refuse ${label}`);
     if (!mustFail && got.length) fail('raw', `self-check: the sanctioned shadows now refuse ${label}: ${got.join('; ')}`);
+  }
+  for (const [label, value, mustRefuse] of SHADOW_SHAPE_CANARIES) {
+    const { problems } = withoutSanctionedShadows('', [{ rule: `.canary { box-shadow: ${value}; }` }]);
+    if (mustRefuse && !problems.length) fail('raw', `self-check: the sanctioned shadows' value shape no longer refuses ${label}`);
+    if (!mustRefuse && problems.length) fail('raw', `self-check: the sanctioned shadows' value shape now refuses ${label}: ${problems.join('; ')}`);
   }
   // [raw] the hand-written rules carry no raw value and read only chrome variables, but the sanctioned shadows' rules.
   const where = rel(chromeCssFile);
@@ -718,7 +742,7 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
 
   if (errors.length) return { css: null, errors };
 
-  const css = `/* Prism3 chrome variables, generated at build time from the default theme by
+  const written = `/* Prism3 chrome variables, generated at build time from the default theme by
    apps/studio/chrome/esbuild-plugin.mjs. Edit apps/studio/chrome/spec.mjs or chrome.css, not this. */
 :root {
 ${fontVarsCss(ALIAS)}
@@ -743,6 +767,15 @@ ${themeBlock(modes.dark, rows.dark).replace(/^/gm, '  ')}
   }
 }
 ${shippedRules(src)}`;
+
+  // [minify] the sheet as it ships (#4869): whitespace only, every comment kept word for word, and any esbuild warning
+  // a failure. After every check that reads `src`; the [offline] and [license] checks below read the shipped text.
+  let css = written;
+  if (minify) {
+    const m = minifyCssKeepingComments(written, 'the generated chrome stylesheet');
+    for (const w of m.warnings) fail('minify', w);
+    css = m.code;
+  }
 
   // [offline] nothing in the output may make a request. The chrome faces are data: URIs.
   const out = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -780,10 +813,21 @@ ${shippedRules(src)}`;
  *  `chrome.css` carries no string or `url()` holding a slash-star, so the plain pattern is exact for it. */
 export const shippedRules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
 
-/** The esbuild plugin. Add it to every entry that bundles `apps/studio/src`. */
+/** `styles.css`, the one stylesheet `src/entry.ts` imports as text beside the chrome's (#769). */
+export const STYLES_CSS_FILE = join(ROOT, 'apps', 'studio', 'src', 'styles.css');
+
+/** The esbuild plugin. Add it to every entry that bundles `apps/studio/src`. Since #4869 it also loads `styles.css`
+ *  minified (`minify-css.mjs`), since every such entry carries it: a warning fails the build, by name. Every gate that
+ *  reads `styles.css` (lint:contrast, lint:live-css) still reads the file as written. */
 export const chromeCss = () => ({
   name: 'p3-chrome-css',
   setup(build) {
+    build.onLoad({ filter: /[\\/]styles\.css$/ }, ({ path }) => {
+      if (path !== STYLES_CSS_FILE) return undefined;
+      const { code, warnings } = minifyCss(readFileSync(path, 'utf8'), rel(path));
+      if (warnings.length) return { errors: warnings.map((w) => ({ text: `[minify] ${w}` })) };
+      return { contents: code, loader: 'text' };
+    });
     build.onResolve({ filter: /^p3:chrome-css$/ }, () => ({ path: 'chrome-css', namespace: NAMESPACE }));
     build.onLoad({ filter: /.*/, namespace: NAMESPACE }, () => {
       const { css, errors } = buildChromeCss();

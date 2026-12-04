@@ -8914,7 +8914,7 @@ for (const host of ['web', 'figma']) {
   ok(found.length === 0, `#4342 lint-chrome-bounds: test-chrome.mjs makes no evaluate the bound cannot reach${found.length ? ` — ${found.slice(0, 4).join('; ')}` : ''}`);
   // #4647: the other browser suites, by repo path. EXEMPT names each file that launches a browser and is not held, and why.
   const SUITES = [
-    'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-plays-the-data.ts',
+    'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
     'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts',
   ];
   const EXEMPT = {
@@ -10500,7 +10500,7 @@ const EXPECT_DEPTH_SPECIMENS = ['Density', 'Radius', 'Elevation'];
 const EXPECT_MOTION_SPECIMENS = ['Motion'];
 /** The APPROVED copy (owner, 2026-10-04), literal. */
 const DEPTH_COPY = {
-  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT (Shape & depth's)
+  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03) (Shape & depth's)
   Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
@@ -10511,7 +10511,7 @@ const DEPTH_COPY = {
   springs: 'For platforms that animate with springs. Read-only.',
   blocks: 'Every millisecond value the durations use.',
   reduced: 'Reduced motion is on: playing once on request.',
-  next: 'Continue to Motion',   // #4571, DRAFT; #4812: Shape & depth's Continue
+  next: 'Continue to Motion',   // #4571; #4812: Shape & depth's Continue, approved on #4829 (2026-12-03)
   slow: ['Off', '1/2', '1/4', '1/8'],
   /** #4571: Motion's intro and Continue (DRAFT), and its Presets line (DRAFT). */
   motionIntro: 'Tempo, easing curves and presets.',
@@ -11809,7 +11809,7 @@ const EXPECT_SHAPE_SPECIMENS = ['Density', 'Radius', 'Elevation'];
 const SHAPE_PAIRS = [['Density', 'Density'], ['Radius', 'Radius'], ['Base radius', 'Radius'], ['Elevation', 'Elevation'], ['Shadow tint', 'Elevation']];
 /** The approved copy (owner, 2026-10-04), verbatim. */
 const SHAPE_COPY = {
-  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT
+  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03)
   Density: 'How tall controls are. Each component sets its own padding.',
   Radius: 'How round corners are, and the shape of buttons, fields and checkboxes.',
   densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
@@ -11817,7 +11817,7 @@ const SHAPE_COPY = {
   blocks: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.',
   usedByNone: 'No component uses this yet.',
   padding: 'Padding is set per component.', paddingLink: 'Set it in Components',
-  next: 'Continue to Motion',   // #4812, DRAFT (Depth's, #4571)
+  next: 'Continue to Motion',   // #4812, approved on #4829 (2026-12-03) (Depth's, #4571)
 };
 /** The Button definition's three sizes and the control heights they bind (D6). Literal. */
 const BUTTON_HEIGHTS = [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']];
@@ -12330,7 +12330,7 @@ const COMPONENTS_PREVIEW_SECTIONS = ['Preview', 'Sets in this family'];
 const COMPONENTS_COPY = {
   // #2905 Q10 A: wireframe v2's words.
   options: 'Button icons, label size and weight, and minimum width. Icon buttons are not affected.',
-  density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, DRAFT
+  density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, approved on #4829 (2026-12-03)
   web: 'Building sets needs the Figma plugin.',
   // #2909 (Q2909.5 A): the plugin's line, a DRAFT (Q2909.10 A).
   plugin: 'Sets not in this file are added from Update file.',
@@ -15766,7 +15766,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
           if (i.inHead && !near(i.dy, 0)) miss.push(`${i.dy} off the line's center`);
           ok(miss.length === 0, `${at}: ⓘ "${i.label}" ${miss.join('; ')}`);
         }
-        // BG1 A: each promoted ⓘ opens the help text it opened before the pass, under its section's head.
+        // BG1 A: each promoted ⓘ opens the help text it opened before the pass; its tip sits in its section's head in reading order, and floats (#4872).
         for (const [title, want] of Object.entries(PROMOTED[place] ?? {})) {
           const btn = page.locator(`[data-p3="levers-pane"] .p3-lsec-titlerow > .p3-info[aria-label="About ${title}"]`);
           if ((await btn.count()) !== 1) { ok(false, `BG1 A ${at}: section "${title}" has one ⓘ in its title row — found ${await btn.count()}`); continue; }
@@ -15775,10 +15775,11 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
             const b = [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-titlerow > .p3-info')].find((x) => x.getAttribute('aria-label') === `About ${t}`);
             const tp = b && document.getElementById(b.getAttribute('aria-controls'));
             return { open: b?.getAttribute('aria-expanded'), shown: !!tp && !tp.hidden && tp.getClientRects().length > 0, text: tp?.textContent.trim() ?? null,
-              inHead: !!tp && tp.parentElement === b.closest('.p3-lsec-head'), below: !!tp && tp.getBoundingClientRect().top >= b.closest('.p3-lsec-titlerow').getBoundingClientRect().bottom };
+              // #4872: the tip floats, below its ⓘ or flipped above it where there is no room, so it is held clear of the ⓘ.
+              inHead: !!tp && tp.parentElement === b.closest('.p3-lsec-head'), clear: !!tp && (tp.getBoundingClientRect().top >= b.getBoundingClientRect().bottom || tp.getBoundingClientRect().bottom <= b.getBoundingClientRect().top) };
           }, title);
-          ok(tip.open === 'true' && tip.shown && tip.text === want && tip.inHead && tip.below,
-            `BG1 A ${at}: section "${title}": its ⓘ opens the help it opened before, under the section's head — read ${JSON.stringify(tip)}, want ${JSON.stringify(want)}`);
+          ok(tip.open === 'true' && tip.shown && tip.text === want && tip.inHead && tip.clear,
+            `BG1 A ${at}: section "${title}": its ⓘ opens the help it opened before, in the section's head in reading order, its floating tip clear of the ⓘ (#4872) — read ${JSON.stringify(tip)}, want ${JSON.stringify(want)}`);
           await hooks.click(btn);
         }
         // The style guides page has no levers pane, preview or mode control: the HP3 read below is the nine pages'.
@@ -17871,7 +17872,13 @@ for (const host of ['web', 'figma']) {
                 if (b && pb) await page.screenshot({ path: join(SHOTS, `v2-1984-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-hc-light-help.png`),
                   clip: { x: pb.x, y: Math.max(0, b.y - 80), width: pb.width, height: Math.min(320, 900 - Math.max(0, b.y - 80)) } });
               }
-              await hooks.click(info);
+              // #4872: the open tip's × closes help, so the hold leaves it live as it leaves the ⓘ, and it closes the tip.
+              const tx = page.locator('[data-p3="levers-pane"] [data-p3="tip-close"]');
+              const txs = (await tx.count()) === 1 ? await tx.evaluate((n) => ({ held: n.disabled || n.getAttribute('aria-disabled') === 'true', mark: n.getAttribute('data-held') })) : null;
+              if (txs && !txs.held) await hooks.click(tx); else await hooks.click(info);
+              const shut = await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="lever-info"]')?.getAttribute('aria-expanded'));
+              ok(!!txs && !txs.held && txs.mark === null && shut === 'false',
+                `${at}: #4872: the open tip's × is help too, so a derived mode leaves it live, and it closes the tip (× ${JSON.stringify(txs)}; then expanded ${shut})`);
               await page.locator('[data-p3="levers-pane"]').evaluate((n) => { n.scrollTop = 0; });
               await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="fills-jump-link"]').last());
               await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"]').scrollTop > 100, null, { timeout: 5000 }).catch(() => {});
@@ -23535,6 +23542,8 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     ['reduced', ':is(.p3-drawer-body, .p3-errstrip, .p3-errstrip[hidden])'],
     ['reduced', ':is(.p3-frame[data-w="narrow"] .p3-drawer, .p3-drawer-bar .p3-status-dot[data-state="unread"], .p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body))'],
     ['reduced', '.p3-popwrap > .p3-menu.p3-agent-pair'],
+    // #4872: the ⓘ's floating tip fades as the tooltip does (the owner's 2026-12-03 decision: the tiles' look).
+    ['rule', '.p3-tip'], ['start', '.p3-tip:popover-open'], ['reduced', '.p3-tip'],
   ];
   /** Every rule in the chrome's stylesheet that declares a transition or an animation, with its context. */
   const declared = (page) => page.evaluate(() => {
@@ -26390,7 +26399,8 @@ if (runs('focus-audit')) {
       await page.keyboard.press('Escape');
       const after = await info.evaluate((b) => ({
         expanded: b.getAttribute('aria-expanded'),
-        tipHidden: document.getElementById(b.getAttribute('aria-controls') ?? '')?.hidden ?? null,
+        // #4872: the tip is a popover; closed is not `:popover-open`.
+        tipHidden: (() => { const t = document.getElementById(b.getAttribute('aria-controls') ?? ''); return t ? !t.matches(':popover-open') : null; })(),
         focused: document.activeElement === b,
       }));
       ok(opened === 'true' && after.expanded === 'false' && after.tipHidden === true && after.focused,
@@ -26916,6 +26926,521 @@ if (runs('4810')) {
     } finally { await ctx.close(); }
   }
 } // 4810
+// ── #4872: the ⓘ's floating tip ──────────────────────────────────────────────────────────────────────────────────
+// Owner decisions (2026-12-03, on #4872): option B. A click on an ⓘ opens a floating tip that overlays the page and moves
+// nothing; Escape, a press outside, a second click on the ⓘ and a small × close it; it is the tiles' dark bubble. The
+// engine's Popover def (#4251: the text a `role="status"` region right after the trigger, focus left on the trigger,
+// Escape returning it, a press outside closing) and Tooltip def (#4009 K8 A: the top layer and an owned flip and shift)
+// are the precedent. Each case reads the built app, web and plugin, light and dark, at 1280, 640 and 380: the close
+// paths on Color › Palettes' first ⓘ, and every ⓘ on Palettes and on Contrast swept for placement (Contrast's "Strict
+// interactive contrast" ⓘ sits near the right edge at 380, so its tip must shift to stay in the window).
+//
+// INDEPENDENT OF ITS SUBJECT (docs/34). Every expected value is typed here: the 8px gap and window margin (space-100), the
+// bubble's fill and ink per theme and its 4px radius (the tile tooltip's, read once off the build and typed), the ×'s
+// name. Nothing is read from `floating-tip.ts` or `chrome.css`. "Moves nothing" is every box in the levers pane measured
+// before and after a tip opens. The forced-colors edge is held to a probe's own `CanvasText`.
+//
+// Mutations this fails by name, each run on the built app:
+//  (a) `infoTip`'s inline body back (a `hidden` <p> in flow) → `#4872 … opening the tip moves nothing in the levers pane`;
+//  (b) the click handler's close on a second press dropped → `#4872 … a second click on the ⓘ closes it`;
+//  (c) the Escape handler's `close()` dropped → `#4872 … Escape closes it and focus stays on the ⓘ`;
+//  (d) `if (back) button.focus()` dropped → `#4872 … Escape from the × closes it and returns focus to the ⓘ`;
+//  (e) the `pointerdown` listener dropped → `#4872 … a press outside closes it`;
+//  (f) the × click's `button.focus()` dropped → `#4872 … the × closes it and returns focus to the ⓘ`;
+//  (g) `up` held false → `#4872 … with no room below, the tip flips above its ⓘ`;
+//  (h) the window clamp on `left` dropped → `#4872 … every ⓘ's tip stays 8px inside the window`;
+//  (i) the forced-colors `.p3-tip` rule dropped → `#4872 … under forced colors the tip keeps a CanvasText edge`;
+//  (j) `role="status"` dropped → `#4872 … the tip's text is a status region holding its words`;
+//  (k) `shut?.()` dropped → `#4872 … opening another ⓘ closes the first`;
+//  (m) the `scroll` listener dropped → `#4872 … scrolling the levers pane keeps the tip open, 8px from its ⓘ`.
+// The fix lane on #4880 (owner decisions 2026-12-03) adds, each failing by name:
+//  (n) `if (!seen(b, W, H)) { close(); return; }` dropped → `#4872 … once its ⓘ has scrolled out of the levers pane, the tip closes`;
+//  (o) the `.p3-tip` box-shadow rule dropped from `chrome.css` (and SANCTIONED_SHADOWS) → `#4872 … the tip casts the sanctioned shadow`;
+//  (p) the ×'s hover rule dropped → `#4872 … the × draws no edge under the pointer`;
+//  (q) Escape's `e.stopPropagation()` dropped → `#4872 … Escape stops at the tip: a listener below the window waits for the next press`;
+//  (r) the `requestAnimationFrame` re-announce dropped → `#4872 … on open the status region's words are put back once`;
+//  (s) the key listener's `!tip.isConnected` guard dropped → `#4872 … once a rebuild takes the open tip out of the page, Escape is not swallowed`.
+// Its shadow ink is the emission's scrim, read by this file's own walk (DRAWER_SHADOW_INK, #3113); its geometry is typed.
+if (runs('4872')) {
+const FT_GAP = 8;   // space-100: the gap to the ⓘ, and the margin the tip keeps inside the window
+const FT_LOOK = { light: { bg: 'rgb(13, 13, 14)', ink: 'rgb(247, 247, 247)' }, dark: { bg: 'rgb(247, 247, 247)', ink: 'rgb(13, 13, 14)' } };
+const FT_RADIUS = '4px';
+const FT_CLOSE = 'Close';   // the ×'s accessible name, approved by the owner on #4880 (2026-12-03)
+const FT_HIT = 24;          // hit-min
+const FT_INFO = '[data-p3="levers-pane"] [data-p3="lever-info"]';
+const FT_SWEEP = { 'color-palettes': 4, 'color-contrast': 3 };   // the ⓘs each page draws today, a floor
+const FT_SHADOW = { x: 0, y: 6, blur: 20, spread: -4 };   // #4880: space-075 down, a space-250 blur, drawn in space-050
+const FT_NO_EDGE = 'rgba(0, 0, 0, 0)';   // the ×'s border at rest and under the pointer
+/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
+ *  press the tip let through changes nothing else on the page. */
+const ftEscWatch = (page, on) => page.evaluate((on) => {
+  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
+  document.removeEventListener('keydown', window.__ftEscFn, true);
+  return window.__ftEsc;
+}, on);
+const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
+console.log(`\n#4872: the ⓘ's floating tip\n${'='.repeat(78)}`);
+/** The `i`th drawn ⓘ in the levers pane and its tip, read together. */
+const ftRead = (page, i) => page.evaluate(([sel, i]) => {
+  const b = [...document.querySelectorAll(sel)].filter((n) => n.getClientRects().length > 0)[i];
+  const t = b && document.getElementById(b.getAttribute('aria-controls') ?? '');
+  if (!b || !t) return null;
+  const br = b.getBoundingClientRect(), tr = t.getBoundingClientRect(), cs = getComputedStyle(t);
+  const x = t.querySelector('[data-p3="tip-close"]'), xr = x?.getBoundingClientRect();
+  const a = document.activeElement;
+  return { label: b.getAttribute('aria-label'), expanded: b.getAttribute('aria-expanded'), popover: t.getAttribute('popover'), open: t.matches(':popover-open'),
+    after: !!(b.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING),
+    b: { l: br.left, r: br.right, t: br.top, bt: br.bottom }, tp: { l: tr.left, r: tr.right, t: tr.top, bt: tr.bottom, w: tr.width, h: tr.height },
+    W: document.documentElement.clientWidth, H: document.documentElement.clientHeight,
+    bg: cs.backgroundColor, ink: cs.color, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow,
+    status: t.querySelector('[role="status"]')?.textContent ?? null, text: t.textContent.trim(),
+    x: x && xr ? { name: x.getAttribute('aria-label'), w: xr.width, h: xr.height, held: x.disabled || x.getAttribute('aria-disabled') === 'true' } : null,
+    focus: a === b ? 'info' : t.contains(a) ? (a?.getAttribute('data-p3') ?? 'tip') : (a?.getAttribute('data-p3') ?? a?.tagName ?? null) };
+}, [FT_INFO, i]);
+/** Every box in the levers pane but the tips', and the pane's scroll height. */
+const ftBoxes = (page) => page.evaluate(() => {
+  const p = document.querySelector('[data-p3="levers-pane"]');
+  return { sh: p.scrollHeight, boxes: [...p.querySelectorAll('*')].filter((n) => !n.closest('.p3-tip')).map((n) => { const r = n.getBoundingClientRect(); return `${r.x},${r.y},${r.width},${r.height}`; }) };
+});
+const ftPress = async (page, x, y) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); };
+for (const host of ['web', 'figma']) {
+  for (const theme of ['light', 'dark']) {
+    for (const w of [1280, 640, 380]) {
+      const where = `#4872 ${host} ${theme} ${w}`;
+      // Screenshots for the owner at deviceScaleFactor 2; every check reads CSS pixels, so the scale moves none.
+      const { ctx, page, errors } = await open({ host, theme, w, h: 900, scale: SHOTS ? 2 : 1 });
+      let step = 'open';
+      try {
+        await showLevers(page, w);
+        const infos = page.locator(FT_INFO).filter({ visible: true });
+        const first = infos.nth(0);
+        await hooks.scrollIntoView(first);
+        await settle(page);
+        step = 'open the first ⓘ';
+        const before = await ftBoxes(page);
+        await first.evaluate((b) => {
+          const say = document.getElementById(b.getAttribute('aria-controls') ?? '')?.querySelector('[role="status"]');
+          window.__ftSaid = [];
+          if (say) new MutationObserver((ms) => { for (const m of ms) window.__ftSaid.push({ out: [...m.removedNodes].map((n) => n.textContent).join(''), in: [...m.addedNodes].map((n) => n.textContent).join('') }); }).observe(say, { childList: true });
+        });
+        await hooks.click(first);
+        await settle(page);
+        const o = await ftRead(page, 0);
+        const after = await ftBoxes(page);
+        const moved = before.boxes.filter((bx, k) => after.boxes[k] !== bx).length + Math.abs(after.boxes.length - before.boxes.length);
+        ok(!!o?.open && after.sh === before.sh && moved === 0,
+          `${where}: opening the tip moves nothing in the levers pane (open ${o?.open}; ${moved} of ${before.boxes.length} boxes moved; scroll height ${before.sh} → ${after.sh})`);
+        ok(!!o && o.expanded === 'true' && o.popover === 'manual' && o.after,
+          `${where}: the ⓘ says it is expanded and controls the tip, a manual popover that follows it in reading order (${JSON.stringify(o && { expanded: o.expanded, popover: o.popover, after: o.after })})`);
+        const snap = o?.open ? await page.locator(`#${await first.getAttribute('aria-controls')}`).ariaSnapshot() : '';
+        ok(!!o && !!o.status && o.status === o.text && snap.includes(`status: ${o.text}`) && snap.includes(`button "${FT_CLOSE}"`),
+          `${where}: the tip's text is a status region holding its words, and its × a button named "${FT_CLOSE}" (${JSON.stringify(snap)})`);
+        ok(o?.focus === 'info', `${where}: opening leaves focus on the ⓘ (Popover K5 B) — focus on ${o?.focus}`);
+        ok(!!o && o.bg === FT_LOOK[theme].bg && o.ink === FT_LOOK[theme].ink && o.radius === FT_RADIUS,
+          `${where}: the tip is the tiles' dark bubble: fill ${FT_LOOK[theme].bg}, ink ${FT_LOOK[theme].ink}, radius ${FT_RADIUS} (${JSON.stringify(o && { bg: o.bg, ink: o.ink, radius: o.radius })})`);
+        ok(!!o?.x && o.x.name === FT_CLOSE && o.x.w >= FT_HIT && o.x.h >= FT_HIT,
+          `${where}: the tip draws a × named "${FT_CLOSE}", at least ${FT_HIT} × ${FT_HIT} (${JSON.stringify(o?.x)})`);
+        const said = await page.evaluate(() => window.__ftSaid);
+        ok(!!o && said.length === 1 && said[0].out === o.status && said[0].in === o.status,
+          `${where}: on open the status region's words are put back once, the same words, so a screen reader says them (${JSON.stringify(said)})`);
+        const sh = parseShadow(o?.shadow);
+        const ink = DRAWER_SHADOW_INK[theme];
+        ok(!!sh && sh.x === FT_SHADOW.x && sh.y === FT_SHADOW.y && sh.blur === FT_SHADOW.blur && sh.spread === FT_SHADOW.spread && sh.rgba === ink,
+          `${where}: the tip casts the sanctioned shadow, ${FT_SHADOW.y}px down with a ${FT_SHADOW.blur}px blur, in the emission's scrim (${ink}) — drew ${JSON.stringify(o?.shadow)}`);
+        const xEdge = () => page.locator('[data-p3="tip-close"]').evaluate((n) => getComputedStyle(n).borderTopColor);
+        const restEdge = await xEdge();
+        await page.locator('[data-p3="tip-close"]').hover();
+        await settle(page);
+        const hoverEdge = await xEdge();
+        ok(restEdge === FT_NO_EDGE && hoverEdge === FT_NO_EDGE,
+          `${where}: the × draws no edge under the pointer, as the tiles' bubble draws none (at rest ${restEdge}, hovered ${hoverEdge})`);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `tip-4872-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}.png`) });
+
+        step = 'a second click';
+        await hooks.click(first);
+        await settle(page);
+        let r = await ftRead(page, 0);
+        ok(!!r && !r.open && r.expanded === 'false', `${where}: a second click on the ⓘ closes it (${JSON.stringify(r && { open: r.open, expanded: r.expanded })})`);
+
+        step = 'Escape on the ⓘ';
+        await hooks.click(first);
+        await page.keyboard.press('Escape');
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(!!r && !r.open && r.expanded === 'false' && r.focus === 'info', `${where}: Escape closes it and focus stays on the ⓘ (${JSON.stringify(r && { open: r.open, expanded: r.expanded, focus: r.focus })})`);
+
+        step = 'Escape stops at the tip';
+        // #4225: an enclosing dialog's Escape waits for the next press. The tip's listener is the window's, so a listener
+        // on the document, below it, stands in for the dialog: it must not see the press that closes the tip, and must
+        // see the next one.
+        await hooks.click(first);
+        await ftEscWatch(page, true);
+        await page.keyboard.press('Escape');
+        const esc1 = await ftEscSeen(page);
+        r = await ftRead(page, 0);
+        await page.keyboard.press('Escape');
+        const esc2 = await ftEscWatch(page, false);
+        ok(esc1 === 0 && esc2 === 1 && !!r && !r.open,
+          `${where}: Escape stops at the tip: a listener below the window waits for the next press (#4225) (saw ${esc1} on the closing press, ${esc2} after the next; open ${r?.open})`);
+
+        step = 'Escape from the ×';
+        await hooks.click(first);
+        await page.keyboard.press('Tab');
+        const inX = await ftRead(page, 0);
+        await page.keyboard.press('Escape');
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(inX?.focus === 'tip-close' && !!r && !r.open && r.focus === 'info',
+          `${where}: Tab from the ⓘ reaches the ×, and Escape from the × closes it and returns focus to the ⓘ (Tab reached ${inX?.focus}; then open ${r?.open}, focus ${r?.focus})`);
+
+        step = 'the ×';
+        await hooks.click(first);
+        await hooks.click(page.locator('[data-p3="tip-close"]'));
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(!!r && !r.open && r.expanded === 'false' && r.focus === 'info', `${where}: the × closes it and returns focus to the ⓘ (${JSON.stringify(r && { open: r.open, expanded: r.expanded, focus: r.focus })})`);
+
+        step = 'a press outside';
+        await hooks.click(first);
+        // The ⓘ's section title: drawn above or beside the ⓘ, never under its tip, and neither a control nor a label.
+        const tgt = await page.evaluate((sel) => {
+          const b = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0);
+          const n = b?.closest('.p3-lsec')?.querySelector('.p3-lsec-title');
+          const rr = n?.getBoundingClientRect();
+          return rr ? { x: rr.left + Math.min(8, rr.width / 2), y: rr.top + rr.height / 2, tag: n.tagName, inert: !n.closest('label, button, a, input, select') } : null;
+        }, FT_INFO);
+        if (tgt) await ftPress(page, tgt.x, tgt.y);
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(!!tgt?.inert && !!r && !r.open && r.expanded === 'false' && r.focus !== 'info',
+          `${where}: a press outside closes it and leaves focus where the press put it (pressed ${JSON.stringify(tgt)}; open ${r?.open}, focus ${r?.focus})`);
+
+        step = 'focus moving on';
+        await hooks.click(first);
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(!!r && !r.open && r.focus !== 'info' && r.focus !== 'tip-close', `${where}: focus moving on past the × closes it (open ${r?.open}, focus ${r?.focus})`);
+
+        step = 'a scroll';
+        // A scroll keeps the tip on its ⓘ: clicking a part-hidden ⓘ scrolls it into view, and that scroll lands after
+        // the tip has opened, so a tip that closed on a scroll would shut as it opened.
+        await hooks.scrollIntoView(first);
+        await hooks.click(first);
+        const top0 = await page.locator('[data-p3="levers-pane"]').evaluate((n) => { const t = n.scrollTop; n.scrollTop = t > 20 ? t - 20 : t + 20; return t; });
+        await settle(page);
+        const top1 = await page.locator('[data-p3="levers-pane"]').evaluate((n) => n.scrollTop);
+        r = await ftRead(page, 0);
+        ok(top1 !== top0 && !!r && r.open && (Math.abs(r.tp.t - r.b.bt - FT_GAP) <= 0.5 || Math.abs(r.b.t - r.tp.bt - FT_GAP) <= 0.5),
+          `${where}: scrolling the levers pane keeps the tip open, ${FT_GAP}px from its ⓘ (scrollTop ${top0} → ${top1}; ${JSON.stringify(r && { open: r.open, b: r.b, tp: r.tp })})`);
+        await hooks.click(first);
+
+        step = 'scrolled out';
+        // #4880 (owner, 2026-12-03): once its ⓘ has scrolled out of the levers pane, the tip closes, so it never floats
+        // over the bar or the tabs above. Half out, it stays open and inside the pane: a click on a part-hidden ⓘ scrolls
+        // it into view after the tip opens, so that must not close it.
+        await hooks.scrollIntoView(first);
+        await hooks.click(first);
+        await settle(page);
+        /** Scrolls the pane so the first drawn ⓘ is half above the pane's visible top edge, or (`whole`) 4px past it. */
+        const ftScrollOut = (whole) => page.locator('[data-p3="levers-pane"]').evaluate((p, [sel, whole]) => {
+          const b = [...p.querySelectorAll(sel)].find((x) => x.getClientRects().length > 0);
+          const top = () => p.getBoundingClientRect().top + p.clientTop;
+          const br = b.getBoundingClientRect();
+          p.scrollTop += br.top - top() + (whole ? br.height + 4 : br.height / 2);
+          const nr = b.getBoundingClientRect();
+          return { paneTop: top(), b: { t: nr.top, bt: nr.bottom } };
+        }, ['[data-p3="lever-info"]', whole]);
+        const half = await ftScrollOut(false);
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(!!r && r.open && half.b.t < half.paneTop && half.b.bt > half.paneTop && r.tp.t >= half.paneTop,
+          `${where}: with its ⓘ half out of the levers pane, the tip stays open, inside the pane (${JSON.stringify({ half, open: r?.open, tipTop: r?.tp.t })})`);
+        const gone = await ftScrollOut(true);
+        await settle(page);
+        r = await ftRead(page, 0);
+        ok(!!r && gone.b.bt < gone.paneTop && !r.open && r.expanded === 'false',
+          `${where}: once its ⓘ has scrolled out of the levers pane, the tip closes and never floats over the chrome above it (${JSON.stringify({ gone, open: r?.open, expanded: r?.expanded, tipTop: r?.tp.t })})`);
+        if (SHOTS && r?.open) await page.screenshot({ path: join(SHOTS, `tip-4872-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-scrolled-out.png`) });
+
+        step = 'one at a time';
+        await hooks.scrollIntoView(first);
+        await hooks.click(first);
+        // A click with no pointer press or focus move, as assistive technology sends one: only the tip's own rule closes the first.
+        await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((n) => n.getClientRects().length > 0)[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true })), FT_INFO);
+        await settle(page);
+        const r0 = await ftRead(page, 0), r1 = await ftRead(page, 1);
+        ok(!!r0 && !!r1 && !r0.open && r0.expanded === 'false' && r1.open && r1.expanded === 'true',
+          `${where}: opening another ⓘ closes the first; one tip is open at a time (first open ${r0?.open}, second open ${r1?.open})`);
+        await page.keyboard.press('Escape');
+
+        step = 'the flip';
+        // The pane's last ⓘ, scrolled to the pane's bottom edge: no room below for its tip, room above.
+        const last = infos.last();
+        const n = await infos.count();
+        await page.locator('[data-p3="levers-pane"]').evaluate((p, sel) => {
+          const b = [...p.querySelectorAll(sel)].filter((x) => x.getClientRects().length > 0).pop();
+          if (b) p.scrollTop += b.getBoundingClientRect().bottom - (p.getBoundingClientRect().bottom - 4);
+        }, '[data-p3="lever-info"]');
+        await settle(page);
+        await hooks.click(last);
+        await settle(page);
+        const f = await ftRead(page, n - 1);
+        if (SHOTS && w === 380) await page.screenshot({ path: join(SHOTS, `tip-4872-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-flipped.png`) });
+        ok(!!f && f.open && f.b.bt + FT_GAP + f.tp.h > f.H - FT_GAP && Math.abs(f.b.t - f.tp.bt - FT_GAP) <= 0.5 && f.tp.t >= FT_GAP - 0.5,
+          `${where}: with no room below, the tip flips above its ⓘ, ${FT_GAP}px from it and inside the window (${JSON.stringify(f && { label: f.label, b: f.b, tp: f.tp, H: f.H })})`);
+        await page.keyboard.press('Escape');
+
+        step = 'the sweep';
+        for (const [place, floor] of Object.entries(FT_SWEEP)) {
+          await goPlace(page, place);
+          await showLevers(page, w);
+          const all = page.locator(FT_INFO).filter({ visible: true });
+          const count = await all.count();
+          const bad = [];
+          let shifted = 0;
+          for (let k = 0; k < count; k++) {
+            await hooks.scrollIntoView(all.nth(k));
+            await hooks.click(all.nth(k));
+            await settle(page);
+            const s = await ftRead(page, k);
+            if (!s?.open) { bad.push(`${s?.label}: not open`); continue; }
+            const { b, tp, W, H } = s;
+            const below = Math.abs(tp.t - b.bt - FT_GAP) <= 0.5, above = Math.abs(b.t - tp.bt - FT_GAP) <= 0.5;
+            const inside = tp.l >= FT_GAP - 0.5 && tp.r <= W - FT_GAP + 0.5 && tp.t >= FT_GAP - 0.5 && tp.bt <= H - FT_GAP + 0.5;
+            const centered = Math.abs((tp.l + tp.r) / 2 - (b.l + b.r) / 2) <= 0.5;
+            // Off center only where centered would cross the window's margin.
+            const wantShift = (b.l + b.r) / 2 - tp.w / 2 < FT_GAP || (b.l + b.r) / 2 + tp.w / 2 > W - FT_GAP;
+            if (!centered) shifted++;
+            if (!inside || !(below || above) || centered === wantShift) bad.push(`${s.label}: ${JSON.stringify({ b, tp, W, H })}`);
+            if (SHOTS && w === 380 && !centered) await page.screenshot({ path: join(SHOTS, `tip-4872-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-shifted.png`) });
+            await hooks.click(all.nth(k));
+          }
+          ok(count >= floor && bad.length === 0,
+            `${where}: every ⓘ's tip stays ${FT_GAP}px inside the window, ${FT_GAP}px from its ⓘ, centered on it unless that would cross the window's margin (${place}: ${count} read, floor ${floor}, ${shifted} shifted${bad.length ? `; off: ${bad.slice(0, 3).join(' | ')}` : ''})`);
+          if (w === 380 && place === 'color-contrast') ok(shifted >= 1, `${where}: at 380 a tip near the window's edge shifts to stay inside it (${shifted} shifted on ${place})`);
+        }
+
+        step = 'forced colors';
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+        const fi = page.locator(FT_INFO).filter({ visible: true }).nth(0);
+        await hooks.scrollIntoView(fi);
+        await hooks.click(fi);
+        await settle(page);
+        const fc = await page.evaluate((sel) => {
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position:absolute;width:1px;height:1px;color:CanvasText;background-color:Canvas;forced-color-adjust:none';
+          document.body.append(probe);
+          const pc = getComputedStyle(probe), ink = pc.color, ground = pc.backgroundColor;
+          probe.remove();
+          const b = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0);
+          const t = b && document.getElementById(b.getAttribute('aria-controls') ?? '');
+          const cs = t && getComputedStyle(t);
+          return { active: matchMedia('(forced-colors: active)').matches, open: !!t?.matches(':popover-open'), ink, ground,
+            edge: cs && { w: parseFloat(cs.borderTopWidth), style: cs.borderTopStyle, color: cs.borderTopColor, wl: parseFloat(cs.borderLeftWidth) }, fill: cs?.backgroundColor };
+        }, FT_INFO);
+        if (SHOTS && w === 380) await page.screenshot({ path: join(SHOTS, `tip-4872-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-forced-colors.png`) });
+        ok(fc.active && fc.open && !!fc.edge && fc.edge.w >= 1 && fc.edge.wl >= 1 && fc.edge.style === 'solid' && fc.edge.color === fc.ink && fc.fill === fc.ground && fc.ink !== fc.ground,
+          `${where}: under forced colors the tip keeps a CanvasText edge on a Canvas fill (${JSON.stringify(fc)})`);
+        await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+        await hooks.click(fi);
+        await settle(page);
+
+        step = 'a rebuilt pane';
+        // A pane rebuilt while a tip is open takes the tip out of the page, and the platform hides it without an event.
+        // Its window listeners must not outlive it: the next Escape reaches a listener below the window.
+        await hooks.click(fi);
+        await settle(page);
+        const gone2 = await page.evaluate((sel) => {
+          const b = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0);
+          const t = b && document.getElementById(b.getAttribute('aria-controls') ?? '');
+          const was = !!t?.matches(':popover-open');
+          (b?.closest('.p3-lsec') ?? b?.parentElement)?.remove();
+          return { was, inPage: !!t?.isConnected };
+        }, FT_INFO);
+        await ftEscWatch(page, true);
+        await page.keyboard.press('Escape');
+        const escR = await ftEscWatch(page, false);
+        ok(gone2.was && !gone2.inPage && escR === 1,
+          `${where}: once a rebuild takes the open tip out of the page, Escape is not swallowed: a listener below the window sees it (${JSON.stringify({ ...gone2, saw: escR })})`);
+        ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      } catch (e) {
+        ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+      } finally { await ctx.close(); }
+    }
+  }
+}
+} // 4872
+// =============================================================================================
+// §4889 — A CHECK ROW DRAWS NO HOVER; ONLY ITS BOX ANSWERS THE POINTER (#4889, owner decision B, 2026-12-03)
+// =============================================================================================
+// Every check list's row (`.p3-btn.p3-check`: Update file, Brand › Modes, Docs) is one button, the whole row its target.
+// Under the pointer the row draws nothing, no edge and no fill; an unticked row's box darkens its own edge, from the
+// field's rest edge to its hover edge; a ticked box, already filled, stays as it was. Keyboard focus still rings the row.
+// Read on the plugin's Update file (the Usage panels tick, planted as §3137 plants it), on its Docs › Style guides (a
+// tree row, and a kind chip: a check drawn with a resting edge, which keeps that edge under the pointer and whose box
+// answers as a row's does), and on the web's Brand › Modes, light and dark, at 1280.
+// INDEPENDENT OF ITS SUBJECT (docs/34). Every expected color is typed here: the row's transparent edge and fill, and the
+// box's two edges per theme (`color.field.border.rest` and `.hover` as the build resolved them, read once and typed).
+// Nothing is read from `chrome.css`. ACTUAL is the browser's computed style under a real pointer. The ring is held by
+// `ringMisses`, whose color is the emission's own walk (FOCUS_HEX).
+// Mutations, each failing here by name:
+//  (a) the row's hover back to `border-color: var(--p3-field-edge-hover)` → `#4889 … hovering a check row draws no edge
+//      and no fill on the row`, on both lists, both themes;
+//  (b) the box's hover rule dropped → `#4889 … hovering an unticked row darkens its box's edge`;
+//  (c) the box rule's `:not([aria-checked="true"], [aria-checked="mixed"])` dropped → `#4889 … hovering a ticked row
+//      leaves its filled box as it was`.
+//  (d) the kind chip's hover rule dropped → `#4889 … Docs kind chip: hovering a chip keeps its resting edge and fill`.
+// With a shots directory (`npm run test:chrome -- <dir>`), it writes the Update file row at rest and hovered, per theme,
+// at deviceScaleFactor 2.
+if (runs('4889')) {
+console.log(`\n#4889: a check row draws no hover; only its box answers the pointer\n${'='.repeat(78)}`);
+const CR_NONE = 'rgba(0, 0, 0, 0)';   // the row's edge and fill, at rest and under the pointer
+// #808284 → #4e5052 light, #67696b → #999a9c dark: the field's rest and hover edges, read off the build once (2026-12-04).
+const CR_BOX = { light: { rest: 'rgb(128, 130, 132)', hover: 'rgb(78, 80, 82)' }, dark: { rest: 'rgb(103, 105, 107)', hover: 'rgb(153, 154, 156)' } };
+/** The row's four edges, fill and shadow, its box's edge and fill, and whether it is ticked. */
+const crRead = (loc) => loc.evaluate((n) => {
+  const cs = getComputedStyle(n), b = n.querySelector('.p3-check-box'), bs = b && getComputedStyle(b);
+  return { edges: [...new Set([cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor])].join(' '),
+    fill: cs.backgroundColor, image: cs.backgroundImage, shadow: cs.boxShadow,
+    box: bs ? [...new Set([bs.borderTopColor, bs.borderRightColor, bs.borderBottomColor, bs.borderLeftColor])].join(' ') : null, boxFill: bs?.backgroundColor ?? null,
+    ticked: n.getAttribute('aria-checked') === 'true' };
+});
+const crPlain = (s) => s.edges === CR_NONE && s.fill === CR_NONE && s.image === 'none' && s.shadow === 'none';
+const crHover = async (page, loc) => { await page.mouse.move(1, 1); await settle(page); await loc.hover(); await settle(page); return crRead(loc); };
+const crAway = async (page) => { await page.mouse.move(1, 1); await settle(page); };
+/** Holds one row through rest, hover and keyboard focus; `ticked` names the state it is read in. */
+const crHold = async (page, where, list, loc, theme, ticked) => {
+  await hooks.scrollIntoView(loc);
+  await crAway(page);
+  const rest = await crRead(loc);
+  const hov = await crHover(page, loc);
+  ok(rest.ticked === ticked && crPlain(rest) && crPlain(hov),
+    `${where}: ${list}: hovering a check row draws no edge and no fill on the row (${ticked ? 'ticked' : 'unticked'}; at rest ${JSON.stringify(rest)}, hovered ${JSON.stringify(hov)})`);
+  if (ticked) ok(rest.box === hov.box && rest.boxFill === hov.boxFill,
+    `${where}: ${list}: hovering a ticked row leaves its filled box as it was (edge ${rest.box} → ${hov.box}, fill ${rest.boxFill} → ${hov.boxFill})`);
+  else ok(rest.box === CR_BOX[theme].rest && hov.box === CR_BOX[theme].hover,
+    `${where}: ${list}: hovering an unticked row darkens its box's edge, field edge ${CR_BOX[theme].rest} to field hover edge ${CR_BOX[theme].hover} (drew ${rest.box} → ${hov.box})`);
+  await crAway(page);
+  return { rest, hov };
+};
+/** Keyboard focus on the row, reached by Tab from the control before it, still draws the chrome ring. */
+const crRing = async (page, where, list, loc, theme) => {
+  await crAway(page);
+  await loc.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  const on = await loc.evaluate((n) => n === document.activeElement && n.matches(':focus-visible'));
+  const ring = on ? await page.evaluate(FOCUS_RING_READ, [false, [], INSPECT_LEGACY]) : null;
+  const miss = ring ? ringMisses(ring, theme) : ['not focused by the keyboard'];
+  ok(miss.length === 0, `${where}: ${list}: keyboard focus on a check row still draws the chrome ring (${ring ? `${ring.width}px ${ring.hex} at ${ring.offset}px, ${ring.r}:1` : 'no ring'}${miss.length ? ` — ${miss.join(', ')}` : ''})`);
+  await page.evaluate(() => document.activeElement?.blur());
+};
+const CR_SETS = ['button', 'select', 'checkbox-control', 'badge', 'tag', 'divider', 'text-field', 'list'];
+const CR_FILE = { type: 'file-sets', present: CR_SETS, setUp: true, queued: [], due: Object.fromEntries(CR_SETS.map((id) => [id, { state: 'current' }])), unpaneled: CR_SETS, panelLeads: CR_SETS.length };
+const CR_CHECK = { type: 'update-check', previewHash: 'H-4889', missing: [], refused: [],
+  sets: CR_SETS.map((def) => ({ def, hash: def, members: 12, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) };
+for (const theme of ['light', 'dark']) {
+  // Update file, in the plugin: the Usage panels tick, ticked by default, then unticked.
+  {
+    const where = `#4889 figma ${theme} 1280`;
+    const list = 'Update file';
+    const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900, scale: SHOTS ? 2 : 1 });
+    let step = 'open Update file';
+    try {
+      await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-sets-request', 'update-check-request'].includes(m.type)) window.__q.push(m.type); }); });
+      await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
+      await postMsg(page, CR_FILE);
+      await hooks.click(page.locator('[data-p3="update-file"]'));
+      await page.waitForFunction(() => window.__q.includes('file-sets-request'), null, { timeout: 5000 }).catch(() => {});
+      await postMsg(page, CR_FILE);
+      await page.waitForFunction(() => window.__q.includes('update-check-request'), null, { timeout: 5000 }).catch(() => {});
+      await postMsg(page, CR_CHECK);
+      await hooks.click(page.locator('[data-p3="update-components-fold"]'));
+      const row = page.locator('[data-p3="update-check-panels"]');
+      await hooks.need(page, '[data-p3="update-check-panels"]');
+      step = 'the ticked row';
+      await crHold(page, where, list, row, theme, true);
+      step = 'untick it';
+      await hooks.click(row);
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-check-panels"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
+      step = 'the unticked row';
+      await crHold(page, where, list, row, theme, false);
+      if (SHOTS) {
+        const area = page.locator('[data-p3="update-group-panels"]');
+        await crAway(page);
+        await area.screenshot({ path: join(SHOTS, `check-row-4889-update-file-${theme}-rest.png`) });
+        await row.hover(); await settle(page);
+        await area.screenshot({ path: join(SHOTS, `check-row-4889-update-file-${theme}-hover.png`) });
+      }
+      step = 'keyboard focus';
+      await crRing(page, where, list, row, theme);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // Docs › Style guides, in the plugin: a tree row, and a kind chip, which keeps its resting edge under the pointer.
+  {
+    const where = `#4889 figma ${theme} 1280`;
+    const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+    let step = 'open Docs';
+    try {
+      await hooks.click(page.locator('[data-p3="rail-documentation"]'));
+      await hooks.need(page, '[data-p3="style-guides"]');
+      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+      await hooks.need(page, '[data-p3="style-guides"] .p3-sg-row > .p3-btn.p3-sg-check');
+      step = 'a tree row';
+      const tree = page.locator('[data-p3="style-guides"] .p3-sg-row > .p3-btn.p3-sg-check').first();
+      const treeTicked = (await tree.getAttribute('aria-checked')) === 'true';
+      await crHold(page, where, 'Docs tree', tree, theme, treeTicked);
+      if (treeTicked) { await hooks.click(tree); await crHold(page, where, 'Docs tree', tree, theme, false); }
+      step = 'a kind chip';
+      const chip = page.locator('[data-p3="sg-kind-color"]');
+      if ((await chip.getAttribute('aria-checked')) !== 'false') await hooks.click(chip);
+      await page.waitForFunction(() => document.querySelector('[data-p3="sg-kind-color"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
+      await hooks.scrollIntoView(chip);
+      await crAway(page);
+      const rest = await crRead(chip);
+      const hov = await crHover(page, chip);
+      ok(!rest.ticked && rest.edges !== CR_NONE && hov.edges === rest.edges && hov.fill === rest.fill && hov.shadow === rest.shadow,
+        `${where}: Docs kind chip: hovering a chip keeps its resting edge and fill (at rest ${JSON.stringify(rest)}, hovered ${JSON.stringify(hov)})`);
+      ok(rest.box === CR_BOX[theme].rest && hov.box === CR_BOX[theme].hover,
+        `${where}: Docs kind chip: hovering an unticked chip darkens its box's edge, field edge ${CR_BOX[theme].rest} to field hover edge ${CR_BOX[theme].hover} (drew ${rest.box} → ${hov.box})`);
+      await crAway(page);
+      ok(errors.length === 0, `${where}: Docs: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: Docs: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // Brand › Modes, on the web: one row ticked, one unticked, as the brand opens.
+  {
+    const where = `#4889 web ${theme} 1280`;
+    const list = 'Brand › Modes';
+    const { ctx, page, errors } = await open({ host: 'web', theme, w: 1280, h: 900 });
+    let step = 'open Brand';
+    try {
+      await goPlace(page, 'brand');
+      const rows = page.locator('[data-p3="levers-pane"] .p3-btn.p3-check[data-p3^="mode-on-"]');
+      await hooks.need(page, '[data-p3="levers-pane"] .p3-btn.p3-check[data-p3^="mode-on-"]');
+      const ticks = await rows.evaluateAll((ns) => ns.map((n) => n.getAttribute('aria-checked')));
+      const on = ticks.indexOf('true'), off = ticks.indexOf('false');
+      ok(on >= 0 && off >= 0, `${where}: ${list}: the brand opens with a ticked and an unticked mode row to hold (${JSON.stringify(ticks)})`);
+      step = 'the ticked row';
+      if (on >= 0) await crHold(page, where, list, rows.nth(on), theme, true);
+      step = 'the unticked row';
+      if (off >= 0) await crHold(page, where, list, rows.nth(off), theme, false);
+      step = 'keyboard focus';
+      if (off >= 0) await crRing(page, where, list, rows.nth(off), theme);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
+} // 4889
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
