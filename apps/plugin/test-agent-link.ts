@@ -347,8 +347,8 @@ type Case = { cmd: string; args: Record<string, unknown>; ui: Record<string, unk
 const withoutLines = (m: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
   if (!m) return m;
   // #3326: `causes` is the drawer's too, dropped with `lines` (`forAgent`). #1909: so is a refusal's `collisions`, the
-  // panel's Skip or Rename list.
-  const { lines: _drawer, causes: _marks, collisions: _panel, ...rest } = m;
+  // panel's Skip or Rename list. #4878: and a prune preview's `groups`, Clean up's rows.
+  const { lines: _drawer, causes: _marks, collisions: _panel, groups: _rows, ...rest } = m;
   return rest;
 };
 /** Each verdict kind's keys as the agent link read them before #2177, in order: typed here, never read from the code. */
@@ -405,6 +405,13 @@ for (const c of CASES) {
   if (uiVerdict && 'causes' in uiVerdict) {
     ok(Array.isArray(uiVerdict.causes) && !('causes' in (r.result?.verdict ?? {})),
       `#3326 causes/${c.cmd}: the panel's verdict carries its causes, the agent's does not (${JSON.stringify(uiVerdict.causes)})`);
+  }
+  // #4878: a prune preview's items by kind reach the panel (Clean up's rows), and never the agent, whose envelope keeps the
+  // keys it had (it reads the same items in `prunePlan`). MUTATION: `forAgent` keeping `groups` → this arm, by name.
+  if (c.verdictType === 'prune-result' && uiVerdict && !uiVerdict.applied) {
+    const g = uiVerdict.groups as Record<string, unknown> | undefined;
+    ok(!!g && Array.isArray(g.styles) && Array.isArray(g.variables) && Array.isArray(g.furniture) && !('groups' in (r.result?.verdict ?? {})),
+      `#4878 groups/${c.cmd}: the panel's preview carries its items by kind, the agent's verdict does not (${JSON.stringify(g)})`);
   }
   // PILLS (the owner's call): the panel shows an agent's verdict as it shows a button's — the same message,
   // except that a prune PREVIEW goes pill-only, so it can never open the confirm dialog on the owner's screen.
