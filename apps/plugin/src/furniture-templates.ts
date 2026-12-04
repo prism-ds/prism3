@@ -38,7 +38,7 @@
  * result (whether a rotated bracket lays out as drawn inside an auto-layout row) is host-verified, the same
  * posture as `file-components.ts`.
  */
-import { autoLayout, fontKey, isTemplateSet, solid, stackVariants, REGULAR } from './file-components';
+import { autoLayout, fontKey, isTemplateSet, placeClear, solid, stackVariants, REGULAR } from './file-components';
 import type { FileComponentsApi, FNode } from './file-components';
 
 export const LABEL_SET = '_Label';
@@ -246,16 +246,6 @@ export interface TemplatesResult {
   fontMisses: string[];
 }
 
-/** Where a new template goes: right of everything already on the page, 160 clear — the visible gap between sets
- *  (`SET_GAP`, #2723). The templates carry no labels, so their frame is their edge. */
-const placeRight = (page: TemplatesPage, node: FNode): void => {
-  const boxes = ((page.children ?? []) as { x?: number; width?: number }[]).filter((n) => n !== (node as unknown));
-  if (!boxes.length) return;
-  const n = node as { x?: unknown; y?: unknown };
-  n.x = Math.max(...boxes.map((b) => (b.x ?? 0) + (b.width ?? 0))) + 160;
-  n.y = 0;
-};
-
 /**
  * Build whichever of `_Label`, `_inverse-backdrop` and `_scrim-backdrop` the page does not hold yet, each found on its own and in
  * any case. Never throws for a missing face (reported) or a missing variable (the placeholder fill, reported).
@@ -274,21 +264,21 @@ export const ensureFurnitureTemplates = async (api: TemplatesApi, page: Template
     }
     const misses: string[] = [];
     const set = buildLabel(api, page, loaded, misses);
-    placeRight(page, set);
+    placeClear(page, [set]);
     out.built.push(LABEL_SET);
     out.fontMisses.push(...new Set(misses));
   }
   if (has('COMPONENT', BACKDROP_COMPONENT)) out.present.push(BACKDROP_COMPONENT);
   else {
     const { component, binding } = await buildBackdrop(api, page);
-    placeRight(page, component);
+    placeClear(page, [component]);
     out.built.push(BACKDROP_COMPONENT);
     out.backdropBinding = binding;
   }
   if (has('COMPONENT', SCRIM_COMPONENT)) out.present.push(SCRIM_COMPONENT);
   else {
     const { component, binding } = await buildScrim(api, page);
-    placeRight(page, component);
+    placeClear(page, [component]);
     out.built.push(SCRIM_COMPONENT);
     out.scrimBinding = binding;
   }
