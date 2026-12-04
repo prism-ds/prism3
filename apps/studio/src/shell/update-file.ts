@@ -41,7 +41,7 @@
  * offered too (#3137 Q3137.7 A): counted as the tab opens, removed on Remove, the hand-edited ones kept. Since #4878 (owner
  * decision A, 2026-12-03; #4882 Q9) all of it is one card of rows, one per kind, collapsed ("Styles · 12"), each a
  * disclosure opening to its names (variables and modes by collection, styles by kind), with one consequence line under
- * the rows, and one Remove in the foot for every row, which runs the removals one after another (`advance`).
+ * the rows while a Styles or Variables row shows (#4927), and one Remove in the foot for every row, which runs the removals one after another (`advance`).
  *
  * DIALOG: modal (`aria-modal`), focus into it as it opens and back to the button as it closes, by any path; Escape and a
  * click on the scrim close it; Tab stays inside (`trapTab`). A repaint keeps focus on the same control (`data-key`) and
@@ -53,7 +53,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanRowsOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type CleanKind, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanRowsOf, cleanConsequenceOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type CleanKind, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups } from '../../../plugin/src/messages';
@@ -779,7 +779,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     // Never after a failed restore: the brand on screen is then the demo's, and its preview would not be the file's.
     // #4878: a preview already out or in hand is this opening's, as the panels' count below; asked once, so the end of
     // Remove's delete never asks again while its next removal runs.
-    if (!pruneAsked && !r0.off) { pruneAsked = true; if (!r0.prune.busy && !r0.prune.preview) lend.pruneCheck(); }
+    // #4927: nor while Remove's removals run, in an opening that began mid-chain: a dry run would run beside them.
+    if (!pruneAsked && !r0.off) { pruneAsked = true; if (!r0.prune.busy && !r0.prune.preview && !removing.length) lend.pruneCheck(); }
     // Read again after asking: the dry run is out now, and the tab says so rather than drawing the reading from before.
     const r = lend.read();
     const p = r.prune;
@@ -836,7 +837,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
         li.append(show, names);
         list.append(li);
       }
-      body.push(card(list, hook(h('p', 'p3-sub', UPDATE_COPY.cleanConsequence), 'clean-consequence')));
+      // #4927 (owner decision (b)): the line speaks of styles and variables, so only their rows bring it.
+      body.push(card(list, ...(cleanConsequenceOf(rows) ? [hook(h('p', 'p3-sub', UPDATE_COPY.cleanConsequence), 'clean-consequence')] : [])));
     }
     // The preview's own count, as Remove counted it before the rows, then the panels and the tables.
     const n = (p.preview?.count ?? 0) + rows.reduce((a, x) => a + (x.kind === 'panels' || x.kind === 'tables' ? x.n : 0), 0);

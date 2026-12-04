@@ -486,7 +486,8 @@ export const UPDATE_COPY = {
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
   /** #4878 (owner decision A, 2026-12-03; #4882 Q9): one row per kind, collapsed, each opening to its names; one line
-   *  under the rows; one Remove for every row. DRAFT for the owner, except `remove`, Clean up's Remove as it was. */
+   *  under the rows (styles and variables only, `cleanConsequenceOf`); one Remove for every row. The owner approved
+   *  these words as drafted (#4927, 2026-12-04). */
   cleanRow: (kind: string, n: number): string => `${kind} · ${n}`,
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', collections: 'Collections', furniture: 'Canvas labels and backdrops',
     panels: 'Usage panels', tables: 'Style-guide tables' } as Record<CleanKind, string>,
@@ -656,3 +657,7 @@ export const cleanRowsOf = (o: {
   add('tables', o.tables.length, [{ head: null, names: o.tables.map((t) => t.name) }]);
   return rows;
 };
+
+/** #4927 (owner decision (b), 2026-12-04): Clean up's consequence line speaks of styles and variables, so it shows only
+ *  when a Styles or a Variables row does. */
+export const cleanConsequenceOf = (rows: readonly CleanRow[]): boolean => rows.some((r) => r.kind === 'styles' || r.kind === 'variables');

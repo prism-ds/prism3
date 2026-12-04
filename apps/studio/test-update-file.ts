@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, cleanRowsOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { UPDATE_COPY, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -596,6 +596,13 @@ ok(!compsOpensOf({ blocked: 0, due: 0 }), '#3712 Q-UD3 open: none: nothing block
     '#4878 rows: no Modes row with no stale mode');
   ok(cleanRowsOf({ groups: null, panels: { drawn: 2, removable: 0 }, tables: [], setName: String }).length === 0,
     '#4878 rows: with nothing to remove (only hand-edited panels), no row');
+  // #4927 (owner decision (b), 2026-12-04): the consequence line only with a Styles or a Variables row.
+  // MUTATION: `cleanConsequenceOf` always true → `#4927 consequence: usage panels and style-guide tables only …`.
+  ok(!cleanConsequenceOf(cleanRowsOf({ groups: null, panels: { drawn: 6, removable: 4 }, tables: [{ name: 'Elevation' }], setName: String })),
+    '#4927 consequence: usage panels and style-guide tables only: no line');
+  ok(cleanConsequenceOf(cleanRowsOf({ groups: { ...groups, variables: [] }, panels: null, tables: [], setName: String }))
+    && cleanConsequenceOf(cleanRowsOf({ groups: { ...groups, styles: [] }, panels: null, tables: [], setName: String })),
+    '#4927 consequence: a Styles row brings the line, and so does a Variables row');
   ok(UPDATE_COPY.cleanRow(UPDATE_COPY.cleanKind.furniture, 7) === 'Canvas labels and backdrops · 7' && UPDATE_COPY.remove(31) === 'Remove 31 items' && UPDATE_COPY.remove(1) === 'Remove 1 item',
     `#4878 copy: a row reads "Kind · N"; Remove keeps its count (${UPDATE_COPY.remove(31)})`);
   // The boundary: a preview's groups kept whole, or dropped whole when malformed.

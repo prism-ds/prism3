@@ -22712,10 +22712,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.need(page, '[data-p3="clean-row-panels"]');
     const cl = await page.evaluate(() => ({ row: document.querySelector('[data-p3="clean-row-panels"]')?.textContent ?? null,
       notes: [...document.querySelectorAll('#p3-upd-clean-panels [data-p3="clean-row-note"]')].map((n) => n.textContent), rm: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null,
-      group: !!document.querySelector('[data-p3="update-group-panels"]') }));
+      group: !!document.querySelector('[data-p3="update-group-panels"]'), consequence: !!document.querySelector('[data-p3="clean-consequence"]') }));
     ok(canon(count) === canon({ type: 'panels-clean', confirm: false }) && cl.row === 'Usage panels · 30'
       && JSON.stringify(cl.notes) === JSON.stringify(['32 usage panels already in this file.', 'Panels edited by hand stay. Adding usage panels in Docs draws them back.']) && cl.rm === 'Remove 30 items',
-      `${where}: Q3137.7 A, #4878: with panels not added, Clean up counts the drawn panels as it opens, as the row "Usage panels · 30" (DRAFT), and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
+      `${where}: Q3137.7 A, #4878: with panels not added, Clean up counts the drawn panels as it opens, as the row "Usage panels · 30", and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
+    // #4927 (owner decision (b), 2026-12-04): the consequence line speaks of styles and variables, so a Clean up holding
+    // only usage panels has none. The arm below, with a Styles row, has it once. MUTATION: `cleanConsequenceOf` always
+    // true (`state/update-file.ts`) → `#4927 consequence line: none with only usage panels`, by name.
+    ok(cl.row === 'Usage panels · 30' && !cl.consequence, `${where}: #4927 consequence line: none with only usage panels (${JSON.stringify(cl)})`);
     const mc = await measure(page, `${where} / Clean up, panels`, 'figma', w);
     check(mc, `${where} / Clean up, panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]'] });
     await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
@@ -22787,6 +22791,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await postMsg(page, { type: 'prune-result', ok: true, applied: true, count: 8, summary: 'Removed 8 stale items.' });
     await settle(page);
     const s2 = await sent();
+    // #4927 (review nit 3): closed and opened again onto Clean up while the panels' removal is out, the dialog asks for
+    // no dry run beside it. MUTATION: `cleanBody` asking while `removing` holds a removal → this arm, by name.
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+    await settle(page);
+    const s2b = await sent();
+    ok(JSON.stringify(s2b) === JSON.stringify(['prune:true', 'panels:true']),
+      `${where}: #4927 Clean up rows: opened again while Remove's removals run, it asks for no dry run beside them (${JSON.stringify(s2b)})`);
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
     await settle(page);
     const s3 = await sent();
@@ -22794,6 +22808,25 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       `${where}: #4878 Clean up rows: one Remove removes every row's items, one after another, each on the answer before (${JSON.stringify([s1, s2, s3])})`);
     await postMsg(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['t1', 't2', 't3'], summary: '3 tables removed' });
     await settle(page);
+    // #4927 (review nit 2): a prune that fails stops the rest. Remove posts the prune; the host refuses it (`ok:false`, as
+    // `main.ts` posts a refusal); no panels and no tables removal follows. MUTATION: `advance` without its stop on a
+    // failed prune (`shell/update-file.ts`) → `#4927 Clean up rows: a failed prune stops …`, by name.
+    step = 'Clean up, a failed prune';
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0 });
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 8, summary: 'the paragraph', previewHash: 'h4927', groups: G4878 });
+    await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [{ id: 't4', name: 'Elevation' }] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="clean-rows"] > li').length === 5, null, { timeout: 5000 }).catch(() => {});
+    const q1 = await page.evaluate(() => window.__q.length);
+    const sentFail = () => page.evaluate((n) => window.__q.slice(n).map((m) => m.type === 'prune' ? `prune:${m.confirm}` : m.type === 'panels-clean' ? `panels:${m.confirm}` : m.type === 'style-guide-cleanup' ? `tables:${m.ids.join(',')}` : null).filter(Boolean), q1);
+    await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
+    await settle(page);
+    const f1 = await sentFail();
+    await postMsg(page, { type: 'prune-result', ok: false, applied: false, count: 0, summary: 'Another write holds this file.' });
+    await settle(page);
+    const f2 = await sentFail();
+    ok(JSON.stringify(f1) === JSON.stringify(['prune:true']) && JSON.stringify(f2) === JSON.stringify(['prune:true']),
+      `${where}: #4927 Clean up rows: a failed prune stops the panels and tables removals after it (${JSON.stringify([f1, f2])})`);
+    await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [] });
     // The panels' count put back as the removal left it, which the Documentation step below reads.
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
     await settle(page);
