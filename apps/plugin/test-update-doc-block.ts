@@ -282,6 +282,11 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   }
   ok(setNamed('_Doc-block') && ['badge', 'tag', 'list-item', 'divider'].every(setNamed),
     `#4809 panels-only: the run built _Doc-block and its four sets (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+  // JOB 126 (B): the sets step drew one panel each beside Badge, Tag and Divider, once the template was in. List item
+  // gets none: it is not its family's lead, and its family's one panel goes beside List (#2927), which this file lacks.
+  // Literal, sorted. (mutation: `docBlockNow` no longer drawing the waiting panels → this arm, `(none)`)
+  ok(JSON.stringify([...livePanels()].sort()) === '["badge","divider","tag"]' && panelFamily('list-item')?.lead === 'list',
+    `#4809 panels-only: the sets step draws one panel each beside Badge, Divider and Tag, and none beside List item, whose family's panel is List's (${livePanels().sort().join(', ') || 'none'})`);
   // The update step: checked again (the sets step moved the file), held against what was reviewed, then applied.
   const again = await send({ type: 'update-check-request', defs: updatable }, ['update-check']);
   ok(!!again && recheckHolds(updatable, answered?.sets ?? [], again.sets ?? []),
