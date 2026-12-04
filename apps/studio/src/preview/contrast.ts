@@ -1,5 +1,5 @@
 /**
- * Color › Contrast, the preview (#4804). WHAT IT SHOWS IS A DRAFT for the owner.
+ * Color › Contrast, the preview (#4804). What it shows is approved (owner, 2026-12-03, on #4868).
  *
  * One preview section per lever section, in the levers' order, each the shared section the lever moves, drawn by the
  * SAME code the Style guide and the other Color previews draw it with (`preview/sections/`):
