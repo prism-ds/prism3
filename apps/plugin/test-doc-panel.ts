@@ -242,7 +242,7 @@ import { docBlockLine, drawFurniture, furnishUpdate, furnitureLayout, seatNewSet
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, previewHashOf } from './src/update-apply';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
-import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
+import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecDef, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
 
 let failed = 0;
 let executed = 0;
@@ -349,6 +349,8 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       if (self.type === 'TEXT') return Math.max(1, Math.ceil(String(self.characters ?? '').length / 60)) * TEXT_LINE;
       const kids = flow(self);
       if (!self.layoutMode || !kids.length) return self._h as number;
+      // A HEIGHT LEFT FIXED STAYS FIXED (#4883), under `strictHeight`: see there.
+      if (strictHeight && self.layoutSizingVertical === 'FIXED') return self._h as number;
       const pad = Number(self.paddingTop ?? 0) + Number(self.paddingBottom ?? 0);
       const gap = Number(self.itemSpacing ?? 0);
       return pad + (self.layoutMode === 'VERTICAL' ? kids.reduce((a, c) => a + (c.height ?? 0), 0) + gap * (kids.length - 1) : Math.max(...kids.map((c) => c.height ?? 0)));
@@ -373,7 +375,12 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       }
       return { x: at.x + x, y: at.y + y, width: self.width!, height: self.height! };
     },
-    resize(w: number, h: number) { if (insideInstance(n as N)) { (n as N)._dropped = Number((n as N)._dropped ?? 0) + 1; return; } (n as N)._w = w; (n as N)._h = h; },
+    resize(w: number, h: number) {
+      if (insideInstance(n as N)) { (n as N)._dropped = Number((n as N)._dropped ?? 0) + 1; return; }
+      (n as N)._w = w; (n as N)._h = h;
+      // Under `strictHeight`, a resize fixes an auto-layout node's height at `h` until it is told to hug again (#4883).
+      if (strictHeight && (n as N).layoutMode) (n as N).layoutSizingVertical = 'FIXED';
+    },
     appendChild(c: N) { detach(c); c.parent = n; n.children.push(c); hostReset(c); },
     insertChild(i: number, c: N) { detach(c); c.parent = n; n.children.splice(i, 0, c); hostReset(c); },
     remove() { detach(n); n.removed = true; },
@@ -440,6 +447,16 @@ function hostReset(root: N): void {
     q.layoutSizingHorizontal = 'FIXED';
   }
 }
+/**
+ * A FRAME HUGS ITS HEIGHT ONLY WHEN TOLD TO (#4883), opt-in, for the spec panel's tests. The owner's draw of Breadcrumbs'
+ * specs (2026-12-03) showed both halves on the host: a row the drawer never told to hug was far taller than its one line
+ * of text, and a value cell resized to 1 tall clipped its swatch and hex to dashes until it was set to Hug. So under this
+ * flag a frame `createFrame` makes starts FIXED at Figma's 100, and a `resize` of any auto-layout node fixes its height
+ * at the height written; `layoutSizingVertical = 'HUG'` written after that is the one way back to hugging. Strict on
+ * purpose: if the host's own default hugs one axis, a drawer that says HUG still reads right, and one that relies on
+ * the default is caught. Off everywhere else, where every auto-layout frame hugs its children as before.
+ */
+let strictHeight = false;
 /** A node's width before its floor: the host's own layout, written here, never read off the panel. */
 function rawWidth(self: N): number {
   if (self.type === 'TEXT' && self.textAutoResize === 'WIDTH_AND_HEIGHT') return runWidth(String(self.characters ?? ''), typeof self.fontSize === 'number' ? self.fontSize : 14);
@@ -769,7 +786,7 @@ const host = (pages: N[], o: { template?: boolean; modes?: boolean; codeStyle?: 
     },
     loadFontAsync: async () => {},
     getLocalTextStylesAsync: async () => (o.codeStyle === false ? [] : [CODE_TEXT_STYLE]),
-    createFrame: () => mk('FRAME', 'Frame'),
+    createFrame: () => (strictHeight ? mk('FRAME', 'Frame', [], { _h: 100, layoutSizingVertical: 'FIXED' }) : mk('FRAME', 'Frame')),
     createText: () => mk('TEXT', 'Text'),
     variables: {
       getLocalVariablesAsync: async () => VARS,
@@ -3014,6 +3031,120 @@ const specPage = async (name: string) => {
 }
 
 /* ── census: which present leads have no live panel (#3137) ─────────────────────────────────────────────── */
+section('specs/cells — every color table hugs its rows, and every value is readable in its cell (#4883)');
+// The owner's draw of Breadcrumbs' specs (2026-12-03): rows far taller than their one line, and the Value cell clipping its
+// swatch and hex to dashes. Drawn here under `strictHeight`, where a height only hugs when the drawer says so. The numbers
+// are typed by hand from the host's model: a one-line cell is `TEXT_LINE` (16) tall, a swatch 12, the value column 120
+// (`COLOR_COLUMNS.value`), so its hex cell 120 - 12 - 6 = 102.
+{
+  const ROW = 16, VALUE_W = 120, HEX_W = 102, SWATCH_H = 12;
+  for (const [id, want] of [['breadcrumbs', { tables: 4, rows: 8, values: 4 }], ['button', undefined]] as const) {
+    const p = page(`↳ Specs cells ${id}`);
+    const { set } = await buildOn(p, id);
+    const named = [...new Set(planSpecPanel(def(id)).defs.flatMap((d) => d.sections).flatMap((x) => x.blocks).flatMap((b) => (b.type === 'Colors' ? b.rows.flatMap((r) => r.bindings.map((y) => y.variable)) : [])))];
+    const vars = named.map((name, i) => ({ id: `CV:${id}:${i}`, name: `zz/${name}`, variableCollectionId: 'VC:color', resolveForConsumer: () => ({ value: { r: 30 / 255, g: 30 / 255, b: 1, a: 1 } }) }));
+    const base = host([p]) as unknown as SpecApi;
+    const api = { ...base, variables: { ...base.variables!, getLocalVariablesAsync: async () => [...vars, ...VARS] } } as unknown as SpecApi;
+    strictHeight = true;
+    try {
+      const r = await drawSpecPanel(api, set, def(id));
+      const sp = specPanelsOn(p)[0];
+      // A color table: a column whose children include its `header` row of column names.
+      const tables = sp ? walk(sp).filter((c) => c.type === 'FRAME' && c.layoutMode === 'VERTICAL' && c.children.some((k) => k.name === 'header' && k.layoutMode === 'HORIZONTAL')) : [];
+      const rows = tables.flatMap((t) => t.children.filter((c) => c.type === 'FRAME' && c.layoutMode === 'HORIZONTAL'));
+      const tall = rows.filter((c) => c.height !== ROW).map((c) => `"${c.name}" ${c.height}`);
+      ok(r.drawn && rows.length > 0 && (want ? tables.length === want.tables && rows.length === want.rows : rows.length > 100) && !tall.length,
+        `specs/cells rows hug, ${id}: ${tables.length} tables, ${rows.length} rows, each one line (${ROW}) tall${tall.length ? `; taller: ${tall.slice(0, 3).join('; ')}` : ''}`);
+      const values = sp ? walk(sp).filter((c) => c.name === 'value' && c.type === 'FRAME') : [];
+      const clipped = values.flatMap((v) => {
+        const sw = v.children.find((k) => k.name === 'swatch'), hex = v.children.find((k) => k.name === 'hex');
+        const tx = String(hex ? walk(hex).find((x) => x.type === 'TEXT')?.characters ?? '' : '');
+        const bad = v.width !== VALUE_W || v.height !== ROW || sw?.height !== SWATCH_H || hex?.width !== HEX_W || hex?.height !== ROW || !/^#[0-9A-F]{6}$/.test(tx) || runWidth(tx) > HEX_W;
+        return bad ? [`${v.width}×${v.height}, swatch ${sw?.height}, hex "${tx}" ${hex?.width}×${hex?.height}`] : [];
+      });
+      ok(values.length > 0 && (want ? values.length === want.values : values.length > 100) && !clipped.length,
+        `specs/cells value fits, ${id}: ${values.length} value cells ${VALUE_W}×${ROW}, each swatch and hex whole inside${clipped.length ? `; clipped: ${clipped.slice(0, 3).join('; ')}` : ''}`);
+      // Every cell of a row, and every hex, is left hugging (review nit 1 on #4897): a one-line text cell measures 16 either
+      // way, so only the sizing it was left with shows a dropped `hugY` before the host's own wrap does.
+      const cells = rows.flatMap((row) => row.children).concat(values.flatMap((v) => v.children.filter((k) => k.name === 'hex')));
+      const fixed = cells.filter((c) => c.layoutSizingVertical !== 'HUG').map((c) => `"${c.name}" ${String(c.layoutSizingVertical)}`);
+      ok(cells.length > 0 && !fixed.length,
+        `specs/cells cells hug, ${id}: ${cells.length} cells and hexes left hugging their height${fixed.length ? `; not: ${fixed.slice(0, 3).join('; ')}` : ''}`);
+    } finally { strictHeight = false; }
+  }
+}
+
+section('specs/bare — a member that binds no color of its own gets no table, only its name in one line (Q4883.1 B)');
+// The owner's draw of Breadcrumbs (2026-12-03): two of its three color tables, and four of Breadcrumb item's five, were a
+// header and one row reading "Same as rest", with no rest to be the same as. Their colors sit on nested instances, which
+// have tables of their own. The texts and counts are typed by hand; a genuine "Same as rest" row (Button's focus-visible,
+// which binds exactly what rest binds) stays.
+{
+  const BREADCRUMBS = 'Path full, separator chevron and Path full, separator slash bind no color of their own; their nested parts carry theirs, in their own tables.';
+  const ITEM = 'Kind ancestor, separator chevron; Kind ancestor, separator slash; Kind overflow, separator chevron and Kind overflow, separator slash bind no color of their own; their nested parts carry theirs, in their own tables.';
+  // Breadcrumb item is not its family's lead, so its Color section is drawn in the Breadcrumbs panel.
+  const want: [string, string, number, string | undefined, number][] = [
+    // the page drawn, the set whose Color section is read, its tables, its line naming the bare members, its "Same as rest" rows
+    ['breadcrumbs', 'breadcrumbs', 1, BREADCRUMBS, 0],
+    ['breadcrumbs', 'breadcrumb-item', 1, ITEM, 0],
+    ['button', 'button', 8, undefined, 8],
+  ];
+  const drawn = new Map<string, { r: Awaited<ReturnType<typeof drawSpecPanel>>; sp: N | undefined }>();
+  for (const [id, set, nTables, line, nSame] of want) {
+    if (!drawn.has(id)) {
+      const p = page(`↳ Specs bare ${id}`);
+      const { set: node } = await buildOn(p, id);
+      const named = [...new Set(planSpecPanel(def(id)).defs.flatMap((d) => d.sections).flatMap((x) => x.blocks).flatMap((b) => (b.type === 'Colors' ? b.rows.flatMap((r) => r.bindings.map((y) => y.variable)) : [])))];
+      const vars = named.map((name, i) => ({ id: `BV:${id}:${i}`, name: `zz/${name}`, variableCollectionId: 'VC:color', resolveForConsumer: () => ({ value: { r: 30 / 255, g: 30 / 255, b: 1, a: 1 } }) }));
+      const base = host([p]) as unknown as SpecApi;
+      const api = { ...base, variables: { ...base.variables!, getLocalVariablesAsync: async () => [...vars, ...VARS] } } as unknown as SpecApi;
+      drawn.set(id, { r: await drawSpecPanel(api, node, def(id)), sp: specPanelsOn(p)[0] });
+    }
+    const { r, sp } = drawn.get(id)!;
+    const sec = sp ? walk(sp).find((c) => c.getSharedPluginData?.('prism3', 'specSection') === `${set}:color`) : undefined;
+    const tables = sec ? sec.children.filter((c) => c.type === 'FRAME' && c.children.some((k) => k.name === 'header')) : [];
+    const text = (c: N) => String(walk(c).find((x) => x.type === 'TEXT')?.characters ?? '');
+    // The section's own Paragraphs, in order: [0] the intro, [1] the line naming the bare members, when there are any.
+    const paras = sec ? sec.children.filter((c) => c.type === 'INSTANCE').map(text).slice(1) : [];
+    const same = tables.flatMap((t) => t.children).filter((row) => row.children.some((c) => c.name === 'part' && text(c) === 'Same as rest'));
+    const empty = tables.filter((t) => t.children.filter((c) => c.type === 'FRAME' && c.name !== 'header').every((row) => row.children.some((c) => text(c) === 'Same as rest')));
+    ok(r.drawn && !!sec && tables.length === nTables && same.length === nSame && (line ? paras[1] === line : !paras.slice(1).some((x) => x.includes('no color of'))) && (id === 'button' || !empty.length),
+      `specs/bare ${set}: ${r.drawn ? "" : `not drawn (${specItems(r).join("; ")}) `}${tables.length} color tables (want ${nTables}), ${same.length} "Same as rest" rows (want ${nSame}), ${empty.length} tables saying only that; ${line ? `the line naming the bare members ${paras[1] === line ? 'present' : `wrong: "${paras[1] ?? ''}"`}` : 'no bare line'}`);
+  }
+}
+
+{
+  // Every member bare: the section says so in one line and holds no table. List's members bind nothing; its items do,
+  // so the line says where the colors are (owner, 2026-12-03, on #4897).
+  const colorOf = (id: string) => planSpecPanel(def(id)).defs.find((d) => d.def === id)!.sections.find((x) => x.id === 'color')!.blocks;
+  const read = (blocks: ReturnType<typeof colorOf>) => blocks.map((b) => (b.type === 'Paragraph' ? `"${b.text}"` : b.type)).join(', ');
+  const list = colorOf('list');
+  ok(list.length === 1 && list[0].type === 'Paragraph' && list[0].text === 'No member binds a color of its own; their nested parts carry theirs, in their own tables.',
+    `specs/bare every member, nests: List's Color section is one line, pointing to its nested parts, and no table (${read(list)})`);
+  // Every member bare in a set that nests nothing. No def is that today, so the fixture is Provider logo (which nests no
+  // component) with its one paint, the tile edge, taken away: the line keeps to the short form, with no nested parts.
+  const logoDef = def('provider-logo');
+  const unedged = (o: unknown): unknown => (Array.isArray(o) ? o.map(unedged) : o && typeof o === 'object'
+    ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'tileEdge').map(([k, v]) => [k, unedged(v)])) : o);
+  const plain = planSpecDef({ ...logoDef, anatomy: unedged(logoDef.anatomy), tokens: Object.fromEntries(Object.entries(logoDef.tokens ?? {}).filter(([k]) => k !== 'tile.border')) } as ComponentDef)
+    .sections.find((x) => x.id === 'color')!.blocks;
+  ok(plain.length === 1 && plain[0].type === 'Paragraph' && plain[0].text === 'No member binds a color of its own.',
+    `specs/bare every member, nests nothing: the Color section is the short line alone (${read(plain)})`);
+  // More than five bare members are counted, not named (owner, 2026-12-03). Provider logo: 75 of its members bind no color.
+  const lineOf = (blocks: ReturnType<typeof colorOf>) => blocks.flatMap((b) => (b.type === 'Paragraph' && b.text.includes('no color of') ? [b.text] : []));
+  const logo = lineOf(colorOf('provider-logo'));
+  ok(logo.length === 1 && logo[0] === '75 members bind no color of their own.',
+    `specs/bare count: Provider logo's line counts its bare members, with no nested parts (${logo.map((x) => `"${x.slice(0, 120)}"`).join('; ')})`);
+  // The boundary, on Provider logo cut to one edged tile and five or six marks that bind nothing: five are named, six counted.
+  const names = logoDef.variants!.name as string[];
+  const cut = (n: number) => lineOf(planSpecDef({ ...logoDef, variants: { ...logoDef.variants, name: [...names.slice(0, n), 'payment/affirm'] } } as ComponentDef).sections.find((x) => x.id === 'color')!.blocks);
+  const five = cut(5), six = cut(6);
+  ok(five.length === 1 && five[0] === 'Name button/apple pay black, Name button/apple pay white, Name button/apple pay white outline, Name button/google pay black and Name button/google pay white bind no color of their own.',
+    `specs/bare five named: five bare members are named (${five.map((x) => `"${x}"`).join('; ')})`);
+  ok(six.length === 1 && six[0] === '6 members bind no color of their own.',
+    `specs/bare six counted: six bare members are counted (${six.map((x) => `"${x}"`).join('; ')})`);
+}
+
 section('census/… — the sets with no usage panel, from one search for panel tags (#3137, Q3137.3 A)');
 {
   // Badge and Tag lead their own families; Divider too. Badge's panel is drawn; Tag's set has none; Divider's panel names

@@ -85,9 +85,12 @@ export const COLOR_GAP = 8;
 const SWATCH = 12;
 const SWATCH_GAP = 6;
 const SIZE: DocBlockSize = 'sm';
+/** Up to this many members that bind no color of their own are named in the Color section; more are counted. */
+const BARE_NAMES = 5;
 /** Raise when the panel's layout moves without its plan moving, so every drawn panel reads as due again. 2: its own
- *  column beside the usage panel, and the color table in fixed columns (Q2830.1 B, Q2830.8 A). */
-const SPEC_FORMAT = 2;
+ *  column beside the usage panel, and the color table in fixed columns (Q2830.1 B, Q2830.8 A). 3: every auto-layout frame
+ *  and color cell hugs its height, so a value cell no longer clips to 1px and a row no longer keeps 100 (#4883). */
+const SPEC_FORMAT = 3;
 
 /* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
 
@@ -197,6 +200,7 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
     .filter((role) => p[role]).map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
     // A gradient names a variable per stop: a row each, so every name stays whole on its own line.
     .concat((p.gradient ?? []).map((t, i): SpecBinding => ({ part: nameOf(p.part), role: `gradient stop ${i + 1}`, variable: figmaVarName(t) }))));
+  const bare: string[] = [];
   for (const [k, rows] of groups) {
     const rest = rows.find((r) => r.where.state === 'rest') ?? rows[0];
     const restBindings = bindingsOf(rest);
@@ -211,7 +215,23 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
       const bindings = [...changed, ...dropped];
       return { state: r.where.state ?? 'every state', bindings, ...(bindings.length ? {} : { same: true }) };
     });
+    // NO TABLE FOR A MEMBER THAT BINDS NO COLOR (Q4883.1 B): its colors sit on nested instances, which have their own
+    // tables, so a table here would only say "Same as rest" with no rest to be the same as. It is named in one line below.
+    if (out.every((r) => !r.bindings.length)) { bare.push(k ? sentence(k) : 'Every member'); continue; }
     color.push({ type: 'Colors', title: k ? sentence(k) : 'Every member', rows: out });
+  }
+  // The nested parts are named only where the set nests a component: a mark drawn in literal art nests none.
+  const nests = spec.nesting.some((n) => n.kind !== 'slot');
+  const theirs = nests ? '; their nested parts carry theirs, in their own tables' : '';
+  if (bare.length && bare.length === groups.size) color.splice(0, color.length, { type: 'Paragraph', text: `No member binds a color of its own${theirs}.` });
+  // A long list is counted, not named (owner, 2026-12-03): Provider logo's 75 names were a wall of text.
+  else if (bare.length > BARE_NAMES) color.splice(1, 0, { type: 'Paragraph', text: `${bare.length} members bind no color of their own${theirs}.` });
+  else if (bare.length) {
+    // Member names hold commas ("Path full, separator slash"), so a list of more than two is split by semicolons.
+    const list = bare.length === 1 ? bare[0] : `${bare.slice(0, -1).join(bare.length > 2 && bare.some((b) => b.includes(',')) ? '; ' : ', ')} and ${bare[bare.length - 1]}`;
+    color.splice(1, 0, { type: 'Paragraph', text: bare.length === 1
+      ? `${list} binds no color of its own${nests ? '; its nested parts carry theirs, in their own tables' : ''}.`
+      : `${list} bind no color of their own${theirs}.` });
   }
   if (spec.codeOnlyStates.length) color.push({ type: 'Paragraph', text: `No colors for ${spec.codeOnlyStates.join(', ')}: code-only, with no design-file member.` });
   sections.push({ id: 'color', title: 'Color', blocks: color });
@@ -376,9 +396,13 @@ export const drawSpecPanel = async (
     const f = api.createFrame();
     f.name = name;
     f.fills = [];
-    if (dir !== 'NONE') { f.layoutMode = dir; f.itemSpacing = gap; }
+    if (dir !== 'NONE') { f.layoutMode = dir; f.itemSpacing = gap; hugY(f); }
     return f;
   };
+  /** HUG ITS HEIGHT (#4883). An auto-layout frame the plugin creates keeps a fixed height unless told to hug, and a
+   *  `resize` fixes it again, so this comes after any resize: a row left fixed kept `createFrame`'s 100 under one line of
+   *  text, and the value cell, resized to 1 tall, clipped its swatch and hex to a row of dashes. */
+  const hugY = (n: PNode): void => { try { n.layoutSizingVertical = 'HUG'; } catch { /* outside auto layout */ } };
   const fill = (n: PNode): void => { try { n.layoutSizingHorizontal = 'FILL'; } catch { /* outside auto layout */ } };
   const write = async (n: PNode | undefined, text: string, what: string, type?: { size: number; tracking: number }): Promise<boolean> => {
     if (!n) { out.misses.push(`${DOC_BLOCK_SET} has no ${what} layer`); return false; }
@@ -494,6 +518,7 @@ export const drawSpecPanel = async (
           row.appendChild?.(c);
           try { c.layoutSizingHorizontal = 'FIXED'; } catch { /* kept */ }
           c.resize?.(width, c.height ?? 1);
+          hugY(c);
           await write(findText(c, 'text'), text, 'text');
           if (text) await fits(text, width, col);
           return c;
@@ -518,6 +543,7 @@ export const drawSpecPanel = async (
             row.appendChild?.(value);
             try { value.layoutSizingHorizontal = 'FIXED'; } catch { /* kept */ }
             value.resize?.(COLOR_COLUMNS.value, 1);
+            hugY(value);
             const sw = frame('swatch', 'NONE');
             sw.resize?.(SWATCH, SWATCH);
             sw.fills = paint(bind.variable);
@@ -525,7 +551,7 @@ export const drawSpecPanel = async (
             sw.strokeWeight = 1;
             value.appendChild?.(sw);
             const q = block('Paragraph');
-            if (q) { q.name = 'hex'; value.appendChild?.(q); try { q.layoutGrow = 1; } catch { /* kept */ } hexes.push({ text: findText(q, 'text'), swatch: sw, tail: bind.variable }); }
+            if (q) { q.name = 'hex'; value.appendChild?.(q); try { q.layoutGrow = 1; } catch { /* kept */ } hugY(q); hexes.push({ text: findText(q, 'text'), swatch: sw, tail: bind.variable }); }
           }
         }
         return;
