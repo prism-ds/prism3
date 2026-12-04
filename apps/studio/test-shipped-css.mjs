@@ -20,13 +20,19 @@
  *      threw before drawing (every browser suite, on this PR's first verify). Its matcher is restated here, not
  *      imported (docs/34), and run over `styles.css` + the chrome sheet as written and as shipped, in the order
  *      `entry.ts` joins them: the same classes, each with the same property names in its body.
+ *   4. THE LIVE-CSS SWEEP SEES THE SHIPPED SHEET (#4894). `lint-live-css.mjs --accept` hands its sweep a fingerprint
+ *      (rule count, first and last rule's `cssText`) to recognize the frame that installed `styles.css`, by exact
+ *      equality. Read from the source, the first rule (`:root{…}`, custom properties Chromium keeps as written) never
+ *      matched a minified frame, and `--accept` refused with "opened no frame carrying". Held exactly, no respelling
+ *      allowed: `sweepFingerprint` against this file's own parse of the text a frame installs.
  *   3. A MINIFIER WARNING IS SEEN. A known-broken sheet makes `minifyCss` return a warning, the thing both build paths
  *      fail on by name ([minify]), so a warning cannot pass as an empty list.
  *
  * Mutations this fails by name: `minifyCss` returning its input → `styles.css ships minified` and `the chrome
  * stylesheet ships minified`; the `styles.css` loader removed from `chromeCss()` → `styles.css ships minified`;
  * `minify: true` (syntax as well) in `minifyCss` → `styles.css: Chromium reads the same rules`; `topLevelLines`
- * returning its input → `the class-name law (#770) reads the same top-level class rules`.
+ * returning its input → `the class-name law (#770) reads the same top-level class rules`; `sweepFingerprint` reading the
+ * source file instead of the shipped text → `the live-css sweep's fingerprint … is exactly the shipped styles.css's`.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -136,6 +142,19 @@ try {
     ok(want.length === got.length && diff < 0, `#4869: ${name}: Chromium reads the same rules, in order, each to the same cssText, from the shipped text as from the source (${respelt} respelled only)`,
       `${want.length} rules written, ${got.length} shipped; first difference at ${diff}: ${JSON.stringify(want[diff])?.slice(0, 160)} vs ${JSON.stringify(got[diff])?.slice(0, 160)}`);
   }
+  // 4. The live-css sweep recognizes the sheet a frame installs (#4894). `live-css-sweep.mjs` finds the frame by exact
+  // `cssText` equality of `sweepFingerprint`'s rule count, first and last rule against the frame's sheet. The bundle
+  // side is read here, by this file's own walk, from the text `entry.ts` installs (`${STYLE}\n${CHROME}`, styles.css
+  // first), so the arm compares what the sweep expects with what a frame carries, and nothing the sweep computes.
+  const { sweepFingerprint } = await import('./lint-live-css.mjs');
+  const expected = await sweepFingerprint(source);
+  const top = (await read(S ?? '')).filter((r) => r.startsWith('0|')).map((r) => r.slice(2));
+  const frame = (await read(`${S}\n${C}`)).filter((r) => r.startsWith('0|')).map((r) => r.slice(2));
+  ok(top.length >= 300 && frame.length > top.length, `control: the shipped styles.css has at least 300 top-level rules, and the installed sheet more (${top.length}, ${frame.length})`);
+  const same = expected.n === top.length && expected.first === top[0] && expected.last === top[top.length - 1]
+    && expected.first === frame[0] && expected.last === frame[expected.n - 1];
+  ok(same, `#4894: the live-css sweep's fingerprint (rule count, first and last rule) is exactly the shipped styles.css's, as a frame installs it (${expected.n} rules)`,
+    `expected n=${expected.n} first=${JSON.stringify(expected.first).slice(0, 120)} · shipped n=${top.length} first=${JSON.stringify(top[0]).slice(0, 120)} · last equal: ${expected.last === top[top.length - 1]}`);
 } finally { await browser.close(); }
 
 console.log(`\n${executed - failed}/${executed} shipped-CSS assertions passed.`);
