@@ -1206,6 +1206,11 @@ npx tsx packages/engine/lint-figma-descriptions.ts  # every Figma variable + sty
                                                     # has no emission); every Figma file kind
                                                     # represented. Also: no
                                                     # DTCG description names Prism 2 or an issue.
+                                                    # Components (#4886): each def's description is
+                                                    # its summary, then "Use when:" / "Avoid when:"
+                                                    # lines holding its ai.whenToUse / ai.avoidWhen,
+                                                    # backticks dropped (SUMMARY, USE-WHEN,
+                                                    # AVOID-WHEN, LINES, HAND-TYPED); ≥70 defs.
 npx tsx packages/engine/lint-tool-neutral-prose.ts  # consumer prose names no tool (#2411, owner Q167):
                                                     # DTCG $description (token, group, per mode),
                                                     # decisions[], the .ai.json guidance fields and the
@@ -1712,7 +1717,7 @@ npx tsx apps/plugin/lint-bundle-prose.ts
                                           # this reads both bundles against the REAL defs (the strip is not
                                           # imported), so a strip that did nothing fails by name. Also: no
                                           # "Prism 2" inside any component module region, and every def's
-                                          # one-line `summary` (the Figma description) present. Runs after
+                                          # one-line `summary` (the Figma description's first line) present. Runs after
                                           # the plugin build. Mutation: drop the plugin from build.mjs's
                                           # main entry, rebuild — arm A fires once per notes/codeOnly string.
 npx tsx apps/plugin/lint-bundle-prose.ts --web

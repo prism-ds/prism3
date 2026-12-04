@@ -153,9 +153,10 @@ agent generating UI with it, and a developer building it in code. One test sorts
 - The ARIA contract? The `accessibility` `aria` field.
 - What Figma cannot carry, or its history? `anatomy.codeOnly` / `notes`, which do not ship.
 
-`summary` is the one line a designer reads in Figma: the plugin writes it as the component
-set's description (each component's, for an `emitAsComponents` def) and as the description on
-the page's section header. Author it — do not cut it from `description` — at about 90
+`summary` is the first line a designer reads in Figma: the plugin writes it as the first line
+of the component set's description (each component's, for an `emitAsComponents` def), followed
+by the def's `ai.whenToUse` and `ai.avoidWhen` on "Use when:" and "Avoid when:" lines, and
+alone as the description on the page's section header. Author it — do not cut it from `description` — at about 90
 characters, at most 100, one line, ending in a period (validated).
 
 **Every other field ships, and is written for people.** `packages/engine/regen.ts` projects each
