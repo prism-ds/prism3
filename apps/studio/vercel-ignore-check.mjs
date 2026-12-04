@@ -31,7 +31,8 @@
  * its planted bundle are described where it runs.
  *
  * #4921 widened that third question from the web bundle to everything the site build reads: the build's own code and
- * the files it copies (`index.html`, `docs/public/`, the hosted registry items). That is what makes the script's
+ * the files it copies (`index.html`, `docs/public/`, the hosted registry items), and the configs it reads without
+ * importing them (the manifests, the lockfile, `vercel.json`, each tsconfig esbuild applies). That is what makes the script's
  * `EXCLUDED_PATHS` safe to grow: an entry that comes to cover any site input fails here, naming the file. Each entry is
  * also held live (it matches tracked files, all of them left out of the trigger paths).
  */
@@ -304,7 +305,43 @@ const buildCode = Object.keys(siteCode.metafile.inputs).map((p) => repoRel(resol
 const docsTree = readdirSync(DOCS_DIR, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile()).map((e) => repoRel(join(e.parentPath, e.name)));
 const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource)];
-const siteInputs = [...new Set([...web.files, ...buildCode, ...copied])];
+// WHAT CONFIGURES THE BUILD WITHOUT BEING IMPORTED (#4925 review). No metafile lists these, yet each can change the
+// site: the command Vercel runs, the workspace and dependency resolution, and the compiler options esbuild applies.
+// Two independent sources, neither read from the skip list (docs/34). CONFIG is typed by hand from what the build
+// runs: `vercel.json`'s `buildCommand` is `npm run build:site --workspace @prism3/studio`, so the root manifest and
+// lockfile (workspaces, dependencies), Studio's manifest (it defines `build:site`) and the engine's (it decides how
+// `@prism3/engine` resolves). `nearestConfigs` is derived from the walked inputs: esbuild reads, for every file it
+// loads, the nearest `package.json` (`sideEffects`, `exports`, `type`) and the nearest `tsconfig.json` (and what it
+// `extends`), looking up the directory tree. So a config a future input brings in is walked without an edit here.
+const CONFIG = [
+  'vercel.json', 'package.json', 'package-lock.json',
+  'apps/studio/package.json', 'apps/studio/tsconfig.json',
+  'packages/engine/package.json', 'packages/engine/tsconfig.json',
+];
+const nearestConfigs = (files) => {
+  const found = new Set();
+  const addTsconfig = (rel) => {
+    if (found.has(rel) || !tracked.has(rel)) return;
+    found.add(rel);
+    // `extends` follows a relative path to another tracked config; a package name moves with `package-lock.json`.
+    const ext = /"extends"\s*:\s*"([^"]+)"/.exec(readFileSync(join(REPO, rel), 'utf8'))?.[1];
+    if (ext?.startsWith('.')) addTsconfig(repoRel(resolve(REPO, dirname(rel), ext.endsWith('.json') ? ext : `${ext}.json`)));
+  };
+  for (const f of files) {
+    if (f.split('/').includes('node_modules')) continue;
+    for (const name of ['package.json', 'tsconfig.json']) {
+      for (let d = dirname(f); ; d = dirname(d)) {
+        const rel = d === '.' ? name : `${d}/${name}`;
+        if (tracked.has(rel)) { name === 'tsconfig.json' ? addTsconfig(rel) : found.add(rel); break; }
+        if (d === '.') break;
+      }
+    }
+  }
+  return [...found];
+};
+const lookedUp = nearestConfigs([...web.files, ...buildCode]);
+const configs = [...new Set([...CONFIG, ...lookedUp])].sort();
+const siteInputs = [...new Set([...web.files, ...buildCode, ...copied, ...configs])];
 // Asked of the set the check below walks, not of its parts, so a walk that dropped a part fails here by name.
 const siteRepresented = [
   ['the site build script itself (apps/studio/build-site.mjs)', siteInputs.includes('apps/studio/build-site.mjs')],
@@ -312,6 +349,13 @@ const siteRepresented = [
   ['the page the site build copies (apps/studio/index.html)', siteInputs.includes('apps/studio/index.html')],
   ['a docs/public/ file the site build copies', siteInputs.some((f) => f.startsWith('docs/public/'))],
   ['a hosted registry item the site build copies', siteInputs.some((f) => f.startsWith('packages/engine/out/shadcn/'))],
+  // Each hand-typed config is checked by name, and must exist: a renamed manifest fails here rather than walking less.
+  ...CONFIG.map((c) => [`the build config ${c}`, siteInputs.includes(c) && tracked.has(c)]),
+  // The derived lookup is held on its own: it must find Studio's tsconfig and the engine's manifest from the inputs,
+  // and every config it finds must be in the walked set, so a walk that dropped the lookup fails by name.
+  ['a tsconfig.json esbuild reads for a walked input (apps/studio/tsconfig.json, by lookup)', lookedUp.includes('apps/studio/tsconfig.json')],
+  ['a package.json esbuild reads for a walked input (packages/engine/package.json, by lookup)', lookedUp.includes('packages/engine/package.json')],
+  ...lookedUp.filter((c) => !siteInputs.includes(c)).map((c) => [`the looked-up config ${c}`, false]),
 ];
 const siteAbsent = siteRepresented.filter(([, ok]) => !ok).map(([what]) => what);
 if (siteAbsent.length) {
@@ -325,7 +369,7 @@ if (siteMiss.length) {
   console.error('\n  Take each off EXCLUDED or EXCLUDED_PATHS, or add it to PATHS, in apps/studio/vercel-ignore.sh.');
   process.exit(1);
 }
-console.log(`  ✓ every site build input sits under a trigger path: ${web.files.length} web bundle files (${web.read.length} read by the chrome plugin), ${buildCode.length} files of build code, ${copied.length} copied files (the detector reports ${PLANT} in a planted bundle).`);
+console.log(`  ✓ every site build input sits under a trigger path: ${web.files.length} web bundle files (${web.read.length} read by the chrome plugin), ${buildCode.length} files of build code, ${copied.length} copied files, ${configs.length} config files (${configs.join(', ')}) (the detector reports ${PLANT} in a planted bundle).`);
 
 // EACH EXCLUDED PATH IS LIVE (#4921): it matches a tracked file, and the trigger pathspecs leave every one of its matches
 // out. An entry that matches nothing is a stale line no reader can check; one whose matches are still covered is a
@@ -404,6 +448,7 @@ try {
   expect('a plugin-only change is SKIPPED', decide(step('apps/plugin/src/x.ts', 'plugin')), 0);
   expect('a change to apps/plugin/src/causes.ts, which the web bundle reads, BUILDS (#3407)', decide(step('apps/plugin/src/causes.ts', 'causes')), 1);
   expect('a change to apps/plugin/strip-maintainer-prose.mjs, which builds the web specs chunk, BUILDS (#3429)', decide(step('apps/plugin/strip-maintainer-prose.mjs', 'strip')), 1);
+  expect('a change to apps/plugin/package.json, the manifest esbuild reads for those two files, BUILDS (#4925)', decide(step('apps/plugin/package.json', 'plugin manifest')), 1);
   expect('a vercel.json change BUILDS', decide(step('vercel.json', 'vercel')), 1);
   expect('a docs/public change BUILDS — the site serves it at /docs (#2637)', decide(step('docs/public/llms.txt', 'served docs')), 1);
   // #1953: the branch's newest commit is docs-only, but a commit since the last deployment changed the app.
