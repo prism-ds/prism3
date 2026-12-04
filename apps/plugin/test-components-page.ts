@@ -192,6 +192,9 @@ console.log('The File Components page is laid out, not stacked (#4917)');
 
 /* ── 2. queued build: Link with Update file's ask (#3308) ───────────────────────────────────────────────────────── */
 {
+  // #4835: a new file starts with usage panels not added; Docs' Add (the panel's `doc-settings-save`) adds them, so the
+  // ask builds `_Doc-block`. A save writes no node, so the page is as Set up file left it.
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   const before = at();
   await build('#4917 queued build', 'link', true);
   ok(page().children.some((n) => n.name === '_Doc-block'), `#4917 queued build: _Doc-block is on the components page (${boxes().map((b) => b.name).join(', ')})`);
@@ -222,10 +225,12 @@ console.log('The File Components page is laid out, not stacked (#4917)');
   still('#4917 by hand', before);
 }
 
-/* ── 5. panels first: the order #4835's panels-only run posts the template's sets in, each with the ask ─────────── */
+/* ── 5. panels first: #4835's order — Docs adds panels, then the template's sets are built, each with the ask ──── */
 {
   freshFile();
   await setUp('#4917 panels first');
+  // #4835's order: add usage panels in Docs, then the template's sets are built with the ask.
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   await build('#4917 panels first', 'link', false);
   const before = at();
   for (const id of ['badge', 'tag', 'divider', 'list-item']) {

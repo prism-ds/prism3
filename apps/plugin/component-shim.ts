@@ -521,7 +521,9 @@ export type ShimOpts = {
    *  auto-layout, and on the host each then measures its members plus its padding and gaps. Without this every one of them
    *  measured 0 by 0 here, so a set placed on top of another could not be told from one placed clear of it. On: a set with
    *  a `layoutMode` and no `resize` yet measures its visible children along its axis (sum plus `itemSpacing` between) and
-   *  across it (the widest), plus its padding. Off, the box is `resize`'s alone, as before. */
+   *  across it (the widest), plus its padding. Off, the box is `resize`'s alone, as before. Limits: the padding is added
+   *  even with no measured members, so a set whose members are all 0 reads 80 by 80, not 0; and `primaryAxisSizingMode`
+   *  and `layoutPositioning: 'ABSOLUTE'` members are not modeled (the plugin's template sets use neither). */
   setsHug?: boolean;
 };
 
