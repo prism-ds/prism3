@@ -79,38 +79,13 @@ export const removeLibraryFace = (slug: string): void => {
  *  `undefined` (Auto) clears it, pruned. */
 export const setFamily = (mode: string, cat: string, face: string | null | undefined): void => {
   if (mode === 'light') {
-    if (face === null) {
-      setPath(brandState, `typography.families.${cat}`, undefined);
-      // Turning code styles off is brand-wide (owner decision 2026-12-04, #4852), so None also clears every mode's
-      // override of the category: the engine refuses a mode that names a category the brand binds no face for.
-      for (const m of Object.keys(brandState.modeLevers ?? {})) setModeLever(m, `families.${cat}`, undefined);
-      return;
-    }
+    if (face === null) { setPath(brandState, `typography.families.${cat}`, undefined); return; }
     if (!face) return;
     setPath(brandState, `typography.families.${cat}`, face);
     return;
   }
   setModeLever(mode, `families.${cat}`, face || undefined);
 };
-/** The one built-in code face (owner decision 2026-12-03, #4852): the engine's default code face before #4806. The
- *  Code family select offers it for any brand, so picking it turns code styles on in one step, without adding a face
- *  to the library first. It is a Google font, so the web preview can load it and Figma serves it. */
-export const CODE_BUILTIN_FACE = 'JetBrains Mono';
-/** The faces a category's Light select offers, in order: the brand's typefaces (the library and every bound face), the
- *  category's bound face when that list lacks it, and, for `code` only, the built-in code face when neither names it
- *  (matched by slug). The code row's None is the page's, not a face. */
-export const familyChoices = (cat: string, faces: readonly string[], bound: string): string[] => {
-  const out = [...faces];
-  if (bound && !out.includes(bound)) out.push(bound);
-  if (cat === 'code' && !out.some((n) => typefaceSlug(n) === typefaceSlug(CODE_BUILTIN_FACE))) out.push(CODE_BUILTIN_FACE);
-  return out;
-};
-/** The faces a category's select offers in a mode other than Light, after its Auto: the brand's typefaces but the
- *  Light face itself (choosing it would be Auto), the mode's own override when that list lacks it, and, for `code`,
- *  the built-in code face as in Light (owner decision 2026-12-04, #4852: any mode may override the code face). A brand
- *  with no code face has nothing to override, so the page offers no list there: code is turned on in Light. */
-export const modeFamilyChoices = (cat: string, faces: readonly string[], base: string, override?: string): string[] =>
-  familyChoices(cat, [...faces, base].filter(Boolean), override && override !== base ? override : '').filter((n) => n !== base);
 /** "Apply to all": one face for every category but `code`, brand-wide. An empty choice writes nothing. */
 export const setAllFamilies = (face: string): void => {
   if (!face) return;

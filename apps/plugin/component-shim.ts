@@ -440,6 +440,19 @@ export type ShimOpts = {
    * Opt-in; unset, no twin is ever installed and every set handle stays valid for the whole run.
    */
   staleSetAfterProperty?: number;
+  /**
+   * #4900 — A NEW SET PROPERTY IS LISTED ON ITS INSTANCES ONLY FROM THE HOST'S NEXT TURN. The owner's Mac (JOB 128): a
+   * panels-only Update file built `_Doc-block` and drew Tag's usage panel straight after, in the same turn. Tag's first two
+   * Specimen blocks listed no `Specimen` property (the build note "_Doc-block has no Specimen property", the canvas showing
+   * the swap's Badge default), while its Theming specimens, drawn after the panel's first fresh font load, did, and so did
+   * every panel drawn after it. On, a property a COMPONENT_SET gains through `addComponentProperty` is left out of each
+   * instance's `componentProperties` (and refused by its `setProperties`, as an unknown key) until a timer queued at the
+   * add has run: the first time the plugin hands the thread back. The set's own `componentPropertyDefinitions` lists it at
+   * once, as the capture's "After the run _Doc-block HAS a Specimen property" reads. Off (the default), every case reads
+   * unchanged. INFERRED from that one capture, not measured on the host's internals: what it settles is the turn, and a
+   * font load is one way a turn passes there.
+   */
+  propsListedNextTurn?: boolean;
 
   /**
    * THE RUN STOPS AFTER THE SET EXISTS AND BEFORE THE EXECUTOR RETURNS (#1579) — modelled as a throw from
@@ -515,16 +528,6 @@ export type ShimOpts = {
    * `loose-host-register.json`, a register that can only shrink (`test-loose-host.ts`). An empty reason is refused.
    */
   looseHost?: string;
-  /** #4917 — A SET THAT NEVER RESIZES HUGS ITS MEMBERS, opt-in. The executor's sets are sized by its own `resize` (the box
-   *  below does not follow the members, on purpose). The plugin's template sets on the File Components page (`_Section-header`,
-   *  `_Headings`, `_Label`, `_Doc-block`, the style-guide cells) are never resized: `stackVariants` gives each a hugging
-   *  auto-layout, and on the host each then measures its members plus its padding and gaps. Without this every one of them
-   *  measured 0 by 0 here, so a set placed on top of another could not be told from one placed clear of it. On: a set with
-   *  a `layoutMode` and no `resize` yet measures its visible children along its axis (sum plus `itemSpacing` between) and
-   *  across it (the widest), plus its padding. Off, the box is `resize`'s alone, as before. Limits: the padding is added
-   *  even with no measured members, so a set whose members are all 0 reads 80 by 80, not 0; and `primaryAxisSizingMode`
-   *  and `layoutPositioning: 'ABSOLUTE'` members are not modeled (the plugin's template sets use neither). */
-  setsHug?: boolean;
 };
 
 
@@ -630,11 +633,18 @@ export const makeShim = (opts: ShimOpts = {}) => {
    * of the wrong type, and a swap value that is no component id. A refused call writes nothing. Without this an
    * instance had no properties at all, so an override could neither be written nor read back.
    */
+  /** #4900 (`propsListedNextTurn`): the set property keys not yet listed on instances, each until the host's next turn. */
+  const unlisted = new Set<string>();
   type PropDefsOf = () => Record<string, { type: string; defaultValue?: unknown }>;
   const installProps = (inst: Node, defsOf: PropDefsOf, overrides: Record<string, unknown>): void => {
     Object.defineProperty(inst, '_propDefsOf', { configurable: true, enumerable: false, writable: true, value: defsOf });
     Object.defineProperty(inst, '_overrides', { configurable: true, enumerable: false, writable: true, value: overrides });
-    const defs = (): Record<string, { type: string; defaultValue?: unknown }> => { try { return defsOf() ?? {}; } catch { return {}; } };
+    const defs = (): Record<string, { type: string; defaultValue?: unknown }> => {
+      let all: Record<string, { type: string; defaultValue?: unknown }>;
+      try { all = defsOf() ?? {}; } catch { return {}; }
+      // #4900: a property the set gained this turn is not listed yet (`propsListedNextTurn`).
+      return unlisted.size ? Object.fromEntries(Object.entries(all).filter(([k]) => !unlisted.has(k))) : all;
+    };
     // #2759 — A VALUE IS HELD BY THE PROPERTY'S ID (the `#…` suffix), as Figma holds it, so renaming the property on the
     // set leaves every instance's value in place. Keyed by the full key, a rename would silently reset each instance.
     const idOfKey = (k: string): string => (k.includes('#') ? k.slice(k.lastIndexOf('#')) : k);
@@ -2208,21 +2218,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
       };
       // A SET RESIZES, and its box does NOT follow its members — the whole reason the executor calls
       // `resize` at all. A stub whose width tracked its children would let that call be deleted green.
-      let w = 0, h = 0, resized = false;
-      // #4917 (`setsHug`): an unresized set with a layout hugs its visible members, padding and gaps included.
-      const hugs = (): boolean => !!opts.setsHug && !resized && (set.layoutMode === 'VERTICAL' || set.layoutMode === 'HORIZONTAL');
-      const hug = (axis: 'width' | 'height'): number => {
-        const kids = (set.children as Node[]).filter((c) => c.visible !== false);
-        const along = (set.layoutMode === 'VERTICAL') === (axis === 'height');
-        const sizes = kids.map((c) => Number(c[axis]) || 0);
-        const pad = (k: string): number => Number(set[k]) || 0;
-        const padding = axis === 'width' ? pad('paddingLeft') + pad('paddingRight') : pad('paddingTop') + pad('paddingBottom');
-        const content = along ? sizes.reduce((a, b) => a + b, 0) + (Number(set.itemSpacing) || 0) * Math.max(0, kids.length - 1) : Math.max(0, ...sizes);
-        return content + padding;
-      };
+      let w = 0, h = 0;
       Object.defineProperties(set, {
-        width: { configurable: true, get: () => (hugs() ? hug('width') : w) },
-        height: { configurable: true, get: () => (hugs() ? hug('height') : h) },
+        width: { configurable: true, get: () => w },
+        height: { configurable: true, get: () => h },
       });
       // #1516 — under `deferSettleToWire` the settle is HELD past the layout `resize` (and
       // `addComponentProperty` below), so it fires only once the wire loop begins — after the executor has
@@ -2232,7 +2231,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // that had already resized is a later stop than the one this mode is for.
         if (opts.abortAfterCombine) throw new Error(`in resize: the run stopped on ${String(set.id)} after the combine`);
         if (!opts.deferSettleToWire) settle();
-        w = nw; h = nh; resized = true;
+        w = nw; h = nh;
       };
       set.appendChild = (c: Node) => {
         // #971: a node elsewhere (a member built onto the page, as the host creates it) leaves its old parent first.
@@ -2363,6 +2362,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (dead) throw staleErr('addComponentProperty');
         if (!opts.deferSettleToWire) settle();   // #1473 — fallback trigger, in case a def declares properties without ever resizing; #1516 holds it to the wire phase
         const key = addProp(name, type, defaultValue);
+        // #4900: listed on the set at once, on its instances from the host's next turn.
+        if (opts.propsListedNextTurn) { unlisted.add(key); setTimeout(() => { unlisted.delete(key); }, 0); }
         // AFTER the Nth SUCCESS, not after the Nth call: a refusal above throws out of here and is not the
         // host doing anything to the set's identity.
         if (opts.staleSetAfterProperty != null && ++propsMade >= opts.staleSetAfterProperty) killSet();

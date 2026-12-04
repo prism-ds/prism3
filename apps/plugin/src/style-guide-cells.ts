@@ -20,7 +20,7 @@
  * any case (`pickVariant`), and its bindable nodes by name with a type fallback (`style-guide.ts`), because
  * the owner's node names are not ours.
  */
-import { SEMIBOLD, REGULAR, BOLD, autoLayout, fontKey, isTemplateSet, makeText, placeClear, solid, stackVariants } from './file-components';
+import { SEMIBOLD, REGULAR, BOLD, autoLayout, fontKey, isTemplateSet, makeText, solid, stackVariants } from './file-components';
 import type { FileComponentsApi, FNode } from './file-components';
 
 export const SWATCH_SET = '_style-guide-swatches';
@@ -382,6 +382,7 @@ export interface CellsResult {
   fontMisses: string[];
 }
 
+const SET_GAP = 160;
 
 /**
  * Ensure the three cell sets exist. Adopts each one the file already has, anywhere and in any case; builds only
@@ -398,15 +399,20 @@ export const ensureStyleGuideCells = async (api: CellsApi, page: CellsPage): Pro
   for (const f of [REGULAR, BOLD, SEMIBOLD]) {
     try { await api.loadFontAsync(f); loaded.add(fontKey(f)); } catch { /* recorded per node by makeText */ }
   }
-  const sets: CellNode[] = [];
+  // Measured BEFORE building, so the new sets line up to the right of the page's existing content.
+  const existing = ((page.children ?? []) as readonly CellNode[]).filter((n) => n.visible !== false);
+  let x = existing.length ? Math.max(...existing.map((n) => Number(n.x ?? 0) + (n.width ?? 0))) + SET_GAP : 0;
+  const top = existing.length ? Math.min(...existing.map((n) => Number(n.y ?? 0))) : 0;
+  const built: string[] = [];
   for (const s of missing) {
-    sets.push(s === SWATCH_SET ? buildSwatches(api, page, loaded, fontMisses)
+    const set = s === SWATCH_SET ? buildSwatches(api, page, loaded, fontMisses)
       : s === TEXT_CELL_SET ? buildTextCells(api, page, loaded, fontMisses)
-      : buildSpacingCells(api, page));
+      : buildSpacingCells(api, page);
+    set.x = x;
+    set.y = top;
+    x += (set.width ?? 0) + SET_GAP;
+    built.push(String(set.name));
   }
-  // To the right of the page's existing content, in a row, once built (#4917: the page's one rule, `placeClear`).
-  placeClear(page, sets);
-  const built = sets.map((set) => String(set.name));
   const unique = [...new Set(fontMisses.map((m) => m.split(' unavailable')[0]))].filter((f) => !loaded.has(f)).map((f) => `${f} unavailable — used ${fontKey(REGULAR)}`);
   return { built, adopted, fontMisses: unique };
 };
