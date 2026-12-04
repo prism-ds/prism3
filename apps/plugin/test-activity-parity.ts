@@ -26,6 +26,10 @@
  *     `parity/verdict-causes`.
  *   · `note` dropping Update file's steps (`steps: stepsIn(n.steps)` → `steps: []`) → `parity/update-steps`.
  *   · `runningRows` dropping an agent's run (`.filter((k) => … && !r.ops[k].agent)`) → `parity/running`.
+ *   · #4893: the log filing Draw specs' verdict under components again (`? 'specs' : kind` → `? 'components' : kind` in
+ *     `post`) → `parity/specs-panel` and `parity/specs-agent`; `asSpecs` re-filing every verdict kind (dropping its
+ *     `m.type === 'component-update-result'` test) → `parity/specs-scope`; `asSpecs` leaving its flag set after `f`
+ *     (no `finally`) → `parity/update-components`.
  */
 import { createActivityLog } from './src/activity-log';
 import { activitySteps, runningRows, type ActivityReading, type OpReading } from '../studio/src/shell/activity';
@@ -76,6 +80,50 @@ const log = () => createActivityLog({ now: () => new Date('2026-12-03T10:00:00.0
   const l3 = log();
   l3.post({ type: 'component-result', ok: false, headline: '✗ failed', summary: 's', causes: [{ kind: 'loud', subject: 'tag', what: 'x', reasons: [] }, 7, CAUSE] }, 'panel', null);
   ok(canon(l3.list().runs[0].causes) === canon(WANT.causes), `parity/verdict-guard: a cause of no known kind, and a non-object, are dropped — got ${canon(l3.list().runs[0].causes)}`);
+}
+
+// ── #4893: Draw specs' verdict, the panel's and an agent's ───────────────────────────────────────────────
+// Draw specs posts a `component-update-result`, the components operation's kind, but the drawer files it under Specs
+// (#2830 Q713 A). Each side is given the one message: the drawer's host session while a Draw specs is out (the panel's
+// `specsState: 'pending'`, or an agent's `draw-specs` started), the log through `asSpecs`, as `drawSpecs` posts it.
+{
+  const msg = { type: 'component-update-result' as const, ok: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'], causes: [] };
+  const hm = toHostMessage({ pluginMessage: msg })!;
+  // The panel's own run: its Draw specs is pending when the verdict lands.
+  const panel = reduce({ ...initialHostSession(), specsState: 'pending' }, hm);
+  const lp = log();
+  lp.asSpecs(() => lp.post(msg, 'panel', null));
+  const rp = lp.list().runs[0];
+  // Typed here: the drawer's Specs row holds the verdict and its Components row does not; the activity row is Specs'.
+  ok(canon({ specs: (panel.specsState as { headline?: string } | null)?.headline ?? null, components: panel.componentUpdate }) === canon({ specs: '✓ drew 2 spec panels', components: null }),
+    `parity/specs-drawer: the drawer files a Draw specs verdict under Specs, never Components — got ${canon({ specs: panel.specsState, components: panel.componentUpdate })}`);
+  ok(canon({ op: rp.op, by: rp.by, cmd: rp.cmd, headline: rp.headline }) === canon({ op: 'specs', by: 'panel', cmd: null, headline: '✓ drew 2 spec panels' }),
+    `parity/specs-panel: the panel's Draw specs is logged as a Specs run, as the drawer shows it — got ${canon({ op: rp.op, by: rp.by, cmd: rp.cmd })}`);
+  // An agent's `draw-specs`: started, then its verdict.
+  const started = toHostMessage({ pluginMessage: { type: 'agent-started', id: 'a1', cmd: 'draw-specs' } })!;
+  const agent = reduce(reduce(initialHostSession(), started), hm);
+  const la = log();
+  la.asSpecs(() => la.post(msg, 'agent', 'draw-specs'));
+  const ra = la.list().runs[0];
+  ok(canon({ specs: (agent.specsState as { headline?: string } | null)?.headline ?? null, components: agent.componentUpdate }) === canon({ specs: '✓ drew 2 spec panels', components: null }),
+    `parity/specs-drawer-agent: the drawer files an agent's draw-specs verdict under Specs, never Components — got ${canon({ specs: agent.specsState, components: agent.componentUpdate })}`);
+  ok(canon({ op: ra.op, by: ra.by, cmd: ra.cmd }) === canon({ op: 'specs', by: 'agent', cmd: 'draw-specs' }),
+    `parity/specs-agent: an agent's draw-specs is logged as a Specs run, as the drawer shows it — got ${canon({ op: ra.op, by: ra.by, cmd: ra.cmd })}`);
+  // A component update, outside Draw specs, stays the components row's, on both sides.
+  const upd = { type: 'component-update-result' as const, ok: true, headline: '✓ Updated 1 set', summary: 'tag: 3 updated.', lines: ['tag: 3 updated.'] };
+  const drawerU = reduce(initialHostSession(), toHostMessage({ pluginMessage: upd })!);
+  const lu = log();
+  lu.asSpecs(() => undefined);
+  lu.post(upd, 'agent', 'update-components');
+  const ru = lu.list().runs[0];
+  ok(canon({ specs: drawerU.specsState, components: (drawerU.componentUpdate as { headline?: string } | null)?.headline ?? null }) === canon({ specs: null, components: '✓ Updated 1 set' }),
+    `parity/update-drawer: the drawer files a component update under Components — got ${canon({ specs: drawerU.specsState, components: drawerU.componentUpdate })}`);
+  ok(canon({ op: ru.op, cmd: ru.cmd }) === canon({ op: 'components', cmd: 'update-components' }),
+    `parity/update-components: a component update, posted after a Draw specs has ended, is logged as a Components run — got ${canon({ op: ru.op, cmd: ru.cmd })}`);
+  // Only Draw specs' own kind is re-filed: another verdict posted inside `asSpecs` keeps its operation.
+  const ls = log();
+  ls.asSpecs(() => ls.post({ type: 'component-result', ok: true, headline: '✓ built', summary: 'Built tag.' }, 'panel', null));
+  ok(ls.list().runs[0].op === 'components', `parity/specs-scope: only a component-update-result is re-filed as Specs' — got ${ls.list().runs[0].op}`);
 }
 
 // ── Update file's run ────────────────────────────────────────────────────────────────────────────────
