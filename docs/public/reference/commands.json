@@ -794,7 +794,7 @@
       "tools": [
         {
           "name": "figma_status",
-          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run. `commands` lists the commands the connected plugin's build answers: a dev build adds run-code and scan-facts, which a release build refuses. With no plugin connected, it lists the commands every build answers.",
+          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run's causes and Update file's steps, and what is running now. `commands` lists the commands the connected plugin's build answers: a dev build adds run-code and scan-facts, which a release build refuses. With no plugin connected, it lists the commands every build answers.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -1282,7 +1282,7 @@
       {
         "name": "activity",
         "args": "{ since?: number; limit?: number }",
-        "description": "Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], built: { commit, build } }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. Result data: { runs, total, latest }.",
+        "description": "Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is Update file's, empty for every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. Result data: { runs, total, latest, running }.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.activity",
         "writes": "Nothing. Reads the Activity drawer's runs this session from the plugin's memory; nothing is kept in the file.",
         "refuses": [

@@ -1,6 +1,7 @@
 /**
- * The status strip at the panel's foot (#3170 part 2, Q3170.1–6 A), plugin only: the read after open, Update file's run
- * with its Stop, and the run's verdict line. What it says, and why it can say it honestly, is `state/status-strip.ts`;
+ * The status strip at the panel's foot (#3170 part 2, Q3170.1–5 A), plugin only: the read after open, an agent's
+ * Capture baseline or Adopt, and Update file's run with its Stop. Since #4859 (option C, replacing Q3170.6 A) it draws no
+ * line once a run ends: the result is Activity's bar row, the line right under it. What it says, and why it can say it honestly, is `state/status-strip.ts`;
  * this draws it, over the reading `main.ts` lends, and repaints on `host:run`.
  *
  * It sits first in the Activity drawer, above the drawer's bar row, so it is at the foot of every page and over nothing.
@@ -11,7 +12,7 @@
  */
 import { subscribe } from '../state/store';
 import type { StripView } from '../state/status-strip';
-import { glyph, h, hook } from './dom';
+import { h, hook } from './dom';
 
 export type StatusLend = {
   /** The strip now, from the run and the clock (`stripView`). */
@@ -21,18 +22,14 @@ export type StatusLend = {
 };
 
 const TICK_MS = 1000;
-/** The verdict's mark, as Activity marks a result (Q3113 A): its glyph in its status ink. */
-const TONE_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 export const mountStatusStrip = (lend: StatusLend, cleanups: (() => void)[]): HTMLElement => {
   const node = hook(h('div', 'p3-status'), 'status-strip');
   node.hidden = true;
   const top = h('div', 'p3-status-top');
-  const mark = hook(h('span', 'p3-op-mark'), 'status-mark');
-  mark.setAttribute('aria-hidden', 'true');
   const what = hook(h('span', 'p3-status-what'), 'status-what');
   const n = hook(h('span', 'p3-status-n'), 'status-n');
-  top.append(mark, what, n);
+  top.append(what, n);
   const bar = hook(h('progress', 'p3-op-prog p3-status-prog'), 'status-bar') as HTMLProgressElement;
   bar.max = 1;
   const sub = h('div', 'p3-status-sub');
@@ -57,16 +54,9 @@ export const mountStatusStrip = (lend: StatusLend, cleanups: (() => void)[]): HT
     what.textContent = v.what;
     n.textContent = v.n ?? '';
     n.hidden = !v.n;
-    mark.replaceChildren();
-    mark.hidden = v.kind !== 'verdict';
-    if (v.kind === 'verdict') { mark.dataset.state = v.tone; mark.append(glyph(TONE_GLYPH[v.tone])); node.dataset.tone = v.tone; }
-    else delete node.dataset.tone;
-    // A determinate bar while there is a count; none at all on the verdict line.
-    bar.hidden = v.kind === 'verdict';
-    if (v.kind !== 'verdict') {
-      if (v.fill === null) bar.removeAttribute('value'); else bar.value = v.fill;
-      bar.setAttribute('aria-label', v.what);
-    }
+    // A determinate bar while there is a count, indeterminate without one.
+    if (v.fill === null) bar.removeAttribute('value'); else bar.value = v.fill;
+    bar.setAttribute('aria-label', v.what);
     const text = v.kind === 'running' ? v.still ?? '' : v.sub;
     line.textContent = text;
     line.hidden = !text;

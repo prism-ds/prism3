@@ -106,6 +106,8 @@ const PLUGIN_UI_ENTRY = 'apps/plugin/src/ui/entry.ts';
 const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bridge', 'agent-bridge-paired', 'agent-bridge-unpaired', 'style-guide-catalog-request', 'file-sets-request', 'style-guide-cancel', 'resize-ui', 'set-theme-pref', 'set-activity-height', 'open-docs',
   // #3309: the panel's summary of a run of several writes, kept for the agent's `activity`; no feature of its own.
   'activity-note', 'run-ended',
+  // #4875: what the Activity drawer shows running, kept for the agent's `activity` the same way.
+  'activity-running',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue'];
 

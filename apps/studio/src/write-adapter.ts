@@ -17,6 +17,7 @@
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind } from '../../plugin/src/messages';
+import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
@@ -259,7 +260,12 @@ export interface HostCommit {
   postShowSet(def: string): void;
   /** #3309: the panel's own summary of a run of several writes (`activity-note`), kept by the main thread for the agent
    *  link's `activity` command. Figma only; inert on the web. */
-  noteActivity(op: 'components' | 'update', ok: boolean, headline: string, lines: readonly string[]): void;
+  noteActivity(op: 'components' | 'update', ok: boolean, headline: string, lines: readonly string[],
+    /** #4875: the run's causes and, for Update file's run, its steps, as the drawer draws them. */
+    more?: { readonly causes?: readonly Cause[]; readonly steps?: readonly ActivityStep[] }): void;
+  /** #4875: what the Activity drawer shows running now (`activity-running`), for the agent link's `activity`. Figma only;
+   *  inert on the web. */
+  noteRunning(rows: readonly ActivityRunning[]): void;
   /** #533 (Q110 A): a run the panel started has ended (`run-ended`), with the Activity drawer's short line; the main
    *  thread shows it only while the window is the link strip. Figma only; inert on the web. */
   noteRunEnded(line: string): void;
@@ -787,8 +793,11 @@ const figmaCommit = (): HostCommit => ({
   postShowSet(def) {
     post({ type: 'show-set', def });
   },
-  noteActivity(op, ok, headline, lines) {
-    post({ type: 'activity-note', op, ok, headline, lines: [...lines] });
+  noteActivity(op, ok, headline, lines, more) {
+    post({ type: 'activity-note', op, ok, headline, lines: [...lines], ...(more?.causes ? { causes: [...more.causes] } : {}), ...(more?.steps ? { steps: [...more.steps] } : {}) });
+  },
+  noteRunning(rows) {
+    post({ type: 'activity-running', rows: [...rows] });
   },
   noteRunEnded(line) {
     post({ type: 'run-ended', line });
@@ -855,6 +864,7 @@ const webCommit = (): HostCommit => ({
   postUpdatesOff() {/* no file on web */},
   postShowSet() {/* no file on web */},
   noteActivity() {/* no main thread on web (#3309) */},
+  noteRunning() {/* no main thread on web (#4875) */},
   noteRunEnded() {/* no main thread on web (#533) */},
   requestUpdateCheck() {/* no file on web (#2909) */},
   postUpdateSets() {/* no file on web (#2909) */},
