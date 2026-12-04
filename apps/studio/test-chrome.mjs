@@ -22151,12 +22151,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const wk = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="update-panels-row"]')].filter((r) => r.checkVisibility()).map((r) => r.dataset.id),
       show: !!document.querySelector('[data-p3="update-panels-show"]'), line: document.querySelector('[data-p3="update-panels-line"]')?.textContent ?? null,
       tick: document.querySelector('[data-p3="update-check-panels"]')?.textContent ?? null,
+      also: document.querySelectorAll('[data-p3="update-panels-also"]').length,
       subgroups: [...document.querySelectorAll('[data-p3="update-item-components"] > [data-p3^="update-group-"]')].map((n) => n.getAttribute('data-p3')) }));
     hooks.absent(ok, { seen: g.show[0] !== null, state: 'the disclosure drawn on the template file' }, !wk.show && JSON.stringify(wk.rows) === '["badge","tag"]',
       `${where}: Q3137.5 A: up to six names show inline, with no disclosure, and the Due set is left out of the group (${JSON.stringify(wk.rows)})`);
     ok(JSON.stringify(wk.subgroups) === '["update-group-due","update-group-panels"]' && wk.tick === 'Draw 2 usage panels'
-      && wk.line === '2 sets in this file have no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.',
-      `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT) (${JSON.stringify(wk)})`);
+      && wk.line === '2 sets in this file have no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.'
+      && wk.also === 0,
+      `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT), and a file with _Doc-block has no "Also adds" line (#4809 A) (${JSON.stringify(wk)})`);
     await page.keyboard.press('Escape');
     step = 'Docs, panels added';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
@@ -22283,6 +22285,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await postMsg(page, checkOf(['focus-ring', 'link']));
     step = 'Go';
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    // #4809 (owner decision A, 2026-12-03): the Usage panels group names the four sets the run builds first, in To add's
+    // own "Also adds" line. Components opens folded here (no due or blocked set, Q-UD3 A), so it is opened first, as a
+    // person would. MUTATION: the line not drawn → `3137 panels first: A: the Usage panels group says …`.
+    await hooks.click(page.locator('[data-p3="update-components-fold"]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-group-panels"]'), null, { timeout: 5000 }).catch(() => {});
+    const pAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-group-panels"] [data-p3="update-panels-also"]')].map((n) => ({ text: n.textContent, cls: n.className })));
+    ok(canon(pAlso) === canon([{ text: 'Also adds: Tag, Badge, Divider, List Item.', cls: 'p3-sub p3-upd-sub' }]),
+      `${where}: A: the Usage panels group says "Also adds: Tag, Badge, Divider, List Item.", as To add's line reads (${JSON.stringify(pAlso)})`);
     await page.evaluate(() => { window.__q = []; });
     await hooks.click(page.locator('[data-p3="update-go"]'));
     await page.waitForFunction(() => window.__q.length > 0, null, { timeout: 5000 }).catch(() => {});

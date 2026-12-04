@@ -124,6 +124,12 @@ export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks
   if (!panels || !panelDefs.length || !f?.docBlockLacks?.length) return null;
   return queued.length ? runOrderOf(f, queued, panels) : catalog.filter((e) => f.docBlockLacks!.includes(e.id) && e.buildable).map((e) => e.id);
 };
+/** #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run whose sets step builds the template's sets first
+ *  (`panelsFirstOf` non-null, nothing queued) names them under the Usage panels group in To add's own "Also adds" line
+ *  (`UPDATE_COPY.alsoAdds`), as `alsoAddsOf` names them: each as Components names it, in list order, a private part
+ *  unnamed. Empty with a queue, whose To add line already names them, or with `first` null. */
+export const panelsAlsoOf = (catalog: Catalog, first: readonly string[] | null, queued: readonly string[]): string[] =>
+  first && !queued.length ? inListOrder(catalog, first.filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
 /** The sets the ledger reads as due (Q2909.8 A), in catalog order. */
 export const dueSetsOf = (catalog: Catalog, f: FileSets): string[] => catalog.filter((e) => f.present.includes(e.id) && f.due[e.id]?.state === 'due').map((e) => e.id);
 /** #3421 (Q39 A): the sets whose last update kept hand edits over changes the plan makes, in catalog order. Listed under

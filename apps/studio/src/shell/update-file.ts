@@ -51,7 +51,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { UpdateProgress } from '../state/host-session';
 import { armEnter, entering, focusables, glyph, h, hook, leave, pendingLabel, setBusy, trapTab } from './dom';
@@ -549,6 +549,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
         grp.append(more);
       }
       grp.append(list);
+      // #4809 (owner decision A): a panels-only run that builds the template's sets first names them here, in To add's
+      // own "Also adds" line. The same sets the run's sets step builds (`panelsFirstOf`), over the same inputs as below.
+      const panelsFirst = answered ? panelsFirstOf(r.catalog, f, queue, r.panels, updateDefsOf(t, answered, panelSets, keptSets).filter((id) => panelSets.includes(id))) : null;
+      const panelsAlso = panelsAlsoOf(r.catalog, panelsFirst, queue);
+      if (panelsAlso.length) grp.append(hook(h('p', 'p3-sub p3-upd-sub', UPDATE_COPY.alsoAdds(panelsAlso)), 'update-panels-also'));
       comps.append(grp);
     }
     // #3421 (Q39 A): Kept edits, the fourth subtitle: each set whose last update kept hand edits over changes the plan
