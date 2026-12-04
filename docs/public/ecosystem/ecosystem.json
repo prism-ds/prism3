@@ -1739,7 +1739,8 @@
             "apps/studio/src/shell/documentation.ts"
           ],
           "messages": [
-            "draw-specs"
+            "draw-specs",
+            "spec-page-request"
           ]
         },
         "agent": {

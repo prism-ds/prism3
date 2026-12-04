@@ -18,13 +18,17 @@
  *   2. Update file's read (`file-sets-request`, against the file's own brand): the sets the steps built are present,
  *      Icon among them; none reads `unrecorded`; each reads `current`.
  *   3. The ledger holds an entry for Icon.
+ *   4. #4909: a build over a stale member records nothing (#2909 Q2909.8 A). With the ledger gone and one member of
+ *      Link (a set) and one Icon component (separate components, #1012) unstamped, each rebuild counts 1 stale, writes
+ *      no ledger entry, and Update file still reads both `unrecorded`.
  *
  * INDEPENDENCE (docs/34): what is read is what `main.ts` posted to the panel and what it wrote to the root. The
  * expected states and set ids are typed here, not derived from the ledger or the read under test.
  *
  * Mutation this fails by name: the build's ledger write asking for a set id again (`main.ts`, `buildComponents`: drop
  * `|| built.emittedComponents !== undefined`) → `due/icon: reads current, not unrecorded` and `ledger/icon: the build
- * recorded Icon`.
+ * recorded Icon`. The ledger write dropping `&& built.stale === 0` (#4909) → `#4909 ledger/link`, `#4909 ledger/icon`,
+ * `#4909 due/link` and `#4909 due/icon`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -153,6 +157,36 @@ ok(notCurrent.length === 0, `due: every set the steps built reads current (${not
 let sets: Record<string, unknown> = {};
 try { sets = JSON.parse(pluginData.get('prism3:asBuilt') ?? '').sets ?? {}; } catch { /* none */ }
 ok('icon' in sets, `ledger/icon: the build recorded Icon (${Object.keys(sets).join(', ')})`);
+
+// 4. #4909: A BUILD OVER A STALE MEMBER RECORDS NOTHING. The ledger write (`buildComponents`) is guarded by
+// `built.stale === 0` (#2909 Q2909.8 A): a set holding a member from another plan still is what it was. Planted here as
+// a file that holds Link and Icon with no record (the ledger key gone, as a file built before the ledger) and one member
+// of each whose stamp is not this plan's (blanked, the stamp an unstamped member reads: unknown provenance is stale,
+// `planHalf`). The rebuild of each counts that member stale and leaves the ledger as it was: no entry, read unrecorded.
+const all = (n: { children?: unknown[] }): any[] => (n.children ?? []).flatMap((c: any) => [c, ...all(c)]);
+const nodes = pages.flatMap((p) => all(p as { children?: unknown[] }));
+const linkSet = nodes.find((n) => n.type === 'COMPONENT_SET' && n.name === 'link');
+const linkMember = (linkSet?.children ?? []).find((c: any) => c.type === 'COMPONENT');
+const iconComp = nodes.find((n) => n.type === 'COMPONENT' && String(n.name).startsWith('icon/'));
+ok(!!linkMember && !!iconComp, `#4909 planted/found: the file holds a Link member and an Icon component (${linkMember?.name ?? 'no link member'}; ${iconComp?.name ?? 'no icon'})`);
+const STAMP_NS = 'prism3';
+const STAMP_K = 'memberStamp';
+for (const n of [linkMember, iconComp]) n?.setSharedPluginData(STAMP_NS, STAMP_K, '');
+pluginData.delete('prism3:asBuilt');
+ok(linkMember?.getSharedPluginData(STAMP_NS, STAMP_K) === '' && iconComp?.getSharedPluginData(STAMP_NS, STAMP_K) === '' && !pluginData.has('prism3:asBuilt'),
+  '#4909 planted/state: each planted member reads unstamped, and the root holds no ledger');
+const ledgerSets = (): Record<string, unknown> => { try { return JSON.parse(pluginData.get('prism3:asBuilt') ?? '').sets ?? {}; } catch { return {}; } };
+for (const id of ['link', 'icon']) {
+  const again = await send({ type: 'build-components', def: id }, ['component-result']);
+  // The guard's precondition, read off the build's own result: the planted member was counted stale. Without it the
+  // arms below would hold for a build that never reached the guard's other side.
+  ok(again?.type === 'component-result' && again.completed === true && /\b1 stale\b/.test(JSON.stringify(again)),
+    `#4909 stale/${id}: the rebuild over the planted member completes and counts 1 stale (${said(again)})`);
+  ok(!(id in ledgerSets()), `#4909 ledger/${id}: a build over a stale member records no entry for it (${Object.keys(ledgerSets()).join(', ') || 'none'})`);
+}
+const reread = await send({ type: 'file-sets-request' }, ['file-sets']);
+for (const id of ['link', 'icon'])
+  ok(reread?.due?.[id]?.state === 'unrecorded', `#4909 due/${id}: Update file still reads it unrecorded, as before the build (${JSON.stringify(reread?.due?.[id])})`);
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

@@ -65,6 +65,7 @@
  * after the usage panel (Q2830.3 A: specs are drawn on request only) → `specs/never on build`, `specs/never on update`.
  * #3091 (section 6d): `watchSets`' listener a no-op, so a set deleted or added by hand stays miscounted until the next
  * read → `hand/delete` and `hand/add`.
+ * #4881 (section 8e): the `spec-page` re-post after `postVerdict` dropped → `specpage/after a build`.
  * The panel's Draw specs (section 8) scoped to the file, not the current page (`main.ts`'s `draw-specs` case passing
  * `'file'`, or `specTargets` ignoring `page`) → `specs/this page`. Draw specs' causes dropped (sections 8a, 8b, #3404) →
  * `causes/draw specs noted`, `causes/draw specs none`, `causes/draw specs refused`, `causes/every verdict`; their kind
@@ -80,7 +81,8 @@
  * the switch not read on the recount → `q3137/off`; nor on the full read (`fileSets`) → `q3137/off read`; `fileDue` calling
  * `dueOf` without `printNow(input)`, so an engine-moved set reads `unrecorded` → `q810/engine`; `ledgerSets` the same → `q810/engine at open`; `printNow` projecting on every call (`printMemo` unused) → `q810/memo`
  * (#3096 into #3090). #3205: `ledgerNow` giving no entry its panel format (`main.ts`, `panelFormatOf`) →
- * `format due/build`, `format due/main`; the format-due credit dropped from `dueOf` → `format due/main`; the credit
+ * `format due/build`; #4809: `fileSets` or `fileDue` not handing `dueOf` the sets with no panel (`main.ts`), or `dueOf`'s
+ * skip of them dropped (`as-built-ledger.ts`) → `format due/main`, `format due/recorded by main`; the credit
  * given whatever the panels switch → `format due/panels off`; the update's record (`acted`) giving `panel: undefined` →
  * `format due/recorded by main` (#3349 review). #4469: the build's `noteManifest` after `applyComponentPlan` dropped →
  * `manifest/build`; the Update's after `applyUpdate` dropped, or `ids` never filled (`update-apply.ts`) → `manifest/update`;
@@ -253,6 +255,13 @@ const build = async (def: string): Promise<any> => {
 
 console.log('component-result.completed, through main.ts (C1)');
 
+// #4809: a new file has no usage panels added; this suite's file has them added in Docs, as the add saves the record
+// (shared data, #4154). `panelsOff` is the not-added record, which a file whose panels were turned off before #4809 holds.
+const DOCS_KEY = 'prism3:prism3:docSettings';
+const panelsOn = (): void => { sharedData.set(DOCS_KEY, JSON.stringify({ panels: true, cover: true, styleGuide: null, panelsAdded: true })); };
+const panelsOff = (): void => { sharedData.set(DOCS_KEY, JSON.stringify({ panels: false, cover: true, styleGuide: null, panelsAdded: false })); };
+panelsOn();
+
 // 1. A fresh build: the set is made.
 // #3129 Q833 A: Badge is queued to add (`add-queue.ts`, the root's shared data); the build that lands it clears its key.
 sharedData.set('prism3:addQueue.badge', '2026-10-28T09:00:00.000Z');
@@ -311,8 +320,11 @@ pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...ledg
 const fs2 = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition', `ledger/due: an entry for another def reads as due for its definition (${JSON.stringify(fs2?.due)})`);
 // #3205: THE PANEL FORMAT, through the real `main.ts`. Badge leads its family, so with the usage panels on its entry
-// carries the panel format it was checked at (`ledgerNow`), and an entry from before that (none recorded) reads due for
-// its panel, in the full read and the badge's recount alike, though its set is current. With the panels off, no credit.
+// carries the panel format it was checked at (`ledgerNow`). #4809: this file has no `_Doc-block`, so Badge has no panel,
+// and an entry from before the format (none recorded) is not due for a panel it does not have: it reads current, in the
+// full read and the badge's recount alike, and both list it for Update file's Usage panels group (`unpaneled`), which
+// draws it. The credit on a drawn panel is held by `test-doc-panel.ts` (`format due/offered`) and
+// `test-as-built-ledger.ts` (`format due/no format`). With the panels off, no credit.
 {
   const built = fs1Entry;
   ok(built?.panel === PANEL_FORMAT, `format due/build: the build records Badge's entry with today's panel format (${JSON.stringify(built?.panel)})`);
@@ -320,11 +332,12 @@ ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition',
   pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: older } }));
   const fsP = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   const fdP = (await ask({ type: 'due-request', seq: 3205 }, 'file-due'))[0];
-  ok(JSON.stringify(fsP?.due?.badge) === '{"state":"due","reason":"panel"}' && JSON.stringify(fdP?.due?.badge) === '{"state":"due","reason":"panel"}',
-    `format due/main: an entry with no panel format reads due for its panel, in file-sets and the badge's recount (${JSON.stringify(fsP?.due?.badge)}, ${JSON.stringify(fdP?.due?.badge)})`);
-  pluginData.set('prism3:docSettings', '{"panels":false}');
+  ok(JSON.stringify(fsP?.due?.badge) === '{"state":"current"}' && JSON.stringify(fdP?.due?.badge) === '{"state":"current"}'
+    && (fsP?.unpaneled ?? []).includes('badge') && (fdP?.unpaneled ?? []).includes('badge'),
+    `format due/main: an entry with no panel format, its set with no panel, reads current and is listed for a panel, in file-sets and the badge's recount (${JSON.stringify({ read: fsP?.due?.badge, recount: fdP?.due?.badge, readList: fsP?.unpaneled, recountList: fdP?.unpaneled })})`);
+  panelsOff();
   const fsOff = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
-  pluginData.delete('prism3:docSettings');
+  panelsOn();
   ok(JSON.stringify(fsOff?.due?.badge) === '{"state":"current"}', `format due/panels off: with Usage panels off, the same entry reads current (${JSON.stringify(fsOff?.due?.badge)})`);
   pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: built } }));
 }
@@ -409,8 +422,9 @@ ok(!!mUpdated && mUpdated.id === set?.id, `#4469 manifest/update: the Update lis
 ok(fs3?.due?.badge?.state === 'current' && ledger().badge?.def !== 'another-def', `ledger/update: the update records the set it acted on, current again (${JSON.stringify(fs3?.due)})`);
 // #3349 review: an update over a lead set whose entry has no panel format records today's, so the set reads current, not
 // due for its panel on every read after. This file has no `_Doc-block`, so no panel is drawn: the record does not wait on
-// the draw. Mutation: `main.ts`'s apply record giving `panel: undefined` → `format due/recorded by main`.
-ok(JSON.stringify(fsBefore?.due?.badge) === '{"state":"due","reason":"panel"}' && (ledger().badge as { panel?: number })?.panel === PANEL_FORMAT && JSON.stringify(fs3?.due?.badge) === '{"state":"current"}',
+// the draw. Mutation: `main.ts`'s apply record giving `panel: undefined` → `format due/recorded by main`. #4809: before
+// the update, Badge (no panel) reads current and is listed for a panel, not due for one.
+ok(JSON.stringify(fsBefore?.due?.badge) === '{"state":"current"}' && (fsBefore?.unpaneled ?? []).includes('badge') && (ledger().badge as { panel?: number })?.panel === PANEL_FORMAT && JSON.stringify(fs3?.due?.badge) === '{"state":"current"}',
   `format due/recorded by main: an update over Badge's entry with no panel format records format ${PANEL_FORMAT}, and file-sets reads it current (${JSON.stringify(fsBefore?.due?.badge)} → ${JSON.stringify(fs3?.due?.badge)}, panel ${JSON.stringify((ledger().badge as { panel?: number })?.panel)})`);
 
 // 1a'. #3082 Q811 A, through the real `main.ts`: an entry from an older engine whose plans print as they do now reads
@@ -576,15 +590,15 @@ ok(!specPanels().length, `specs/never on update: the Update that redrew the usag
 
 // #2995 (should-fix 2): Documentation's Usage panels switch, read by Build on the main thread (`main.ts`, the
 // `readDocSettings(figma.root).panels` before `panelBeside`). The panel is removed and Badge rebuilt with the file's
-// `prism3:docSettings` at `{"panels":false}`: no panel. Then the switch back on, the same rebuild: the panel again, so
+// Docs record at panels not added (#4809; `panelsOff`): no panel. Then the switch back on, the same rebuild: the panel again, so
 // the first arm measures the switch, not a rebuild that never draws one.
 for (const n of livePanel()) badgePage!.children.splice(badgePage!.children.indexOf(n as Node), 1);
 ok(livePanel().length === 0, `fixture: the usage panel is gone before the rebuild (${livePanel().length})`);
-pluginData.set('prism3:docSettings', '{"panels":false}');
-const panelsOff = await build('badge');
-ok(!!panelsOff && livePanel().length === 0,
-  `docs/panels off: with Usage panels off in Documentation, Build draws no usage panel (${livePanel().length} drawn; "${panelsOff?.headline}")`);
-pluginData.delete('prism3:docSettings');
+panelsOff();
+const offBuild = await build('badge');
+ok(!!offBuild && livePanel().length === 0,
+  `docs/panels off: with Usage panels off in Documentation, Build draws no usage panel (${livePanel().length} drawn; "${offBuild?.headline}")`);
+panelsOn();
 await build('badge');
 ok(livePanel().length === 1, `docs/panels on (control): the same rebuild with the switch on draws the panel again (${livePanel().length})`);
 
@@ -600,14 +614,92 @@ const updateBadge = async (): Promise<number> => {
 };
 for (const n of livePanel()) badgePage!.children.splice(badgePage!.children.indexOf(n as Node), 1);
 ok(livePanel().length === 0, `fixture: the usage panel is gone before the Update (${livePanel().length})`);
-pluginData.set('prism3:docSettings', '{"panels":false}');
+panelsOff();
 const offDue = await updateBadge();
 ok(offDue === 0 && livePanel().length === 0,
   `docs/panels off (update): with Usage panels off in Documentation, Update lists no usage panel and draws none (${offDue} listed, ${livePanel().length} drawn)`);
-pluginData.delete('prism3:docSettings');
+panelsOn();
 const onDue = await updateBadge();
 ok(onDue === 1 && livePanel().length === 1,
   `docs/panels on (update control): the same Update with the switch on lists the missing panel and draws it (${onDue} listed, ${livePanel().length} drawn)`);
+
+// #4809 (owner decision 2026-12-03, item 2): AN EXISTING FILE KEEPS ITS PANELS. Badge has its live panel, and the file's
+// Docs record is as a plugin from before #4809 left it in shared data: the old switch, `panels: true`, no `panelsAdded`.
+// The full read's census finds the panel, so the read tells Docs the panels count as added and lists the sets with no
+// panel, and a panel made out of date (its entry's panel format older) is Due, which Update file ticks. The next build
+// draws its set's panel and keeps "added" in the record. Then the same old record with every panel gone counts as not
+// added: the rebuild draws none and keeps "not added". MUTATIONS: a legacy record read as not added whatever the file
+// holds (`readDocSettings`' `hasPanels` ignored, false) → `#4809 existing file: …`; read as added whatever it holds (true)
+// → `#4809 old record, no panels: …`.
+{
+  const legacy = JSON.stringify({ panels: true, cover: true, styleGuide: null });
+  sharedData.set(DOCS_KEY, legacy);
+  const entry = ledger().badge as Record<string, unknown>;
+  const { panel: _old, ...noFormat } = entry;
+  pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: noFormat } }));
+  const msgs = await ask({ type: 'file-sets-request' }, 'file-sets');
+  const docs = posted.find((m) => m?.type === 'doc-settings');
+  const fsL = msgs[0];
+  ok(livePanel().length === 1 && docs?.settings?.panels === true && Array.isArray(fsL?.unpaneled) && !('addablePanels' in fsL),
+    `#4809 existing file: with a panel in the file, an old record counts as added: Docs is told so, and the read lists the sets with no panel (${JSON.stringify({ docs: docs?.settings ?? null, unpaneled: fsL?.unpaneled, addable: fsL?.addablePanels })})`);
+  ok(JSON.stringify(fsL?.due?.badge) === '{"state":"due","reason":"panel"}', `#4809 existing file: an out-of-date panel is Due, so Update file lists it, ticked (${JSON.stringify(fsL?.due?.badge)})`);
+  pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: entry } }));
+  // Every panel gone, the same old record: not added.
+  for (const n of livePanel()) badgePage!.children.splice(badgePage!.children.indexOf(n as Node), 1);
+  sharedData.set(DOCS_KEY, legacy);
+  const r = await build('badge');
+  ok(!!r && livePanel().length === 0 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === false,
+    `#4809 old record, no panels: with no panel in the file, the old record counts as not added: the rebuild draws none and keeps "not added" (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
+  // And an added file's build draws it back, and the record stays added.
+  panelsOn();
+  await build('badge');
+  // #4809 review must-fix 1: A DOCS SAVE BEFORE THE FILE'S FIRST READ NEVER LOWERS "ADDED". Here the last census
+  // (`old record, no panels`, above) saw no panel, and the build just above drew Badge's panel from an added record,
+  // which runs no census, so `main.ts` still holds "no panels": the state before a read. Plant the old record again:
+  // Docs, told "not added" at open, saves its whole record on a Cover flip (`panels: false`, `cover: false`). Expected
+  // by hand: the save keeps the Cover off but leaves the record undecided (no `panelsAdded: false`), so the next build's
+  // census decides it as added, draws the set's panel and keeps "added", and tells Docs so (`doc-settings`, panels
+  // true). After the `existing file` arm below, a save with `panels: false` over an added record keeps it added.
+  // MUTATIONS: the save writes what Docs sent (`writeDocSettings(figma.root, msg.settings)`) → `#4809 save before the
+  // read: …` and `#4809 save keeps added: …`; the save decides an old record from the census it holds
+  // (`writeDocSettings(root, { ...s, panels: hasPanels })`) → `#4809 save before the read: …`; `panelsAddedNow` keeps
+  // the record without posting it → `#4809 build tells Docs: …`.
+  sharedData.set(DOCS_KEY, legacy);
+  const saved = await ask({ type: 'doc-settings-save', settings: { panels: false, cover: false, styleGuide: null } }, 'doc-settings');
+  const afterSave = JSON.parse(sharedData.get(DOCS_KEY) ?? 'null');
+  ok(livePanel().length === 1 && saved.length === 1 && !saved[0]?.error && afterSave?.cover === false && afterSave?.panelsAdded !== false && afterSave?.panels !== false,
+    `#4809 save before the read: a Cover flip saved with "not added" before the census keeps the Cover off and does not write "not added" over an old record in a file with a panel (${sharedData.get(DOCS_KEY)})`);
+  const told = await build('badge');
+  const toldDocs = posted.filter((m) => m?.type === 'doc-settings');
+  ok(!!told && livePanel().length === 1 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.cover === false,
+    `#4809 save before the read: the next build still draws its set's panel and keeps "added", with the Cover still off (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
+  ok(toldDocs.length > 0 && toldDocs.every((m) => m?.settings?.panels === true),
+    `#4809 build tells Docs: a build that keeps "added" in the record posts it to Docs, so Docs stops offering the add (${JSON.stringify(toldDocs.map((m) => m?.settings))})`);
+  sharedData.set(DOCS_KEY, legacy);
+  const again = await build('badge');
+  ok(!!again && livePanel().length === 1 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
+    `#4809 existing file: the next build in a file that holds a panel draws its set's panel, and keeps "added" in the record (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
+
+  await ask({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, 'doc-settings');
+  ok(JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
+    `#4809 save keeps added: a save that says "not added" over an added record keeps it added: nothing un-adds panels (${sharedData.get(DOCS_KEY)})`);
+
+  // #4809 review nit: ONE RULE FOR "THE FILE HOLDS PANELS", on the read and the build. The only live panel names a set the
+  // file no longer holds (an orphan), and the record is the old one. Expected by hand: the read counts it, as the build's
+  // census (`panelsAddedNow`, any live panel) does, so Docs is told the panels count as added rather than shown the add a
+  // build would then contradict. MUTATION: the read counts only sets with a panel (`legacyHasPanels = paneled.length > 0`)
+  // → `#4809 orphan panel: …`.
+  const pn = livePanel()[0] as any;
+  const tag = String(pn?.getSharedPluginData?.('prism3', 'docPanel') ?? '');
+  pn?.setSharedPluginData?.('prism3', 'docPanel', JSON.stringify({ ...JSON.parse(tag || '{}'), set: 'gone:0' }));
+  sharedData.set(DOCS_KEY, legacy);
+  await ask({ type: 'file-sets-request' }, 'file-sets');
+  const docsO = posted.find((m) => m?.type === 'doc-settings');
+  ok(livePanel().length === 1 && docsO?.settings?.panels === true,
+    `#4809 orphan panel: a file whose only live panel names a set it no longer holds counts as holding panels on the read, as on the build (${JSON.stringify(docsO?.settings ?? null)})`);
+  pn?.setSharedPluginData?.('prism3', 'docPanel', tag);
+  panelsOn();
+}
 
 // 2. The same set, its members renamed onto a smaller axis list: refused, nothing built.
 const members = (set?.children ?? []) as Node[];
@@ -664,18 +756,18 @@ ok(!!first && /^[a-z-]+: \d+ variants \(\d+ new, \d+ already there(, \d+ stale)?
   `#2177 the fresh build: the set's facts are its first line, the build note its last (${JSON.stringify(first?.lines?.[0])} … ${JSON.stringify(first?.lines?.at(-1))})`);
 
 // 5. #2995 (should-fix 2): Documentation's Cover switch, read by Set up file on the main thread (`main.ts` `fileSetup`).
-//    With the file's `prism3:docSettings` at `{"cover":false}` Set up file draws no cover and reports it off; the
+//    With the file's Docs record at cover off Set up file draws no cover and reports it off; the
 //    expected words are typed here, from #2977. Then the switch on: the cover is attempted, so the arm reads the switch.
 const COVER_OFF_WORDS = 'not drawn, the cover is off in Docs';
 const coverFrames = () => pages.flatMap((p) => p.children).filter((n) => { try { return !!(n as any).getSharedPluginData?.('prism3', 'cover'); } catch { return false; } });
 // Figma's `createComponent`, as the template builder above was given it: Set up file builds the file's components.
 shim.createComponent = () => shim.createComponentFromNode(shim.createFrame());
-pluginData.set('prism3:docSettings', '{"cover":false}');
+sharedData.set(DOCS_KEY, JSON.stringify({ panels: true, cover: false, styleGuide: null, panelsAdded: true }));
 const setupOff = await runAction((sink) => ACTIONS.fileSetup(sink as never));
 const coverOff = (setupOff.data.find((d) => d.fileSetup)?.fileSetup as { cover?: { did?: string; skipped?: string } } | undefined)?.cover;
 ok(coverOff?.did === 'none' && coverOff.skipped === COVER_OFF_WORDS && coverFrames().length === 0,
   `docs/cover off: with Cover off in Documentation, Set up file draws no cover (${JSON.stringify(coverOff)}; ${coverFrames().length} cover frames)`);
-pluginData.delete('prism3:docSettings');
+panelsOn();
 const setupOn = await runAction((sink) => ACTIONS.fileSetup(sink as never));
 const coverOn = (setupOn.data.find((d) => d.fileSetup)?.fileSetup as { cover?: { did?: string; skipped?: string } } | undefined)?.cover;
 ok(!!coverOn && coverOn.skipped !== COVER_OFF_WORDS, `docs/cover on (control): with the switch on, Set up file goes to the cover (${JSON.stringify(coverOn)})`);
@@ -854,17 +946,17 @@ ok(pageLoads === 0, `q810/cheap again: the recount after that reuses the sets re
   pageLoads = 0;
   const live = (await ask({ type: 'due-request', input: brandB, seq: 30 }, 'file-due'))[0];
   ok(pageLoads === 0 && (live?.unpaneled ?? []).includes('badge'), `q3137/cheap: the recount lists it too, from the read's census, with no page load (${pageLoads} page loads; ${JSON.stringify(live?.unpaneled)})`);
-  pluginData.set('prism3:docSettings', '{"panels":false}');
+  panelsOff();
   const offD = (await ask({ type: 'due-request', input: brandB, seq: 31 }, 'file-due'))[0];
-  pluginData.delete('prism3:docSettings');
+  panelsOn();
   const onD = (await ask({ type: 'due-request', input: brandB, seq: 32 }, 'file-due'))[0];
   ok(pageLoads === 0 && offD?.unpaneled === undefined && (onD?.unpaneled ?? []).includes('badge'),
     `q3137/off: with panels off the recount sends no list, and turned back on it lists Badge again, both with no page load (${pageLoads} page loads; off ${JSON.stringify(offD?.unpaneled)}, on ${JSON.stringify(onD?.unpaneled)})`);
   // The full read is gated on its own (`fileSets`' `unpaneledNow`): the studio trusts an absent list, so a read that sent
   // one with panels off would offer the group, and Clean up's removal, at once.
-  pluginData.set('prism3:docSettings', '{"panels":false}');
+  panelsOff();
   const offS = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
-  pluginData.delete('prism3:docSettings');
+  panelsOn();
   const onS = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   ok(offS !== undefined && offS.unpaneled === undefined && offS.panelLeads === undefined && (onS?.unpaneled ?? []).includes('badge'),
     `q3137/off read: with panels off the full read sends no list, and turned back on it lists Badge again (off ${JSON.stringify(offS?.unpaneled)}/${JSON.stringify(offS?.panelLeads)}, on ${JSON.stringify(onS?.unpaneled)})`);
@@ -1099,6 +1191,56 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
   ok(threw?.ok === false && threw?.headline === '✗ draw specs failed'
     && JSON.stringify(threw?.causes) === JSON.stringify([{ kind: 'bad', subject: null, what: 'draw specs failed', reasons: ['Error: the file could not be read'] }]), // #4205: `failureDetail`'s class in front
     `causes/draw specs threw: a run that threw is a failure, as its ✗ headline, the error its reason (${JSON.stringify({ headline: threw?.headline, causes: threw?.causes })})`);
+}
+
+// 8d. #4881 (owner decision A): Docs › Specs hears, before any press, which family leads' sets are on the current page
+//     (`spec-page`), through `main.ts`'s own switch and Figma's page-change event. Expected lists are literals: Switch
+//     row's page holds the switch-row lead (its nested switch-control is a member, not a lead); a page with no set holds
+//     none; a page change says the new page's list without being asked. The shim's pages carry no search of their own,
+//     so each page here gets Figma's, walking its children. Mutations: `postSpecPage` posting every lead in the file →
+//     `specpage/bare`; the `currentpagechange` listener not registered → `specpage/follows`.
+{
+  const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)];
+  const searchable = (p: any): any => { p.findAllWithCriteria ??= (c: { types: string[] }) => walk(p).slice(1).filter((n) => c.types.includes(n.type)); return p; };
+  const bare = searchable(mkPage(false));
+  searchable(rowPage);
+  shim.currentPage = rowPage;
+  const onRow = (await ask({ type: 'spec-page-request' }, 'spec-page')).at(-1);
+  ok(JSON.stringify(onRow?.defs) === JSON.stringify(['switch-row']),
+    `specpage/request: asked on Switch row's page, the host names its one lead set (${JSON.stringify(onRow)})`);
+  shim.currentPage = bare;
+  const onBare = (await ask({ type: 'spec-page-request' }, 'spec-page')).at(-1);
+  ok(JSON.stringify(onBare?.defs) === JSON.stringify([]),
+    `specpage/bare: asked on a page with no set, the host names none (${JSON.stringify(onBare)})`);
+  const pageChange = async (to: unknown): Promise<any> => {
+    shim.currentPage = to;
+    posted.length = 0;
+    for (const fn of listeners['currentpagechange'] ?? []) fn(undefined);
+    return posted.filter((m) => m?.type === 'spec-page').at(-1);
+  };
+  const toRow = await pageChange(rowPage);
+  const toBare = await pageChange(bare);
+  ok(JSON.stringify(toRow?.defs) === JSON.stringify(['switch-row']) && JSON.stringify(toBare?.defs) === JSON.stringify([]),
+    `specpage/follows: each page change in Figma says the new page's lead sets, unasked (to Switch row's page ${JSON.stringify(toRow)}, to a bare page ${JSON.stringify(toBare)})`);
+  shim.currentPage = shownPage;
+
+  // 8e. #4881, the third trigger (the #4906 review, should-fix 1): a components write re-posts the page's list after its
+  //     verdict, unasked, so the line beside Draw specs is true once a build lands a set on the page in view. From a bare
+  //     page, the panel builds Progress, a set the file does not hold yet; the build moves the view to the page it lands on, as Figma's does (`setCurrentPageAsync`,
+  //     made real for this run alone and firing no page-change event, so the verdict is the only thing that can post).
+  //     Expected: after the verdict, with no `spec-page-request` sent, a `spec-page` naming Progress, literal. Mutation: the
+  //     re-post after `postVerdict` dropped (`main.ts`) → `specpage/after a build`.
+  shim.currentPage = bare;
+  const realSetPage = shim.setCurrentPageAsync;
+  shim.setCurrentPageAsync = async (p: unknown) => { shim.currentPage = searchable(p); };
+  const landed = await build('progress');
+  shim.setCurrentPageAsync = realSetPage;
+  const at = posted.findIndex((m) => m?.type === 'component-result');
+  const after = posted.slice(at + 1).filter((m) => m?.type === 'spec-page');
+  ok(at >= 0 && landed?.completed === true && !!pageOfSet('progress') && shim.currentPage === pageOfSet('progress')
+    && after.length > 0 && JSON.stringify(after.at(-1)?.defs) === JSON.stringify(['progress']),
+    `specpage/after a build: a build from a bare page that lands Progress on the page in view says that page's lead sets after its verdict, unasked (${JSON.stringify({ headline: landed?.headline, inView: shim.currentPage === pageOfSet('progress'), after })})`);
+  shim.currentPage = shownPage;
 }
 
 // 9. The review of #3034 (Nit 1, and its gap): `specTargets` counts two sets of one name over the WHOLE file before it

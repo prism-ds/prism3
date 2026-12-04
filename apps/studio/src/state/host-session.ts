@@ -134,6 +134,10 @@ export interface HostSession {
   /** #4469: Docs › Spec drawings' Export manifest: `pending` from its request to its answer; then whether the file held a
    *  manifest (`done`, downloaded by `main.ts`), held none (`empty`), or could not be read (`error`). */
   readonly manifestExport: 'pending' | 'done' | 'empty' | 'error' | null;
+  /** #4881 (owner decision A): the family leads whose set is on the current Figma page, by def id, as the host last said
+   *  (`spec-page`): what Draw specs would draw. Empty: a page with none, where Draw specs is off. `null` until the host
+   *  has said (and always on the web), when Draw specs offers itself as before and its verdict answers for it. */
+  readonly specPage: readonly string[] | null;
   /** #3394: the agent link's last `set-override` write this session: its verdict. A preview leaves it. Never `pending`: the
    *  panel sends none, and an agent's running row is `agentRun`'s. */
   readonly overrideState: ActionState;
@@ -255,17 +259,19 @@ export interface HostSession {
     readonly partial?: boolean;
     /** #3110: one of the host's own reads after open, not an answer to the panel's request. */
     readonly atOpen?: boolean;
-    /** #3137 Q3137.3 A: while Documentation has panels on, the present sets that lead a family and have no live usage
-     *  panel. Absent while panels are off, and on the ledger's read at open (the group waits for the full read). */
+    /** #3137 Q3137.3 A: while usage panels are added (#4809), the present sets that lead a family and have no live usage
+     *  panel. Absent while they are not, and on the ledger's read at open (the group waits for the full read). */
     readonly unpaneled?: readonly string[];
     /** #3137: beside `unpaneled`, how many present sets lead a panel family. */
-    readonly panelLeads?: number } | null;
+    readonly panelLeads?: number;
+    /** #4809: while usage panels are not added, how many present sets that lead a family have no panel. */
+    readonly addablePanels?: number } | null;
   /** #3081 Q810 A: the badge's live recount, the newest answer by `seq`: what is due against the panel's brand, and
    *  whether Apply Theme would change the file (`theme`). `null` until the first answer. */
   readonly liveDue: { readonly seq: number; readonly present: readonly string[]; readonly theme: boolean; readonly error: string | null;
     readonly due: Readonly<Record<string, SetDueView>>;
     /** #3137: as `fileSets`' `unpaneled` and `panelLeads`, from the last full read's census. */
-    readonly unpaneled?: readonly string[]; readonly panelLeads?: number } | null;
+    readonly unpaneled?: readonly string[]; readonly panelLeads?: number; readonly addablePanels?: number } | null;
   /** #3137 Q3137.7 A: Clean up's usage panels. `busy` while a count or a removal is out (set by the panel as it asks);
    *  `count`, the last count (the live panels and how many still hold what was drawn); `verdict`, the last removal's
    *  outcome. `null`s before the first answer. */
@@ -304,6 +310,7 @@ export const initialHostSession = (): HostSession => ({
   componentLatest: null,
   specsState: null,
   manifestExport: null,
+  specPage: null,
   overrideState: null,
   fileSetupState: null,
   styleGuideState: null,
@@ -500,6 +507,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary } };
     case 'component-manifest':
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };
+    case 'spec-page':
+      // #4881: the same list again (a write's re-post on an unchanged page) is no change.
+      return s.specPage && s.specPage.join('\n') === m.defs.join('\n') ? s : { ...s, specPage: m.defs };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     case 'saved-input':
       return s;
@@ -511,11 +521,11 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // the ledger's a full one. Before, the read after open always landed first; now it yields, so a request can win.
       if (m.atOpen && s.fileSets && !s.fileSets.atOpen) return s;
       if (m.partial && s.fileSets && !s.fileSets.partial) return s;
-      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
+      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
-      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
+      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
     case 'add-queue':
       // #3129: the queue after the panel's write, the teammates' writes since included.
       return { ...s, addQueue: m.queued };
@@ -607,6 +617,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
+    case 'spec-page': return next === prev ? [] : ['host'];   // #4881: the same painter, which names the page's sets
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];
     case 'file-due': return next === prev ? [] : JSON.stringify(next.addQueue) === JSON.stringify(prev.addQueue) ? ['host:update'] : ['host:update', 'host:components'];

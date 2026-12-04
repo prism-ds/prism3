@@ -47,7 +47,7 @@ const plain = (s: HostSession): unknown => ({ ...s, hostFontStyles: [...s.hostFo
 /** Every kind the UI's handler receives, written out here rather than read from the code under test. */
 const KINDS = [
   'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'style-guide-result', 'component-progress', 'style-guide-progress',
-  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'saved-input', 'file-sets',
+  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'spec-page', 'saved-input', 'file-sets',
   'hand-edits', 'hand-edits-done', 'update-check', 'update-check-progress', 'file-due', 'add-queue', 'updates-off', 'set-in-file', 'panels-clean-result',
   'agent-started', 'agent-progress', 'agent-finished', 'refused',
   'style-guide-catalog', 'style-guide-tables', 'style-guide-table', 'style-guide-cleanup-result',
@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, overrideState: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, overrideState: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -468,6 +468,17 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(done.next.manifestExport === 'done' && none.next.manifestExport === 'empty' && bad.next.manifestExport === 'error',
     `#4469 component-manifest: a manifest reads done, none empty, a failed read error (${done.next.manifestExport}, ${none.next.manifestExport}, ${bad.next.manifestExport})`);
   ok(same(done.topics, ['host']) && same(none.topics, ['host']), '#4469 component-manifest: only host is invalidated');
+}
+{
+  // #4881 (owner decision A): the page's lead sets land in their own slot and repaint the Spec drawings tab (`host`); an
+  // empty list is kept as empty, not as unknown, since it holds Draw specs off; the same list again moves nothing.
+  const btn = step(init, { kind: 'spec-page', defs: ['button'] });
+  const none = step(btn.next, { kind: 'spec-page', defs: [] });
+  const again = step(btn.next, { kind: 'spec-page', defs: ['button'] });
+  ok(same(btn.next.specPage, ['button']) && same(btn.topics, ['host']),
+    `#4881 spec-page: the page's lead sets land in the slot and only host is invalidated (${JSON.stringify(btn.next.specPage)}, ${JSON.stringify(btn.topics)})`);
+  ok(same(none.next.specPage, []) && same(none.topics, ['host']), `#4881 spec-page: a page with none reads empty, not unknown (${JSON.stringify(none.next.specPage)})`);
+  ok(again.next === btn.next && same(again.topics, []), '#4881 spec-page: the same list again is no change and repaints nothing');
 }
 {
   // #4808: Reset's read of the file's brand is the brand session's (`main.ts` resets with it): no host state moves, no
