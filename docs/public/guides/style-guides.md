@@ -28,7 +28,7 @@ Write the theme first if you want the color tables to show contrast. The contras
 3. Choose **Update file**.
    A table it draws leaves the list it was added to. <!-- src: apps/studio/src/state/style-guides.ts@"export const addedAfter"#012123d6 -->
 
-The status strip says "Style guides drawn" when the run ends, and the Activity drawer lists each table. If the run went wrong, the drawer's **Update again** opens Update file again. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."updated: (n: number)" --> <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
+The Activity row at the foot of the panel says "Style guides drawn" when the run ends, and the Activity drawer lists each table. If the run went wrong, the drawer's **Update again** opens Update file again. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."updated: (n: number)" --> <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
 
 *[Screenshot placeholder: the Style guides tab in Docs, with groups ticked and the options column.]*
 
