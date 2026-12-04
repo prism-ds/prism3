@@ -10500,7 +10500,7 @@ const EXPECT_DEPTH_SPECIMENS = ['Density', 'Radius', 'Elevation'];
 const EXPECT_MOTION_SPECIMENS = ['Motion'];
 /** The APPROVED copy (owner, 2026-10-04), literal. */
 const DEPTH_COPY = {
-  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT (Shape & depth's)
+  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03) (Shape & depth's)
   Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
@@ -10511,7 +10511,7 @@ const DEPTH_COPY = {
   springs: 'For platforms that animate with springs. Read-only.',
   blocks: 'Every millisecond value the durations use.',
   reduced: 'Reduced motion is on: playing once on request.',
-  next: 'Continue to Motion',   // #4571, DRAFT; #4812: Shape & depth's Continue
+  next: 'Continue to Motion',   // #4571; #4812: Shape & depth's Continue, approved on #4829 (2026-12-03)
   slow: ['Off', '1/2', '1/4', '1/8'],
   /** #4571: Motion's intro and Continue (DRAFT), and its Presets line (DRAFT). */
   motionIntro: 'Tempo, easing curves and presets.',
@@ -11809,7 +11809,7 @@ const EXPECT_SHAPE_SPECIMENS = ['Density', 'Radius', 'Elevation'];
 const SHAPE_PAIRS = [['Density', 'Density'], ['Radius', 'Radius'], ['Base radius', 'Radius'], ['Elevation', 'Elevation'], ['Shadow tint', 'Elevation']];
 /** The approved copy (owner, 2026-10-04), verbatim. */
 const SHAPE_COPY = {
-  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT
+  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03)
   Density: 'How tall controls are. Each component sets its own padding.',
   Radius: 'How round corners are, and the shape of buttons, fields and checkboxes.',
   densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
@@ -11817,7 +11817,7 @@ const SHAPE_COPY = {
   blocks: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.',
   usedByNone: 'No component uses this yet.',
   padding: 'Padding is set per component.', paddingLink: 'Set it in Components',
-  next: 'Continue to Motion',   // #4812, DRAFT (Depth's, #4571)
+  next: 'Continue to Motion',   // #4812, approved on #4829 (2026-12-03) (Depth's, #4571)
 };
 /** The Button definition's three sizes and the control heights they bind (D6). Literal. */
 const BUTTON_HEIGHTS = [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']];
@@ -12330,7 +12330,7 @@ const COMPONENTS_PREVIEW_SECTIONS = ['Preview', 'Sets in this family'];
 const COMPONENTS_COPY = {
   // #2905 Q10 A: wireframe v2's words.
   options: 'Button icons, label size and weight, and minimum width. Icon buttons are not affected.',
-  density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, DRAFT
+  density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, approved on #4829 (2026-12-03)
   web: 'Building sets needs the Figma plugin.',
   // #2909 (Q2909.5 A): the plugin's line, a DRAFT (Q2909.10 A).
   plugin: 'Sets not in this file are added from Update file.',

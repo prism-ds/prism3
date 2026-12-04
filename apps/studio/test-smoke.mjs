@@ -2134,7 +2134,7 @@ const SG_INTERACTIVE = '[data-p3="preview-body"] [data-p3="interactive-style-gui
 const EXPECT_INTERACTIVE_ROOTS = ['Interactive', 'Links'];   // #4804: Disabled moved to Color › Contrast
 /** The shared sections Color › Interactive draws, by title, with the marker each module stamps. Literal. */
 const EXPECT_INTERACTIVE_MARKER = { Interactive: 'interactive', Links: 'links' };
-/** #4804: Color › Contrast's preview (DRAFT for the owner): Foreground on the contrast floor, then Interactive and Disabled
+/** #4804: Color › Contrast's preview (approved, owner, 2026-12-03, on #4868): Foreground on the contrast floor, then Interactive and Disabled
  *  on the page, each the shared module's. Literal. */
 const SG_CONTRAST = '[data-p3="preview-body"] [data-p3="contrast-style-guide"]';
 const EXPECT_CONTRAST_ROOTS = ['Foreground', 'Interactive', 'Disabled'];
