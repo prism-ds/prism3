@@ -58,7 +58,7 @@ export const SHAPE_COPY = {
   densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
   padding: 'Padding is set per component.',
   paddingLink: 'Set it in Components',
-  next: 'Continue to Motion',   // #4812: DRAFT, Depth's Continue (#4571) now that Depth is on this page
+  next: 'Continue to Motion',   // #4812: Depth's Continue (#4571) now that Depth is on this page, approved on #4829 (2026-12-03)
   // DRAFT, pending the owner: the labels and tooltips in plain words (D16, E2).
   densityTip: 'Control heights, and each component\'s padding and gaps, one step up or down.',
   softnessLabel: 'Radius softness',

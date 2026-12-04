@@ -10513,7 +10513,7 @@ const EXPECT_DEPTH_SPECIMENS = ['Density', 'Radius', 'Elevation'];
 const EXPECT_MOTION_SPECIMENS = ['Motion'];
 /** The APPROVED copy (owner, 2026-10-04), literal. */
 const DEPTH_COPY = {
-  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT (Shape & depth's)
+  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03) (Shape & depth's)
   Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
@@ -10524,7 +10524,7 @@ const DEPTH_COPY = {
   springs: 'For platforms that animate with springs. Read-only.',
   blocks: 'Every millisecond value the durations use.',
   reduced: 'Reduced motion is on: playing once on request.',
-  next: 'Continue to Motion',   // #4571, DRAFT; #4812: Shape & depth's Continue
+  next: 'Continue to Motion',   // #4571; #4812: Shape & depth's Continue, approved on #4829 (2026-12-03)
   slow: ['Off', '1/2', '1/4', '1/8'],
   /** #4571: Motion's intro and Continue (DRAFT), and its Presets line (DRAFT). */
   motionIntro: 'Tempo, easing curves and presets.',
@@ -11822,7 +11822,7 @@ const EXPECT_SHAPE_SPECIMENS = ['Density', 'Radius', 'Elevation'];
 const SHAPE_PAIRS = [['Density', 'Density'], ['Radius', 'Radius'], ['Base radius', 'Radius'], ['Elevation', 'Elevation'], ['Shadow tint', 'Elevation']];
 /** The approved copy (owner, 2026-10-04), verbatim. */
 const SHAPE_COPY = {
-  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, DRAFT
+  intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03)
   Density: 'How tall controls are. Each component sets its own padding.',
   Radius: 'How round corners are, and the shape of buttons, fields and checkboxes.',
   densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
@@ -11830,7 +11830,7 @@ const SHAPE_COPY = {
   blocks: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.',
   usedByNone: 'No component uses this yet.',
   padding: 'Padding is set per component.', paddingLink: 'Set it in Components',
-  next: 'Continue to Motion',   // #4812, DRAFT (Depth's, #4571)
+  next: 'Continue to Motion',   // #4812, approved on #4829 (2026-12-03) (Depth's, #4571)
 };
 /** The Button definition's three sizes and the control heights they bind (D6). Literal. */
 const BUTTON_HEIGHTS = [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']];
@@ -12343,7 +12343,7 @@ const COMPONENTS_PREVIEW_SECTIONS = ['Preview', 'Sets in this family'];
 const COMPONENTS_COPY = {
   // #2905 Q10 A: wireframe v2's words.
   options: 'Button icons, label size and weight, and minimum width. Icon buttons are not affected.',
-  density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, DRAFT
+  density: ['Density sets component heights and spacing.', 'Set it in Theme › Shape & depth › Density'],   // #4812, approved on #4829 (2026-12-03)
   web: 'Building sets needs the Figma plugin.',
   // #2909 (Q2909.5 A): the plugin's line, a DRAFT (Q2909.10 A).
   plugin: 'Sets not in this file are added from Update file.',
@@ -17733,6 +17733,92 @@ if (SHOTS) for (const theme of ['light', 'dark']) {
   } finally { await ctx.close(); }
 }
 } // 4859
+// #4888 (the owner, 2026-12-03): changing sections on the rail closes the Activity drawer, with its own close motion (none
+// under reduced motion). It reopens only by hand or when a new run starts (#4879's rules). A tab inside a section leaves it
+// open: "changes sections" is the rail's areas. A run that opens the drawer in the same moment as the switch keeps it
+// open; a run that opened it earlier and still runs does not. Focus inside the drawer moves to the drawer's own row, not
+// BODY. INDEPENDENCE: every expectation is a literal typed here ('true', 'false', the exit's keyframes name `p3-drawer-down`,
+// the toggle's hook), read off the page as drawn, in the same task as the click where the moment matters.
+// MUTATION (after a `wip:` commit): the frame's `activity?.sectionChanged()` dropped from `goArea` (`frame.ts`) → `#4888 … a rail
+// section switch closes the open drawer`, by name; `ranOpen` never set (`activity.ts`) → `#4888 … a run that opens the
+// drawer in the same moment as the switch keeps it open`, by name.
+if (runs('4888')) {
+console.log(`\n#4888 — a section change closes the Activity drawer\n${'='.repeat(78)}`);
+/** The drawer, its toggle and focus, read at once: in the same task as a click, so the exit is seen as it starts. */
+const DRAWER_NOW = () => {
+  const d = document.querySelector('[data-p3="activity-drawer"]');
+  const t = document.querySelector('[data-p3="activity-toggle"]');
+  const a = document.activeElement;
+  return { open: d?.dataset.open ?? null, expanded: t?.getAttribute('aria-expanded') ?? null, closing: d?.dataset.closing ?? null,
+    anims: d ? d.getAnimations().map((x) => x.animationName ?? null).filter(Boolean) : [], focus: a === document.body ? 'BODY' : a?.getAttribute('data-p3') ?? a?.tagName ?? null };
+};
+for (const reduced of [false, true]) {
+  const where = `#4888 figma light 1280${reduced ? ' reduced motion' : ''}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, liveMotion: true });
+  let step = 'open';
+  try {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(`window.__drawerNow = ${DRAWER_NOW.toString()}`);
+    const idle = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, WAIT).catch(() => {});
+    step = 'open the drawer';
+    await openDrawer(page);
+    await idle();
+    // A tab inside the Theme section: the drawer stays open.
+    step = 'a tab inside the section';
+    const tab = page.locator('[role="tablist"][aria-label="Settings domains"] [role="tab"][aria-selected="false"]').first();
+    const tabId = await tab.getAttribute('data-p3');
+    await hooks.click(tab);
+    await page.waitForFunction((id) => document.querySelector(`[data-p3="${id}"]`)?.getAttribute('aria-selected') === 'true', tabId, WAIT).catch(() => {});
+    const afterTab = await page.evaluate(DRAWER_NOW);
+    ok(afterTab.open === 'true' && afterTab.expanded === 'true', `${where}: a tab inside the section (${tabId}) leaves the drawer open (${JSON.stringify(afterTab)})`);
+    await page.locator('[data-p3="activity-toggle"]').blur();
+    // The rail: Theme → Components, clicked with the pointer. The page's animations are slowed 50× (CDP) for the read, so
+    // the exit is seen while it plays, never raced.
+    step = 'a rail section switch';
+    await idle();
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    const sw = await page.evaluate(() => window.__drawerNow());
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    ok(sw.open === 'false' && sw.expanded === 'false', `${where}: a rail section switch closes the open drawer: data-open false, aria-expanded false on its toggle (${JSON.stringify(sw)})`);
+    if (!reduced) ok(sw.closing === 'true' && sw.anims.includes('p3-drawer-down'), `${where}: the switch closes it with its own close motion, p3-drawer-down, not an instant hide (${JSON.stringify(sw)})`);
+    else ok(sw.closing === null && !sw.anims.includes('p3-drawer-down'), `${where}: under reduced motion the switch closes it without the motion (${JSON.stringify(sw)})`);
+    await idle();
+    const rested = await page.evaluate(DRAWER_NOW);
+    ok(rested.open === 'false' && rested.closing === null, `${where}: the exit over, the drawer rests closed (${JSON.stringify(rested)})`);
+    // Focus inside the drawer (its handle) when the section changes: it lands on the drawer's own row, never BODY.
+    step = 'focus inside the drawer';
+    await openDrawer(page);
+    await idle();
+    await page.locator(GRIP).focus();
+    const inFocus = await page.evaluate(DRAWER_NOW);
+    // Clicked in the page (a synthetic click moves no focus), as a section change that does not start at the rail tile would.
+    const fsw = await page.evaluate(() => { document.querySelector('[data-p3="rail-documentation"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return window.__drawerNow(); });
+    ok(inFocus.focus === 'activity-grip' && fsw.open === 'false' && fsw.focus === 'activity-toggle',
+      `${where}: focus inside the drawer when the section changes moves to the drawer's own row, not BODY (before ${inFocus.focus}; after ${JSON.stringify(fsw)})`);
+    await idle();
+    // A run that opens the drawer in the same moment as the switch keeps it open; once it runs, a later switch closes it.
+    step = 'a run in the same moment';
+    const same = await page.evaluate(() => {
+      window.dispatchEvent(new MessageEvent('message', { data: { pluginMessage: { type: 'agent-started', id: 'ag4888', cmd: 'build-components' } } }));
+      const opened = document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null;
+      document.querySelector('[data-p3="rail-theme"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return { opened, ...window.__drawerNow() };
+    });
+    ok(same.opened === 'true' && same.open === 'true' && same.expanded === 'true', `${where}: a run that opens the drawer in the same moment as the switch keeps it open (${JSON.stringify(same)})`);
+    await idle();
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    const later = await page.evaluate(DRAWER_NOW);
+    ok(later.open === 'false' && later.expanded === 'false', `${where}: while that run goes on, a later section switch closes the drawer (${JSON.stringify(later)})`);
+    await postMsg(page, { type: 'agent-finished', id: 'ag4888', cmd: 'build-components' });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step (${step}) that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4888
 /** Under the levers pane, from the accessibility tree: the controls it reports enabled (with their hook, read off the
  *  DOM node the tree names) and how many it reports disabled, and every name it holds. */
 if (runs('35')) {
@@ -27228,6 +27314,174 @@ for (const host of ['web', 'figma']) {
   }
 }
 } // 4872
+// =============================================================================================
+// §4889 — A CHECK ROW DRAWS NO HOVER; ONLY ITS BOX ANSWERS THE POINTER (#4889, owner decision B, 2026-12-03)
+// =============================================================================================
+// Every check list's row (`.p3-btn.p3-check`: Update file, Brand › Modes, Docs) is one button, the whole row its target.
+// Under the pointer the row draws nothing, no edge and no fill; an unticked row's box darkens its own edge, from the
+// field's rest edge to its hover edge; a ticked box, already filled, stays as it was. Keyboard focus still rings the row.
+// Read on the plugin's Update file (the Usage panels tick, planted as §3137 plants it), on its Docs › Style guides (a
+// tree row, and a kind chip: a check drawn with a resting edge, which keeps that edge under the pointer and whose box
+// answers as a row's does), and on the web's Brand › Modes, light and dark, at 1280.
+// INDEPENDENT OF ITS SUBJECT (docs/34). Every expected color is typed here: the row's transparent edge and fill, and the
+// box's two edges per theme (`color.field.border.rest` and `.hover` as the build resolved them, read once and typed).
+// Nothing is read from `chrome.css`. ACTUAL is the browser's computed style under a real pointer. The ring is held by
+// `ringMisses`, whose color is the emission's own walk (FOCUS_HEX).
+// Mutations, each failing here by name:
+//  (a) the row's hover back to `border-color: var(--p3-field-edge-hover)` → `#4889 … hovering a check row draws no edge
+//      and no fill on the row`, on both lists, both themes;
+//  (b) the box's hover rule dropped → `#4889 … hovering an unticked row darkens its box's edge`;
+//  (c) the box rule's `:not([aria-checked="true"], [aria-checked="mixed"])` dropped → `#4889 … hovering a ticked row
+//      leaves its filled box as it was`.
+//  (d) the kind chip's hover rule dropped → `#4889 … Docs kind chip: hovering a chip keeps its resting edge and fill`.
+// With a shots directory (`npm run test:chrome -- <dir>`), it writes the Update file row at rest and hovered, per theme,
+// at deviceScaleFactor 2.
+if (runs('4889')) {
+console.log(`\n#4889: a check row draws no hover; only its box answers the pointer\n${'='.repeat(78)}`);
+const CR_NONE = 'rgba(0, 0, 0, 0)';   // the row's edge and fill, at rest and under the pointer
+// #808284 → #4e5052 light, #67696b → #999a9c dark: the field's rest and hover edges, read off the build once (2026-12-04).
+const CR_BOX = { light: { rest: 'rgb(128, 130, 132)', hover: 'rgb(78, 80, 82)' }, dark: { rest: 'rgb(103, 105, 107)', hover: 'rgb(153, 154, 156)' } };
+/** The row's four edges, fill and shadow, its box's edge and fill, and whether it is ticked. */
+const crRead = (loc) => loc.evaluate((n) => {
+  const cs = getComputedStyle(n), b = n.querySelector('.p3-check-box'), bs = b && getComputedStyle(b);
+  return { edges: [...new Set([cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor])].join(' '),
+    fill: cs.backgroundColor, image: cs.backgroundImage, shadow: cs.boxShadow,
+    box: bs ? [...new Set([bs.borderTopColor, bs.borderRightColor, bs.borderBottomColor, bs.borderLeftColor])].join(' ') : null, boxFill: bs?.backgroundColor ?? null,
+    ticked: n.getAttribute('aria-checked') === 'true' };
+});
+const crPlain = (s) => s.edges === CR_NONE && s.fill === CR_NONE && s.image === 'none' && s.shadow === 'none';
+const crHover = async (page, loc) => { await page.mouse.move(1, 1); await settle(page); await loc.hover(); await settle(page); return crRead(loc); };
+const crAway = async (page) => { await page.mouse.move(1, 1); await settle(page); };
+/** Holds one row through rest, hover and keyboard focus; `ticked` names the state it is read in. */
+const crHold = async (page, where, list, loc, theme, ticked) => {
+  await hooks.scrollIntoView(loc);
+  await crAway(page);
+  const rest = await crRead(loc);
+  const hov = await crHover(page, loc);
+  ok(rest.ticked === ticked && crPlain(rest) && crPlain(hov),
+    `${where}: ${list}: hovering a check row draws no edge and no fill on the row (${ticked ? 'ticked' : 'unticked'}; at rest ${JSON.stringify(rest)}, hovered ${JSON.stringify(hov)})`);
+  if (ticked) ok(rest.box === hov.box && rest.boxFill === hov.boxFill,
+    `${where}: ${list}: hovering a ticked row leaves its filled box as it was (edge ${rest.box} → ${hov.box}, fill ${rest.boxFill} → ${hov.boxFill})`);
+  else ok(rest.box === CR_BOX[theme].rest && hov.box === CR_BOX[theme].hover,
+    `${where}: ${list}: hovering an unticked row darkens its box's edge, field edge ${CR_BOX[theme].rest} to field hover edge ${CR_BOX[theme].hover} (drew ${rest.box} → ${hov.box})`);
+  await crAway(page);
+  return { rest, hov };
+};
+/** Keyboard focus on the row, reached by Tab from the control before it, still draws the chrome ring. */
+const crRing = async (page, where, list, loc, theme) => {
+  await crAway(page);
+  await loc.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  const on = await loc.evaluate((n) => n === document.activeElement && n.matches(':focus-visible'));
+  const ring = on ? await page.evaluate(FOCUS_RING_READ, [false, [], INSPECT_LEGACY]) : null;
+  const miss = ring ? ringMisses(ring, theme) : ['not focused by the keyboard'];
+  ok(miss.length === 0, `${where}: ${list}: keyboard focus on a check row still draws the chrome ring (${ring ? `${ring.width}px ${ring.hex} at ${ring.offset}px, ${ring.r}:1` : 'no ring'}${miss.length ? ` — ${miss.join(', ')}` : ''})`);
+  await page.evaluate(() => document.activeElement?.blur());
+};
+const CR_SETS = ['button', 'select', 'checkbox-control', 'badge', 'tag', 'divider', 'text-field', 'list'];
+const CR_FILE = { type: 'file-sets', present: CR_SETS, setUp: true, queued: [], due: Object.fromEntries(CR_SETS.map((id) => [id, { state: 'current' }])), unpaneled: CR_SETS, panelLeads: CR_SETS.length };
+const CR_CHECK = { type: 'update-check', previewHash: 'H-4889', missing: [], refused: [],
+  sets: CR_SETS.map((def) => ({ def, hash: def, members: 12, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) };
+for (const theme of ['light', 'dark']) {
+  // Update file, in the plugin: the Usage panels tick, ticked by default, then unticked.
+  {
+    const where = `#4889 figma ${theme} 1280`;
+    const list = 'Update file';
+    const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900, scale: SHOTS ? 2 : 1 });
+    let step = 'open Update file';
+    try {
+      await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-sets-request', 'update-check-request'].includes(m.type)) window.__q.push(m.type); }); });
+      await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
+      await postMsg(page, CR_FILE);
+      await hooks.click(page.locator('[data-p3="update-file"]'));
+      await page.waitForFunction(() => window.__q.includes('file-sets-request'), null, { timeout: 5000 }).catch(() => {});
+      await postMsg(page, CR_FILE);
+      await page.waitForFunction(() => window.__q.includes('update-check-request'), null, { timeout: 5000 }).catch(() => {});
+      await postMsg(page, CR_CHECK);
+      await hooks.click(page.locator('[data-p3="update-components-fold"]'));
+      const row = page.locator('[data-p3="update-check-panels"]');
+      await hooks.need(page, '[data-p3="update-check-panels"]');
+      step = 'the ticked row';
+      await crHold(page, where, list, row, theme, true);
+      step = 'untick it';
+      await hooks.click(row);
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-check-panels"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
+      step = 'the unticked row';
+      await crHold(page, where, list, row, theme, false);
+      if (SHOTS) {
+        const area = page.locator('[data-p3="update-group-panels"]');
+        await crAway(page);
+        await area.screenshot({ path: join(SHOTS, `check-row-4889-update-file-${theme}-rest.png`) });
+        await row.hover(); await settle(page);
+        await area.screenshot({ path: join(SHOTS, `check-row-4889-update-file-${theme}-hover.png`) });
+      }
+      step = 'keyboard focus';
+      await crRing(page, where, list, row, theme);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // Docs › Style guides, in the plugin: a tree row, and a kind chip, which keeps its resting edge under the pointer.
+  {
+    const where = `#4889 figma ${theme} 1280`;
+    const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+    let step = 'open Docs';
+    try {
+      await hooks.click(page.locator('[data-p3="rail-documentation"]'));
+      await hooks.need(page, '[data-p3="style-guides"]');
+      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+      await hooks.need(page, '[data-p3="style-guides"] .p3-sg-row > .p3-btn.p3-sg-check');
+      step = 'a tree row';
+      const tree = page.locator('[data-p3="style-guides"] .p3-sg-row > .p3-btn.p3-sg-check').first();
+      const treeTicked = (await tree.getAttribute('aria-checked')) === 'true';
+      await crHold(page, where, 'Docs tree', tree, theme, treeTicked);
+      if (treeTicked) { await hooks.click(tree); await crHold(page, where, 'Docs tree', tree, theme, false); }
+      step = 'a kind chip';
+      const chip = page.locator('[data-p3="sg-kind-color"]');
+      if ((await chip.getAttribute('aria-checked')) !== 'false') await hooks.click(chip);
+      await page.waitForFunction(() => document.querySelector('[data-p3="sg-kind-color"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
+      await hooks.scrollIntoView(chip);
+      await crAway(page);
+      const rest = await crRead(chip);
+      const hov = await crHover(page, chip);
+      ok(!rest.ticked && rest.edges !== CR_NONE && hov.edges === rest.edges && hov.fill === rest.fill && hov.shadow === rest.shadow,
+        `${where}: Docs kind chip: hovering a chip keeps its resting edge and fill (at rest ${JSON.stringify(rest)}, hovered ${JSON.stringify(hov)})`);
+      ok(rest.box === CR_BOX[theme].rest && hov.box === CR_BOX[theme].hover,
+        `${where}: Docs kind chip: hovering an unticked chip darkens its box's edge, field edge ${CR_BOX[theme].rest} to field hover edge ${CR_BOX[theme].hover} (drew ${rest.box} → ${hov.box})`);
+      await crAway(page);
+      ok(errors.length === 0, `${where}: Docs: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: Docs: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // Brand › Modes, on the web: one row ticked, one unticked, as the brand opens.
+  {
+    const where = `#4889 web ${theme} 1280`;
+    const list = 'Brand › Modes';
+    const { ctx, page, errors } = await open({ host: 'web', theme, w: 1280, h: 900 });
+    let step = 'open Brand';
+    try {
+      await goPlace(page, 'brand');
+      const rows = page.locator('[data-p3="levers-pane"] .p3-btn.p3-check[data-p3^="mode-on-"]');
+      await hooks.need(page, '[data-p3="levers-pane"] .p3-btn.p3-check[data-p3^="mode-on-"]');
+      const ticks = await rows.evaluateAll((ns) => ns.map((n) => n.getAttribute('aria-checked')));
+      const on = ticks.indexOf('true'), off = ticks.indexOf('false');
+      ok(on >= 0 && off >= 0, `${where}: ${list}: the brand opens with a ticked and an unticked mode row to hold (${JSON.stringify(ticks)})`);
+      step = 'the ticked row';
+      if (on >= 0) await crHold(page, where, list, rows.nth(on), theme, true);
+      step = 'the unticked row';
+      if (off >= 0) await crHold(page, where, list, rows.nth(off), theme, false);
+      step = 'keyboard focus';
+      if (off >= 0) await crRing(page, where, list, rows.nth(off), theme);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
+} // 4889
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the

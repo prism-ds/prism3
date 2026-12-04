@@ -103,7 +103,7 @@ export const TYPE_COPY = {
   allLightOnly: 'Apply to all sets the Light font families. Preview Light to use it.',
   usedBy: (types: readonly string[]): string => `Used by ${types.join(', ')}`,
   unused: 'Not used',
-  next: 'Continue to Shape & depth',   // #4812: the tab's name, DRAFT
+  next: 'Continue to Shape & depth',   // #4812: the tab's name, approved on #4829 (2026-12-03)
 } as const;
 /** The S6.3 controls' copy, in the owner's plain words (Q70: step, line height, letter spacing, weight, text type,
  *  font style, swap, one step looser or tighter, Light; never "face", Q77, or "column", Q53). Every string here
