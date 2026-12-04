@@ -3038,7 +3038,7 @@ section('specs/cells — every color table hugs its rows, and every value is rea
 // (`COLOR_COLUMNS.value`), so its hex cell 120 - 12 - 6 = 102.
 {
   const ROW = 16, VALUE_W = 120, HEX_W = 102, SWATCH_H = 12;
-  for (const [id, want] of [['breadcrumbs', { tables: 10, rows: 20, values: 4 }], ['button', undefined]] as const) {
+  for (const [id, want] of [['breadcrumbs', { tables: 4, rows: 8, values: 4 }], ['button', undefined]] as const) {
     const p = page(`↳ Specs cells ${id}`);
     const { set } = await buildOn(p, id);
     const named = [...new Set(planSpecPanel(def(id)).defs.flatMap((d) => d.sections).flatMap((x) => x.blocks).flatMap((b) => (b.type === 'Colors' ? b.rows.flatMap((r) => r.bindings.map((y) => y.variable)) : [])))];
@@ -3066,6 +3066,57 @@ section('specs/cells — every color table hugs its rows, and every value is rea
         `specs/cells value fits, ${id}: ${values.length} value cells ${VALUE_W}×${ROW}, each swatch and hex whole inside${clipped.length ? `; clipped: ${clipped.slice(0, 3).join('; ')}` : ''}`);
     } finally { strictHeight = false; }
   }
+}
+
+section('specs/bare — a member that binds no color of its own gets no table, only its name in one line (Q4883.1 B)');
+// The owner's draw of Breadcrumbs (2026-12-03): two of its three color tables, and four of Breadcrumb item's five, were a
+// header and one row reading "Same as rest", with no rest to be the same as. Their colors sit on nested instances, which
+// have tables of their own. The texts and counts are typed by hand; a genuine "Same as rest" row (Button's focus-visible,
+// which binds exactly what rest binds) stays.
+{
+  const BREADCRUMBS = 'Path full, separator chevron and Path full, separator slash bind no color of their own; their nested parts carry theirs, in their own tables.';
+  const ITEM = 'Kind ancestor, separator chevron; Kind ancestor, separator slash; Kind overflow, separator chevron and Kind overflow, separator slash bind no color of their own; their nested parts carry theirs, in their own tables.';
+  // Breadcrumb item is not its family's lead, so its Color section is drawn in the Breadcrumbs panel.
+  const want: [string, string, number, string | undefined, number][] = [
+    // the page drawn, the set whose Color section is read, its tables, its line naming the bare members, its "Same as rest" rows
+    ['breadcrumbs', 'breadcrumbs', 1, BREADCRUMBS, 0],
+    ['breadcrumbs', 'breadcrumb-item', 1, ITEM, 0],
+    ['button', 'button', 8, undefined, 8],
+  ];
+  const drawn = new Map<string, { r: Awaited<ReturnType<typeof drawSpecPanel>>; sp: N | undefined }>();
+  for (const [id, set, nTables, line, nSame] of want) {
+    if (!drawn.has(id)) {
+      const p = page(`↳ Specs bare ${id}`);
+      const { set: node } = await buildOn(p, id);
+      const named = [...new Set(planSpecPanel(def(id)).defs.flatMap((d) => d.sections).flatMap((x) => x.blocks).flatMap((b) => (b.type === 'Colors' ? b.rows.flatMap((r) => r.bindings.map((y) => y.variable)) : [])))];
+      const vars = named.map((name, i) => ({ id: `BV:${id}:${i}`, name: `zz/${name}`, variableCollectionId: 'VC:color', resolveForConsumer: () => ({ value: { r: 30 / 255, g: 30 / 255, b: 1, a: 1 } }) }));
+      const base = host([p]) as unknown as SpecApi;
+      const api = { ...base, variables: { ...base.variables!, getLocalVariablesAsync: async () => [...vars, ...VARS] } } as unknown as SpecApi;
+      drawn.set(id, { r: await drawSpecPanel(api, node, def(id)), sp: specPanelsOn(p)[0] });
+    }
+    const { r, sp } = drawn.get(id)!;
+    const sec = sp ? walk(sp).find((c) => c.getSharedPluginData?.('prism3', 'specSection') === `${set}:color`) : undefined;
+    const tables = sec ? sec.children.filter((c) => c.type === 'FRAME' && c.children.some((k) => k.name === 'header')) : [];
+    const text = (c: N) => String(walk(c).find((x) => x.type === 'TEXT')?.characters ?? '');
+    // The section's own Paragraphs, in order: [0] the intro, [1] the line naming the bare members, when there are any.
+    const paras = sec ? sec.children.filter((c) => c.type === 'INSTANCE').map(text).slice(1) : [];
+    const same = tables.flatMap((t) => t.children).filter((row) => row.children.some((c) => c.name === 'part' && text(c) === 'Same as rest'));
+    const empty = tables.filter((t) => t.children.filter((c) => c.type === 'FRAME' && c.name !== 'header').every((row) => row.children.some((c) => text(c) === 'Same as rest')));
+    ok(r.drawn && !!sec && tables.length === nTables && same.length === nSame && (line ? paras[1] === line : !paras.slice(1).some((x) => x.includes('no color of'))) && (id === 'button' || !empty.length),
+      `specs/bare ${set}: ${r.drawn ? "" : `not drawn (${specItems(r).join("; ")}) `}${tables.length} color tables (want ${nTables}), ${same.length} "Same as rest" rows (want ${nSame}), ${empty.length} tables saying only that; ${line ? `the line naming the bare members ${paras[1] === line ? 'present' : `wrong: "${paras[1] ?? ''}"`}` : 'no bare line'}`);
+  }
+}
+
+{
+  // Every member bare: the section says so in one line and holds no table. List's members bind nothing; its items do.
+  const colorOf = (id: string) => planSpecPanel(def(id)).defs.find((d) => d.def === id)!.sections.find((x) => x.id === 'color')!.blocks;
+  const list = colorOf('list');
+  ok(list.length === 1 && list[0].type === 'Paragraph' && list[0].text === 'No member binds a color of its own.',
+    `specs/bare every member: List's Color section is one line and no table (${list.map((b) => (b.type === 'Paragraph' ? `"${b.text}"` : b.type)).join(', ')})`);
+  // A set that nests no component draws its marks in literal art: the line names no nested parts it does not have.
+  const logo = colorOf('provider-logo').flatMap((b) => (b.type === 'Paragraph' && b.text.includes('no color of') ? [b.text] : []));
+  ok(logo.length === 1 && logo[0].startsWith('Name button/apple pay black, Name button/apple pay white, ') && logo[0].endsWith(' and Name social/youtube mono bind no color of their own.'),
+    `specs/bare no nesting: Provider logo's line names no nested parts (${logo[0]?.slice(-80)})`);
 }
 
 section('census/… — the sets with no usage panel, from one search for panel tags (#3137, Q3137.3 A)');

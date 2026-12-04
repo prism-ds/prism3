@@ -198,6 +198,7 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
     .filter((role) => p[role]).map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
     // A gradient names a variable per stop: a row each, so every name stays whole on its own line.
     .concat((p.gradient ?? []).map((t, i): SpecBinding => ({ part: nameOf(p.part), role: `gradient stop ${i + 1}`, variable: figmaVarName(t) }))));
+  const bare: string[] = [];
   for (const [k, rows] of groups) {
     const rest = rows.find((r) => r.where.state === 'rest') ?? rows[0];
     const restBindings = bindingsOf(rest);
@@ -212,7 +213,20 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
       const bindings = [...changed, ...dropped];
       return { state: r.where.state ?? 'every state', bindings, ...(bindings.length ? {} : { same: true }) };
     });
+    // NO TABLE FOR A MEMBER THAT BINDS NO COLOR (Q4883.1 B): its colors sit on nested instances, which have their own
+    // tables, so a table here would only say "Same as rest" with no rest to be the same as. It is named in one line below.
+    if (out.every((r) => !r.bindings.length)) { bare.push(k ? sentence(k) : 'Every member'); continue; }
     color.push({ type: 'Colors', title: k ? sentence(k) : 'Every member', rows: out });
+  }
+  if (bare.length && bare.length === groups.size) color.splice(0, color.length, { type: 'Paragraph', text: 'No member binds a color of its own.' });
+  else if (bare.length) {
+    // Member names hold commas ("Path full, separator slash"), so a list of more than two is split by semicolons.
+    const list = bare.length === 1 ? bare[0] : `${bare.slice(0, -1).join(bare.length > 2 && bare.some((b) => b.includes(',')) ? '; ' : ', ')} and ${bare[bare.length - 1]}`;
+    // The nested parts are named only where the set nests a component: a mark drawn in literal art nests none.
+    const nests = spec.nesting.some((n) => n.kind !== 'slot');
+    color.splice(1, 0, { type: 'Paragraph', text: bare.length === 1
+      ? `${list} binds no color of its own${nests ? '; its nested parts carry theirs, in their own tables' : ''}.`
+      : `${list} bind no color of their own${nests ? '; their nested parts carry theirs, in their own tables' : ''}.` });
   }
   if (spec.codeOnlyStates.length) color.push({ type: 'Paragraph', text: `No colors for ${spec.codeOnlyStates.join(', ')}: code-only, with no design-file member.` });
   sections.push({ id: 'color', title: 'Color', blocks: color });
