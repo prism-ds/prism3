@@ -66,6 +66,8 @@ EXCLUDED=(
   emit-preview.ts
   eval-run.ts
   fidelity.ts
+  figma-animation-styles.ts
+  index-harness.ts
   lint-skills.ts
   lint-us-english.ts
   materialise-to-figma.ts
@@ -75,6 +77,7 @@ EXCLUDED=(
   ref-legacy-regression.ts
   read-back.ts
   regen.ts
+  shadcn-browser.ts
   test.ts
   token-contract.ts
   visualize.ts
@@ -82,12 +85,30 @@ EXCLUDED=(
 )
 # --- end excluded
 
+# WHOLE CLASSES THE SITE BUILD NEVER READS (#4921). Measured over 50 main commits: 44 deployed, and 19 of those built
+# a site byte-identical to the commit before. Most of the 19 were triggered only by files of these classes, which most
+# PRs now carry (a change note, a test arm) or which only CI runs (Studio's tests, the engine's gates). Each entry is a
+# git `glob` pathspec, so `*` stops at a `/`: `apps/studio/test-*` is Studio's top-level test files, never a file under
+# `src/`. `vercel-ignore-check.mjs` holds every entry against every input of the site build (the web bundle, the
+# build's own code and the files it copies) and fails, naming the file, if one of them falls under an entry here.
+# --- begin excluded paths
+EXCLUDED_PATHS=(
+  'packages/engine/changes/**'
+  'packages/engine/test-arms/**'
+  'packages/engine/lint-*.ts'
+  'apps/studio/test-*'
+  'apps/studio/suites.json'
+  'apps/studio/README.md'
+)
+# --- end excluded paths
+
 # `docs/public` is copied whole to the site's `/docs` by `build-site.mjs` (#2637), so a docs change is a site change.
 # `apps/plugin/src/causes.ts` is the one plugin file the web bundle reads (#3326 PR 1; see the header).
 # `apps/plugin/strip-maintainer-prose.mjs` is a build plugin, not a bundle input: `build-site.mjs` runs it over the
 # component specs chunk it deploys (#3429, `component-specs-build.mjs`), so a change to it alone changes the site.
 PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public apps/plugin/src/causes.ts apps/plugin/strip-maintainer-prose.mjs)
 for f in "${EXCLUDED[@]}"; do PATHS+=(":(exclude)packages/engine/$f"); done
+for p in "${EXCLUDED_PATHS[@]}"; do PATHS+=(":(exclude,glob)$p"); done
 
 # WHAT THE DIFF IS AGAINST (#1953). Not `HEAD^`: a branch whose newest commit touches only docs (a progress
 # fragment after the commit that changed the app) was skipped while its earlier commits changed the site, so

@@ -29,12 +29,19 @@
  * paths (`PATHS`). The first question covers engine files only, so a file Studio began importing from elsewhere
  * (`apps/plugin/src/causes.ts`, #3389) could change the site while a change to it skipped the deploy. Its operands and
  * its planted bundle are described where it runs.
+ *
+ * #4921 widened that third question from the web bundle to everything the site build reads: the build's own code and
+ * the files it copies (`index.html`, `docs/public/`, the hosted registry items). That is what makes the script's
+ * `EXCLUDED_PATHS` safe to grow: an entry that comes to cover any site input fails here, naming the file. Each entry is
+ * also held live (it matches tracked files, all of them left out of the trigger paths).
  */
 import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
 import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
 import { SOURCE_ROOTS as GLYPH_SOURCE_ROOTS } from './chrome/glyphs.mjs';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, copyFileSync, realpathSync } from 'node:fs';
+import { DOCS_DIR } from './docs-route.mjs';
+import { HOSTED, registrySource } from './registry-hosted.mjs';
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, copyFileSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, resolve, basename, join, matchesGlob } from 'node:path';
@@ -282,14 +289,70 @@ if (absent.length || unbacked.length) {
   if (unbacked.length) console.error(`\n✗ virtual input(s) ${unbacked.join(', ')} with no file recorded behind them.`);
   process.exit(1);
 }
-const webMiss = uncovered(web);
-if (webMiss.length) {
-  console.error(`\n✗ ${webMiss.length} web bundle input(s) sit under no trigger path in apps/studio/vercel-ignore.sh — a change to one alone would SKIP the deploy:`);
-  for (const f of webMiss) console.error(`    ${f}`);
-  console.error('\n  Add each to PATHS in apps/studio/vercel-ignore.sh.');
+// WHAT THE SITE BUILD READS BESIDE THE BUNDLE (#4921). The web bundle is not all the site is made from. `build-site.mjs`
+// runs its own code and the esbuild plugins it passes (`strip-maintainer-prose.mjs` rewrites the specs chunk), and it
+// copies files no bundle imports: `index.html`, all of `docs/public/` (guide pages drawn from its markdown), and each
+// hosted registry item. A change to any of them can change the site, so each is held to a trigger path the same way.
+// The build's code is what esbuild resolves from `build-site.mjs` as an entry, packages left out (they move with
+// `package-lock.json`). The copied files are listed from the same modules the build takes them from, and `docs/public/`
+// is listed whole, `_`-named templates included, because a guide page is rendered through one.
+const siteCode = await build({
+  entryPoints: [resolve(root, 'build-site.mjs')], bundle: true, platform: 'node', format: 'esm', packages: 'external',
+  write: false, metafile: true, logLevel: 'silent', outfile: 'site-build.js', absWorkingDir: root,
+});
+const buildCode = Object.keys(siteCode.metafile.inputs).map((p) => repoRel(resolve(root, p)));
+const docsTree = readdirSync(DOCS_DIR, { recursive: true, withFileTypes: true })
+  .filter((e) => e.isFile()).map((e) => repoRel(join(e.parentPath, e.name)));
+const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource)];
+const siteInputs = [...new Set([...web.files, ...buildCode, ...copied])];
+// Asked of the set the check below walks, not of its parts, so a walk that dropped a part fails here by name.
+const siteRepresented = [
+  ['the site build script itself (apps/studio/build-site.mjs)', siteInputs.includes('apps/studio/build-site.mjs')],
+  ['build code outside apps/studio/ (an .mjs build plugin)', siteInputs.some((f) => f.endsWith('.mjs') && !f.startsWith('apps/studio/') && !f.includes('node_modules'))],
+  ['the page the site build copies (apps/studio/index.html)', siteInputs.includes('apps/studio/index.html')],
+  ['a docs/public/ file the site build copies', siteInputs.some((f) => f.startsWith('docs/public/'))],
+  ['a hosted registry item the site build copies', siteInputs.some((f) => f.startsWith('packages/engine/out/shadcn/'))],
+];
+const siteAbsent = siteRepresented.filter(([, ok]) => !ok).map(([what]) => what);
+if (siteAbsent.length) {
+  console.error(`\n✗ the site-input walk is missing ${siteAbsent.join('; ')} — it would pass by checking less than the build reads.`);
   process.exit(1);
 }
-console.log(`  ✓ every web bundle input sits under a trigger path (${web.files.length} files, ${web.read.length} of them read by the chrome plugin; the detector reports ${PLANT} in a planted bundle).`);
+const siteMiss = uncovered({ files: siteInputs });
+if (siteMiss.length) {
+  console.error(`\n✗ ${siteMiss.length} site build input(s) sit under no trigger path in apps/studio/vercel-ignore.sh — a change to one alone would SKIP the deploy:`);
+  for (const f of siteMiss) console.error(`    ${f}`);
+  console.error('\n  Take each off EXCLUDED or EXCLUDED_PATHS, or add it to PATHS, in apps/studio/vercel-ignore.sh.');
+  process.exit(1);
+}
+console.log(`  ✓ every site build input sits under a trigger path: ${web.files.length} web bundle files (${web.read.length} read by the chrome plugin), ${buildCode.length} files of build code, ${copied.length} copied files (the detector reports ${PLANT} in a planted bundle).`);
+
+// EACH EXCLUDED PATH IS LIVE (#4921): it matches a tracked file, and the trigger pathspecs leave every one of its matches
+// out. An entry that matches nothing is a stale line no reader can check; one whose matches are still covered is a
+// pathspec git did not read as written (a lost `glob` magic, a typo), so the list above would claim a skip that the
+// script never makes. Read from the script by bash, as PATHS is.
+const excludedPaths = (() => {
+  const r = spawnSync('bash', ['-c', `${arrays}\nprintf '%s\\0' "\${EXCLUDED_PATHS[@]}"`], { encoding: 'utf8' });
+  if (r.status !== 0) { console.error(`✗ running the EXCLUDED_PATHS code of vercel-ignore.sh failed: ${r.stderr}`); process.exit(1); }
+  return r.stdout.split('\0').filter(Boolean);
+})();
+if (!excludedPaths.length) {
+  console.error('\n✗ EXCLUDED_PATHS in apps/studio/vercel-ignore.sh is empty or unreadable — if it was emptied deliberately, delete this check in the same PR.');
+  process.exit(1);
+}
+const deadPaths = [];
+for (const p of excludedPaths) {
+  const r = spawnSync('git', ['ls-files', '-z', '--', `:(glob)${p}`], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const hits = r.stdout.split('\0').filter(Boolean);
+  if (!hits.length) deadPaths.push(`${p} matches no tracked file`);
+  else if (hits.some((f) => covered.has(f))) deadPaths.push(`${p} is still a trigger: ${hits.find((f) => covered.has(f))} is covered`);
+}
+if (deadPaths.length) {
+  console.error(`\n✗ ${deadPaths.length} EXCLUDED_PATHS entr${deadPaths.length === 1 ? 'y is' : 'ies are'} not live:`);
+  for (const d of deadPaths) console.error(`    ${d}`);
+  process.exit(1);
+}
+console.log(`  ✓ each of the ${excludedPaths.length} EXCLUDED_PATHS entries matches tracked files and leaves all of them out of the trigger paths.`);
 
 // ---- WHAT THE SCRIPT DECIDES, run for real ---------------------------------------------------------
 // The list above can be right while the decision is wrong: a production path that skips an engine change
@@ -326,6 +389,17 @@ try {
   expect('a previous SHA this clone does not have BUILDS', decide({ VERCEL_GIT_PREVIOUS_SHA: '0123456789abcdef0123456789abcdef01234567' }), 1);
   expect('a bundled engine change BUILDS', decide(step('packages/engine/theme.ts', 'engine')), 1);
   expect('a change to an excluded engine file only is SKIPPED', decide(step('packages/engine/regen.ts', 'excluded')), 0);
+  // #4921: one arm per EXCLUDED_PATHS class, and one beside each glob that sits just outside it, which must still build.
+  expect('a change note only is SKIPPED (#4921)', decide(step('packages/engine/changes/claude-1-x.md', 'change note')), 0);
+  expect('a test arm only is SKIPPED (#4921)', decide(step('packages/engine/test-arms/apps__studio__test-x.ts__1', 'test arm')), 0);
+  expect('an engine gate only is SKIPPED (#4921)', decide(step('packages/engine/lint-x.ts', 'engine gate')), 0);
+  // A plain `:(exclude)` reads `*` across a `/`, so without the `glob` magic these two would be skipped.
+  expect('a file in a directory named lint-* BUILDS — the glob stops at a / (#4921)', decide(step('packages/engine/lint-fixtures/x.ts', 'lint-named dir')), 1);
+  expect('a file in a Studio directory named test-* BUILDS — the glob stops at a / (#4921)', decide(step('apps/studio/test-fixtures/x.ts', 'test-named dir')), 1);
+  expect('a Studio test file only is SKIPPED (#4921)', decide(step('apps/studio/test-x.mjs', 'studio test')), 0);
+  expect('Studio\'s suite list only is SKIPPED (#4921)', decide(step('apps/studio/suites.json', 'suites')), 0);
+  expect('Studio\'s README only is SKIPPED (#4921)', decide(step('apps/studio/README.md', 'readme')), 0);
+  expect('a Studio source file named test-* BUILDS — the glob reaches the top level only (#4921)', decide(step('apps/studio/src/test-x.ts', 'src test-named')), 1);
   expect('a studio change BUILDS', decide(step('apps/studio/src/main.ts', 'studio')), 1);
   expect('a plugin-only change is SKIPPED', decide(step('apps/plugin/src/x.ts', 'plugin')), 0);
   expect('a change to apps/plugin/src/causes.ts, which the web bundle reads, BUILDS (#3407)', decide(step('apps/plugin/src/causes.ts', 'causes')), 1);
