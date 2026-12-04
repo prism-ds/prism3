@@ -30,7 +30,7 @@ import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import type { StyleGuidesLend } from './shell/style-guides';
-import { kindOf, OP_TITLE, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import type { UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
@@ -1939,6 +1939,19 @@ const activityReading = (): ActivityReading => {
   };
 };
 
+/** #4875: what the drawer shows running now, posted to the main thread whenever it changes, for the agent link's
+ *  `activity`. Read on the topics the drawer repaints on, through the same reading (`runningRows`). */
+let runningSent = '[]';
+const postRunning = (): void => {
+  if (!commit.isFigma) return;
+  const rows = runningRows(activityReading());
+  const key = JSON.stringify(rows);
+  if (key === runningSent) return;
+  runningSent = key;
+  commit.noteRunning(rows);
+};
+for (const topic of ['host', 'host:detail', 'host:progress', 'host:update'] as const) subscribe(topic, postRunning);
+
 // ── the writes the bar's controls and the Figma menu run (S1.4) ─────────────────────────────────────
 // One function per write, called by its control and by its Figma menu item, so the two cannot drift.
 // Each sets its own pending state and says so through `hostChanged`; the bar, the detail row and the
@@ -2134,7 +2147,7 @@ const runAfterResult = (m: Extract<Parameters<typeof reduce>[1], { kind: 'compon
   if (ended.ids.length > 1) {
     setHost({ componentState: { ok: verdict.ok, headline: verdict.headline, summary: verdict.lines.join(' '), lines: verdict.lines, causes: verdict.causes }, openDetail: verdict.ok ? null : 'components' });
     // #3309: the run's one result, which only the panel computes, for the agent link's `activity`.
-    commit.noteActivity('components', verdict.ok, verdict.headline, verdict.lines);
+    commit.noteActivity('components', verdict.ok, verdict.headline, verdict.lines, { causes: verdict.causes });
   }
 };
 /** #3128: the host refused the set the run posted, so no verdict will answer it: the run ends there, that set failed with
@@ -2150,7 +2163,7 @@ const runRefused = (message: string): void => {
   const verdict = { ok: false, headline: v.headline, lines: [...v.lines, message], causes: v.causes };
   lastRun = { run: ended, verdict };
   setHost({ componentState: { ok: false, headline: verdict.headline, summary: verdict.lines.join(' '), lines: verdict.lines, causes: verdict.causes }, componentProgress: null, componentDef: null, openDetail: 'components' });
-  commit.noteActivity('components', false, verdict.headline, verdict.lines);
+  commit.noteActivity('components', false, verdict.headline, verdict.lines, { causes: verdict.causes });
 };
 /** Prune is unavailable while a prune runs AND while a theme apply runs, panel or agent: a prune reads the
  *  same variables an apply writes, so overlapping the two would race a delete against a create. */
@@ -2282,13 +2295,17 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // Activity's bar row and the run's row, and the strip goes when the run ends.
     const ended = Date.now();
     const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName }) : null;
-    // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
-    if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)]);
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
       activityRun = { ...activityRun, done: true, kind: line?.tone ?? worst, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null };
     }
+    // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
+    // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
+    // description, so the agent link's `activity` reads the run the drawer shows. Posted after the run is marked done,
+    // so a step the run never reached reads `skip`.
+    if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
+      { steps: activitySteps(runReading()) });
     stripRun = null;
     updateRun = null;
     updatePhase = null;

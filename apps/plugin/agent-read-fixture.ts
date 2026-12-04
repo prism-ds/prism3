@@ -183,12 +183,14 @@ export const activityExpected = (since: number, total: number, build: string) =>
   runs: [
     { seq: since + 2, op: 'update', by: 'panel', cmd: null, at: AT, verdict: { type: 'activity-note', ok: false }, headline: 'Stopped at To add',
       summary: '0:42 Built 2 sets · 1 with problems. Details in Activity. sets: not ok, Built 2 sets · 1 with problems',
-      lines: ['0:42', 'Built 2 sets · 1 with problems. Details in Activity.', 'sets: not ok, Built 2 sets · 1 with problems'], problems: [], built: { commit: null, build } },
+      lines: ['0:42', 'Built 2 sets · 1 with problems. Details in Activity.', 'sets: not ok, Built 2 sets · 1 with problems'], problems: [], causes: [], publish: null, steps: [], built: { commit: null, build } },
     { seq: since + 1, op: 'components', by: 'panel', cmd: null, at: AT, verdict: { type: 'activity-note', ok: false }, headline: 'Built 2 sets · 1 with problems',
-      summary: 'Built Badge, Link on ↳ Badge. Link: built with problems.', lines: ['Built Badge, Link on ↳ Badge.', 'Link: built with problems.'], problems: [], built: { commit: null, build } },
+      summary: 'Built Badge, Link on ↳ Badge. Link: built with problems.', lines: ['Built Badge, Link on ↳ Badge.', 'Link: built with problems.'], problems: [], causes: [], publish: null, steps: [], built: { commit: null, build } },
   ],
   total,
   latest: since + 2,
+  // #4875: nothing runs while the suite reads (the drawer's running rows, posted by the panel; none in these suites).
+  running: [],
 });
 
 /**

@@ -2780,7 +2780,12 @@ onUiMessage((msg: UiToMain) => {
     case 'activity-note':
       // #3309: the panel's summary of a run of several writes, for the agent link's `activity`. Writes nothing.
       if ((msg.op === 'components' || msg.op === 'update') && typeof msg.headline === 'string')
-        activityLog.note({ op: msg.op, ok: msg.ok === true, headline: msg.headline, lines: Array.isArray(msg.lines) ? msg.lines.filter((x): x is string => typeof x === 'string') : [] });
+        activityLog.note({ op: msg.op, ok: msg.ok === true, headline: msg.headline, lines: Array.isArray(msg.lines) ? msg.lines.filter((x): x is string => typeof x === 'string') : [],
+          causes: msg.causes, steps: msg.steps });
+      return;
+    case 'activity-running':
+      // #4875: what the drawer shows running now, for the agent link's `activity`. Writes nothing.
+      activityLog.setRunning(msg.rows);
       return;
     case 'run-ended': {
       // #533 (Q110 A): a short completion notice, only while minimized to the strip; the detail stays in Activity.
