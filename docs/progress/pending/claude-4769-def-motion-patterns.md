@@ -25,4 +25,4 @@ percentage in the def's motion prose is the named pattern's start scale, read fr
 - `fade/in` is a shared pattern, so the field message's generated sentence reads "The element fades in"; the def's
   own notes follow it.
 - The tag's selection sentence (tint and outline crossfade, check mark scales in) still names no token; the decision
-  did not cover it.
+  did not cover it. Filed as #4955.
