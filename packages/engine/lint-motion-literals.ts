@@ -53,10 +53,14 @@
  *   4d. DECIDED (#4769, owner decision A, 2026-12-04) — a def whose motion an owner decision binds outside the recipes:
  *      `DECIDED_DEFS`, authored here from the decision, maps `field-message` to the `fade/in` pattern, `tag` to
  *      `motion.preset.pop` entering and `motion.preset.fade.exit` and `motion.preset.expand` leaving, at popover/open's
- *      start scale, and `tag-group` to `motion.preset.move` for its reflow. A def's patterns that differ fail as DEF
+ *      start scale, and `tag-group` to `motion.preset.move` for its reflow. #4955 (owner decision, 2026-12-05: state and
+ *      crossfade, no scale) adds the tag's selection: its `motion.enter` names `motion.preset.state` (the `hover`
+ *      pattern), and no sentence that names its check mark says it scales. A def's patterns that differ fail as DEF
  *      DECIDED PATTERNS, a decided name its field never cites as DEF DECIDED UNNAMED, and a percentage in its motion prose
  *      other than the named pattern's start scale (read from `MOTION_PATTERNS`, the engine's data), or none at all, as DEF
- *      DECIDED SCALE. Its limit: it asks that each name is cited in its field, not what the sentence around it says.
+ *      DECIDED SCALE; a part the decision keeps unscaled, named in a sentence that says "scale", fails as DEF DECIDED
+ *      UNSCALED. Its limit: it asks that each name is cited in its field, not what the sentence around it says; and
+ *      the unscaled part is read by its name, so a sentence that scales it under another name passes.
  *   5. DEF RESOLUTION (#4745, #4775) — every `motion.*` name a def cites in a field that SHIPS resolves. Half 2's
  *      resolver (`scanPaths`, the same oracle: each brand's committed `out/<brand>.tokens.json`) runs over every
  *      `SHIPPED_FIELDS` entry in every registered def (its prop descriptions, `docs.*`, `ai.*`, `accessibility.*`,
@@ -450,11 +454,14 @@ export const scanDefNested = (row: Pick<ComponentDef, 'id' | 'motion'>, control:
  *  existing patterns and add no new number). Each entry types what the def's motion names, authored here from the
  *  decision and never read from the def: `patterns`, its `motion.patterns` list; `enter` and `exit`, the motion.* names
  *  that field cites; `scaleOf`, the pattern whose start scale every percentage in the def's motion prose is (the tag
- *  enters at the popover's scale, so a percentage of its own fails). */
-export type Decided = { patterns?: readonly string[]; enter?: readonly string[]; exit?: readonly string[]; scaleOf?: string };
+ *  enters at the popover's scale, so a percentage of its own fails); `unscaled`, parts the decision keeps unscaled, so
+ *  no sentence of the def's motion prose that names one says "scale" (#4955: the tag's check mark fades in on its
+ *  selection, with no scale). */
+export type Decided = { patterns?: readonly string[]; enter?: readonly string[]; exit?: readonly string[]; scaleOf?: string; unscaled?: readonly string[] };
 export const DECIDED_DEFS: Record<string, Decided> = {
   'field-message': { patterns: ['fade/in'] },
-  tag: { enter: ['motion.preset.pop'], exit: ['motion.preset.fade.exit', 'motion.preset.expand'], scaleOf: 'popover/open' },
+  // #4955 (owner decision, 2026-12-05): the selection's tint, outline and check mark change on `motion.preset.state`.
+  tag: { enter: ['motion.preset.pop', 'motion.preset.state'], exit: ['motion.preset.fade.exit', 'motion.preset.expand'], scaleOf: 'popover/open', unscaled: ['check mark'] },
   'tag-group': { exit: ['motion.preset.move'] },
 };
 /** Half 4d for one def. `scale` is the start scale of the decision's `scaleOf` pattern, read by the caller from
@@ -477,6 +484,11 @@ export const scanDefDecided = (def: Pick<ComponentDef, 'id' | 'motion'>, want: D
       const at = Math.round(scale * 100);
       if (!pcts.length) bad.push(`DEF DECIDED SCALE: ${def.id}'s motion prose names no start scale; the owner decision binds it to ${want.scaleOf}'s ${at}% (#4769)`);
       for (const p of pcts) if (p !== at) bad.push(`DEF DECIDED SCALE: ${def.id}'s motion prose names ${p}%; the owner decision binds its start scale to ${want.scaleOf}'s ${at}%, never a number of its own (#4769)`);
+    }
+  }
+  for (const part of want.unscaled ?? []) for (const k of ['enter', 'exit', 'reduceMotion'] as const) {
+    for (const sentence of (def.motion?.[k] ?? '').split(/(?<=\.)\s+/)) {
+      if (sentence.toLowerCase().includes(part) && /\bscal(e|es|ed|ing)\b/i.test(sentence) && !/\bno scale\b/i.test(sentence)) bad.push(`DEF DECIDED UNSCALED: ${def.id}'s motion.${k} scales its ${part} ("${sentence.trim()}"); the owner decision keeps it unscaled (#4955)`);
     }
   }
   return bad;
@@ -712,6 +724,11 @@ const selfCheck = (): string[] => {
   if (!scanDefDecided({ id: 'x', motion: { patterns: ['a/b'], enter: 'Scales up from 95% as it fades in.' } }, dec, 0.95).some((b) => b.startsWith('DEF DECIDED UNNAMED'))) bad.push('DEF DECIDED UNNAMED no longer fires on an entrance in prose');
   if (!scanDefDecided({ id: 'x', motion: { patterns: ['a/b'], enter: 'Scales up from 90% on motion.preset.pop.' } }, dec, 0.95).some((b) => b.startsWith('DEF DECIDED SCALE'))) bad.push('DEF DECIDED SCALE no longer fires on a start scale of its own');
   if (!scanDefDecided({ id: 'x', motion: { patterns: ['a/b'], enter: 'Fades in on motion.preset.pop.' } }, dec, 0.95).some((b) => b.startsWith('DEF DECIDED SCALE'))) bad.push('DEF DECIDED SCALE no longer fires on prose that names no start scale');
+  // #4955: the unscaled part, typed by hand.
+  const uns: Decided = { unscaled: ['check mark'] };
+  if (scanDefDecided({ id: 'x', motion: { enter: 'It scales up from 95%. On selection, the check mark fades in, with no scale.' } }, uns).length) bad.push('DEF DECIDED UNSCALED fires on a check mark that fades in, beside a sentence that scales something else');
+  if (!scanDefDecided({ id: 'x', motion: { enter: 'On selection, the tint crossfades and the check mark scales in.' } }, uns).some((b) => b.startsWith('DEF DECIDED UNSCALED'))) bad.push('DEF DECIDED UNSCALED no longer fires on a check mark that scales in');
+  if (!scanDefDecided({ id: 'x', motion: { reduceMotion: 'The check mark is scaled from 90%.' } }, uns).some((b) => b.startsWith('DEF DECIDED UNSCALED'))) bad.push('DEF DECIDED UNSCALED no longer reads motion.reduceMotion');
 
   const defFix = { id: 'x', motion: { enter: 'Fades in over `motion.duration.fast`.' }, anatomy: { codeOnly: [{ description: 'motion — the slide is 0ms under reduced motion.' }, { description: 'timing — closes after 6000ms.' }] } } as unknown as ComponentDef;
   const defClean = scanDefLiterals(defFix);
