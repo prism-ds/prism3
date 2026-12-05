@@ -114,11 +114,11 @@ export const FIGMA_POSITION_PROPS = { type: 'type', slideIn: 'slide_in', slideOu
 /** A fraction as Figma's percent, to a tenth (0.96 → 96). */
 const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 
-/** What a style doesn't carry, in the plain words the style guide's row says them in (DRAFT copy, #2857; the travel's
- *  phrase, Q-4765-1). */
+/** What a style doesn't carry, in the plain words the style guide's row says them in (the edge's and the distance's:
+ *  DRAFT copy, #2857; the travel's: owner wording, Q-4765-1 A, 2026-12-05). */
 export const NOT_CARRIED = { edge: 'the edge it slides from', distance: 'its own-size distance', travel: 'where it travels from and to' } as const;
 /** Why each is not written, as the report's miss says it. An edge or a distance waits on a host property; a travel's
- *  property is named (RESULT 112) but held by owner decision B on #4765 (Q-4765-2). */
+ *  property is named (RESULT 112) but held by owner decision B on #4765 (the travel's reason: owner wording, Q-4765-2 A). */
 const NOT_CARRIED_WHY: Record<keyof typeof NOT_CARRIED, string> = {
   edge: "Figma's property for it is not named (#2857)", distance: "Figma's property for it is not named (#2857)",
   travel: 'how Figma plays a travel is not settled (#4765)',

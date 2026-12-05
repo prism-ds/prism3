@@ -12,15 +12,15 @@ reads as a travel.
 - **The miss gives its own reason.** The existing line ends `because Figma's property for it is not named (#2857)`.
   That is false for a travel: RESULT 112 recorded the property, and decision B holds it. So each `NOT_CARRIED` key has
   its own reason (`NOT_CARRIED_WHY`), and the travel's is `because how Figma plays a travel is not settled (#4765)`.
-- **Copy held for the owner.** The phrase and the reason are DRAFT, asked as Q-4765-1 and Q-4765-2 on the issue
-  (comment 7439120245), each answered A by default. Another answer changes one constant and one string.
-- **No change note.** Only the plugin's executor moves. No emission or committed artifact changes, as in #4755 and
-  #4768. `EXECUTOR_REVISION` does not move either: it covers the component executor, not this adapter.
+- **The owner's wording.** Both strings are the owner's, answered A/A on the issue (comment 7441857989,
+  2026-12-05): the phrase is Q-4765-1, the reason Q-4765-2. Neither is DRAFT.
+- **A patch change note.** Only the plugin's executor moves, so no emission or committed artifact changes, as in
+  #4755 and #4768. `EXECUTOR_REVISION` does not move: it covers the component executor, not this adapter.
 
 Tests: `test-write-animation-styles.ts`. The HELD arm becomes a #4765 decided arm: no `type`, a Position entry, and
 the stamp, each typed by hand for the three styles. The not-carried arms add the three travels: seven stamped styles,
 seven misses, each matched whole with its reason. The no-silent-drop walk now covers `travel`. A new arm checks that
-each of the three style-guide rows says it. Each of these mutations fails by name: writing `slide_in` on a travel,
+each of the three style-guide rows says it, typed whole. Each of these mutations fails by name: writing `slide_in` on a travel,
 dropping the note, and reusing the #2857 reason.
 
 Still owed: the Mac check. Apply Theme, open the style guide's animation table, and read the three travel rows.

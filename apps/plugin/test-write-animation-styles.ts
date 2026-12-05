@@ -573,7 +573,9 @@ const sheetRow = rowOf('Dialog/end/enter/panel');
 ok(sheetRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
   `a row says what its style doesn't carry yet (Dialog/end/enter/panel: ${JSON.stringify(sheetRow?.cells[0]?.value)})`);
 const travelRows = ['Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'].map((f) => [f, rowOf(f)?.cells[0]?.value] as const);
-const travelRowOff = travelRows.filter(([, v]) => v !== `${LABEL_OF('Position')} (not carried yet: where it travels from and to)`);
+// Typed whole, as the owner worded it (Q-4765-1 A, 2026-12-05). This catalog is built straight from the shim, so the
+// kind cell keeps the host's key; on a real file it reads `Position (not carried yet: where it travels from and to)`.
+const travelRowOff = travelRows.filter(([, v]) => v !== 'motion.preset_name.position (not carried yet: where it travels from and to)');
 ok(travelRowOff.length === 0, `#4765: a travel's row says the travel is not carried yet (off: ${travelRowOff.map(([f, v]) => `${f}: ${JSON.stringify(v)}`).join('; ') || 'none'})`);
 const bottomRow = rowOf('Dialog/bottom/enter/panel');
 ok(bottomRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
