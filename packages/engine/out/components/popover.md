@@ -20,7 +20,7 @@ A non-modal panel anchored to the button that opened it. It holds content the us
 Shown on the default member: placement `bottom`.
 
 1. **Panel** — The panel: the raised surface, its edge, its shadow and its corners. It pads all four sides.
-2. **Header** — The header: the title, then the close button at the end edge.
+2. **Header** (optional) — The header: the title, then the close button at the end edge. Shown by default.
 3. **Title box** — Holds the title, filling the header beside the close button.
 4. **Title** (optional) — The title: the popover's accessible name when it is shown. It wraps rather than truncating.
 5. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, small, labeled "Close", always showing the close icon. Shown by default.
@@ -47,6 +47,7 @@ Use a Popover for content the user asks for that belongs next to the control tha
 - Give it a title, or a label when it has none
 - Leave focus on the trigger when it only shows information
 - Return focus to the trigger when Escape closes it
+- Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.
 
 ### Don't
 
@@ -175,6 +176,7 @@ Keyed by `placement`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `title text` | text | `Popover title` |
+| `header` | boolean | `true` |
 | `title` | boolean | `true` |
 | `close` | boolean | `true` |
 | `footer` | boolean | `false` |

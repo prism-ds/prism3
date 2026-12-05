@@ -170,8 +170,12 @@ export const dialog: ComponentDef = {
         crossAxisFill: true,
         padding: { block: 'pad-none', inlineLabel: 'placement.{placement}.pad' },
         gap: 'header-gap',
+        // Optional only so the `header` switch can hide the whole row (#4974, owner decision A): with it off the panel
+        // drops the row and its gap, so the body starts at the top padding. Turning off `show title` and `close` alone
+        // leaves the row, since a hidden child cannot hide its parent.
+        optional: true,
         children: ['titleBox', 'close'],
-        note: 'The header: the title and description, then the close button at the end edge.',
+        note: 'The header: the title and description, then the close button at the end edge. Shown by default.',
       },
       titleBox: {
         kind: 'box',
@@ -363,6 +367,12 @@ export const dialog: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
+          'empty header — with `hideTitle`, no description and no close button, the header is not rendered, so the body starts at the panel\'s top padding with no gap above it. The visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog. The design file\'s `header` switch shows the same result.',
+      },
+      {
+        class: 'responsive-layout',
+        disposition: 'unsupported',
+        description:
           'only the body scrolls — the header and footer stay put and the body scrolls between them, so a focused field in the body is never hidden under the footer (SC 2.4.11). The panel is a flex column and the body is `flex: 1 1 auto; min-height: 0; overflow-y: auto`; in Figma the body clips and scrolls vertically at every placement. Show the two dividers only while the body overflows; in Figma they are the `dividers` toggle.',
       },
       {
@@ -431,6 +441,9 @@ export const dialog: ComponentDef = {
       // text property stays editable while it is off: it is still the name code reads. Figma-only since owner decision B
       // (2026-11-18): the code prop is `hideTitle`, which keeps the title in the accessibility tree, and the switch off
       // stands for it, as Counter's `label` switch stands for `hideLabel` (Q-CC7 A).
+      // #4974 (owner decision A, 2026-12-05): the whole header row, on by default. Figma-only: in code an empty header
+      // is not rendered (the codeOnly note), so no prop stands for it.
+      header: { part: 'header', default: true, figmaName: 'header', figmaOnly: true },
       showTitle: { part: 'title', default: true, figmaName: 'show title', figmaOnly: true },
       description: { part: 'description', default: false },
       close: { part: 'close', default: true, figmaName: 'close', figmaOnly: true },
@@ -470,6 +483,7 @@ export const dialog: ComponentDef = {
       'Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked',
       'Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels',
       'Let only the body scroll, and keep the footer in view',
+      'Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.',
     ],
     implementation: [
       'Return focus to the control that opened the dialog',
@@ -518,6 +532,7 @@ export const dialog: ComponentDef = {
       'That a real Figma host keeps `clipsContent` and `overflowDirection = VERTICAL` on the body\'s native slot, and that its content then scrolls in a prototype (#3163). The component shim models both writes; no live file has read them back yet.',
     ],
     evolution: [
+      'Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both `show title` and `close` leaves the header band and the panel\'s gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered, and the visually hidden title stays outside it as the name.',
       'Owner decision Q692 A (2026-10-25, #2895), the wireframe approved on every call (2026-11-18): a `show title` boolean, on by default, hides the title from view and keeps it as the accessible name (Q1 A); its code prop is `hideTitle`, off by default (owner decision B, 2026-11-18), the one hidden-label convention of Q-CC7 A. The description stays independent and moves up beside the close (Q2 A); the header collapses to its content (Q3 A); every placement takes it, the docs recommending it for full and bottom (Q4 A); an alertdialog always shows its title, code ignoring the prop and warning in development (Q5 A); the header divider is unchanged (Q6 A); the hidden title is a visually hidden `<h2>` that `aria-labelledby` still points at, and focus on open goes to the first body control (Q7 A). It replaces the hand-hidden title layer from the library page rebuild.',
       'Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.',
       'Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.',

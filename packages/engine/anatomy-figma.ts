@@ -5566,7 +5566,8 @@ const PAYLOAD_DECLARE_PROPS = `// COMPONENT PROPERTIES (#487 step 6). On the SET
 // refs to the copies, orphaning the originals — a corrupted panel reported as a clean paste. A property
 // that is already present with the right type is REUSED; its id is what the refs need anyway.
 let declared={};
-try{declared=set.componentPropertyDefinitions||{};}catch(err){/* already reported as UNREADABLE above */}
+// The catch is empty: an unreadable set was already reported as UNREADABLE above.
+try{declared=set.componentPropertyDefinitions||{};}catch(err){}
 const byBareName=new Map();
 for(const k of Object.keys(declared))if(declared[k].type!=='VARIANT')byBareName.set(k.split('#')[0],k);
 const propIds=new Map();
@@ -5720,7 +5721,8 @@ for(const member of set.children){
     const field=o?o.field:r.field;
     const prop=o?o.prop:r.prop;
     const id=propIds.get(prop);
-    if(!id)continue; // the property itself failed above and already reported its own cause
+    // No id: the property itself failed above and already reported its own cause.
+    if(!id)continue;
     try{
       node.componentPropertyReferences=Object.assign({},node.componentPropertyReferences||{},{[field]:id});
       wiredRefs.push([member.name,r.part,field,id]);
@@ -5744,7 +5746,8 @@ if(deferredRefs.length){
         live.componentPropertyReferences=Object.assign({},live.componentPropertyReferences||{},{[d.field]:d.id});
         wiredRefs.push([d.member,d.part,d.field,d.id]);
         continue;
-      }catch(err){} // still refused after the yield — report the ORIGINAL cause, as the wire loop would have
+      // Still refused after the yield: report the ORIGINAL cause below, as the wire loop would have.
+      }catch(err){}
     }
     misses.push('ref '+d.member+'/'+d.part+'.'+d.field+' -> '+d.prop+' ('+d.cause+')');
   }
@@ -5754,7 +5757,8 @@ if(deferredRefs.length){
 // had for variable bindings before #503.
 for(const [mName,part,field,id] of wiredRefs){
   const member=set.children.find(c=>c.name===mName);
-  const node=member?findOwnPart(member,part):null;   // #1428: read back the member's OWN part, not a nested twin
+  // #1428: read back the member's OWN part, not a nested twin.
+  const node=member?findOwnPart(member,part):null;
   // #1567 — REPORT the caption collapse, once per part, and write NOTHING. More than one distinct caption at
   // this part means the property's ONE default swallows all but one, with no host mechanism to keep them apart.
   if(field==='characters'&&node&&!capDone.has(part)){
@@ -6581,7 +6585,8 @@ ${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last &
 // reported both properties "declared but absent from the set (Figma may have renamed it)" on a perfectly
 // correct paste, and, worse, that noise MASKED two mutations that were supposed to fail loudly for
 // entirely different reasons. A read-back is only as good as the moment it samples.
-try{defs=set.componentPropertyDefinitions||{};}catch(err){/* already reported as UNREADABLE above */}
+// The catch is empty: an unreadable set was already reported as UNREADABLE above.
+try{defs=set.componentPropertyDefinitions||{};}catch(err){}
 ${PAYLOAD_PROP_READBACK}
 ${PAYLOAD_CHUNK_RETURN}
 `);
