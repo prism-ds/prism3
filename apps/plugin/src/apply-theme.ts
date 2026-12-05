@@ -193,7 +193,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       const tr = await renameTextStylesForPlan(textPlan, textApiOf(host));   // #1040, as for the styles above
       const ts = await applyTextStylePlan(textPlan, textApiOf(host), pace?.tick, bindIn);
       // MOTION (#2412): TIMING durations + EASING curves, roles and springs, through the same mixed-type
-      // executor. Independent of every other axis: nothing aliases into or out of `motion`.
+      // executor. AFTER the FLOAT axes (#4589): a `motion/distance/*` aliases the `space/*` variable they wrote.
       await pace?.stage('motion', 6);
       const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, pace?.tick);
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles

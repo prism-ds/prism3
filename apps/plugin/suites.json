@@ -58,7 +58,7 @@
     { "file": "test-build-completed.ts", "floor": 157 },
     { "file": "test-update-fresh.ts", "floor": 70 },
     { "file": "test-fresh-file-due.ts", "floor": 18 },
-    { "file": "test-update-doc-block.ts", "floor": 97 },
+    { "file": "test-update-doc-block.ts", "floor": 109 },
     { "file": "test-components-page.ts", "floor": 63 },
     { "file": "test-update-owner-run.ts", "floor": 34 },
     { "file": "test-update-cover.ts", "floor": 10 },

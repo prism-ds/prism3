@@ -11446,6 +11446,93 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 }
 
 // =============================================================================================
+// 4693. Motion: the stage's Loops row and the progress sweep's durations line (#4693, #2790, owner decisions A and A,
+//     2026-12-04). The Loops row is labeled "Loops" and draws the spinner's turn and the progress sweep, each beside its
+//     reduced-motion substitute (the substitute to the right, on the same line), inside the stage; nothing in it moves
+//     until the stage's Play is pressed, and then all four do. Under the durations table, the sweep's line mirrors the
+//     spin's: its own line right after the spin's, at the same left edge, with the approved title, unit and note.
+//
+//     Independence (docs/34): every string and millisecond value is a literal typed here, from the owner's approved copy
+//     and the engine's fixed loop periods (800/2600 for the turn, 1600/2600 for the sweep); positions are measured
+//     rects, and "moves" is the page's own `getAnimations()`, never the stage's state.
+//
+//     Mutations this fails by name: a loop started at draw → `#4693 <host> <w>: nothing on the Loops row moves before
+//     Play`; the reduced cell dropped → `#4693 <host> <w>: the Loops row draws each loop beside its reduced substitute`;
+//     the sweep's copy changed → `#2790 <host> <w>: the progress sweep's line reads the approved copy`.
+// =============================================================================================
+if (runs('4693')) console.log(`\nMotion › Loops and the sweep line (#4693, #2790)\n${'='.repeat(78)}`);
+const LOOPS_4693 = [
+  ['spin', 'full', 'motion.duration.spin', '800ms'], ['spin', 'reduced', 'motion.duration-reduced.spin', '2600ms'],
+  ['sweep', 'full', 'motion.duration.sweep', '1600ms'], ['sweep', 'reduced', 'motion.duration-reduced.sweep', '2600ms'],
+];
+const SWEEP_2790 = { title: 'Progress sweep', pills: ['motion.duration.sweep', 'motion.duration-reduced.sweep'], mono: ['1600ms per sweep', 'reduced 2600ms'],
+  note: 'The same at every tempo. Under reduced motion it sweeps slower, never stops.' };
+if (runs('4693')) for (const host of ['web', 'figma']) {
+  for (const w of [1280, 640]) {
+    const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 900 });
+    const where = `${host} ${w}`;
+    try {
+      await openMotion(page);
+      await hooks.need(page, '[data-p3="motion-loops"]', { state: 'attached' });
+      const loopsNow = () => page.evaluate(() => {
+        const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+        const row = document.querySelector('[data-p3="motion-loops"]');
+        const page = row?.querySelector('.mo-loops-page');
+        const stage = document.querySelector('[data-p3="motion-stage-block"]');
+        return {
+          label: row?.querySelector('.mo-usedby-lab')?.textContent ?? null, aria: [row?.getAttribute('role'), row?.getAttribute('aria-label')],
+          row: row ? r(row) : null, page: page ? r(page) : null, stage: stage ? r(stage) : null,
+          cells: [...(row?.querySelectorAll('[data-motion-loop] [data-loop-kind]') ?? [])].map((c) => ({
+            role: c.closest('[data-motion-loop]').dataset.motionLoop, kind: c.dataset.loopKind, box: r(c),
+            cap: [...c.querySelectorAll('figcaption > span')].map((x) => x.textContent),
+            glyph: (() => { const g = c.querySelector('[data-motion-loop-el]'); return g ? r(g) : null; })(),
+            moving: [...c.querySelectorAll('*')].flatMap((x) => x.getAnimations()).filter((a) => a.playState === 'running').length,
+          })),
+        };
+      });
+      const L = await loopsNow();
+      ok(L.label === 'Loops' && L.aria[0] === 'group' && L.aria[1] === 'Loops', `#4693 ${where}: the stage has a row labeled "Loops", a named group (${JSON.stringify([L.label, ...L.aria])})`);
+      const got = L.cells.map((c) => [c.role, c.kind, ...c.cap]);
+      ok(JSON.stringify(got) === JSON.stringify(LOOPS_4693), `#4693 ${where}: the Loops row draws the spinner's turn and the progress sweep, each on its token and period (${JSON.stringify(got)})`);
+      const pairs = ['spin', 'sweep'].map((role) => [L.cells.find((c) => c.role === role && c.kind === 'full'), L.cells.find((c) => c.role === role && c.kind === 'reduced')]);
+      const beside = pairs.every(([f, x]) => f && x && x.box.l >= f.box.r - 0.5 && Math.abs(x.box.t - f.box.t) <= 1);
+      ok(beside, `#4693 ${where}: the Loops row draws each loop beside its reduced substitute, to its right on the same line (${JSON.stringify(pairs.map((p) => p.map((c) => c && [Math.round(c.box.l), Math.round(c.box.r), Math.round(c.box.t)])))})`);
+      const inside = L.page && L.stage && L.cells.length > 0 && L.cells.every((c) => c.box.l >= L.page.l - 0.5 && c.box.r <= L.page.r + 0.5 && c.glyph && c.glyph.w > 0 && c.glyph.h > 0)
+        && L.page.l >= L.stage.l - 0.5 && L.page.r <= L.stage.r + 0.5;
+      ok(inside, `#4693 ${where}: every loop is drawn, with a visible glyph, inside the Loops row and the stage (page ${JSON.stringify(L.page)}, stage ${JSON.stringify(L.stage)})`);
+      ok(L.cells.length === 4 && L.cells.every((c) => c.moving === 0), `#4693 ${where}: nothing on the Loops row moves before Play (R8, WCAG 2.2.2; ${JSON.stringify(L.cells.map((c) => `${c.role}/${c.kind}:${c.moving}`))})`);
+      await hooks.click(page.locator('[data-p3="motion-stage-play"]'));
+      const P = await loopsNow();
+      ok(P.cells.length === 4 && P.cells.every((c) => c.moving > 0), `#4693 ${where}: after Play, every loop and every substitute moves (${JSON.stringify(P.cells.map((c) => `${c.role}/${c.kind}:${c.moving}`))})`);
+
+      // #2790: the sweep's line, after the spin's.
+      const S = await page.evaluate(() => {
+        const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const spin = document.querySelector('[data-sg-section="duration-ramp"] [data-p3="duration-spin"]');
+        const sweep = document.querySelector('[data-sg-section="duration-ramp"] [data-p3="duration-sweep"]');
+        if (!sweep) return null;
+        const sec = sweep.closest('[data-sg-section="duration-ramp"]');
+        return {
+          title: sweep.querySelector('.mo-ramp-name')?.textContent ?? null,
+          pills: [...sweep.querySelectorAll('[data-p3="token-pill"]')].map((p) => p.textContent),
+          mono: [...sweep.querySelectorAll('.mo-ramp-foot > .mono:not([data-p3="token-pill"])')].map((p) => p.textContent),
+          note: sweep.querySelector('.dm-desc')?.textContent ?? null,
+          next: spin?.nextElementSibling === sweep, spin: spin ? r(spin) : null, sweep: r(sweep), sec: r(sec),
+          glyph: (() => { const g = sweep.querySelector('.mo-sweep-loop'); if (!g) return null; const b = g.getBoundingClientRect(); return [b.width, b.height]; })(),
+        };
+      });
+      ok(!!S && S.title === SWEEP_2790.title && JSON.stringify(S.pills) === JSON.stringify(SWEEP_2790.pills) && JSON.stringify(S.mono) === JSON.stringify(SWEEP_2790.mono) && S.note === SWEEP_2790.note,
+        `#2790 ${where}: the progress sweep's line reads the approved copy (${JSON.stringify(S && { title: S.title, pills: S.pills, mono: S.mono, note: S.note })})`);
+      ok(!!S && S.next && !!S.spin && Math.abs(S.sweep.l - S.spin.l) <= 0.5 && S.sweep.t >= S.spin.b - 0.5 && S.sweep.r <= S.sec.r + 0.5 && !!S.glyph && S.glyph[0] > 0 && S.glyph[1] > 0,
+        `#2790 ${where}: the sweep's line sits right after the spin's, at its left edge and below it, inside the durations, with its glyph (${JSON.stringify(S && { next: S.next, spin: S.spin, sweep: S.sweep, glyph: S.glyph })})`);
+      ok(errors.length === 0, `#4693 ${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `#4693 ${where}: the case stopped at a step that threw — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
+
+// =============================================================================================
 // 25. S10: Layout — moved to the two panes. Specimens on the page color, its levers represented with no Show
 //     advanced (FIRST_CLASS), the Q23 pairs, the approved copy, the first breakpoint fixed at 0, D13's re-keying and
 //     its one line, the 2–7 limits, every control read-only in a derived mode (Q59), the preview ink on the tints
