@@ -608,8 +608,14 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   freshFile();
   await setUp('#4928');
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
-  // Badge first, so its build makes `_Doc-block`.
-  for (const id of ['badge', 'popover', 'menu', 'veil']) {
+  // Badge first, so its build makes `_Doc-block`. Then every set Popover and Menu nest, each in its own build, before
+  // them: the Mac's file had them all long before this run. Built as Popover's and Menu's own "Also built", a nested set
+  // gains its properties in the same run its parent's instances are made, and this host (`propsListedNextTurn`, #4900)
+  // lists them on those instances only once the thread has been handed back. Whether it has, inside one build, rests on
+  // the wall clock (`PACE_MS`), so the parent's as-built record could miss them and the check read every nested item as
+  // edited by hand: green here, red on a slower or faster runner (the merge group of #4963). Each build its own message,
+  // a turn passes between them. Checked both ways: `PACE_MS` set to 1e9 (never hands back) and to 5.
+  for (const id of ['badge', 'spinner', 'button', 'flush-icon-button-neutral', 'button-group', 'menu-item', 'popover', 'menu', 'veil']) {
     const r = await build(id, true);
     ok(r?.completed === true && r?.ok === true, `#4928 fixture: ${id} built, clean (${said(r)})`);
   }
