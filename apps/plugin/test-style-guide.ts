@@ -5169,7 +5169,8 @@ const main = async (): Promise<void> => {
     ];
     const DEFAULT_ONLY = ['Accordion/expand/indicator', 'Accordion/collapse/indicator', 'Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
     const GUIDE_ONLY = ['State/hover', 'State/pressed', 'State/pressed/release'];
-    const PLAYS = 'motion.preset_name.opacity · motion.preset_name.position';
+    // An entry's name is the host's localization key; the Plays cell prints each animation's plain name (#4717, owner A).
+    const PLAYS = 'Opacity · Position';
     const af = await phase2File();
     let n45 = 0;
     const style = (name: string, description: string): ShimAnimationStyle =>
@@ -5218,7 +5219,8 @@ const main = async (): Promise<void> => {
     ok(cardOff.length === 0, `45 #4865 card: each of the 35 rows' card is light gray #F7F7F7 with a 1px #E0E0E0 border inside (off: ${cardOff.slice(0, 3).join(' | ') || 'none'}${cardOff.length > 3 ? ` … ${cardOff.length} rows` : ''})`);
 
     // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
-    const cat45 = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, true);
+    // Each style's entries as `readCatalog` gives them, by plain name (#4717), typed.
+    const cat45 = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: PLAYS.split(' · ') })) }, contract, true);
     const anCol = cat45.collections.find((c) => c.name === 'Animation styles');
     const anTable = cat45.tables.findIndex((t) => t.title === 'Animation styles');
     const ROWS = [...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].sort();
@@ -5229,13 +5231,24 @@ const main = async (): Promise<void> => {
     // redrawn whole, and the catalog then reads it as drawn and current, so it leaves Update file until it is stale.
     const byKey = await draw(af.api, contract, { tables: ['animation|animation-styles|'] });
     const gKey = gridOf(tableFrame(af.sem, 'Animation styles'));
-    const cat45b = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, true, af.pages as unknown as Parameters<typeof catalogFor>[3]);
+    const cat45b = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: PLAYS.split(' · ') })) }, contract, true, af.pages as unknown as Parameters<typeof catalogFor>[3]);
     const anDrawn = cat45b.tables.find((t) => t.title === 'Animation styles')?.drawn;
     ok(JSON.stringify(byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`)) === JSON.stringify(['animation|animation-styles|:updated:35']) && gKey.gridRowCount === 36 && gKey.gridColumnCount === 5
       && gKey.children.length === 180 && anDrawn === 'current',
       `45 #4815 by key: drawn by its key, as Update file posts it, the table is redrawn whole and then reads as drawn and current (${byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`).join(', ')}; ${gKey.gridRowCount} × ${gKey.gridColumnCount}; drawn ${String(anDrawn)})`);
     ok(cat45.collections[cat45.collections.length - 1]?.name === 'Animation styles',
       `45 #4815 catalog: the entry comes last, after the other style entries (${cat45.collections.map((c) => c.name).join(', ')})`);
+
+    // EACH KIND'S PLAIN NAME (#4717, owner decision A, 2026-12-04): the seven keys a real host gives (the 2026-11-29 Mac
+    // check on #4694), an unknown key, which prints its styleId, and a name that is no key, which prints as read. Typed.
+    const kf = await phase2File();
+    kf.animationStyles.push({ id: 'S:animation:kinds,', name: 'Toast/enter/default', description: 'D:Toast/enter', animationEntries: [
+      'position', 'scale', 'rotation', 'size', 'opacity', 'path', 'text_stagger', 'wobble_spin'].map((k) => ({ name: `motion.preset_name.${k}` })).concat([{ name: 'Bounce' }]) });
+    await draw(kf.api, contract, { types: ['animation'] });
+    const gk = gridOf(tableFrame(kf.sem, 'Animation styles'));
+    const kinds = textIn(cellAt(gk, rowOf(gk, 'Toast/enter'), 2));
+    ok(kinds === 'Position · Scale · Rotation · Size · Opacity · Path · Text stagger · WobbleSpin · Bounce',
+      `45 #4717 kind names: the Plays cell names each of the seven animations plainly, an unknown key by its styleId and a name that is no key as read (${kinds})`);
   }
 
   if (failures) { console.error(`\n${failures} style-guide check(s) failed`); process.exit(1); }
