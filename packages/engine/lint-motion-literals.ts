@@ -61,12 +61,16 @@
  *      so a recipe that breaks R3 passes its own break on, and its def agrees with it: the Badge recipe left on
  *      `motion.duration.fast` with `motion.easing-role.exit` beside a `fade` entrance. So every recipe table with an exit
  *      column is read row by row: where a row's entrance names a preset that carries an exit half, its exit names no
- *      `motion.duration.*` step and no `motion.easing-role.*` role, or it fails as RECIPE EXIT OFF-PRESET; and every
+ *      `motion.duration.*` step and no `motion.easing-role.*` role, or it fails as RECIPE EXIT OFF-PRESET, and it does
+ *      bind that half, or it fails as RECIPE EXIT UNBOUND (an exit naming no token misses R3 too). A row that plays
+ *      "on the <track>'s preset" (the Dialog's three panels, on the backdrop's) reads that track's row in the same
+ *      table, its entrance for the preset owed and its exit for the half bound; a reference to no other row fails as
+ *      RECIPE TRACK UNRESOLVED. And every
  *      `motion.preset.<name>.exit` a recipe's table binds is the one its `**Reduced:**` form leaves on, as
  *      `motion.preset.<name>.exit.duration-reduced`, or it fails as RECIPE REDUCED OFF-PRESET. Which presets carry an
  *      exit half is read from the emission (each brand's `.exit`), never from the skill. A floor on the rows read keeps
- *      a parse that stopped reaching the tables from passing. Its limit: a row's exit is read against the same row's
- *      entrance, so an exit on another track's preset passes.
+ *      a parse that stopped reaching the tables from passing (8 rows, 2026-12-05). Its limit: a row's exit is read
+ *      against the same row's entrance, so an exit that names another track's preset by path passes.
  *   5. DEF RESOLUTION (#4745, #4775) — every `motion.*` name a def cites in a field that SHIPS resolves. Half 2's
  *      resolver (`scanPaths`, the same oracle: each brand's committed `out/<brand>.tokens.json`) runs over every
  *      `SHIPPED_FIELDS` entry in every registered def (its prop descriptions, `docs.*`, `ai.*`, `accessibility.*`,
@@ -131,7 +135,9 @@
  * "on the same duration" → DEF DECIDED UNNAMED naming `tag-group` (#4769); the Badge recipe's exit back to `motion.duration.fast` with
  * `motion.easing-role.exit` → RECIPE EXIT OFF-PRESET naming Badge; the badge's `motion.exit` back to the same → DEF EXIT
  * OFF-RECIPE naming `badge`; the Badge recipe's reduced form back to `motion.duration-reduced.normal` both ways → RECIPE
- * REDUCED OFF-PRESET naming Badge (#4939).
+ * REDUCED OFF-PRESET naming Badge; the Dialog's centered panel exit on `motion.duration.fast` with `motion.easing-role.exit` →
+ * RECIPE EXIT OFF-PRESET naming Dialog's Panel, centered; the Badge recipe's exit naming no token → RECIPE EXIT UNBOUND naming
+ * Badge (#4939).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -454,24 +460,46 @@ const presetsIn = (cell: string): string[] => [...new Set([
   ...[...cell.matchAll(/(?<![\w.-])motion\.preset\.([a-z0-9-]+)/g)].map((m) => m[1]),
   ...[...cell.matchAll(/\x60([a-z0-9-]+)\x60 preset\b/g)].map((m) => m[1]),
 ])];
+/** The preset exit halves a cell binds, each `motion.preset.<name>.exit`. */
+const halvesIn = (cell: string): string[] => [...new Set([...cell.matchAll(/(?<![\w.-])motion\.preset\.([a-z0-9-]+)\.exit\b/g)].map((m) => m[1]))];
+/** The tracks a cell plays on by reference, "the <track>'s preset" (the Dialog's panels, on the backdrop's preset). */
+const trackRefsIn = (cell: string): string[] => [...new Set([...cell.matchAll(/\bthe ([a-z][a-z -]*?)'s preset\b/gi)].map((m) => m[1].toLowerCase()))];
 /** Half 4e for one recipe (#4939): where a row's entrance plays on a preset that carries an exit half (`withExit`, read
- *  from the emission), R3 binds the exit to that half, so the row's exit names no duration step and no easing role
- *  (RECIPE EXIT OFF-PRESET). And every preset exit half the recipe's table binds is the one its `**Reduced:**` form
- *  leaves on, `motion.preset.<name>.exit.duration-reduced` (RECIPE REDUCED OFF-PRESET). Before it, a recipe was the
- *  oracle for its defs and nothing held the recipe: the Badge recipe left on `motion.duration.fast` with
- *  `motion.easing-role.exit` beside a `fade` entrance, and its def agreed with it. Its limit: it reads one row's
- *  entrance against the same row's exit, so an exit that names another track's preset passes; the reviewer holds that. */
+ *  from the emission), R3 binds the exit to that half. So the row's exit names no duration step and no easing role
+ *  (RECIPE EXIT OFF-PRESET), and it does bind that half (RECIPE EXIT UNBOUND): an exit naming no token misses R3 too.
+ *  A row that plays "on the <track>'s preset" reads that track's row in the same table, its entrance for the preset
+ *  owed and its exit for the half bound, so the Dialog's three panels are held with their backdrop; a reference to no
+ *  track in the table fails as RECIPE TRACK UNRESOLVED. And every preset exit half the recipe's table binds is the one
+ *  its `**Reduced:**` form leaves on, `motion.preset.<name>.exit.duration-reduced` (RECIPE REDUCED OFF-PRESET). Before
+ *  it, a recipe was the oracle for its defs and nothing held the recipe: the Badge recipe left on `motion.duration.fast`
+ *  with `motion.easing-role.exit` beside a `fade` entrance, and its def agreed with it. Its limit: a row's entrance is
+ *  read against the same row's exit, so an exit that names another track's preset by path passes. */
 export const scanRecipeExit = (recipe: string, section: string, reduced: string, withExit: ReadonlySet<string>): { bad: string[]; rows: number } => {
   const bad: string[] = [];
   const halves = new Set<string>();
+  const all = recipeExitRows(section);
+  const find = (name: string) => all.find((r) => { const t = r.track.toLowerCase(); return t === name || t.startsWith(`${name},`) || t.startsWith(`${name} `); });
+  /** A cell's own reads plus those of each track it refers to (one level: a referenced row is read as written). */
+  const resolve = (cell: string, side: 'enter' | 'exit', own: (c: string) => string[], track: string): string[] => {
+    const out = new Set(own(cell));
+    for (const ref of trackRefsIn(cell)) {
+      const row = find(ref);
+      if (!row || row.track === track) { bad.push(`RECIPE TRACK UNRESOLVED: the "${recipe}" recipe's ${track} ${side} plays on the ${ref}'s preset, and its table has no other ${ref} row`); continue; }
+      for (const p of own(row[side])) out.add(p);
+    }
+    return [...out];
+  };
   let rows = 0;
-  for (const row of recipeExitRows(section)) {
-    for (const m of row.exit.matchAll(/(?<![\w.-])motion\.preset\.([a-z0-9-]+)\.exit\b/g)) halves.add(m[1]);
-    const owed = presetsIn(row.enter).filter((p) => withExit.has(p));
+  for (const row of all) {
+    const bound = resolve(row.exit, 'exit', halvesIn, row.track);
+    for (const p of bound) halves.add(p);
+    const owed = resolve(row.enter, 'enter', presetsIn, row.track).filter((p) => withExit.has(p));
     if (!owed.length) continue;
     rows++;
+    const why = `its entrance plays on the ${owed.map((p) => `\x60${p}\x60`).join(', ')} preset, so R3 binds ${owed.map((p) => `motion.preset.${p}.exit`).join(', ')}`;
     const loose = [...new Set([...row.exit.matchAll(PATH)].map((m) => m[0]).filter((n) => /^motion\.(?:duration|easing-role)\./.test(n)))];
-    if (loose.length) bad.push(`RECIPE EXIT OFF-PRESET: the "${recipe}" recipe's ${row.track} exit names ${loose.join(' and ')}; its entrance plays on the ${owed.map((p) => `\x60${p}\x60`).join(', ')} preset, so R3 binds ${owed.map((p) => `motion.preset.${p}.exit`).join(', ')}`);
+    if (loose.length) bad.push(`RECIPE EXIT OFF-PRESET: the "${recipe}" recipe's ${row.track} exit names ${loose.join(' and ')}; ${why}`);
+    else if (!owed.some((p) => bound.includes(p))) bad.push(`RECIPE EXIT UNBOUND: the "${recipe}" recipe's ${row.track} exit binds no preset exit half; ${why}`);
   }
   for (const p of halves) if (!reduced.includes(`motion.preset.${p}.exit.duration-reduced`)) bad.push(`RECIPE REDUCED OFF-PRESET: the "${recipe}" recipe leaves on motion.preset.${p}.exit, and its **Reduced:** form never names motion.preset.${p}.exit.duration-reduced (R3)`);
   return { bad, rows };
@@ -770,6 +798,15 @@ const selfCheck = (): string[] => {
   if (!scanRecipeExit('R', r3sec.replace('`motion.preset.fade.exit`', '`motion.duration.fast` with `motion.easing-role.exit`'), r3red, fx).bad.some((b) => b.startsWith('RECIPE EXIT OFF-PRESET: the "R" recipe\'s Dot exit names motion.duration.fast and motion.easing-role.exit'))) bad.push('RECIPE EXIT OFF-PRESET no longer fires on an exit on a step and a role beside a preset entrance');
   if (!scanRecipeExit('R', r3sec, r3red.replace('`motion.preset.fade.exit.duration-reduced`', '`motion.duration-reduced.normal`'), fx).bad.some((b) => b.startsWith('RECIPE REDUCED OFF-PRESET'))) bad.push('RECIPE REDUCED OFF-PRESET no longer fires on a reduced form that leaves off the preset');
   if (scanRecipeExit('R', r3sec.replace('`motion.preset.fade.exit`', '`motion.duration.fast`'), r3red, new Set()).bad.length) bad.push('RECIPE EXIT OFF-PRESET fires where the entrance preset carries no exit half');
+  // A row on another track's preset, read by reference (the Dialog's panels on the backdrop's preset).
+  const r3p = '### P\n\n| Track | Enter | Exit |\n|---|---|---|\n| Backdrop | opacity, on `motion.preset.surface` | opacity, on `motion.preset.surface.exit` |\n| Panel, centered | scales up, on the backdrop\'s preset | the reverse, on the backdrop\'s preset |\n\n**Reduced:** fades on `motion.preset.surface.duration-reduced` and `motion.preset.surface.exit.duration-reduced`.';
+  const r3psec = recipeSections(r3p).get('P') ?? '', r3pred = recipeReduced(r3p).get('P') ?? '', sx = new Set(['surface']);
+  const r3pok = scanRecipeExit('P', r3psec, r3pred, sx);
+  if (r3pok.bad.length || r3pok.rows !== 2) bad.push(`a row on the backdrop's preset is reported, or not read by reference: ${JSON.stringify(r3pok)}`);
+  if (!scanRecipeExit('P', r3psec.replace('the reverse, on the backdrop\'s preset', 'the reverse, on `motion.duration.fast` with `motion.easing-role.exit`'), r3pred, sx).bad.some((b) => b.startsWith('RECIPE EXIT OFF-PRESET: the "P" recipe\'s Panel, centered exit names motion.duration.fast and motion.easing-role.exit; its entrance plays on the `surface` preset'))) bad.push('RECIPE EXIT OFF-PRESET no longer fires on a panel row that plays on the backdrop\'s preset');
+  if (!scanRecipeExit('P', r3psec.replace('the reverse, on the backdrop\'s preset', 'the reverse'), r3pred, sx).bad.some((b) => b.startsWith('RECIPE EXIT UNBOUND: the "P" recipe\'s Panel, centered exit'))) bad.push('RECIPE EXIT UNBOUND no longer fires on a by-reference row whose exit binds nothing');
+  if (!scanRecipeExit('R', r3sec.replace('fades out, on `motion.preset.fade.exit`', 'fades out'), r3red, fx).bad.some((b) => b.startsWith('RECIPE EXIT UNBOUND: the "R" recipe\'s Dot exit binds no preset exit half'))) bad.push('RECIPE EXIT UNBOUND no longer fires on an exit naming no token');
+  if (!scanRecipeExit('P', r3psec.replace('scales up, on the backdrop\'s preset', 'scales up, on the scrim\'s preset'), r3pred, sx).bad.some((b) => b.startsWith('RECIPE TRACK UNRESOLVED'))) bad.push('RECIPE TRACK UNRESOLVED no longer fires on a reference to no track in the table');
   if (recipeExitRows('| Track | On a change |\n|---|---|\n| Box | fades on `motion.duration.fast` |').length) bad.push('recipeExitRows reads a table with no exit column');
 
   // #4769: the decided arm.
@@ -978,9 +1015,10 @@ if (files.length && pathsRead < MIN_PATHS) failures.push(`REPRESENTED: read ${pa
 // Floors for half 3: five recipes carry a `**Reduced:**` form, and the accordion and the toast and banner
 // each name a reduced role per direction. A parse that reads fewer has stopped reaching them.
 const MIN_REDUCED_PARAS = 5, MIN_REDUCED_PAIRS = 2;
-/** Half 4e's floor (#4939): the table rows whose entrance plays on a preset with an exit half (Dialog's backdrop and
- *  content, the toast, the banner and the badge's count or dot when typed). Under it, the parse stopped reaching them. */
-const MIN_RECIPE_EXIT_ROWS = 5;
+/** Half 4e's floor (#4939): the table rows whose entrance plays on a preset with an exit half: 8 (2026-12-05), the
+ *  Dialog's backdrop, its three panels (on the backdrop's preset, read by reference) and its content, the toast, the
+ *  banner and the badge's count or dot. Under it, the parse stopped reaching them. */
+const MIN_RECIPE_EXIT_ROWS = 8;
 if (files.length && recipeExitRowsRead < MIN_RECIPE_EXIT_ROWS) failures.push(`REPRESENTED: read ${recipeExitRowsRead} recipe rows whose entrance plays on a preset with an exit half, under the floor of ${MIN_RECIPE_EXIT_ROWS}; the recipe-against-R3 check is not reaching the tables`);
 if (files.length && reducedParas < MIN_REDUCED_PARAS) failures.push(`REPRESENTED: read ${reducedParas} **Reduced:** forms, under the floor of ${MIN_REDUCED_PARAS}`);
 if (files.length && reducedPairs < MIN_REDUCED_PAIRS) failures.push(`REPRESENTED: read ${reducedPairs} reduced enter/exit pairs, under the floor of ${MIN_REDUCED_PAIRS}; the reduced-order check is not reaching the recipes`);
