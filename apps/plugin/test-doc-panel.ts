@@ -166,6 +166,13 @@
  *                   sentences. Mutations: the open-quote extension dropped from `firstSentences` → `quote/progress`,
  *                   `quote/card-number-field`, `quote/code-input`, `quote/every lead`; the cut extended past any quote,
  *                   open or closed → `quote/textarea-count`, `quote/switch-row-count`.
+ *   avoid/…         (#4930, owner decision A, 2026-12-05) Button's Overview › Avoid when, typed by hand, shows all seven
+ *                   sentences, the Radio.Group, ToggleButton, IconButton, Button.Destructive and Button.Neutral routes
+ *                   among them; a probe's three-sentence Purpose and Use when keep their two-sentence cut, each opening
+ *                   on a dotted name (Switch.Row, Radio.Group) that is never a break. Mutations: Avoid when cut to two
+ *                   again → `avoid/button`, `avoid/button routes`; every Overview row in full → `avoid/purpose cut`,
+ *                   `avoid/use-when cut`; the sentence split taking no whitespace after the stop → `avoid/dotted name`,
+ *                   `avoid/purpose cut`, `avoid/use-when cut`, `avoid/button`, `avoid/button routes`.
  *   code/…          (#3552 Q-UG2 A) a backtick span is written without its backticks and drawn in the brand's inline
  *                   code style (`code/inline/default`, typed here) by range: Button's Do item, typed by hand, reads
  *                   "buttonIcons" and "attached" in it; a file without the style writes the same text plain and names
@@ -1156,6 +1163,37 @@ section('quote/… — a planned line never ends inside an open "…" (#3552 N1)
       for (const t of strings(sec.blocks)) if ((t.match(/"/g) ?? []).length % 2 === 1) bad.push(`${def.id} › ${sec.id}: ${t}`);
   }
   ok(bad.length === 0, 'quote/every lead: no planned line carries an odd count of "', bad.slice(0, 4).join('; '));
+}
+
+/* ── avoid: the Overview's Avoid when row is drawn in full (#4930, owner decision A, 2026-12-05) ───────────── */
+section('avoid/… — Avoid when in full; Purpose and Use when still cut to two (#4930)');
+{
+  const overview = (def: ComponentDef): Map<string, string> => new Map(planDocPanel(def, { modes: ['light', 'dark'], names }).sections
+    .find((x) => x.id === 'overview')!.blocks.flatMap((b) => (b.type === 'Field' ? [[b.label, b.text] as [string, string]] : [])));
+  const button = componentDefs.find((d) => d.id === 'button')!;
+  // Typed by hand from Button's `avoidWhen` (its own five routes, then Button's sibling line): seven sentences, none cut.
+  const want = 'The target is a different location/URL → use Link (or give the button an `href`, which renders an `<a>`, if it must look like a button). '
+    + 'A persistent on/off state → use Switch.Row. '
+    + 'One-of-many selection → use Radio.Group (or SegmentedControl). '
+    + 'A toggle with pressed state → use ToggleButton. '
+    + 'Icon-only with no visible text → use IconButton (the accessible name is required there at the type level). '
+    + 'The action deletes or removes something → use Button.Destructive. '
+    + 'The action carries no brand emphasis (a toolbar control, a dense row) → use Button.Neutral.';
+  const got = overview(button).get('Avoid when');
+  ok(got === want, 'avoid/button: Overview › Avoid when shows all seven sentences', `got "${got}"`);
+  const routes = ['Radio.Group', 'ToggleButton', 'IconButton', 'Button.Destructive', 'Button.Neutral'].filter((r) => !got?.includes(`use ${r}`));
+  ok(routes.length === 0, 'avoid/button routes: the five routes after Switch.Row are all on the panel', `missing ${routes.join(', ')}`);
+  // A probe: Button with a three-sentence Purpose and Use when, each opening on a dotted name. No def today has either
+  // row past two sentences, so the probe keeps the cut checked. Typed by hand: the first two sentences, whole.
+  const probe = structuredClone(button) as ComponentDef;
+  probe.ai.primaryPurpose = 'Pair it with Switch.Row for a setting. It submits the form. It never navigates.';
+  probe.ai.whenToUse = 'Beside a Radio.Group, it confirms the choice. It starts async work. It applies a filter.';
+  const rows = overview(probe);
+  ok(rows.get('Purpose') === 'Pair it with Switch.Row for a setting. It submits the form.', 'avoid/purpose cut: Overview › Purpose keeps its two-sentence cut', `got "${rows.get('Purpose')}"`);
+  ok(rows.get('Use when') === 'Beside a Radio.Group, it confirms the choice. It starts async work.', 'avoid/use-when cut: Overview › Use when keeps its two-sentence cut', `got "${rows.get('Use when')}"`);
+  // A dotted name is never a break: "Switch.Row" and "Radio.Group" stay whole and count as no sentence of their own.
+  const split = [...rows.values(), got ?? ''].filter((t) => /\b(Switch|Radio|Button)\. /.test(t));
+  ok(split.length === 0, 'avoid/dotted name: no dotted component name is split into a sentence break', split.join(' | '));
 }
 
 /* ── markers: on their parts, by the host's own layout ─────────────────────────────────────────────────── */

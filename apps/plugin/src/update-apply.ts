@@ -1582,6 +1582,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #3711 (Q-UF3 A, DRAFT wording): every set written, some left to check. The count is the sets the run wrote
   // (`wroteTo`, #4067), those to check after it; the To check line names them.
   const written = r.outcomes.filter(wroteTo).length;
+  // #4938: whether the run wrote a description (#2865), which is not a member write, so none of the member counts holds it.
+  const described = r.outcomes.some((o) => wroteTo(o) && o.described);
   const headline = stopped ? `✗ update stopped at ${stopped.set}`
     : r.halted ? haltedHeadline(r.halted)
     // A set not updated stops the run, so it heads the verdict over any set to check beside it.
@@ -1607,6 +1609,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       : tablesMoved ? `✓ ${n(tablesMoved, 'table')} moved to ${tablesMoved === 1 ? 'its page' : 'their pages'}`
                       // DRAFT wording for the owner (#3172): a run whose only work was a block header.
                       : headers ? `✓ ${n(headers, 'section header')} placed`
+                      // #4938: a run whose only set work was descriptions wrote to its sets, so never "already up to date". The
+                      // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
+                      : described ? `✓ ${n(written, 'set')} updated`
                       // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
                       : furnished ? `✓ labels and panels drawn for ${n(furnished, 'set')}`
                         // DRAFT wording for the owner (#2858): a run whose only work was the About frame.
