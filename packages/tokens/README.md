@@ -48,10 +48,26 @@ npm install ./prism3-tokens-<version>.tgz       # in the client project
 | `@prism3/tokens` (also `@prism3/tokens/prism3.css`) | every block, `:root` first |
 | `@prism3/tokens/prism3/base.css` | the light defaults, on `:root` and `[data-theme="light"]` |
 | `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b`, `dark`, `hc-dark`, `hc-light`. `dark.css` also holds the system-preference block below |
+| `@prism3/tokens/prism3/reduced-motion.css` | the reduced-motion block below. Import it last if you import blocks one by one |
 
 **Following the OS (#4140).** A page that sets no `data-theme` follows the system setting: the dark values also apply
 under `@media (prefers-color-scheme: dark)` on `:root:not([data-theme])`, with no script and no flash of light. A page
 or subtree that sets `data-theme` keeps the theme it asked for. The high-contrast modes are opt-in only, by attribute.
+
+**Reduced motion (#4146).** The CSS follows the system's reduced-motion setting, with no work on your side. Under
+`@media (prefers-reduced-motion: reduce)`, each duration role (`--pds3-motion-duration-<role>`) and each preset's
+duration (`--pds3-motion-preset-<name>-duration`) takes its reduced value. So does every
+`--pds3-motion-preset-<name>-transition` built on one, and so does any `transition` of yours that uses those
+names. The block comes last in `prism3.css` and covers `:root` and every `data-theme` subtree. Two roles keep their
+length: `spin` and `sweep` are loops, not transitions. A spinner that should slow down under reduced motion
+uses `--pds3-motion-duration-reduced-spin` in its own media query. The reduced values are also there by name
+(`--pds3-motion-duration-reduced-<role>`, `--pds3-motion-preset-<name>-duration-reduced`), for a component that
+picks one itself, such as a shorter exit than its entrance.
+
+```css
+.dialog { transition: opacity var(--pds3-motion-preset-fade-duration) var(--pds3-motion-preset-fade-easing); }
+/* Nothing else to write: under reduced motion the duration is the reduced one. */
+```
 
 **With the shadcn/ui theme.** The shadcn/ui theme the engine exports switches on the `.dark` class, not on
 `data-theme`, and doesn't follow the system setting. On a page that uses both, set `class="dark"` and
@@ -79,6 +95,11 @@ that mode, read from `packages/engine/out/prism3.tokens.json`, which the build n
 That check ignores spelling (`#0000001a` or `rgba(0, 0, 0, 0.1)`, quoted or not), but not order: a
 reversed `cubic-bezier( )` or reordered shadow layers fail it. Each per-mode file
 (`prism3/<mode>.css`) gets the same checks on its own, not only the joined file (#3877). A non-DTCG type isn't in the projection (#642).
+Its [REDUCED] arm holds the reduced-motion block to the same contract: each duration role but `spin` and `sweep`,
+and each preset duration, pointed at its reduced twin and nothing else, in the last rule of the file, at a
+specificity no other rule beats (#4146). The block is built from the engine's
+`prism3.reduced-motion.media.tokens.json`. Its `.media.` suffix keeps every theme-mode reader from taking it for a
+theme.
 
 ### Springs (#3510)
 
