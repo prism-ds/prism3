@@ -7681,6 +7681,15 @@ section('description — a def summary that moved reaches a set whose members ar
       `description/applied: the confirm writes the summary and its record, no member, one version saved (${JSON.stringify(w.set().description)}; record ${JSON.stringify(rec(w.set()))}; ${JSON.stringify(a.lines)})`);
     const again = await previewUpdate(w.host, targets);
     ok(!again.sets[0].description && previewVerdict(again).headline === '✓ All sets up to date', `description/converges: the next check reads the set up to date (${previewVerdict(again).headline})`);
+    // #4938: a run whose only write was a description is an update, in the panel's words for it ("1 set updated",
+    // `STRIP_COPY.updated`), never "already up to date". Typed here. Mutation: the verdict's `described` arm dropped →
+    // `description/headline`.
+    ok(a.headline === '✓ 1 set updated' && a.sets === 1,
+      `description/headline: a description-only run's headline counts the set it wrote (${JSON.stringify(a.headline)}, sets ${a.sets})`);
+    // And the run after it, with nothing left to write, is the approved no-change headline.
+    const noop = applyVerdict(await applyUpdate(w.host, w.api as any, targets, previewHashOf(again)));
+    ok(noop.headline === '✓ already up to date' && noop.sets === 0 && w.api._versions.length === 1,
+      `description/no-op: a run with nothing to write reads already up to date and saves no version (${JSON.stringify(noop.headline)}, sets ${noop.sets})`);
   }
   {
     // A FILE BUILT BEFORE #4886: the set holds the summary alone, as Prism3 wrote and recorded it. Update file lists the
@@ -7725,6 +7734,20 @@ section('description — a def summary that moved reaches a set whose members ar
     ok(!pre.sets[0].description && pre.sets[0].descriptionKept === 1 && v.headline === '✓ All sets up to date' && v.lines.includes("tag · description: edited by hand, so it's kept.")
       && w.set().description === 'Our team calls these chips.' && rec(w.set()) === OLD,
       `description/designer-kept: a description changed after the record is kept through a check and an update that rewrites every member (${JSON.stringify(v.lines.slice(0, 2))}; ${JSON.stringify(w.set().description)})`);
+  }
+  {
+    // #4938: A HAND EDIT KEPT, AND NOTHING ELSE: a designer's description and every member current. The run writes
+    // nothing, so it reads as the approved no-change headline, not as an update. Typed here. Mutation: the verdict's
+    // `described` arm counting every set the run was given (`r.outcomes.length`) → `description/kept-only`, `description/no-op`.
+    const w = await world(TAG);
+    w.set().description = 'Our team calls these chips.';
+    mark(w.set(), OLD);
+    const targets: UpdateTarget[] = [{ def: TAG, plans: w.plans }];
+    const pre = await previewUpdate(w.host, targets);
+    const a = applyVerdict(await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre)));
+    ok(pre.sets[0].descriptionKept === 1 && a.headline === '✓ already up to date' && a.sets === 0
+      && w.set().description === 'Our team calls these chips.' && w.api._versions.length === 0,
+      `description/kept-only: a run that keeps a hand-edited description and changes nothing else reads already up to date (${JSON.stringify(a.headline)}, sets ${a.sets}; ${JSON.stringify(w.set().description)})`);
   }
   {
     // A SINGLE-COMPONENT DEF (#2865 review should-fix 2): each stamped component is its own description. Of two icons, one

@@ -1158,18 +1158,14 @@ const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') 
  * fill color, Q-PT18 A). The specimen is a card playing the style. DRAFT copy, for the owner: the title, the column
  * names "Plays" and "Reduced", "Style guide only", and "—".
  */
-/** The plain name of each Figma animation an entry is added from, by its `styleId` (owner decision A on #4717,
- *  2026-12-04). On a real host an entry's `name` is a localization key, `motion.preset_name.<id in snake case>` (the
- *  2026-11-29 Mac check on #4694), so the id is read off the key. An id not here prints as itself, and a name that is
- *  not a key prints as read. */
+/** The plain name of each Figma animation an entry is added from, by the entry's `styleId` (owner decision A on #4717,
+ *  2026-12-04; #4956). The entry's `name` is a localization key on a real host (`motion.preset_name.<snake>`, the
+ *  2026-11-29 Mac check on #4694), so it is not read: a change to its format moves no cell. A styleId not here prints as
+ *  itself, and an entry with no styleId prints its name as read. */
 const ANIMATION_KIND_LABELS: Record<string, string> = {
   Position: 'Position', Scale: 'Scale', Rotation: 'Rotation', Size: 'Size', Opacity: 'Opacity', Path: 'Path', TextStagger: 'Text stagger',
 };
-const animationKindLabel = (name: string): string => {
-  const key = /^motion\.preset_name\.(\w+)$/.exec(name);
-  const id = key ? key[1].split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('') : name;
-  return ANIMATION_KIND_LABELS[id] ?? id;
-};
+const animationKindLabel = (e: { styleId?: string; name: string }): string => (e.styleId ? ANIMATION_KIND_LABELS[e.styleId] ?? e.styleId : e.name);
 
 const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): SgTable[] => {
   // Either spelling (#4777). Where a file holds both spellings of one name, the plain one wins, as it does on Apply Theme.
@@ -1658,7 +1654,7 @@ export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?:
   const es = (styles.effect ? await styles.effect() : []) as readonly SgEffectStyle[];
   const ps = (styles.paint ? await styles.paint() : []) as readonly SgPaintStyle[];
   const gs = (styles.grid ? await styles.grid() : []) as readonly SgGridStyle[];
-  const as = (styles.animation ? await styles.animation() : []) as readonly { id: string; name: string; description?: string; animationEntries?: readonly { name: string }[]; getSharedPluginData?(ns: string, key: string): string }[];
+  const as = (styles.animation ? await styles.animation() : []) as readonly { id: string; name: string; description?: string; animationEntries?: readonly { styleId?: string; name: string }[]; getSharedPluginData?(ns: string, key: string): string }[];
   const catalog: SgCatalog = {
     collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId })),
     variables: vs.map((v) => ({ id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, valuesByMode: v.valuesByMode, scopes: v.scopes ? [...v.scopes] : undefined })),
@@ -1682,7 +1678,7 @@ export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?:
       // What the style doesn't carry yet, as the animation writer stamps it (#4608 review, finding 3).
       let notCarried: string[] = [];
       try { const raw = t.getSharedPluginData?.('prism3', 'animation-not-carried'); if (raw) notCarried = JSON.parse(raw) as string[]; } catch { /* unreadable: none said */ }
-      return { id: t.id, name: t.name, description: t.description, entries: (t.animationEntries ?? []).map((e) => animationKindLabel(e.name)), ...(notCarried.length ? { notCarried } : {}) };
+      return { id: t.id, name: t.name, description: t.description, entries: (t.animationEntries ?? []).map(animationKindLabel), ...(notCarried.length ? { notCarried } : {}) };
     }),
   };
   return { catalog, collectionById: new Map(cols.map((c) => [c.id, c])), variableById: new Map(vs.map((v) => [v.id, v])) };
