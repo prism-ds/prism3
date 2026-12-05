@@ -55,11 +55,12 @@ const OUT = join(import.meta.dirname, '..', '..', 'packages', 'engine', 'out');
  *  Discovered rather than named so a fifth brand is covered the day it is emitted. Asserted non-empty
  *  because a glob that matches nothing makes every loop below pass vacuously — the shape docs/34 calls
  *  a probe over a haystack that cannot disagree, and the whole file would go green having checked
- *  nothing. The `.base.`/`.overlay.` exclusion is what keeps this to the CANONICAL tree: the overlay
- *  projection deliberately drops tokens (#642, #708) and is a different artifact. */
+ *  nothing. The `.base.`/`.overlay.`/`.media.` exclusion is what keeps this to the CANONICAL tree: the overlay
+ *  projection deliberately drops tokens (#642, #708) and is a different artifact, and so is the reduced-motion
+ *  media overlay (#4146). */
 const corpus = ((): ReadonlyArray<{ id: string; tree: unknown }> => {
   const files = readdirSync(OUT)
-    .filter((f) => f.endsWith('.tokens.json') && !f.includes('.base.') && !f.includes('.overlay.'))
+    .filter((f) => f.endsWith('.tokens.json') && !f.includes('.base.') && !f.includes('.overlay.') && !f.includes('.media.'))
     .sort();
   return files.map((f) => ({
     id: f.replace('.tokens.json', ''),

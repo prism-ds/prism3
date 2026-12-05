@@ -50,6 +50,13 @@
  *   4c. NESTED (#3665) — a row whose motion is its nested control's names the control's patterns: `NESTED_MOTION`,
  *      authored here, maps `switch-row` to `switch-control`, and the two `motion.patterns` lists must match, or it fails
  *      as DEF NESTED PATTERNS. The default motion then reads under `enter` and only its substitute under `reduceMotion`.
+ *   4d. DECIDED (#4769, owner decision A, 2026-12-04) — a def whose motion an owner decision binds outside the recipes:
+ *      `DECIDED_DEFS`, authored here from the decision, maps `field-message` to the `fade/in` pattern, `tag` to
+ *      `motion.preset.pop` entering and `motion.preset.fade.exit` and `motion.preset.expand` leaving, at popover/open's
+ *      start scale, and `tag-group` to `motion.preset.move` for its reflow. A def's patterns that differ fail as DEF
+ *      DECIDED PATTERNS, a decided name its field never cites as DEF DECIDED UNNAMED, and a percentage in its motion prose
+ *      other than the named pattern's start scale (read from `MOTION_PATTERNS`, the engine's data), or none at all, as DEF
+ *      DECIDED SCALE. Its limit: it asks that each name is cited in its field, not what the sentence around it says.
  *   5. DEF RESOLUTION (#4745, #4775) — every `motion.*` name a def cites in a field that SHIPS resolves. Half 2's
  *      resolver (`scanPaths`, the same oracle: each brand's committed `out/<brand>.tokens.json`) runs over every
  *      `SHIPPED_FIELDS` entry in every registered def (its prop descriptions, `docs.*`, `ai.*`, `accessibility.*`,
@@ -109,7 +116,9 @@
  * field removed → DEF MOTION MISSING naming `focus-ring` (#4528); the switch row's motion back to `enter: 'none'` with
  * no patterns → DEF NESTED PATTERNS naming `switch-row` (#3665); R7's skeleton bullet saying the pulse
  * slows → LOOP EXCEPTION naming Skeleton; the skeleton's `reduceMotion` slowing its pulse on `motion.duration-reduced.sweep` →
- * LOOP EXCEPTION twice, naming `skeleton` (#4328).
+ * LOOP EXCEPTION twice, naming `skeleton` (#4328); the tag's start scale back to 90% → DEF DECIDED SCALE naming `tag`; the field message's
+ * `motion` back to hand prose with no patterns → DEF DECIDED PATTERNS naming `field-message`; the tag group's reflow back to
+ * "on the same duration" → DEF DECIDED UNNAMED naming `tag-group` (#4769).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -117,6 +126,7 @@ import { fileURLToPath } from 'node:url';
 import { componentDefs } from './components';
 import type { ComponentDef } from './component-schema';
 import { codeOnlyText } from './code-only-register';
+import { MOTION_PATTERNS } from './motion-patterns';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -435,6 +445,43 @@ export const scanDefNested = (row: Pick<ComponentDef, 'id' | 'motion'>, control:
   return got.join() === want.join() ? [] : [`DEF NESTED PATTERNS: ${row.id}'s motion names patterns [${got.join(', ')}]; its nested ${control.id} plays [${want.join(', ')}], and the row names them too, so its default motion is not filed under reduceMotion`];
 };
 
+// ---- half 4d: defs bound by an owner decision rather than a recipe (#4769) ----------------------------------
+/** Defs whose motion an owner decision binds, outside the skill's recipes (#4769, owner decision A, 2026-12-04: reuse
+ *  existing patterns and add no new number). Each entry types what the def's motion names, authored here from the
+ *  decision and never read from the def: `patterns`, its `motion.patterns` list; `enter` and `exit`, the motion.* names
+ *  that field cites; `scaleOf`, the pattern whose start scale every percentage in the def's motion prose is (the tag
+ *  enters at the popover's scale, so a percentage of its own fails). */
+export type Decided = { patterns?: readonly string[]; enter?: readonly string[]; exit?: readonly string[]; scaleOf?: string };
+export const DECIDED_DEFS: Record<string, Decided> = {
+  'field-message': { patterns: ['fade/in'] },
+  tag: { enter: ['motion.preset.pop'], exit: ['motion.preset.fade.exit', 'motion.preset.expand'], scaleOf: 'popover/open' },
+  'tag-group': { exit: ['motion.preset.move'] },
+};
+/** Half 4d for one def. `scale` is the start scale of the decision's `scaleOf` pattern, read by the caller from
+ *  `MOTION_PATTERNS`, the engine's data, which the def's hand-typed prose does not derive from. */
+export const scanDefDecided = (def: Pick<ComponentDef, 'id' | 'motion'>, want: Decided, scale?: number): string[] => {
+  const bad: string[] = [];
+  if (want.patterns) {
+    const got = def.motion?.patterns ?? [];
+    if (got.join() !== want.patterns.join()) bad.push(`DEF DECIDED PATTERNS: ${def.id}'s motion names patterns [${got.join(', ')}]; the owner decision binds it to [${want.patterns.join(', ')}] (#4769)`);
+  }
+  for (const k of ['enter', 'exit'] as const) {
+    const said = new Set([...(def.motion?.[k] ?? '').matchAll(PATH)].map((m) => m[0]));
+    for (const n of want[k] ?? []) if (!said.has(n)) bad.push(`DEF DECIDED UNNAMED: ${def.id}'s motion.${k} never names ${n}, which the owner decision binds it to (#4769)`);
+  }
+  if (want.scaleOf) {
+    if (scale === undefined) bad.push(`REPRESENTED: DECIDED_DEFS names ${want.scaleOf}'s start scale for ${def.id}, and no such scale track exists`);
+    else {
+      const own = ['enter', 'exit', 'reduceMotion'].map((k) => def.motion?.[k as 'enter'] ?? '').join(' ');
+      const pcts = [...own.matchAll(/(\d+(?:\.\d+)?)\s?%/g)].map((m) => Number(m[1]));
+      const at = Math.round(scale * 100);
+      if (!pcts.length) bad.push(`DEF DECIDED SCALE: ${def.id}'s motion prose names no start scale; the owner decision binds it to ${want.scaleOf}'s ${at}% (#4769)`);
+      for (const p of pcts) if (p !== at) bad.push(`DEF DECIDED SCALE: ${def.id}'s motion prose names ${p}%; the owner decision binds its start scale to ${want.scaleOf}'s ${at}%, never a number of its own (#4769)`);
+    }
+  }
+  return bad;
+};
+
 // ---- half 1 over the defs (#4174) -------------------------------------------------------------------
 /** A code-only note "names motion" when it says the word, as a token (`motion.duration.fast`), a custom property
  *  (`var(--motion-duration-spin)`) or prose (`reduced motion`). */
@@ -658,6 +705,14 @@ const selfCheck = (): string[] => {
   if (scanDefNested({ id: 'r', motion: { patterns: ['a/b'] } }, { id: 'c', motion: { patterns: ['a/b'] } }).length) bad.push('DEF NESTED PATTERNS fires on a row naming its control\'s patterns');
   if (!scanDefNested({ id: 'r', motion: { enter: 'none' } }, { id: 'c', motion: { patterns: ['a/b'] } }).some((b) => b.startsWith('DEF NESTED PATTERNS'))) bad.push('DEF NESTED PATTERNS no longer fires on a row that drops its control\'s patterns');
 
+  // #4769: the decided arm.
+  const dec: Decided = { patterns: ['a/b'], enter: ['motion.preset.pop'], scaleOf: 'p' };
+  if (scanDefDecided({ id: 'x', motion: { patterns: ['a/b'], enter: 'Scales up from 95% on motion.preset.pop.' } }, dec, 0.95).length) bad.push('the decided arm reports a def that agrees with its decision');
+  if (!scanDefDecided({ id: 'x', motion: { enter: 'Scales up from 95% on motion.preset.pop.' } }, dec, 0.95).some((b) => b.startsWith('DEF DECIDED PATTERNS'))) bad.push('DEF DECIDED PATTERNS no longer fires on a def that drops its patterns');
+  if (!scanDefDecided({ id: 'x', motion: { patterns: ['a/b'], enter: 'Scales up from 95% as it fades in.' } }, dec, 0.95).some((b) => b.startsWith('DEF DECIDED UNNAMED'))) bad.push('DEF DECIDED UNNAMED no longer fires on an entrance in prose');
+  if (!scanDefDecided({ id: 'x', motion: { patterns: ['a/b'], enter: 'Scales up from 90% on motion.preset.pop.' } }, dec, 0.95).some((b) => b.startsWith('DEF DECIDED SCALE'))) bad.push('DEF DECIDED SCALE no longer fires on a start scale of its own');
+  if (!scanDefDecided({ id: 'x', motion: { patterns: ['a/b'], enter: 'Fades in on motion.preset.pop.' } }, dec, 0.95).some((b) => b.startsWith('DEF DECIDED SCALE'))) bad.push('DEF DECIDED SCALE no longer fires on prose that names no start scale');
+
   const defFix = { id: 'x', motion: { enter: 'Fades in over `motion.duration.fast`.' }, anatomy: { codeOnly: [{ description: 'motion — the slide is 0ms under reduced motion.' }, { description: 'timing — closes after 6000ms.' }] } } as unknown as ComponentDef;
   const defClean = scanDefLiterals(defFix);
   if (defClean.read !== 2 || defClean.findings.length !== 1 || !defClean.findings[0].kind.startsWith('DURATION LITERAL (code-only note 1)')) bad.push(`scanDefLiterals reads ${defClean.read} texts and finds ${JSON.stringify(defClean.findings.map((f) => f.kind))}; want 2 texts (the enter field and the note that names motion) and one DURATION LITERAL in note 1`);
@@ -770,6 +825,15 @@ let stillRead = 0, nestedRead = 0;
     failures.push(...scanDefNested(row, control));
   }
 }
+// Half 4d: the defs an owner decision binds outside the recipes (#4769).
+let decidedRead = 0;
+for (const [id, want] of Object.entries(DECIDED_DEFS)) {
+  const def = componentDefs.find((d) => d.id === id);
+  if (!def) { failures.push(`REPRESENTED: no def "${id}" in the registry, and DECIDED_DEFS names it`); continue; }
+  decidedRead++;
+  const scale = want.scaleOf ? MOTION_PATTERNS.find((p) => p.name === want.scaleOf)?.tracks.find((t) => t.transform === 'scale')?.scale : undefined;
+  failures.push(...scanDefDecided(def, want, scale));
+}
 // Half 6: the loops that stop under reduced motion, in the defs and in R7 (#4328).
 let loopsRead = 0;
 {
@@ -839,4 +903,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe, whose entrance names a token, and whose exit and delays are the recipe's; ${stillRead} still def(s) that bind no motion token; ${nestedRead} row(s) naming their nested control's patterns; ${loopsRead} loop(s) that stop under reduced motion, said in the def and in R7; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);
+console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe, whose entrance names a token, and whose exit and delays are the recipe's; ${stillRead} still def(s) that bind no motion token; ${nestedRead} row(s) naming their nested control's patterns; ${decidedRead} def(s) naming what their owner decision binds; ${loopsRead} loop(s) that stop under reduced motion, said in the def and in R7; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);

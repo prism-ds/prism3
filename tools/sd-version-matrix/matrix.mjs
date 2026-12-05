@@ -90,7 +90,7 @@ const legacyCopy = (file) => {
 };
 
 const brands = readdirSync(OUT_ROOT)
-  .filter((f) => f.endsWith('.tokens.json') && !/\.(base|[\w-]+\.overlay)\.tokens\.json$/.test(f))
+  .filter((f) => f.endsWith('.tokens.json') && !/\.(base|[\w-]+\.(?:overlay|media))\.tokens\.json$/.test(f))
   .map((f) => f.replace('.tokens.json', '')).sort();
 const modesOf = (b) => readdirSync(OUT_ROOT)
   .map((f) => f.match(new RegExp(`^${b}\\.([\\w-]+)\\.overlay\\.tokens\\.json$`))?.[1]).filter(Boolean).sort();

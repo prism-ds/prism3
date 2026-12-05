@@ -20,8 +20,10 @@
  * (each spring's `linear()` curve, #3510). DTCG has no type for them, so the projection leaves them out (#642);
  * this build is the one reader that can use them, and it does so with no transform.
  *
- *   dist/prism3/<mode>.css   one file per mode, straight out of Style Dictionary
- *   dist/prism3.css          those files joined in order (`:root` first), so one import carries every mode
+ *   dist/prism3/<mode>.css           one file per mode, straight out of Style Dictionary
+ *   dist/prism3/reduced-motion.css   the reduced-motion block (#4146), below
+ *   dist/prism3.css                  those files joined in order (`:root` first, reduced motion last), so one import
+ *                                    carries every mode
  *
  * The base is the WEB flavor (#4155, owner decision B): the conforming base with each typeface's fallback stack
  * as its DTCG array `$value`, so `--pds3-core-font-typeface-inter` reads `Inter, system-ui, …, sans-serif` and a
@@ -34,6 +36,20 @@
  * that sets no `data-theme` follows the OS with no script and no flash. It is a second stock run of the same dark
  * sources, written outside `dist/` and appended to `dark.css`: the same file plumbing as the join, no format. A page
  * or subtree that sets `data-theme` keeps the theme it asked for, because the selector excludes it.
+ *
+ * THE REDUCED-MOTION BLOCK (#4146, owner decisions A of 2026-11-19 and 2026-12-04). `reduced-motion.css` is the
+ * engine's `prism3.reduced-motion.media.tokens.json` (each duration and preset duration re-pointed at its reduced
+ * twin), written by stock `css/variables` nested under `@media (prefers-reduced-motion: reduce)`. It is joined LAST
+ * into `prism3.css`, because it has to win over every block before it. Three stock options make it hold only the
+ * overlay's names:
+ *   - the web base rides as `include`, so the overlay's aliases resolve, and the overlay is the one `source`;
+ *   - `filter: { isSource: true }`, Style Dictionary's object form of a file filter (a token is written when it
+ *     matches the object), keeps only the leaves from `source`. It is data, not a hook: nothing is registered or run;
+ *   - `formatting: { commentStyle: 'none' }` drops the comment each leaf would inherit from the base, which states
+ *     the full-length duration.
+ * Writing the whole base under the media query would put the light colors back on every themed subtree.
+ * The selector (`REDUCED_SELECTOR`) reaches every block that restates the durations: `:root`, any `[data-theme]`,
+ * and `:root:not([data-theme])`, which the system-dark rule uses and which outranks `:root` on specificity.
  *
  * Joining finished files is file plumbing after Style Dictionary has run, not a format: no client runs it.
  * Modes are discovered from the engine's `out/`, so a new overlay ships the day it is emitted;
@@ -67,6 +83,10 @@ const BASE_SELECTOR = ':root, [data-theme="light"]';
  * `selector` its second rule is written under. hc-dark and hc-light stay opt-in, by attribute only.
  */
 const SYSTEM_SELECTORS = new Map([['dark', ['@media (prefers-color-scheme: dark)', ':root:not([data-theme])']]]);
+
+/** The reduced-motion block (#4146): the stock nested `selector`, and the file it ships as. See the header. */
+const REDUCED_SELECTOR = ['@media (prefers-reduced-motion: reduce)', ':root, :root:not([data-theme]), [data-theme]'];
+export const REDUCED_FILE = 'reduced-motion';
 
 /** `base` first, then every overlay the engine emits for the brand, sorted. */
 export const discoverModes = () => [
@@ -110,12 +130,38 @@ const buildMode = async (mode, systemDir) => {
   return file;
 };
 
+/** One stock run of the reduced-motion overlay alone, the base as `include` so its aliases resolve (#4146). */
+const buildReducedMotion = async () => {
+  const sd = new StyleDictionary({
+    include: [resolve(OUT_ROOT, `${BRAND}.web.base.tokens.json`)],
+    source: [resolve(OUT_ROOT, `${BRAND}.reduced-motion.media.tokens.json`)],
+    usesDtcg: true,
+    log: { warnings: 'disabled', verbosity: 'silent' },
+    platforms: {
+      css: {
+        transformGroup: 'css',
+        buildPath: `${resolve(DIST, BRAND)}/`,
+        files: [{
+          destination: `${REDUCED_FILE}.css`,
+          format: 'css/variables',
+          filter: { isSource: true },
+          options: { outputReferences: true, selector: REDUCED_SELECTOR, formatting: { commentStyle: 'none' } },
+        }],
+      },
+    },
+  });
+  await sd.buildAllPlatforms();
+  return resolve(DIST, BRAND, `${REDUCED_FILE}.css`);
+};
+
 export const buildShip = async () => {
   rmSync(DIST, { recursive: true, force: true });
   const systemDir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-ship-system-'));
   const files = [];
   try {
     for (const mode of discoverModes()) files.push(await buildMode(mode, systemDir));
+    // LAST (#4146): the reduced-motion block wins over every block above it, at equal or higher specificity.
+    files.push(await buildReducedMotion());
   } finally {
     rmSync(systemDir, { recursive: true, force: true });
   }

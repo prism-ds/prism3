@@ -1035,6 +1035,20 @@
       }
     },
     {
+      "name": "hds/motion/distance/nudge",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "8px — nudge slide distance, on space/100",
+      "value": 8,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/space/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-motion-distance-nudge)"
+      }
+    },
+    {
       "name": "hds/motion/preset/state/duration",
       "scopes": [
         "ALL_SCOPES"

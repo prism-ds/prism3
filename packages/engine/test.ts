@@ -16065,7 +16065,7 @@ arm: {
       for (const [k, c] of Object.entries(n)) if (!k.startsWith('$')) walk(c, `${path}.${k}`, type);
     };
     for (const f of files) { stem = f.replace('.tokens.json', ''); walk(JSON.parse(readFileSync(resolve(HERE, './out', f), 'utf8')), stem); }
-    const canonical = files.filter((f) => !/\.(base|[\w-]+\.overlay)\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
+    const canonical = files.filter((f) => !/\.(base|[\w-]+\.(?:overlay|media))\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     const lsMissing = canonical.filter((b) => !lsSeen.has(b));
     ok(files.length > 0 && offUnit.length === 0,
       `[#2434] every emitted DTCG \`dimension\` is in px or rem (DTCG 2025.10) across ${files.length} token files${offUnit.length ? ` — ${offUnit.length} off: ${offUnit.slice(0, 4).join('; ')}` : ''}`);
@@ -32604,15 +32604,20 @@ arm: {
     `materialise: the paste path writes motion in its own pass, as the plugin does (${motionCollections('ref-legacy')}; float: ${floatCollections('ref-legacy').includes('motion') ? 'motion still there' : 'no motion'})`);
   const mv = passJs('ref-legacy', 'motion-vars');
   // #4741: a row ends with its WEB code syntax (0, 1 or the string, `webOf`), held by `apps/plugin/test-paste-code-syntax.ts`.
-  const rows = JSON.parse(/const M=(.*);\n/.exec(mv)?.[1] ?? '[]') as [string, string[], [string, string, string, number, unknown[], (string | null)[], unknown][]][];
+  // #4589: then its scopes, on a FLOAT row only (0 on TIMING and EASING, which Figma refuses a scopes write on).
+  const rows = JSON.parse(/const M=(.*);\n/.exec(mv)?.[1] ?? '[]') as [string, string[], [string, string, string, number, unknown[], (string | null)[], unknown, unknown][]][];
   const planRows = pluginMotion.flatMap((p) => p.rows.map((r) => [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode,
-    r.codeSyntax?.WEB ? (r.codeSyntax.WEB === `var(--${r.name.split('/').join('-')})` ? 1 : r.codeSyntax.WEB) : 0]));
+    r.codeSyntax?.WEB ? (r.codeSyntax.WEB === `var(--${r.name.split('/').join('-')})` ? 1 : r.codeSyntax.WEB) : 0, r.resolvedType === 'FLOAT' ? r.scopes : 0]));
   ok(rows.length === 1 && JSON.stringify(rows[0][2]) === JSON.stringify(planRows),
     `materialise: motion-vars carries the plugin's ${planRows.length} motion rows, typed and valued alike`);
-  ok(rows.length === 1 && rows[0][2].some((r) => r[1] === 'TIMING') && rows[0][2].some((r) => r[1] === 'EASING') && rows[0][2].every((r) => r[1] === 'TIMING' || r[1] === 'EASING'),
-    'materialise: motion-vars rows are TIMING and EASING, nothing else');
-  ok(/createVariable\(name,col,ty\)/.test(mv) && !/\.scopes\s*=/.test(mv),
-    'materialise: motion-vars creates each variable with its own type and never writes scopes');
+  const floats = rows[0]?.[2].filter((r) => r[1] === 'FLOAT') ?? [];
+  ok(rows.length === 1 && rows[0][2].some((r) => r[1] === 'TIMING') && rows[0][2].some((r) => r[1] === 'EASING')
+    && rows[0][2].every((r) => r[1] === 'TIMING' || r[1] === 'EASING' || r[1] === 'FLOAT')
+    && floats.map((r) => r[0]).join() === 'refds/motion/distance/nudge' && JSON.stringify(floats[0][7]) === '[]'
+    && rows[0][2].every((r) => r[1] === 'FLOAT' || r[7] === 0),
+    `materialise: motion-vars rows are TIMING and EASING carrying no scopes, plus one FLOAT, the nudge distance, with scopes [] (#4589; FLOAT ${floats.map((r) => `${r[0]} ${JSON.stringify(r[7])}`).join(', ')})`);
+  ok(/createVariable\(name,col,ty\)/.test(mv) && /if\(sc\)v\.scopes=sc;/.test(mv) && (mv.match(/\.scopes\s*=/g) ?? []).length === 1,
+    'materialise: motion-vars creates each variable with its own type and writes scopes only where a row carries them');
   ok(passOrder().includes('motion-vars'), 'materialise: motion-vars is in the paste order');
 }
 
@@ -32640,11 +32645,32 @@ arm: {
   ok(seeded.vars.length === 1 && legacy.resolvedType === 'FLOAT' && legacy.valuesByMode[col.modes[0].modeId] === 200 && col.modes.length === 1 && col.modes[0].name === 'Mode 1',
     `materialise: after the refusal the file is untouched — 1 variable, the FLOAT still 200, the collection's mode unrenamed (${seeded.vars.length} vars, value ${legacy.valuesByMode[col.modes[0].modeId]}, modes ${col.modes.map((m: any) => m.name)})`);
 
-  const clean = new FileShim();
+  // A clean file holding `space/100`, as `dims-create` leaves it before this pass runs (#4589): every motion variable is
+  // created with no miss, and the nudge distance, a FLOAT with no scope, aliases that variable in the other collection.
+  const NUDGE = 'refds/motion/distance/nudge', SPACE = 'refds/space/100';
+  const withSpace = (twice = false): { shim: FileShim; space: any } => {
+    const shim = new FileShim();
+    const sc = shim.createVariableCollection('space');
+    const space = shim.createVariable(SPACE, sc, 'FLOAT');
+    space.setValueForMode(sc.modes[0].modeId, 8);
+    if (twice) shim.createVariable(SPACE, shim.createVariableCollection('elsewhere'), 'FLOAT');
+    return { shim, space };
+  };
+  const { shim: clean, space } = withSpace();
   let fresh: MotionPasteResult | undefined;
   try { fresh = await run(clean); } catch (e) { threw = (e as Error).message; }
-  ok(!!fresh && fresh.misses.length === 0 && clean.vars.length === planned.length && fresh.bound > 0,
-    `materialise: motion-vars on a clean file creates all ${planned.length} motion variables with no miss (${fresh ? `${clean.vars.length} created, ${fresh.bound} bound, misses ${JSON.stringify(fresh.misses.slice(0, 3))}` : `threw: ${threw}`})`);
+  const nudgeVar = clean.vars.find((v: any) => v.name === NUDGE);
+  const nudgeValue = nudgeVar ? Object.values(nudgeVar.valuesByMode)[0] as any : undefined;
+  ok(!!fresh && fresh.misses.length === 0 && clean.vars.length === planned.length + 1 && fresh.bound > 0,
+    `materialise: motion-vars on a clean file creates all ${planned.length} motion variables with no miss (${fresh ? `${clean.vars.length - 1} created, ${fresh.bound} bound, misses ${JSON.stringify(fresh.misses.slice(0, 3))}` : `threw: ${threw}`})`);
+  ok(nudgeVar?.resolvedType === 'FLOAT' && JSON.stringify(nudgeVar.scopes) === '[]' && nudgeValue?.type === 'VARIABLE_ALIAS' && nudgeValue.id === space.id,
+    `materialise #4589: motion-vars writes ${NUDGE} as a FLOAT with no scope, aliasing ${SPACE} in the space collection (got ${nudgeVar ? `${nudgeVar.resolvedType} [${nudgeVar.scopes}] ${JSON.stringify(nudgeValue)}` : 'absent'})`);
+  // Without the target, the bind is a named miss; with the name held twice, it binds neither and says so.
+  const bare = await run(new FileShim());
+  const { shim: twice } = withSpace(true);
+  const doubled = await run(twice);
+  ok(bare.misses.join() === `${NUDGE} @Default -> ${SPACE}` && doubled.misses.join() === `${NUDGE} @Default -> ${SPACE} (the file holds two)`,
+    `materialise #4589: a missing or twice-held space/100 is a named miss, never a guess (${JSON.stringify(bare.misses)}; ${JSON.stringify(doubled.misses)})`);
 }
 
 // ------------------------------------------- materialise-to-figma: the FLOAT paste path (#342)
@@ -34183,7 +34209,12 @@ arm: {
       ok((v.alias?.name ?? null) === (alias ? `${root}/${alias}` : null), `motion (${brand}): ${tail} aliases ${alias ?? 'nothing'} (got ${v.alias?.name ?? 'nothing'})`);
       ok(!!v.hiddenFromPublishing === hidden, `motion (${brand}): ${tail} is ${hidden ? 'hidden from publishing' : 'published'}`);
     }
-    const all = [...expected.map(([t]) => t), ...EASING.map(([t]) => t)];
+    // #4589: the one FLOAT, the nudge distance, aliasing space/100 in another collection, with no scope (as grid/columns).
+    const nudge = byName.get(`${root}/motion/distance/nudge`);
+    ok(!!nudge && nudge.resolvedType === 'FLOAT' && JSON.stringify(nudge.scopes) === '[]' && nudge.value === 8
+      && nudge.alias?.name === `${root}/space/100` && !nudge.hiddenFromPublishing,
+      `motion (${brand}) #4589: motion/distance/nudge is a published FLOAT of 8 aliasing space/100 with no scope (got ${nudge ? `${nudge.resolvedType} [${nudge.scopes}] ${nudge.value} → ${nudge.alias?.name ?? 'nothing'}` : 'absent'})`);
+    const all = [...expected.map(([t]) => t), ...EASING.map(([t]) => t), 'motion/distance/nudge'];
     const extra = file.variables.map((v) => v.name).filter((n) => !all.some((t) => `${root}/${t}` === n));
     ok(extra.length === 0 && file.variables.length === all.length,
       `motion (${brand}): exactly the ${all.length} expected variables, no transition among them${extra.length ? ` — extra: ${extra.join(', ')}` : ''}`);
@@ -34278,8 +34309,11 @@ arm: {
 
   // Apply Theme writes it: the motion var plan carries the collection, same rows, typed per row.
   const refLegacyMotionPlan = buildMotionVarPlan(refLegacyTheme()).find((c) => c.name === 'motion');
-  ok(!!refLegacyMotionPlan && refLegacyMotionPlan.modes.join() === 'Default' && refLegacyMotionPlan.rows.length === REF_LEGACY_MOTION.length + EASING.length,
-    `motion: the motion var plan carries the collection, one Default mode, ${REF_LEGACY_MOTION.length + EASING.length} rows (${refLegacyMotionPlan?.rows.length})`);
+  ok(!!refLegacyMotionPlan && refLegacyMotionPlan.modes.join() === 'Default' && refLegacyMotionPlan.rows.length === REF_LEGACY_MOTION.length + EASING.length + 1,
+    `motion: the motion var plan carries the collection, one Default mode, ${REF_LEGACY_MOTION.length + EASING.length + 1} rows, the nudge distance among them (${refLegacyMotionPlan?.rows.length})`);
+  const planNudge = refLegacyMotionPlan?.rows.find((r) => r.name === `${REF_LEGACY_ROOT}/motion/distance/nudge`);
+  ok(planNudge?.resolvedType === 'FLOAT' && JSON.stringify(planNudge.scopes) === '[]' && planNudge.aliasByMode.join() === `${REF_LEGACY_ROOT}/space/100`,
+    `motion #4589: the plan writes the nudge distance as a FLOAT with no scope, bound to space/100 (got ${planNudge ? `${planNudge.resolvedType} [${planNudge.scopes}] → ${planNudge.aliasByMode.join()}` : 'absent'})`);
   ok(!!refLegacyMotionPlan && refLegacyMotionPlan.rows.find((r) => r.name === `${REF_LEGACY_ROOT}/motion/stagger`)?.aliasByMode[0] === `${REF_LEGACY_ROOT}/motion/duration-ms/40`,
     'motion: the plan binds ref-legacy stagger to the 40ms primitive');
   ok(!!refLegacyMotionPlan && refLegacyMotionPlan.rows.filter((r) => r.resolvedType === 'TIMING').length === REF_LEGACY_MOTION.length
@@ -47008,6 +47042,8 @@ arm: {
       // #3665 (owner decision on #4942): the row joins the owners, naming its nested control's pattern as menu names
       // popover's, so its default motion reads under enter.
       'switch-row': ['switch/toggle'],
+      // #4769 (owner decision A, 2026-12-04): the field message enters on the shared `fade/in` pattern.
+      'field-message': ['fade/in'],
     };
     const named = Object.fromEntries(componentDefs.filter((d) => d.motion?.patterns?.length).map((d) => [d.id, d.motion!.patterns!]));
     ok(JSON.stringify(Object.keys(named).sort()) === JSON.stringify(Object.keys(OWNERS).sort()) && Object.entries(OWNERS).every(([id, ns]) => JSON.stringify(named[id]) === JSON.stringify(ns)),
@@ -49026,6 +49062,52 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // The projector reads the same registry when it draws: an inherited name is no component-owned glyph.
   ok(componentGlyph('constructor') === undefined && componentGlyph('toString') === undefined && componentGlyph('spinner') !== undefined,
     '#4727 componentGlyph finds spinner and no inherited name, so a brand glyph named constructor is instanced from the icon set');
+}
+
+// #4146 (owner decisions A, 2026-11-19 and 2026-12-04): every brand emits `out/<brand>.reduced-motion.media.tokens.json`,
+// holding exactly each duration role (but the two loops) and each preset duration re-pointed at its reduced twin, and
+// no theme-mode reader picks it up. The oracles are independent of `buildReducedMotionMedia`: the brands are the
+// authored payload manifest's, the expected leaves are read off the committed base with this arm's own list of kept
+// roles, and the mode reader is the shipped CSS build's own `discoverModes`.
+{
+  const OUT = resolve(HERE, 'out');
+  const KEPT = new Set(['spin', 'sweep']);
+  const brands: string[] = JSON.parse(readFileSync(resolve(HERE, 'schema/payload-manifest.json'), 'utf8')).brands;
+  ok(brands.length >= 5, `[#4146] the payload manifest names the brands the reduced-motion overlay is checked for (${brands.join(', ')})`);
+  type N = Record<string, any>;
+  const leaves = (n: N, p: string[] = []): Array<[string, N]> => (n && typeof n === 'object'
+    ? ('$value' in n ? [[p.join('.'), n]] : Object.entries(n).filter(([k]) => !k.startsWith('$')).flatMap(([k, v]) => leaves(v as N, [...p, k]))) : []);
+  for (const brand of brands) {
+    const file = resolve(OUT, `${brand}.reduced-motion.media.tokens.json`);
+    if (!existsSync(file)) { ok(false, `[#4146] ${brand} emits out/${brand}.reduced-motion.media.tokens.json`); continue; }
+    const base = new Map(leaves(JSON.parse(readFileSync(resolve(OUT, `${brand}.base.tokens.json`), 'utf8'))));
+    const want = new Map<string, string>();
+    for (const path of base.keys()) {
+      const role = /^(.+\.motion)\.duration\.([\w-]+)$/.exec(path);
+      if (role && !KEPT.has(role[2]!) && base.has(`${role[1]}.duration-reduced.${role[2]}`)) want.set(path, `{${role[1]}.duration-reduced.${role[2]}}`);
+      if (/\.motion\.preset\..+\.duration$/.test(path) && base.has(`${path}-reduced`)) want.set(path, `{${path}-reduced}`);
+    }
+    const got = new Map(leaves(JSON.parse(readFileSync(file, 'utf8'))));
+    const wrong = [...want].filter(([p, v]) => got.get(p)?.$value !== v || got.get(p)?.$type !== 'duration').map(([p, v]) => `${p}: ${JSON.stringify(got.get(p)?.$value)}, expected ${v}`);
+    const extra = [...got.keys()].filter((p) => !want.has(p));
+    const keys = [...got.values()].flatMap((l) => Object.keys(l)).filter((k) => k !== '$value' && k !== '$type');
+    const unresolved = [...got.values()].map((l) => String(l.$value).slice(1, -1)).filter((a) => !base.has(a));
+    ok(want.size >= 20 && wrong.length === 0 && extra.length === 0 && keys.length === 0 && unresolved.length === 0,
+      `[#4146] ${brand} emits out/${brand}.reduced-motion.media.tokens.json: each duration role (but ${[...KEPT].join(', ')}) and each preset duration re-pointed at its reduced twin, and nothing else (${want.size - wrong.length}/${want.size})${wrong.length ? ` — e.g. ${wrong.slice(0, 3).join('; ')}` : ''}${extra.length ? ` — also ${extra.slice(0, 3).join(', ')}` : ''}${keys.length ? ` — carries ${[...new Set(keys)].join(', ')}` : ''}${unresolved.length ? ` — unresolved ${unresolved.slice(0, 3).join(', ')}` : ''}`);
+  }
+  // No theme-mode reader picks it up. Every reader of `out/` finds modes by the `.overlay.` suffix, so the file must
+  // never carry it, and the shipped CSS build's own mode discovery (the reader that would wrap it in a
+  // `[data-theme="reduced-motion"]` block) must not return it while the file is on disk.
+  const media = readdirSync(OUT).filter((f) => f.includes('reduced-motion'));
+  ok(media.length === brands.length && media.every((f) => f.endsWith('.reduced-motion.media.tokens.json')),
+    `[#4146] every reduced-motion file in out/ is a \`.media.\` overlay, never an \`.overlay.\` one a theme-mode reader would read (${media.join(', ')})`);
+  const { discoverModes } = await import('../tokens/sd.ship.mjs');
+  const modes: string[] = discoverModes();
+  ok(existsSync(resolve(OUT, 'prism3.reduced-motion.media.tokens.json')) && modes.length > 1 && !modes.some((m) => /reduced|media/.test(m)),
+    `[#4146] the shipped CSS build's mode discovery does not read the reduced-motion overlay as a theme mode (modes: ${modes.join(', ')})`);
+  const treeModes = brands.flatMap((b) => overlayModes(JSON.parse(readFileSync(resolve(OUT, `${b}.tokens.json`), 'utf8'))));
+  ok(treeModes.length > 0 && !treeModes.some((m) => /reduced|media/.test(m)),
+    `[#4146] no brand's canonical tree lists reduced motion as a theme mode, so no tree-driven reader writes or reads it as one`);
 }
 
 // ------------------------------------------------------------------- report

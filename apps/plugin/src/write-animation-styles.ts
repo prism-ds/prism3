@@ -247,9 +247,18 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
           if (entry.delayMs !== 0) misses.push(`${row.name}: ${entry.delay}`);
         }
       }
-      // A distance is written as its px (no motion distance variable exists in Figma yet, #4589). A self-sized slide has
-      // no px: it is a miss until the host names how a slide takes its own size.
-      if (entry.distance && 'px' in entry.distance && takes(FIGMA_ENTRY_PROPS.distance)) props[FIGMA_ENTRY_PROPS.distance] = entry.distance.px;
+      // A distance binds its `motion/distance/*` variable where its token has one (#4589), as the delay binds its preset's.
+      // A file without the variable gets the px, and a named miss: the style plays the distance, but re-pointing the token
+      // will not move it. A distance with no variable (a px a brand set, a space step) is written as its px. A self-sized
+      // slide has no px: it is a miss until the host names how a slide takes its own size.
+      if (entry.distance && 'px' in entry.distance && takes(FIGMA_ENTRY_PROPS.distance)) {
+        const v = entry.distance.variable ? varByName.get(entry.distance.variable) : undefined;
+        if (v) { props[FIGMA_ENTRY_PROPS.distance] = api.variables.createVariableAlias(v); bound++; }
+        else {
+          props[FIGMA_ENTRY_PROPS.distance] = entry.distance.px;
+          if (entry.distance.variable) misses.push(`${row.name}: ${entry.distance.variable}`);
+        }
+      }
       if (entry.distance && 'self' in entry.distance) unwritten(NOT_CARRIED.distance, 'its own-size distance');
       // The edge, as Figma's `direction` (#4707). An edge with no mapping is a miss (none today: `end` is `right` since #4768).
       if (entry.from) {

@@ -68,7 +68,7 @@ Use a tag group for a set of tags the user toggles or removes in place: filters 
 ### Motion
 
 - **Enter:** None for the group. A tag added to it takes Tag's own entrance.
-- **Exit:** A removed tag takes Tag's exit; the tags after it then slide into its place, and a tag that changes line moves there on the same duration.
+- **Exit:** A removed tag takes Tag's exit, and the tags after it slide into its place as it collapses. A tag that changes line travels to its new place on motion.preset.move.
 - **Reduced motion:** Under prefers-reduced-motion the tags after a removal take their new places at once; only the fade remains.
 
 ## Content guidelines
