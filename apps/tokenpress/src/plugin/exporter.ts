@@ -1250,6 +1250,11 @@ export class TokenExporter {
           return 'duration';
         }
 
+        // Motion distance (prism3 #4589): a slide's offset, written with no scope, typed by its name
+        if (variableName && this.typeDetector.isMotionDistanceVariable(variableName)) {
+          return 'dimension';
+        }
+
         if (scopes.includes('FONT_WEIGHT')) {
           return 'fontWeight';
         }

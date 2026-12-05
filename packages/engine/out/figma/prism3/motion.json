@@ -979,6 +979,20 @@
       }
     },
     {
+      "name": "pds3/motion/distance/nudge",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "8px — nudge slide distance, on space/100",
+      "value": 8,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/space/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-motion-distance-nudge)"
+      }
+    },
+    {
       "name": "pds3/motion/preset/state/duration",
       "scopes": [
         "ALL_SCOPES"

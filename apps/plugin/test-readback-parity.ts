@@ -118,6 +118,7 @@ import { join } from 'node:path';
 import type { BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
+import { applyVarCollectionPlan } from './src/write-figma';
 import { holdsInput } from './src/persist-figma';
 import { themeDue, emissionOf } from './src/theme-emission';
 import { brandFromDesignMd } from './mcp-paste';
@@ -276,8 +277,8 @@ const report = (where: string, diffs: Diff[], kinds: Diff['kind'][]): void => {
 };
 
 // ── motion: the round trip to the engine's DTCG (#2394) ─────────────────────────────────────────────
-/** The DTCG motion types with a Figma form (#2412). `transition` has none (Q291 4). */
-const MOTION_TYPES = new Set(['duration', 'cubicBezier', 'spring']);
+/** The DTCG motion types with a Figma form (#2412). `transition` has none (Q291 4). A `dimension` is a distance (#4589). */
+const MOTION_TYPES = new Set(['duration', 'cubicBezier', 'spring', 'dimension']);
 /** Motion families typed `duration` that have no Figma form yet. Since #2857 a spring's settle time is a hidden TIMING
  *  primitive (a spring preset's duration aliases it), so none is left; the set stays as the place a new one is named. */
 const NO_FIGMA_FORM_YET = new Set<string>([]);
@@ -319,6 +320,7 @@ const motionRoundTrip = (exported: Map<string, Leaf>, dtcg: Map<string, any>): D
       const want = first ? leaf.$value : leaf.$extensions?.prism3?.modes?.[mode]?.$value ?? leaf.$value;
       const agree = isRef(want) ? a.$value === want
         : leaf.$type === 'duration' ? msOf(a.$value) !== undefined && msOf(a.$value) === msOf(want)
+        : leaf.$type === 'dimension' ? false   // a distance is an alias in the DTCG (#4589): only the same alias agrees
         : leaf.$type === 'cubicBezier' ? Array.isArray(a.$value) && Array.isArray(want) && a.$value.length === 4 && want.length === 4 && want.every((n: number, i: number) => a.$value[i] === n)
         : typeof a.$value?.bounce === 'number' && typeof want?.damping === 'number' && Math.abs(a.$value.bounce - (1 - want.damping)) < 1e-4;
       if (!agree) out.push({ kind: 'VALUE', key: k, detail: `export ${J(a.$value)}, engine ${J(want)}` });
@@ -328,7 +330,7 @@ const motionRoundTrip = (exported: Map<string, Leaf>, dtcg: Map<string, any>): D
   return out;
 };
 /** The floors, per type: a brand whose DTCG has none of one would make that arm vacuous. */
-const MIN_MOTION: Record<string, number> = { duration: 20, cubicBezier: 10, spring: 3 };
+const MIN_MOTION: Record<string, number> = { duration: 20, cubicBezier: 10, spring: 3, dimension: 1 };
 const motionFloors = (brand: string, motion: Map<string, any>): void => {
   for (const [type, min] of Object.entries(MIN_MOTION)) {
     const n = [...motion.values()].filter((l) => l.$type === type).length;
@@ -398,6 +400,28 @@ const GATED = discovered.filter((id) => id in SOURCES);
     && refuses(() => t.setValueForMode(mode, { type: 'CUSTOM_SPRING', easingFunctionSpring: { bounce: 0.1 } })),
     'shim (#2412): TIMING takes a number; an alias to a FLOAT and an easing object are refused');
 }
+
+// ── the motion executor binds an alias across collections (#4589), and never guesses ──
+// A hand-built one-row plan, typed here: `x/motion/distance/nudge`, a FLOAT aliasing `x/space/100`, which only another
+// collection holds. Bound when the file holds it once; a named miss when it holds none, or two.
+{
+  const NUDGE = 'x/motion/distance/nudge', SPACE = 'x/space/100';
+  const plan = [{ name: 'motion', modes: ['Default'], rows: [{ name: NUDGE, resolvedType: 'FLOAT' as const, scopes: [], description: '', hidden: false, valuesByMode: [8], aliasByMode: [SPACE] }] }];
+  const fileWith = (n: number): { f: FileShim; space: any } => {
+    const f = new FileShim();
+    let space: any;
+    for (let i = 0; i < n; i++) { const c = f.createVariableCollection(i ? `elsewhere${i}` : 'space'); space ??= f.createVariable(SPACE, c, 'FLOAT'); if (i) f.createVariable(SPACE, c, 'FLOAT'); }
+    return { f, space };
+  };
+  const once = fileWith(1), none = fileWith(0), twice = fileWith(2);
+  const r1 = await applyVarCollectionPlan(plan, once.f as any), r0 = await applyVarCollectionPlan(plan, none.f as any), r2 = await applyVarCollectionPlan(plan, twice.f as any);
+  const val = (f: FileShim): any => Object.values(f.vars.find((v: any) => v.name === NUDGE)?.valuesByMode ?? {})[0];
+  ok(r1.bound === 1 && r1.misses.length === 0 && val(once.f)?.type === 'VARIABLE_ALIAS' && val(once.f).id === once.space.id
+    && JSON.stringify(once.f.vars.find((v: any) => v.name === NUDGE)?.scopes) === '[]',
+    `#4589: the motion executor binds ${NUDGE} to ${SPACE} in another collection, and writes its scopes [] (bound ${r1.bound}, misses ${JSON.stringify(r1.misses)})`);
+  ok(r0.bound === 0 && r0.misses.join() === `${NUDGE} @Default -> ${SPACE}` && r2.bound === 0 && r2.misses.join() === `${NUDGE} @Default -> ${SPACE} (the file holds two)` && val(twice.f) === 8,
+    `#4589: with ${SPACE} absent, or held twice, the bind is a named miss and the row keeps its 8 (${JSON.stringify(r0.misses)}; ${JSON.stringify(r2.misses)})`);
+}
 ok(GATED.length >= MIN_BRANDS, `brands: ${GATED.length} gated (${GATED.join(', ')}), at least ${MIN_BRANDS}`);
 
 for (const brand of GATED) {
@@ -424,14 +448,24 @@ for (const brand of GATED) {
     ok(!themeDue(file.root as any, input, () => printHere(input)) && themeDue(file.root as any, other, () => printHere(other)),
       `${brand} #3422 Q44.1 A: after Apply Theme the recount finds nothing to apply for the brand written, and something for one a lever apart`);
     // Motion in the file (#2412): every variable in `motion` is TIMING or EASING, left at ALL_SCOPES (no scopes write
-    // reached the host, which would have thrown), and the count is the plan's.
+    // reached the host, which would have thrown), and the count is the plan's. The one exception is the nudge distance
+    // (#4589), typed by name here: a FLOAT with no scope, aliasing `space/100` in the `space` collection in every mode.
     const motionCol = file.collections.find((c: any) => c.name === 'motion');
     const motionVars = motionCol ? file.vars.filter((v: any) => v.variableCollectionId === motionCol.id) : [];
     const planned = applied.plans.motionPlan.reduce((n, p) => n + p.rows.length, 0);
+    const root = applied.plans.motionPlan[0]?.rows[0]?.name.split('/')[0];
+    const NUDGE = `${root}/motion/distance/nudge`;
     ok(motionVars.length === planned && planned > 0
-      && motionVars.every((v: any) => (v.resolvedType === 'TIMING' || v.resolvedType === 'EASING') && JSON.stringify(v.scopes) === '["ALL_SCOPES"]')
+      && motionVars.every((v: any) => v.name === NUDGE || ((v.resolvedType === 'TIMING' || v.resolvedType === 'EASING') && JSON.stringify(v.scopes) === '["ALL_SCOPES"]'))
       && motionVars.some((v: any) => v.resolvedType === 'TIMING') && motionVars.some((v: any) => v.resolvedType === 'EASING'),
-      `${brand} motion: Apply Theme wrote ${motionVars.length} of ${planned} motion variables, all TIMING or EASING at ALL_SCOPES`);
+      `${brand} motion: Apply Theme wrote ${motionVars.length} of ${planned} motion variables, all TIMING or EASING at ALL_SCOPES but the nudge distance`);
+    const nudge = motionVars.find((v: any) => v.name === NUDGE);
+    const spaceCol = file.collections.find((c: any) => c.name === 'space');
+    const space100 = file.vars.find((v: any) => v.name === `${root}/space/100` && v.variableCollectionId === spaceCol?.id);
+    const nudgeVals: any[] = nudge ? Object.values(nudge.valuesByMode ?? {}) : [];
+    ok(!!nudge && !!space100 && nudge.resolvedType === 'FLOAT' && JSON.stringify(nudge.scopes) === '[]'
+      && nudgeVals.length > 0 && nudgeVals.every((x) => x?.type === 'VARIABLE_ALIAS' && x.id === space100.id),
+      `${brand} motion #4589: Apply Theme writes ${NUDGE} as a FLOAT with no scope, aliasing ${root}/space/100 in the space collection in every mode (got ${nudge ? `${nudge.resolvedType} [${nudge.scopes}] ${JSON.stringify(nudgeVals)}` : 'absent'})`);
     // Text spacing in the file (#2423): every variable in `text-spacing` is a FLOAT with no scopes, so no picker
     // offers a multiplier for a field Figma binds as pixels, and the count is the plan's.
     const tsCol = file.collections.find((c: any) => c.name === 'text-spacing');

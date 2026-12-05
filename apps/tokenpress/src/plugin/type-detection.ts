@@ -280,6 +280,19 @@ export class TokenTypeDetector {
   }
 
   /**
+   * Determines if a variable is a motion distance: `motion/distance/<name>`, under any namespace (prism3 #4589).
+   * prism3 writes it as a FLOAT with no scope, since no Figma scope names a motion, so no scope can type it: the
+   * name does, as it does a stagger. It is how far an element slides, a dimension in px.
+   *
+   * @param variableName Name of the variable to check
+   * @returns True if the variable is a motion distance token
+   */
+  isMotionDistanceVariable(variableName: string): boolean {
+    const segments = variableName.toLowerCase().split('/');
+    return segments.length >= 3 && segments[segments.length - 2] === 'distance' && segments[segments.length - 3] === 'motion';
+  }
+
+  /**
    * Determines if a variable represents a motion duration token.
    * Motion durations should be duration type with millisecond values.
    *
