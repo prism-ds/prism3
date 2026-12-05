@@ -5227,14 +5227,24 @@ const main = async (): Promise<void> => {
     const cardNodes = new Set([...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].map((f) => card(f)));
     ok(!!main45 && main45.animationStyleId === '' && new Set(cardIds).size === 32 && !cardIds.includes('') && cardNodes.size === 35 && !cardNodes.has(undefined),
       `45 #4943 own style: the type=default main carries no animation style, the 35 cards are 35 nodes, and the 32 pattern cards hold 32 different styles (main ${JSON.stringify(main45?.animationStyleId)}; ${cardNodes.size} nodes; ${new Set(cardIds).size} styles)`);
-    // THE HEADER COUNTS THE ROWS THAT CARRY A STYLE (#4943, item 1): 32 pattern rows have one and the 3 style-guide-only
-    // rows have none, so the header says 32 of the table's 35 rows, typed by hand. Read off the plan and off the drawn
-    // table's header, which records the words it wrote.
+    // THE HEADER COUNTS BOTH KINDS OF ROW (#4943, item 1; owner decision A, 2026-12-05): 32 pattern rows carry a style and
+    // 3 are style guide only, so the header says both over the table's 35 rows, typed by hand. Read off the plan and off
+    // the drawn table's header, which records the words it wrote.
     const plan45 = planStyleGuide({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] });
     const an45 = plan45.tables.find((t) => t.title === 'Animation styles');
     const drawnDesc = tableFrame(af.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
-    ok(an45?.rows.length === 35 && an45.description === '32 animation styles in this file' && drawnDesc === '32 animation styles in this file',
-      `45 #4943 count: the Animation styles header says "32 animation styles in this file" over its 35 rows, planned and drawn (${an45?.rows.length} rows; plan "${an45?.description}"; drawn "${String(drawnDesc)}")`);
+    ok(an45?.rows.length === 35 && an45.description === '32 animation styles in this file, 3 style guide only' && drawnDesc === '32 animation styles in this file, 3 style guide only',
+      `45 #4943 count: the Animation styles header says "32 animation styles in this file, 3 style guide only" over its 35 rows, planned and drawn (${an45?.rows.length} rows; plan "${an45?.description}"; drawn "${String(drawnDesc)}")`);
+    // WITH NO STYLE-GUIDE-ONLY ROW, THE PLAIN SENTENCE (owner decision A): a file whose hover and press patterns each hold a
+    // style draws no style-guide-only row, so the header is the first clause alone. 4 styles, 4 rows, typed by hand.
+    const nf = await phase2File();
+    for (const folder of ['Toast/enter', ...GUIDE_ONLY]) nf.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
+    await draw(nf.api, contract, { types: ['animation'] });
+    const nfPlan = planStyleGuide({ collections: nf.cols, variables: nf.vars, textStyles: nf.styles, animationStyles: nf.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] })
+      .tables.find((t) => t.title === 'Animation styles');
+    const nfDrawn = tableFrame(nf.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
+    ok(nfPlan?.rows.length === 4 && nfPlan.description === '4 animation styles in this file' && nfDrawn === '4 animation styles in this file',
+      `45 #4943 count, none style guide only: the header is "4 animation styles in this file" alone over its 4 rows, planned and drawn (${nfPlan?.rows.length} rows; plan "${nfPlan?.description}"; drawn "${String(nfDrawn)}")`);
 
     // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
     // Each style's entries as `readCatalog` gives them, by plain name (#4717), typed.
