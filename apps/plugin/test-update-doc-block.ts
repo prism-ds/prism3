@@ -602,8 +602,8 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
 // `test-update-kept-main.ts`'s pages do. These pages get one here, after the builds, so the update reads the sets the
 // builds made and not the shim's stand-ins. This arm runs last, so no arm above reads a page with it.
 // MUTATIONS: the check reading a panel only for a set with furniture again (`update-plan.ts`, its `|| t.doc`) →
-// `#4928 check: …` and every arm after it; the apply drawing a panel only beside furniture again (`furnishUpdate`'s
-// `labeled` skip, `canvas-furniture.ts`) → `#4928 run: …` and `#4928 drawn: …`.
+// `#4928 check: …` and `#4928 run: …`; the apply drawing a panel only beside furniture again (`furnishUpdate`'s
+// `labeled` skip, `canvas-furniture.ts`) → `#4928 drawn: …` and `#4928 after: …`.
 {
   freshFile();
   await setUp('#4928');

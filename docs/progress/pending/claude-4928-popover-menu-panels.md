@@ -34,11 +34,13 @@ No executor file moved (`lint-executor-revision` holds at 77), so the executor r
 The run's read searches a page at a time when each page has its own search, so the arm gives these pages one after the builds, as `test-update-kept-main.ts`'s pages have. Without it, the update reads the shim's stand-ins: arm 0b's "host limit". Veil's own state is not asserted, because in this host every set reads due straight after its build, Badge and Tag included.
 
 Mutations, each failing by name:
-- The check gated on furniture again (`|| t.doc` dropped) → `#4928 check: …`, `#4928 run: …` and `#4928 drawn: …`.
-- The apply's furniture skip restored → `#4928 run: …` and `#4928 drawn: …`.
+- The check gated on furniture again (`|| t.doc` dropped) → `#4928 check: …` and `#4928 run: …`. The panels are still drawn under this mutation, because the apply visits every set in the run, up-to-date ones included. So `drawn` does not catch it, and `check` and `run` do.
+- The apply's furniture skip restored (`labeled` alone) → `#4928 drawn: …` and `#4928 after: …`. `run` still passes under this one: the run's "1 usage panel drawn" line is read from the check's plan, not from what was drawn. That is a separate defect, filed as #4954.
 
 The floor goes from 97 to 109.
 
 ### Left open
 
-A **Build** of Popover or Menu with panels added draws no panel either: `buildOne` (`main.ts`) draws the panel only beside furniture it drew. The census then lists the panel, and Update file now draws it. This is a separate defect, filed on its own.
+A **Build** of Popover or Menu with panels added draws no panel either: `buildOne` (`main.ts`) draws the panel only beside furniture it drew. The census then lists the panel, and Update file now draws it. This is a separate defect, filed as #4953.
+
+The run's per-set furniture line (`furnitureParts(o.furniture, 'drawn', …)`, `update-apply.ts`) reports the check's count as drawn, whether or not the draw happened. The second mutation above shows that. Filed as #4954.
