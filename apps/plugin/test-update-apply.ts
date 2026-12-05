@@ -21,6 +21,13 @@
  *                  updated member taken whole from the host → `hand/still reported`.
  *   drop/…         a member the plan no longer has is kept and marked deprecated, never deleted. Mutation: a
  *                  dropped member removed → `drop/kept`.
+ *   retained/…     #4929 — Wallet button as built while Google Pay had a small size: the six google-pay small members, named
+ *                  here by hand, are listed by the first dry run (its line and Update file's row) and marked by its apply,
+ *                  exactly those. The next dry run lists none of them and its apply marks none and writes nothing, the
+ *                  prefix still there once. A member whose prefix a designer took off is listed again and marked again,
+ *                  only it. Mutation: the dry run planning a member already kept and marked deprecated as a drop again
+ *                  (the `retainedOf` arm in `dryRunSet` dropped) → `retained/again dry run`, `retained/again row`,
+ *                  `retained/again apply`, `retained/unmarked dry run`, `retained/unmarked apply`.
  *   add/…          a member the plan gained is built into the set; every existing member keeps its key.
  *   member-order/… a member whose name lists its segments in another order (#2944) is renamed to the plan's order and
  *                  updated in place, no rename listed or counted, and a build skips it as present: the set keeps 45
@@ -299,6 +306,7 @@ import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/m
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, ledgerAfter, previewHashOf, namesMember, DEPRECATED_PREFIX, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { readFileSync } from 'node:fs';
+import { UPDATE_COPY } from '../studio/src/state/update-file';
 
 let failed = 0;
 let executed = 0;
@@ -1347,6 +1355,52 @@ section('drop — a member the plan no longer has is kept and marked deprecated,
   const after = identityOf(set);
   ok([...before.members].every(([name, b]) => after.members.get(name)?.key === b.key), 'drop/keys: every member keeps its key');
   ok(applyVerdict(res).ok && !o.misses.some((x) => /NOT A GENERATED VARIANT/.test(x)), `drop/no strays: the kept members are not reported as strays (${o.misses.slice(0, 2).join(' | ')})`);
+}
+
+section('retained — a member an earlier update already kept and marked deprecated is not listed or marked again (#4929)');
+{
+  // Wallet button as a file built before Google Pay lost its small size (Q-W2 A, Q3174.4 A) holds it: today's plans with
+  // that one exclusion lifted. The six members it adds are typed here, not read off either plan.
+  const WB = 'wallet-button';
+  const def = componentDefs.find((d) => d.id === WB)!;
+  const fp = def.figmaProperties!;
+  const before = { ...def, figmaProperties: { ...fp, excludeCoordinates: (fp.excludeCoordinates ?? []).filter((e) => !(JSON.stringify(e) === JSON.stringify({ provider: ['google-pay'], size: ['small'] }))) } } as ComponentDef;
+  const GONE = ['any', 'black', 'white'].flatMap((style) => ['rest', 'focus-visible'].map((state) => `provider=google-pay, style=${style}, size=small, state=${state}`));
+  const now = plansOf(WB);
+  const w = await world(WB, figmaAnatomySet(before, { swapTarget: SWAP_TARGET }), { allowMisses: [] });
+  const same = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|');
+  const prefixed = (name: string): number => { const d = String(membersOf(w.set()).find((m) => m.name === name)?.description ?? ''); return d.split(DEPRECATED_PREFIX).length - 1; };
+  ok(membersOf(w.set()).length === 74 && GONE.every((g) => membersOf(w.set()).some((m) => m.name === g)), `premise: the set holds 74 members, the six google-pay small ones among them (${membersOf(w.set()).length})`);
+  const t = [{ def: WB, plans: now }];
+  {
+    const { pre, res } = await confirm(w, t);
+    const p = pre.sets[0];
+    ok(same(p.drops, GONE) && previewLine(p) === 'wallet-button: 74 variants. 6 to mark deprecated, 42 to move.', `retained/first dry run: the six are listed (${previewLine(p)}; ${JSON.stringify(p.drops)})`);
+    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === '0 of 74 members change · 6 kept and marked deprecated', `retained/first row: Update file's row lists them (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
+    ok(same(res.outcomes[0]?.deprecated ?? [], GONE) && GONE.every((g) => prefixed(g) === 1), `retained/first apply: exactly the six listed are marked (${JSON.stringify(res.outcomes[0]?.deprecated)})`);
+  }
+  const record = (): string => (w.set().getSharedPluginData as (a: string, b: string) => string)(NS, RETAINED_KEY);
+  const recorded = record();
+  {
+    const descs = (): string => JSON.stringify(membersOf(w.set()).map((m) => String(m.description ?? '')));
+    const was = descs();
+    const { pre, res } = await confirm(w, t);
+    const p = pre.sets[0];
+    ok(p.drops.length === 0 && previewLine(p) === 'wallet-button: up to date (74 variants).', `retained/again dry run: none of the six is listed again (${previewLine(p)}; ${JSON.stringify(p.drops)})`);
+    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === 'No member changes', `retained/again row: Update file's row lists none (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
+    ok((res.outcomes[0]?.deprecated.length ?? 0) === 0 && applyVerdict(res).headline === '✓ already up to date' && !res.version,
+      `retained/again apply: nothing is marked, no version saved (${applyVerdict(res).headline}; ${JSON.stringify(res.outcomes[0]?.deprecated)})`);
+    ok(descs() === was && record() === recorded && GONE.every((g) => prefixed(g) === 1), 'retained/kept: each of the six still carries the prefix once, and the set\'s record is unchanged');
+  }
+  {
+    // A designer takes the prefix off one: the apply puts it back, so the dry run lists that one, and only it.
+    const one = GONE[3];
+    const node = membersOf(w.set()).find((m) => m.name === one)!;
+    node.description = String(node.description ?? '').replace(DEPRECATED_PREFIX, '');
+    const { pre, res } = await confirm(w, t);
+    ok(JSON.stringify(pre.sets[0].drops) === JSON.stringify([one]) && previewLine(pre.sets[0]) === 'wallet-button: 74 variants. 1 to mark deprecated.', `retained/unmarked dry run: only the one without the prefix is listed (${previewLine(pre.sets[0])})`);
+    ok(JSON.stringify(res.outcomes[0]?.deprecated) === JSON.stringify([one]) && prefixed(one) === 1, `retained/unmarked apply: only it is marked again (${JSON.stringify(res.outcomes[0]?.deprecated)})`);
+  }
 }
 
 /* ── add ─────────────────────────────────────────────────────────────────────────────────────────────── */
