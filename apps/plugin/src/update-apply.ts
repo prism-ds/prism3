@@ -1527,6 +1527,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     if (o.held) lines.push(heldLine(o.set, o.held));
     // #2956: this run turned the set's updates off by itself, with the approved reason.
     if (o.turnedOff) lines.push(UPDATES_OFF_COPY.turnedOff(o.set));
+    // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
+    // the set reads "updated with problems", its reason the line's own to-draw clause. No copy of its own.
+    if (furnitureDueCount(o.undrawn)) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, [`${furnitureParts(o.undrawn, 'to draw', 'to clear').join(', ')}.`]));
     if (isIdle(o)) causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, o.skipped.map((x) => `${x.member}: ${x.reason}`)));
     // DRAFT wording for the owner (#2649): the placed instances whose rows became slot items.
     if (o.carriedText) lines.push(`${o.set}: ${n(o.carriedText.instances, 'instance')} carried: ${n(o.carriedText.moved, 'body', 'bodies')} moved into the text property, ${o.carriedText.rich} kept in the slot, ${o.carriedText.emptied} left empty.`);
@@ -1628,6 +1631,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     const all = [`The update failed: ${r.failed}. What is listed below was done before it.`, ...lines];
     return { ok: false, completed: false, headline: '✗ update failed', summary: all.join('\n'), lines: all, causes: mergeCauses([runCause('✗ update failed', r.failed), ...causes]), sets: written };
   }
-  const ok = !stopped && !r.halted && !failed.length && !refused;
+  // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
+  // its `⚠` headline reads as a warning, and the run goes on (`completed`).
+  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw;
   return { ok, completed, headline: `${headline}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
 };

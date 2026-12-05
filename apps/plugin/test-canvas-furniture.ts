@@ -104,6 +104,9 @@ import { ensureFurnitureTemplates } from './src/furniture-templates';
 import type { Cause } from './src/messages';
 import { allLeaves } from './src/file-taxonomy';
 import type { TemplatesApi } from './src/furniture-templates';
+import { startUpdate, stepDone } from '../studio/src/state/update-file';
+import { startStripRun, stepEnded, stripVerdict } from '../studio/src/state/status-strip';
+import { kindOf } from '../studio/src/shell/activity';
 
 let failed = 0;
 let executed = 0;
@@ -1493,6 +1496,24 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
     const alone = applyVerdict({ outcomes: [{ ...base, def: 'tag', set: 'tag', updated: [] }, left], refused: [], missing: [] } as never);
     ok(alone.headline === '⚠ 1 to draw' && alone.lines[1] === 'button: 1 backdrop to draw.',
       `#4954 headline alone: nothing written and one set still to draw reads "⚠ 1 to draw", never up to date (${alone.headline}; ${alone.lines[1]})`);
+    // #4954 review B2: the tone the panel gives these verdicts, through the studio's own functions, fed as `main.ts`'s
+    // `endStep(m.ok, m.headline, m.completed, true, m.sets)` feeds them. A run with a set left to draw is a warning that
+    // goes on (`completed`), as a run with a set to check is, never a check mark. Expected values typed here. Mutation:
+    // `ok` without its `!toDraw` term → `#4954 tone written`, `#4954 tone alone`.
+    const toneOf = (v: ReturnType<typeof applyVerdict>): string => {
+      // The run goes on to the step after the update; the run row reads the update's result.
+      const goesOn = !stepDone(startUpdate(['update', 'guides'], []), v.ok, v.headline, v.completed, v.sets).done;
+      const run = stepDone(startUpdate(['update'], []), v.ok, v.headline, v.completed, v.sets);
+      const row = stripVerdict({ results: run.results, steps: ['update'], stopped: false, run: stepEnded(startStripRun(0), 0), now: 0, nameOf: (id) => id });
+      return JSON.stringify({ ok: v.ok, completed: v.completed, goesOn, step: kindOf(v.ok, v.headline), tone: row.tone, sub: row.sub, causes: v.causes });
+    };
+    const drawCause = [{ kind: 'warn', subject: 'button', what: 'updated with problems', reasons: ['1 backdrop to draw.'] }];
+    const toneBoth = toneOf(both);
+    ok(toneBoth === JSON.stringify({ ok: false, completed: true, goesOn: true, step: 'warn', tone: 'warn', sub: 'Updated 3 sets · 1 to draw. Details in Activity.', causes: drawCause }),
+      `#4954 tone written: "⚠ Updated 3 sets · 1 to draw" is a warning in Activity and the run goes on, never a check (${toneBoth})`);
+    const toneAlone = toneOf(alone);
+    ok(toneAlone === JSON.stringify({ ok: false, completed: true, goesOn: true, step: 'warn', tone: 'warn', sub: '1 to draw. Details in Activity.', causes: drawCause }),
+      `#4954 tone alone: "⚠ 1 to draw" is a warning in Activity and the run goes on, never a check (${toneAlone})`);
   }
   const versions = (api as { _versions?: string[] })._versions;
   // #4954: the draw runs as `main.ts` runs it, through the apply's `furnish` hook, so the line names what it drew.
