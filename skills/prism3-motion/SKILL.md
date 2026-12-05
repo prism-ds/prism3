@@ -356,14 +356,15 @@ The sweep and the turn slow to `motion.duration-reduced.sweep` and never stop wh
 
 | Track | Enter | Exit |
 |---|---|---|
-| Count or dot | fades in and scales up from a little under full size (R10), from the corner it is anchored to, on the `fade` preset | fades out and scales down toward its anchor, on `motion.duration.fast` with `motion.easing-role.exit` |
+| Count or dot | fades in and scales up from a little under full size (R10), from the corner it is anchored to, on the `fade` preset | fades out and scales down toward its anchor, on `motion.preset.fade.exit` |
 | A changed count | only the number changes, on `motion.duration.normal` with `motion.easing-role.default`; the pill doesn't move | — |
 | Status label | no motion | no motion |
 
 A badge doesn't pulse: none of its states loops (R8).
 
-**Reduced:** a count or dot fades only, with no scale, on `motion.duration-reduced.normal` both
-ways (R3); a changed count's number fades on the same role.
+**Reduced:** a count or dot fades only, with no scale, on `motion.preset.fade.duration-reduced`
+entering and `motion.preset.fade.exit.duration-reduced` leaving (R3); a changed count's number fades
+on `motion.duration-reduced.normal`.
 
 ### Selection controls
 
