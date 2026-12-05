@@ -16065,7 +16065,7 @@ arm: {
       for (const [k, c] of Object.entries(n)) if (!k.startsWith('$')) walk(c, `${path}.${k}`, type);
     };
     for (const f of files) { stem = f.replace('.tokens.json', ''); walk(JSON.parse(readFileSync(resolve(HERE, './out', f), 'utf8')), stem); }
-    const canonical = files.filter((f) => !/\.(base|[\w-]+\.overlay)\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
+    const canonical = files.filter((f) => !/\.(base|[\w-]+\.(?:overlay|media))\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     const lsMissing = canonical.filter((b) => !lsSeen.has(b));
     ok(files.length > 0 && offUnit.length === 0,
       `[#2434] every emitted DTCG \`dimension\` is in px or rem (DTCG 2025.10) across ${files.length} token files${offUnit.length ? ` — ${offUnit.length} off: ${offUnit.slice(0, 4).join('; ')}` : ''}`);

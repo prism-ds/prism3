@@ -74,12 +74,12 @@ const SHIP_CONFIG = resolve(dirname(fileURLToPath(import.meta.url)), 'sd.ship.mj
 
 /**
  * The brands to measure, discovered rather than listed — `<brand>.tokens.json` minus the projected
- * artifacts, which are `<brand>.base.` / `<brand>.<mode>.overlay.` and would otherwise read as brands
- * named `ref-legacy.base` and so on.
+ * artifacts, which are `<brand>.base.` / `<brand>.<mode>.overlay.` / `<brand>.<query>.media.` (#4146) and would
+ * otherwise read as brands named `ref-legacy.base` and so on.
  */
 const discoverBrands = () =>
   readdirSync(OUT_ROOT)
-    .filter((f) => f.endsWith('.tokens.json') && !/\.(base|[\w-]+\.overlay)\.tokens\.json$/.test(f))
+    .filter((f) => f.endsWith('.tokens.json') && !/\.(base|[\w-]+\.(?:overlay|media))\.tokens\.json$/.test(f))
     .map((f) => f.replace('.tokens.json', ''))
     .sort();
 

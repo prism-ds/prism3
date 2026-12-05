@@ -512,3 +512,72 @@ export const buildOverlaySet = (tree: unknown, opts: { metadata?: boolean } = {}
     overlays: overlayModes(projected).map((mode) => ({ mode, tree: keep(buildOverlay(projected, mode)) })),
   };
 };
+
+/**
+ * THE REDUCED-MOTION MEDIA OVERLAY (#4146, owner decisions A of 2026-11-19 and 2026-12-04):
+ * `out/<brand>.reduced-motion.media.tokens.json`.
+ *
+ * A theme overlay is applied by `data-theme`; this one is applied by a media query, `prefers-reduced-motion: reduce`.
+ * It is named `.media.` rather than `.overlay.` so that no theme-mode reader picks it up: every reader of `out/`
+ * finds modes by the `.overlay.` suffix, and this is not a mode of the canonical tree.
+ *
+ * What it holds, and nothing else: each duration role re-pointed at its reduced twin
+ * (`motion.duration.<role>` → `{motion.duration-reduced.<role>}`), and each preset's `duration` re-pointed at the
+ * same preset's `duration-reduced`. Composed after the base (`base + this`), every `duration.*` and every
+ * `transition.*` that is built on one follows the user's setting. The twins already exist; this adds no token and
+ * moves no name.
+ *
+ * `spin` and `sweep` are left alone (`REDUCED_MOTION_KEPT`): a spinner and a progress sweep loop, and their reduced
+ * twins are slower loops a component picks on purpose (`prism3-motion` R7), not a shorter transition.
+ *
+ * Aliases, not values, so a consumer that overrides a reduced twin is followed. Built from the CONFORMING base (no
+ * `$extensions`, no `$description`): each leaf carries `$type` and `$value` only.
+ *
+ * PURE — no I/O. The writer is `emit-dtcg.ts`.
+ */
+export const REDUCED_MOTION_KEPT: ReadonlySet<string> = new Set(['spin', 'sweep']);
+
+/** The `motion` group of a tree and its alias prefix: `{ path: ['pds3', 'motion'], node }`, or undefined. */
+const findMotion = (n: unknown, path: string[] = []): { path: string[]; node: Node } | undefined => {
+  if (!n || typeof n !== 'object' || isLeaf(n)) return undefined;
+  for (const [k, v] of Object.entries(n as Node)) {
+    if (k.startsWith('$')) continue;
+    if (k === 'motion' && v && typeof v === 'object' && (v as Node).duration && (v as Node)['duration-reduced']) return { path: [...path, k], node: v as Node };
+    const hit = findMotion(v, [...path, k]);
+    if (hit) return hit;
+  }
+  return undefined;
+};
+
+export const buildReducedMotionMedia = (base: unknown): unknown => {
+  const motion = findMotion(base);
+  if (!motion) throw new Error('buildReducedMotionMedia: the base has no motion group with `duration` and `duration-reduced`');
+  const ref = (...p: string[]): string => `{${[...motion.path, ...p].join('.')}}`;
+  const out: Node = {};
+  const durations = motion.node.duration as Node;
+  const reduced = motion.node['duration-reduced'] as Node;
+  const roles: Node = {};
+  for (const [role, leaf] of Object.entries(durations)) {
+    if (role.startsWith('$') || !isLeaf(leaf) || REDUCED_MOTION_KEPT.has(role)) continue;
+    if (!isLeaf(reduced[role])) throw new Error(`buildReducedMotionMedia: duration role '${role}' has no reduced twin`);
+    roles[role] = { $type: 'duration', $value: ref('duration-reduced', role) };
+  }
+  out.duration = roles;
+  // Each preset (and each preset's exit) that carries both a `duration` and a `duration-reduced`.
+  const presets = (n: unknown, p: string[]): Node | undefined => {
+    if (!n || typeof n !== 'object' || isLeaf(n)) return undefined;
+    const g = n as Node;
+    const own: Node = {};
+    if (isLeaf(g.duration) && isLeaf(g['duration-reduced'])) own.duration = { $type: 'duration', $value: ref(...p, 'duration-reduced') };
+    for (const [k, v] of Object.entries(g)) {
+      if (k.startsWith('$') || k === 'duration' || k === 'duration-reduced') continue;
+      const sub = presets(v, [...p, k]);
+      if (sub) own[k] = sub;
+    }
+    return Object.keys(own).length ? own : undefined;
+  };
+  const preset = presets(motion.node.preset, ['preset']);
+  if (preset) out.preset = preset;
+  // Rebuild the path down to `motion`, so the overlay merges onto the base at the same place.
+  return motion.path.reduceRight<Node>((acc, k) => ({ [k]: acc }), out);
+};
