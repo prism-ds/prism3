@@ -45,7 +45,7 @@
  *  session. */
 import { MOTION_PATTERNS, SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
 import { switchEl } from '../../shell/dom';
-import { el, hook, subHead, viewOnly, type SgCtx } from './kit';
+import { el, hook, specimenPair, subHead, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
 import { MOTION_SLOWMO_OPTIONS } from './motion-transitions';
 
@@ -382,7 +382,8 @@ const loopsRow = (c: SgCtx, mo: Motion, mode: string, label: string): { node: HT
       }
       const cap = el('figcaption', 'mono');
       cap.append(el('span', undefined, token), el('span', undefined, `${ms}ms`));
-      cap.style.color = paint('text.secondary');
+      // The brand's ink on the brand's page: a specimen of that pair, held to its contract by the smoke suite (#1652).
+      specimenPair(cap, 'text.secondary', 'background.primary').style.color = paint('text.secondary');
       cell.append(cap);
       box.append(cell);
       const n = Math.max(1, Math.floor(span / ms)), easing = `cubic-bezier(${b.join(', ')})`;
