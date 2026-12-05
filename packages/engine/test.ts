@@ -47008,6 +47008,8 @@ arm: {
       // #3665 (owner decision on #4942): the row joins the owners, naming its nested control's pattern as menu names
       // popover's, so its default motion reads under enter.
       'switch-row': ['switch/toggle'],
+      // #4769 (owner decision A, 2026-12-04): the field message enters on the shared `fade/in` pattern.
+      'field-message': ['fade/in'],
     };
     const named = Object.fromEntries(componentDefs.filter((d) => d.motion?.patterns?.length).map((d) => [d.id, d.motion!.patterns!]));
     ok(JSON.stringify(Object.keys(named).sort()) === JSON.stringify(Object.keys(OWNERS).sort()) && Object.entries(OWNERS).every(([id, ns]) => JSON.stringify(named[id]) === JSON.stringify(ns)),
