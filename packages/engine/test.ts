@@ -47005,6 +47005,9 @@ arm: {
       dialog: ['dialog/enter', 'dialog/exit', 'dialog/bottom/enter', 'dialog/bottom/exit', 'dialog/end/enter', 'dialog/end/exit'],
       toast: ['toast/enter', 'toast/exit'], tooltip: ['tooltip/show', 'tooltip/hide'], popover: ['popover/open', 'popover/close'], menu: ['popover/open', 'popover/close'],
       accordion: ['accordion/expand', 'accordion/collapse'], tabs: ['tabs/select'], 'switch-control': ['switch/toggle'], 'segmented-control': ['segmented/select'],
+      // #3665 (owner decision on #4942): the row joins the owners, naming its nested control's pattern as menu names
+      // popover's, so its default motion reads under enter.
+      'switch-row': ['switch/toggle'],
     };
     const named = Object.fromEntries(componentDefs.filter((d) => d.motion?.patterns?.length).map((d) => [d.id, d.motion!.patterns!]));
     ok(JSON.stringify(Object.keys(named).sort()) === JSON.stringify(Object.keys(OWNERS).sort()) && Object.entries(OWNERS).every(([id, ns]) => JSON.stringify(named[id]) === JSON.stringify(ns)),

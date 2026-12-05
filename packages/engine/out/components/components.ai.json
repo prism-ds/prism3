@@ -725,6 +725,11 @@
         ],
         "generationPriority": 6
       },
+      "motion": {
+        "enter": "None. The ring appears at once when focus lands, so a keyboard user sees where focus is the moment it moves. It never fades or grows in.",
+        "exit": "None. The ring leaves at once when focus moves on.",
+        "reduceMotion": "The same as the default, since the ring never animates. The control under it keeps its own state change."
+      },
       "composition": {
         "composesWith": [],
         "alternativeTo": [],
@@ -6909,9 +6914,12 @@
         "generationPriority": 2
       },
       "motion": {
-        "enter": "none (present on mount)",
-        "exit": "none",
-        "reduceMotion": "The nested control carries the thumb travel (motion.preset.move; at once under prefers-reduced-motion, with the track color fading). The Row's motion is the async outcome: on an optimistic toggle the thumb snaps to the new state and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained. Under prefers-reduced-motion the slide back snaps too; the message still appears."
+        "patterns": [
+          "switch/toggle"
+        ],
+        "enter": "None. On a change, the thumb travels to its new place and the track changes color on motion.preset.move. The Row adds the async outcome: on an optimistic toggle the thumb moves to the new state at once and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained.",
+        "exit": "None.",
+        "reduceMotion": "Under prefers-reduced-motion, the thumb takes its new place at once; the track fades to its new color on motion.preset.move.duration-reduced. When a change fails, the thumb snaps back too, and the message still appears."
       },
       "composition": {
         "composesWith": [
@@ -7844,7 +7852,7 @@
         "generationPriority": 3
       },
       "motion": {
-        "enter": "A quick fade in on mount: opacity on the `motion.preset.pop` preset. The host decides when to mount it.",
+        "enter": "A quick fade in on mount: opacity on the `motion.preset.pop` preset. The host mounts it after `motion.delay.show`, so a quick response never flashes one.",
         "exit": "none",
         "reduceMotion": "The turn runs `motion.duration.spin` per turn, linear and infinite. Under prefers-reduced-motion it runs `motion.duration-reduced.spin` per turn instead — slower, never stopped. The enter fade stays, on `motion.preset.pop.duration-reduced` — a change of opacity is not vestibular motion."
       },
@@ -13592,8 +13600,8 @@
         "generationPriority": 3
       },
       "motion": {
-        "enter": "Appears after a short delay, `delay`, so a fast task shows nothing. The fill moves to each new value over `motion.duration.moderate` on `motion.easing-role.default`. An indeterminate bar sweeps its segment across the track once every `motion.duration.sweep`, on `motion.easing.calm`. At complete and error the color crossfades over `motion.duration.fast`.",
-        "exit": "Stays at least `minDisplay` once shown, then leaves with its host.",
+        "enter": "Appears after `delay`, which defaults to `motion.delay.show`, so a fast task shows nothing. The fill moves to each new value over `motion.duration.moderate` on `motion.easing-role.default`. An indeterminate bar sweeps its segment across the track once every `motion.duration.sweep`, on `motion.easing.calm`. At complete and error the color crossfades over `motion.duration.fast`.",
+        "exit": "Stays at least `minDisplay` (by default `motion.delay.min-show`) once shown, then leaves with its host.",
         "reduceMotion": "The fill snaps to each value, on `motion.duration-reduced.moderate`. The indeterminate sweep keeps moving, more slowly: one pass every `motion.duration-reduced.sweep`. It is never removed, because a still bar reads as stuck."
       },
       "composition": {
@@ -14542,7 +14550,7 @@
       },
       "motion": {
         "enter": "Fades in on motion.preset.fade. A banner inserted at the top of a page reserves its space, so the content below does not jump.",
-        "exit": "Collapses its height and fades on motion.duration.fast with motion.easing-role.exit, so the content below moves up smoothly.",
+        "exit": "Collapses its height and fades on motion.preset.fade.exit, so the content below moves up smoothly.",
         "reduceMotion": "Under prefers-reduced-motion it fades only, on motion.preset.fade.duration-reduced to appear and motion.preset.fade.exit.duration-reduced to go, and its height changes at once when it is dismissed."
       },
       "composition": {
