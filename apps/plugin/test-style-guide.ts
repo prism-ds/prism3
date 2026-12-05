@@ -5217,6 +5217,23 @@ const main = async (): Promise<void> => {
       return got === `fill ["SOLID:true:1:247,247,247"]; stroke ["SOLID:true:1:224,224,224"] 1 INSIDE` ? [] : [`${f}: ${got}`];
     });
     ok(cardOff.length === 0, `45 #4865 card: each of the 35 rows' card is light gray #F7F7F7 with a 1px #E0E0E0 border inside (off: ${cardOff.slice(0, 3).join(' | ') || 'none'}${cardOff.length > 3 ? ` … ${cardOff.length} rows` : ''})`);
+    // EACH CARD PLAYS ONLY ITS OWN STYLE (#4943, item 2): the style goes on the card, never on the shared type=default
+    // main, so no card plays a style through its main; and the 32 pattern cards hold 32 different styles, one each.
+    // Playing one card in Figma still plays them all, because a Motion timeline belongs to the top-level frame, and every
+    // card sits in the one table frame: host behavior, not ours (the PR's evidence and Mac check).
+    const main45 = card('Toast/enter')?.mainComponent;
+    const cardIds = [...PAIRED, ...DEFAULT_ONLY].map((f) => card(f)?.animationStyleId ?? '');
+    const cardNodes = new Set([...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].map((f) => card(f)));
+    ok(!!main45 && main45.animationStyleId === '' && new Set(cardIds).size === 32 && !cardIds.includes('') && cardNodes.size === 35 && !cardNodes.has(undefined),
+      `45 #4943 own style: the type=default main carries no animation style, the 35 cards are 35 nodes, and the 32 pattern cards hold 32 different styles (main ${JSON.stringify(main45?.animationStyleId)}; ${cardNodes.size} nodes; ${new Set(cardIds).size} styles)`);
+    // THE HEADER COUNTS THE ROWS THAT CARRY A STYLE (#4943, item 1): 32 pattern rows have one and the 3 style-guide-only
+    // rows have none, so the header says 32 of the table's 35 rows, typed by hand. Read off the plan and off the drawn
+    // table's header, which records the words it wrote.
+    const plan45 = planStyleGuide({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] });
+    const an45 = plan45.tables.find((t) => t.title === 'Animation styles');
+    const drawnDesc = tableFrame(af.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
+    ok(an45?.rows.length === 35 && an45.description === '32 animation styles in this file' && drawnDesc === '32 animation styles in this file',
+      `45 #4943 count: the Animation styles header says "32 animation styles in this file" over its 35 rows, planned and drawn (${an45?.rows.length} rows; plan "${an45?.description}"; drawn "${String(drawnDesc)}")`);
 
     // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
     // Each style's entries as `readCatalog` gives them, by plain name (#4717), typed.
