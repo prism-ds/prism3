@@ -473,6 +473,12 @@ roles → presets. The owner confirmed that nothing consumed the motion variable
 
 `CONTRACT_VERSION` 15.4.0 → 16.0.0, accepted with `token-contract.ts --accept` after the bump.
 
+### Additions since 16.0.0 (MINOR)
+
+| `CONTRACT_VERSION` | PR | guaranteed paths added |
+|---|---|---|
+| 16.1.0 | #4601 (#2857 phase 2, Q-PT3/4/7/13/14 A) | `motion.preset.{pop,press}` with their five slots each; each arriving preset's exit half (`fade`, `reveal`, `surface`, `settle`, `pop`), `motion.preset.<name>.exit.{duration,easing,delay,duration-reduced,transition}`; and `motion.delay.{hide,skip}`, 300ms at every tempo, with the `motion.duration-ms.300` primitive under them, brand-dependent until then. 38 paths |
+
 ### Code styles ship only for a brand that names a code face (17.0.0, #4806)
 
 Owner decision, 2026-12-02 (option b on #4806): the code family is off by default, so no client developer receives a
