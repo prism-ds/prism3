@@ -247,7 +247,7 @@ import { fingerprintOf } from './src/style-guide';
 import { ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, previewHashOf } from './src/update-apply';
+import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
 import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecDef, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
 
@@ -2197,7 +2197,7 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   ok(!!JSON.parse(String(p.getSharedPluginData!('prism3', 'docPanelBlocked')) || '{}')[String(a.id)] && pb?.setMove?.to.x === Number(a.width) + 1680 && pa?.furniture?.panels === 1,
     `due/update makes room: the dry run moves Divider to ${pb?.setMove?.to.x} and lists Badge's blocked panel as due, since the move clears it (${JSON.stringify(pa?.furniture)})`);
   // ONE UPDATE, as `main.ts` runs it: each set's furniture redrawn with its panel (`furnishUpdate` with the panel hook).
-  const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names })); };
+  const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names }));
   await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
   const pa2 = livePanel(a), pb2 = livePanel(b);
   const visibleLeft = Math.min(Number(b.x), ...p.children.filter((c) => { try { return JSON.parse(c.getSharedPluginData!('prism3', 'furniture') || 'null')?.set === b.id; } catch { return false; } }).map((c) => Number(c.x)));
@@ -2255,7 +2255,21 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   const targets: UpdateTarget[] = [{ def: 'dialog', plans: plansOf('dialog'), doc: { def: d, names } }];
   const pre = await previewUpdate(uh, targets);
   const due = pre.sets.find((x) => x.set === 'dialog')?.furniture?.panels;
-  const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+  // #4954 (review B1): A PANEL THE DRAW RETURNED AND DID NOT DRAW IS NOT REPORTED AS DRAWN. The draw's outcome for
+  // Dialog's own set drew its 8 labels and names its panel with `drawn: false`, as `drawDocPanel` returns for a panel it
+  // skipped (a hand-built outcome: nothing is written); the apply
+  // draws nothing, so the page and the check's hash are as they were and the real Update below still runs. Expected
+  // line and headline typed here. Mutation: `drawnOfDue` crediting a panel without `panel.drawn` (`o.panel ? 1 : 0`)
+  // → `#4954 panel not drawn`.
+  {
+    const skipped = { def: 'dialog', parent: '', columns: 2, rows: 6, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [],
+      panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage panel for dialog: skipped'], misses: [] } };
+    const v = applyVerdict(await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish: async () => [skipped] }));
+    ok(JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture) === JSON.stringify({ labels: 8, backdrops: 0, clear: 0, panels: 1 })
+      && v.lines[0] === 'dialog: 8 canvas labels drawn, 1 usage panel to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
+      `#4954 panel not drawn: a usage panel the draw returned with drawn: false reads "to draw", never "drawn" (${JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture)}; ${v.lines[0]}; ${v.headline})`);
+  }
+  const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
   await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
   const all = panelsOn(p), live = all.filter((n) => tagOf(n).state === 'live');
   const now = live[0];
@@ -2293,7 +2307,7 @@ section('own draw/… — Update redraws a panel nobody touched in place, the co
     const targets: UpdateTarget[] = [{ def: 'tag', plans: plansOf('tag'), doc: { def: d, names } }];
     const pre = await previewUpdate(uh, targets);
     const due = pre.sets.find((x) => x.set === 'tag')?.furniture?.panels;
-    const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+    const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
     await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
     const all = panelsOn(p);
     return { all, old, at, moved, due, live: all.filter((n) => tagOf(n).state === 'live'), kept: all.filter((n) => tagOf(n).state === 'kept') };
@@ -2376,7 +2390,7 @@ section('theme font/… — Update redraws a panel nobody touched in place after
       const targets: UpdateTarget[] = [{ def: 'button', plans: plansOf('button'), doc: { def: d, names } }];
       const pre = await previewUpdate(uh, targets);
       const due = pre.sets.find((x) => x.set === 'button')?.furniture?.panels;
-      const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+      const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
       await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
       const all = panelsOn(p);
       return { all, old, at, due, before, styled: styled.length, runs: runs.length, live: all.filter((n) => tagOf(n).state === 'live'), kept: all.filter((n) => tagOf(n).state === 'kept') };
@@ -2473,7 +2487,7 @@ section('format due/… — Update file offers and redraws a panel drawn by an o
     const targets: UpdateTarget[] = ticked.map((id) => ({ def: id, plans: plansOf(id), doc: { def: componentDefs.find((x) => x.id === id)!, names } }));
     const pre = await previewUpdate(uh, targets);
     const checked = pre.sets.map((x, i) => checkedSetOf(x, targets[i].def));
-    const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+    const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
     // The apply runs on the sets the check read and did not block (`updatableOf`); none, and Update file runs no apply.
     let outcomes: { def: string; refused: boolean }[] = [];
     if (checked.some((c) => !c.blocked)) {
@@ -3211,7 +3225,7 @@ section('census/… — the sets with no usage panel, from one search for panel 
   const setIds = () => new Set((uh.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((n) => String(n.id)));
   const missing = () => unpaneledOf(['badge', 'divider'], paneledOf(livePanels(uh.root).map((x) => x.tag), setIds()));
   const before = missing();
-  const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names })); };
+  const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names }));
   await applyUpdate(uh as never, uh as never, targets, previewHashOf(await previewUpdate(uh, targets)), { furnish });
   ok(JSON.stringify(before) === '["badge"]' && JSON.stringify(missing()) === '[]' && !!livePanel(a) && !!p,
     `census/update draws it: Badge, blocked when built, is listed; the in-place update draws its panel, and the census lists nothing (${JSON.stringify(before)} → ${JSON.stringify(missing())})`);
