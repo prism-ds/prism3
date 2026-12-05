@@ -79,9 +79,10 @@ Use for a binary on/off setting that applies immediately — notifications, dark
 
 ### Motion
 
-- **Enter:** none (present on mount)
-- **Exit:** none
-- **Reduced motion:** The nested control carries the thumb travel (motion.preset.move; at once under prefers-reduced-motion, with the track color fading). The Row's motion is the async outcome: on an optimistic toggle the thumb snaps to the new state and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained. Under prefers-reduced-motion the slide back snaps too; the message still appears.
+- **Patterns:** `switch/toggle`
+- **Enter:** None. On a change, the thumb travels to its new place and the track changes color on motion.preset.move. The Row adds the async outcome: on an optimistic toggle the thumb snaps to the new state and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained.
+- **Exit:** None.
+- **Reduced motion:** Under prefers-reduced-motion, the thumb takes its new place at once; the track fades to its new color on motion.preset.move.duration-reduced. When a change fails, the thumb snaps back too, and the message still appears.
 
 ## Content guidelines
 

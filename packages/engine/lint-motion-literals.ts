@@ -35,8 +35,19 @@
  *      nested control's motion in passing, is not mapped.
  *      The same defs' `motion.enter` names a `motion.*` token unless it is only "none" (#4554): every recipe binds its
  *      entrance to one, so an entrance in prose alone ("Fades in.") is a def that dropped it. Its limit: it asks that a
- *      token is named, not that it is the recipe's (half 5 holds that the name exists); and `motion.exit` is not held,
- *      because an exit legitimately runs "the same timing" back or leaves with its host.
+ *      token is named, not that it is the recipe's (half 5 holds that the name exists). An exit is not required to name
+ *      a token, because one legitimately runs "the same timing" back or leaves with its host; but every motion.* name a
+ *      governed def's `motion.exit` does cite is one its recipe section binds, as a path or as "the `<name>` preset"
+ *      (#4740: the banner's exit had drifted to a step and a role while its recipe binds `motion.preset.fade.exit`), or
+ *      it fails as DEF EXIT OFF-RECIPE. And every `motion.delay.*` a recipe binds is named in each governed def's motion
+ *      prose (#3486), or it fails as DEF DELAY UNNAMED. Their limit: the recipe's table is read as one bag of names, so
+ *      an exit that cites the recipe's entrance token passes this arm (half 5 and the reviewer hold the job).
+ *   4b. STILL (#4528, Q-M4 A) — a recipe that never animates governs its defs too: `STILL_DEFS`, authored here, maps the
+ *      skill's Focus recipe to `focus-ring`. Each has all three `motion` fields, or fails as DEF MOTION MISSING, and names
+ *      no motion.* token in them, or fails as DEF STILL ANIMATES.
+ *   4c. NESTED (#3665) — a row whose motion is its nested control's names the control's patterns: `NESTED_MOTION`,
+ *      authored here, maps `switch-row` to `switch-control`, and the two `motion.patterns` lists must match, or it fails
+ *      as DEF NESTED PATTERNS. The default motion then reads under `enter` and only its substitute under `reduceMotion`.
  *   5. DEF RESOLUTION (#4745, #4775) — every `motion.*` name a def cites in a field that SHIPS resolves. Half 2's
  *      resolver (`scanPaths`, the same oracle: each brand's committed `out/<brand>.tokens.json`) runs over every
  *      `SHIPPED_FIELDS` entry in every registered def (its prop descriptions, `docs.*`, `ai.*`, `accessibility.*`,
@@ -68,7 +79,7 @@
  * `motion.enter`, `motion.exit` and `motion.reduceMotion`, and each of its code-only notes that names motion (#4174,
  * owner decision (a), 2026-11-19): a def names the token, never its number, and the brand's generated sidecar
  * (`<brand>.ai.json`) prints each token's resolved value. A def's allowances are keyed `def:<id>`. Half 4 reads the
- * defs a recipe governs.
+ * defs a recipe governs, and halves 4b and 4c the defs `STILL_DEFS` and `NESTED_MOTION` name.
  *
  * WHAT IT CANNOT SEE, stated so it is not trusted past it: a rule that names a real token for the wrong
  * job (`motion.preset.fade` on an exit). The names are checked; the judgment is the reviewer's.
@@ -84,7 +95,11 @@
  * DEF UNRESOLVED PATH on each def citation and REPRESENTED naming each governed def; the tooltip's `delay` prop
  * description misspelled `motion.delay.shwo` → DEF UNRESOLVED PATH naming `def:tooltip (props[5].description)`; the
  * spinner's `var(--motion-duration-spin)` misspelled → DEF UNRESOLVED PATH naming the code-only note;
- * `props[].description` dropped from `SHIPPED_FIELDS` → COVERAGE naming it (#4775).
+ * `props[].description` dropped from `SHIPPED_FIELDS` → COVERAGE naming it (#4775); the banner's `motion.exit` back to
+ * `motion.duration.fast` with `motion.easing-role.exit` → DEF EXIT OFF-RECIPE naming `banner` (#4740); the progress's
+ * `motion.delay.min-show` dropped from its exit → DEF DELAY UNNAMED naming `progress` (#3486); the focus ring's `motion`
+ * field removed → DEF MOTION MISSING naming `focus-ring` (#4528); the switch row's motion back to `enter: 'none'` with
+ * no patterns → DEF NESTED PATTERNS naming `switch-row` (#3665).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -270,7 +285,7 @@ export const RECIPE_DEFS: Record<string, readonly string[]> = {
   'Spinner, delayed show': ['spinner'],
   Progress: ['progress'],
   // The controls themselves. A row or a group carries its nested control's motion and describes it in passing, so its
-  // prose is not held here.
+  // prose is not held here; a row that names its control's patterns is held by half 4c (`NESTED_MOTION`) instead.
   'Selection controls': ['checkbox-control', 'radio-control'],
   // #2857 phase 2: these two travel on `motion.preset.move` (Q-PT5 A), so they have a recipe of their own.
   'Switch and segmented control': ['switch-control', 'segmented-control-segment', 'segmented-control'],
@@ -326,6 +341,66 @@ export const scanDefEnter = (recipe: string, def: Pick<ComponentDef, 'id' | 'mot
   const enter = def.motion?.enter?.trim() ?? '';
   if (ONLY_NONE.test(enter) || NAMES_TOKEN.test(enter)) return [];
   return [`DEF ENTER UNNAMED: ${def.id}'s motion.enter names no motion.* token ("${enter || '(empty)'}"); the "${recipe}" recipe binds its entrance to one`];
+};
+
+/** Each `### <recipe>` section's whole text, up to the next heading of either level, by recipe name (#4740). */
+export const recipeSections = (skill: string): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (const sec of skill.split(/\n(?=### )/)) {
+    const name = /^### (.+)$/m.exec(sec)?.[1]?.trim();
+    if (name) out.set(name, sec.split(/\n(?=## )/)[0]);
+  }
+  return out;
+};
+/** The motion.* names a recipe section binds: each path it spells, and each preset it names short ("the `expand`
+ *  preset", read as `motion.preset.expand`). */
+const recipeNames = (section: string): Set<string> => new Set([
+  ...[...section.matchAll(PATH)].map((m) => m[0]),
+  ...[...section.matchAll(/\x60([a-z0-9-]+)\x60 preset\b/g)].map((m) => `motion.preset.${m[1]}`),
+]);
+/** A name the recipe binds, or the stem of one it binds (`motion.preset.expand` beside `motion.preset.expand.duration`). */
+const recipeBinds = (names: Set<string>, n: string): boolean => names.has(n) || [...names].some((r) => r.startsWith(`${n}.`));
+
+/** Half 4's exit check (#4740): every motion.* name a governed def's `motion.exit` cites is one its recipe binds, so
+ *  an exit cannot drift to a step and a role where the recipe binds a preset's exit half. An exit that names nothing
+ *  ("None.", "the same timing back") is not held here; half 5 holds that a name exists. */
+export const scanDefExit = (recipe: string, section: string, def: Pick<ComponentDef, 'id' | 'motion'>): string[] => {
+  const names = recipeNames(section);
+  return [...new Set([...(def.motion?.exit ?? '').matchAll(PATH)].map((m) => m[0]))].filter((n) => !recipeBinds(names, n))
+    .map((n) => `DEF EXIT OFF-RECIPE: ${def.id}'s motion.exit names ${n}, which the "${recipe}" recipe does not bind`);
+};
+/** Half 4's delay check (#3486): every `motion.delay.*` a recipe binds is named in each governed def's motion prose,
+ *  so a def cannot leave its wait as a bare prop or a number beside a recipe that binds it. */
+export const scanDefDelays = (recipe: string, section: string, def: Pick<ComponentDef, 'id' | 'motion'>): string[] => {
+  const own = ['enter', 'exit', 'reduceMotion'].map((k) => def.motion?.[k as 'enter'] ?? '').join(' ');
+  const said = new Set([...own.matchAll(PATH)].map((m) => m[0]));
+  return [...recipeNames(section)].filter((n) => n.startsWith('motion.delay.') && !said.has(n))
+    .map((n) => `DEF DELAY UNNAMED: ${def.id}'s motion prose never names ${n}, which the "${recipe}" recipe binds`);
+};
+
+// ---- half 4b: a recipe that never animates (#4528) ---------------------------------------------------
+/** Which defs a still recipe governs: the def has a `motion` field saying so, and names no motion.* token, because the
+ *  recipe binds none (the skill's Focus recipe, Q-M4 A). Authored here, as `RECIPE_DEFS` is. */
+export const STILL_DEFS: Record<string, readonly string[]> = { Focus: ['focus-ring'] };
+export const scanDefStill = (recipe: string, def: Pick<ComponentDef, 'id' | 'motion'>): string[] => {
+  const bad: string[] = [];
+  for (const k of ['enter', 'exit', 'reduceMotion'] as const) {
+    const text = def.motion?.[k]?.trim();
+    if (!text) { bad.push(`DEF MOTION MISSING: ${def.id} has no motion.${k}; the "${recipe}" recipe says it never animates, and the def states that where it is defined`); continue; }
+    for (const m of text.matchAll(PATH)) bad.push(`DEF STILL ANIMATES: ${def.id}'s motion.${k} names ${m[0]}; the "${recipe}" recipe binds no motion.* token`);
+  }
+  return bad;
+};
+
+// ---- half 4c: a row names its nested control's patterns (#3665) -----------------------------------------
+/** A row whose motion is its nested control's, by row id. The row's `motion` names the control's patterns, so the
+ *  generated default motion reads under enter and only its substitute under reduceMotion. Authored here. */
+export const NESTED_MOTION: Record<string, string> = { 'switch-row': 'switch-control' };
+export const scanDefNested = (row: Pick<ComponentDef, 'id' | 'motion'>, control: Pick<ComponentDef, 'id' | 'motion'>): string[] => {
+  const want = control.motion?.patterns ?? [];
+  const got = row.motion?.patterns ?? [];
+  if (!want.length) return [`REPRESENTED: ${control.id}, which NESTED_MOTION names for ${row.id}, has no motion.patterns to compare`];
+  return got.join() === want.join() ? [] : [`DEF NESTED PATTERNS: ${row.id}'s motion names patterns [${got.join(', ')}]; its nested ${control.id} plays [${want.join(', ')}], and the row names them too, so its default motion is not filed under reduceMotion`];
 };
 
 // ---- half 1 over the defs (#4174) -------------------------------------------------------------------
@@ -537,6 +612,19 @@ const selfCheck = (): string[] => {
   if (!scanDefEnter('R', { id: 'x', motion: { enter: 'Fades in. Its space is reserved.' } }).some((b) => b.startsWith('DEF ENTER UNNAMED'))) bad.push('DEF ENTER UNNAMED no longer fires on an entrance in prose alone');
   if (!scanDefEnter('R', { id: 'x', motion: {} }).some((b) => b.startsWith('DEF ENTER UNNAMED'))) bad.push('DEF ENTER UNNAMED no longer fires on a def with no entrance');
   if (recipeReduced('### A\n\ntext\n\n**Reduced:** fades on `motion.duration-reduced.fast`.\n\n### B\n\nno reduced form').get('A') !== '**Reduced:** fades on `motion.duration-reduced.fast`.') bad.push('recipeReduced no longer reads a recipe\'s reduced paragraph');
+  // #4740, #3486, #4528, #3665: the exit, delay, still and nested arms.
+  const skillFix = '### R\n\n| collapses and fades, on `motion.preset.fade.exit`; panel on the `expand` preset; waits `motion.delay.show` |\n\n## Next\n\n`motion.duration.fast`';
+  const sec = recipeSections(skillFix).get('R') ?? '';
+  if (!sec.includes('motion.delay.show') || sec.includes('motion.duration.fast')) bad.push('recipeSections no longer reads a recipe section, or reads past the next ## heading');
+  if (scanDefExit('R', sec, { id: 'x', motion: { exit: 'Fades on motion.preset.fade.exit; the panel eases closed on motion.preset.expand.' } }).length) bad.push('DEF EXIT OFF-RECIPE fires on an exit the recipe binds');
+  if (!scanDefExit('R', sec, { id: 'x', motion: { exit: 'Fades on motion.duration.fast with motion.easing-role.exit.' } }).some((b) => b.startsWith('DEF EXIT OFF-RECIPE: x\'s motion.exit names motion.duration.fast'))) bad.push('DEF EXIT OFF-RECIPE no longer fires on an exit naming a step the recipe does not bind');
+  if (scanDefDelays('R', sec, { id: 'x', motion: { enter: 'After motion.delay.show it fades in.' } }).length) bad.push('DEF DELAY UNNAMED fires on a def that names the delay');
+  if (!scanDefDelays('R', sec, { id: 'x', motion: { enter: 'After `delay` it fades in.' } }).some((b) => b.startsWith('DEF DELAY UNNAMED'))) bad.push('DEF DELAY UNNAMED no longer fires on a def that leaves the delay unnamed');
+  if (scanDefStill('F', { id: 'x', motion: { enter: 'None. It appears at once.', exit: 'None.', reduceMotion: 'The same.' } }).length) bad.push('a still def that agrees with its recipe is reported');
+  if (!scanDefStill('F', { id: 'x' }).some((b) => b.startsWith('DEF MOTION MISSING'))) bad.push('DEF MOTION MISSING no longer fires on a still def with no motion field');
+  if (!scanDefStill('F', { id: 'x', motion: { enter: 'Fades in on motion.preset.fade.', exit: 'None.', reduceMotion: 'The same.' } }).some((b) => b.startsWith('DEF STILL ANIMATES'))) bad.push('DEF STILL ANIMATES no longer fires on a still def that binds a token');
+  if (scanDefNested({ id: 'r', motion: { patterns: ['a/b'] } }, { id: 'c', motion: { patterns: ['a/b'] } }).length) bad.push('DEF NESTED PATTERNS fires on a row naming its control\'s patterns');
+  if (!scanDefNested({ id: 'r', motion: { enter: 'none' } }, { id: 'c', motion: { patterns: ['a/b'] } }).some((b) => b.startsWith('DEF NESTED PATTERNS'))) bad.push('DEF NESTED PATTERNS no longer fires on a row that drops its control\'s patterns');
 
   const defFix = { id: 'x', motion: { enter: 'Fades in over `motion.duration.fast`.' }, anatomy: { codeOnly: [{ description: 'motion — the slide is 0ms under reduced motion.' }, { description: 'timing — closes after 6000ms.' }] } } as unknown as ComponentDef;
   const defClean = scanDefLiterals(defFix);
@@ -613,6 +701,7 @@ let defsRead = 0;
 {
   const skillPath = join(repo, SKILL_DIR, 'SKILL.md');
   const recipes = existsSync(skillPath) ? recipeReduced(readFileSync(skillPath, 'utf8')) : new Map<string, string>();
+  const sections = existsSync(skillPath) ? recipeSections(readFileSync(skillPath, 'utf8')) : new Map<string, string>();
   for (const [recipe, ids] of Object.entries(RECIPE_DEFS)) {
     const para = recipes.get(recipe);
     if (!para) { failures.push(`REPRESENTED: the skill has no "### ${recipe}" recipe with a **Reduced:** form, and RECIPE_DEFS maps defs to it`); continue; }
@@ -622,7 +711,31 @@ let defsRead = 0;
       defsRead++;
       failures.push(...scanDefReduced(recipe, para, def));
       failures.push(...scanDefEnter(recipe, def));
+      const section = sections.get(recipe) ?? '';
+      failures.push(...scanDefExit(recipe, section, def));
+      failures.push(...scanDefDelays(recipe, section, def));
     }
+  }
+}
+// Halves 4b and 4c: a still recipe's defs (#4528), and a row against its nested control (#3665).
+let stillRead = 0, nestedRead = 0;
+{
+  const skillPath = join(repo, SKILL_DIR, 'SKILL.md');
+  const sections = existsSync(skillPath) ? recipeSections(readFileSync(skillPath, 'utf8')) : new Map<string, string>();
+  for (const [recipe, ids] of Object.entries(STILL_DEFS)) {
+    if (!sections.has(recipe)) { failures.push(`REPRESENTED: the skill has no "### ${recipe}" recipe, and STILL_DEFS maps defs to it`); continue; }
+    for (const id of ids) {
+      const def = componentDefs.find((d) => d.id === id);
+      if (!def) { failures.push(`REPRESENTED: no def "${id}" in the registry, and STILL_DEFS maps it to "${recipe}"`); continue; }
+      stillRead++;
+      failures.push(...scanDefStill(recipe, def));
+    }
+  }
+  for (const [rowId, controlId] of Object.entries(NESTED_MOTION)) {
+    const row = componentDefs.find((d) => d.id === rowId), control = componentDefs.find((d) => d.id === controlId);
+    if (!row || !control) { failures.push(`REPRESENTED: NESTED_MOTION maps "${rowId}" to "${controlId}", and the registry lacks ${!row ? rowId : controlId}`); continue; }
+    nestedRead++;
+    failures.push(...scanDefNested(row, control));
   }
 }
 // Half 1 over the defs (#4174) and half 5 (#4745): every registered def's motion prose.
@@ -681,4 +794,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe and whose entrance names a token; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);
+console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe, whose entrance names a token, and whose exit and delays are the recipe's; ${stillRead} still def(s) that bind no motion token; ${nestedRead} row(s) naming their nested control's patterns; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);

@@ -465,8 +465,7 @@ try {
 // The Hobby plan allows 100 deployments a day, and on 2026-09-30 the lanes hit it. A build the Ignored Build
 // Step skips STILL counts as a deployment (Vercel's docs), so the ignore step cannot save quota; only
 // `git.deploymentEnabled` stops a deployment being created. Previews are kept for the branches that edit the
-// studio (the UI redesign lane's `ui/*`, during the studio freeze) and for `main`. `poc/*` is off since the
-// owner's decision of 2026-12-04 (#4921, #4925 §5): the POC lane does not review on this site. Checked as literals here:
+// studio (the UI redesign lane's `ui/*`, during the studio freeze) and for `main`. Checked as literals here:
 // a typo that disabled `main` would stop production deploys silently.
 const vcfg = JSON.parse(readFileSync(resolve(root, '../../vercel.json'), 'utf8'));
 const rules = Object.entries(vcfg.git?.deploymentEnabled ?? {});
@@ -481,7 +480,6 @@ for (const [branch, want] of [
   ['main', true], ['ui/p1-test-hardening', true],
   ['lane/radius-large-rungs', false], ['fold/2026-10-01', false], ['docs/mcp-connect-readme', false],
   ['claude/prism3-tokens-rename-etcjdz', false],
-  ['poc/arm-1', false], // the POC lane's integration branch: its product is not this site (#4921, #4925 §5)
 ]) {
   expect(`branch ${branch} ${want ? 'deploys' : 'does not deploy'}`, deploys(branch) ? 1 : 0, want ? 1 : 0);
 }

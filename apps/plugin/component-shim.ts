@@ -440,19 +440,6 @@ export type ShimOpts = {
    * Opt-in; unset, no twin is ever installed and every set handle stays valid for the whole run.
    */
   staleSetAfterProperty?: number;
-  /**
-   * #4900 — A NEW SET PROPERTY IS LISTED ON ITS INSTANCES ONLY FROM THE HOST'S NEXT TURN. The owner's Mac (JOB 128): a
-   * panels-only Update file built `_Doc-block` and drew Tag's usage panel straight after, in the same turn. Tag's first two
-   * Specimen blocks listed no `Specimen` property (the build note "_Doc-block has no Specimen property", the canvas showing
-   * the swap's Badge default), while its Theming specimens, drawn after the panel's first fresh font load, did, and so did
-   * every panel drawn after it. On, a property a COMPONENT_SET gains through `addComponentProperty` is left out of each
-   * instance's `componentProperties` (and refused by its `setProperties`, as an unknown key) until a timer queued at the
-   * add has run: the first time the plugin hands the thread back. The set's own `componentPropertyDefinitions` lists it at
-   * once, as the capture's "After the run _Doc-block HAS a Specimen property" reads. Off (the default), every case reads
-   * unchanged. INFERRED from that one capture, not measured on the host's internals: what it settles is the turn, and a
-   * font load is one way a turn passes there.
-   */
-  propsListedNextTurn?: boolean;
 
   /**
    * THE RUN STOPS AFTER THE SET EXISTS AND BEFORE THE EXECUTOR RETURNS (#1579) — modelled as a throw from
@@ -643,18 +630,11 @@ export const makeShim = (opts: ShimOpts = {}) => {
    * of the wrong type, and a swap value that is no component id. A refused call writes nothing. Without this an
    * instance had no properties at all, so an override could neither be written nor read back.
    */
-  /** #4900 (`propsListedNextTurn`): the set property keys not yet listed on instances, each until the host's next turn. */
-  const unlisted = new Set<string>();
   type PropDefsOf = () => Record<string, { type: string; defaultValue?: unknown }>;
   const installProps = (inst: Node, defsOf: PropDefsOf, overrides: Record<string, unknown>): void => {
     Object.defineProperty(inst, '_propDefsOf', { configurable: true, enumerable: false, writable: true, value: defsOf });
     Object.defineProperty(inst, '_overrides', { configurable: true, enumerable: false, writable: true, value: overrides });
-    const defs = (): Record<string, { type: string; defaultValue?: unknown }> => {
-      let all: Record<string, { type: string; defaultValue?: unknown }>;
-      try { all = defsOf() ?? {}; } catch { return {}; }
-      // #4900: a property the set gained this turn is not listed yet (`propsListedNextTurn`).
-      return unlisted.size ? Object.fromEntries(Object.entries(all).filter(([k]) => !unlisted.has(k))) : all;
-    };
+    const defs = (): Record<string, { type: string; defaultValue?: unknown }> => { try { return defsOf() ?? {}; } catch { return {}; } };
     // #2759 — A VALUE IS HELD BY THE PROPERTY'S ID (the `#…` suffix), as Figma holds it, so renaming the property on the
     // set leaves every instance's value in place. Keyed by the full key, a rename would silently reset each instance.
     const idOfKey = (k: string): string => (k.includes('#') ? k.slice(k.lastIndexOf('#')) : k);
@@ -2383,8 +2363,6 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (dead) throw staleErr('addComponentProperty');
         if (!opts.deferSettleToWire) settle();   // #1473 — fallback trigger, in case a def declares properties without ever resizing; #1516 holds it to the wire phase
         const key = addProp(name, type, defaultValue);
-        // #4900: listed on the set at once, on its instances from the host's next turn.
-        if (opts.propsListedNextTurn) { unlisted.add(key); setTimeout(() => { unlisted.delete(key); }, 0); }
         // AFTER the Nth SUCCESS, not after the Nth call: a refusal above throws out of here and is not the
         // host doing anything to the set's identity.
         if (opts.staleSetAfterProperty != null && ++propsMade >= opts.staleSetAfterProperty) killSet();

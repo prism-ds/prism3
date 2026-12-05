@@ -16,7 +16,7 @@
  *
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
-import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups } from '../../plugin/src/messages';
+import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
@@ -75,7 +75,7 @@ export type HostMessage =
   // #1521 — a prune preview (`applied: false`, `count` = what would be removed) or its outcome
   // (`applied: true`, `count` = what was removed). The UI reads `count` on a preview to decide
   // whether to open its confirm dialog, and `applied` to tell a preview from a verdict.
-  | { kind: 'prune-result'; ok: boolean; applied: boolean; count: number; summary: string; pillOnly?: boolean; previewHash?: string; groups?: PruneGroups }
+  | { kind: 'prune-result'; ok: boolean; applied: boolean; count: number; summary: string; pillOnly?: boolean; previewHash?: string }
   // UI redesign S11: an agent command's start, its build progress, and its end, for the Activity drawer.
   // `cmd` stays a string here; which commands have an operation to show is the host session's call.
   // `def`: the set a `build-components` builds (#2087), so its verdict is recorded against that set.
@@ -327,24 +327,6 @@ type ApplyTheme = Extract<UiToMain, { type: 'apply-theme' }>;
 export type StyleGuideOptionsMsg = StyleGuideOptions;
 /** Post one message to the main thread; the bridge unwraps `{ pluginMessage }`. */
 const post = (msg: UiToMain): void => parent.postMessage({ pluginMessage: msg }, '*');
-
-/** #4878: a prune preview's items by kind, checked at the boundary. Anything malformed drops them whole, and Clean up
- *  then shows the preview's summary, as before. */
-const strs = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
-const rec = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
-const byKey = (a: unknown, key: string): { key: string; names: string[] }[] | null =>
-  Array.isArray(a) && a.every((x) => rec(x) && typeof x[key] === 'string' && strs(x.names)) ? a.map((x) => ({ key: x[key] as string, names: x.names as string[] })) : null;
-export const pruneGroupsOf = (v: unknown): PruneGroups | null => {
-  if (!rec(v) || !strs(v.collections) || !strs(v.furniture)) return null;
-  const styles = Array.isArray(v.styles) && v.styles.every((x) => rec(x) && typeof x.kind === 'string' && strs(x.names) && strs(x.renamed))
-    ? (v.styles as { kind: string; names: string[]; renamed: string[] }[]).map((x) => ({ kind: x.kind, names: x.names, renamed: x.renamed })) : null;
-  const variables = byKey(v.variables, 'collection');
-  const modes = byKey(v.modes, 'collection');
-  if (!styles || !variables || !modes) return null;
-  const coll = (g: { key: string; names: string[] }[]) => g.map((x) => ({ collection: x.key, names: x.names }));
-  return { styles, variables: coll(variables), modes: coll(modes), collections: v.collections, furniture: v.furniture };
-};
-const withGroups = (v: unknown): { groups?: PruneGroups } => { const g = pruneGroupsOf(v); return g ? { groups: g } : {}; };
 
 /** The INBOUND wire shape is the plugin's own `MainToUi` (#1840), imported as a TYPE like `UiToMain` above.
  *
@@ -615,7 +597,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     if (count === null) return null;
     // `pillOnly` (the agent link): a preview the panel did not ask for — shown, never opened as a dialog.
     return { kind: 'prune-result', ok: !!m.ok, applied: !!m.applied, count, summary: String(m.summary ?? ''), ...(m.pillOnly === true ? { pillOnly: true } : {}),
-      ...(typeof m.previewHash === 'string' && m.previewHash ? { previewHash: m.previewHash } : {}), ...withGroups(m.groups) };
+      ...(typeof m.previewHash === 'string' && m.previewHash ? { previewHash: m.previewHash } : {}) };
   },
   // `present` defaults FALSE when a host omits it (an older plugin build against a newer UI):
   // absent → #721's state 3, "not a Prism3 file". That is the safe default because state 3

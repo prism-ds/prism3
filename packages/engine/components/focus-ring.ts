@@ -436,6 +436,14 @@ export const focusRing: ComponentDef = {
     replacesPatterns: ['a per-component focus border', 'a box-shadow focus glow'],
   },
 
+  // #4528: the skill's Focus recipe (Q-M4 A). The ring never animates, so no `motion.*` token applies; the field
+  // states that where the ring is defined, rather than only in the rows and groups that nest it.
+  motion: {
+    enter: 'None. The ring appears at once when focus lands, so a keyboard user sees where focus is the moment it moves. It never fades or grows in.',
+    exit: 'None. The ring leaves at once when focus moves on.',
+    reduceMotion: 'The same as the default, since the ring never animates. The control under it keeps its own state change.',
+  },
+
   // The three entries below were `contested` until #1700. Each records a decision this def has made, so
   // they are evolution: `contested` holds only what is still open or argued.
   notes: {

@@ -38,10 +38,8 @@
  * CLEAN UP: Prune stale, moved here with its own preview (Q668 A): the preview runs as the tab opens and writes nothing;
  * its Delete is the confirmed prune. It never rides Update. The style guide's retired tables (Q412 A) are offered here
  * too, after a run that found some. While Documentation has panels off, the usage panels drawn while it had them on are
- * offered too (#3137 Q3137.7 A): counted as the tab opens, removed on Remove, the hand-edited ones kept. Since #4878 (owner
- * decision A, 2026-12-03; #4882 Q9) all of it is one card of rows, one per kind, collapsed ("Styles · 12"), each a
- * disclosure opening to its names (variables and modes by collection, styles by kind), with one consequence line under
- * the rows while a Styles or Variables row shows (#4927), and one Remove in the foot for every row, which runs the removals one after another (`advance`).
+ * offered too (#3137 Q3137.7 A): counted as the tab opens, removed on Remove, the hand-edited ones kept. Each of those
+ * two removals is its own card's button, at the card's foot (#3712 Q-UD4 A), so the dialog's foot holds Close and Delete.
  *
  * DIALOG: modal (`aria-modal`), focus into it as it opens and back to the button as it closes, by any path; Escape and a
  * click on the scrim close it; Tab stays inside (`trapTab`). A repaint keeps focus on the same control (`data-key`) and
@@ -53,10 +51,9 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanRowsOf, cleanConsequenceOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type CleanKind, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, alsoAddsOf, awaitingRead, compsOpensOf, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { UpdateProgress } from '../state/host-session';
-import type { PruneGroups } from '../../../plugin/src/messages';
 import { armEnter, entering, focusables, glyph, h, hook, leave, pendingLabel, setBusy, trapTab } from './dom';
 
 export type UpdateFileLend = {
@@ -75,7 +72,7 @@ export type UpdateFileLend = {
     readonly off: string | null;
     readonly prune: {
       readonly busy: false | 'preview' | 'delete';
-      readonly preview: { readonly count: number; readonly summary: string; readonly groups?: PruneGroups } | null;
+      readonly preview: { readonly count: number; readonly summary: string } | null;
       readonly verdict: { readonly ok: boolean; readonly applied: boolean; readonly count: number; readonly summary: string } | null;
     };
     /** The style guide's retired tables (Q412 A), and whether their removal is out. */
@@ -159,13 +156,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   let panelsOpen = false;
   /** #4481: the library callout's full list is shown in this opening. */
   let libOpen = false;
-  /** #4878: Clean up's rows opened in this opening. */
-  const cleanOpen = new Set<CleanKind>();
-  /** #4878 (#4882 Q9): the removals Clean up's one Remove still has to run, in order, and whether the first is out. Each
-   *  is a write the host holds the file for (#3697 R7), so they go one at a time: the next starts once the one out has
-   *  answered (`advance`, on every repaint). A prune that fails stops the rest. */
-  let removing: ('prune' | 'panels' | 'tables')[] = [];
-  let removeOut = false;
   /** The sets this opening asked the scoped check for, or null before it has (Q2909.8 A). */
   let checkedFor: readonly string[] | null = null;
   /** #3422 Q44 A: the live recount as this opening found it. Theme's default tick and its "Up to date" tag read it, and
@@ -204,7 +194,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     panelsAsked = false;
     panelsOpen = false;
     libOpen = false;
-    cleanOpen.clear();
     checkedFor = null;
     rechecking = false;
     shownFile = null;
@@ -777,10 +766,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   const cleanBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => {
     const r0 = lend.read();
     // Never after a failed restore: the brand on screen is then the demo's, and its preview would not be the file's.
-    // #4878: a preview already out or in hand is this opening's, as the panels' count below; asked once, so the end of
-    // Remove's delete never asks again while its next removal runs.
-    // #4927: nor while Remove's removals run, in an opening that began mid-chain: a dry run would run beside them.
-    if (!pruneAsked && !r0.off) { pruneAsked = true; if (!r0.prune.busy && !r0.prune.preview && !removing.length) lend.pruneCheck(); }
+    if (!pruneAsked && !r0.prune.busy && !r0.prune.preview && !r0.off) { pruneAsked = true; lend.pruneCheck(); }
     // Read again after asking: the dry run is out now, and the tab says so rather than drawing the reading from before.
     const r = lend.read();
     const p = r.prune;
@@ -789,9 +775,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const foot: HTMLElement[] = [btn('p3-btn p3-btn-page', 'update-cancel', 'cancel', UPDATE_COPY.close, close)];
     // #3712 (Q-UD2): Clean up's items are cards on the same gray as Update's steps.
     const card = (...nodes: HTMLElement[]): HTMLElement => { const c = h('section', 'p3-upd-card'); c.append(...nodes); return c; };
+    // #3712 (Q-UD4 A): Remove panels and Remove tables are each their card's own action, in a row at the card's foot, so
+    // the dialog's foot keeps two buttons (Close, Delete) on one row at 380.
+    const cardActs = (b: HTMLElement): HTMLElement => { const row = hook(h('div', 'p3-upd-cardacts'), 'clean-card-actions'); row.append(b); return row; };
     if (p.busy) body.push(card(hook(h('p', 'p3-upd-line', UPDATE_COPY.cleanChecking), 'clean-checking')));
-    else if (p.preview && !p.preview.groups) body.push(card(hook(h('p', 'p3-upd-summary', p.preview.summary), 'clean-prune-summary')));
-    else if (p.verdict) {
+    else if (p.preview) {
+      body.push(card(hook(h('p', 'p3-upd-summary', p.preview.summary), 'clean-prune-summary')));
+      const del = btn('p3-btn p3-btn-primary', 'clean-prune-confirm', 'prune', `Remove ${p.preview.count} item${p.preview.count === 1 ? '' : 's'}`, () => { awaitKey = 'prune-result'; lend.pruneDelete(); });
+      if (r.off) { del.disabled = true; del.title = r.off; }
+      foot.push(del);
+    } else if (p.verdict) {
       // #4217: focusable from script only, so Remove's answer can take focus where Remove was.
       const res = hook(h('p', 'p3-upd-summary', p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary), 'clean-prune-result');
       res.dataset.key = 'prune-result';
@@ -802,80 +795,32 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     // A count already out (Documentation asks when panels turn off) is this opening's: its answer is the one drawn.
     if (r.panelsOff && !panelsAsked) { panelsAsked = true; if (!r.panelsClean.busy) lend.panelsClean(false); }
     const pc = lend.read().panelsClean;
-    // #4878 (owner decision A, 2026-12-03): one row per kind, collapsed, each a disclosure opening to its names; one line
-    // under the rows; one Remove for them all (#4882 Q9). The rows are a list, so a screen reader counts them.
-    const rows = cleanRowsOf({ groups: p.preview?.groups ?? null, panels: r.panelsOff ? pc.count : null, tables: r.retired, setName: (id) => displayNameOf(r.catalog, id) });
-    if (rows.length) {
-      const list = hook(h('ul', 'p3-upd-cleanrows'), 'clean-rows');
-      for (const row of rows) {
-        const on = cleanOpen.has(row.kind);
-        const label = UPDATE_COPY.cleanRow(UPDATE_COPY.cleanKind[row.kind], row.n);
-        const show = hook(h('button', 'p3-btn p3-btn-ghost p3-upd-disclose'), `clean-row-${row.kind}`);
-        show.type = 'button';
-        show.dataset.key = `clean=${row.kind}`;
-        show.setAttribute('aria-expanded', String(on));
-        show.setAttribute('aria-controls', `p3-upd-clean-${row.kind}`);
-        // The Components fold's glyph: right while closed, turned down while open.
-        show.append(glyph('chevr'), document.createTextNode(label));
-        show.onclick = () => { if (!cleanOpen.delete(row.kind)) cleanOpen.add(row.kind); paint(); };
-        // The names in the box "Show the changes" opens (#4481): it scrolls inside itself, reached by keyboard.
-        const names = hook(h('div', 'p3-upd-liblist'), 'clean-row-names');
-        names.id = `p3-upd-clean-${row.kind}`;
-        names.hidden = !on;
-        names.tabIndex = 0;
-        names.setAttribute('role', 'region');
-        names.setAttribute('aria-label', label);
-        for (const g of row.groups) {
-          if (g.head) names.append(hook(h('p', 'p3-upd-cardtitle', g.head), 'clean-row-head'));
-          const ul = h('ul', 'p3-sg-cleanup-list');
-          if (g.head) ul.setAttribute('aria-label', g.head);
-          for (const n of g.names) ul.append(h('li', undefined, n));
-          names.append(ul);
-        }
-        for (const t of row.notes) names.append(hook(h('p', 'p3-sub', t), 'clean-row-note'));
-        const li = h('li');
-        li.append(show, names);
-        list.append(li);
+    if (r.panelsOff && pc.count && pc.count.drawn > 0) {
+      const box = hook(h('section', 'p3-upd-card'), 'clean-panels');
+      box.append(hook(h('p', 'p3-upd-summary', UPDATE_COPY.cleanPanels(pc.count.drawn)), 'clean-panels-summary'), h('p', 'p3-sub', UPDATE_COPY.cleanPanelsKeep));
+      body.push(box);
+      if (pc.count.removable > 0) {
+        const rm = btn('p3-btn p3-btn-primary', 'clean-panels-confirm', 'panels', UPDATE_COPY.removePanels(pc.count.removable), () => lend.panelsClean(true));
+        rm.disabled = !!pc.busy || !!r.off;
+        if (r.off) rm.title = r.off;
+        box.append(cardActs(rm));
       }
-      // #4927 (owner decision (b)): the line speaks of styles and variables, so only their rows bring it.
-      body.push(card(list, ...(cleanConsequenceOf(rows) ? [hook(h('p', 'p3-sub', UPDATE_COPY.cleanConsequence), 'clean-consequence')] : [])));
     }
-    // The preview's own count, as Remove counted it before the rows, then the panels and the tables.
-    const n = (p.preview?.count ?? 0) + rows.reduce((a, x) => a + (x.kind === 'panels' || x.kind === 'tables' ? x.n : 0), 0);
-    if (n > 0) {
-      // Keyed and hooked as Remove was, before the rows (`clean-prune-confirm`).
-      const del = btn('p3-btn p3-btn-primary', 'clean-prune-confirm', 'prune', UPDATE_COPY.remove(n), () => {
-        removing = [...(p.preview ? ['prune' as const] : []), ...(rows.some((x) => x.kind === 'panels') ? ['panels' as const] : []), ...(r.retired.length ? ['tables' as const] : [])];
-        if (p.preview) awaitKey = 'prune-result';
-        advance();
-      });
-      del.disabled = !!r.off || removing.length > 0 || !!pc.busy || r.cleanupBusy;
-      if (r.off) del.title = r.off;
-      foot.push(del);
+    if (r.retired.length) {
+      const box = hook(h('section', 'p3-upd-card'), 'clean-tables');
+      const ul = h('ul', 'p3-sg-cleanup-list');
+      for (const t of r.retired) ul.append(h('li', undefined, t.name));
+      box.append(h('p', 'p3-upd-summary', UPDATE_COPY.cleanRetired(r.retired.length)), ul);
+      body.push(box);
+      const rm = btn('p3-btn p3-btn-primary', 'clean-tables-confirm', 'tables', UPDATE_COPY.removeTables(r.retired.length), () => lend.cleanUp(r.retired.map((t) => t.id)));
+      rm.disabled = r.cleanupBusy || !!r.off;
+      if (r.off) rm.title = r.off;
+      box.append(cardActs(rm));
     }
     return { body, foot: footOf([], foot) };
   };
 
-  /** #4878: start the next of Remove's removals, once the one out has answered. */
-  const advance = (): void => {
-    while (removing.length) {
-      const r = lend.read();
-      const k = removing[0];
-      // A removal waits while its own kind is busy, before it starts (a count, a style-guide run) and until it answers.
-      if (k === 'prune' ? !!r.prune.busy : k === 'panels' ? !!r.panelsClean.busy : r.cleanupBusy) return;
-      if (removeOut) {
-        removeOut = false;
-        if (k === 'prune' && r.prune.verdict && !r.prune.verdict.ok) { removing = []; return; }
-        removing.shift();
-        continue;
-      }
-      removeOut = true;
-      if (k === 'prune') lend.pruneDelete(); else if (k === 'panels') lend.panelsClean(true); else lend.cleanUp(r.retired.map((t) => t.id));
-    }
-  };
-
   const paint = (): void => {
-    if (removing.length) advance();
     const r = lend.read();
     setBusy(button, !!r.run);
     const parts = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
