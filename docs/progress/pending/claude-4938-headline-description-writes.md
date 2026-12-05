@@ -9,6 +9,6 @@
 **Held by.**
 - `test-update-apply.ts`: `description/headline` (a description-only run reads "✓ 1 set updated"), `description/no-op` (the run after it reads "✓ already up to date" and saves no version) and `description/kept-only` (a kept hand edit and nothing else reads "✓ already up to date").
 - `test-update-description-main.ts`: `description/headline`. The issue's own four-set run, through the real `main.ts`, reads "✓ 3 sets updated", not counting the designer's set.
-- **Mutation.** Dropping the new arm fails both `description/headline` rows by name. Counting a kept description as written fails `description/kept-only`.
+- **Mutation.** Dropping the new arm fails both `description/headline` rows by name. Counting every set the run was given (`r.outcomes.length`) instead of the sets it wrote fails `description/no-op` and `description/kept-only`, beside six existing no-write rows.
 
 **Not an executor change.** `update-apply.ts` isn't in the component executor's import walk, so `EXECUTOR_REVISION` doesn't move.

@@ -7684,7 +7684,7 @@ section('description — a def summary that moved reaches a set whose members ar
   {
     // #4938: A HAND EDIT KEPT, AND NOTHING ELSE: a designer's description and every member current. The run writes
     // nothing, so it reads as the approved no-change headline, not as an update. Typed here. Mutation: the verdict's
-    // `described` arm counting a set whose description was kept → `description/kept-only`.
+    // `described` arm counting every set the run was given (`r.outcomes.length`) → `description/kept-only`, `description/no-op`.
     const w = await world(TAG);
     w.set().description = 'Our team calls these chips.';
     mark(w.set(), OLD);
