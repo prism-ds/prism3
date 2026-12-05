@@ -38,7 +38,7 @@
  * unit-testable against an in-memory shim (see `apps/plugin/test-write.mjs`) with no real Figma.
  */
 import { type WritePlan, type Rgba, type FloatCollectionPlan, type VarCollectionPlan, renameMap, openMigration, renameCollections, renameVariables, type RenameMap, type MaterializationStep, type Migration, MATERIALIZATION_RENAMES, CORE_COLLECTION, UNSCOPED_TYPES, type FigmaEasing, coreGroupOf, ownedCoreGroup, rootOf, sliceGroupOf as sliceGroupOfRules } from '@prism3/engine/figma';
-import { bindingTargets } from './binding-targets';
+import { bindingPool, bindingTargets } from './binding-targets';
 
 /** The minimal `figma.variables` surface the executor needs. Declaring it as a port (rather than
  *  reaching for the global `figma`) is what lets the Node harness drive `applyWritePlan` with a
@@ -934,6 +934,7 @@ export const applyVarCollectionPlan = async (
   vars: VariablesApi,
   mig?: Migration,
   tick?: Tick,
+  bindIn?: readonly string[],
 ): Promise<VarCollectionApplyResult> => {
   const collections: VarCollectionApplyResult['collections'] = [];
   const modeIdsByCollection = new Map<string, Record<string, string>>();
@@ -987,10 +988,11 @@ export const applyVarCollectionPlan = async (
 
   // ---- pass B: bind the per-row aliases PER MODE against the global name map ----
   // A TARGET THESE PLANS DID NOT WRITE (#4589): `motion/distance/*` aliases `space/*`, which `applyFloatPlan` wrote. It is
-  // looked up once in the whole file, by name. A name the file holds twice binds neither: a miss, never a guess.
+  // looked up once, by name, in the collections this apply writes (#4948, `bindIn`; `binding-targets.ts`), so a stranded
+  // collection's `space/*` is not a second candidate. A name those collections hold twice binds neither: a miss, never a guess.
   const elsewhere = new Set(plans.flatMap((p) => p.rows.flatMap((r) => r.aliasByMode)).filter((t): t is string => !!t && !byNameGlobal.has(t)));
   const inFile = new Map<string, Variable | null>();
-  if (elsewhere.size) for (const v of await vars.getLocalVariablesAsync()) if (elsewhere.has(v.name)) inFile.set(v.name, inFile.has(v.name) ? null : v);
+  if (elsewhere.size) for (const v of await bindingPool(vars, bindIn)) if (elsewhere.has(v.name)) inFile.set(v.name, inFile.has(v.name) ? null : v);
   let bound = 0;
   for (const p of plans) {
     const modeIds = modeIdsByCollection.get(p.name)!;
