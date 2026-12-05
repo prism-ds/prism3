@@ -27684,6 +27684,96 @@ for (const theme of ['light', 'dark']) {
   }
 }
 } // 4889
+// =============================================================================================
+// #4864 (the owner's decisions of 2026-12-03 and, on #4926, 2026-12-04): DOCS' ADDS WORK LIKE A BAG. Each Docs add
+// (Style guides' "Add N tables to file", Usage panels' "Add N panels to file") posts its save marked `add`: `new` when it
+// changes the queue, `again` when the queue already holds it. The main thread confirms each with a host notice whose
+// View updates opens Update file (`apps/plugin/src/add-notice.ts`, driven in `test-agent-link.ts`); a setting changed is
+// not an add and is not marked. View updates posts `open-update-file`, and the plugin's UI entry opens Update file as its
+// own button does, with the queued items listed. Once, in the plugin at the wide tier: no layout is read. The record is
+// never answered here, so each second press reads the first one's unanswered save, as a quick second press does.
+// MUTATIONS: the panels add always `new` (`shell/documentation.ts`) → `4864 docs add: Usage panels' re-add`; Style guides'
+// re-add test dropped (`shell/style-guides.ts`, `again` never sent) → `4864 docs add: Style guides' re-add`; any overlap
+// with the queue taken as a re-add (`shell/style-guides.ts`) → `4864 docs add: Style guides' widened add`; the entry's
+// `open-update-file` line removed (`apps/plugin/src/ui/entry.ts`) → `4864 docs add: View updates: the notice's
+// open-update-file opens Update file`, each by name.
+if (runs('4864')) {
+console.log(`\n#4864 — Docs' adds are marked new or again, and the add notice's View updates opens Update file\n${'='.repeat(78)}`);
+{
+  const where = '4864 docs add';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'the file';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'doc-settings-save') window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    const saves = () => page.evaluate(() => window.__q.map((m) => (m.add === undefined ? 'setting' : String(m.add))));
+    await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: null } });
+    await postMsg(page, { type: 'file-sets', present: ['button', 'badge'], setUp: true, queued: [], due: { button: { state: 'current' }, badge: { state: 'current' } }, addablePanels: 2 });
+    step = 'Style guides add';
+    await hooks.click(page.locator('[data-p3="rail-documentation"]'));
+    await hooks.need(page, '[data-p3="style-guides"]');
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+    await page.waitForFunction(() => document.querySelector('[data-p3="sg-add"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    // Text unticked first, so the add queues 3 of the 4 tables and the widened add below partly overlaps the queue. The
+    // untick is a setting changed: the page saves it, not marked add.
+    await hooks.click(page.locator('[data-p3="sg-kind-text"]'));
+    await page.waitForFunction(() => window.__q.length >= 1, null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="sg-add"]'));
+    await page.waitForFunction(() => window.__q.length >= 2, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new"]', `${where}: Style guides' add posts one save, marked new (${JSON.stringify(await saves())})`);
+    step = 'Style guides re-add';
+    await hooks.click(page.locator('[data-p3="sg-add"]'));
+    await page.waitForFunction(() => window.__q.length >= 3, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again"]', `${where}: Style guides' re-add, the same tables, posts one save marked again (${JSON.stringify(await saves())})`);
+    step = 'Style guides widened add';
+    // Text ticked again (a setting, saved unmarked): 3 of the 4 tables are queued, so the add partly overlaps the queue
+    // and is new, not a re-add.
+    await hooks.click(page.locator('[data-p3="sg-kind-text"]'));
+    await page.waitForFunction(() => window.__q.length >= 4, null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="sg-add"]'));
+    await page.waitForFunction(() => window.__q.length >= 5, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new"]', `${where}: Style guides' widened add, partly queued already, posts one save marked new (${JSON.stringify(await saves())})`);
+    step = 'Cover, a setting';
+    await hooks.click(page.locator('[data-p3="docs-tab-cover"]'));
+    await hooks.click(page.locator('[data-p3="docs-cover-switch"]'));
+    await page.waitForFunction(() => window.__q.length >= 6, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting"]', `${where}: a setting changed (Cover's switch) posts a save not marked add (${JSON.stringify(await saves())})`);
+    step = 'Usage panels add';
+    await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="docs-panels-add"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
+    await page.waitForFunction(() => window.__q.length >= 7, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new"]', `${where}: Usage panels' add posts one save, marked new (${JSON.stringify(await saves())})`);
+    step = 'Usage panels re-add';
+    // A second press before the file answers: the button is still drawn, and the guard reads the unanswered save.
+    await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
+    await page.waitForFunction(() => window.__q.length >= 8, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new","again"]', `${where}: Usage panels' re-add posts one save marked again (${JSON.stringify(await saves())})`);
+    step = 'View updates';
+    // The file keeps the last save and answers it; the host lists the two sets that lack a panel.
+    const last = await page.evaluate(() => window.__q[window.__q.length - 1].settings);
+    await postMsg(page, { type: 'doc-settings', settings: last });
+    const before = await page.evaluate(() => !!document.querySelector('[data-p3="update-dialog"]'));
+    await postMsg(page, { type: 'open-update-file' });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-dialog"]'), null, { timeout: 5000 }).catch(() => {});
+    // Update file reads the file as it opens: the host answers with the two sets that lack a panel, and the tables.
+    await postMsg(page, { type: 'file-sets', present: ['button', 'badge'], setUp: true, queued: [], due: { button: { state: 'current' }, badge: { state: 'current' } }, unpaneled: ['badge', 'button'], panelLeads: 2 });
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-guides-count"]') && !!document.querySelector('[data-p3="update-components-chip"]'), null, { timeout: 5000 }).catch(() => {});
+    const listed = await page.evaluate(() => ({
+      open: !!document.querySelector('[data-p3="update-dialog"]'),
+      panels: document.querySelector('[data-p3="update-dialog"] [data-p3="update-components-chip"]')?.textContent ?? null,
+      guides: document.querySelector('[data-p3="update-dialog"] [data-p3="update-guides-count"]')?.textContent ?? null,
+    }));
+    ok(!before && listed.open, `${where}: View updates: the notice's open-update-file opens Update file (${JSON.stringify({ before, open: listed.open })})`);
+    // The queued items, typed: the two sets that lack a panel, and the fixture's 4 tables, every one selected.
+    ok(listed.panels === '2 usage panels' && listed.guides === '4 tables',
+      `${where}: View updates: Update file lists what was queued, 2 usage panels and 4 tables (${JSON.stringify({ panels: listed.panels, guides: listed.guides })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4864
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the

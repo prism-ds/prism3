@@ -74,6 +74,13 @@
  *     panel's line, 6000 ms, not the error style, and Restore as its button, which restores the window; with the full
  *     window up, or after Restore, nothing is shown (mutation: `runNotice` ignoring `minimized` → run-notice/full-window
  *     and run-notice/after-restore fail by name).
+ *   · add-notice/<arm> (#4864, the owner's decisions of 2026-12-03 and, on #4926, 2026-12-04): a Docs add
+ *     (`doc-settings-save` with `add: 'new'`) shows one `figma.notify` for 5000 ms, "Added for the next file update."
+ *     with View updates, whose action posts `open-update-file`; a re-add (`add: 'again'`) says "Already in the next file
+ *     update." with the same button; a second add cancels the first add's notice and neither the run notice nor an
+ *     agent run's; a save that is not an add, or an add the file refuses, shows none (mutations: `prev?.cancel()`
+ *     dropped → add-notice/one-at-a-time; the line's period dropped → add-notice/shown; the notice shown before the
+ *     save → add-notice/refused, each by name).
  *   · strip/<arm> (#2949): minimizing to the link strip resizes the window and nothing else — the link stays on, the
  *     poll stays armed and a command sent while minimized is run; the strip skips the 380×420 floor, is never kept as
  *     the window size, ignores a late drag, and Restore returns to the size from before; Turn off (the link switched
@@ -1376,6 +1383,80 @@ section('run-notice — a run that ends while minimized shows one short host not
   ok(notices.length === 1, `run-notice/after-restore: once restored, a run's end shows no notice (${notices.length} shown)`);
 
   ui.resize = origResize;
+  delete host.notify;
+}
+
+/* ── add-notice (#4864, the owner's decisions of 2026-12-03 and, on #4926, 2026-12-04) ─────────────────────────── */
+section('add-notice — a Docs add shows one host notice with View updates, which opens Update file; the next add cancels it');
+{
+  // The expected words and the timeout are typed here (approved verbatim on #4926), never read from `add-notice.ts`.
+  type Notice = { message: string; timeout?: number; button?: { text: string; action: () => boolean | void }; cancelled: boolean };
+  const notices: Notice[] = [];
+  host.notify = (message: string, o: Omit<Notice, 'message' | 'cancelled'> = {}) => {
+    const n: Notice = { message, ...o, cancelled: false };
+    notices.push(n);
+    return { cancel: () => { n.cancelled = true; } };
+  };
+  const rec = { panels: false, cover: true, styleGuide: null };
+  // The adds below mark panels added, which a save never lowers (#4809), so the file's record is put back after.
+  const keptDocs = root.getSharedPluginData('prism3', 'prism3:docSettings');
+  const lines = (from: number) => JSON.stringify(notices.slice(from).map((x) => x.message));
+
+  await toUi({ type: 'doc-settings-save', settings: rec });
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, cover: false } });
+  ok(notices.length === 0, `add-notice/setting: a settings change that is not an add shows no notice (${notices.length} shown)`);
+
+  // A REFUSED SAVE, sent as an add: the file throws, so the panel hears the error and no notice confirms it.
+  const write = root.setSharedPluginData;
+  posted.length = 0;
+  root.setSharedPluginData = () => { throw new Error('test host: this file is read-only'); };
+  try { await toUi({ type: 'doc-settings-save', settings: { ...rec, panels: true }, add: 'new' }); } finally { root.setSharedPluginData = write; }
+  const answer = posted.find((m) => m.type === 'doc-settings') as { error?: unknown } | undefined;
+  ok(notices.length === 0 && typeof answer?.error === 'string',
+    `add-notice/refused: an add whose save the file refuses shows no notice, and the panel hears the error (${notices.length} shown, ${JSON.stringify(answer?.error ?? null)})`);
+
+  // Notices that are not an add's: the run notice, shown minimized, and an agent run's start notice, up while its
+  // write runs. An add made while each is up cancels neither.
+  await toUi({ type: 'minimize-ui', minimized: true });
+  await toUi({ type: 'run-ended', line: 'Update file finished.' });
+  await toUi({ type: 'minimize-ui', minimized: false });
+  let agentNotice: { message: string; cancelled: boolean } | null = null;
+  duringCall = () => {
+    (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'doc-settings-save', settings: { ...rec, panels: true }, add: 'new' });
+    const n = notices.find((x) => x.message.startsWith('Agent running'));
+    agentNotice = n ? { message: n.message, cancelled: n.cancelled } : null;
+  };
+  const go = await send('file-setup', {}, 'run-4864-a');
+  await tick();
+  duringCall = null;
+  await read(go.id);
+  const runNoticeKept = notices.find((x) => x.message === 'Update file finished.');
+  ok(!!runNoticeKept && !runNoticeKept.cancelled && agentNotice !== null && (agentNotice as { cancelled: boolean }).cancelled === false,
+    `add-notice/others-kept: an add cancels neither the run notice nor the agent-run notice (${JSON.stringify({ run: runNoticeKept?.cancelled ?? 'none', agent: agentNotice })})`);
+
+  // A NEW ADD: the queue changes.
+  const other = notices.length;
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, panels: true, styleGuide: { added: ['t1'] } }, add: 'new' });
+  const first = notices[other];
+  ok(notices.length === other + 1 && first?.message === 'Added for the next file update.',
+    `add-notice/shown: a new add shows one notice, "Added for the next file update." (${lines(other)})`);
+  ok(first?.button?.text === 'View updates' && typeof first?.button?.action === 'function', `add-notice/action: its one button is View updates (${JSON.stringify(first?.button?.text)})`);
+  ok(first?.timeout === 5000, `add-notice/timeout: it stays up 5000 ms (${JSON.stringify(first?.timeout)})`);
+
+  // A RE-ADD: the queue already holds it.
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, panels: true, styleGuide: { added: ['t1'] } }, add: 'again' });
+  const second = notices[other + 1];
+  ok(notices.length === other + 2 && second?.message === 'Already in the next file update.' && second?.button?.text === 'View updates' && second?.timeout === 5000,
+    `add-notice/again: a re-add shows "Already in the next file update." with View updates, 5000 ms (${JSON.stringify(second && { m: second.message, b: second.button?.text, t: second.timeout })})`);
+  ok(first?.cancelled === true && second?.cancelled === false,
+    `add-notice/one-at-a-time: a second add cancels the first add's notice before showing its own (${JSON.stringify(notices.slice(other).map((x) => ({ m: x.message, c: x.cancelled })))})`);
+
+  posted.length = 0;
+  second?.button?.action();
+  for (let i = 0; i < 5; i++) await settle();
+  ok(posted.filter((m) => m.type === 'open-update-file').length === 1, `add-notice/open: View updates posts one open-update-file to the panel (${JSON.stringify(posted.map((m) => m.type))})`);
+
+  root.setSharedPluginData('prism3', 'prism3:docSettings', keptDocs);
   delete host.notify;
 }
 
