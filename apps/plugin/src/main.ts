@@ -2223,13 +2223,14 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     }
     const page = scaffold.fileComponentsPage;
     let assetNote = '';
-    let assets: { built?: string[]; fontMisses?: string[]; skipped?: boolean; styleGuideCells?: unknown; furnitureTemplates?: unknown; docBlock?: unknown } = {};
+    let assets: { built?: string[]; fontMisses?: string[]; skipped?: boolean; tidied?: boolean; styleGuideCells?: unknown; furnitureTemplates?: unknown; docBlock?: unknown } = {};
     if (page) {
       // IDEMPOTENT ASSET BUILD: skipped when the page already holds either set, in any case (`ensureFileComponents`).
       const res = await ensureFileComponents(figma, page);
       if (res.skipped) {
-        assetNote = ', file components already present (skipped)';
-        assets = { skipped: true };
+        // #4919: a file set up before #4917 has its `_Headings` moved off its `_Section-header`, once.
+        assetNote = `, file components already present (skipped${res.tidied ? '; _Headings moved off _Section-header' : ''})`;
+        assets = { skipped: true, ...(res.tidied ? { tidied: true } : {}) };
       } else {
         assets = { built: res.built, fontMisses: res.fontMisses };
         assetNote = `, built ${res.built.join(' + ')}` +

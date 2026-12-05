@@ -443,18 +443,38 @@ export interface FileComponentsPage {
 }
 
 /**
+ * THE LEFTOVER PAIR (#4919, owner decision B). Before #4917, `buildFileComponents` placed neither set, so a file set up
+ * then holds `_Headings` over `_Section-header`, both at 0,0. When the page's top-level `_Section-header` and `_Headings`
+ * are BOTH still at 0,0, where that build left them, `_Headings` moves clear by the page's one rule (`placeClear`). A pair
+ * someone has moved is left alone, as is every other set, and a moved `_Headings` is no longer at 0,0, so a second run
+ * moves nothing. Returns whether it moved.
+ */
+export const tidyLeftoverPair = (page: { readonly children?: readonly unknown[] }): boolean => {
+  type Top = { type?: unknown; name?: unknown; x?: unknown; y?: unknown };
+  const top = (page.children ?? []) as Top[];
+  const find = (set: string): Top | undefined => top.find((n) => n.type === 'COMPONENT_SET' && isTemplateSet(n.name, set));
+  const atOrigin = (n: Top | undefined): n is Top => n?.x === 0 && n.y === 0;
+  const sh = find(SECTION_HEADER_SET);
+  const hd = find(HEADINGS_SET);
+  if (!atOrigin(sh) || !atOrigin(hd)) return false;
+  placeClear(page, [hd]);
+  return true;
+};
+
+/**
  * File setup's IDEMPOTENT build: skip when the page already holds either template set, in any case, so a
  * re-run does not stack a second `_Section-header`/`_Headings` beside the first — and a file whose set is
- * `_section-header` is not given a second one beside it. Builds both otherwise.
+ * `_section-header` is not given a second one beside it. Builds both otherwise. A skip first moves the leftover
+ * pair apart, once (`tidyLeftoverPair`, #4919).
  */
 export const ensureFileComponents = async (
   api: FileComponentsApi,
   page: FileComponentsPage,
-): Promise<{ skipped: true } | ({ skipped: false } & FileComponentsResult)> => {
+): Promise<{ skipped: true; tidied: boolean } | ({ skipped: false } & FileComponentsResult)> => {
   const already = page.findOne?.((node) => {
     const n = node as { type?: unknown; name?: unknown };
     return n.type === 'COMPONENT_SET' && (isTemplateSet(n.name, SECTION_HEADER_SET) || isTemplateSet(n.name, HEADINGS_SET));
   });
-  if (already) return { skipped: true };
+  if (already) return { skipped: true, tidied: tidyLeftoverPair(page) };
   return { skipped: false, ...(await buildFileComponents(api, page)) };
 };
