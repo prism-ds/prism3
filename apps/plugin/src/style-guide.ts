@@ -1150,14 +1150,10 @@ const ANIM_SEP = ANIMATION_STYLE_SEPARATOR;
  *  either separator. */
 const currentAnimationName = (name: string): string => name.split(FORMER_ANIMATION_STYLE_SEPARATOR).join(ANIM_SEP);
 const DEFAULT_LEAF = new RegExp(`${ANIM_SEP.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}default$`);
+/** The Plays cell of a pattern that has no animation style, only its style-guide row (Q-PT18 A). */
+const STYLE_GUIDE_ONLY = 'Style guide only';
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-/**
- * THE ANIMATION-STYLE TABLE (#2857 motion phase 3, Q-PT22 A): one row per animation style the file holds, its reduced
- * sibling in the same row, then one row per pattern that is style-guide only (hover and press until a style can carry a
- * fill color, Q-PT18 A). The specimen is a card playing the style. DRAFT copy, for the owner: the title, the column
- * names "Plays" and "Reduced", "Style guide only", and "—".
- */
 /** The plain name of each Figma animation an entry is added from, by the entry's `styleId` (owner decision A on #4717,
  *  2026-12-04; #4956). The entry's `name` is a localization key on a real host (`motion.preset_name.<snake>`, the
  *  2026-11-29 Mac check on #4694), so it is not read: a change to its format moves no cell. A styleId not here prints as
@@ -1167,6 +1163,12 @@ const ANIMATION_KIND_LABELS: Record<string, string> = {
 };
 const animationKindLabel = (e: { styleId?: string; name: string }): string => (e.styleId ? ANIMATION_KIND_LABELS[e.styleId] ?? e.styleId : e.name);
 
+/**
+ * THE ANIMATION-STYLE TABLE (#2857 motion phase 3, Q-PT22 A): one row per animation style the file holds, its reduced
+ * sibling in the same row, then one row per pattern that is style-guide only (hover and press until a style can carry a
+ * fill color, Q-PT18 A). The specimen is a card playing the style. DRAFT copy, for the owner: the title, the column
+ * names "Plays" and "Reduced", "Style guide only", and "—".
+ */
 const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): SgTable[] => {
   // Either spelling (#4777). Where a file holds both spellings of one name, the plain one wins, as it does on Apply Theme.
   const read = (catalog.animationStyles ?? []).map((s) => ({ ...s, name: currentAnimationName(s.name), former: s.name !== currentAnimationName(s.name) }));
@@ -1197,10 +1199,12 @@ const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): Sg
       const reduced = byName.get(`${s.folder}${ANIM_SEP}reduced`)?.description || animationReducedWords(s.folder) || '—';
       return row(s.id, s.folder, plays, reduced, s.description ?? '');
     }),
-    ...guide.map((g) => row('', g.name, 'Style guide only', g.reduced, g.description)),
+    ...guide.map((g) => row('', g.name, STYLE_GUIDE_ONLY, g.reduced, g.description)),
   ];
-  // The header counts the rows that carry a style, from the rows themselves (#4943), so it can't drift from the table.
+  // The header counts from the rows themselves (#4943), so it can't drift from the table: the rows that carry a style,
+  // then the rows whose Plays cell says they are style guide only (owner decision A, 2026-12-05), a clause left out at 0.
   const n = rows.filter((r) => r.variableId).length;
+  const guideOnly = rows.filter((r) => r.cells[0]?.value === STYLE_GUIDE_ONLY).length;
   return [{
     key: `animation|${ANIMATION_STYLES_ID}|${prefix.join(ANIM_SEP)}`,
     type: 'animation',
@@ -1208,7 +1212,7 @@ const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): Sg
     page: SEMANTIC_PAGE,
     collectionId: ANIMATION_STYLES_ID,
     title: 'Animation styles',
-    description: `${n} animation style${n === 1 ? '' : 's'} in this file`,
+    description: `${n} animation style${n === 1 ? '' : 's'} in this file${guideOnly ? `, ${guideOnly} style guide only` : ''}`,
     modes: [STYLE_SPECIMEN],
     columns: ['Token', STYLE_SPECIMEN.name, 'Plays', 'Reduced', ...(options.description === false ? [] : ['Description'])],
     rows,
