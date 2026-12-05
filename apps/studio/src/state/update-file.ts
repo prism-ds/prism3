@@ -369,21 +369,47 @@ export type CleanKind = typeof CLEAN_KINDS[number];
 
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
-  button: 'Update file',
+  /** #4992 S1 (DRAFT for the owner): the top bar's button that opens the Updates drawer, its count, the drawer's title,
+   *  its collapse control's name and its two tabs, each tab's count after a middle dot. */
+  button: 'Updates',
   busy: 'Updating',
-  title: 'Update file',
-  tabUpdate: 'Update',
+  count: (n: number): string => ` · ${n}`,
+  title: 'Updates',
+  collapse: 'Hide updates',
+  tabQueue: 'Queue',
   tabClean: 'Clean up',
+  tabCount: (label: string, n: number | null): string => (n ? `${label} · ${n}` : label),
+  /** #4992 S1 (DRAFT): the Queue tab's groups, its rows and their Remove (✕) names, the left-out group and its Add. */
+  groupFile: 'File',
+  groupTheme: 'Theme',
+  themeRow: 'Variables and styles',
+  themeChanged: 'Differs from the brand',
+  groupAdded: 'Components · added',
+  groupDue: 'Components · out of date',
+  groupDocs: 'Docs · added',
+  needs: (names: readonly string[]): string => `+ ${names.join(', ')}`,
+  removeName: (name: string): string => `Remove ${name}`,
+  panelsCount: (n: number): string => plural(n),
+  leftOut: 'Not in this update',
+  addBack: 'Add',
+  addBackName: (name: string): string => `Add ${name}`,
+  /** #4992 S1 (DRAFT, board B6): the empty Queue, then the last check's result and Check again. */
+  empty: 'Nothing queued',
+  emptyLead: 'Sets chosen on Components, and usage panels or style guides added in Docs, are listed here.',
+  lastCheck: 'Last check',
+  setsUpToDate: (n: number): string => `${plural(n)} up to date`,
+  setsOutOfDate: (n: number): string => `${plural(n)} out of date`,
+  checkAgain: 'Check again',
+  /** #4992 S1 (DRAFT): the foot's Update file, with the number of items it writes. */
+  goItems: (label: string, n: number): string => (n ? `${label} · ${n} item${n === 1 ? '' : 's'}` : label),
   checking: 'Checking the file…',
   readError: 'Couldn’t read this file’s component sets. Close this and try again.',
   leadFresh: 'This file isn’t set up for Prism3 yet. This first update sets it up.',
-  lead: 'Tick what to write. Untick what should wait.',
   setup: 'Set up file',
   setupSub: 'The pages, the templates and the style-guide cells. The cover too, while Docs has it on.',
   /** #3467 (Q3 A): Set up file's line on a set-up file that lacks something setup owns. DRAFT for the owner's sign-off. */
   setupMissing: (names: readonly string[]) => `Builds what this file lacks: ${names.join(', ')}.`,
   theme: 'Theme',
-  themeSub: 'The brand’s variables and styles. Layers bound to them restyle at once.',
   /** #3422 Q44 A: the Theme row's tag when the file's variables already match the brand. The sets' own status word. */
   themeCurrent: 'Up to date',
   /** #3129 (Q832 A, Q3129.7–11 A): the add queue's group and the due sets' group. DRAFT, the wireframe's own words.
@@ -392,7 +418,6 @@ export const UPDATE_COPY = {
   toAdd: 'To add',
   /** #4809: DRAFT, panels are added in Docs, not switched on. */
   toAddSub: (n: number): string => `${plural(n)} chosen on Components. Each is added with its usage panel once usage panels are added in Docs.`,
-  removeSet: (name: string): string => `Remove ${name} from To add`,
   /** #3306 Q3306.5 A: the line under To add's rows naming the sets they nest that the file lacks. DRAFT, the proposal's words. */
   alsoAdds: (names: readonly string[]): string => `Also adds: ${names.join(', ')}.`,
   removeAll: 'Remove all',
@@ -452,9 +477,9 @@ export const UPDATE_COPY = {
   checkUnrecorded: (n: number): string => `Check ${n} set${n === 1 ? '' : 's'}`,
   saves: 'Saves a version first. If Figma refuses the save, nothing is written.',
   status: { queued: 'To add', needed: 'Needed', new: 'Not in file', due: 'Due', kept: 'Kept edits', off: 'Updates off', hand: 'Hand-edited', unchecked: 'Not checked yet', checking: 'Checking…', current: 'Up to date' } as Record<SetStatus, string>,
-  /** Q3129.11 A: the badge's name, split: "Update file, 7 to add, 3 due", with ", theme" when the Theme item counts, and
+  /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, DRAFT: the button's own name first), with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
-  badgeName: (p: BadgeParts): string => ['Update file', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : '',
+  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : '',
     // #4762 (approved, comment 7351965380): the Style guides row's part, as the Usage panels group's.
     p.guides ? 'style guides' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
@@ -475,7 +500,7 @@ export const UPDATE_COPY = {
   guidesCount: (n: number): string => (n === 0 ? 'No tables' : `${n} table${n === 1 ? '' : 's'}`),
   go: 'Update file',
   /** #3713 (3 of 4, DRAFT): beside a disabled Update file, `goWhyOf`. */
-  nothing: (blocked: readonly string[]): string => (blocked.length ? `Nothing to write: ${andList(blocked)} can’t be updated yet.` : 'Nothing to write: nothing above is ticked.'),
+  nothing: (blocked: readonly string[]): string => (blocked.length ? `Nothing to write: ${andList(blocked)} can’t be updated yet.` : 'Nothing to write: the queue is empty.'),
   goFresh: 'Set up and update',
   cancel: 'Cancel',
   close: 'Close',
@@ -622,6 +647,11 @@ export const libraryChangesOf = (defs: readonly string[], check: { readonly sets
 /** #3712 (Q-UD3 A, the owner's decision of 2026-11-14): Components' card opens by itself only while it holds something
  *  that needs attention, a set that can't update yet or a set that is due. Otherwise it stays folded, its chip saying
  *  what it holds. The person's own fold or open holds for that opening (the shell's `compsOpen`). */
+/** #4992 S1: how many items the Queue lists, the number its tab and Update file carry. Set up file, Theme, the Usage
+ *  panels group and the Style guides row count one each; each queued set, each due set left in and each Kept edits set
+ *  whose choice runs it, one each. */
+export const queueItemsOf = (n: { readonly setup: boolean; readonly theme: boolean; readonly added: number; readonly due: number; readonly kept: number; readonly panels: boolean; readonly guides: boolean }): number =>
+  (n.setup ? 1 : 0) + (n.theme ? 1 : 0) + n.added + n.due + n.kept + (n.panels ? 1 : 0) + (n.guides ? 1 : 0);
 export const compsOpensOf = (n: { readonly blocked: number; readonly due: number }): boolean => n.blocked > 0 || n.due > 0;
 
 /** #4878 (owner decision A, 2026-12-03): one of Clean up's rows. `n` is what Remove removes for it; `groups` are its names,
