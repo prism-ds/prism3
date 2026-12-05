@@ -99,7 +99,7 @@ export interface SgLayoutGrid { pattern: string; count?: number; gutterSize?: nu
 /** A local grid style (#3171), as `getLocalGridStylesAsync` returns it. */
 export interface SgGridStyle { id: string; name: string; description?: string; layoutGrids: readonly SgLayoutGrid[] }
 /** A local custom animation style (#2857 motion phase 3), as `getLocalCustomAnimationStylesAsync` returns it: its entries
- *  by the name of the Figma animation each was added from. */
+ *  by the plain name of the Figma animation each was added from (`animationKindLabel`, #4717). */
 export interface SgAnimationStyle { id: string; name: string; description?: string; entries: readonly string[]; notCarried?: readonly string[] }
 export interface SgCatalog {
   collections: readonly SgCollection[];
@@ -1158,6 +1158,19 @@ const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') 
  * fill color, Q-PT18 A). The specimen is a card playing the style. DRAFT copy, for the owner: the title, the column
  * names "Plays" and "Reduced", "Style guide only", and "—".
  */
+/** The plain name of each Figma animation an entry is added from, by its `styleId` (owner decision A on #4717,
+ *  2026-12-04). On a real host an entry's `name` is a localization key, `motion.preset_name.<id in snake case>` (the
+ *  2026-11-29 Mac check on #4694), so the id is read off the key. An id not here prints as itself, and a name that is
+ *  not a key prints as read. */
+const ANIMATION_KIND_LABELS: Record<string, string> = {
+  Position: 'Position', Scale: 'Scale', Rotation: 'Rotation', Size: 'Size', Opacity: 'Opacity', Path: 'Path', TextStagger: 'Text stagger',
+};
+const animationKindLabel = (name: string): string => {
+  const key = /^motion\.preset_name\.(\w+)$/.exec(name);
+  const id = key ? key[1].split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('') : name;
+  return ANIMATION_KIND_LABELS[id] ?? id;
+};
+
 const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): SgTable[] => {
   // Either spelling (#4777). Where a file holds both spellings of one name, the plain one wins, as it does on Apply Theme.
   const read = (catalog.animationStyles ?? []).map((s) => ({ ...s, name: currentAnimationName(s.name), former: s.name !== currentAnimationName(s.name) }));
@@ -1668,7 +1681,7 @@ export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?:
       // What the style doesn't carry yet, as the animation writer stamps it (#4608 review, finding 3).
       let notCarried: string[] = [];
       try { const raw = t.getSharedPluginData?.('prism3', 'animation-not-carried'); if (raw) notCarried = JSON.parse(raw) as string[]; } catch { /* unreadable: none said */ }
-      return { id: t.id, name: t.name, description: t.description, entries: (t.animationEntries ?? []).map((e) => e.name), ...(notCarried.length ? { notCarried } : {}) };
+      return { id: t.id, name: t.name, description: t.description, entries: (t.animationEntries ?? []).map((e) => animationKindLabel(e.name)), ...(notCarried.length ? { notCarried } : {}) };
     }),
   };
   return { catalog, collectionById: new Map(cols.map((c) => [c.id, c])), variableById: new Map(vs.map((v) => [v.id, v])) };
