@@ -27,7 +27,7 @@
  *                  prefix still there once. A member whose prefix a designer took off is listed again and marked again,
  *                  only it. Mutation: the dry run planning a member already kept and marked deprecated as a drop again
  *                  (the `retainedOf` arm in `dryRunSet` dropped) → `retained/again dry run`, `retained/again row`,
- *                  `retained/again apply`.
+ *                  `retained/again apply`, `retained/unmarked dry run`, `retained/unmarked apply`.
  *   add/…          a member the plan gained is built into the set; every existing member keeps its key.
  *   member-order/… a member whose name lists its segments in another order (#2944) is renamed to the plan's order and
  *                  updated in place, no rename listed or counted, and a build skips it as present: the set keeps 45
