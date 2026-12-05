@@ -17,33 +17,22 @@
  * `runApplyTheme` and the paste steps, pass the list (`bindingCollectionsOf` in `preflight.ts`), and
  * `test-write-preflight.ts` holds each to it.
  *
- * `bindingPool` is the same set as a list, for a caller that must see a name held twice (`applyVarCollectionPlan`'s
- * pass B, #4948); `bindingTargets` indexes it by name.
- *
  * Compiled under `tsconfig.main.json`. No import, so every executor port can use it without depending on another.
  */
-type BindingVars<V> = {
-  getLocalVariablesAsync(): Promise<readonly V[]>;
-  getLocalVariableCollectionsAsync?(): Promise<readonly { id: string; name: string }[]>;
-};
-
-export const bindingPool = async <V extends { name: string; variableCollectionId?: string }>(
-  vars: BindingVars<V>,
+export const bindingTargets = async <V extends { name: string; variableCollectionId?: string }>(
+  vars: {
+    getLocalVariablesAsync(): Promise<readonly V[]>;
+    getLocalVariableCollectionsAsync?(): Promise<readonly { id: string; name: string }[]>;
+  },
   bindIn?: readonly string[],
-): Promise<readonly V[]> => {
+): Promise<Map<string, V>> => {
   const all = await vars.getLocalVariablesAsync();
-  if (!bindIn) return all;
+  if (!bindIn) return new Map(all.map((v) => [v.name, v] as const));
   const collections = (await vars.getLocalVariableCollectionsAsync?.()) ?? [];
   const ids = new Set<string>();
   for (const name of bindIn) {
     const c = collections.find((x) => x.name === name);
     if (c) ids.add(c.id);
   }
-  return all.filter((v) => v.variableCollectionId !== undefined && ids.has(v.variableCollectionId));
+  return new Map(all.filter((v) => v.variableCollectionId !== undefined && ids.has(v.variableCollectionId)).map((v) => [v.name, v] as const));
 };
-
-/** The pool by name, the last listed winning. */
-export const bindingTargets = async <V extends { name: string; variableCollectionId?: string }>(
-  vars: BindingVars<V>,
-  bindIn?: readonly string[],
-): Promise<Map<string, V>> => new Map((await bindingPool(vars, bindIn)).map((v) => [v.name, v] as const));

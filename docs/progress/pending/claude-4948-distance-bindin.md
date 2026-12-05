@@ -7,11 +7,12 @@ variable, since a name held twice binds neither, but a file that still holds a s
 `space/100` got an unbound distance and a "the file holds two" miss on every Apply.
 
 ### What changed
-- **`binding-targets.ts`** gains `bindingPool`, the same `bindIn`-scoped set as `bindingTargets` but as a list. Pass B
-  needs the list, not the by-name map, because it must still see a name its collections hold twice and refuse it.
-  `bindingTargets` is now that list indexed by name; its callers are unchanged.
-- **`applyVarCollectionPlan`** takes `bindIn` and reads pass B's out-of-plan targets through `bindingPool`.
-  `runApplyTheme` passes its list to both calls, the type variables and the motion variables. The type pass finds
+- **`applyVarCollectionPlan`'s pass B** keeps only variables in the `bindIn` collections, each name resolved as
+  `bindingTargets` resolves it (the first collection carrying it). It reads them as a list, not through
+  `bindingTargets`, because that index keeps the last of a name held twice, and pass B must still see the duplicate
+  to refuse it. `binding-targets.ts` itself is left alone: the component executor imports it, so a refactor there
+  would raise `EXECUTOR_REVISION` and make every built member read as needing a re-apply.
+- **`applyVarCollectionPlan`** takes `bindIn`. `runApplyTheme` passes its list to both calls, the type variables and the motion variables. The type pass finds
   nothing out of plan today, so passing it there changes nothing; it keeps both production calls on one rule.
 - **The paste path stays whole-file** (`mcp-steps.ts`), as the issue asked: it matches the passes around it.
 

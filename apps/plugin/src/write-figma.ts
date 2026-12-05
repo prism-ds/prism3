@@ -38,7 +38,7 @@
  * unit-testable against an in-memory shim (see `apps/plugin/test-write.mjs`) with no real Figma.
  */
 import { type WritePlan, type Rgba, type FloatCollectionPlan, type VarCollectionPlan, renameMap, openMigration, renameCollections, renameVariables, type RenameMap, type MaterializationStep, type Migration, MATERIALIZATION_RENAMES, CORE_COLLECTION, UNSCOPED_TYPES, type FigmaEasing, coreGroupOf, ownedCoreGroup, rootOf, sliceGroupOf as sliceGroupOfRules } from '@prism3/engine/figma';
-import { bindingPool, bindingTargets } from './binding-targets';
+import { bindingTargets } from './binding-targets';
 
 /** The minimal `figma.variables` surface the executor needs. Declaring it as a port (rather than
  *  reaching for the global `figma`) is what lets the Node harness drive `applyWritePlan` with a
@@ -992,7 +992,16 @@ export const applyVarCollectionPlan = async (
   // collection's `space/*` is not a second candidate. A name those collections hold twice binds neither: a miss, never a guess.
   const elsewhere = new Set(plans.flatMap((p) => p.rows.flatMap((r) => r.aliasByMode)).filter((t): t is string => !!t && !byNameGlobal.has(t)));
   const inFile = new Map<string, Variable | null>();
-  if (elsewhere.size) for (const v of await bindingPool(vars, bindIn)) if (elsewhere.has(v.name)) inFile.set(v.name, inFile.has(v.name) ? null : v);
+  if (elsewhere.size) {
+    // Each `bindIn` name resolves as `bindingTargets` resolves it: the FIRST collection carrying it. Read as a list, not
+    // through that index, which keeps the last of a name held twice and so could not refuse it.
+    const cols = bindIn && await vars.getLocalVariableCollectionsAsync();
+    const ids = cols && new Set(bindIn!.map((n) => cols.find((c) => c.name === n)?.id).filter(Boolean));
+    for (const v of await vars.getLocalVariablesAsync()) {
+      if (ids && !ids.has(v.variableCollectionId)) continue;
+      if (elsewhere.has(v.name)) inFile.set(v.name, inFile.has(v.name) ? null : v);
+    }
+  }
   let bound = 0;
   for (const p of plans) {
     const modeIds = modeIdsByCollection.get(p.name)!;
