@@ -433,6 +433,7 @@ lands without a second bump.
 | `CONTRACT_VERSION` | PR | guaranteed paths added |
 |---|---|---|
 | 15.1.0 | (#3408, Q-HT1 A) | `space.550`, the 44px step beside the half steps `space.150` and `space.250`: the hit-target floor a medium or large Button binds in code |
+| 15.2.0 | #4332 (#2857, Q-MP7 option 3) | `motion.duration.{long,longer,longest}` and their `motion.duration-reduced.*` twins: the three long steps past `slower`, 900, 1100 and 1300ms at the standard tempo |
 | 15.3.0 | (#4110, OD-A3 A) | `icon.size.2xl`, 64px: Avatar's x-large size, one on-grid step past the icon ladder's five control-paired steps |
 | 15.4.0 | (#3510, Q-SP1 E) | `motion.spring-easing.{snappy,gentle,bouncy}` and `motion.spring-duration.{snappy,gentle,bouncy}`: each spring as CSS plays it, a `linear()` curve and its settle time |
 
