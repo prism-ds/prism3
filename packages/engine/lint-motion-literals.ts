@@ -71,6 +71,13 @@
  *      exit half is read from the emission (each brand's `.exit`), never from the skill. A floor on the rows read keeps
  *      a parse that stopped reaching the tables from passing (8 rows, 2026-12-05). Its limit: a row's exit is read
  *      against the same row's entrance, so an exit that names another track's preset by path passes.
+ *   4f. RECIPE DELAYS (#4973, owner decision, 2026-12-05, on #4942) — half 4's delay check reads each recipe as the
+ *      oracle for its defs, so a delay dropped from a recipe silently drops from what its defs owe. `RECIPE_DELAYS`,
+ *      typed here from the owner decisions, lists the `motion.delay.*` names each recipe binds: the spinner's and
+ *      Progress's `show` and `min-show`. Every recipe section binds exactly its typed list (none, when untyped): a typed
+ *      name the section never cites fails as RECIPE DELAY UNBOUND, a cited name the list lacks as RECIPE DELAY UNTYPED,
+ *      and a typed recipe the skill lacks as REPRESENTED. Its limit: it reads which delays a recipe names, not the job
+ *      its sentence gives each one.
  *   5. DEF RESOLUTION (#4745, #4775) — every `motion.*` name a def cites in a field that SHIPS resolves. Half 2's
  *      resolver (`scanPaths`, the same oracle: each brand's committed `out/<brand>.tokens.json`) runs over every
  *      `SHIPPED_FIELDS` entry in every registered def (its prop descriptions, `docs.*`, `ai.*`, `accessibility.*`,
@@ -137,7 +144,9 @@
  * OFF-RECIPE naming `badge`; the Badge recipe's reduced form back to `motion.duration-reduced.normal` both ways → RECIPE
  * REDUCED OFF-PRESET naming Badge; the Dialog's centered panel exit on `motion.duration.fast` with `motion.easing-role.exit` →
  * RECIPE EXIT OFF-PRESET naming Dialog's Panel, centered; the Badge recipe's exit naming no token → RECIPE EXIT UNBOUND naming
- * Badge (#4939).
+ * Badge (#4939); the spinner recipe's `motion.delay.min-show` row dropped → RECIPE DELAY UNBOUND naming Spinner, delayed
+ * show; the spinner's `motion.delay.min-show` dropped from its exit → DEF DELAY UNNAMED naming `spinner`; both dropped
+ * together → RECIPE DELAY UNBOUND alone (#4973).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -437,6 +446,23 @@ export const scanDefDelays = (recipe: string, section: string, def: Pick<Compone
   const said = new Set([...own.matchAll(PATH)].map((m) => m[0]));
   return [...recipeNames(section)].filter((n) => n.startsWith('motion.delay.') && !said.has(n))
     .map((n) => `DEF DELAY UNNAMED: ${def.id}'s motion prose never names ${n}, which the "${recipe}" recipe binds`);
+};
+/** Half 4f (#4973): which `motion.delay.*` names each recipe binds, typed here from the owner decisions, never read
+ *  from the skill. Half 4's delay check takes the recipe as the oracle for its defs, so a delay dropped from the recipe
+ *  drops from what its defs owe and nothing fails; this list is the recipe's own memory. The spinner's recipe binds
+ *  `motion.delay.min-show` beside `motion.delay.show` (owner decision, 2026-12-05, on #4942), as Progress does. */
+export const RECIPE_DELAYS: Record<string, readonly string[]> = {
+  'Spinner, delayed show': ['motion.delay.show', 'motion.delay.min-show'],
+  Progress: ['motion.delay.show', 'motion.delay.min-show'],
+};
+/** Half 4f for one recipe section: it binds exactly the delays `RECIPE_DELAYS` types for it (none, when untyped). */
+export const scanRecipeDelays = (recipe: string, section: string): string[] => {
+  const want = RECIPE_DELAYS[recipe] ?? [];
+  const got = [...recipeNames(section)].filter((n) => n.startsWith('motion.delay.'));
+  return [
+    ...want.filter((n) => !got.includes(n)).map((n) => `RECIPE DELAY UNBOUND: the "${recipe}" recipe never binds ${n}, which RECIPE_DELAYS types for it`),
+    ...got.filter((n) => !want.includes(n)).map((n) => `RECIPE DELAY UNTYPED: the "${recipe}" recipe binds ${n}, which RECIPE_DELAYS does not type for it`),
+  ];
 };
 
 /** Half 4e (#4939): the recipes against R3. Each table row of a recipe section, split into its cells, with the header's
@@ -784,6 +810,11 @@ const selfCheck = (): string[] => {
   if (!scanDefExit('R', sec, { id: 'x', motion: { exit: 'Fades on motion.duration.fast with motion.easing-role.exit.' } }).some((b) => b.startsWith('DEF EXIT OFF-RECIPE: x\'s motion.exit names motion.duration.fast'))) bad.push('DEF EXIT OFF-RECIPE no longer fires on an exit naming a step the recipe does not bind');
   if (scanDefDelays('R', sec, { id: 'x', motion: { enter: 'After motion.delay.show it fades in.' } }).length) bad.push('DEF DELAY UNNAMED fires on a def that names the delay');
   if (!scanDefDelays('R', sec, { id: 'x', motion: { enter: 'After `delay` it fades in.' } }).some((b) => b.startsWith('DEF DELAY UNNAMED'))) bad.push('DEF DELAY UNNAMED no longer fires on a def that leaves the delay unnamed');
+  // #4973: the recipe's delays against RECIPE_DELAYS, both ways.
+  const spin = '### Spinner, delayed show\n\n| waits | `motion.delay.show` |\n| stays | `motion.delay.min-show` |\n';
+  if (scanRecipeDelays('Spinner, delayed show', recipeSections(spin).get('Spinner, delayed show') ?? '').length) bad.push('RECIPE DELAY UNBOUND or UNTYPED fires on a recipe binding exactly its typed delays');
+  if (!scanRecipeDelays('Spinner, delayed show', '| waits | `motion.delay.show` |').some((b) => b.startsWith('RECIPE DELAY UNBOUND') && b.includes('motion.delay.min-show'))) bad.push('RECIPE DELAY UNBOUND no longer fires on a recipe that drops a typed delay');
+  if (!scanRecipeDelays('Dialog', '| waits | `motion.delay.show` |').some((b) => b.startsWith('RECIPE DELAY UNTYPED'))) bad.push('RECIPE DELAY UNTYPED no longer fires on a recipe binding a delay RECIPE_DELAYS does not type');
   if (scanDefStill('F', { id: 'x', motion: { enter: 'None. It appears at once.', exit: 'None.', reduceMotion: 'The same.' } }).length) bad.push('a still def that agrees with its recipe is reported');
   if (!scanDefStill('F', { id: 'x' }).some((b) => b.startsWith('DEF MOTION MISSING'))) bad.push('DEF MOTION MISSING no longer fires on a still def with no motion field');
   if (!scanDefStill('F', { id: 'x', motion: { enter: 'Fades in on motion.preset.fade.', exit: 'None.', reduceMotion: 'The same.' } }).some((b) => b.startsWith('DEF STILL ANIMATES'))) bad.push('DEF STILL ANIMATES no longer fires on a still def that binds a token');
@@ -910,7 +941,7 @@ let defsRead = 0;
 }
 // Half 4e: every recipe against R3 (#4939). The presets that carry an exit half are read from the emission: a preset
 // counts when every brand emits its `.exit`.
-let recipeExitRowsRead = 0;
+let recipeExitRowsRead = 0, recipeDelaysRead = 0;
 {
   const skillPath = join(repo, SKILL_DIR, 'SKILL.md');
   const skill = existsSync(skillPath) ? readFileSync(skillPath, 'utf8') : '';
@@ -922,7 +953,11 @@ let recipeExitRowsRead = 0;
     const res = scanRecipeExit(recipe, section, reduced.get(recipe) ?? '', withExit);
     recipeExitRowsRead += res.rows;
     failures.push(...res.bad);
+    // Half 4f (#4973): the recipe's delays against the typed list.
+    failures.push(...scanRecipeDelays(recipe, section));
+    if (RECIPE_DELAYS[recipe]) recipeDelaysRead++;
   }
+  for (const recipe of Object.keys(RECIPE_DELAYS)) if (!recipeSections(skill).has(recipe)) failures.push(`REPRESENTED: the skill has no "### ${recipe}" recipe, and RECIPE_DELAYS types delays for it`);
 }
 // Halves 4b and 4c: a still recipe's defs (#4528), and a row against its nested control (#3665).
 let stillRead = 0, nestedRead = 0;
@@ -1028,4 +1063,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe, whose entrance names a token, and whose exit and delays are the recipe's; ${recipeExitRowsRead} recipe row(s) leaving on their entrance preset's exit half (R3); ${stillRead} still def(s) that bind no motion token; ${nestedRead} row(s) naming their nested control's patterns; ${decidedRead} def(s) naming what their owner decision binds; ${loopsRead} loop(s) that stop under reduced motion, said in the def and in R7; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);
+console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe, whose entrance names a token, and whose exit and delays are the recipe's; ${recipeExitRowsRead} recipe row(s) leaving on their entrance preset's exit half (R3); ${recipeDelaysRead} recipe(s) binding exactly their typed delays; ${stillRead} still def(s) that bind no motion token; ${nestedRead} row(s) naming their nested control's patterns; ${decidedRead} def(s) naming what their owner decision binds; ${loopsRead} loop(s) that stop under reduced motion, said in the def and in R7; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);
