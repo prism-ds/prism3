@@ -25,7 +25,7 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#34eb7ed8 -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#ea73110b -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button;
 - creates the set's page if the file does not have it, and switches Figma to that page;
@@ -34,7 +34,8 @@ For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(
 - lists the set in the file's component manifest, which agents read: each set's properties, their values and defaults, and the id to place it by; <!-- src: apps/plugin/src/component-manifest.ts@"export const manifestSetOf"#b32934b8 -->
 - draws the family's usage panel beside its lead, once usage panels are added in Docs › Usage panels. A new file has none added, so its builds draw no panel. <!-- src: apps/plugin/src/main.ts@"// #846: its usage panel".."// #2909, #4809: only while"#3ffa8ae9 --> <!-- src: apps/plugin/src/doc-settings.ts@"export const DEFAULT_DOC_SETTINGS"#c413eb52 --> A family has one panel, beside its lead set: the Buttons page has one, beside Button, and the other sets on the page have none of their own. An icon, the spinner and a provider logo are single components, with no set and no panel. <!-- src: apps/plugin/src/doc-panel.ts@"/** Whether `defId`'".."export const leadsPanel"#b6f87a5f -->
 
-A new set's description in Figma is its one-line summary from the engine. When the summary changes, Update file rewrites a description Prism3 wrote, and keeps one you changed. On a set Prism3 built before it recorded its descriptions, Update file can't tell the two apart and rewrites it. <!-- src: apps/plugin/src/write-components.ts@"/** A COMPONENT / COMPONENT_SET".."*  on an existing set"#b707248a -->
+A new set's description in Figma is its one-line summary from the engine, then a "Use when:" line and an "Avoid when:" line from the same definition. <!-- src: packages/engine/figma-description.ts@"export const USE_WHEN_LABEL".."export const AVOID_WHEN_LABEL" -->
+When that text changes, Update file rewrites a description Prism3 wrote, and keeps one you changed. On a set Prism3 built before it recorded its descriptions, Update file can't tell the two apart and rewrites it. <!-- src: apps/plugin/src/write-components.ts@"/** A COMPONENT / COMPONENT_SET".."*  on an existing set"#5dbe8574 -->
 
 *[Screenshot placeholder: the Components area with a family ticked, and Update file's To add list.]*
 

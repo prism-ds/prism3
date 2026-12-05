@@ -7598,7 +7598,14 @@ section('description — a def summary that moved reaches a set whose members ar
   // summary read off the def. Mutations: the check's row dropped → `description/planned`, `description/unrecorded`;
   // the apply's write dropped → `description/applied`, `description/unrecorded`; `descriptionIsOurs` taking every
   // description → `description/designer-kept`; `describe`'s `descriptionIsOurs` guard dropped → `description/single`.
-  const summary = componentDefs.find((d) => d.id === TAG)!.summary!;
+  // #4886: the description is the summary, then the def's `ai.whenToUse` and `ai.avoidWhen` on labeled lines, backticks
+  // dropped. Composed HERE, by this test's own template, not by `componentDescription`, so a composer that changes its
+  // shape fails the rows below by name.
+  const described = (id: string): string => {
+    const d = componentDefs.find((x) => x.id === id)!;
+    return `${d.summary}\nUse when: ${d.ai.whenToUse.split('`').join('')}\nAvoid when: ${d.ai.avoidWhen.split('`').join('')}`;
+  };
+  const summary = described(TAG);
   const OLD = 'An old line about tags.';
   const rec = (n: Node): string => (n.getSharedPluginData as (a: string, b: string) => string)('prism3', 'description');
   const mark = (n: Node, v: string): void => (n.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', 'description', v);
@@ -7611,7 +7618,7 @@ section('description — a def summary that moved reaches a set whose members ar
     const p = pre.sets[0];
     const v = previewVerdict(pre);
     ok(p.counts.update === 0 && JSON.stringify(p.description) === JSON.stringify({ to: summary, from: [OLD], nodes: 1 })
-      && v.lines.includes(`tag: 45 variants. description to update.`) && v.lines.includes(`tag · description: the summary says "${summary}", the file has "${OLD}".`),
+      && v.lines.includes(`tag: 45 variants. description to update.`) && v.lines.includes(`tag · description: Prism3's description says "${summary}", the file has "${OLD}".`),
       `description/planned: with every member current, the check lists the description as the set's one change (${JSON.stringify(p.description)}; ${JSON.stringify(v.lines.slice(0, 2))})`);
     const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre));
     const a = applyVerdict(res);
@@ -7620,6 +7627,24 @@ section('description — a def summary that moved reaches a set whose members ar
       `description/applied: the confirm writes the summary and its record, no member, one version saved (${JSON.stringify(w.set().description)}; record ${JSON.stringify(rec(w.set()))}; ${JSON.stringify(a.lines)})`);
     const again = await previewUpdate(w.host, targets);
     ok(!again.sets[0].description && previewVerdict(again).headline === '✓ All sets up to date', `description/converges: the next check reads the set up to date (${previewVerdict(again).headline})`);
+  }
+  {
+    // A FILE BUILT BEFORE #4886: the set holds the summary alone, as Prism3 wrote and recorded it. Update file lists the
+    // composed description as the set's change, in the approved wording, and the confirm writes it and its record.
+    // Mutation: `descriptionDue` reading `def.summary` again → `description/guidance`.
+    const w = await world(TAG);
+    const only = componentDefs.find((d) => d.id === TAG)!.summary;
+    w.set().description = only;
+    mark(w.set(), only);
+    const targets: UpdateTarget[] = [{ def: TAG, plans: w.plans }];
+    const pre = await previewUpdate(w.host, targets);
+    const v = previewVerdict(pre);
+    await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre));
+    const now = String(w.set().description);
+    ok(v.lines.includes(`tag · description: Prism3's description says "${summary}", the file has "${only}".`)
+      && now === summary && rec(w.set()) === summary && now.split('\n').length === 3
+      && now.split('\n')[1]!.startsWith('Use when: ') && now.split('\n')[2]!.startsWith('Avoid when: '),
+      `description/guidance: a set holding the summary alone gets the Use when / Avoid when lines through Update file (${JSON.stringify(v.lines.filter((l) => l.includes('description')))}; ${JSON.stringify(now)})`);
   }
   {
     // A description with NO record (a file built before #2865, image-placeholder's case) is Prism3's.
@@ -7652,7 +7677,7 @@ section('description — a def summary that moved reaches a set whose members ar
     // still carries Prism3's old line and its record; on the other a designer changed it after the record. The check
     // plans the one and keeps the other, and the confirm writes the one only. Mutation: `describe`'s
     // `descriptionIsOurs` guard dropped → `description/single`.
-    const icSummary = componentDefs.find((d) => d.id === 'icon')!.summary!;
+    const icSummary = described('icon');
     const plans = plansOf('icon');
     const w = await singleWorld(plans);
     const [ours, theirs] = w.comps();

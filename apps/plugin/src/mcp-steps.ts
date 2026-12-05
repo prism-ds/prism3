@@ -699,7 +699,7 @@ export const runComponentReactions = async (raw: unknown): Promise<StepReport> =
  * `emitAsComponents` members (#1012, `icon`): each glyph is its own top-level `<id>/<glyph>` component, as
  * the plugin writes it. The engine's single-component payload (`planToPluginJs`) builds each one; this
  * names it the way `applyComponentPlan`'s emit arm does (the name is computed offline by that arm's own
- * `emitCoordValue`), sets the def's summary as its description, and places it on the arm's fixed-pitch
+ * `emitCoordValue`), sets the def's Figma description (its summary and guidance lines, #4886), and places it on the arm's fixed-pitch
  * grid. A member already in the file by that name is SKIPPED — the plugin's idempotency rule, and the
  * reason a re-run of this script adds nothing.
  */

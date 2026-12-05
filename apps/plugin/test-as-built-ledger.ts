@@ -90,6 +90,21 @@ ok(same(versioned.divider, { state: 'due', reason: 'engine' }) && same(versioned
   `old entry: an entry with no print, once the engine has moved past it, reads due for the engine with nothing named, so the next update records it (#3090 finding 1) (${JSON.stringify(versioned)})`);
 ok(same(quietOf(built, versioned, (id) => nowFor(pill)(id)), {}), 'old entry: a print-less entry under a moved engine is not re-recorded quietly: nothing has checked it');
 ok(same(dueOf(built, ['button'], () => null), { button: { state: 'unrecorded' } }), 'a def the engine cannot plan now reads unrecorded');
+// THE DESCRIPTION (#4895): neither the def hash nor the print sees the text Prism3 writes on the set, so the entry keeps
+// its own record of it. (`test-update-description-main.ts` reads the text itself, through the real main.ts.)
+{
+  const e = built.divider;
+  const { desc: _none, ...before } = e;
+  ok(typeof e.desc === 'string' && e.desc !== entryFor({ ...defOf('divider'), summary: 'Another summary.' }).desc && e.desc !== entryFor({ ...defOf('divider'), ai: { ...defOf('divider').ai, avoidWhen: 'Never.' } }).desc,
+    `description/entry: an entry records its description, and a moved summary or Avoid when line moves it (${e.desc})`);
+  ok(same(dueOf({ divider: before }, ['divider'], nowFor(pill)), { divider: { state: 'due', reason: 'description' } })
+    && same(dueOf({ divider: { ...e, desc: 'ffffffff' } }, ['divider'], nowFor(pill)), { divider: { state: 'due', reason: 'description' } })
+    && same(dueOf({ divider: e }, ['divider'], nowFor(pill)), { divider: { state: 'current' } }),
+    'description/due: an entry recorded before it, or under another description, reads due for its description; the same one reads current');
+  const rd = root();
+  recordSets(rd, { divider: e });
+  ok(readLedger(rd).divider.desc === e.desc, 'description/read back: the record keeps the entry\'s description');
+}
 
 console.log('\n3. Q811 A: due only when the drawing would change');
 // The plans as the executor would draw them, against the pill brand: the ones a build hands it.

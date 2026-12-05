@@ -653,6 +653,21 @@ await section('components', async () => {
   const n3: { loadAllPages?: string } = {};
   const fixedFound = await (async () => { try { const f = componentFigma(fixedHost, n3); await f.loadAllPagesAsync(); return (f.root as any).findAllWithCriteria({ types: ['COMPONENT'] }).map((n: any) => n.name); } catch (e) { return [`THREW: ${(e as Error).message}`]; } })();
   ok(J(fixedFound) === J(['icon/x']), `components/fixed: over a host whose methods are fixed, as Figma's are, the adapter loads and searches (${fixedFound.join(', ')})`);
+
+  // #4886: the paste's `emitAsComponents` arm writes the whole Figma description, the summary then the def's guidance on
+  // labeled lines, as the build, the dry run and the apply do. THE ORACLE is Icon's description typed out here in full, not
+  // read from the def and not composed by `componentDescription`, so a writer put back to `def.summary` fails by name, and
+  // so does an edit to Icon's text (update this literal with it). Mutation: `description: def.summary` at the paste's
+  // emit → `components/description`.
+  const ICON_DESCRIPTION = [
+    'Glyph from the icon set at 16/20/24/32px. Decorative unless labeled; never interactive.',
+    'Use when: Beside a label to reinforce meaning, or on its own with a label when the glyph itself carries the meaning.',
+    'Avoid when: As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.',
+  ].join('\n');
+  const iconEmits = componentScripts(input, ['icon']).filter((s) => s.kind === 'component-emit');
+  const written = iconEmits.map((s) => (unpack(JSON.parse(/^const __D=(.*);$/m.exec(s.js)![1])) as { description?: string }).description);
+  ok(iconEmits.length > 0 && written.every((d) => d === ICON_DESCRIPTION),
+    `components/description: #4886 — every Icon component-emit script writes the summary, "Use when:" and "Avoid when:" lines as the description (${iconEmits.length} script(s); first wrote ${JSON.stringify(written[0]?.slice(0, 120))})`);
 });
 
 /* ── size ───────────────────────────────────────────────────────────────────────────────────────────── */

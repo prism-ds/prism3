@@ -148,7 +148,7 @@ export interface CompNode {
    *  and its live twin differ by exactly this. A port that cannot name `id` cannot make that comparison. */
   readonly id?: string;
   name?: string;
-  /** A COMPONENT / COMPONENT_SET's Figma description — the def's `summary` (#1623 sign-off). Read back
+  /** A COMPONENT / COMPONENT_SET's Figma description — the def's `summary` and guidance lines (#1623, #4886). Read back
    *  on an existing set, so one a designer changed after Prism3's record is kept (#2865). */
   description?: string;
   x?: number;
@@ -640,8 +640,8 @@ export type ComponentApplyOptions = {
    *  COMPONENT_SET (#1012). The plugin reads `def.figmaProperties.emitAsComponents` and passes it here —
    *  it is a write-time BEHAVIOR, not plan data, so it stays off the plan and out of `planStamp`. */
   emitAsComponents?: boolean;
-  /** THE FIGMA DESCRIPTION (#1623 sign-off) — the def's one-line `summary`, which the plugin reads off
-   *  the def and passes here. Written on a set this run creates (or on each component, in
+  /** THE FIGMA DESCRIPTION (#1623 sign-off, #4886) — the def's one-line `summary`, then its `Use when:` / `Avoid when:`
+   *  lines (`componentDescription`), which the plugin composes from the def and passes here. Written on a set this run creates (or on each component, in
    *  `emitAsComponents` mode), and on a set the file already had only while that set's description is
    *  Prism3's (`descriptionIsOurs`, #2865) and some member carries a stamp, or while it is empty: a designer's own
    *  description, or any non-empty one on a set Prism3 never built, is theirs, and is marked so (`DESCRIPTION_THEIRS`).
