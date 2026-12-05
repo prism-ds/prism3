@@ -52,6 +52,17 @@
  *                 exit half may carry an `-exit` key, each file must carry exactly `EXIT_KEY_COUNT` of them, and each
  *                 brand must have at least one exit that differs from its enter, so a row reading the enter half fails.
  *
+ *   [MOTION-UTILITY], a spring — #4757. No committed brand plays a preset on a spring, so the arm above never compiled
+ *                 an `ease-<preset>` whose value is a `linear()` curve. The gate builds one: a synthetic brand, the
+ *                 canonical example (`examples/prism3.design.md`) with its id changed and `press` eased by the shared
+ *                 `spring.bouncy`, compiled by the engine CLI (`--tailwind --shadcn`) into its own handoff and run
+ *                 through the same loop. Nothing of it is committed and no committed brand changes. Its expectation is
+ *                 typed here, never read from the emitter: the spring's ζ and k (`SPRING_SAMPLE`, from the shared
+ *                 scale), which the tree must carry, and the spring's own position, x(t), computed below from them. The
+ *                 stock CLI's `ease-press` must be a `linear()` whose first stop is 0, last is 1, peak overshoots by the
+ *                 bouncy spring's ~9.5%, and whose every stop, evenly spaced over the compiled `duration-press`, is
+ *                 within `SPRING_STOP_TOLERANCE` of x(t) there.
+ *
  * MUTATION: drop `--color-ring` from the emitter's `@theme` and this fails `outline-ring utility unresolved` by name.
  * MUTATIONS (#4628): drop a preset from `TAILWIND_MOTION_PRESETS` → `[MOTION] <brand>: … --transition-duration-<p> is
  * missing` and `[MOTION-UTILITY] <brand>: duration-<p> utility unresolved`; point a preset's easing row at another
@@ -65,6 +76,9 @@
  * `[MOTION] <brand>: the Tailwind theme — --transition-duration-<p> is <n>ms, not var(--motion-duration-<p>)`; name the
  * variables `pds3-motion-preset-<p>-duration` (`motionDurationVar`) → `[COLLIDE] … --pds3-motion-preset-fade-duration is
  * also written by the shipped token CSS`.
+ * MUTATIONS (#4757): emit `ease` for a spring's curve (`motionValue` in `web-themes.ts`) → `[MOTION-UTILITY] spring-sample:
+ * ease-press computes ease, not a linear() spring curve`; drop the synthetic spring (`SPRING_SAMPLE.input` leaves the
+ * preset alone) → `[MOTION-UTILITY] spring-sample: ease-press computes cubic-bezier(…), not a linear() spring curve`.
  * MUTATION: name the shadow variables `--pds3-shadow-<rung>` again (`shadowModeVar`) and this fails
  * `[COLLIDE] … --pds3-shadow-md is also written by the shipped token CSS` by name.
  */
@@ -117,6 +131,26 @@ const hop = (got, want, vars) => {
  *  `-exit` keys each file carries (two per preset). */
 const EXIT_PRESETS = ['fade', 'pop', 'reveal', 'settle', 'surface'];
 const EXIT_KEY_COUNT = 10;
+
+/** #4757: the synthetic spring-eased preset. ζ and k typed from the shared spring scale (`bouncy`, the one that
+ *  overshoots), and the two edits to the canonical example that make the brand: a new id, and `press` on the spring. */
+const SPRING_SAMPLE = {
+  brand: 'spring-sample', preset: 'press', spring: 'bouncy', damping: 0.6, stiffness: 800,
+  edits: [
+    ['id: prism3\n', 'id: spring-sample\n'],
+    ['motionPersonality: { tempo: standard }\n', 'motionPersonality: { tempo: standard, presets: { press: { easing: spring.bouncy } } }\n'],
+  ],
+};
+/** How far a compiled stop may sit from the spring's own position: the engine's promised 0.005 of the travel, plus the
+ *  0.0005 a 3-decimal stop rounds by. */
+const SPRING_STOP_TOLERANCE = 0.0055;
+/** The bouncy spring's peak, from ζ: 1 + e^(−ζπ/√(1−ζ²)) = 1.0948 for ζ = 0.6. Typed as a band. */
+const SPRING_PEAK = [1.09, 1.1];
+/** A spring at rest at 0, settling on 1, at `t` seconds (ζ < 1). Typed here from the physics, not imported. */
+const springAt = (z, k, t) => {
+  const w0 = Math.sqrt(k), sq = Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w0 * t) * (Math.cos(w0 * sq * t) + (z / sq) * Math.sin(w0 * sq * t));
+};
 
 const failures = [];
 const fail = (m) => failures.push(m);
@@ -213,10 +247,29 @@ const cli = require.resolve('@tailwindcss/cli/package.json').replace(/package\.j
 const twIndex = require.resolve('tailwindcss/index.css');
 const files = readdirSync(join(tmp, 'tailwind')).filter((f) => f.endsWith('.theme.css')).sort();
 if (!files.length) fail('[UTILITY] the emitter wrote no theme file');
-let held = 0, motionHeld = 0, exitHeld = 0;
-for (const f of files) {
+/** Each brand the loop compiles: [brand, its theme file, its full tree, its registry item]. */
+const samples = files.map((f) => {
   const brand = f.slice(0, -'.theme.css'.length);
-  const full = JSON.parse(readFileSync(join(engineOut, `${brand}.tokens.json`), 'utf8'));
+  return [brand, join(tmp, 'tailwind', f), join(engineOut, `${brand}.tokens.json`), join(tmp, 'shadcn', `${brand}.registry-item.json`)];
+});
+// #4757: the synthetic spring sample, compiled by the engine CLI into its own handoff under `tmp`.
+{
+  const { brand, edits } = SPRING_SAMPLE;
+  let md = readFileSync(join(repo, 'packages/engine/examples/prism3.design.md'), 'utf8');
+  for (const [from, to] of edits) {
+    if (md.split(from).length !== 2) fail(`[MOTION-UTILITY] premise: examples/prism3.design.md does not hold ${JSON.stringify(from)} exactly once, so the spring sample cannot be built`);
+    md = md.replace(from, to);
+  }
+  const dir = join(tmp, 'spring-sample');
+  const input = join(tmp, `${brand}.design.md`);
+  writeFileSync(input, md);
+  const r = spawnSync('npx', ['tsx', 'packages/engine/cli.ts', input, '--out', dir, '--tailwind', '--shadcn'], { cwd: repo, encoding: 'utf8' });
+  if (r.status !== 0) fail(`[MOTION-UTILITY] ${brand}: the engine CLI exited ${r.status}: ${(r.stderr || r.stdout).trim().split('\n').slice(-2).join(' / ')}`);
+  else samples.push([brand, join(dir, 'tailwind', `${brand}.theme.css`), join(dir, `${brand}.tokens.json`), join(dir, 'shadcn', `${brand}.registry-item.json`)]);
+}
+let held = 0, motionHeld = 0, exitHeld = 0, springHeld = 0;
+for (const [brand, themeFile, treeFile, itemFile] of samples) {
+  const full = JSON.parse(readFileSync(treeFile, 'utf8'));
   const root = Object.keys(full)[0];
   const presets = presetsOf(full[root], root);
   if (!presets.length) fail(`[MOTION] premise: ${brand}.tokens.json has no motion.preset`);
@@ -227,12 +280,12 @@ for (const f of files) {
   }
   const motionUtils = [...presets.flatMap(({ p }) => [`duration-${p}`, `ease-${p}`]), ...EXIT_PRESETS.flatMap((p) => [`duration-${p}-exit`, `ease-${p}-exit`])];
   const input = join(tmp, `${brand}.in.css`), output = join(tmp, `${brand}.out.css`);
-  writeFileSync(input, `@import "${twIndex}" source(none);\n@import "${join(tmp, 'tailwind', f)}";\n@source inline("${[...FIXTURE.map(([u]) => u), ...motionUtils].join(' ')}");\n`);
+  writeFileSync(input, `@import "${twIndex}" source(none);\n@import "${themeFile}";\n@source inline("${[...FIXTURE.map(([u]) => u), ...motionUtils].join(' ')}");\n`);
   const bin = JSON.parse(readFileSync(join(cli, 'package.json'), 'utf8')).bin;
   const r = spawnSync(process.execPath, [join(cli, typeof bin === 'string' ? bin : bin.tailwindcss), '-i', input, '-o', output], { cwd: here, encoding: 'utf8' });
   if (r.status !== 0) { fail(`${brand}: the Tailwind CLI exited ${r.status}: ${(r.stderr || '').trim().split('\n').slice(-2).join(' / ')}`); continue; }
   const css = readFileSync(output, 'utf8');
-  const theme = readFileSync(join(tmp, 'tailwind', f), 'utf8');
+  const theme = readFileSync(themeFile, 'utf8');
   for (const sel of [':root', '.dark']) {
     for (const [, name] of (ruleBody(theme, sel) ?? '').matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:/g)) {
       if (shipped.has(name)) fail(`[COLLIDE] ${brand}: the theme sets ${name} in ${sel}, and ${name} is also written by the shipped token CSS`);
@@ -241,7 +294,7 @@ for (const f of files) {
   // [MOTION] the theme file's `@theme inline` block and the registry item's `cssVars.theme`, against the tree.
   const themeBlock = ruleBody(theme, '@theme inline');
   let item;
-  try { item = JSON.parse(readFileSync(join(tmp, 'shadcn', `${brand}.registry-item.json`), 'utf8')); } catch (e) { fail(`[MOTION] ${brand}: no registry item to read (${e.message})`); }
+  try { item = JSON.parse(readFileSync(itemFile, 'utf8')); } catch (e) { fail(`[MOTION] ${brand}: no registry item to read (${e.message})`); }
   const itemTheme = item?.cssVars?.theme ?? {};
   const itemLight = item?.cssVars?.light ?? {};
   // [COLLIDE] #4752: the reduced-motion rule's `:root` in the theme file, and every variable the registry item writes.
@@ -315,6 +368,29 @@ for (const f of files) {
     else if (!sameEase(xEase, xCurve)) fail(`[MOTION-UTILITY] ${brand}: ease-${p}-exit computes ${xEase}, not motion.preset.${p}.exit.easing (${JSON.stringify(xCurve)})`);
     exitHeld++;
   }
+  // #4757: the spring sample's `ease-<preset>`, against the spring's own curve.
+  if (brand === SPRING_SAMPLE.brand) {
+    const { preset: p, spring, damping: z, stiffness: k } = SPRING_SAMPLE;
+    const s = full[root].motion?.spring?.[spring]?.$value;
+    if (s?.damping !== z || s?.stiffness !== k) fail(`[MOTION-UTILITY] premise: ${brand}: motion.spring.${spring} is ${JSON.stringify(s)}, not the typed { damping: ${z}, stiffness: ${k} }`);
+    const ease = decl(ruleBody(css, `.ease-${p}`), 'transition-timing-function');
+    const h = hop(decl(ruleBody(css, `.duration-${p}`), 'transition-duration'), durationVar(`transition-duration-${p}`), (n) => decl(compiledRoot, `--${n}`));
+    const T = ms(h.value);
+    const m = /^linear\(([^()]*)\)$/.exec(String(ease ?? '').trim());
+    const stops = m ? m[1].split(',').map((x) => Number(x.trim())) : [];
+    if (!m || stops.length < 2 || !stops.every(Number.isFinite)) fail(`[MOTION-UTILITY] ${brand}: ease-${p} computes ${ease}, not a linear() spring curve`);
+    else if (!Number.isFinite(T)) fail(`[MOTION-UTILITY] ${brand}: duration-${p} does not compute a duration to play the spring over (${h.error ?? h.value})`);
+    else {
+      const n = stops.length - 1;
+      const peak = Math.max(...stops);
+      const off = stops.map((v, i) => [i, v, springAt(z, k, (i / n) * T / 1000)]).filter(([, v, x]) => Math.abs(v - x) > SPRING_STOP_TOLERANCE);
+      if (stops[0] !== 0 || stops[n] !== 1) fail(`[MOTION-UTILITY] ${brand}: ease-${p} runs ${stops[0]} → ${stops[n]}, not 0 → 1`);
+      if (!(peak >= SPRING_PEAK[0] && peak <= SPRING_PEAK[1])) fail(`[MOTION-UTILITY] ${brand}: ease-${p} peaks at ${peak}, not the ${spring} spring's overshoot (${SPRING_PEAK.join('–')})`);
+      // The last stop is the CSS stepping the final 0.1% at once (spring.ts), so it is held to 1 above, not to x(T).
+      for (const [i, v, x] of off.filter(([i]) => i < n).slice(0, 3)) fail(`[MOTION-UTILITY] ${brand}: ease-${p} stop ${i} of ${n} is ${v}, but the ${spring} spring is at ${x.toFixed(4)} at ${((i / n) * T).toFixed(1)}ms of ${T}ms`);
+      springHeld++;
+    }
+  }
   for (const [util, prop, want] of FIXTURE) {
     const got = decl(ruleBody(css, `.${util.replace(/[.]/g, '\\.')}`), prop);
     if (got === undefined) { fail(`${brand}: ${util} utility unresolved (no ${prop} in a .${util} rule)`); continue; }
@@ -332,13 +408,16 @@ for (const f of files) {
   }
 }
 
+if (!springHeld) fail(`[MOTION-UTILITY] ${SPRING_SAMPLE.brand}: no spring-eased preset was compiled, so a broken linear() easing could pass`);
+
 if (failures.length) {
   console.error(`✗ check:shadcn — ${failures.length} failure(s)`);
   for (const f of failures) console.error(`    ${f}`);
   process.exit(1);
 }
-console.log(`✓ check:shadcn — ${files.length} brand themes compiled by stock Tailwind ${pinned.tailwindcss}; ${held} utilities ` +
+console.log(`✓ check:shadcn — ${samples.length} brand themes (${files.length} committed, 1 synthetic) compiled by stock Tailwind ${pinned.tailwindcss}; ${held} utilities ` +
   `(${FIXTURE.length} each) compiled; dimensions and fonts at the brand's value, every color and shadow variable set in :root and .dark; ` +
   `no per-mode name among the shipped token CSS's ${shipped.size}; ${motionHeld} motion presets, each at the brand's duration and ` +
   `curve in the theme, the registry item and the compiled duration-* and ease-* utilities, each duration one var(--motion-duration-*) hop away; ${exitHeld} exit halves ` +
-  `(${EXIT_PRESETS.length} each: ${EXIT_PRESETS.join(', ')}), each at its own duration and curve in the same three places.`);
+  `(${EXIT_PRESETS.length} each: ${EXIT_PRESETS.join(', ')}), each at its own duration and curve in the same three places; ` +
+  `${springHeld} spring-eased preset (${SPRING_SAMPLE.brand} ${SPRING_SAMPLE.preset}) compiled to the ${SPRING_SAMPLE.spring} spring's own linear() curve.`);
