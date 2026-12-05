@@ -106,14 +106,23 @@ export const CROSS_FADE_FRAMES = { out: { start: 100, end: 0 }, in: { start: 0, 
  *  the sheet's exit panel style read `slide_in`, so an exit written without it slid IN, as a fade did before #4690.
  *  So a slide on an enter writes `slide_in` and one on an exit `slide_out`. `custom` (which reads `startX`…`endY`) is
  *  never written. Only a `slide` entry takes it: a `travel` entry (the Tabs underline, the Switch thumb, the Segmented
- *  pill) is a `change` half that also lands on `Position`, and which `type` it plays is not settled, so it writes none
- *  and plays the host's default (raised, not guessed: #4765). */
+ *  pill) is a `change` half that also lands on `Position`. It writes no `type` and plays the host's default, by owner
+ *  decision B on #4765 (2026-12-04, comment 7429616234), and its style records the travel as not carried
+ *  (`NOT_CARRIED.travel`), as an unwritten edge or distance is. `custom` is revisited once a Mac check shows whether it
+ *  reads as a travel. */
 export const FIGMA_POSITION_PROPS = { type: 'type', slideIn: 'slide_in', slideOut: 'slide_out' } as const;
 /** A fraction as Figma's percent, to a tenth (0.96 → 96). */
 const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 
-/** What a style doesn't carry, in the plain words the style guide's row says them in (DRAFT copy, #2857). */
-export const NOT_CARRIED = { edge: 'the edge it slides from', distance: 'its own-size distance' } as const;
+/** What a style doesn't carry, in the plain words the style guide's row says them in (the edge's and the distance's:
+ *  DRAFT copy, #2857; the travel's: owner wording, Q-4765-1 A, 2026-12-05). */
+export const NOT_CARRIED = { edge: 'the edge it slides from', distance: 'its own-size distance', travel: 'where it travels from and to' } as const;
+/** Why each is not written, as the report's miss says it. An edge or a distance waits on a host property; a travel's
+ *  property is named (RESULT 112) but held by owner decision B on #4765 (the travel's reason: owner wording, Q-4765-2 A). */
+const NOT_CARRIED_WHY: Record<keyof typeof NOT_CARRIED, string> = {
+  edge: "Figma's property for it is not named (#2857)", distance: "Figma's property for it is not named (#2857)",
+  travel: 'how Figma plays a travel is not settled (#4765)',
+};
 /** Where the list rides on the style: Prism3's shared plugin data, as the ownership mark does. */
 export const NOT_CARRIED_NS = 'prism3';
 export const NOT_CARRIED_KEY = 'animation-not-carried';
@@ -210,8 +219,9 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     // yet (#2857). Each is a named miss in the report, never a silent drop, and the list rides on the style itself
     // (`NOT_CARRIED_KEY`), so the style guide's row says it to a designer who never saw the report.
     const notCarried = new Set<string>();
-    const unwritten = (what: string, detail: string): void => {
-      if (!notCarried.has(what)) misses.push(`${row.name}: ${detail} is not written yet, because Figma's property for it is not named (#2857)`);
+    const unwritten = (key: keyof typeof NOT_CARRIED, detail: string): void => {
+      const what = NOT_CARRIED[key];
+      if (!notCarried.has(what)) misses.push(`${row.name}: ${detail} is not written yet, because ${NOT_CARRIED_WHY[key]}`);
       notCarried.add(what);
     };
     for (const entry of row.entries) {
@@ -259,11 +269,11 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
           if (entry.distance.variable) misses.push(`${row.name}: ${entry.distance.variable}`);
         }
       }
-      if (entry.distance && 'self' in entry.distance) unwritten(NOT_CARRIED.distance, 'its own-size distance');
+      if (entry.distance && 'self' in entry.distance) unwritten('distance', NOT_CARRIED.distance);
       // The edge, as Figma's `direction` (#4707). An edge with no mapping is a miss (none today: `end` is `right` since #4768).
       if (entry.from) {
         const direction = FIGMA_SLIDE_DIRECTIONS[entry.from];
-        if (!direction) unwritten(NOT_CARRIED.edge, `the edge it slides from (${entry.from})`);
+        if (!direction) unwritten('edge', `${NOT_CARRIED.edge} (${entry.from})`);
         else if (takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = direction;
       }
       if (entry.scale !== undefined) {
@@ -280,6 +290,8 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
         const P = FIGMA_POSITION_PROPS;
         if (takes(P.type)) props[P.type] = row.half === 'exit' ? P.slideOut : P.slideIn;
       }
+      // A travel writes no `type` (owner decision B on #4765): it plays the host's default, and the style says so.
+      if (entry.kind === 'travel') unwritten('travel', NOT_CARRIED.travel);
       if (entry.kind === 'opacity' && entry.fade) {
         // A cross-fade's side (#4761): custom, from 100% to 0% on the outgoing panel and from 0% to 100% on the incoming one.
         const O = FIGMA_OPACITY_PROPS, f = CROSS_FADE_FRAMES[entry.fade];
@@ -303,7 +315,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       }
       entries++;
     }
-    // In one stated order, edge then distance, whatever order the entries met them in.
+    // In one stated order, edge, distance, travel, whatever order the entries met them in.
     const said = Object.values(NOT_CARRIED).filter((w) => notCarried.has(w));
     try { s.setSharedPluginData?.(NOT_CARRIED_NS, NOT_CARRIED_KEY, said.length ? JSON.stringify(said) : ''); } catch { /* best-effort, as the ownership mark is */ }
     await tick?.();
