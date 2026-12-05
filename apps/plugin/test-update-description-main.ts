@@ -213,6 +213,12 @@ const u = await send({ type: 'update-sets', defs: scope, previewHash: c0?.previe
 ok(SUMMARY_ONLY.every((id) => setOf(id)?.description === composed(id)) && setOf(EDITED)?.description === DESIGNER,
   `description/run: the panel's run writes the summary, "Use when:" and "Avoid when:" lines on each summary-only set, and keeps the designer's text (${JSON.stringify({ headline: u?.headline, now: IDS.map((id) => String(setOf(id)?.description ?? 'absent').split('\n').length) })})`);
 
+// #4938: the run's headline counts the three sets it wrote, in the panel's own words for them ("3 sets updated",
+// `STRIP_COPY.updated`), and not the designer's set it left; never "already up to date". Typed here. Mutation: the
+// verdict's `described` arm dropped (`applyVerdict`, update-apply.ts) → `description/headline`.
+ok(u?.headline === '✓ 3 sets updated' && u?.sets === 3,
+  `description/headline: the panel's run reads as three sets updated (${JSON.stringify({ headline: u?.headline, sets: u?.sets })})`);
+
 // 4. Settled: the run recorded every set it acted on, so nothing reads due again, the designer's set included.
 const f1 = asPanel(await send({ type: 'file-sets-request' }, ['file-sets']));
 ok(IDS.every((id) => f1?.due?.[id]?.state === 'current'),
