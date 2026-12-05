@@ -240,7 +240,7 @@ const world = async (paged: boolean, more: N[] = []) => {
   const run = async (x: Awaited<ReturnType<typeof world>>) => {
     const targets = [{ def: TAG, plans: moveGap(x.plans) }];
     const pre = await previewUpdate(x.host, targets, breathe);
-    const res = await applyUpdate(x.host, x.host as never, targets, previewHashOf(pre), { breathe, furnish: async () => undefined, today: '2026-10-30' });
+    const res = await applyUpdate(x.host, x.host as never, targets, previewHashOf(pre), { breathe, furnish: async () => [], today: '2026-10-30' });
     return { pre, res };
   };
   const a = await run(twin);
@@ -272,7 +272,7 @@ const world = async (paged: boolean, more: N[] = []) => {
   const pre = await previewUpdate(w.host, targets, breathe);
   const found: number[] = [];
   const res = await applyUpdate(w.host, w.host as never, targets, previewHashOf(pre), { breathe, today: '2026-10-30',
-    furnish: async (_d, _s, file) => { found.push((file.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as N[]).filter((n) => n.name === 'breadcrumb-item').length); } });
+    furnish: async (_d, _s, file) => { found.push((file.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as N[]).filter((n) => n.name === 'breadcrumb-item').length); return []; } });
   ok(JSON.stringify(res.relocated?.map((m) => m.to)) === JSON.stringify(['↳ Breadcrumbs']) && (w.host.root.children as unknown as N[]).some((p) => p.name === '↳ Breadcrumbs' && p.children.includes(step)) && JSON.stringify(found) === '[1]',
     `apply/moved: after the run moves a set to a page it made, the run's lookup finds it once (${JSON.stringify(res.relocated ?? res.refusedAll ?? null)}; found ${JSON.stringify(found)})`);
 }
