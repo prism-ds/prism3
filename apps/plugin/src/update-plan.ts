@@ -1635,8 +1635,10 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     else if (preview.themeBlocked) for (const n of providedNames(t, v.name)) addedAfterTheme.add(n);
     // THE CANVAS FURNITURE (#2803): what the page lacks of the set's labels and backdrops is a change, so "update again"
     // after Set up file adds a template draws it, and "No changes found" means the furniture is current too.
-    if (!t.single && !preview.blockers.length && hasFurniture(t.def)) {
-      const due = furnitureDue(host as unknown as Pick<FurnitureApi, 'root'>, v.set as unknown as XNode, furnitureLayout(t.plans), t.def);
+    // #4928: a lead set with no furniture (Popover, Menu: a set of one member, #4008, #4007) still has its usage panel, so
+    // the panel is read for every lead, and the labels only for a set that has them.
+    if (!t.single && !preview.blockers.length && (hasFurniture(t.def) || t.doc)) {
+      const due: FurnitureDue = hasFurniture(t.def) ? furnitureDue(host as unknown as Pick<FurnitureApi, 'root'>, v.set as unknown as XNode, furnitureLayout(t.plans), t.def) : { labels: 0, backdrops: 0, clear: 0 };
       // THE USAGE PANEL (#846): due when missing, drawn from another plan, or not where the set puts it, unless its last
       // draw was blocked by what still sits there. Then it is due only if this update moves every blocker (below).
       if (t.doc) {
