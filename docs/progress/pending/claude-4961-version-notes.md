@@ -1,0 +1,7 @@
+## (2026-12-05) — version.ts: 16.0.0 gets its contract note, and 16.1.0 its own block (#4961)
+
+**What changed.** Two fixes to the `CONTRACT_VERSION` history comments in `packages/engine/version.ts`, comments only. The 16.1.0 note (#4601) had been appended inside the 15.4.0 block; it is now its own `/** … */` block. And 16.0.0, the MAJOR from #4597, had no note at all; it now has one, between 15.4.0 and 16.1.0.
+
+**Where the facts came from.** The baseline diff, not memory: `git log -G'"contractVersion": "1[56]\.' -- packages/engine/schema/token-contract.json` names b7497939 (#4597) as the 15.4.0 → 16.0.0 raise, and comparing `guaranteed` at its parent and at it gives 636 → 690 paths: the four `motion.transition.*` composites and `motion.duration-ms.50` leave, 59 paths arrive (the ten presets' 50 slots, `motion.delay.{show,min-show}`, `motion.distance.nudge`, the effects spring's three paths and `motion.duration-ms.{100,400,500}`), and `motion.duration-ms.50` lands in `brandDependent`. The owner decisions and the reasoning (no replacement path, no `DEPRECATIONS` entry, `min(full, 100ms)`) are docs/30's 16.0.0 section, which agrees with the diff. The same check on 4d905075 confirmed the misplaced block was #4601's.
+
+**No version owed.** No gate reads these comments: `lint-contract-version.ts` reads only the `CONTRACT_VERSION` declaration and the baseline, and `lint-emission-version.ts` owes a change note only when a committed artifact moves, which `regen.ts --check` confirms none did.

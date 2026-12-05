@@ -65,9 +65,10 @@ Place directly below a field to carry persistent helper guidance (default status
 
 ### Motion
 
-- **Enter:** A short fade as the message is inserted. The field grows to hold it and pushes the content below down (dynamic expansion). Never positioned absolutely to avoid that shift — it would overlap the next field's label.
-- **Exit:** none
-- **Reduced motion:** Under prefers-reduced-motion the message snaps in with no fade. The row reserves the glyph's height in every status, so a status change moves nothing; inserting or removing the message still shifts the layout below it.
+- **Patterns:** `fade/in`
+- **Enter:** The element fades in on motion.preset.fade. The field grows to hold the message and pushes the content below down (dynamic expansion). Never positioned absolutely to avoid that shift — it would overlap the next field's label.
+- **Exit:** None.
+- **Reduced motion:** Under prefers-reduced-motion, the element fades in on motion.preset.fade.duration-reduced. The row reserves the glyph's height in every status, so a status change moves nothing; inserting or removing the message still shifts the layout below it.
 
 ## Content guidelines
 

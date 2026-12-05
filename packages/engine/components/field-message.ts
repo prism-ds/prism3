@@ -57,6 +57,7 @@
  * bound.
  */
 import { ComponentDef } from '../component-schema';
+import { motionOf } from '../motion-patterns';
 
 export const fieldMessage: ComponentDef = {
   id: 'field-message',
@@ -478,11 +479,11 @@ export const fieldMessage: ComponentDef = {
   },
 
   // Brief §8. The risk is layout shift, not the animation.
-  motion: {
-    enter: 'A short fade as the message is inserted. The field grows to hold it and pushes the content below down (dynamic expansion). Never positioned absolutely to avoid that shift — it would overlap the next field\'s label.',
-    exit: 'none',
-    reduceMotion: 'Under prefers-reduced-motion the message snaps in with no fade. The row reserves the glyph\'s height in every status, so a status change moves nothing; inserting or removing the message still shifts the layout below it.',
-  },
+  // #4769 (owner decision A, 2026-12-04): the message enters on the `fade/in` pattern.
+  motion: motionOf(['fade/in'], {
+    enter: 'The field grows to hold the message and pushes the content below down (dynamic expansion). Never positioned absolutely to avoid that shift — it would overlap the next field\'s label.',
+    reduceMotion: 'The row reserves the glyph\'s height in every status, so a status change moves nothing; inserting or removing the message still shifts the layout below it.',
+  }),
 
   notes: {
     contested: [

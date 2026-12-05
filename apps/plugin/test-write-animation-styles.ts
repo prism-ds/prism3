@@ -201,8 +201,13 @@ const aliasesOf = (props: Readonly<Record<string, unknown>>) => Object.entries(p
 const unbound = entries.filter(({ e }) => { const a = Object.fromEntries(aliasesOf(e.props)); return !a.duration || !a.easing; }).map(({ style }) => style);
 ok(entries.length > 0 && unbound.length === 0,
   `every entry binds a duration and an easing variable (${entries.length} entries; unbound: ${[...new Set(unbound)].join(', ') || 'none'})`);
-const offPreset = entries.flatMap(({ style, e }) => aliasesOf(e.props).filter(([, v]) => !v || !PRESET_VAR.test(v.name)).map(([k, v]) => `${style} ${k} → ${v?.name ?? 'an unknown variable'}`));
-ok(offPreset.length === 0, `every bound variable is a preset slot, motion/preset/<name>[/exit]/<slot> (off: ${offPreset.slice(0, 4).join('; ') || 'none'})`);
+// The one exception, a slide's distance, binds the motion distance variable (#4589), typed here by name and by style.
+const NUDGE_VAR = `${ROOT}/motion/distance/nudge`;
+const offPreset = entries.flatMap(({ style, e }) => aliasesOf(e.props).filter(([k, v]) => !v || (k === 'distance' ? v.name !== NUDGE_VAR : !PRESET_VAR.test(v.name))).map(([k, v]) => `${style} ${k} → ${v?.name ?? 'an unknown variable'}`));
+ok(offPreset.length === 0, `every bound variable is a preset slot, motion/preset/<name>[/exit]/<slot>, or a slide's distance on motion/distance/nudge (off: ${offPreset.slice(0, 4).join('; ') || 'none'})`);
+const distanceBound = entries.filter(({ e }) => aliasesOf(e.props).some(([k]) => k === 'distance')).map(({ style }) => style);
+ok(JSON.stringify(distanceBound) === JSON.stringify(['Toast/enter/default']),
+  `#4589: exactly one entry binds a distance, the toast's slide in Toast/enter/default (got ${JSON.stringify(distanceBound)})`);
 const primitives = entries.flatMap(({ style, e }) => aliasesOf(e.props).filter(([, v]) => v?.hidden).map(([k, v]) => `${style} ${k} → ${v!.name}`));
 ok(primitives.length === 0, `no entry binds a hidden primitive (bound: ${primitives.slice(0, 4).join('; ') || 'none'})`);
 const reducedOff = host.styles.filter((s) => s.name.endsWith('/reduced')).flatMap((s) => s.animationEntries.filter((e) => !String(byId.get((e.props.duration as { id: string })?.id)?.name).endsWith('/duration-reduced')).map(() => s.name));
@@ -281,8 +286,18 @@ const customs = host.styles.flatMap((st) => st.animationEntries.filter((e) => e.
 ok(crossShapeOff.length === 0 && customs.length === 4,
   `#4761: each cross-fade side is one Opacity entry bound to the crossfade preset's duration (reduced: duration-reduced), easing and delay, and only those four write custom (off: ${crossShapeOff.join('; ') || 'none'}; custom in: ${customs.join(', ')})`);
 const toast = host.styles.find((s) => s.name === 'Toast/enter/default');
-ok(toast?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance === 8,
-  `Toast/enter/default slides (Position) by distance.nudge's 8px (got ${JSON.stringify(toast?.animationEntries.map((e) => e.props.distance ?? null))})`);
+const toastDistance = toast?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance as { type?: string; id?: string } | undefined;
+ok(toastDistance?.type === 'VARIABLE_ALIAS' && byId.get(toastDistance.id ?? '')?.name === NUDGE_VAR && !first.misses.some((m) => m.includes(NUDGE_VAR)),
+  `#4589: Toast/enter/default slides (Position) by distance.nudge, bound to ${NUDGE_VAR}, not a px literal (got ${JSON.stringify(toast?.animationEntries.map((e) => e.props.distance ?? null))})`);
+// A file without the distance variable: the slide is written as distance.nudge's 8px (typed: space.100), and the
+// variable it could not bind is a named miss, in the shape a missing delay reports (#4759).
+{
+  const hn = shimOf(vars.filter((v) => v.name !== NUDGE_VAR), HOST_KINDS, HOST_PROPS);
+  const rn = await apply('a file without the distance variable', plan, hn);
+  const baked = hn.styles.find((st) => st.name === 'Toast/enter/default')?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance;
+  ok(baked === 8 && rn.misses.filter((m) => m.includes(NUDGE_VAR)).join() === `Toast/enter/default: ${NUDGE_VAR}`,
+    `#4589: without ${NUDGE_VAR} the toast slides by 8px and the miss names the variable (distance ${JSON.stringify(baked)}; misses ${JSON.stringify(rn.misses.filter((m) => m.includes('distance')))})`);
+}
 const exitPanel = host.styles.find((s) => s.name === 'Dialog/exit/panel/default');
 ok(byId.get((exitPanel?.animationEntries[0]?.props.easing as { id: string })?.id)?.name === `${ROOT}/motion/preset/surface/exit/easing`,
   'an exit pattern binds its preset\'s exit half (Dialog/exit/panel on surface/exit/easing)');
