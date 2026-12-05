@@ -20,7 +20,7 @@
  */
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import type { CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
-import type { Cause, StyleGuideCatalog, StyleGuideTableStatus } from '../../../plugin/src/messages';
+import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
 import type { HostTopic } from './store';
 
@@ -198,7 +198,7 @@ export interface HostSession {
    *  text after a preview finds nothing stale or after a delete completes. */
   readonly pruneBusy: false | 'preview' | 'delete';
   /** `previewHash`: the hash the Delete echoes (#3697 R6). */
-  readonly prunePreview: { count: number; summary: string; previewHash: string } | null;
+  readonly prunePreview: { count: number; summary: string; previewHash: string; groups?: PruneGroups } | null;
   readonly pruneVerdict: { ok: boolean; applied: boolean; count: number; summary: string } | null;
   /** WHICH result's full detail is expanded, at most one. Collapsed by default: the headline answers the
    *  question ninety-nine times out of a hundred, and the detail is counts across five or six axes.
@@ -503,7 +503,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       if (m.applied) return { ...s, pruneBusy: false, pruneVerdict: { ok: m.ok, applied: true, count: m.count, summary: m.summary }, prunePreview: null };
       // An agent's preview: a pill, never the dialog, whose Confirm would prune against this panel's knobs.
       if (m.count > 0 && m.pillOnly) return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: m.count, summary: `Agent preview: ${m.summary}` } };
-      if (m.count > 0) return { ...s, pruneBusy: false, prunePreview: { count: m.count, summary: m.summary, previewHash: m.previewHash ?? '' }, pruneVerdict: null };
+      if (m.count > 0) return { ...s, pruneBusy: false, prunePreview: { count: m.count, summary: m.summary, previewHash: m.previewHash ?? '', ...(m.groups ? { groups: m.groups } : {}) }, pruneVerdict: null };
       return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary } };
     case 'component-manifest':
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };

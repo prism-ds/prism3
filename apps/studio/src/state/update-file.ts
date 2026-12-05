@@ -42,6 +42,7 @@
 import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
+import type { PruneGroups } from '../../../plugin/src/messages';
 
 /** `update` is the in-place update of the due sets (Q2909.8 A); `sets` builds the add queue (#3129); `cover` draws the
  *  cover and About this library at the end of a run that sets the file up and writes its theme (#3308, Q3308.4 A). */
@@ -362,6 +363,10 @@ const andList = (names: readonly string[]): string =>
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[] }): string | null =>
   o.off ? o.off : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
 
+/** #4878: Clean up's rows, in their order. */
+export const CLEAN_KINDS = ['styles', 'variables', 'modes', 'collections', 'furniture', 'panels', 'tables'] as const;
+export type CleanKind = typeof CLEAN_KINDS[number];
+
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
   button: 'Update file',
@@ -459,7 +464,6 @@ export const UPDATE_COPY = {
   cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'} already in this file.`,
   /** #4809: DRAFT, no switch to turn on again. */
   cleanPanelsKeep: 'Panels edited by hand stay. Adding usage panels in Docs draws them back.',
-  removePanels: (n: number): string => `Remove ${n} panel${n === 1 ? '' : 's'}`,
   guides: 'Style guides',
   /** #3308 (Q3308.4 A): the last step of a run that sets the file up and writes its theme. DRAFT. */
   coverStep: 'Cover and About this library',
@@ -481,8 +485,17 @@ export const UPDATE_COPY = {
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
-  cleanRetired: (n: number): string => `${n} style-guide table${n === 1 ? '' : 's'} Prism3 no longer draws.`,
-  removeTables: (n: number): string => `Remove ${n} table${n === 1 ? '' : 's'}`,
+  /** #4878 (owner decision A, 2026-12-03; #4882 Q9): one row per kind, collapsed, each opening to its names; one line
+   *  under the rows (styles and variables only, `cleanConsequenceOf`); one Remove for every row. The owner approved
+   *  these words as drafted (#4927, 2026-12-04). */
+  cleanRow: (kind: string, n: number): string => `${kind} · ${n}`,
+  cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', collections: 'Collections', furniture: 'Canvas labels and backdrops',
+    panels: 'Usage panels', tables: 'Style-guide tables' } as Record<CleanKind, string>,
+  styleKind: { paint: 'Color', text: 'Text', effect: 'Effect', grid: 'Grid' } as Record<string, string>,
+  cleanRenamed: (names: readonly string[]): string => `Renamed by hand: ${names.join(', ')}. Included because each still carries the description Prism3 wrote.`,
+  cleanModes: 'Removing a mode drops its value from every variable in its collection.',
+  cleanConsequence: 'Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.',
+  remove: (n: number): string => `Remove ${n} item${n === 1 ? '' : 's'}`,
   /** #3711 (Q-UF2 A), DRAFT: the button while the update passes changes on to files that use the library, and the
    *  callout above it that names each one. */
   goLibrary: (n: number): string => `Update, including ${n} library change${n === 1 ? '' : 's'}`,
@@ -608,3 +621,43 @@ export const libraryChangesOf = (defs: readonly string[], check: { readonly sets
  *  that needs attention, a set that can't update yet or a set that is due. Otherwise it stays folded, its chip saying
  *  what it holds. The person's own fold or open holds for that opening (the shell's `compsOpen`). */
 export const compsOpensOf = (n: { readonly blocked: number; readonly due: number }): boolean => n.blocked > 0 || n.due > 0;
+
+/** #4878 (owner decision A, 2026-12-03): one of Clean up's rows. `n` is what Remove removes for it; `groups` are its names,
+ *  under a heading where the kind has one (a style kind, a collection); `notes`, lines under the names. */
+export type CleanRow = { readonly kind: CleanKind; readonly n: number; readonly groups: readonly { readonly head: string | null; readonly names: readonly string[] }[]; readonly notes: readonly string[] };
+
+/**
+ * #4878: Clean up's rows, one per kind that has something to remove, in `CLEAN_KINDS` order. The prune preview's items by
+ * kind (variables and modes by collection, styles by kind, each stale canvas label or backdrop named by its set, the same
+ * set once with its count); the usage panels Remove takes, the hand-edited ones left out of the count; the retired tables
+ * by name. A kind with nothing to remove has no row.
+ */
+export const cleanRowsOf = (o: {
+  readonly groups: PruneGroups | null;
+  readonly panels: { readonly drawn: number; readonly removable: number } | null;
+  readonly tables: readonly { readonly name: string }[];
+  readonly setName: (id: string) => string;
+}): CleanRow[] => {
+  const g = o.groups;
+  const sum = (a: readonly { readonly names: readonly string[] }[]): number => a.reduce((n, x) => n + x.names.length, 0);
+  const rows: CleanRow[] = [];
+  const add = (kind: CleanKind, n: number, groups: CleanRow['groups'], notes: readonly string[] = []): void => { if (n > 0) rows.push({ kind, n, groups, notes }); };
+  if (g) {
+    const renamed = g.styles.flatMap((s) => s.renamed);
+    add('styles', sum(g.styles), g.styles.filter((s) => s.names.length).map((s) => ({ head: UPDATE_COPY.styleKind[s.kind] ?? s.kind, names: s.names })),
+      renamed.length ? [UPDATE_COPY.cleanRenamed(renamed)] : []);
+    add('variables', sum(g.variables), g.variables.filter((v) => v.names.length).map((v) => ({ head: v.collection, names: v.names })));
+    add('modes', sum(g.modes), g.modes.filter((m) => m.names.length).map((m) => ({ head: m.collection, names: m.names })), [UPDATE_COPY.cleanModes]);
+    add('collections', g.collections.length, [{ head: null, names: g.collections }]);
+    const by = new Map<string, number>();
+    for (const id of g.furniture) by.set(o.setName(id), (by.get(o.setName(id)) ?? 0) + 1);
+    add('furniture', g.furniture.length, [{ head: null, names: [...by].map(([name, n]) => (n > 1 ? UPDATE_COPY.cleanRow(name, n) : name)) }]);
+  }
+  if (o.panels) add('panels', o.panels.removable, [], [UPDATE_COPY.cleanPanels(o.panels.drawn), UPDATE_COPY.cleanPanelsKeep]);
+  add('tables', o.tables.length, [{ head: null, names: o.tables.map((t) => t.name) }]);
+  return rows;
+};
+
+/** #4927 (owner decision (b), 2026-12-04): Clean up's consequence line speaks of styles and variables, so it shows only
+ *  when a Styles or a Variables row does. */
+export const cleanConsequenceOf = (rows: readonly CleanRow[]): boolean => rows.some((r) => r.kind === 'styles' || r.kind === 'variables');
