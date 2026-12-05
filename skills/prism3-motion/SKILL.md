@@ -401,7 +401,7 @@ them transitions. The control under the ring keeps its own state change (R6).
 
 | Gap | Issue | Until it's filled |
 |---|---|---|
-| A Figma animation style doesn't carry a color change, a preset's delay, a slide's edge or a self-sized slide's height | #2857 | Hover and press, whose cue is color, are style-guide rows, not styles. The style guide's row for each style names what it leaves out. Read those values from the `.ai.json` sidecar, or from the component's docs. |
+| A Figma animation style doesn't carry a color change or a self-sized slide's distance | #2857 | Hover and press, whose cue is color, are style-guide rows, not styles. A delay binds the preset's variable; a file without that variable gets the value, and a non-zero one is named as a miss. The style guide's row for each style names what it leaves out. Read those values from the `.ai.json` sidecar, or from the component's docs. |
 | Breakpoint-specific timing | #2857, Q-MS9 | One timing at every width; a brand's per-mode overrides follow color modes, not breakpoints. |
 
 Report a gap you hit; don't fill it with a number.

@@ -1,7 +1,7 @@
 ## (2026-12-05) — prism3-motion: the skeleton's reduced-motion exception, stock motion off first, the Figma gap row
 
-Three motion wrap-up fixes, all in `skills/prism3-motion/SKILL.md`. The new and changed wording is DRAFT for the owner, listed
-verbatim in the PR body.
+Three motion wrap-up fixes, all in `skills/prism3-motion/SKILL.md`. The new and changed wording was approved by the owner on 2026-12-04, with the review's corrected Gaps row (a delay and a
+slide's edge are carried since #4758, #4820 and #4842).
 
 - **#4328.** R7 slowed every functional loop under reduced motion, and the skill says a component without a recipe
   follows the rules directly, so an agent building a skeleton slowed its pulse. Owner decision OD-S3 A (#4109) stops it.
