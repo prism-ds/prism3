@@ -90,7 +90,9 @@
  * DEF UNRESOLVED PATH on each def citation and REPRESENTED naming each governed def; the tooltip's `delay` prop
  * description misspelled `motion.delay.shwo` → DEF UNRESOLVED PATH naming `def:tooltip (props[5].description)`; the
  * spinner's `var(--motion-duration-spin)` misspelled → DEF UNRESOLVED PATH naming the code-only note;
- * `props[].description` dropped from `SHIPPED_FIELDS` → COVERAGE naming it (#4775).
+ * `props[].description` dropped from `SHIPPED_FIELDS` → COVERAGE naming it (#4775); R7's skeleton bullet saying the pulse
+ * slows → LOOP EXCEPTION naming Skeleton; the skeleton's `reduceMotion` slowing its pulse on `motion.duration-reduced.sweep` →
+ * LOOP EXCEPTION twice, naming `skeleton` (#4328).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
