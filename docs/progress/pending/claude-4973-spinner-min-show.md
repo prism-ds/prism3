@@ -1,0 +1,11 @@
+## (2026-12-05) — The spinner recipe binds `motion.delay.min-show`, and a typed list holds each recipe's delays (#4973)
+
+**What was wrong.** The `prism3-motion` skill's "Spinner, delayed show" recipe bound the wait before a spinner shows, `motion.delay.show`, and nothing for how long a shown one stays. A spinner that appears just before the work ends flashes for a frame. Progress already binds `motion.delay.min-show` for its `minDisplay`, and the spinner def's own code-only anti-flash note already told the host to keep it about that long. Only the recipe and the def's `motion.exit` ("none") were missing it. The owner decided yes on #4942's held question (2026-12-05).
+
+**The fix.** The recipe gains one step row, "The least time it stays once shown, so a fast result doesn't flash it", bound to `motion.delay.min-show`, worded after the Progress row. The spinner def's `motion.exit` now names the token, so the generated `spinner.md` and `components.ai.json` carry it. The def binds no new spec token: like `motion.delay.show`, the timer is the host's, and the spinner renders the moment it is mounted. The token resolves in all five brands, aliased to the 500ms duration primitive. `CONTRACT_VERSION` is unchanged.
+
+**The trap.** Half 4's delay check (`DEF DELAY UNNAMED`, #3486) already makes every governed def name each delay its recipe binds. So the def had to move with the recipe. But that check takes the recipe as its oracle: drop the delay from the recipe and the def owes nothing, and nothing fails. A new arm, half 4f, holds the recipe itself. `RECIPE_DELAYS`, typed in the gate from the owner decisions, lists the delays each recipe binds: the spinner's and Progress's `show` and `min-show`. Every recipe section binds exactly its typed list, or it fails as RECIPE DELAY UNBOUND (a typed name the recipe never cites) or RECIPE DELAY UNTYPED (a cited name the list lacks). A typed recipe the skill has lost fails as REPRESENTED.
+
+**Held by.** `lint-motion-literals.ts` half 4f (`RECIPE DELAY UNBOUND`, `RECIPE DELAY UNTYPED`), with three self-check cases, and half 4's existing `DEF DELAY UNNAMED` on the def.
+
+**Mutations (measured).** The recipe's `motion.delay.min-show` row dropped: RECIPE DELAY UNBOUND naming "Spinner, delayed show". The spinner def's exit back to "none": DEF DELAY UNNAMED naming `spinner`.
