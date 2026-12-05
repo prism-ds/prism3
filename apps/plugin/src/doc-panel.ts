@@ -8,7 +8,9 @@
  *
  * SHORTER THAN THE PAGE (Q406.2 A). The panel draws every section the model returns except `PANEL_OMITS` (Building it
  * in code, which is site-only), and inside the rest:
- *   - Overview: the summary as the lede under the title, then the model's rows, each cut to two sentences;
+ *   - Overview: the summary as the lede under the title, then the model's rows, each cut to two sentences except
+ *     Avoid when, drawn in full (`PANEL_FULL_ROWS`; #4930, owner decision A, 2026-12-05): each of its sentences routes
+ *     to a different component, so a cut drops whole alternatives;
  *   - Anatomy: the default member as a live specimen with a numbered marker on each part the build named, then each
  *     part with its caption cut to one sentence. The caption is the model's, so a note in the maintainer register,
  *     or one naming a tool, is a part name with no caption (the model holds it back);
@@ -129,6 +131,9 @@ export const SPEC_GAP = PANEL_GAP;
 export const PANEL_REACH = PANEL_GAP + PANEL_WIDTH + SPEC_GAP + SPEC_WIDTH;
 /** The sections the panel leaves to the docs site (Q406.2 A). */
 export const PANEL_OMITS: readonly DocSectionId[] = ['code'];
+/** The Overview rows drawn in full, not cut to two sentences (#4930, owner decision A, 2026-12-05): each Avoid when
+ *  sentence routes to a different component, so a cut drops whole alternatives. */
+export const PANEL_FULL_ROWS: readonly string[] = ['Avoid when'];
 export const PANEL_DO_ITEMS = DO_ROWS;
 /** The modes the Theming section shows side by side, when the file's color collection has them (Q406.6 A). */
 export const PANEL_MODES = ['light', 'dark'] as const;
@@ -388,7 +393,7 @@ export const planDocPanel = (def: ComponentDef, ctx: { modes?: readonly string[]
     let row = false;
     switch (s.id) {
       case 'overview':
-        if (s.fields.length) for (const f of s.fields) field(f.label, f.text[0], 2);
+        if (s.fields.length) for (const f of s.fields) field(f.label, f.text[0], PANEL_FULL_ROWS.includes(f.label) ? Infinity : 2);
         else blocks.push({ type: 'Paragraph', text: firstSentences(s.description, 2), size: SIZE });
         break;
       case 'anatomy': {

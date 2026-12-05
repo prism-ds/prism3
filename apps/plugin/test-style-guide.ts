@@ -973,9 +973,10 @@ const headerSet = (name = '_Section-header', sizes: readonly string[] = ['XL', '
 };
 
 interface Shim { api: StyleGuideApi & CellsApi; pages: N[]; vars: ShimVar[]; cols: ShimCol[]; fontFails: Set<string>; styles: ShimStyle[]; world: World; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[]; animationStyles: ShimAnimationStyle[] }
-/** A local custom animation style, as `getLocalCustomAnimationStylesAsync` returns one (#4814): its entries by the name of
- *  the Figma animation each was added from. Empty unless a section adds some. */
-interface ShimAnimationStyle { id: string; name: string; description: string; animationEntries: { name: string }[] }
+/** A local custom animation style, as `getLocalCustomAnimationStylesAsync` returns one (#4814): each entry by the
+ *  `styleId` of the Figma animation it was added from, and its `name`, the host's localization key (#4956). Empty unless
+ *  a section adds some. */
+interface ShimAnimationStyle { id: string; name: string; description: string; animationEntries: { styleId?: string; name: string }[] }
 /** A local grid style, as `getLocalGridStylesAsync` returns one (#3171). Empty unless a section adds some. */
 interface ShimGridStyle { id: string; name: string; description: string; layoutGrids: { pattern: string; alignment?: string; count?: number; gutterSize?: number; offset?: number; color?: { r: number; g: number; b: number; a: number } }[] }
 /** A local effect style and a local paint style, as `getLocalEffectStylesAsync` and `getLocalPaintStylesAsync` return them
@@ -5174,7 +5175,7 @@ const main = async (): Promise<void> => {
     const af = await phase2File();
     let n45 = 0;
     const style = (name: string, description: string): ShimAnimationStyle =>
-      ({ id: `S:animation:${n45++},`, name, description, animationEntries: [{ name: 'motion.preset_name.opacity' }, { name: 'motion.preset_name.position' }] });
+      ({ id: `S:animation:${n45++},`, name, description, animationEntries: [{ styleId: 'Opacity', name: 'motion.preset_name.opacity' }, { styleId: 'Position', name: 'motion.preset_name.position' }] });
     for (const folder of PAIRED) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`), style(`${folder}/reduced`, `R:${folder}`));
     for (const folder of DEFAULT_ONLY) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
     // 59 styles, 32 folders with a default style, 3 style-guide-only rows: 35 rows, 36 grid rows with the header.
@@ -5226,14 +5227,24 @@ const main = async (): Promise<void> => {
     const cardNodes = new Set([...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].map((f) => card(f)));
     ok(!!main45 && main45.animationStyleId === '' && new Set(cardIds).size === 32 && !cardIds.includes('') && cardNodes.size === 35 && !cardNodes.has(undefined),
       `45 #4943 own style: the type=default main carries no animation style, the 35 cards are 35 nodes, and the 32 pattern cards hold 32 different styles (main ${JSON.stringify(main45?.animationStyleId)}; ${cardNodes.size} nodes; ${new Set(cardIds).size} styles)`);
-    // THE HEADER COUNTS THE ROWS THAT CARRY A STYLE (#4943, item 1): 32 pattern rows have one and the 3 style-guide-only
-    // rows have none, so the header says 32 of the table's 35 rows, typed by hand. Read off the plan and off the drawn
-    // table's header, which records the words it wrote.
+    // THE HEADER COUNTS BOTH KINDS OF ROW (#4943, item 1; owner decision A, 2026-12-05): 32 pattern rows carry a style and
+    // 3 are style guide only, so the header says both over the table's 35 rows, typed by hand. Read off the plan and off
+    // the drawn table's header, which records the words it wrote.
     const plan45 = planStyleGuide({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] });
     const an45 = plan45.tables.find((t) => t.title === 'Animation styles');
     const drawnDesc = tableFrame(af.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
-    ok(an45?.rows.length === 35 && an45.description === '32 animation styles in this file' && drawnDesc === '32 animation styles in this file',
-      `45 #4943 count: the Animation styles header says "32 animation styles in this file" over its 35 rows, planned and drawn (${an45?.rows.length} rows; plan "${an45?.description}"; drawn "${String(drawnDesc)}")`);
+    ok(an45?.rows.length === 35 && an45.description === '32 animation styles in this file, 3 style guide only' && drawnDesc === '32 animation styles in this file, 3 style guide only',
+      `45 #4943 count: the Animation styles header says "32 animation styles in this file, 3 style guide only" over its 35 rows, planned and drawn (${an45?.rows.length} rows; plan "${an45?.description}"; drawn "${String(drawnDesc)}")`);
+    // WITH NO STYLE-GUIDE-ONLY ROW, THE PLAIN SENTENCE (owner decision A): a file whose hover and press patterns each hold a
+    // style draws no style-guide-only row, so the header is the first clause alone. 4 styles, 4 rows, typed by hand.
+    const nf = await phase2File();
+    for (const folder of ['Toast/enter', ...GUIDE_ONLY]) nf.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
+    await draw(nf.api, contract, { types: ['animation'] });
+    const nfPlan = planStyleGuide({ collections: nf.cols, variables: nf.vars, textStyles: nf.styles, animationStyles: nf.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] })
+      .tables.find((t) => t.title === 'Animation styles');
+    const nfDrawn = tableFrame(nf.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
+    ok(nfPlan?.rows.length === 4 && nfPlan.description === '4 animation styles in this file' && nfDrawn === '4 animation styles in this file',
+      `45 #4943 count, none style guide only: the header is "4 animation styles in this file" alone over its 4 rows, planned and drawn (${nfPlan?.rows.length} rows; plan "${nfPlan?.description}"; drawn "${String(nfDrawn)}")`);
 
     // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
     // Each style's entries as `readCatalog` gives them, by plain name (#4717), typed.
@@ -5256,16 +5267,28 @@ const main = async (): Promise<void> => {
     ok(cat45.collections[cat45.collections.length - 1]?.name === 'Animation styles',
       `45 #4815 catalog: the entry comes last, after the other style entries (${cat45.collections.map((c) => c.name).join(', ')})`);
 
-    // EACH KIND'S PLAIN NAME (#4717, owner decision A, 2026-12-04): the seven keys a real host gives (the 2026-11-29 Mac
-    // check on #4694), an unknown key, which prints its styleId, and a name that is no key, which prints as read. Typed.
+    // EACH KIND'S PLAIN NAME (#4717, owner decision A, 2026-12-04), from the entry's styleId (#4956): the seven a real host
+    // gives (the 2026-11-29 Mac check on #4694), an unknown styleId, which prints as itself, and an entry with no styleId,
+    // which prints its name as read. Typed.
     const kf = await phase2File();
-    kf.animationStyles.push({ id: 'S:animation:kinds,', name: 'Toast/enter/default', description: 'D:Toast/enter', animationEntries: [
-      'position', 'scale', 'rotation', 'size', 'opacity', 'path', 'text_stagger', 'wobble_spin'].map((k) => ({ name: `motion.preset_name.${k}` })).concat([{ name: 'Bounce' }]) });
+    kf.animationStyles.push({ id: 'S:animation:kinds,', name: 'Toast/enter/default', description: 'D:Toast/enter', animationEntries: [...[
+      ['Position', 'position'], ['Scale', 'scale'], ['Rotation', 'rotation'], ['Size', 'size'], ['Opacity', 'opacity'], ['Path', 'path'],
+      ['TextStagger', 'text_stagger'], ['WobbleSpin', 'wobble_spin'],
+    ].map(([styleId, k]) => ({ styleId, name: `motion.preset_name.${k}` })), { name: 'Bounce' }] });
+    // #4956: the key format changes (another prefix, a hyphen, a localized label) or disagrees with the styleId, and the
+    // styleId does not. Each cell still names the styleId's animation.
+    kf.animationStyles.push({ id: 'S:animation:rekeyed,', name: 'Toast/exit/default', description: 'D:Toast/exit', animationEntries: [
+      { styleId: 'Position', name: 'motion.animation.position' }, { styleId: 'TextStagger', name: 'motion.preset_name.text-stagger' },
+      { styleId: 'Opacity', name: 'Opacidad' }, { styleId: 'Scale', name: 'motion.preset_name.position' }, { styleId: 'WobbleSpin', name: 'motion.preset_name.wobble' },
+    ] });
     await draw(kf.api, contract, { types: ['animation'] });
     const gk = gridOf(tableFrame(kf.sem, 'Animation styles'));
     const kinds = textIn(cellAt(gk, rowOf(gk, 'Toast/enter'), 2));
     ok(kinds === 'Position · Scale · Rotation · Size · Opacity · Path · Text stagger · WobbleSpin · Bounce',
-      `45 #4717 kind names: the Plays cell names each of the seven animations plainly, an unknown key by its styleId and a name that is no key as read (${kinds})`);
+      `45 #4717 kind names: the Plays cell names each of the seven animations plainly, an unknown styleId as itself and an entry with no styleId by its name as read (${kinds})`);
+    const rekeyed = textIn(cellAt(gk, rowOf(gk, 'Toast/exit'), 2));
+    ok(rekeyed === 'Position · Text stagger · Opacity · Scale · WobbleSpin',
+      `45 #4956 by styleId: with the key format changed and the styleId not, each cell still names the styleId's animation (${rekeyed})`);
   }
 
   if (failures) { console.error(`\n${failures} style-guide check(s) failed`); process.exit(1); }
