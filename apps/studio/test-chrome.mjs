@@ -27580,7 +27580,8 @@ for (const theme of ['light', 'dark']) {
 // own button does, with the queued items listed. Once, in the plugin at the wide tier: no layout is read. The record is
 // never answered here, so each second press reads the first one's unanswered save, as a quick second press does.
 // MUTATIONS: the panels add always `new` (`shell/documentation.ts`) → `4864 docs add: Usage panels' re-add`; Style guides'
-// re-add test dropped (`shell/style-guides.ts`, `again` never sent) → `4864 docs add: Style guides' re-add`; the entry's
+// re-add test dropped (`shell/style-guides.ts`, `again` never sent) → `4864 docs add: Style guides' re-add`; any overlap
+// with the queue taken as a re-add (`shell/style-guides.ts`) → `4864 docs add: Style guides' widened add`; the entry's
 // `open-update-file` line removed (`apps/plugin/src/ui/entry.ts`) → `4864 docs add: View updates: the notice's
 // open-update-file opens Update file`, each by name.
 if (runs('4864')) {
@@ -27599,29 +27600,41 @@ console.log(`\n#4864 — Docs' adds are marked new or again, and the add notice'
     await hooks.need(page, '[data-p3="style-guides"]');
     await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
     await page.waitForFunction(() => document.querySelector('[data-p3="sg-add"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="sg-add"]'));
+    // Text unticked first, so the add queues 3 of the 4 tables and the widened add below partly overlaps the queue. The
+    // untick is a setting changed: the page saves it, not marked add.
+    await hooks.click(page.locator('[data-p3="sg-kind-text"]'));
     await page.waitForFunction(() => window.__q.length >= 1, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["new"]', `${where}: Style guides' add posts one save, marked new (${JSON.stringify(await saves())})`);
-    step = 'Style guides re-add';
     await hooks.click(page.locator('[data-p3="sg-add"]'));
     await page.waitForFunction(() => window.__q.length >= 2, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["new","again"]', `${where}: Style guides' re-add, the same tables, posts one save marked again (${JSON.stringify(await saves())})`);
+    ok(JSON.stringify(await saves()) === '["setting","new"]', `${where}: Style guides' add posts one save, marked new (${JSON.stringify(await saves())})`);
+    step = 'Style guides re-add';
+    await hooks.click(page.locator('[data-p3="sg-add"]'));
+    await page.waitForFunction(() => window.__q.length >= 3, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again"]', `${where}: Style guides' re-add, the same tables, posts one save marked again (${JSON.stringify(await saves())})`);
+    step = 'Style guides widened add';
+    // Text ticked again (a setting, saved unmarked): 3 of the 4 tables are queued, so the add partly overlaps the queue
+    // and is new, not a re-add.
+    await hooks.click(page.locator('[data-p3="sg-kind-text"]'));
+    await page.waitForFunction(() => window.__q.length >= 4, null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="sg-add"]'));
+    await page.waitForFunction(() => window.__q.length >= 5, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new"]', `${where}: Style guides' widened add, partly queued already, posts one save marked new (${JSON.stringify(await saves())})`);
     step = 'Cover, a setting';
     await hooks.click(page.locator('[data-p3="docs-tab-cover"]'));
     await hooks.click(page.locator('[data-p3="docs-cover-switch"]'));
-    await page.waitForFunction(() => window.__q.length >= 3, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["new","again","setting"]', `${where}: a setting changed (Cover's switch) posts a save not marked add (${JSON.stringify(await saves())})`);
+    await page.waitForFunction(() => window.__q.length >= 6, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting"]', `${where}: a setting changed (Cover's switch) posts a save not marked add (${JSON.stringify(await saves())})`);
     step = 'Usage panels add';
     await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="docs-panels-add"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
-    await page.waitForFunction(() => window.__q.length >= 4, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["new","again","setting","new"]', `${where}: Usage panels' add posts one save, marked new (${JSON.stringify(await saves())})`);
+    await page.waitForFunction(() => window.__q.length >= 7, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new"]', `${where}: Usage panels' add posts one save, marked new (${JSON.stringify(await saves())})`);
     step = 'Usage panels re-add';
     // A second press before the file answers: the button is still drawn, and the guard reads the unanswered save.
     await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
-    await page.waitForFunction(() => window.__q.length >= 5, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["new","again","setting","new","again"]', `${where}: Usage panels' re-add posts one save marked again (${JSON.stringify(await saves())})`);
+    await page.waitForFunction(() => window.__q.length >= 8, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new","again"]', `${where}: Usage panels' re-add posts one save marked again (${JSON.stringify(await saves())})`);
     step = 'View updates';
     // The file keeps the last save and answers it; the host lists the two sets that lack a panel.
     const last = await page.evaluate(() => window.__q[window.__q.length - 1].settings);
