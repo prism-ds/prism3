@@ -1190,7 +1190,8 @@ const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): Sg
     }),
     ...guide.map((g) => row('', g.name, 'Style guide only', g.reduced, g.description)),
   ];
-  const n = styles.length;
+  // The header counts the rows that carry a style, from the rows themselves (#4943), so it can't drift from the table.
+  const n = rows.filter((r) => r.variableId).length;
   return [{
     key: `animation|${ANIMATION_STYLES_ID}|${prefix.join(ANIM_SEP)}`,
     type: 'animation',
