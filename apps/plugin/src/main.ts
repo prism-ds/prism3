@@ -91,6 +91,7 @@ import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
 import { createActivityLog, type ActivityProblem } from './activity-log';
 import { runNotice } from './run-notice';
+import { showAddNotice } from './add-notice';
 import { createDispatcher, componentCensus } from './agent-dispatch';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import type { ActionSink, AgentActions } from './agent-dispatch';
@@ -2223,13 +2224,14 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     }
     const page = scaffold.fileComponentsPage;
     let assetNote = '';
-    let assets: { built?: string[]; fontMisses?: string[]; skipped?: boolean; styleGuideCells?: unknown; furnitureTemplates?: unknown; docBlock?: unknown } = {};
+    let assets: { built?: string[]; fontMisses?: string[]; skipped?: boolean; tidied?: boolean; styleGuideCells?: unknown; furnitureTemplates?: unknown; docBlock?: unknown } = {};
     if (page) {
       // IDEMPOTENT ASSET BUILD: skipped when the page already holds either set, in any case (`ensureFileComponents`).
       const res = await ensureFileComponents(figma, page);
       if (res.skipped) {
-        assetNote = ', file components already present (skipped)';
-        assets = { skipped: true };
+        // #4919: a file set up before #4917 has its `_Headings` moved off its `_Section-header`, once.
+        assetNote = `, file components already present (skipped${res.tidied ? '; _Headings moved off _Section-header' : ''})`;
+        assets = { skipped: true, ...(res.tidied ? { tidied: true } : {}) };
       } else {
         assets = { built: res.built, fontMisses: res.fontMisses };
         assetNote = `, built ${res.built.join(' + ')}` +
@@ -2663,6 +2665,8 @@ export const ACTIONS: AgentActions = {
 let agentCmd: string | null = null;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: NotificationHandler | null } | null = null;
+/** #4864: the last Docs add's notice, cancelled by the next add's (`add-notice.ts`); never an agent's or a run's. */
+let addNotice: NotificationHandler | null = null;
 /** #4690: every command this build answers, in `status`'s order. A dev build answers its dev commands after the stable
  *  ones (#2530); a release build's list has none. Read at call time, like every `PRISM3_DEV` branch. The link publishes
  *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
@@ -2906,8 +2910,11 @@ onUiMessage((msg: UiToMain) => {
       // #2909 (Q2909.23 A): Documentation's settings, kept in the file. A read of nothing else; never guarded.
       // #4809 review must-fix 1: never lowering the added state (`saveDocSettings`): Docs saves its whole record on a Cover
       // or Style guides change, and may still hold "not added" for a file whose first read has not yet decided it.
-      try { postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, msg.settings, legacyHasPanels ?? false) }); }
-      catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
+      try {
+        postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, msg.settings, legacyHasPanels ?? false) });
+        // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
+        if (msg.add === 'new' || msg.add === 'again') addNotice = showAddNotice((m, o) => figma.notify(m, o), addNotice, msg.add, () => { setMinimized(false); postToUi({ type: 'open-update-file' }); });
+      } catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
       return;
     case 'set-activity-height':
       // The Activity drawer's height, kept per person (#2176).

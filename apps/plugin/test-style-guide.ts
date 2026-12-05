@@ -5143,7 +5143,7 @@ const main = async (): Promise<void> => {
     familyMetrics = null;
   }
 
-  console.log('45. the Animation styles table (#4814, #4815): the shim refuses a cell past the grid as the host does; the table draws, one row per pattern, each playing its style; the page lists it');
+  console.log('45. the Animation styles table (#4814, #4815, #4865): the shim refuses a cell past the grid as the host does; the table draws, one row per pattern, each playing its style on a light gray, bordered card; the page lists it');
   {
     // THE SHIM'S BOUND (#4814), on a bare grid: the host's own words, from the #4799 Mac check (RESULT 118), typed.
     const bare = new N('FRAME');
@@ -5206,6 +5206,16 @@ const main = async (): Promise<void> => {
     ok(notPlaying.length === 0, `45 #4814 plays: each of the 32 pattern rows' card plays its default style (not: ${notPlaying.map((f) => `${f}→${String(card(f)?.animationStyleId)}`).join(', ') || 'none'})`);
     const guideOff = GUIDE_ONLY.filter((f) => !card(f) || card(f)!.animationStyleId !== '');
     ok(guideOff.length === 0, `45 #4814 plays: the 3 style-guide-only rows draw a card with no style (off: ${guideOff.join(', ') || 'none'})`);
+    // THE CARD SHOWS ON ITS WHITE CELL (#4865, owner 2026-12-03): the style guide's own light gray, #F7F7F7, with a 1px
+    // #E0E0E0 border inside, on every row, a pattern's or a style-guide-only one. Typed by hand, never read off the drawer.
+    const paintOf = (paints: unknown): string => JSON.stringify((Array.isArray(paints) ? paints : []).map((p: { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number } }) =>
+      `${p.type}:${p.visible !== false}:${p.opacity ?? 1}:${p.color ? [p.color.r, p.color.g, p.color.b].map((x) => Math.round(x * 255)).join(',') : '-'}`));
+    const cardOff = [...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].flatMap((f) => {
+      const k = card(f);
+      const got = k ? `fill ${paintOf(k.fills)}; stroke ${paintOf(k.strokes)} ${String(k.strokeWeight)} ${String(k.strokeAlign)}` : 'no card';
+      return got === `fill ["SOLID:true:1:247,247,247"]; stroke ["SOLID:true:1:224,224,224"] 1 INSIDE` ? [] : [`${f}: ${got}`];
+    });
+    ok(cardOff.length === 0, `45 #4865 card: each of the 35 rows' card is light gray #F7F7F7 with a 1px #E0E0E0 border inside (off: ${cardOff.slice(0, 3).join(' | ') || 'none'}${cardOff.length > 3 ? ` … ${cardOff.length} rows` : ''})`);
 
     // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
     const cat45 = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, true);

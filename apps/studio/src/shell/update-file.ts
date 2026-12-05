@@ -131,6 +131,11 @@ export type UpdateFileLend = {
   readonly countGuides: () => void;
 };
 
+/** #4864: the mounted overlay's open, for the plugin's add notice (its View updates, `open-update-file`, read by the plugin's UI
+ *  entry). Nothing while no Update file is mounted. */
+let opener: (() => void) | null = null;
+export const openUpdateFile = (): void => { opener?.(); };
+
 /** Mount the button and the overlay. The bar places `button`; the frame places `layer` last, over everything. */
 export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]): { readonly button: HTMLButtonElement; readonly layer: HTMLElement } => {
   const button = hook(h('button', 'p3-btn p3-btn-primary p3-upd-btn'), 'update-file');
@@ -232,6 +237,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   };
   // Busy, it still opens: the overlay then shows the step running and Stop.
   button.onclick = show;
+  opener = show;
+  cleanups.push(() => { if (opener === show) opener = null; });
 
   const check = (role: string, key: string, on: boolean, label: Node[], toggle: () => void): HTMLButtonElement => {
     const b = hook(h('button', 'p3-btn p3-btn-page p3-check p3-upd-check'), role);

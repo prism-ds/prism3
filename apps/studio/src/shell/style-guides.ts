@@ -63,7 +63,7 @@ export type StyleGuidesLend = {
   /** #2909 (Q2909.23 A): Documentation › Style guides. Present, the page holds settings only: no Draw, no run list, no
    *  cleanup offer (Clean up has it), no Close; its choices are kept in the file and Update file draws with them.
    *  `saved` is the file's record as the host last said it, `undefined` until the host has answered. */
-  readonly settings?: { readonly saved: () => unknown; readonly save: (rec: unknown) => void };
+  readonly settings?: { readonly saved: () => unknown; readonly save: (rec: unknown, add?: 'new' | 'again') => void };
 };
 
 // ── the approved words (P12, H4–H10) ──────────────────────────────────────────────────────────────
@@ -521,7 +521,11 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
         // #4762 (finding 2 a): the add replaces the queue with exactly the tables in view.
         const own = savedOf(cat, S.sel, S.view, S.titles, S.opt);
         S.savedJson = JSON.stringify(own);
-        settings.save({ ...own, added: addedWith(cat, S.sel, S.view) });
+        // #4864 (the owner's decisions on #4926): a re-add, the queue already holding exactly these tables, says so.
+        const added = addedWith(cat, S.sel, S.view);
+        const queued = readSaved(settings.saved())?.added ?? [];
+        const again = queued.length === added.length && added.every((k) => queued.includes(k));
+        settings.save({ ...own, added }, again ? 'again' : 'new');
       };
       bar.append(a);
       return bar;

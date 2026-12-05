@@ -115,7 +115,10 @@ const MUTED_INK = '#6A6868';
 const LIGHT_INK = '#F7F7F7';
 const RULE = '#DCDBDB';
 const CHIP = '#F0EFEF';
-const CELL_FILL: Record<string, string> = { white: '#FFFFFF', secondary: '#F7F7F7', dark: '#181717' };
+/** The cell's secondary gray, the style guide's own light ground. The Animation styles table paints its specimen card
+ *  with it too (#4865), so the card shows on the white cell. */
+export const SECONDARY_CELL = '#F7F7F7';
+const CELL_FILL: Record<string, string> = { white: '#FFFFFF', secondary: SECONDARY_CELL, dark: '#181717' };
 
 const SWATCH_SIZE = 48;
 const SPECIMEN = 32;
