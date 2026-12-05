@@ -91,7 +91,7 @@ import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
 import { createActivityLog, type ActivityProblem } from './activity-log';
 import { runNotice } from './run-notice';
-import { showAddNotice } from './add-notice';
+import { showAddNotice, type AddKind } from './add-notice';
 import { createDispatcher, componentCensus } from './agent-dispatch';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import type { ActionSink, AgentActions } from './agent-dispatch';
@@ -1616,9 +1616,16 @@ const queuedFor = (present: readonly string[]): string[] => visibleOf(readQueue(
 /** The panel's queue write: set or clear `ids`' keys, then clear the keys a read leaves out (the sets the file holds,
  *  the defs the engine no longer builds), and answer with the queue. It writes no layer, so it saves no version and is
  *  never guarded: a box ticked during a run is kept. An Update file run ends with one carrying no ids. */
-const addQueue = async (ids: readonly string[], on: boolean): Promise<void> => {
+const addQueue = async (ids: readonly string[], on: boolean, add = false): Promise<void> => {
   let error: string | undefined;
-  try { setQueued(queueRoot(), on ? ids.filter(queueable) : ids, on); } catch (e) { error = (e as Error)?.message ?? String(e); }
+  try {
+    // #4940: a Components add, kept, is confirmed by the add notice: "again" when the file's queue already held every set
+    // it names, else "new" (#4926's rule: new means the queue changed). Read before the write; a refused write shows none.
+    const was = readQueue(queueRoot());
+    const kind = ids.some((id) => !was.includes(id)) ? 'new' : 'again';
+    setQueued(queueRoot(), on ? ids.filter(queueable) : ids, on);
+    if (add && on) addNoticeOf(kind);
+  } catch (e) { error = (e as Error)?.message ?? String(e); }
   let present: readonly string[] = [];
   try {
     present = presentCache ?? await presentDefs();
@@ -2666,8 +2673,11 @@ export const ACTIONS: AgentActions = {
 let agentCmd: string | null = null;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: NotificationHandler | null } | null = null;
-/** #4864: the last Docs add's notice, cancelled by the next add's (`add-notice.ts`); never an agent's or a run's. */
+/** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
+ *  an agent's or a run's. */
 let addNotice: NotificationHandler | null = null;
+/** Show a kept add's notice, one at a time; View updates opens Update file. */
+const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) => figma.notify(m, o), addNotice, kind, () => { setMinimized(false); postToUi({ type: 'open-update-file' }); }); };
 /** #4690: every command this build answers, in `status`'s order. A dev build answers its dev commands after the stable
  *  ones (#2530); a release build's list has none. Read at call time, like every `PRISM3_DEV` branch. The link publishes
  *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
@@ -2845,7 +2855,8 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'add-queue':
       // #3129 Q833 A: Components' boxes and Update file's Remove, Remove all and Add all. Writes no layer: never guarded.
-      void addQueue(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], msg.on === true);
+      // #4940: `add` marks Components' own adds, which the add notice confirms.
+      void addQueue(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], msg.on === true, msg.add === true);
       return;
     case 'show-set':
       // #3119: "Show the set in Figma", from a bad Build set result in the Activity drawer.
@@ -2914,7 +2925,7 @@ onUiMessage((msg: UiToMain) => {
       try {
         postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, msg.settings, legacyHasPanels ?? false) });
         // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
-        if (msg.add === 'new' || msg.add === 'again') addNotice = showAddNotice((m, o) => figma.notify(m, o), addNotice, msg.add, () => { setMinimized(false); postToUi({ type: 'open-update-file' }); });
+        if (msg.add === 'new' || msg.add === 'again') addNoticeOf(msg.add);
       } catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
       return;
     case 'set-activity-height':

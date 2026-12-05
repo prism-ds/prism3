@@ -22177,6 +22177,12 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
 // And in IA2: Remove's refocus dropped → `IA2 figma … #3129 Q3129.7 A: Remove takes the set out …` (focus left on the
 // dialog). The model's rules (list order, the badge's parts and name, the To add status, the ticks, the two-state family
 // box, the tier actions' sets) fail in `test-update-file.ts` and `test-component-groups.ts` by name.
+// #4940 (the owner's decision B): a box turned on and Select all post `add-queue` marked `add`, which the host confirms
+// with the add notice (driven in `test-agent-link.ts`); a box turned off, Deselect all and Add all post it unmarked.
+// MUTATIONS: the box's mark dropped (`domains/components.ts` `toggle`) → `3129 figma … Q833 A, #4940: a row's box turned
+// on …`; every box write marked → `3129 figma … call 8, #4940: an all-on section box …`; Select all unmarked or Deselect
+// all marked (the tier action's third argument) → `… R1, Q391 A, #4940: under a search, Select all …` / `… R1, #4940:
+// Deselect all …`; Add all marked (`shell/update-file.ts`) → `… Q3129.9 A, #4940: Add all writes …`, each by name.
 if (runs('3129')) {
 console.log(`\n#3129 — the add queue: Components' boxes, Update file's To add and Due\n${'='.repeat(78)}`);
 const S_PRESENT = ['icon', 'focus-ring', 'button', 'button-destructive', 'button-neutral', 'button-group', 'field-label', 'field-message', 'text-field', 'select',
@@ -22466,16 +22472,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-set="textarea"] > [data-p3="cp-box"]'));
     const one = { post: await lastQ(), on: await page.evaluate(() => document.querySelector('[data-set="textarea"] > [data-p3="cp-box"]')?.getAttribute('aria-checked') ?? null),
       badge: await page.evaluate(() => document.querySelector('[data-p3="update-badge"]')?.textContent ?? null) };
-    ok(canon(one.post) === canon({ type: 'add-queue', ids: ['textarea'], on: true }) && one.on === 'true' && one.badge === '11',
-      `${where}: Q833 A: a row's box queues its set in the file with one add-queue write, ticks, and the badge counts it (${JSON.stringify(one)})`);
+    ok(canon(one.post) === canon({ type: 'add-queue', ids: ['textarea'], on: true, add: true }) && one.on === 'true' && one.badge === '11',
+      `${where}: Q833 A, #4940: a row's box turned on queues its set in the file with one add-queue write marked add, ticks, and the badge counts it (${JSON.stringify(one)})`);
     await hooks.click(page.locator('[data-p3="cp-box"][data-key="sec=fields"]'));
     const rest = await lastQ();
-    ok(canon(rest) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell'], on: true }),
-      `${where}: call 8: a mixed section box queues the rest, and only the rest (${JSON.stringify(rest)})`);
+    ok(canon(rest) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell'], on: true, add: true }),
+      `${where}: call 8, #4940: a mixed section box queues the rest, and only the rest, marked add (${JSON.stringify(rest)})`);
     await hooks.click(page.locator('[data-p3="cp-box"][data-key="sec=fields"]'));
     const off = await lastQ();
     ok(canon(off) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell', 'password-field', 'search-field', 'textarea'], on: false }),
-      `${where}: call 8: an all-on section box takes every set it could add out of the queue, never one the file holds (${JSON.stringify(off)})`);
+      `${where}: call 8, #4940: an all-on section box takes every set it could add out of the queue, never one the file holds, unmarked (${JSON.stringify(off)})`);
     step = 'a family partly in the file';
     // R5: Radio's control in the file and nothing of Radio queued: the family's box queues its two missing parts.
     await postMsg(page, { ...S_FILE, present: [...S_PRESENT, 'radio-control'], queued: S_QUEUED.filter((id) => id !== 'radio-control') });
@@ -22486,7 +22492,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       return { box: b ? [b.getAttribute('aria-checked'), b.getAttribute('aria-disabled'), b.getAttribute('aria-label')] : null, control: tags('radio-control'), group: tags('radio-group') }; });
     await hooks.click(page.locator('[data-p3="cp-box"][data-key="sec=radios"]'));
     const part = await lastQ();
-    ok(canon(part) === canon({ type: 'add-queue', ids: ['radio-group', 'radio-row'], on: true }),
+    ok(canon(part) === canon({ type: 'add-queue', ids: ['radio-group', 'radio-row'], on: true, add: true }),
       `${where}: R5: a family partly in the file: its box queues the missing parts, never the one the file holds (${JSON.stringify(part)})`);
     // #3439 Q-IF.3 A: once the whole family is in the file, its box is checked and disabled.
     await postMsg(page, { ...S_FILE, present: [...S_PRESENT, 'radio-control', 'radio-group', 'radio-row'], queued: S_QUEUED.filter((id) => id !== 'radio-control') });
@@ -22504,8 +22510,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     Object.assign(desel, await page.evaluate(() => ({ focus: document.activeElement?.dataset.key ?? null, off: document.querySelector('[data-key="cp-deselect-all=components"]')?.disabled ?? null })));
     const wantDesel = S_QUEUED.filter((id) => compSets.includes(id));
-    ok(wantDesel.length === S_QUEUED.length && desel.post?.on === false && JSON.stringify([...(desel.post?.ids ?? [])].sort()) === JSON.stringify([...wantDesel].sort()) && desel.off === true && desel.focus === 'cp-select-all=components',
-      `${where}: R1: Deselect all takes the tier's queued sets out in one write, then turns off, and focus moves to Select all (${JSON.stringify(desel)})`);
+    ok(wantDesel.length === S_QUEUED.length && desel.post?.on === false && desel.post?.add === undefined && JSON.stringify([...(desel.post?.ids ?? [])].sort()) === JSON.stringify([...wantDesel].sort()) && desel.off === true && desel.focus === 'cp-select-all=components',
+      `${where}: R1, #4940: Deselect all takes the tier's queued sets out in one write, unmarked, then turns off, and focus moves to Select all (${JSON.stringify(desel)})`);
     await postMsg(page, S_FILE);
     await hooks.click(page.locator('[data-p3="search-open"]'));
     await hooks.need(page, '[data-p3="search-input"]');
@@ -22515,8 +22521,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const wantSel = shown.filter((id) => !S_PRESENT.includes(id) && !S_QUEUED.includes(id));
     await hooks.click(page.locator('[data-p3="cp-select-all"][data-key="cp-select-all=components"]'));
     const srch = await lastQ();
-    ok(wantSel.length > 0 && !shown.includes('counter') && srch?.on === true && JSON.stringify([...(srch?.ids ?? [])].sort()) === JSON.stringify([...wantSel].sort()),
-      `${where}: R1, Q391 A: under a search, Select all queues the sets of the rows shown that the file lacks and has not queued, alone (${JSON.stringify({ want: wantSel, posted: srch })})`);
+    ok(wantSel.length > 0 && !shown.includes('counter') && srch?.on === true && srch?.add === true && JSON.stringify([...(srch?.ids ?? [])].sort()) === JSON.stringify([...wantSel].sort()),
+      `${where}: R1, Q391 A, #4940: under a search, Select all queues the sets of the rows shown that the file lacks and has not queued, alone, marked add (${JSON.stringify({ want: wantSel, posted: srch })})`);
     await page.locator('[data-p3="search-input"]').fill('');
     await page.keyboard.press('Escape');
     step = 'a file that lacks no set';
@@ -22622,8 +22628,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-p3="update-add-all"]'));
     await settle(page);
     const aa = { post: await lastQ(), rows: await page.evaluate(() => document.querySelectorAll('[data-p3="update-add-row"]').length) };
-    ok(aa.post?.on === true && JSON.stringify([...(aa.post?.ids ?? [])].sort()) === JSON.stringify(ENGINE_SETS) && aa.rows === ENGINE_SETS.length,
-      `${where}: Q3129.9 A: Add all writes every set into the file's queue, one write, and To add lists them (${aa.post?.ids?.length} posted, ${aa.rows} rows)`);
+    ok(aa.post?.on === true && aa.post?.add === undefined && JSON.stringify([...(aa.post?.ids ?? [])].sort()) === JSON.stringify(ENGINE_SETS) && aa.rows === ENGINE_SETS.length,
+      `${where}: Q3129.9 A, #4940: Add all writes every set into the file's queue, one write, unmarked (no add notice), and To add lists them (${aa.post?.ids?.length} posted, ${aa.post?.add ?? 'unmarked'}, ${aa.rows} rows)`);
     await page.keyboard.press('Escape');
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {

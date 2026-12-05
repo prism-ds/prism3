@@ -110,8 +110,9 @@ export type UpdateFileLend = {
   readonly setUpdatesOff: (def: string, off: boolean, theme: boolean) => void;
   /** #3137 Q3137.7 A: count the drawn usage panels (`confirm` false), or remove the unedited ones (`panels-clean`). */
   readonly panelsClean: (confirm: boolean) => void;
-  /** #3129: queue `ids` in the file (`on`), or take them out (`add-queue`). */
-  readonly queueSets: (ids: readonly string[], on: boolean) => void;
+  /** #3129: queue `ids` in the file (`on`), or take them out (`add-queue`). `add`: Components' own add (#4940); Update
+   *  file's writes never pass it, so they show no add notice. */
+  readonly queueSets: (ids: readonly string[], on: boolean, add?: boolean) => void;
   /** Ask the host which sets the file holds (`file-sets-request`). `theme`: whether Theme is ticked, which decides the
    *  brand what is due is measured against (#3023 Q701 B: the panel's, else the file's stored one). */
   readonly check: (theme: boolean) => void;
