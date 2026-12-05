@@ -377,6 +377,18 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-track .mo-slowmo>select.p3-select{width:auto;max-width:100%;min-width:0}
 .mo-side-cap{font-size:12px;font-weight:640;color:var(--ink2);margin:0 0 6px}
 .mo-tl-changed{font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 4px}
+/* #4693: the Loops row. Each loop beside its reduced substitute; the animation is inline, set only by Play. */
+.mo-loops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.mo-loops-page{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:8px 20px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);max-width:100%;box-sizing:border-box}
+.mo-loop{display:contents}
+.mo-loop-cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;margin:0;font-size:11.5px}
+.mo-loop-cell>figcaption{max-width:100%;overflow-wrap:anywhere}
+.mo-loop-cell>figcaption>span{display:block}
+.mo-loop-turn{width:18px;height:18px;border-radius:50%;border:2px solid;box-sizing:border-box}
+.mo-loop-track{position:relative;width:64px;max-width:100%;height:4px;border-radius:2px;overflow:hidden}
+.mo-loop-seg{position:absolute;left:0;top:0;width:30%;height:100%;border-radius:2px}
+@keyframes mo-loop-turn{to{transform:rotate(1turn)}}
+@keyframes mo-loop-sweep{from{transform:translateX(-100%)}to{transform:translateX(333.33%)}}
 /* #4571 PR 5 (§4.3): a track's name and bar open its editor, under the timeline. */
 .mo-tl-edit{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
 .mo-tl-edit:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
@@ -394,6 +406,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-spin .mo-ramp-foot{margin-top:0;flex-wrap:wrap}
 .mo-spin .dm-desc{margin:4px 0 0}
 .mo-spin-loop{flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--ink)}
+.mo-sweep-loop{flex:none;width:18px;height:4px;margin:9px 0 0;border-radius:2px;background:linear-gradient(90deg,var(--line2) 30%,var(--ink) 30% 60%,var(--line2) 60%)}
 .mo-ez-roles{display:flex;flex-wrap:wrap;gap:4px}
 .mo-ez-role{font-size:10.5px;line-height:1.4;padding:1px 6px;border:1px solid var(--line2);border-radius:999px;color:var(--ink2)}
 .dm-block .mo-ramp-note,.dm-block .mo-meta,.dm-block .mo-ez-bez,.dm-block .mo-spring-nums{color:var(--ink2)}
