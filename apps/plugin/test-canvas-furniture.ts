@@ -1471,7 +1471,7 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
     // No single set by that name: `furnishUpdate` skips it and draws nothing.
     const twice: FurnitureApi = { ...fApi, root: { ...(root as object), findAllWithCriteria: (c: { types: string[] }) => { const r = root.findAllWithCriteria(c) as unknown[]; return c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? [...r, ...r] : r; } } as FurnitureApi['root'] };
     const notFound = await lineOf((def) => furnishUpdate(twice, { outcomes: [{ def }] }, targets));
-    ok(notFound.line === 'button: 1 backdrop to draw.' && notFound.headline !== '✓ labels and panels drawn for 1 set',
+    ok(notFound.line === 'button: 1 backdrop to draw.' && notFound.headline === '⚠ 1 to draw',
       `#4954 not found: a set the draw could not find is not reported as drawn (${notFound.line}; ${notFound.headline})`);
     // A draw that returned nothing for the set at all.
     const empty = await lineOf(async () => []);
@@ -1481,6 +1481,18 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
     const wrong = await lineOf(async () => [other]);
     ok(wrong.line === 'button: 1 backdrop to draw.', `#4954 wrong set: a backdrop drawn for another set is not credited to this one (${wrong.line})`);
     ok(furnitureOn(page).filter((n) => tagOf(n).kind === 'backdrop').length === 0, `#4954 premise: none of the applies above drew a backdrop`);
+    // #4954 (owner decision Q2 A): sets written beside a set still to draw. The headline appends the count to the sets
+    // written, as "· N to check" is, and is never a bare ✓. Outcomes written out by hand; the headlines are typed here.
+    // Mutation: the headline counting every set `wroteTo` counts, furniture alone included → `#4954 headline alone`
+    // (and `#4954 not found`, `#4954 refused`); the to-draw clause left out → `#4954 headline written`.
+    const base = { updated: ['a=1'], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: 'keep' as const, identity: [], content: [], misses: [] };
+    const left = { ...base, def: 'button', set: 'button', updated: [], furniture: { labels: 0, backdrops: 0, clear: 0 }, undrawn: { labels: 0, backdrops: 1, clear: 0 } };
+    const both = applyVerdict({ outcomes: [{ ...base, def: 'tag', set: 'tag' }, { ...base, def: 'badge', set: 'badge' }, { ...left, updated: ['a=2'] }], refused: [], missing: [] } as never);
+    ok(both.headline === '⚠ Updated 3 sets · 1 to draw' && both.lines[2] === 'button: 1 updated in place, 1 backdrop to draw.',
+      `#4954 headline written: sets written and one still to draw reads "⚠ Updated 3 sets · 1 to draw" (${both.headline}; ${both.lines[2]})`);
+    const alone = applyVerdict({ outcomes: [{ ...base, def: 'tag', set: 'tag', updated: [] }, left], refused: [], missing: [] } as never);
+    ok(alone.headline === '⚠ 1 to draw' && alone.lines[1] === 'button: 1 backdrop to draw.',
+      `#4954 headline alone: nothing written and one set still to draw reads "⚠ 1 to draw", never up to date (${alone.headline}; ${alone.lines[1]})`);
   }
   const versions = (api as { _versions?: string[] })._versions;
   // #4954: the draw runs as `main.ts` runs it, through the apply's `furnish` hook, so the line names what it drew.
@@ -1538,7 +1550,7 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
   const v = applyVerdict(await applyUpdate(host as never, api as never, targets, previewHashOf(pre), { furnish }));
   ok(previewLine(pre.sets[0]) === 'button: 576 variants. 41 canvas labels to draw, 1 backdrop to draw.'
     && got.length === 1 && got[0].skipped[0] === 'No canvas labels for button: Figma refused the write (Error: refused)'
-    && v.lines[0] === 'button: 41 canvas labels to draw, 1 backdrop to draw.' && v.headline !== '✓ labels and panels drawn for 1 set',
+    && v.lines[0] === 'button: 41 canvas labels to draw, 1 backdrop to draw.' && v.headline === '⚠ 1 to draw',
     `#4954 refused: a draw the host refused is not reported as drawn (${previewLine(pre.sets[0])}; ${JSON.stringify(got.map((f) => f.skipped))}; ${v.lines[0]}; ${v.headline})`);
 }
 

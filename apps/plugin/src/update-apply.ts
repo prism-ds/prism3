@@ -1474,6 +1474,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
   const setsMoved = r.outcomes.filter((o) => o.setMoved).length;
   const furnished = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.furniture)).length;
+  // #4954: the sets whose draw left part of what was due undrawn (`settle`, `drawnOfDue`).
+  const toDraw = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.undrawn)).length;
+  // The sets written beside it: a member or the set itself, not the furniture alone, which `wroteTo` also counts.
+  const rewrote = r.outcomes.filter((o) => wroteTo(o) && (done(o) || o.added || o.deprecated.length || o.merged?.length || o.renamed || o.moved || o.setMoved || o.described)).length;
   const reordered = r.reordered?.length ?? 0;
   const relocated = r.relocated?.length ?? 0;
   const tablesMoved = r.relocatedTables?.length ?? 0;
@@ -1508,7 +1512,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       // DRAFT wording for the owner (#2865), the dry run's "description to update" as done.
       o.described ? (o.described > 1 ? `${o.described} descriptions updated` : 'description updated') : '',
       ...furnitureParts(o.furniture, 'drawn', 'cleared'),
-      // #4954 (DRAFT wording for the owner): what was due and not drawn, in the check's own words, as the next check reads it.
+      // #4954 (owner decision Q1, 2026-12-05): what was due and not drawn, in the check's own words, as the next check reads it.
       ...furnitureParts(o.undrawn, 'to draw', 'to clear'),
       o.kept.length ? `${n(o.kept.length, 'hand edit')} ${o.handEdits === 'overwrite' ? 'overwritten' : o.handEdits === 'accept' ? 'accepted as baseline' : 'kept'}${keptProps(o)}` : '',
       o.unrecorded.length - (o.earlierRecord?.length ?? 0) ? `${o.unrecorded.length - (o.earlierRecord?.length ?? 0)} of them without an as-built record` : '',
@@ -1583,6 +1587,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // A set not updated stops the run, so it heads the verdict over any set to check beside it.
     : refused ? `✗ ${n(refused, 'set')} not updated`
       : failed.length ? `⚠ Updated ${n(written, 'set')} · ${failed.length} to check`
+        // #4954 (owner decision Q2 A, 2026-12-05): a set with furniture still to draw is never "up to date", and never a
+        // bare ✓ over sets written beside it: appended to the sets written as "· N to check" is, alone otherwise.
+        : toDraw ? (rewrote ? `⚠ Updated ${n(rewrote, 'set')} · ${toDraw} to draw` : `⚠ ${toDraw} to draw`)
         : updated ? `✓ updated ${updated} in place`
           : added ? `✓ added ${added}`
             : deprecated ? `✓ ${deprecated} marked deprecated`

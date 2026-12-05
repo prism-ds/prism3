@@ -240,7 +240,7 @@ import { fingerprintOf } from './src/style-guide';
 import { ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, previewHashOf } from './src/update-apply';
+import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
 import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecDef, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
 
@@ -2217,6 +2217,20 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   const targets: UpdateTarget[] = [{ def: 'dialog', plans: plansOf('dialog'), doc: { def: d, names } }];
   const pre = await previewUpdate(uh, targets);
   const due = pre.sets.find((x) => x.set === 'dialog')?.furniture?.panels;
+  // #4954 (review B1): A PANEL THE DRAW RETURNED AND DID NOT DRAW IS NOT REPORTED AS DRAWN. The draw's outcome for
+  // Dialog's own set drew its 8 labels and names its panel with `drawn: false`, as `drawDocPanel` returns for a panel it
+  // skipped (a hand-built outcome: nothing is written); the apply
+  // draws nothing, so the page and the check's hash are as they were and the real Update below still runs. Expected
+  // line and headline typed here. Mutation: `drawnOfDue` crediting a panel without `panel.drawn` (`o.panel ? 1 : 0`)
+  // → `#4954 panel not drawn`.
+  {
+    const skipped = { def: 'dialog', parent: '', columns: 2, rows: 6, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [],
+      panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage panel for dialog: skipped'], misses: [] } };
+    const v = applyVerdict(await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish: async () => [skipped] }));
+    ok(JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture) === JSON.stringify({ labels: 8, backdrops: 0, clear: 0, panels: 1 })
+      && v.lines[0] === 'dialog: 8 canvas labels drawn, 1 usage panel to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
+      `#4954 panel not drawn: a usage panel the draw returned with drawn: false reads "to draw", never "drawn" (${JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture)}; ${v.lines[0]}; ${v.headline})`);
+  }
   const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
   await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
   const all = panelsOn(p), live = all.filter((n) => tagOf(n).state === 'live');
