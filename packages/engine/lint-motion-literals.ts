@@ -145,7 +145,8 @@
  * REDUCED OFF-PRESET naming Badge; the Dialog's centered panel exit on `motion.duration.fast` with `motion.easing-role.exit` →
  * RECIPE EXIT OFF-PRESET naming Dialog's Panel, centered; the Badge recipe's exit naming no token → RECIPE EXIT UNBOUND naming
  * Badge (#4939); the spinner recipe's `motion.delay.min-show` row dropped → RECIPE DELAY UNBOUND naming Spinner, delayed
- * show; the spinner's `motion.delay.min-show` dropped from its exit → DEF DELAY UNNAMED naming `spinner` (#4973).
+ * show; the spinner's `motion.delay.min-show` dropped from its exit → DEF DELAY UNNAMED naming `spinner`; both dropped
+ * together → RECIPE DELAY UNBOUND alone (#4973).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';

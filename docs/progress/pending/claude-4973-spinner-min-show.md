@@ -8,4 +8,4 @@
 
 **Held by.** `lint-motion-literals.ts` half 4f (`RECIPE DELAY UNBOUND`, `RECIPE DELAY UNTYPED`), with three self-check cases, and half 4's existing `DEF DELAY UNNAMED` on the def.
 
-**Mutations (measured).** The recipe's `motion.delay.min-show` row dropped: RECIPE DELAY UNBOUND naming "Spinner, delayed show". The spinner def's exit back to "none": DEF DELAY UNNAMED naming `spinner`.
+**Mutations (measured).** The recipe's `motion.delay.min-show` row dropped: RECIPE DELAY UNBOUND naming "Spinner, delayed show", plus DEF EXIT OFF-RECIPE naming `spinner`. The spinner def's exit back to "none": DEF DELAY UNNAMED naming `spinner`. Both dropped together, the case half 4 could not see: RECIPE DELAY UNBOUND alone.
