@@ -172,7 +172,7 @@
  *                   on a dotted name (Switch.Row, Radio.Group) that is never a break. Mutations: Avoid when cut to two
  *                   again → `avoid/button`, `avoid/button routes`; every Overview row in full → `avoid/purpose cut`,
  *                   `avoid/use-when cut`; the sentence split taking no whitespace after the stop → `avoid/dotted name`,
- *                   `avoid/purpose cut`, `avoid/button`.
+ *                   `avoid/purpose cut`, `avoid/use-when cut`, `avoid/button`, `avoid/button routes`.
  *   code/…          (#3552 Q-UG2 A) a backtick span is written without its backticks and drawn in the brand's inline
  *                   code style (`code/inline/default`, typed here) by range: Button's Do item, typed by hand, reads
  *                   "buttonIcons" and "attached" in it; a file without the style writes the same text plain and names
