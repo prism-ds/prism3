@@ -9,7 +9,7 @@ It was the panel's own rule, not the layout. Each Overview row went through `fir
 ### The change
 
 - `PANEL_FULL_ROWS` (`doc-panel.ts`) names the Overview rows drawn in full: `Avoid when`. The `overview` case passes no cut for them. The file header's record of the panel rule states the exception and cites the decision.
-- No executor file moves, so no `EXECUTOR_REVISION` raise. The plan's hash moves for every panel whose Avoid when runs past two sentences (15 leads today, Button among them), so those panels are due on the next Update, as the decision expects. `PANEL_FORMAT` is not raised: the plan moves, not the layout.
+- No executor file moves, so no `EXECUTOR_REVISION` raise. The plan's hash moves for every panel whose Avoid when runs past two sentences (10 leads today, Button among them), so those panels are due on the next Update, as the decision expects. `PANEL_FORMAT` is not raised: the plan moves, not the layout.
 
 ### Tests
 
