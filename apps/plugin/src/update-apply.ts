@@ -57,7 +57,7 @@ import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
-import { readTag, furnitureDueCount, type FurnitureDue } from './canvas-furniture';
+import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { docPanelReaches, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
@@ -247,6 +247,9 @@ export type SetOutcome = {
   /** #2803 (owner decision Q379 A) — the canvas furniture the dry run listed for this set, drawn once the apply is
    *  done (`settle`, through `opts.furnish`). A set whose only work this is touches no member. */
   furniture?: FurnitureDue;
+  /** #4954 — the part of `furniture` the draw did not draw (`drawnOfDue`): `settle` leaves in `furniture` only what this
+   *  set's own draw drew. Absent when everything due was drawn. */
+  undrawn?: FurnitureDue;
   /** #2649 — the placed instances whose rows were carried into the set's new slot. A miss is also in `content`. */
   carried?: FillOutcome;
   /** #3225 — the placed instances whose slot text was carried into the set's new TEXT property. A miss is also in `content`. */
@@ -960,7 +963,15 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
 type Reread = (nodes: readonly unknown[], all?: boolean) => Promise<void>;
 /** The canvas furniture's redraw for one set the update acted on (`main.ts`'s `furnishSet`, #2406). `file` is the run's
  *  host (#3177): its lookups are answered from the run's one read of the file. */
-export type Furnish = (def: string, set: { id?: unknown }, file: ApplyHost) => Promise<void>;
+export type Furnish = (def: string, set: { id?: unknown }, file: ApplyHost) => Promise<readonly FurnitureOutcome[]>;
+
+/** #4954: the set's furniture as its draw drew it, from what `got` (the draw's outcomes) holds for this set alone. */
+const creditDrawn = (o: SetOutcome, got: readonly FurnitureOutcome[]): void => {
+  if (!o.furniture) return;
+  const { drawn, left } = drawnOfDue(o.furniture, got, o.def);
+  o.furniture = drawn;
+  if (furnitureDueCount(left)) o.undrawn = left;
+};
 
 /**
  * THE PAGE'S SETS, RE-SPACED FROM WHAT IS ON IT NOW (#2542, #2723). The sets this update reads, each blocked when the
@@ -1025,15 +1036,16 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
  * the moves.
  */
 const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { furnish?: Furnish; choices?: UpdateChoices; ledger?: readonly ComponentRename[]; nameOf?: (def: string) => string | undefined; reread?: Reread }): Promise<void> => {
-  if (!opts.furnish) return;
+  // #4954: with no draw, nothing due is drawn.
+  if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
   const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never, docPanelReaches(host as unknown as Pick<PanelApi, 'root'>));
   for (const o of res.outcomes) {
     const t = targets.find((x) => x.def === o.def);
-    if (!t || t.single) continue;
+    if (!t || t.single) { creditDrawn(o, []); continue; }
     const set = await liveFor(host, t, o.set, opts.ledger);
-    if (!set) continue;
-    await opts.furnish(o.def, set, host);
+    if (!set) { creditDrawn(o, []); continue; }
+    creditDrawn(o, await opts.furnish(o.def, set, host));
     // #3177: the labels and the panel just drawn are on the set's page; the run's next lookup reads that page anew.
     await opts.reread?.([set]);
   }
@@ -1462,6 +1474,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
   const setsMoved = r.outcomes.filter((o) => o.setMoved).length;
   const furnished = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.furniture)).length;
+  // #4954: the sets whose draw left part of what was due undrawn (`settle`, `drawnOfDue`).
+  const toDraw = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.undrawn)).length;
+  // The sets written beside it: a member or the set itself, not the furniture alone, which `wroteTo` also counts.
+  const rewrote = r.outcomes.filter((o) => wroteTo(o) && (done(o) || o.added || o.deprecated.length || o.merged?.length || o.renamed || o.moved || o.setMoved || o.described)).length;
   const reordered = r.reordered?.length ?? 0;
   const relocated = r.relocated?.length ?? 0;
   const tablesMoved = r.relocatedTables?.length ?? 0;
@@ -1496,6 +1512,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       // DRAFT wording for the owner (#2865), the dry run's "description to update" as done.
       o.described ? (o.described > 1 ? `${o.described} descriptions updated` : 'description updated') : '',
       ...furnitureParts(o.furniture, 'drawn', 'cleared'),
+      // #4954 (owner decision Q1, 2026-12-05): what was due and not drawn, in the check's own words, as the next check reads it.
+      ...furnitureParts(o.undrawn, 'to draw', 'to clear'),
       o.kept.length ? `${n(o.kept.length, 'hand edit')} ${o.handEdits === 'overwrite' ? 'overwritten' : o.handEdits === 'accept' ? 'accepted as baseline' : 'kept'}${keptProps(o)}` : '',
       o.unrecorded.length - (o.earlierRecord?.length ?? 0) ? `${o.unrecorded.length - (o.earlierRecord?.length ?? 0)} of them without an as-built record` : '',
       // The owner's wording (2026-10-09).
@@ -1509,6 +1527,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     if (o.held) lines.push(heldLine(o.set, o.held));
     // #2956: this run turned the set's updates off by itself, with the approved reason.
     if (o.turnedOff) lines.push(UPDATES_OFF_COPY.turnedOff(o.set));
+    // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
+    // the set reads "updated with problems", its reason the line's own to-draw clause. No copy of its own.
+    if (furnitureDueCount(o.undrawn)) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, [`${furnitureParts(o.undrawn, 'to draw', 'to clear').join(', ')}.`]));
     if (isIdle(o)) causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, o.skipped.map((x) => `${x.member}: ${x.reason}`)));
     // DRAFT wording for the owner (#2649): the placed instances whose rows became slot items.
     if (o.carriedText) lines.push(`${o.set}: ${n(o.carriedText.instances, 'instance')} carried: ${n(o.carriedText.moved, 'body', 'bodies')} moved into the text property, ${o.carriedText.rich} kept in the slot, ${o.carriedText.emptied} left empty.`);
@@ -1571,6 +1592,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // A set not updated stops the run, so it heads the verdict over any set to check beside it.
     : refused ? `✗ ${n(refused, 'set')} not updated`
       : failed.length ? `⚠ Updated ${n(written, 'set')} · ${failed.length} to check`
+        // #4954 (owner decision Q2 A, 2026-12-05): a set with furniture still to draw is never "up to date", and never a
+        // bare ✓ over sets written beside it: appended to the sets written as "· N to check" is, alone otherwise.
+        : toDraw ? (rewrote ? `⚠ Updated ${n(rewrote, 'set')} · ${toDraw} to draw` : `⚠ ${toDraw} to draw`)
         : updated ? `✓ updated ${updated} in place`
           : added ? `✓ added ${added}`
             : deprecated ? `✓ ${deprecated} marked deprecated`
@@ -1607,6 +1631,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     const all = [`The update failed: ${r.failed}. What is listed below was done before it.`, ...lines];
     return { ok: false, completed: false, headline: '✗ update failed', summary: all.join('\n'), lines: all, causes: mergeCauses([runCause('✗ update failed', r.failed), ...causes]), sets: written };
   }
-  const ok = !stopped && !r.halted && !failed.length && !refused;
+  // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
+  // its `⚠` headline reads as a warning, and the run goes on (`completed`).
+  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw;
   return { ok, completed, headline: `${headline}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
 };

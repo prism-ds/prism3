@@ -485,6 +485,26 @@ export interface FurnitureDue { labels: number; backdrops: number; clear: number
 export const furnitureDueCount = (d: FurnitureDue | undefined): number => (d ? d.labels + d.backdrops + d.clear + (d.panels ?? 0) : 0);
 
 /**
+ * WHAT THE DRAW DREW OF WHAT WAS DUE (#4954). The update's line named a set's furniture as drawn from the check's list,
+ * so a draw that was skipped (no single set by that name, a host refusal caught as a skip, a set with no furniture)
+ * still read as drawn. Each part is credited only up to what this set's own outcomes drew, matched by `defId`: an
+ * outcome for another set never counts here. `left` is what was due and not drawn.
+ */
+export const drawnOfDue = (due: FurnitureDue, outcomes: readonly FurnitureOutcome[], defId: string): { drawn: FurnitureDue; left: FurnitureDue } => {
+  const own = outcomes.filter((o) => o.def === defId);
+  const sum = (f: (o: FurnitureOutcome) => number): number => own.reduce((k, o) => k + f(o), 0);
+  const labels = Math.min(due.labels, sum((o) => o.columns + o.rows));
+  const backdrops = Math.min(due.backdrops, sum((o) => o.backdrops + o.scrims));
+  const clear = Math.min(due.clear, sum((o) => o.cleared));
+  const panels = Math.min(due.panels ?? 0, sum((o) => (o.panel?.drawn ? 1 : 0)));
+  const rest = (due.panels ?? 0) - panels;
+  return {
+    drawn: { labels, backdrops, clear, ...(panels ? { panels } : {}) },
+    left: { labels: due.labels - labels, backdrops: due.backdrops - backdrops, clear: due.clear - clear, ...(rest ? { panels: rest } : {}) },
+  };
+};
+
+/**
  * THE DRY RUN'S FURNITURE CHECK (#2803, owner decision Q379 A). The update compared a set's members only, so furniture
  * that was missing or stale was never a change: an update on a file without `_inverse-backdrop` said "Run Set up file,
  * then update again", and once Set up file added it the next dry run read "No changes found", with nothing to apply.
