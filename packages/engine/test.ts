@@ -16065,7 +16065,7 @@ arm: {
       for (const [k, c] of Object.entries(n)) if (!k.startsWith('$')) walk(c, `${path}.${k}`, type);
     };
     for (const f of files) { stem = f.replace('.tokens.json', ''); walk(JSON.parse(readFileSync(resolve(HERE, './out', f), 'utf8')), stem); }
-    const canonical = files.filter((f) => !/\.(base|[\w-]+\.overlay)\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
+    const canonical = files.filter((f) => !/\.(base|[\w-]+\.(?:overlay|media))\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     const lsMissing = canonical.filter((b) => !lsSeen.has(b));
     ok(files.length > 0 && offUnit.length === 0,
       `[#2434] every emitted DTCG \`dimension\` is in px or rem (DTCG 2025.10) across ${files.length} token files${offUnit.length ? ` — ${offUnit.length} off: ${offUnit.slice(0, 4).join('; ')}` : ''}`);
@@ -49062,6 +49062,52 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // The projector reads the same registry when it draws: an inherited name is no component-owned glyph.
   ok(componentGlyph('constructor') === undefined && componentGlyph('toString') === undefined && componentGlyph('spinner') !== undefined,
     '#4727 componentGlyph finds spinner and no inherited name, so a brand glyph named constructor is instanced from the icon set');
+}
+
+// #4146 (owner decisions A, 2026-11-19 and 2026-12-04): every brand emits `out/<brand>.reduced-motion.media.tokens.json`,
+// holding exactly each duration role (but the two loops) and each preset duration re-pointed at its reduced twin, and
+// no theme-mode reader picks it up. The oracles are independent of `buildReducedMotionMedia`: the brands are the
+// authored payload manifest's, the expected leaves are read off the committed base with this arm's own list of kept
+// roles, and the mode reader is the shipped CSS build's own `discoverModes`.
+{
+  const OUT = resolve(HERE, 'out');
+  const KEPT = new Set(['spin', 'sweep']);
+  const brands: string[] = JSON.parse(readFileSync(resolve(HERE, 'schema/payload-manifest.json'), 'utf8')).brands;
+  ok(brands.length >= 5, `[#4146] the payload manifest names the brands the reduced-motion overlay is checked for (${brands.join(', ')})`);
+  type N = Record<string, any>;
+  const leaves = (n: N, p: string[] = []): Array<[string, N]> => (n && typeof n === 'object'
+    ? ('$value' in n ? [[p.join('.'), n]] : Object.entries(n).filter(([k]) => !k.startsWith('$')).flatMap(([k, v]) => leaves(v as N, [...p, k]))) : []);
+  for (const brand of brands) {
+    const file = resolve(OUT, `${brand}.reduced-motion.media.tokens.json`);
+    if (!existsSync(file)) { ok(false, `[#4146] ${brand} emits out/${brand}.reduced-motion.media.tokens.json`); continue; }
+    const base = new Map(leaves(JSON.parse(readFileSync(resolve(OUT, `${brand}.base.tokens.json`), 'utf8'))));
+    const want = new Map<string, string>();
+    for (const path of base.keys()) {
+      const role = /^(.+\.motion)\.duration\.([\w-]+)$/.exec(path);
+      if (role && !KEPT.has(role[2]!) && base.has(`${role[1]}.duration-reduced.${role[2]}`)) want.set(path, `{${role[1]}.duration-reduced.${role[2]}}`);
+      if (/\.motion\.preset\..+\.duration$/.test(path) && base.has(`${path}-reduced`)) want.set(path, `{${path}-reduced}`);
+    }
+    const got = new Map(leaves(JSON.parse(readFileSync(file, 'utf8'))));
+    const wrong = [...want].filter(([p, v]) => got.get(p)?.$value !== v || got.get(p)?.$type !== 'duration').map(([p, v]) => `${p}: ${JSON.stringify(got.get(p)?.$value)}, expected ${v}`);
+    const extra = [...got.keys()].filter((p) => !want.has(p));
+    const keys = [...got.values()].flatMap((l) => Object.keys(l)).filter((k) => k !== '$value' && k !== '$type');
+    const unresolved = [...got.values()].map((l) => String(l.$value).slice(1, -1)).filter((a) => !base.has(a));
+    ok(want.size >= 20 && wrong.length === 0 && extra.length === 0 && keys.length === 0 && unresolved.length === 0,
+      `[#4146] ${brand} emits out/${brand}.reduced-motion.media.tokens.json: each duration role (but ${[...KEPT].join(', ')}) and each preset duration re-pointed at its reduced twin, and nothing else (${want.size - wrong.length}/${want.size})${wrong.length ? ` — e.g. ${wrong.slice(0, 3).join('; ')}` : ''}${extra.length ? ` — also ${extra.slice(0, 3).join(', ')}` : ''}${keys.length ? ` — carries ${[...new Set(keys)].join(', ')}` : ''}${unresolved.length ? ` — unresolved ${unresolved.slice(0, 3).join(', ')}` : ''}`);
+  }
+  // No theme-mode reader picks it up. Every reader of `out/` finds modes by the `.overlay.` suffix, so the file must
+  // never carry it, and the shipped CSS build's own mode discovery (the reader that would wrap it in a
+  // `[data-theme="reduced-motion"]` block) must not return it while the file is on disk.
+  const media = readdirSync(OUT).filter((f) => f.includes('reduced-motion'));
+  ok(media.length === brands.length && media.every((f) => f.endsWith('.reduced-motion.media.tokens.json')),
+    `[#4146] every reduced-motion file in out/ is a \`.media.\` overlay, never an \`.overlay.\` one a theme-mode reader would read (${media.join(', ')})`);
+  const { discoverModes } = await import('../tokens/sd.ship.mjs');
+  const modes: string[] = discoverModes();
+  ok(existsSync(resolve(OUT, 'prism3.reduced-motion.media.tokens.json')) && modes.length > 1 && !modes.some((m) => /reduced|media/.test(m)),
+    `[#4146] the shipped CSS build's mode discovery does not read the reduced-motion overlay as a theme mode (modes: ${modes.join(', ')})`);
+  const treeModes = brands.flatMap((b) => overlayModes(JSON.parse(readFileSync(resolve(OUT, `${b}.tokens.json`), 'utf8'))));
+  ok(treeModes.length > 0 && !treeModes.some((m) => /reduced|media/.test(m)),
+    `[#4146] no brand's canonical tree lists reduced motion as a theme mode, so no tree-driven reader writes or reads it as one`);
 }
 
 // ------------------------------------------------------------------- report

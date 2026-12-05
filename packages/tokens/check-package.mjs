@@ -53,6 +53,18 @@
  * [BLOCK] `[data-theme="light"]` (#4135): the light defaults are reachable by attribute too, not only on
  * `:root`, so `<section data-theme="light">` inside `<html data-theme="dark">` switches back. It is the
  * base rule's second selector, so it is held to the base values, and `base.css` holds that one rule.
+ *
+ * [REDUCED] (#4146, owner decisions A): the package follows `prefers-reduced-motion`. The installed CSS holds one rule
+ * under `@media (prefers-reduced-motion: reduce)` on the selectors written below (`REDUCED_SELECTORS`), and it:
+ *   - re-points EXACTLY the expected names, each to its reduced twin: every guaranteed `motion.duration.<role>`
+ *     except `spin` and `sweep` (`REDUCED_KEPT`, the owner's carve-out) → `var(--pds3-motion-duration-reduced-<role>)`,
+ *     and every guaranteed `motion.preset.….duration` with a guaranteed `duration-reduced` beside it → that twin.
+ *     The names come from the contract, not the build, so a dropped role or an extra name fails;
+ *   - points at twins the base defines, at least one of them shorter than its full duration in the engine's tree (so
+ *     the block reduces something and is not a copy);
+ *   - is the LAST rule in `prism3.css`, at a specificity no other rule beats, so it wins wherever a block restates
+ *     the durations (the cascade rule: equal specificity, later wins);
+ *   - ships alone at `@prism3/tokens/prism3/reduced-motion.css`, holding that one rule.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
@@ -81,6 +93,12 @@ const GENERIC_FAMILIES = new Set(['serif', 'sans-serif', 'monospace', 'cursive',
   'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'math', 'emoji', 'fangsong']);
 /** The system-preference query the dark values also apply under (#4140), written here, not read off the build. */
 const SYSTEM_DARK = '@media (prefers-color-scheme: dark)';
+/** The reduced-motion block (#4146), written here, not read off the build: the query, its selectors, its own file. */
+const REDUCED_QUERY = '@media (prefers-reduced-motion: reduce)';
+const REDUCED_SELECTORS = [':root', ':root:not([data-theme])', '[data-theme]'];
+const REDUCED_FILE = '@prism3/tokens/prism3/reduced-motion.css';
+/** The duration roles the reduced block leaves alone (owner, #4146): looping indicators keep their own twins. */
+const REDUCED_KEPT = new Set(['spin', 'sweep']);
 /** The decided prefix (Q98 A): stock Style Dictionary's root-prefixed names. */
 const PREFIX = '--pds3-';
 /**
@@ -146,6 +164,40 @@ const readBlocks = (css) => {
   blocks.rules = rules;
   return blocks;
 };
+
+/**
+ * The top-level rules of a CSS file in source order (#4146): each `{ query, sels }`, where `query` is the `@media`
+ * prelude of a nested rule (or '') and `sels` the selector list of the rule inside. A depth count over the braces,
+ * comments stripped first; declarations hold no braces in this package.
+ */
+const ruleOrder = (css) => {
+  const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out = [];
+  let depth = 0, start = 0, query = '';
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === '{') {
+      const prelude = src.slice(start, i).trim();
+      if (depth === 0 && prelude.startsWith('@media')) query = prelude;
+      else if (depth === 0 || (depth === 1 && query)) out.push({ query: depth === 0 ? '' : query, sels: prelude.split(',').map((x) => x.trim()).filter(Boolean) });
+      depth++; start = i + 1;
+    } else if (src[i] === '}') {
+      depth--; start = i + 1;
+      if (depth === 0) query = '';
+    } else if (src[i] === ';' ) start = i + 1;
+  }
+  return out;
+};
+/** A selector's specificity as [ids, classes/attributes/pseudo-classes, types], `:not(x)` counting as `x` (Selectors 4
+ *  §17). Enough for the selectors this package writes (`:root`, attribute selectors, `:not`); not a general parser. */
+const specificity = (sel) => {
+  let s = sel, a = 0, b = 0, c = 0;
+  s = s.replace(/:not\(([^()]*)\)/g, (_, x) => { const [xa, xb, xc] = specificity(x); a += xa; b += xb; c += xc; return ' '; });
+  a += (s.match(/#[\w-]+/g) ?? []).length;
+  b += (s.match(/\[[^\]]*\]|\.[\w-]+|:(?!:)[\w-]+/g) ?? []).length;
+  c += (s.replace(/\[[^\]]*\]/g, ' ').match(/(^|[\s>+~])[a-z][\w-]*/gi) ?? []).length;
+  return [a, b, c];
+};
+const cmpSpec = (x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 
 /** A value as an ordered list of atoms, so spelling differences fall away and content and order differences stay. */
 const rgba = (r, g, b, a) => `rgba:${[r, g, b].map((x) => Math.round(Number(x))).join('_')}_${Math.round(Number(a) * 100) / 100}`;
@@ -249,8 +301,11 @@ try {
   ok(Boolean(tree.pds3), 'the [VALUE] oracle, out/prism3.tokens.json, has the pds3 root');
   const blocks = readBlocks(readFileSync(main, 'utf8'));
   console.log(`  blocks: ${[...blocks.keys()].join(' · ')}\n`);
-  ok(blocks.size === PROMISED_BLOCKS.length && blocks.rules === PROMISED_RULES,
-    `the CSS holds exactly the ${PROMISED_BLOCKS.length} promised selectors in ${PROMISED_RULES} rules (got ${blocks.size} in ${blocks.rules})`);
+  // The reduced-motion rule (#4146) is checked on its own below; every other selector is a promised theme block.
+  const isReduced = (k) => k.startsWith(`${REDUCED_QUERY} `);
+  const themed = [...blocks.keys()].filter((k) => !isReduced(k));
+  ok(themed.length === PROMISED_BLOCKS.length && blocks.rules === PROMISED_RULES + 1,
+    `the CSS holds exactly the ${PROMISED_BLOCKS.length} promised selectors in ${PROMISED_RULES} rules, plus the reduced-motion rule (got ${themed.length} in ${blocks.rules - 1} plus 1)`);
   /**
    * [NAMES], [PREFIX], [VALUE] and [MODE] over one block, read from `where`. Each file is held against the
    * contract and the engine's tree directly, never against another file of the build (#3877): a per-mode
@@ -320,6 +375,54 @@ try {
       checkBlock(` in ${mode}.css`, sel, mode, vars, ownRoot);
     }
   }
+
+  // ---- [REDUCED] the reduced-motion rule (#4146) ----
+  // The expected declarations, from the contract alone: each name → the twin it must point at.
+  const want = new Map();
+  for (const key of Object.keys(contract)) {
+    const role = /^motion\.duration\.([\w-]+)$/.exec(key)?.[1];
+    if (role && !REDUCED_KEPT.has(role)) want.set(PREFIX + key.replaceAll('.', '-'), `${PREFIX}motion-duration-reduced-${role}`);
+    if (/^motion\.preset\..+\.duration$/.test(key) && `${key}-reduced` in contract) want.set(PREFIX + key.replaceAll('.', '-'), `${PREFIX}${key.replaceAll('.', '-')}-reduced`);
+  }
+  ok(want.size > REDUCED_KEPT.size, `[REDUCED] the contract names the duration roles and preset durations the block re-points (${want.size}) — the arm is not vacuous`);
+  /** The [REDUCED] arms over one CSS file's blocks, read from `where`. */
+  const checkReduced = (where, own) => {
+    const reducedVars = REDUCED_SELECTORS.map((sel) => own.get(`${REDUCED_QUERY} ${sel}`));
+    ok(reducedVars.every(Boolean),
+      `[REDUCED] ${where} holds \`${REDUCED_QUERY}\` on \`${REDUCED_SELECTORS.join(', ')}\`${reducedVars.every(Boolean) ? '' : ` — missing: ${REDUCED_SELECTORS.filter((_, i) => !reducedVars[i]).join(', ') || 'all'}`}`);
+    const vars = reducedVars.find(Boolean) ?? {};
+    const wrong = [...want].filter(([n, twin]) => vars[n] !== `var(${twin})`).map(([n, twin]) => `${n}: ${vars[n] ?? '(absent)'}, expected var(${twin})`);
+    const extra = Object.keys(vars).filter((n) => !want.has(n));
+    ok(wrong.length === 0 && extra.length === 0,
+      `[REDUCED] the reduced-motion rule in ${where} sets each duration role (but ${[...REDUCED_KEPT].join(', ')}) and each preset duration to its reduced twin, and nothing else (${want.size - wrong.length}/${want.size})${wrong.length ? ` — e.g. ${wrong.slice(0, 3).join('; ')}` : ''}${extra.length ? ` — also sets ${extra.slice(0, 5).join(', ')}` : ''}`);
+  };
+  checkReduced('the installed CSS', blocks);
+  // Each twin is defined in the base, and the block reduces something: at least one twin's engine value is shorter.
+  const unresolved = [...want.values()].filter((twin) => !(twin in root));
+  ok(unresolved.length === 0, `[REDUCED] every twin the block points at is defined on \`:root\`${unresolved.length ? ` — not: ${unresolved.slice(0, 5).join(', ')}` : ''}`);
+  const ms = (path) => {
+    let v = path.split('.').reduce((n, k) => n?.[k], tree.pds3)?.$value;
+    for (let hop = 0; typeof v === 'string' && /^\{.+\}$/.test(v) && hop < 10; hop++) v = v.slice(1, -1).split('.').slice(1).reduce((n, k) => n?.[k], tree.pds3)?.$value;
+    return typeof v === 'string' ? parseFloat(v) : NaN;
+  };
+  const shorter = [...want.keys()].filter((n) => /^--pds3-motion-duration-/.test(n)).map((n) => n.slice('--pds3-motion-duration-'.length))
+    .filter((role) => ms(`motion.duration-reduced.${role}`) < ms(`motion.duration.${role}`));
+  ok(shorter.length > 0, `[REDUCED] the block reduces motion: at least one role's reduced twin is shorter than its full duration in the engine's tree (${shorter.join(', ') || 'none'})`);
+  // LAST, at a specificity no other rule beats: equal specificity resolves by order, so the block must come after all.
+  const order = ruleOrder(readFileSync(main, 'utf8'));
+  const last = order.at(-1);
+  ok(last?.query === REDUCED_QUERY, `[REDUCED] the reduced-motion rule is the LAST rule in prism3.css, so it wins over every block above it (last: ${last ? `${last.query} ${last.sels.join(', ')}`.trim() : 'none'})`);
+  const top = (sels) => sels.map(specificity).sort(cmpSpec).at(-1) ?? [0, 0, 0];
+  const mine = top(order.filter((r) => r.query === REDUCED_QUERY).flatMap((r) => r.sels));
+  const beats = order.filter((r) => r.query !== REDUCED_QUERY).filter((r) => cmpSpec(top(r.sels), mine) > 0);
+  ok(beats.length === 0, `[REDUCED] no rule outranks the reduced-motion rule on specificity (its top: ${mine.join(',')})${beats.length ? ` — outranked by ${beats.map((r) => `${r.query} ${r.sels.join(', ')}`.trim()).join('; ')}` : ''}`);
+  // Its own file (#3877's posture): the one rule, checked against the contract, not against the joined file.
+  let reducedFile;
+  try { reducedFile = req.resolve(REDUCED_FILE); } catch { reducedFile = null; }
+  const ownReduced = reducedFile ? readBlocks(readFileSync(reducedFile, 'utf8')) : new Map();
+  ok(Boolean(reducedFile) && ownReduced.rules === 1 && ownReduced.size === REDUCED_SELECTORS.length,
+    `[OWN FILE] \`${REDUCED_FILE}\` resolves and holds exactly one rule, the reduced-motion rule${reducedFile ? ` (got ${[...ownReduced.keys()].join(' · ') || 'none'})` : ''}`);
+  if (reducedFile) checkReduced('reduced-motion.css', ownReduced);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
   rmSync(tmpLink, { force: true });
@@ -329,4 +432,4 @@ if (fail.length) {
   console.log(`\n✗ ${fail.length} check(s) failed:\n${fail.map((f) => `    - ${f}`).join('\n')}\n`);
   process.exit(1);
 }
-console.log('\n✓ the packed @prism3/tokens installs and defines every guaranteed name, with the engine\'s value, in every mode block\n');
+console.log('\n✓ the packed @prism3/tokens installs and defines every guaranteed name, with the engine\'s value, in every mode block, and follows reduced motion\n');

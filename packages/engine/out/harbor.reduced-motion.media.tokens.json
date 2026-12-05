@@ -1,0 +1,148 @@
+{
+  "hds": {
+    "motion": {
+      "duration": {
+        "instant": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.instant}"
+        },
+        "fast": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.fast}"
+        },
+        "normal": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.normal}"
+        },
+        "moderate": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.moderate}"
+        },
+        "slow": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.slow}"
+        },
+        "slower": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.slower}"
+        },
+        "long": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.long}"
+        },
+        "longer": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.longer}"
+        },
+        "longest": {
+          "$type": "duration",
+          "$value": "{hds.motion.duration-reduced.longest}"
+        }
+      },
+      "preset": {
+        "state": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.state.duration-reduced}"
+          }
+        },
+        "fade": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.fade.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{hds.motion.preset.fade.exit.duration-reduced}"
+            }
+          }
+        },
+        "crossfade": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.crossfade.duration-reduced}"
+          }
+        },
+        "move": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.move.duration-reduced}"
+          }
+        },
+        "reveal": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.reveal.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{hds.motion.preset.reveal.exit.duration-reduced}"
+            }
+          }
+        },
+        "draw": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.draw.duration-reduced}"
+          }
+        },
+        "surface": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.surface.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{hds.motion.preset.surface.exit.duration-reduced}"
+            }
+          }
+        },
+        "expand": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.expand.duration-reduced}"
+          }
+        },
+        "step": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.step.duration-reduced}"
+          }
+        },
+        "settle": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.settle.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{hds.motion.preset.settle.exit.duration-reduced}"
+            }
+          }
+        },
+        "pop": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.pop.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{hds.motion.preset.pop.exit.duration-reduced}"
+            }
+          }
+        },
+        "press": {
+          "duration": {
+            "$type": "duration",
+            "$value": "{hds.motion.preset.press.duration-reduced}"
+          }
+        }
+      }
+    }
+  }
+}

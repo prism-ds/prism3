@@ -738,6 +738,19 @@ export const ENGINE_VERSION = '0.240.0';
  * `linearEasing` type, since DTCG has none for it), and `motion.spring-duration.{snappy,gentle,bouncy}`, the time
  * the spring takes to settle, a DTCG `duration`. Both come from `spring.ts`. Six added paths; an added path cannot
  * break a reference. Nothing is removed or retyped: `motion.spring.*` keeps its damping and stiffness.
+ */
+/**
+ * 16.0.0 (#2857 phase 1, #4597, owner Q-MS1 A and Q-MS8 A, 2026-11-25): MAJOR. The motion tokens are rebuilt as
+ * primitives → roles → presets, a clean break; the owner confirmed nothing consumed the motion variables. The four
+ * guaranteed `motion.transition.{default,emphasized,enter,exit}` composites are removed with no replacement path: a
+ * preset composite times one kind of change, not one easing role. No `DEPRECATIONS` entry, the 14.0.0 precedent.
+ * `motion.duration-ms.50` is demoted to `brandDependent`: reduced motion is now `min(full, 100ms)` (Q-MP17 A), so
+ * no brand's reduced `normal` reaches the 50ms floor. Added: each of the ten presets'
+ * `motion.preset.<name>.{duration,easing,delay,duration-reduced,transition}` (50 paths), `motion.delay.{show,min-show}`,
+ * `motion.distance.nudge`, `motion.spring.effects` with its `spring-duration` and `spring-easing`, and
+ * `motion.duration-ms.{100,400,500}`, now reached by every brand. A guaranteed removal, so MAJOR (636 → 690 guaranteed).
+ */
+/**
  * 16.1.0 (#2857 phase 2, owner Q-PT3/4/7/13/14 A, 2026-11-25): MINOR. Two presets join, `motion.preset.pop` and
  * `motion.preset.press`, each with its five slots; each arriving preset (fade, reveal, surface, settle, pop) gains its
  * exit half, `motion.preset.<name>.exit.{duration,easing,delay,duration-reduced,transition}`; and `motion.delay.hide`

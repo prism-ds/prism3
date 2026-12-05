@@ -24,14 +24,16 @@
 # EXCLUDED (engine files) and EXCLUDED_PATHS (whole classes, #4921), below; `vercel-ignore-check.mjs` holds both against
 # every one of those inputs.
 #
-# WHY EXCLUSIONS RATHER THAN A LIST OF BUNDLED FILES. Only 26 of the engine's 52 `.ts` files are
+# WHY EXCLUSIONS RATHER THAN A LIST OF BUNDLED FILES. Only some of the engine's `.ts` files are
 # actually imported by the bundle; the rest are CLI entry points, emitters, gates and the test
-# suite. Listing the 26 would be more precise and would fail in the DANGEROUS direction: a new
+# suite. Listing the imported ones would be more precise and would fail in the DANGEROUS direction: a new
 # engine file that the bundle does import would be missing from the list, so its changes would skip
-# the build and the site would go quietly stale. Listing the 26 excluded fails the other way — a new
-# file is unlisted, so it triggers a build it may not need. A wasted build is cheap; a stale deploy is
-# the bug we are fixing. `apps/studio/vercel-ignore-check.mjs` gates the list against the real metafile so an
-# excluded file that later gets imported is caught in CI rather than in production.
+# the build and the site would go quietly stale. Listing the excluded ones (`EXCLUDED`, plus the
+# `EXCLUDED_PATHS` classes) fails the other way — a new file is unlisted, so it triggers a build it may
+# not need. A wasted build is cheap; a stale deploy is the bug we are fixing. This comment deliberately
+# states no sizes for either list: they move with the engine (#4967). `apps/studio/vercel-ignore-check.mjs`
+# gates both lists against the real metafile so an excluded file that later gets imported is caught in CI
+# rather than in production.
 #
 # THREE FILES CAME OFF THIS LIST IN #804, and the reason is worth stating because the obvious reading
 # of it is wrong. `apps/studio/src/main.ts` now imports `figmaAnatomySet` to derive which component defs
