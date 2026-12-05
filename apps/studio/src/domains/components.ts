@@ -171,7 +171,8 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
     if (!p) return;
     const w = toggleSets(componentCatalog(), ids, queued(), p);
     if (!w.ids.length) return;
-    lend.sets.queueSets(w.ids, w.on);
+    // #4940 (the owner's decision B): a box turned on is an add, which the host confirms with the add notice; off is not.
+    lend.sets.queueSets(w.ids, w.on, w.on);
     // Call 15 A: a family opens when one of its sets is queued from its box.
     if (open && w.on && !componentsPage().open.has(open)) setComponentsPage({ open: new Set([...componentsPage().open, open]) });
   };
@@ -499,7 +500,8 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
             b.disabled = !ids.length || why !== null;
             if (why) b.title = why;
             // The action turns off once it has acted, so focus moves to its sibling, which it has just turned on.
-            b.onclick = () => { if (!ids.length) return; nextFocus = `${on ? 'cp-deselect-all' : 'cp-select-all'}=${tier.id}`; lend.sets.queueSets(ids, on); };
+            // #4940: Select all is an add, confirmed by the host's add notice; Deselect all is not.
+            b.onclick = () => { if (!ids.length) return; nextFocus = `${on ? 'cp-deselect-all' : 'cp-select-all'}=${tier.id}`; lend.sets.queueSets(ids, on, on); };
             return b;
           };
           const q2 = queued();

@@ -80,7 +80,10 @@
  *     update." with the same button; a second add cancels the first add's notice and neither the run notice nor an
  *     agent run's; a save that is not an add, or an add the file refuses, shows none (mutations: `prev?.cancel()`
  *     dropped → add-notice/one-at-a-time; the line's period dropped → add-notice/shown; the notice shown before the
- *     save → add-notice/refused, each by name).
+ *     save → add-notice/refused, each by name). Components' adds (#4940): `add-queue` marked `add` (a box turned on,
+ *     Select all) shows "Added…" when the file's queue changes and "Already in…" when it held every set; unmarked, or
+ *     refused, none (mutations: the mark ignored → add-notice/components-new; every queue write noticed →
+ *     add-notice/queue-unmarked; the pick inverted → add-notice/components-again and add-notice/components-mixed).
  *   · strip/<arm> (#2949): minimizing to the link strip resizes the window and nothing else — the link stays on, the
  *     poll stays armed and a command sent while minimized is run; the strip skips the 380×420 floor, is never kept as
  *     the window size, ignores a late drag, and Restore returns to the size from before; Turn off (the link switched
@@ -182,6 +185,8 @@ const root = {
   children: [] as unknown[],
   findAllWithCriteria: () => [],
   getSharedPluginData: (ns: string, key: string) => store.get(k(ns, key)) ?? '',
+  // #4940: the add queue is read by its keys (`readQueue`).
+  getSharedPluginDataKeys: (ns: string) => [...store.keys()].filter((x) => x.startsWith(`${ns}\u0000`)).map((x) => x.split('\u0000')[1]),
   getPluginData: (key: string) => store.get(k('', key)) ?? '',
   setPluginData: (key: string, v: string) => { if (v === '') store.delete(k('', key)); else store.set(k('', key), v); },
   setSharedPluginData: (ns: string, key: string, v: string) => {
@@ -1387,7 +1392,7 @@ section('run-notice — a run that ends while minimized shows one short host not
 }
 
 /* ── add-notice (#4864, the owner's decisions of 2026-12-03 and, on #4926, 2026-12-04) ─────────────────────────── */
-section('add-notice — a Docs add shows one host notice with View updates, which opens Update file; the next add cancels it');
+section('add-notice — a Docs or Components add shows one host notice with View updates, which opens Update file; the next add cancels it');
 {
   // The expected words and the timeout are typed here (approved verbatim on #4926), never read from `add-notice.ts`.
   type Notice = { message: string; timeout?: number; button?: { text: string; action: () => boolean | void }; cancelled: boolean };
@@ -1455,6 +1460,41 @@ section('add-notice — a Docs add shows one host notice with View updates, whic
   second?.button?.action();
   for (let i = 0; i < 5; i++) await settle();
   ok(posted.filter((m) => m.type === 'open-update-file').length === 1, `add-notice/open: View updates posts one open-update-file to the panel (${JSON.stringify(posted.map((m) => m.type))})`);
+
+  // COMPONENTS' ADDS (#4940, the owner's decision B of 2026-12-05): `add-queue` marked `add` (a box turned on, Select
+  // all) is an add; unmarked (a box turned off, Deselect all, Update file's Add all, Remove, Remove all) is not. The line
+  // is "Already in…" when the file's queue held every set named, else "Added…". The queue's keys are typed here.
+  const qKey = (id: string) => `addQueue.${id}`;
+  const keptQueue = ['textarea', 'avatar'].map((id) => [id, root.getSharedPluginData('prism3', qKey(id))] as const);
+  for (const [id] of keptQueue) root.setSharedPluginData('prism3', qKey(id), '');
+  const atQueue = notices.length;
+  await toUi({ type: 'add-queue', ids: ['textarea', 'avatar'], on: true });
+  await toUi({ type: 'add-queue', ids: ['avatar'], on: false });
+  await toUi({ type: 'add-queue', ids: ['textarea'], on: false });
+  const unmarkedKept = ['textarea', 'avatar'].map((id) => !!root.getSharedPluginData('prism3', qKey(id)));
+  ok(notices.length === atQueue && JSON.stringify(unmarkedKept) === '[false,false]',
+    `add-notice/queue-unmarked: Add all, a box turned off and Remove, unmarked, write the queue and show no notice (${lines(atQueue)})`);
+  await toUi({ type: 'add-queue', ids: ['textarea'], on: true, add: true });
+  const boxOn = notices[atQueue];
+  ok(notices.length === atQueue + 1 && boxOn?.message === 'Added for the next file update.' && boxOn?.button?.text === 'View updates' && boxOn?.timeout === 5000
+    && !!root.getSharedPluginData('prism3', qKey('textarea')),
+    `add-notice/components-new: a box turned on queues its set and shows "Added for the next file update." with View updates, 5000 ms (${JSON.stringify(boxOn && { m: boxOn.message, b: boxOn.button?.text, t: boxOn.timeout })})`);
+  // Select all over Textarea (queued now) and Avatar (not): the queue changes, so it is new, as #4926's widened add.
+  await toUi({ type: 'add-queue', ids: ['textarea', 'avatar'], on: true, add: true });
+  ok(notices.length === atQueue + 2 && notices[atQueue + 1]?.message === 'Added for the next file update.' && boxOn?.cancelled === true,
+    `add-notice/components-mixed: Select all over a queued set and a new one says "Added for the next file update." and replaces the last notice (${lines(atQueue)})`);
+  // A box turned on for a set the file's queue already holds (queued by a teammate since this panel read it).
+  await toUi({ type: 'add-queue', ids: ['avatar'], on: true, add: true });
+  ok(notices.length === atQueue + 3 && notices[atQueue + 2]?.message === 'Already in the next file update.' && notices[atQueue + 2]?.button?.text === 'View updates',
+    `add-notice/components-again: re-adding a set already queued says "Already in the next file update." with View updates (${lines(atQueue)})`);
+  root.setSharedPluginData('prism3', qKey('avatar'), '');
+  posted.length = 0;
+  root.setSharedPluginData = () => { throw new Error('test host: this file is read-only'); };
+  try { await toUi({ type: 'add-queue', ids: ['avatar'], on: true, add: true }); } finally { root.setSharedPluginData = write; }
+  const qAnswer = posted.find((m) => m.type === 'add-queue') as { error?: unknown } | undefined;
+  ok(notices.length === atQueue + 3 && typeof qAnswer?.error === 'string',
+    `add-notice/components-refused: a Components add the file refuses shows no notice, and the panel hears the error (${lines(atQueue)}, ${JSON.stringify(qAnswer?.error ?? null)})`);
+  for (const [id, v] of keptQueue) root.setSharedPluginData('prism3', qKey(id), v);
 
   root.setSharedPluginData('prism3', 'prism3:docSettings', keptDocs);
   delete host.notify;

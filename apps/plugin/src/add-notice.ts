@@ -3,6 +3,11 @@
  * to Update file's queue from Docs (Style guides' "Add N tables to file", Usage panels' "Add N panels to file"), the
  * main thread confirms it with the host's own toast, `figma.notify`, whose one button opens Update file.
  *
+ * COMPONENTS' ADDS TOO (#4940, the owner's decision B of 2026-12-05). A Components box turned on ("Add {set} to file",
+ * "Add all of {family} to file") and a tier's Select all are adds (`add-queue` with `add: true`); a box turned off,
+ * Deselect all and Update file's Add all, Remove and Remove all are not. The main thread picks the line from the file's
+ * queue before the write: "Already in…" when it held every set named, else "Added…" (new means the queue changed).
+ *
  * THE WORDS (the owner's decisions on #4926, 2026-12-04). The add is treated like a bag: a designer does not yet know
  * that an "Update file" queue exists, so the notice does not name it. A new add says "Added for the next file update.";
  * a re-add of what is already queued says "Already in the next file update." Both buttons are "View updates", and both
