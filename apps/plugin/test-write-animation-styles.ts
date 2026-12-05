@@ -390,28 +390,39 @@ console.log('\nnothing the plan carries is dropped silently (#4608 review, findi
 // What is not written yet (#2857): a self-sized slide's distance (no property for it is named). Each one the executor
 // drops must be a named miss, and must ride on the style. Typed for the default brand: the four self-sized panel slides
 // carry their own-size distance. Every edge is written now (bottom sheet and toast #4707, end panel #4768), so none is here.
+// #4765, owner decision B: each change half's travel (the Tabs underline, the Switch thumb, the Segmented pill) is not
+// carried either, and says so the same way, with its own reason in the report.
 const NOT_CARRIED_WANT: Record<string, string[]> = {
   'Dialog/bottom/enter/panel/default': ['its own-size distance'],
   'Dialog/bottom/exit/panel/default': ['its own-size distance'],
   'Dialog/end/enter/panel/default': ['its own-size distance'],
   'Dialog/end/exit/panel/default': ['its own-size distance'],
+  'Tabs/select/underline/default': ['where it travels from and to'],
+  'Switch/toggle/thumb/default': ['where it travels from and to'],
+  'Segmented/select/pill/default': ['where it travels from and to'],
+};
+// Each one's miss, typed whole: what it names and why.
+const MISS_WANT: Record<string, RegExp> = {
+  'its own-size distance': /: its own-size distance is not written yet, because Figma's property for it is not named \(#2857\)$/,
+  'where it travels from and to': /: where it travels from and to is not written yet, because how Figma plays a travel is not settled \(#4765\)$/,
 };
 const stamped = (h: typeof host, name: string): string[] => { const raw = h.styles.find((s) => s.name === name)?.getSharedPluginData('prism3', 'animation-not-carried'); return raw ? JSON.parse(raw) : []; };
 const stampOff = host.styles.filter((s) => JSON.stringify(stamped(host, s.name).sort()) !== JSON.stringify([...(NOT_CARRIED_WANT[s.name] ?? [])].sort())).map((s) => `${s.name}: ${JSON.stringify(stamped(host, s.name))}`);
-ok(stampOff.length === 0, `each style carries the list of what it doesn't carry yet, and only those four do (off: ${stampOff.slice(0, 3).join('; ') || 'none'})`);
-const missFor = (r: { misses: string[] }, style: string, what: RegExp) => r.misses.some((m) => m.startsWith(`${style}: `) && what.test(m) && /not written yet, because Figma's property for it is not named \(#2857\)/.test(m));
-const missOff = Object.entries(NOT_CARRIED_WANT).flatMap(([style, whats]) => whats.filter((w) => !missFor(first, style, w.startsWith('the edge') ? /the edge it slides from \(end\)/ : /its own-size distance/)).map((w) => `${style}: ${w}`));
-ok(missOff.length === 0 && first.misses.length === 4, `every own-size distance the executor can't write is a named miss in its report, 4 in all (missing: ${missOff.join('; ') || 'none'}; ${first.misses.length} misses)`);
+ok(stampOff.length === 0, `#4765: each style carries the list of what it doesn't carry yet, and only those seven do, four distances and three travels (off: ${stampOff.slice(0, 3).join('; ') || 'none'})`);
+const missFor = (r: { misses: string[] }, style: string, what: RegExp) => r.misses.some((m) => m.startsWith(`${style}: `) && what.test(m));
+const missOff = Object.entries(NOT_CARRIED_WANT).flatMap(([style, whats]) => whats.filter((w) => !missFor(first, style, MISS_WANT[w])).map((w) => `${style}: ${w}`));
+ok(missOff.length === 0 && first.misses.length === 7, `#4765: every own-size distance and travel the executor doesn't write is a named miss in its report, with its reason, 7 in all (missing: ${missOff.join('; ') || 'none'}; ${first.misses.length} misses)`);
 // No silent drop, read off the plan the executor was given: every entry with an edge or a self-sized distance has, in
 // what landed, either the value or a miss naming its style.
-const silent = plan.styles.flatMap((st) => st.entries.filter((e) => (e.from || (e.distance && 'self' in e.distance)))
+const silent = plan.styles.flatMap((st) => st.entries.filter((e) => (e.from || (e.distance && 'self' in e.distance) || e.kind === 'travel'))
   .filter((e) => {
     const landed = host.styles.find((h) => h.name === st.name)?.animationEntries.find((x) => x.styleId === 'Position');
     const edgeOk = !e.from || landed?.props.direction !== undefined || first.misses.some((m) => m.startsWith(`${st.name}: the edge it slides from`));
     const sizeOk = !(e.distance && 'self' in e.distance) || first.misses.some((m) => m.startsWith(`${st.name}: its own-size distance`));
-    return !edgeOk || !sizeOk;
+    const travelOk = e.kind !== 'travel' || first.misses.some((m) => m.startsWith(`${st.name}: where it travels from and to`));
+    return !edgeOk || !sizeOk || !travelOk;
   }).map(() => st.name));
-ok(silent.length === 0, `no entry's edge or own-size distance is dropped without a miss (silent: ${[...new Set(silent)].join(', ') || 'none'})`);
+ok(silent.length === 0, `#4765: no entry's edge, own-size distance or travel is dropped without a miss (silent: ${[...new Set(silent)].join(', ') || 'none'})`);
 
 console.log('\n#4707: each entry binds its preset\'s delay');
 // Every entry's `delay` binds the delay variable of the same preset its duration binds, zero or not, so re-pointing a
@@ -519,12 +530,14 @@ ok(exitSlideWant > 0 && exitSlides.length === exitSlideWant && exitSlideOff.leng
   `#4755: every exit's slide plays out (${exitSlides.length - exitSlideOff.length} slide_out of ${exitSlideWant} exit slides in the plan; off: ${exitSlideOff.slice(0, 3).join(', ') || 'none'})`);
 ok(enterSlideWant > 0 && enterSlides.length === enterSlideWant && enterSlideOff.length === 0,
   `#4755: every enter's slide plays in (${enterSlides.length - enterSlideOff.length} slide_in of ${enterSlideWant} enter slides in the plan; off: ${enterSlideOff.slice(0, 3).join(', ') || 'none'})`);
-// RAISED, not guessed (#4765): a `change` half's travel (the Tabs underline, the Switch thumb, the Segmented pill) also lands on
-// Position, and which `type` it plays is not settled. Until it is, it writes none. Typed by hand, never read from `half`.
+// OWNER DECISION B (#4765, 2026-12-04, comment 7429616234; replacing the HELD arm): a `change` half's travel (the Tabs
+// underline, the Switch thumb, the Segmented pill) also lands on Position, writes no `type`, and keeps the host's
+// default. Its style records the travel as not carried (the arm above, and the style guide's row below). Typed by hand,
+// never read from `half`.
 const TRAVEL_STYLES = ['Tabs/select/underline/default', 'Switch/toggle/thumb/default', 'Segmented/select/pill/default'];
-const travelOff = TRAVEL_STYLES.filter((n) => !host.styles.find((st) => st.name === n)?.animationEntries.some((e) => e.styleId === 'Position') || positionTypeOf(n) !== undefined).map((n) => `${n}=${String(positionTypeOf(n))}`);
-ok(travelOff.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
-  `#4755: HELD: a change half's travel writes no Position type until it is settled, and the host refuses none (off: ${travelOff.join('; ') || 'none'})`);
+const travelOff = TRAVEL_STYLES.filter((n) => !host.styles.find((st) => st.name === n)?.animationEntries.some((e) => e.styleId === 'Position') || positionTypeOf(n) !== undefined || JSON.stringify(stamped(host, n)) !== '["where it travels from and to"]').map((n) => `${n}=${String(positionTypeOf(n))} ${JSON.stringify(stamped(host, n))}`);
+ok(TRAVEL_STYLES.length === 3 && travelOff.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
+  `#4765: decision B: a change half's travel writes no Position type, keeps the host's default, and its style says the travel is not carried (off: ${travelOff.join('; ') || 'none'})`);
 
 console.log('\nthe style guide: one row per pattern, its reduced sibling in the same row (Q-PT22 A)');
 // The catalog is built from what landed in the shim, as `readCatalog` reads a file: each style's name, description and
@@ -559,6 +572,9 @@ ok(reducedWordsOff.length === 0, `a folder with no reduced style says in its row
 const sheetRow = rowOf('Dialog/end/enter/panel');
 ok(sheetRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
   `a row says what its style doesn't carry yet (Dialog/end/enter/panel: ${JSON.stringify(sheetRow?.cells[0]?.value)})`);
+const travelRows = ['Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'].map((f) => [f, rowOf(f)?.cells[0]?.value] as const);
+const travelRowOff = travelRows.filter(([, v]) => v !== `${LABEL_OF('Position')} (not carried yet: where it travels from and to)`);
+ok(travelRowOff.length === 0, `#4765: a travel's row says the travel is not carried yet (off: ${travelRowOff.map(([f, v]) => `${f}: ${JSON.stringify(v)}`).join('; ') || 'none'})`);
 const bottomRow = rowOf('Dialog/bottom/enter/panel');
 ok(bottomRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
   `#4707: a style whose edge is written no longer says it isn't (Dialog/bottom/enter/panel: ${JSON.stringify(bottomRow?.cells[0]?.value)})`);
