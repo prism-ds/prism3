@@ -1340,6 +1340,43 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/^\| Someone says \| Bind \| Why \|/m, /^\|[^\n]*bouncy[^\n]*`motion\.preset\.pop`[^\n]*\|/m, /^\|[^\n]*`motion\.preset\.surface`[^\n]*\|/m, /^\|[^\n]*`motion\.preset\.press`[^\n]*\|/m, /^\|[^\n]*`motion\.stagger`[^\n]*\|/m],
     resolve: ['motion.preset.pop', 'motion.preset.surface', 'motion.preset.press', 'motion.stagger'],
   },
+  // #4328 (owner decision OD-S3 A on #4109): under reduced motion a skeleton's pulse STOPS, where R7 slows every other
+  // functional loop. R7 carries the exception in a bullet of its own; R8 counts the pulse among the functional loops.
+  // `lint-motion-literals` (half 6) holds the def's reduced prose to the same exception.
+  {
+    id: '#4328 OD-S3 A: a skeleton stops under reduced motion (R7)',
+    skills: ['prism3-motion'],
+    section: '## The rules',
+    roles: [],
+    must: [/^- a skeleton is the exception/m, /pulse and its shimmer stop/, /shape stays still/, /`motion\.duration-reduced\.fast`/],
+    resolve: ['motion.duration-reduced.fast'],
+  },
+  {
+    id: "#4328 a skeleton's pulse is a functional loop (R8)",
+    skills: ['prism3-motion'],
+    section: '## The rules',
+    roles: [],
+    must: [/\*\*R8\. Loops end\.\*\*/, /the skeleton's pulse/, /the content arriving/, /doesn't run at all \(R7\)/],
+    resolve: [],
+  },
+  // #4638: a stack's stock motion (shadcn/ui's Dialog and Switch, in the #4632 run) comes off before a recipe goes on,
+  // so an element never moves twice. Held as a rule and as a line of the closing checklist.
+  {
+    id: "#4638 remove the stack's own motion first (R13)",
+    skills: ['prism3-motion'],
+    section: '## The rules',
+    roles: [],
+    must: [/\*\*R13\. Remove the stack's own motion before you apply a recipe\.\*\*/, /shadcn\/ui/, /stock motion/, /moves once/],
+    resolve: [],
+  },
+  {
+    id: "#4638 the checklist asks for the stack's motion gone",
+    skills: ['prism3-motion'],
+    section: '## Before you finish',
+    roles: [],
+    must: [/^\d+\. The stack's own motion is gone/m, /\(R13\)/],
+    resolve: [],
+  },
 ];
 const blocks = (text: string): string[] => text.split(/\n(?=\s*\n|- |\d+\. )/);
 export const ownerRuleFindings = (rule: OwnerRule, skillText: (name: string) => string | undefined, color: Record<string, { avoid_when?: string }>, paths: Set<string>): Finding[] => {
