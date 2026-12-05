@@ -188,7 +188,7 @@ for (const rule of rules) {
  *  Derived from the canonical tree specifically, because that is the one artifact every brand has.
  *  Independent of the manifest on purpose: this is the half that can disagree with it. */
 const discovered = [...new Set(
-  walk(outDir, '').filter((f) => /^[^/]+\.tokens\.json$/.test(f) && !f.includes('.base.') && !f.includes('.overlay.'))
+  walk(outDir, '').filter((f) => /^[^/]+\.tokens\.json$/.test(f) && !f.includes('.base.') && !f.includes('.overlay.') && !f.includes('.media.'))
     .map((f) => f.replace(/\.tokens\.json$/, '')),
 )].sort();
 
