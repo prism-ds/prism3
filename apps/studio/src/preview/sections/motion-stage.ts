@@ -31,6 +31,10 @@
  *  that plays otherwise than the default's is marked changed; the Reset that undoes it is the preset row's, on the levers.
  *  Both switches are view state, kept by the caller and never written to the brand.
  *
+ *  LOOPS (#4693, owner decision A, 2026-12-04). Under the timeline, a Loops row: the spinner's turn and the progress
+ *  sweep, each beside its reduced-motion substitute (`loopsRow`). They stand still until the stage's own Play or Replay
+ *  is pressed, and a Motion edit's play never starts them: nothing loops on its own (R8, WCAG 2.2.2).
+ *
  *  Each moving element carries `data-motion-pattern` (the pattern's name, or `specimen:<preset>`) and
  *  `data-motion-element`, each timeline row and bar `data-motion-track`, each bar `data-preset`, a reduced row its kind
  *  in `data-reduced`, and each side's scene and timeline `data-motion-side` (`brand`, `default`): what the gate finds
@@ -39,7 +43,7 @@
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver (the default's
  *  only while Compare can be offered), the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
-import { MOTION_PATTERNS, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
+import { MOTION_PATTERNS, SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
 import { switchEl } from '../../shell/dom';
 import { el, hook, subHead, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
@@ -117,6 +121,8 @@ export type StageCopy = {
     readonly only: (track: string) => string; readonly everywhere: (preset: string, patterns: number) => string;
     readonly cancel: string; readonly reset: string; readonly brandWide: string;
   };
+  /** #4693: the Loops row's label (owner decision A). */
+  readonly loops: string;
 };
 
 /** A track override's fields (Q-PT15 A). */
@@ -310,6 +316,8 @@ export const motionStageSection = (
   } else wrap.append(...halves[0]!.children);
   // Without Compare the one side's elements sit straight in the block, as before; the side still marks its scene.
   if (halves.length === 1) for (const n of wrap.querySelectorAll<HTMLElement>('.mo-scene, .mo-timeline')) n.dataset.motionSide = 'brand';
+  const loops = loopsRow(c, mo, mode, copy.loops);
+  wrap.append(loops.node);
 
   let snapBack: ReturnType<typeof setTimeout> | undefined;
   const longest = Math.max(0, ...movers.flatMap((m) => m.timings.map((t) => t.delayMs + t.ms))) * s.slowmo;
@@ -325,8 +333,69 @@ export const motionStageSection = (
       for (const m of movers) setTransition(m, s.slowmo);
     }, longest + EXIT_HOLD_MS);
   };
-  btn.onclick = () => { s.onPlay(); play(); btn.textContent = copy.replay; };
+  // The loops start here, on the button alone: `play` is also what a Motion edit calls (D9 A), and a loop must not.
+  btn.onclick = () => { s.onPlay(); play(); loops.play(s.slowmo); btn.textContent = copy.replay; };
   return { node: wrap, play };
+};
+
+/** The loops (#4693): each role with the curve its component names (the spinner's turn linear, the progress sweep calm,
+ *  `components/spinner.ts`, `components/progress.ts`) and the keyframes that draw it (`styles.css`). */
+const LOOPS: readonly (readonly [role: string, curve: string, frames: string])[] = [[SPIN_ROLE, 'linear', 'mo-loop-turn'], [SWEEP_ROLE, 'calm', 'mo-loop-sweep']];
+
+/** The Loops row (#4693, owner decision A): each loop on the mode's `motion.duration.<role>`, beside its substitute on
+ *  `motion.duration-reduced.<role>`, both on the loop's curve, drawn on the brand's page. Still until `play`, which runs
+ *  each for as many whole passes as fit in two of the longest period shown, then stops (R8: a loop ends). */
+const loopsRow = (c: SgCtx, mo: Motion, mode: string, label: string): { node: HTMLElement; play: (slowmo: number) => void } => {
+  const paint = (k: string): string => c.paint(c.cur, k);
+  const dur = mo.motionByMode?.[mode]?.duration ?? mo.duration;
+  const red = mo.motionByMode?.[mode]?.durationReduced ?? mo.durationReduced;
+  const row = hook(el('div', 'mo-loops'), 'motion-loops');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', label);
+  const page = el('div', 'mo-loops-page');
+  page.style.background = paint('background.primary');
+  row.append(el('span', 'mo-usedby-lab', label), page);
+  const shown = LOOPS.filter(([r]) => dur[r] !== undefined && red[r] !== undefined);
+  const span = 2 * Math.max(0, ...shown.flatMap(([r]) => [dur[r]!, red[r]!]));
+  const runs: { e: HTMLElement; anim: (slowmo: number) => string }[] = [];
+  for (const [role, curve, frames] of shown) {
+    const b = mo.easing[curve];
+    if (!b) throw new Error(`motion stage: no curve '${curve}'`);
+    const box = el('div', 'mo-loop');
+    box.dataset.motionLoop = role;
+    for (const [kind, ms, token] of [['full', dur[role]!, `motion.duration.${role}`], ['reduced', red[role]!, `motion.duration-reduced.${role}`]] as const) {
+      const cell = el('figure', 'mo-loop-cell');
+      cell.dataset.loopKind = kind;
+      const mover = el('div', role === SPIN_ROLE ? 'mo-loop-turn' : 'mo-loop-seg');
+      mover.dataset.motionLoopEl = kind;
+      mover.setAttribute('aria-hidden', 'true');
+      if (role === SPIN_ROLE) {
+        mover.style.borderColor = paint('border.secondary');
+        mover.style.borderTopColor = paint('interactive.primary.fill.rest');
+        cell.append(mover);
+      } else {
+        mover.style.background = paint('interactive.primary.fill.rest');
+        const track = el('div', 'mo-loop-track');
+        track.style.background = paint('border.secondary');
+        track.append(mover);
+        cell.append(track);
+      }
+      const cap = el('figcaption', 'mono');
+      cap.append(el('span', undefined, token), el('span', undefined, `${ms}ms`));
+      cap.style.color = paint('text.secondary');
+      cell.append(cap);
+      box.append(cell);
+      const n = Math.max(1, Math.floor(span / ms)), easing = `cubic-bezier(${b.join(', ')})`;
+      runs.push({ e: mover, anim: (slowmo) => `${frames} ${ms * slowmo}ms ${easing} ${n}` });
+    }
+    page.append(box);
+  }
+  const play = (slowmo: number): void => {
+    for (const r of runs) r.e.style.animation = 'none';
+    void row.offsetWidth;
+    for (const r of runs) r.e.style.animation = r.anim(slowmo);
+  };
+  return { node: row, play };
 };
 
 /** The track editor (#4571 PR 5, §4.3, wireframe B): one track's preset, distance (a slide's), start scale (a scale's)

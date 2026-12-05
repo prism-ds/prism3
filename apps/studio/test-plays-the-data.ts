@@ -72,6 +72,16 @@
  * → `… track '<k>' reduced …: off, it does not transition`; Compare's default built at Standard tempo (Q-ME5 B) → the
  * fixture's `dark: Compare: … default side …` arms.
  *
+ * THE LOOPS (#4693, owner decision A): the stage's Loops row draws the spinner's turn and the progress sweep, each beside
+ * its reduced-motion substitute. In every mode of every brand: at rest, and after a Motion edit's play, none of the four
+ * runs; after Play each runs on `motion.duration.<role>` or `motion.duration-reduced.<role>` and its curve
+ * (`motion.easing.linear` for the turn, `motion.easing.calm` for the sweep, the gate's own reading of the Spinner's and
+ * Progress's motion notes), resolved from the emitted tree, for a finite count of passes. Mutations, each failing by
+ * name: the loops started at draw → `<brand> <mode>: loop 'spin' full at rest: still until Play …`; started by the
+ * stage's `play`, which a Motion edit calls → `… loop 'spin' full after a Motion edit: still until Play …`; the reduced
+ * cell dropped → `<brand> <mode>: loop 'spin': its reduced substitute is drawn …`; the substitute on the full period →
+ * `… loop 'spin' reduced after Play: duration …`.
+ *
  * Mutation this fails by name: a duration hard-coded in the stage (`trackTiming` returning 300 for one preset, or one
  * element's transition written as a literal) → `<brand> <mode>: pattern '<p>' track '<element.property>' (<css>):
  * duration …`. A mode's tempo or easing role not reaching the stage → the fixture's dark arms. A track override not
@@ -79,7 +89,6 @@
  *
  * ── what this does NOT cover ───────────────────────────────────────────────────────────────────────
  *   · what a reduced or off element LOOKS like at its end (where it rests): the transitions are held, the looks are drawn;
- *   · the spinner's and the progress sweep's reduced loops: the stage draws no loop (a question on the PR, Q-ME4.4);
  *   · the plugin: it runs Studio's UI whole (`apps/plugin/src/ui/entry.ts`), and `test:export-parity` holds the two
  *     bundles to one source; this gate drives the web bundle;
  *   · what an element moves (its distance, its start scale): the track's own properties, drawn, not timed;
@@ -375,6 +384,50 @@ const press = async (page: Page): Promise<string> => {
 const runningOn = (page: Page, pattern: string, side: string | null = null, element: string | null = null, prop: string | null = null) => page.evaluate(([p, sd, elm, pr]) => [...document.querySelectorAll<HTMLElement>('[data-motion-pattern]')]
   .filter((x) => x.dataset.motionPattern === p && (sd === null || x.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd) && (elm === null || x.dataset.motionElement === elm))
   .flatMap((x) => x.getAnimations()).filter((a) => a.constructor.name === 'CSSTransition' && a.playState === 'running' && (pr === null || (a as CSSTransition).transitionProperty === pr)).length, [pattern, side, element, prop] as const);
+/** The Loops row (#4693): each loop's role, the curve its component names, typed here (docs/34). */
+const LOOP_CURVES: Record<string, string> = { spin: 'linear', sweep: 'calm' };
+/** Each loop element on the stage: its role and kind, its computed animation, and how many animations run on it. */
+type Looped = { role: string; kind: string; name: string; duration: string; easing: string; count: string; running: number };
+const loopsOf = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-p3="motion-loops"] [data-motion-loop-el]')].map((e) => {
+  const cs = getComputedStyle(e);
+  return { role: e.closest<HTMLElement>('[data-motion-loop]')?.dataset.motionLoop ?? '', kind: e.dataset.motionLoopEl ?? '', name: cs.animationName,
+    duration: cs.animationDuration, easing: cs.animationTimingFunction, count: cs.animationIterationCount,
+    running: e.getAnimations().filter((a) => a.playState === 'running').length };
+})) as Promise<Looped[]>;
+/** The browser's own serialization of an animation's duration and curve, for the expected side. */
+const normalizeAnim = (page: Page, v: { duration: string; easing: string }) => page.evaluate((x) => {
+  const d = document.createElement('div');
+  d.style.animationDuration = x.duration;
+  d.style.animationTimingFunction = x.easing;
+  document.body.append(d);
+  const cs = getComputedStyle(d);
+  const out = { duration: cs.animationDuration, easing: cs.animationTimingFunction };
+  d.remove();
+  return out;
+}, v);
+/** Every loop, both kinds: drawn, and still (`when` is at rest, or after a Motion edit) or running on its emitted timing. */
+const checkLoops = async (page: Page, e: Emitted, at: string, mode: string, when: string, playing: boolean): Promise<void> => {
+  const got = await loopsOf(page);
+  for (const [role, curve] of Object.entries(LOOP_CURVES)) {
+    const kinds = got.filter((x) => x.role === role).map((x) => x.kind);
+    ok(kinds.includes('full'), `${at}: loop '${role}' is drawn on the Loops row (kinds ${JSON.stringify(kinds)})`);
+    ok(kinds.includes('reduced'), `${at}: loop '${role}': its reduced substitute is drawn beside it (kinds ${JSON.stringify(kinds)})`);
+    for (const kind of ['full', 'reduced']) {
+      const x = got.find((y) => y.role === role && y.kind === kind);
+      if (!x) continue;
+      const where = `${at}: loop '${role}' ${kind} ${when}`;
+      if (!playing) { ok(x.running === 0 && x.name === 'none', `${where}: still until Play, nothing loops on its own (R8; ${x.running} running, animation ${x.name})`); continue; }
+      const want = await normalizeAnim(page, {
+        duration: css(resolve(e.tree, `${e.root}.motion.${kind === 'full' ? 'duration' : 'duration-reduced'}.${role}`, mode), role),
+        easing: css(resolve(e.tree, `${e.root}.motion.easing.${curve}`, mode), curve),
+      });
+      ok(x.running > 0, `${where}: it runs (${x.running} running)`);
+      ok(x.duration === want.duration, `${where}: duration ${want.duration}${x.duration === want.duration ? '' : `, got ${x.duration}`}`);
+      ok(x.easing === want.easing, `${where}: easing ${want.easing}${x.easing === want.easing ? '' : `, got ${x.easing}`}`);
+      ok(x.count !== 'infinite' && Number(x.count) >= 1, `${where}: a set number of passes, then it stops (R8; ${x.count})`);
+    }
+  }
+};
 /** A reduced pattern's tracks against their reduced timings and kinds (the agent file's), as the stage computes them now. */
 const checkReduced = async (page: Page, at: string, pattern: string, tracks: Track[], wants: Map<string, Want>, when: string, side = 'brand'): Promise<void> => {
   const moved = await movedOn(page, pattern, side);
@@ -489,6 +542,10 @@ try {
       let edits = 0;
       for (const mode of modes) {
         await chooseMode(page, mode);
+        // THE LOOPS (#4693): still on a fresh paint, running on their emitted timings once Play is pressed.
+        await checkLoops(page, e, `${b.label} ${mode}`, mode, 'at rest', false);
+        pressed.add(await press(page));
+        await checkLoops(page, e, `${b.label} ${mode}`, mode, 'after Play', true);
         let patternsSeen = 0;
         let tracksSeen = 0;
         for (const [pi, pattern] of patternNames.entries()) {
@@ -522,6 +579,7 @@ try {
           if (pi === 0 && await motionEdit(page)) {
             edits++;
             ok(await runningOn(page, pattern) > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (its transitions are running)`);
+            await checkLoops(page, e, `${b.label} ${mode}`, mode, 'after a Motion edit', false);
             await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, 'after a Motion edit');
             const again = await press(page);
             ok(again === 'Replay', `${b.label} ${mode}: after a Motion edit the stage's button says Replay (says ${again})`);

@@ -68,6 +68,10 @@ export const MOTION_PREVIEW_COPY = {
     spinNote: 'A loop, not a step: the same at every tempo.',
     perTurn: (ms: number) => `${ms}ms per turn`,                       // DRAFT
     reducedTurn: (ms: number) => `reduced ${ms}ms`,                    // DRAFT
+    // #2790: approved by the owner (2026-12-04, decision A) as written.
+    sweepTitle: 'Progress sweep',
+    sweepNote: 'The same at every tempo. Under reduced motion it sweeps slower, never stops.',
+    perSweep: (ms: number) => `${ms}ms per sweep`,
     blocksTitle: 'Building blocks',
     blocksDesc: 'Every millisecond value the durations use.',
   } satisfies DurationsCopy,
@@ -113,6 +117,8 @@ export const MOTION_PREVIEW_COPY = {
       reset: 'Reset',
       brandWide: 'Tracks are brand-wide. Preview Light to edit them.',
     },
+    /** #4693: approved by the owner (2026-12-04, decision A). */
+    loops: 'Loops',
   } satisfies StageCopy,
 } as const;
 

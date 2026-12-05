@@ -4,7 +4,8 @@
  *  Three parts. **Durations**: the six semantic steps at the mode's tempo, each with a bar to scale, its token, and its
  *  reduced-motion value; then the stagger between items. **The spinner's turn** (`motion.duration.spin`, #1670) apart
  *  from the steps (T9): it is a loop period, the same at every tempo, and under reduced motion a slower turn rather
- *  than a shorter one, so it is never a row of the table. **Building blocks**: every millisecond value the durations
+ *  than a shorter one, so it is never a row of the table. **The progress sweep** (`motion.duration.sweep`, #2670) on a
+ *  line of the same shape beside it (#2790, owner decision A). **Building blocks**: every millisecond value the durations
  *  alias, the union across the brand's tempo and every mode's (tree.ts builds it that way, so an alias always lands on
  *  a real leaf).
  *
@@ -13,7 +14,7 @@
  *
  *  Stamps its root with the shared-section marker (`data-sg-section="duration-ramp"`, `kit.ts`'s header).
  *  WHAT IT IS HANDED. The resolved motion axis, the mode in view and the blocks' copy. Nothing here reads the session. */
-import { SPIN_ROLE, LOOP_ROLES, type Theme } from '@prism3/engine';
+import { SPIN_ROLE, SWEEP_ROLE, LOOP_ROLES, type Theme } from '@prism3/engine';
 import { el, hook, subHead, tokenPillBadged, tokenPillWrapping } from './kit';
 
 export type DurationsCopy = {
@@ -22,6 +23,8 @@ export type DurationsCopy = {
   readonly eliminated: string;
   readonly stagger: string;
   readonly spinTitle: string; readonly spinNote: string; readonly perTurn: (ms: number) => string; readonly reducedTurn: (ms: number) => string;
+  /** #2790 (owner decision A, 2026-12-04): the progress sweep's line, mirroring the spin's. */
+  readonly sweepTitle: string; readonly sweepNote: string; readonly perSweep: (ms: number) => string;
   readonly blocksTitle: string; readonly blocksDesc: string;
 };
 
@@ -61,19 +64,22 @@ export const durationRampSection = (mo: Theme['motion'], mode: string, copy: Dur
   const foot = hook(el('div', 'mo-ramp-foot'), 'duration-stagger');
   foot.append(el('span', 'mo-ramp-name', 'stagger'), tokenPillBadged('motion.stagger'), el('span', 'mono', `${stagger}ms`), el('span', 'mo-ramp-note', copy.stagger));
   wrap.append(foot);
-  // T9: the spinner's turn, apart, as a loop.
-  if (dur[SPIN_ROLE] !== undefined) {
-    const spin = hook(el('div', 'mo-spin'), 'duration-spin');
-    const loop = el('span', 'mo-spin-loop');
+  // T9: the spinner's turn, apart, as a loop; and the progress sweep's line beside it, the same shape (#2790).
+  const loopLine = (role: string, hookName: string, glyph: string, title: string, per: (ms: number) => string, note: string): void => {
+    if (dur[role] === undefined) return;
+    const box = hook(el('div', 'mo-spin'), hookName);
+    const loop = el('span', glyph);
     loop.setAttribute('aria-hidden', 'true');
     const txt = el('div', 'mo-spin-txt');
     const line = el('div', 'mo-ramp-foot');
-    line.append(el('span', 'mo-ramp-name', copy.spinTitle), tokenPillBadged(`motion.duration.${SPIN_ROLE}`), el('span', 'mono', copy.perTurn(dur[SPIN_ROLE])),
-      el('span', 'mono', copy.reducedTurn(reduced[SPIN_ROLE])), tokenPillBadged(`motion.duration-reduced.${SPIN_ROLE}`));
-    txt.append(line, el('p', 'dm-desc', copy.spinNote));
-    spin.append(loop, txt);
-    wrap.append(spin);
-  }
+    line.append(el('span', 'mo-ramp-name', title), tokenPillBadged(`motion.duration.${role}`), el('span', 'mono', per(dur[role])),
+      el('span', 'mono', copy.reducedTurn(reduced[role])), tokenPillBadged(`motion.duration-reduced.${role}`));
+    txt.append(line, el('p', 'dm-desc', note));
+    box.append(loop, txt);
+    wrap.append(box);
+  };
+  loopLine(SPIN_ROLE, 'duration-spin', 'mo-spin-loop', copy.spinTitle, copy.perTurn, copy.spinNote);
+  loopLine(SWEEP_ROLE, 'duration-sweep', 'mo-sweep-loop', copy.sweepTitle, copy.perSweep, copy.sweepNote);
   const msValues = new Set<number>();
   const collect = (m: { duration?: Record<string, number>; durationReduced?: Record<string, number>; stagger?: number } | undefined): void => {
     if (!m) return;

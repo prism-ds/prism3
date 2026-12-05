@@ -1,0 +1,4 @@
+---
+engine: patch
+---
+Studio and plugin: the Motion stage has a Loops row, labeled "Loops", under the timeline (#4693). It draws the spinner's turn and the progress sweep, each beside its reduced-motion substitute, on `motion.duration.spin` and `motion.duration.sweep` and their `duration-reduced` pairs, the turn on `motion.easing.linear` and the sweep on `motion.easing.calm`. Nothing in it moves until the stage's Play or Replay is pressed, and a Motion edit's play does not start it; each loop then runs a set number of passes and stops. Under the durations table, the progress sweep has its own line beside the spin's (#2790): "Progress sweep", its period "per sweep", its reduced period, and the note "The same at every tempo. Under reduced motion it sweeps slower, never stops." The engine's public entry now also exports `SWEEP_ROLE`. No committed artifact moves.
