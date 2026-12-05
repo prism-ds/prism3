@@ -458,7 +458,7 @@ export const switchRow: ComponentDef = {
   // (#3665), so the default motion reads under enter and only its substitute under reduceMotion. The Row adds the
   // async outcome, in its own notes.
   motion: motionOf(['switch/toggle'], {
-    enter: 'The Row adds the async outcome: on an optimistic toggle the thumb snaps to the new state and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained.',
+    enter: 'The Row adds the async outcome: on an optimistic toggle the thumb moves to the new state at once and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained.',
     reduceMotion: 'When a change fails, the thumb snaps back too, and the message still appears.',
   }),
 

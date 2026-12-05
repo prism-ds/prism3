@@ -91,7 +91,7 @@ Use Progress for system work that takes more than a few seconds: a determinate b
 ### Motion
 
 - **Enter:** Appears after `delay`, which defaults to `motion.delay.show`, so a fast task shows nothing. The fill moves to each new value over `motion.duration.moderate` on `motion.easing-role.default`. An indeterminate bar sweeps its segment across the track once every `motion.duration.sweep`, on `motion.easing.calm`. At complete and error the color crossfades over `motion.duration.fast`.
-- **Exit:** Stays at least `minDisplay` once shown, which defaults to `motion.delay.min-show`, then leaves with its host.
+- **Exit:** Stays at least `minDisplay` (by default `motion.delay.min-show`) once shown, then leaves with its host.
 - **Reduced motion:** The fill snaps to each value, on `motion.duration-reduced.moderate`. The indeterminate sweep keeps moving, more slowly: one pass every `motion.duration-reduced.sweep`. It is never removed, because a still bar reads as stuck.
 
 ## Content guidelines

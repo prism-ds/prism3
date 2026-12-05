@@ -6917,7 +6917,7 @@
         "patterns": [
           "switch/toggle"
         ],
-        "enter": "None. On a change, the thumb travels to its new place and the track changes color on motion.preset.move. The Row adds the async outcome: on an optimistic toggle the thumb snaps to the new state and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained.",
+        "enter": "None. On a change, the thumb travels to its new place and the track changes color on motion.preset.move. The Row adds the async outcome: on an optimistic toggle the thumb moves to the new state at once and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained.",
         "exit": "None.",
         "reduceMotion": "Under prefers-reduced-motion, the thumb takes its new place at once; the track fades to its new color on motion.preset.move.duration-reduced. When a change fails, the thumb snaps back too, and the message still appears."
       },
@@ -7852,7 +7852,7 @@
         "generationPriority": 3
       },
       "motion": {
-        "enter": "A quick fade in on mount: opacity on the `motion.preset.pop` preset. The host decides when to mount it, after `motion.delay.show`, so a quick response never flashes one.",
+        "enter": "A quick fade in on mount: opacity on the `motion.preset.pop` preset. The host mounts it after `motion.delay.show`, so a quick response never flashes one.",
         "exit": "none",
         "reduceMotion": "The turn runs `motion.duration.spin` per turn, linear and infinite. Under prefers-reduced-motion it runs `motion.duration-reduced.spin` per turn instead — slower, never stopped. The enter fade stays, on `motion.preset.pop.duration-reduced` — a change of opacity is not vestibular motion."
       },
@@ -13601,7 +13601,7 @@
       },
       "motion": {
         "enter": "Appears after `delay`, which defaults to `motion.delay.show`, so a fast task shows nothing. The fill moves to each new value over `motion.duration.moderate` on `motion.easing-role.default`. An indeterminate bar sweeps its segment across the track once every `motion.duration.sweep`, on `motion.easing.calm`. At complete and error the color crossfades over `motion.duration.fast`.",
-        "exit": "Stays at least `minDisplay` once shown, which defaults to `motion.delay.min-show`, then leaves with its host.",
+        "exit": "Stays at least `minDisplay` (by default `motion.delay.min-show`) once shown, then leaves with its host.",
         "reduceMotion": "The fill snaps to each value, on `motion.duration-reduced.moderate`. The indeterminate sweep keeps moving, more slowly: one pass every `motion.duration-reduced.sweep`. It is never removed, because a still bar reads as stuck."
       },
       "composition": {

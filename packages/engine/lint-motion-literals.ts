@@ -41,7 +41,9 @@
  *      (#4740: the banner's exit had drifted to a step and a role while its recipe binds `motion.preset.fade.exit`), or
  *      it fails as DEF EXIT OFF-RECIPE. And every `motion.delay.*` a recipe binds is named in each governed def's motion
  *      prose (#3486), or it fails as DEF DELAY UNNAMED. Their limit: the recipe's table is read as one bag of names, so
- *      an exit that cites the recipe's entrance token passes this arm (half 5 and the reviewer hold the job).
+ *      an exit that cites the recipe's entrance token passes this arm, and so does any shorter form of a name the
+ *      recipe binds: `motion.preset.fade` beside `motion.preset.fade.exit`, even a bare `motion.preset` (half 5 and the
+ *      reviewer hold the job).
  *   4b. STILL (#4528, Q-M4 A) — a recipe that never animates governs its defs too: `STILL_DEFS`, authored here, maps the
  *      skill's Focus recipe to `focus-ring`. Each has all three `motion` fields, or fails as DEF MOTION MISSING, and names
  *      no motion.* token in them, or fails as DEF STILL ANIMATES.
@@ -361,8 +363,9 @@ const recipeNames = (section: string): Set<string> => new Set([
 /** A name the recipe binds, or the stem of one it binds (`motion.preset.expand` beside `motion.preset.expand.duration`). */
 const recipeBinds = (names: Set<string>, n: string): boolean => names.has(n) || [...names].some((r) => r.startsWith(`${n}.`));
 
-/** Half 4's exit check (#4740): every motion.* name a governed def's `motion.exit` cites is one its recipe binds, so
- *  an exit cannot drift to a step and a role where the recipe binds a preset's exit half. An exit that names nothing
+/** Half 4's exit check (#4740): every motion.* name a governed def's `motion.exit` cites is one its recipe binds, or
+ *  a shorter form of one (so an entrance preset beside its `.exit` half passes), so an exit cannot drift to a step and
+ *  a role where the recipe binds a preset's exit half. An exit that names nothing
  *  ("None.", "the same timing back") is not held here; half 5 holds that a name exists. */
 export const scanDefExit = (recipe: string, section: string, def: Pick<ComponentDef, 'id' | 'motion'>): string[] => {
   const names = recipeNames(section);
