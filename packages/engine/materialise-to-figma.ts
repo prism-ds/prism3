@@ -854,13 +854,16 @@ return {collections:out,bound,misses};
 // loop would then throw on the first TIMING alias, leaving the file half written. Apply replaces those FLOATs in
 // its own STAMPED collection (Q293 1, `replacesOnRetype`); this pass neither reads nor writes the stamp, so it
 // cannot tell Prism3's collection from a look-alike and refuses every mismatch, naming each one.
+// A DISTANCE (#4589) is the one FLOAT row: `motion/distance/*` aliases `space/*`, which `dims-create` wrote, so a bind
+// target this pass did not write is looked up in the whole file by name. A name the file holds twice binds neither.
+// Its scopes (`[]`) are written; a TIMING or EASING row carries 0 there and writes none.
 const motionVarsPass = (brand: string): string => {
-  // row: [collection, modes, [[name, type, description, hidden, [value per mode], [alias per mode], WEB code syntax: 0, 1 or the string]]]
+  // row: [collection, modes, [[name, type, description, hidden, [value per mode], [alias per mode], WEB code syntax: 0, 1 or the string, FLOAT scopes or 0]]]
   const M = motionVarPlans(brand).map((p) => [
     p.name, p.modes,
     p.rows.map((r) => {
-      if (r.resolvedType !== 'TIMING' && r.resolvedType !== 'EASING') throw new Error(`motion-vars: ${r.name} is ${r.resolvedType}, not TIMING or EASING`);
-      return [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode, webOf(r)];
+      if (r.resolvedType !== 'TIMING' && r.resolvedType !== 'EASING' && r.resolvedType !== 'FLOAT') throw new Error(`motion-vars: ${r.name} is ${r.resolvedType}, not TIMING, EASING or FLOAT`);
+      return [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode, webOf(r), r.resolvedType === 'FLOAT' ? r.scopes : 0];
     }),
   ]);
   return `${PRELUDE}
@@ -883,10 +886,11 @@ for(const [cname,MODES,rows] of M){
   modeIdsByCol[cname]=modeIds;
   const have=new Map((await figma.variables.getLocalVariablesAsync()).filter(v=>v.variableCollectionId===col.id).map(v=>[v.name,v]));
   let created=0,codeSyntax=0;
-  for(const [name,ty,desc,hidden,vals,,cs] of rows){
+  for(const [name,ty,desc,hidden,vals,,cs,sc] of rows){
     let v=have.get(name);
     if(!v){v=figma.variables.createVariable(name,col,ty);created++;}
-    // No scopes write: Figma refuses one on TIMING and EASING ("Cannot set scopes on this variable type").
+    // A scopes write only on a FLOAT row: Figma refuses one on TIMING and EASING ("Cannot set scopes on this variable type").
+    if(sc)v.scopes=sc;
     v.description=desc;v.hiddenFromPublishing=!!hidden;
     MODES.forEach((m,i)=>v.setValueForMode(modeIds[m],vals[i]));
     codeSyntax+=stampCS(v,cs,misses);
@@ -894,6 +898,8 @@ for(const [cname,MODES,rows] of M){
   }
   out.push({collection:cname,modes:MODES,total:rows.length,created,codeSyntax});
 }
+const inFile=new Map();
+for(const v of await figma.variables.getLocalVariablesAsync())if(!byNameGlobal.has(v.name))inFile.set(v.name,inFile.has(v.name)?null:v);
 let bound=0;
 for(const [cname,MODES,rows] of M){
   const modeIds=modeIdsByCol[cname];
@@ -902,8 +908,8 @@ for(const [cname,MODES,rows] of M){
     if(!v){misses.push('var:'+name);continue;}
     MODES.forEach((m,i)=>{
       const t=aliases[i];if(!t)return;
-      const tv=byNameGlobal.get(t);
-      if(!tv){misses.push(name+' @'+m+' -> '+t);return;}
+      const tv=byNameGlobal.get(t)||inFile.get(t);
+      if(!tv){misses.push(name+' @'+m+' -> '+t+(inFile.get(t)===null?' (the file holds two)':''));return;}
       v.setValueForMode(modeIds[m],figma.variables.createVariableAlias(tv));bound++;
     });
   }

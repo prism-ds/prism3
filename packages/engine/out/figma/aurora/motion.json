@@ -1021,6 +1021,20 @@
       }
     },
     {
+      "name": "ads/motion/distance/nudge",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "8px — nudge slide distance, on space/100",
+      "value": 8,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/space/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-distance-nudge)"
+      }
+    },
+    {
       "name": "ads/motion/preset/state/duration",
       "scopes": [
         "ALL_SCOPES"

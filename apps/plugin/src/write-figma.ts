@@ -986,6 +986,11 @@ export const applyVarCollectionPlan = async (
   }
 
   // ---- pass B: bind the per-row aliases PER MODE against the global name map ----
+  // A TARGET THESE PLANS DID NOT WRITE (#4589): `motion/distance/*` aliases `space/*`, which `applyFloatPlan` wrote. It is
+  // looked up once in the whole file, by name. A name the file holds twice binds neither: a miss, never a guess.
+  const elsewhere = new Set(plans.flatMap((p) => p.rows.flatMap((r) => r.aliasByMode)).filter((t): t is string => !!t && !byNameGlobal.has(t)));
+  const inFile = new Map<string, Variable | null>();
+  if (elsewhere.size) for (const v of await vars.getLocalVariablesAsync()) if (elsewhere.has(v.name)) inFile.set(v.name, inFile.has(v.name) ? null : v);
   let bound = 0;
   for (const p of plans) {
     const modeIds = modeIdsByCollection.get(p.name)!;
@@ -995,8 +1000,8 @@ export const applyVarCollectionPlan = async (
       p.modes.forEach((m, i) => {
         const target = row.aliasByMode[i];
         if (!target) return; // literal-only for this mode
-        const tv = byNameGlobal.get(target);
-        if (!tv) { misses.push(`${row.name} @${m} -> ${target}`); return; }
+        const tv = byNameGlobal.get(target) ?? inFile.get(target);
+        if (!tv) { misses.push(`${row.name} @${m} -> ${target}${inFile.get(target) === null ? ' (the file holds two)' : ''}`); return; }
         // Counted as bound only if the host accepted it — `bound` is a report of what is in the file,
         // and incrementing past a refusal would make the summary claim a binding that is not there.
         const before = refused.length;

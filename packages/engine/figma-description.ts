@@ -293,6 +293,9 @@ export const figmaSpringDescription = (name: string, bounce: number): string =>
   `${name} spring, bounce ${bounce} — its length comes from the duration it plays with`;
 /** A spring's settle time (#3510, #2857): the length a bounce-only Figma spring plays for. */
 export const figmaSpringDurationDescription = (name: string, ms: number): string => `${ms}ms — the ${name} spring's settle time`;
+/** A motion distance (#4589): the px an element slides, and the space step it follows. */
+export const figmaMotionDistanceDescription = (name: string, px: number, step: string): string =>
+  `${px}px — ${name} slide distance, on space/${step}`;
 /** A delay step (G6 B), the same at every tempo. */
 export const figmaDelayDescription = (step: string, ms: number): string =>
   step === 'show' ? `${ms}ms — wait before showing, so a fast result shows nothing` : step === 'min-show' ? `${ms}ms — least time a shown indicator stays`
