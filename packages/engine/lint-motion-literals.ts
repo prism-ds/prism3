@@ -52,6 +52,12 @@
  *      so a field the emitter starts to ship, or one dropped from the list, fails by name. `notes.*` does not ship and is
  *      not read. Its limits: a name is checked for existence, not for its job (see below); the `.md`-only part captions
  *      are held by the typed list alone, since `components.ai.json` does not carry them.
+ *   6. LOOP EXCEPTIONS (#4328, owner decision OD-S3 A on #4109) — R7 slows a functional loop under reduced motion, and
+ *      names the loops that stop instead. `STOPPED_LOOPS`, typed here, lists those defs. Each one's `motion.reduceMotion`
+ *      says its loop stops and names no slowed loop period (`motion.duration-reduced.spin` or `.sweep`), and R7 names it
+ *      in a bullet that says it stops. Either side drifting fails as LOOP EXCEPTION, naming the def; a def gone from the
+ *      registry, or an R7 the parse can't find, fails as REPRESENTED. Its limit: it reads a stop verb and the def's name,
+ *      not the whole sentence.
  *
  * WHY THE LITERAL ORACLE IS A SHAPE AND NOT THE EMITTED VALUES (docs/34, sub-shape 2). The tempting
  * version reads the emitted durations and flags any number that equals one. That oracle is derived from
@@ -256,6 +262,27 @@ export const scanReducedOrder = (text: string, file: string, brands: Map<string,
     }
   }
   return { findings, paragraphs, pairs };
+};
+
+// ---- half 6: the loops that stop under reduced motion (#4328) --------------------------------------
+/** The defs whose loop STOPS under reduced motion, where R7 slows every other functional loop. Authored here, from the
+ *  owner decision (OD-S3 A on #4109), never read from the skill or the defs. */
+export const STOPPED_LOOPS: readonly string[] = ['skeleton'];
+const STOP = /\bstops?\b/i;
+const SLOWED_PERIOD = /motion\.duration-reduced\.(?:spin|sweep)\b/;
+/** R7's text, from its bold label up to R8's. */
+export const ruleR7 = (skill: string): string | undefined => /\*\*R7\.[\s\S]*?(?=\n\*\*R8\.)/.exec(skill)?.[0];
+/** Half 6 for one def: its reduced prose stops the loop, and R7 names it as stopping. */
+export const scanLoopException = (r7: string, def: Pick<ComponentDef, 'id' | 'name' | 'motion'>): string[] => {
+  const bad: string[] = [];
+  const own = def.motion?.reduceMotion ?? '';
+  if (!STOP.test(own)) bad.push(`LOOP EXCEPTION: ${def.id}'s motion.reduceMotion doesn't say its loop stops; STOPPED_LOOPS lists it (OD-S3 A)`);
+  const slowed = SLOWED_PERIOD.exec(own);
+  if (slowed) bad.push(`LOOP EXCEPTION: ${def.id}'s motion.reduceMotion names ${slowed[0]}, a slowed loop period; STOPPED_LOOPS lists it as stopping (OD-S3 A)`);
+  const name = new RegExp(String.raw`\b${def.name.toLowerCase()}\b`, 'i');
+  const bullets = r7.split(/\n(?=- )/);
+  if (!bullets.some((b) => name.test(b) && STOP.test(b))) bad.push(`LOOP EXCEPTION: R7 has no bullet naming ${def.name} with a loop that stops; STOPPED_LOOPS lists ${def.id} (OD-S3 A)`);
+  return bad;
 };
 
 // ---- half 4: each def's reduced prose agrees with its recipe (#3490, #3543) -------------------------
@@ -625,6 +652,19 @@ let defsRead = 0;
     }
   }
 }
+// Half 6: the loops that stop under reduced motion, in the defs and in R7 (#4328).
+let loopsRead = 0;
+{
+  const skillPath = join(repo, SKILL_DIR, 'SKILL.md');
+  const r7 = existsSync(skillPath) ? ruleR7(readFileSync(skillPath, 'utf8')) : undefined;
+  if (!r7) failures.push('REPRESENTED: the skill has no **R7.** rule ahead of **R8.**, and STOPPED_LOOPS needs it to name each loop that stops');
+  else for (const id of STOPPED_LOOPS) {
+    const def = componentDefs.find((d) => d.id === id);
+    if (!def) { failures.push(`REPRESENTED: no def "${id}" in the registry, and STOPPED_LOOPS lists it`); continue; }
+    loopsRead++;
+    failures.push(...scanLoopException(r7, def));
+  }
+}
 // Half 1 over the defs (#4174) and half 5 (#4745): every registered def's motion prose.
 let defTextsRead = 0, defNamesRead = 0, defNamesResolved = 0;
 const resolvingDefs = new Set<string>();
@@ -681,4 +721,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe and whose entrance names a token; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);
+console.log(`✅ motion literals: ${files.length} file(s) under ${SKILL_DIR}; 0 duration, curve or spring literals (${literalsAdmitted} admitted by ${ALLOWED.length} allowance(s)); ${pathsRead} motion.* names, each resolving in all ${brands.size} brands; ${reducedPairs} reduced enter/exit pair(s) in ${reducedParas} reduced form(s), no exit longer than its entrance; ${defsRead} def(s) whose reduced prose agrees with its recipe and whose entrance names a token; ${loopsRead} loop(s) that stop under reduced motion, said in the def and in R7; ${defTextsRead} def motion text(s) with no literal; ${defNamesResolved} of ${defNamesRead} motion.* name(s) cited in ${resolvingDefs.size} def(s) across ${SHIPPED_FIELDS.length} shipped field(s) and the motion code-only notes, each resolving in all ${brands.size} brands`);
