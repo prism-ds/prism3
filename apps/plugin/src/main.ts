@@ -1618,14 +1618,11 @@ const queuedFor = (present: readonly string[]): string[] => visibleOf(readQueue(
  *  never guarded: a box ticked during a run is kept. An Update file run ends with one carrying no ids. */
 const addQueue = async (ids: readonly string[], on: boolean, add = false): Promise<void> => {
   let error: string | undefined;
-  try {
-    // #4940: a Components add, kept, is confirmed by the add notice: "again" when the file's queue already held every set
-    // it names, else "new" (#4926's rule: new means the queue changed). Read before the write; a refused write shows none.
-    const was = readQueue(queueRoot());
-    const kind = ids.some((id) => !was.includes(id)) ? 'new' : 'again';
-    setQueued(queueRoot(), on ? ids.filter(queueable) : ids, on);
-    if (add && on) addNoticeOf(kind);
-  } catch (e) { error = (e as Error)?.message ?? String(e); }
+  // #4940: a Components add, kept, is confirmed by the add notice: "again" when the file's queue already held every set it
+  // names, else "new" (#4926's rule: new means the queue changed). Read before the write; a refused write shows none.
+  const was = readQueue(queueRoot());
+  const kind = ids.some((id) => !was.includes(id)) ? 'new' : 'again';
+  try { setQueued(queueRoot(), on ? ids.filter(queueable) : ids, on); if (add && on) addNoticeOf(kind); } catch (e) { error = (e as Error)?.message ?? String(e); }
   let present: readonly string[] = [];
   try {
     present = presentCache ?? await presentDefs();
