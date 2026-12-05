@@ -12,8 +12,12 @@
  *          that way (`registerAction`, `registerFilter`, `registerFileHeader`, and any added later);
  *   [RULE] no member of the `StyleDictionary` class is touched: `new StyleDictionary({...})` is the only use;
  *   [RULE] every object key in the config source is on `ALLOWED_KEYS`, the stock options these builds use.
- *          `actions`, `filter`, `hooks`, `preprocessors`, `parsers`, `transforms` and any option added later
+ *          `actions`, `hooks`, `preprocessors`, `parsers`, `transforms` and any option added later
  *          fail by name, including ones that refer to a hook by a string.
+ *   [RULE] `filter` passes ONLY in Style Dictionary's object form, a literal matcher such as `{ isSource: true }`
+ *          (#4146): a token is written when it matches the object, so nothing is registered or run. A function, a
+ *          string naming a registered filter, a shorthand `filter`, or an object holding anything but literal values
+ *          still fails by name (`objectFilterOnly`).
  *
  * INDEPENDENCE (docs/34): `ALLOWED_KEYS` is written here by hand, never read off the configs, and the
  * subjects are listed by hand in each gate (shape 13). A new stock option a config genuinely needs is added
@@ -35,14 +39,25 @@ import { readFileSync } from 'node:fs';
 /** Every object key the stock configs may use: Style Dictionary's own options, the platform names, and the
  * built-in formats' options (`showFileHeader`, #4140: the system-preference rule appended to `dark.css` carries no
  * second banner). Plus `default`, the `{ default: StyleDictionary }` of a dynamic import, and
- * `recursive` and `force`, the `rmSync` options of `sd.ship.mjs`'s clean step. */
+ * `recursive` and `force`, the `rmSync` options of `sd.ship.mjs`'s clean step.
+ * #4146, the reduced-motion block of `sd.ship.mjs`: `include` (stock: files merged for reference, written only if a
+ * filter lets them through), `filter` with its matcher key `isSource` (held to the object form below), and
+ * `formatting` with `commentStyle` (stock `css/variables` formatting: `'none'` writes no comments). */
 export const ALLOWED_KEYS = new Set([
   'source', 'usesDtcg', 'log', 'warnings', 'verbosity', 'platforms',
   'css', 'scss', 'js', 'ios', 'android', 'compose',
   'transformGroup', 'buildPath', 'files', 'destination', 'format',
   'options', 'outputReferences', 'selector', 'showFileHeader', 'className', 'packageName',
   'default', 'recursive', 'force',
+  'include', 'filter', 'isSource', 'formatting', 'commentStyle',
 ]);
+
+/** A `filter:` whose value is an object of literal values only: `{ isSource: true }`, `{ type: 'color' }`. */
+const OBJECT_FILTER = /(?:^|[{,])\s*filter\s*:\s*\{(\s*[A-Za-z_$][\w$]*\s*:\s*(?:true|false|-?\d+(?:\.\d+)?|'[^'\n]*'|"[^"\n]*")\s*,?)*\s*\}/gm;
+/** Every `filter` written as a key, with a colon or in shorthand. */
+const ANY_FILTER = /(?:^|[{,])\s*filter\s*(?::(?!:)|(?=\s*[,}]))/gm;
+/** Whether every `filter` in the code is the stock object form (#4146). No `filter` at all also passes. */
+export const objectFilterOnly = (code) => (code.match(ANY_FILTER) ?? []).length === (code.match(OBJECT_FILTER) ?? []).length;
 
 /** The source with block comments and whole-line `//` comments removed, so prose cannot trip or hide a rule. */
 export const codeOf = (file) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -94,7 +109,8 @@ export const shorthandKeysOf = (code) => {
 export const customCode = (code) => ({
   registers: [...new Set([...code.matchAll(/\b(register\w*)\s*\(/g)].map((m) => m[1]))],
   members: [...new Set([...code.matchAll(/\bStyleDictionary\s*\??\.\s*([\w$]+)/g)].map((m) => m[1]))],
-  keys: [...new Set([...keysOf(code), ...shorthandKeysOf(code)])].filter((k) => !ALLOWED_KEYS.has(k)),
+  keys: [...new Set([...keysOf(code), ...shorthandKeysOf(code)])]
+    .filter((k) => !ALLOWED_KEYS.has(k) || (k === 'filter' && !objectFilterOnly(code))),
 });
 
 /** The key scans on planted source, typed here (#4201): every planted key found, nothing else. */
@@ -106,6 +122,11 @@ const PLANTED = [
   // A colon key still read, and nothing read from an import, a destructuring, an array, a call or a template.
   ["import { resolve, dirname } from 'node:path';\nconst { default: SD } = await import('x');\nconst sd = new SD({ source: [a, b, c], platforms: { css: { buildPath: `${dir}/${brand}/`, files: [f(a, b)] } } });", []],
   ["const sd = new SD({ filter: (t) => t, source, log: { warnings: 'disabled' } });", ['filter']],
+  // #4146: the object form passes; a registered filter's name, a function in an object, or a shorthand does not.
+  ["new SD({ platforms: { css: { files: [{ format: 'css/variables', filter: { isSource: true } }] } } });", []],
+  ["new SD({ platforms: { css: { files: [{ format: 'css/variables', filter: 'removePrivate' }] } } });", ['filter']],
+  ["new SD({ platforms: { css: { files: [{ format: 'css/variables', filter: { isSource: true }, x: { filter: { m: (t) => t } } }] } } });", ['filter', 'm', 'x']],
+  ["const filter = (t) => t;\nnew SD({ platforms: { css: { files: [{ format: 'css/variables', filter }] } } });", ['filter']],
 ];
 let selfChecked = false;
 const selfCheck = (ok) => {
