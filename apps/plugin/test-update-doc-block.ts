@@ -33,6 +33,11 @@
  *      a fresh file (not `_Doc-block`, which cannot be built yet); nothing once set up; `_Doc-block` once the four sets
  *      are in; each deleted template and cell set, with `setUp` still true; nothing again after Set up file.
  *
+ *   7. `#4928` (JOB 129, JOB 132): an existing file holding Popover and Menu with no panel, and Veil with its own; then
+ *      Update file over the three. Popover and Menu are sets of one member, with no canvas furniture, and the check and
+ *      the apply reached a usage panel only through the furniture, so the census listed both panels and the run drew
+ *      neither. Each is now read due, drawn beside its own set, and named under its own set in the run's lines.
+ *
  * #4900 (JOB 128): the owner's Mac drew Tag's panel, the first one waiting, straight after building `_Doc-block`, and its
  * anatomy specimen kept the swap's Badge default: a new instance listed the template's Specimen property only from the
  * host's next turn. The host here does the same (`propsListedNextTurn`), and `0b` and `1` read each waiting panel's
@@ -582,6 +587,64 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const back = await fileRead();
   ok(back?.setUp === true && !('setupIncomplete' in back) && ['_Label', '_scrim-backdrop', '_style-guide-spacing-cells', '_Doc-block'].every((n) => onPages().some((x) => x.name === n)),
     `setup incomplete/repaired: Set up file builds what was listed, and the read lists nothing (${JSON.stringify(back?.setupIncomplete)})`);
+}
+
+/* ── 7. Popover's and Menu's usage panels on an existing file (#4928, JOB 129 and JOB 132) ────────────────────────── */
+// The owner's Mac, on a duplicate of the template: Update file listed usage panels for Popover and Menu, and the run drew
+// neither; its only panel line was Veil's. Popover and Menu are each a set of one member, so they have no canvas
+// furniture (#4008, #4007), and both the check and the apply reached a usage panel only through the furniture. So the
+// census listed the two panels, the check read both sets up to date, and the run drew nothing for them.
+// Here: the file holds Popover and Menu with no panel, and Veil with its own. Then Update file over the three, as the Mac
+// ran it. Popover and Menu are due, each gets its panel beside its own set, and the run names each under its own set.
+// Veil's line is its own panel's (on the Mac Veil was due for its settings), never one credited for another set.
+// Expected values are literals.
+// THE HOST: the run's read searches a page at a time when each page has its own search (`run-read.ts`), as
+// `test-update-kept-main.ts`'s pages do. These pages get one here, after the builds, so the update reads the sets the
+// builds made and not the shim's stand-ins. This arm runs last, so no arm above reads a page with it.
+// MUTATIONS: the check reading a panel only for a set with furniture again (`update-plan.ts`, its `|| t.doc`) →
+// `#4928 check: …` and `#4928 run: …`; the apply drawing a panel only beside furniture again (`furnishUpdate`'s
+// `labeled` skip, `canvas-furniture.ts`) → `#4928 drawn: …` and `#4928 after: …`.
+{
+  freshFile();
+  await setUp('#4928');
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+  // Badge first, so its build makes `_Doc-block`.
+  for (const id of ['badge', 'popover', 'menu', 'veil']) {
+    const r = await build(id, true);
+    ok(r?.completed === true && r?.ok === true, `#4928 fixture: ${id} built, clean (${said(r)})`);
+  }
+  const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
+  for (const pg of pages) Object.assign(pg, { findAllWithCriteria(c: { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) {
+    return below(pg).filter((n) => (!c.types || c.types.includes(String(n.type)))
+      && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as { getSharedPluginData?(ns: string, k: string): string }).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+  } });
+  const f = await fileRead();
+  ok(livePanels().includes('veil') && !livePanels().includes('popover') && !livePanels().includes('menu') && JSON.stringify(f?.unpaneled) === '["popover","menu"]',
+    `#4928 fixture: the Mac's file: Veil has its panel, Popover and Menu have none, and the census lists those two (${JSON.stringify({ live: livePanels(), unpaneled: f?.unpaneled })})`);
+  const defs = ['veil', 'popover', 'menu'];
+  const c = await send({ type: 'update-check-request', defs }, ['update-check']);
+  const upToDate = JSON.stringify(Object.fromEntries((c?.sets ?? []).map((x: any) => [x.def, x.upToDate])));
+  // Veil's own state is not asserted: in this host every set reads due straight after its build (Badge and Tag too).
+  ok((c?.sets ?? []).length === 3 && (c?.sets ?? []).every((x: any) => !x.blocked) && /"popover":false,"menu":false/.test(upToDate),
+    `#4928 check: Update file's check reads Popover and Menu due for their panels, not up to date (${upToDate})`);
+  const u = await send({ type: 'update-sets', defs, previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
+  const said3 = JSON.stringify(lines.filter((l) => /^(popover|menu):/.test(l)));
+  ok(u?.ok === true && said3 === '["popover: 1 usage panel drawn.","menu: 1 usage panel drawn."]',
+    `#4928 run: the run names Popover's and Menu's panels, each under its own set (${said(u)} ${said3})`);
+  // Each panel beside its own set: tagged with that set's id, and on that set's page.
+  const beside = (def: string): boolean => {
+    const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === def);
+    const ps = onPages().filter((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' && t.def === def; });
+    return !!set && ps.length === 1 && readPanelTag(ps[0] as unknown as PNode)?.set === set.id && ps[0].parent === set.parent;
+  };
+  ok(beside('popover') && beside('menu') && beside('veil'),
+    `#4928 drawn: Popover, Menu and Veil each have one live panel, tagged with its own set and on that set's page (${JSON.stringify({ popover: beside('popover'), menu: beside('menu'), veil: beside('veil') })})`);
+  const c2 = await send({ type: 'update-check-request', defs }, ['update-check']);
+  const f2 = await fileRead();
+  const again = JSON.stringify(Object.fromEntries((c2?.sets ?? []).map((x: any) => [x.def, x.upToDate])));
+  ok(again === '{"veil":true,"popover":true,"menu":true}' && Array.isArray(f2?.unpaneled ?? []) && (f2?.unpaneled ?? []).length === 0,
+    `#4928 after: the next check reads all three up to date, and the census lists no panel to draw (${again}; ${JSON.stringify(f2?.unpaneled)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

@@ -751,12 +751,14 @@ export const furnishUpdate = async (
   if (r.refusedAll) return out;
   for (const o of r.outcomes) {
     const t = targets.find((x) => x.def === o.def);
-    if (!t || !hasFurniture(o.def)) continue;
+    // #4928: a set with no furniture (Popover, Menu) still gets its usage panel, drawn alone.
+    const labeled = hasFurniture(o.def);
+    if (!t || (!labeled && !panel)) continue;
     const name = t.plans[0]?.component ?? t.def;
     const sets = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && n.name === name);
     if (sets.length !== 1) continue;
     try {
-      const f = await drawFurniture(api, sets[0], furnitureLayout(t.plans), o.def);
+      const f: FurnitureOutcome = labeled ? await drawFurniture(api, sets[0], furnitureLayout(t.plans), o.def) : { def: o.def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [] };
       if (panel) withPanel(f, await panel(sets[0], o.def));
       out.push(f);
     }
