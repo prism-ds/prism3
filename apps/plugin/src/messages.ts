@@ -246,6 +246,17 @@ export type CheckedSet = {
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
   changes?: { count: number; lines: string[]; kinds: ChangeKinds };
 };
+/** #4878 (owner decision A): what a prune preview would remove, by kind, as Update file › Clean up lists it: each style
+ *  kind's names (and those admitted by their description alone, `renamed`), the variables and the modes by collection,
+ *  the stranded collections, and the stale canvas labels and backdrops as the set each was drawn for (one entry each). */
+export type PruneGroups = {
+  styles: { kind: string; names: string[]; renamed: string[] }[];
+  variables: { collection: string; names: string[] }[];
+  modes: { collection: string; names: string[] }[];
+  collections: string[];
+  furniture: string[];
+};
+
 /** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
  *  member, or take the set out of the library. The three add up to `count`. */
 export type ChangeKinds = { breaks: number; retired: number; leaves: number };
@@ -513,6 +524,9 @@ export type MainToUi =
   | { type: 'prune-result'; ok: boolean; applied: boolean; count: number; summary: string;
       /** A preview's hash, which its delete echoes (#3697 R6). */
       previewHash?: string;
+      /** #4878 (owner decision A): a preview's items by kind, for Clean up's rows. The panel's alone: an agent reads
+       *  `prunePlan` and `staleFurniture` instead (`forAgent` drops this). */
+      groups?: PruneGroups;
       /** Set on an AGENT's preview (the agent link): show it as a pill, never open the confirm dialog. The
        *  dialog's Confirm would prune against the panel's own knobs, not the input the agent previewed. */
       pillOnly?: boolean }

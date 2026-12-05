@@ -26,7 +26,7 @@ import { onUiMessage, postToUi } from './bridge-main';
 import { assertNever } from './messages';
 import { restorePlacement, stripPlacement } from './window-place';
 import type { Point, WindowAt } from './window-place';
-import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind } from './messages';
+import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
 import { announces, agentStartLine, agentDoneNotice } from './agent-run-notice';
 import type { WriteCmd } from './run-guard';
@@ -63,7 +63,7 @@ import type { DocBlockFix, FurnitureApi, FurnitureOutcome, FurnitureParent, Furn
 import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
-import { builtDocBlockItem, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, type DocBlockApi, type DocBlockResult } from './doc-block';
+import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { clearOrphanSpecPanels, drawSpecPanel, specItems, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_OFF, readDocSettings, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
@@ -771,7 +771,15 @@ const prune = async (input: BrandInput, confirm: boolean, previewHash: string | 
     if (!confirm) {
       const n = prunePlanCount(plan);
       const summary = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) : prunePreviewSummary(plan) + furnText(false, staleFurn.length);
-      sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length, summary, previewHash: hash });
+      // #4878: and the same items by kind, for Clean up's rows.
+      const groups: PruneGroups = {
+        styles: plan.styles.map((g) => ({ kind: g.kind, names: g.names, renamed: g.byProvenance })),
+        variables: plan.variables.map((g) => ({ collection: g.collection, names: g.names })),
+        modes: plan.modes.map((g) => ({ collection: g.collection, names: g.modes.map((m) => m.name) })),
+        collections: plan.collections,
+        furniture: staleFurn.map((f) => f.tag.def),
+      };
+      sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length, summary, previewHash: hash, groups });
       return;
     }
     const refusal = pruneConfirmRefusal({ holdsInput: holdsInput(figma.root, input), previewHash: previewHash ?? '', currentHash: hash });
@@ -991,6 +999,11 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       const page = fileComponentsPageOf(figma as unknown as Parameters<typeof fileComponentsPageOf>[0]);
       // CAUGHT: a refused write leaves no template, and each panel below then says the file has none.
       if (page) try { docBlock = await ensureDocBlock(figma as unknown as DocBlockApi, page as unknown as Parameters<typeof ensureDocBlock>[1]); } catch { docBlock = null; }
+      // #4900: and only once a new instance of it lists its Specimen property, which the host does from its next turn.
+      // CAUGHT: the probe is a read, and a panel drawn regardless names what it lacks.
+      if (docBlock && docBlock.status !== 'skipped' && deferred.length) {
+        try { await docBlockListed(figma as unknown as DocBlockApi, () => hand(LISTED_WAIT_MS)); } catch { /* drawn regardless */ }
+      }
       for (const d of deferred.splice(0)) {
         if (d.placed) await seatSet(d.setId, d.defId);
         await panelBeside(d.drawn, d.setId, d.defId);

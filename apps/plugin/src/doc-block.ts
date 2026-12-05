@@ -337,6 +337,38 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
   return { ...out, status: 'built' };
 };
 
+/** #4900: how many times `docBlockListed` hands the thread back before the waiting panels are drawn regardless, and how
+ *  long each hand-back is. 30 × 16 ms bounds the wait at about half a second; the owner's Mac listed the property one
+ *  host turn after the build (JOB 128). A host that never lists it gets each panel's own "No specimen" line, as before. */
+export const LISTED_TRIES = 30;
+export const LISTED_WAIT_MS = 16;
+/** Whether a fresh instance of `_Doc-block`'s Specimen block lists the `Specimen` property: what each usage panel's
+ *  specimen needs (`showSpecimen`, `doc-panel.ts`). The probe instance is removed at once. No template, or no Specimen
+ *  block, is true: there is nothing to wait for, and the panel names what it lacks. */
+const specimenListed = (api: Pick<DocBlockApi, 'root'>): boolean => {
+  const set = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[]).find((n) => n.type === 'COMPONENT_SET' && n.name === DOC_BLOCK_SET);
+  const i = (set?.children ?? []).find((m) => m.name === docBlockVariant('Specimen'))?.createInstance?.() as (DNode & { componentProperties?: Record<string, unknown>; remove?(): void }) | undefined;
+  if (!i) return true;
+  try { return Object.keys(i.componentProperties ?? {}).some((k) => k === SPECIMEN || k.startsWith(`${SPECIMEN}#`)); }
+  finally { i.remove?.(); }
+};
+/**
+ * #4900: WAIT FOR `_Doc-block` TO BE LISTED ON ITS INSTANCES before a usage panel is drawn from it. The set lists the
+ * `Specimen` property `ensureDocBlock` adds at once, but on the owner's Mac a new instance listed it only from the host's
+ * next turn (JOB 128): a first run drew Tag's panel straight after building the template, and its anatomy specimens kept
+ * the swap's Badge default, "_Doc-block has no Specimen property", while its Theming specimens, drawn after the panel's
+ * first fresh font load, and every later panel, were right. So the waiting panels (`main.ts`, `docBlockNow`) are drawn
+ * once a probe instance lists it, handing the thread back (`wait`) between probes, at most `LISTED_TRIES` times. True once
+ * listed; false when it never was, and the panels are drawn regardless.
+ */
+export const docBlockListed = async (api: Pick<DocBlockApi, 'root'>, wait: () => Promise<void>): Promise<boolean> => {
+  for (let k = 0; ; k++) {
+    if (specimenListed(api)) return true;
+    if (k >= LISTED_TRIES) return false;
+    await wait();
+  }
+};
+
 /** #3308 (Q3308.3 A): a build's clause when it built the template first, for the usage panels. Empty otherwise. The
  *  wording is the owner's (2026-11-02, A): it names the set it built, as the other set lines do. */
 export const builtDocBlockItem = (r: DocBlockResult | null): string =>
