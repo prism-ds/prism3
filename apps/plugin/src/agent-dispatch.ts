@@ -29,7 +29,7 @@
 import { ENGINE_VERSION, type BrandInput } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, parseCommand, failedResult } from './agent-protocol';
 import type { CollisionChoices } from './collision-choice';
-import type { ActivityArgs, UpdateChoiceArgs } from './agent-protocol';
+import type { ActivityArgs, AgentArgs, UpdateChoiceArgs } from './agent-protocol';
 import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd, DevCmd } from './agent-protocol';
 import { RUN_CODE, parseRunCode, runCode } from './dev-commands';
 import { SCAN_FACTS, parseScanFacts, createScanFacts } from './scan-facts';
@@ -78,6 +78,11 @@ export type AgentActions = {
    *  `input`: the brand the panel's check measured (Q699 A); an agent's update sends none and reads the file's. Before
    *  `sink`, which the run guard reads as the last argument. */
   updateComponents(def: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoiceArgs | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void>;
+  /** #4994 PR B: the panel's own writes of the same names (`main.ts`). */
+  updatesOff(def: string, off: boolean, sink: ActionSink): Promise<void>;
+  addQueue(ids: readonly string[], on: boolean, sink: ActionSink): Promise<void>;
+  panelsAdd(sink: ActionSink): Promise<void>;
+  styleGuideSelect(a: AgentArgs['style-guide-select'], sink: ActionSink): Promise<void>;
   captureBaseline(def: string | undefined, sink: ActionSink): Promise<void>;
   adoptMembers(def: string | undefined, sink: ActionSink): Promise<void>;
   /** #2830 phase 2: the spec panels, on request only: the agent's for the whole file, the panel's Draw specs
@@ -196,7 +201,12 @@ const readHost = (d: Deps): ReadHost => {
 type Route = (c: ValidCommand, a: AgentActions, sink: ActionSink, d: Deps) => Promise<void>;
 export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   status: async (_c, _a, sink, d) => { sink.data(await d.status()); },
-  'apply-theme': (c, a, sink) => a.applyTheme((c as Extract<ValidCommand, { cmd: 'apply-theme' }>).args.input, undefined, sink),
+  // #4994 PR B: with Apply's collision choices when the agent sends them, as the panel's `apply-theme` carries them.
+  'apply-theme': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'apply-theme' }>).args; return a.applyTheme(args.input, args.collisions, sink); },
+  'add-queue': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'add-queue' }>).args; return a.addQueue(args.ids, args.on, sink); },
+  'updates-off': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'updates-off' }>).args; return a.updatesOff(args.def, args.off, sink); },
+  'panels-add': (_c, a, sink) => a.panelsAdd(sink),
+  'style-guide-select': (c, a, sink) => a.styleGuideSelect((c as Extract<ValidCommand, { cmd: 'style-guide-select' }>).args, sink),
   // #3467 Q1 A: the same `docBlock` ask as Update file's sets step (`apps/studio/src/main.ts`), through the same handler.
   'build-components': (c, a, sink) => a.buildComponents((c as Extract<ValidCommand, { cmd: 'build-components' }>).args.def, sink, { docBlock: true }),
   'file-setup': (_c, a, sink) => a.fileSetup(sink),

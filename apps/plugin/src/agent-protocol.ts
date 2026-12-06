@@ -40,7 +40,7 @@ export const AGENT_PROTOCOL_VERSION = 1;
 
 /** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
  *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override'] as const;
+export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
@@ -57,8 +57,10 @@ export type AgentCmd = (typeof AGENT_COMMANDS)[number] | DevCmd;
 export type AgentArgs = {
   /** Engine version, plugin build, the file's themed state, and which transports are listening. */
   status: Record<string, never>;
-  /** A full `BrandInput`, as the UI's Apply sends it. */
-  'apply-theme': { input: BrandInput };
+  /** A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles
+   *  a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed as that refusal's
+   *  `collisions` key them; one not given is refused again, as in the panel. */
+  'apply-theme': { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> };
   /** A `componentDefs` id; absent means Button, as for the UI message. */
   'build-components': { def?: string };
   /** The page scaffold + the two template assets. No payload. */
@@ -96,6 +98,22 @@ export type AgentArgs = {
   /** #3137 Q3137.7 A: the usage panels Update file › Clean up offers while Documentation has panels off. `confirm: false`
    *  (or absent) counts them; `confirm: true` removes each live panel that still holds what was drawn, never an edited one. */
   'panels-clean': { confirm?: boolean };
+  /** #4994: Components' boxes and Update file's Remove: put `ids` in the file's add queue (`on: true`) or take them out
+   *  (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the
+   *  sets the file lacks and the engine builds: { type: add-queue, queued, error? }. */
+  'add-queue': { ids: string[]; on: boolean };
+  /** #4994: Update file's "Turn off updates" (`off: true`) and "Turn updates back on" (`off: false`) on `def`'s set, as
+   *  the panel's does: the set's mark only. The verdict is { type: updates-off, def, off, ok, error? }. */
+  'updates-off': { def: string; off: boolean };
+  /** #4994: Docs › Usage panels' add: usage panels are added in this file from now on, so the next build or update draws
+   *  them, and Update file lists the sets that have none. The verdict is Docs' settings as kept: { type: doc-settings,
+   *  settings: { panels, cover, styleGuide }, error? }. */
+  'panels-add': Record<string, never>;
+  /** #4994: Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's
+   *  catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every
+   *  collection), `titles` the title box. `add: true` is the page's add: Update file's style-guide queue becomes the
+   *  selected tables in view. The verdict is Docs' settings as kept, as `panels-add`'s. */
+  'style-guide-select': { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean };
   /** #3300 B. Writes nothing. What the open file is, for an agent's first read: { file { name, currentPage, pages }, prism3 { source: local | none | unreadable, brand { id, name, modes } | null, engine { plugin, lastBuilt }, collections, themed }, sets { present, due: [{ set, why }], queued, partial: true }, protected { finalPages, locked, originals: [{ id, name, page }], counts, note }, commands { read, write }, readFirst, engineMcp { server, for, tools }, unreadable, truncated }. `protected` lists what Q3147.11 protects by default: pages whose name contains FINAL, locked nodes, `Original · …` copies. The page walk is capped (`truncated`); the set counts come from the as-built ledger alone (`partial`). */
   context: Record<string, never>;
   /** #3394 Q3394.1 A: color overrides, 1 to 32 changes applied all or nothing. `confirm: false` previews and writes nothing; its
@@ -302,7 +320,30 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
     case 'apply-theme':
       // #4200 owner decision 1 (a): name the alias. The engine's MCP tools call this object `brand` (DRAFT wording).
       if (!isObject(args.input)) return fail('bad-args', "apply-theme needs args.input: a BrandInput object, as the UI's Apply sends it (the object the MCP tools call brand)");
-      return { ok: true, command: { ...base, cmd: 'apply-theme', args: { input: args.input as unknown as BrandInput } } };
+      if (args.collisions !== undefined && (!isObject(args.collisions) || !Object.values(args.collisions).every((v) => v === 'skip' || v === 'rename'))) {
+        return fail('bad-args', 'apply-theme takes args.collisions as { <key>: skip | rename }, keyed as the refusal named them');
+      }
+      return { ok: true, command: { ...base, cmd: 'apply-theme', args: { input: args.input as unknown as BrandInput, ...(args.collisions ? { collisions: args.collisions as Record<string, 'skip' | 'rename'> } : {}) } } };
+    case 'add-queue':
+      if (!Array.isArray(args.ids) || !args.ids.length || !args.ids.every((x) => typeof x === 'string' && x)) return fail('bad-args', 'add-queue needs args.ids: one or more component def ids');
+      if (typeof args.on !== 'boolean') return fail('bad-args', 'add-queue needs args.on: true to add, false to remove');
+      return { ok: true, command: { ...base, cmd: 'add-queue', args: { ids: args.ids as string[], on: args.on } } };
+    case 'updates-off':
+      if (typeof args.def !== 'string' || !args.def) return fail('bad-args', 'updates-off needs args.def: a component def id');
+      if (typeof args.off !== 'boolean') return fail('bad-args', 'updates-off needs args.off: true to turn updates off, false to turn them back on');
+      return { ok: true, command: { ...base, cmd: 'updates-off', args: { def: args.def, off: args.off } } };
+    case 'panels-add':
+      return { ok: true, command: { ...base, cmd: 'panels-add', args: {} } };
+    case 'style-guide-select': {
+      if (args.tables !== undefined && args.tables !== null && !(Array.isArray(args.tables) && args.tables.every((x) => typeof x === 'string'))) {
+        return fail('bad-args', 'style-guide-select takes args.tables: table keys, or null for every table');
+      }
+      if (args.view !== undefined && args.view !== null && typeof args.view !== 'string') return fail('bad-args', 'style-guide-select takes args.view: a collection id, or null for every collection');
+      if (args.titles !== undefined && typeof args.titles !== 'string') return fail('bad-args', 'style-guide-select takes args.titles: the title box, as text');
+      if (args.add !== undefined && typeof args.add !== 'boolean') return fail('bad-args', 'style-guide-select takes args.add: true to queue the selected tables for Update file');
+      const pick = (k: string) => (args[k] === undefined ? {} : { [k]: args[k] });
+      return { ok: true, command: { ...base, cmd: 'style-guide-select', args: { ...pick('tables'), ...pick('view'), ...pick('titles'), ...pick('add') } as AgentArgs['style-guide-select'] } };
+    }
     case 'prune':
       if (!isObject(args.input)) return fail('bad-args', 'prune needs args.input: a BrandInput object (the object the MCP tools call brand)');
       if (typeof args.confirm !== 'boolean') return fail('bad-args', 'prune needs args.confirm: false to preview, true to delete');
