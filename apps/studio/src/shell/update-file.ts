@@ -215,8 +215,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   /** #4992 S2: the rows Update file checked out, in their groups, each with the step that writes it and the sets it
    *  covers, kept from the press until the run ends, so the list the person checked out is the list they watch run. */
   let plan: readonly { readonly title: string; readonly rows: readonly PlanRow[] }[] | null = null;
-  /** #4992 S2: a run was out at the last repaint, and the row last named in the polite line. */
+  /** #4992 S2: a run was out at the last repaint (whether it wrote Theme), and the row last named in the polite line. */
   let runWas = false;
+  let runTheme = false;
+  /** #4992 S2: the next answer to the file's read is the run's own, measured against a brand the Queue's defaults don't
+   *  pick; the Queue waits past it for the read it asked itself. */
+  let skipRead = false;
   let said: string | null = null;
   /** #4992 S2: the polite line, kept beside the drawer (not inside its repaint), so it is announced as it changes. */
   const live = hook(h('p', 'p3-sr'), 'update-run-live');
@@ -228,6 +232,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   /** Read the file afresh, as the drawer opening does and as Check again does: the ticks start from their defaults.
    *  #4992 S2: `ask` false as a run ends with the drawer open, since the run's end asks the file itself (`main.ts`). */
   const readAfresh = (ask = true): void => {
+    skipRead = false;
     checkedFor = null;
     rechecking = false;
     shownFile = null;
@@ -448,6 +453,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     }
     // #3713 (4 of 4): a Theme removal's re-read keeps the Queue as last drawn, its rows as the person left them, and says
     // in the foot that it is reading; only the first read of an opening shows "Checking the file…".
+    // #4992 S2: the run's own answer passes; the Queue's read is the next.
+    if (skipRead && asked !== undefined && r.fileSets && r.fileSets !== asked && !r.fileSets.partial) { skipRead = false; asked = r.fileSets; }
     const rereading = awaitingRead(r.fileSets, asked) && rechecking && !!ticks && !!shownFile;
     const f = rereading ? shownFile : r.fileSets;
     if (!rereading && awaitingRead(f, asked)) { queueN = 0; return { body: [hook(h('p', 'p3-upd-line', UPDATE_COPY.checking), 'update-checking')], foot: [] }; }
@@ -1039,8 +1046,19 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const r = lend.read();
     setBusy(button, !!r.run);
     // #4992 S2: the run ended: the rows it checked out go, and an open drawer reads the file afresh (the run's end asked).
-    if (runWas && !r.run) { plan = null; said = null; live.textContent = ''; if (open) readAfresh(false); }
+    if (runWas && !r.run) {
+      plan = null; said = null; live.textContent = '';
+      if (open) {
+        readAfresh(false);
+        // The run's read measures against the brand the run left (#3023 Q701 B: the stored one, unless it wrote Theme). The
+        // Queue's defaults pick the panel's while Theme is due (#3422 Q44 A), so it asks again with that brand, as an
+        // opening does, and waits past the run's answer. Asked once the run's end has made its own read (this repaint runs
+        // inside it), so the host answers the run's first.
+        if ((themeDueOf(liveAtOpen) || lend.read().fileSets?.setUp === false) && !runTheme) { skipRead = true; queueMicrotask(() => { if (skipRead) lend.check(true); }); }
+      }
+    }
     runWas = !!r.run;
+    if (r.run) runTheme = r.run.steps.includes('theme');
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const parts = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
     const n = parts.add + parts.due + (parts.theme ? 1 : 0) + (parts.panels ? 1 : 0) + (parts.guides ? 1 : 0);
