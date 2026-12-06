@@ -120,9 +120,9 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    that only ever increases, as MCP requires. No `total` is sent, since the run's total is not known
    until it ends; `message` carries the phase's own fraction, e.g. `wire 24/48`.
 
-Commands: `status`, `apply-theme {input}`, `build-components {def?}`, `file-setup`,
-`style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components`, `capture-baseline`,
-`adopt-members`, `draw-specs` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
+Commands: `status`, `apply-theme {input, collisions?}` (a refused apply names each collision in `data.conflicts` with its `key`; send `collisions: {<key>: 'skip' | 'rename'}` back, and a re-refusal's `data.chosen` with it, #4994), `build-components {def?}`, `file-setup`,
+`style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components`, `update-file {confirm?, previewHash?, choices?}` (#4994, Update file's Update step as the panel plans it), `capture-baseline`,
+`adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add` and `style-guide-select {tables?, view?, titles?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
 `audit-frames {ids, legacy?, nameRule?}` and `snapshot {id, scale?}`, `activity {since?, limit?}` (#3309, the Activity
 drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
@@ -237,13 +237,14 @@ harmless.
 
 ## Asking before an overwrite: elicitation (#4646 step 3)
 
-An `update-components` confirm with `handEdits: "overwrite"`, for the whole run or for one set under
-`choices.sets`, replaces hand edits with the plan. Before the bridge sends one, it asks the person
+An `update-components` or `update-file` confirm with `handEdits: "overwrite"`, for the whole run or for one set under
+`choices.sets`, replaces hand edits with the plan (`update-file` hands its `choices` to the same update, #4994 PR A). Before the bridge sends one, it asks the person
 through the client with a form `elicitation/create` that has no fields, just accept, decline or cancel:
 
 - **What it says.** The command, and each set whose hand edits the overwrite replaces, with how many
-  variants are hand-edited. The counts come from the check: the newest `update-components` check this
-  bridge ran whose `previewHash` the confirm echoes, each set's choice resolved as the plugin resolves it
+  variants are hand-edited. The counts come from the check: the newest check of the same command this
+  bridge ran whose `previewHash` the confirm echoes (`update.sets[]` for `update-components`, `updateFile.sets[]`
+  for `update-file`), each set's choice resolved as the plugin resolves it
   (its own `choices.sets[name]`, else the run's). A check that ran on another bridge, or before this one
   started, can't be read, and the question says so. It also says the plugin saves a named version first,
   which it does before every update.

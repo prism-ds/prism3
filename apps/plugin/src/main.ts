@@ -22,6 +22,10 @@ import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, 
 import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
+// #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
+import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, recheckFirst, unrecordedOf, updateDefsOf } from '../../studio/src/state/update-scope';
+// #4994 PR B: Docs › Style guides' own record rules, for the agent's `style-guide-select`.
+import { addedWith, readSaved, savedOf, selectionOf } from '../../studio/src/state/style-guides';
 import { onUiMessage, postToUi } from './bridge-main';
 import { assertNever } from './messages';
 import { restorePlacement, stripPlacement } from './window-place';
@@ -47,7 +51,7 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { saveBeforeBuild, saveVersion } from './version-title';
-import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
+import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, pageMovesDue, pageMovesLine, relocateSets, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
@@ -456,14 +460,18 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // #4157 (owner A): the file's plan allows fewer modes than the apply adds. Refused whole, before any write, in one line.
     if (!guarded.ok && guarded.limit) { sink.data({ modeLimit: guarded.limit }); const line = modeLimitLine(guarded.limit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     if (!guarded.ok) {
-      sink.data({ conflicts: guarded.conflicts });
+      // `chosen` (the review of #3518): the choices this apply already used, when a choice made a new collision, so the
+      // caller posts them back beside the new one and the first list is not asked again.
+      const chosen = Object.keys(applied).length ? { chosen: applied } : {};
+      // #4994 PR B (review S1): an agent's data carries each conflict with the key its `collisions` choice is sent back
+      // under, the same `conflictKey` the panel's rows use, and `chosen` as the panel's refusal carries it. The verdict
+      // is unchanged, so the agent's verdict stays the panel's, byte for byte.
+      sink.data({ conflicts: guarded.conflicts.map((c) => ({ ...c, key: conflictKey(c) })), ...chosen });
       const conflicts = conflictSummary(guarded.conflicts);
       // #1909: the panel's refusal carries each collision with its key, so the panel can offer Skip or Rename for it.
-      // An agent's result is unchanged: it has `conflicts` through `sink.data` already, and `collisions` stays off.
-      // `chosen` (the review of #3518): the choices this apply already used, when a choice made a new collision, so the
-      // panel posts them back beside the new one and the first list is not asked again.
+      // An agent's verdict leaves `collisions` off: it has them, keyed, through `sink.data` above.
       const collisions = sink === uiSink ? { collisions: guarded.conflicts.map((c) => ({ key: conflictKey(c), kind: c.kind, name: c.name, detail: c.detail })),
-        ...(Object.keys(applied).length ? { chosen: applied } : {}) } : {};
+        ...chosen } : {};
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
@@ -1628,7 +1636,7 @@ const queuedFor = (present: readonly string[]): string[] => visibleOf(readQueue(
 /** The panel's queue write: set or clear `ids`' keys, then clear the keys a read leaves out (the sets the file holds,
  *  the defs the engine no longer builds), and answer with the queue. It writes no layer, so it saves no version and is
  *  never guarded: a box ticked during a run is kept. An Update file run ends with one carrying no ids. */
-const addQueue = async (ids: readonly string[], on: boolean, add = false): Promise<void> => {
+const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: ActionSink = uiSink): Promise<void> => {
   let error: string | undefined;
   // #4940: a Components add, kept, is confirmed by the add notice: "again" when the file's queue already held every set it
   // names, else "new" (#4926's rule: new means the queue changed). Read before the write; a refused write shows none.
@@ -1640,7 +1648,9 @@ const addQueue = async (ids: readonly string[], on: boolean, add = false): Promi
     present = presentCache ?? await presentDefs();
     clearQueued(queueRoot(), staleOf(readQueue(queueRoot()), queueable, present));
   } catch { /* the next write clears them */ }
-  postToUi({ type: 'add-queue', queued: queuedFor(present), ...(error ? { error } : {}) });
+  // #4994 PR B: through the caller's sink: the panel's channel, or an agent's `add-queue`, whose verdict it is.
+  // A refused write fails an agent's `add-queue` (review of #5005, S4): the dispatcher reads only `ok`. The panel ignores it.
+  sink.post({ type: 'add-queue', queued: queuedFor(present), ...(error ? { ok: false, error } : {}) });
 };
 /** The print of the plans each def would be drawn from now, against `input`'s brand (#3082 Q811 A): the plans a build
  *  hands the executor (`project` in `buildComponents`). A def the engine cannot plan has none. Memoized across calls
@@ -1774,8 +1784,20 @@ const showSet = async (defId: string): Promise<void> => {
 };
 /** `atOpen`: the read after open (#3110), as against an answer to the panel's own `file-sets-request`. It now yields, so
  *  a request asked meanwhile can be answered first; the panel tells the two apart by this. */
-const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => {
+const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => { postToUi(await readFileSets(input, atOpen)); };
+/** #4994 PR A: the `file-sets` answer itself, what Update file's checklist reads as it opens: posted by `fileSets`, and
+ *  read by the agent's `update-file`, so both plan from one read. */
+const readFileSets = async (input?: BrandInput, atOpen = false): Promise<Extract<MainToUi, { type: 'file-sets' }>> => {
   try {
+    return await fileSetsOf(input, atOpen);
+  } catch (e) {
+    return { type: 'file-sets', present: [], setUp: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e), ...(atOpen ? { atOpen: true as const } : {}) };
+  }
+};
+/** The read itself, throwing as the file does: `update-file` reports a throw through `failureDetail`, which keeps a host
+ *  error's class and cuts its message (#4253), where the panel's answer above carries the message as its `error`. */
+const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<MainToUi, { type: 'file-sets' }>> => {
+  {
     // Page 0, the strip's "Reading this file…", was posted with the answer to `ui-ready` (#3301).
     const read = await readPresent(atOpen ? (done, total) => { if (done > 0) postProgress('read', { phase: 'work', item: null, done, total }); } : undefined);
     const present = read.ids;
@@ -1799,9 +1821,7 @@ const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => {
     try { setupIncomplete = await setupIncompleteOf({ root: rootOver(read), variables: figma.variables } as unknown as IncompleteApi); } catch { /* none listed */ }
     // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
     if (readStoredPanels(figma.root) === 'legacy') postToUi({ type: 'doc-settings', settings: docSettingsNow() });
-    postToUi({ type: 'file-sets', present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) });
-  } catch (e) {
-    postToUi({ type: 'file-sets', present: [], setUp: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e), ...(atOpen ? { atOpen: true as const } : {}) });
+    return { type: 'file-sets', present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) };
   }
 };
 /**
@@ -1936,29 +1956,83 @@ const handEditsPass = async (): Promise<void> => {
  */
 const checkSets = async (defs: readonly string[], input?: BrandInput): Promise<void> => {
   try {
-    const { targets, refused } = await updateTargets(defs, input);
-    // #3177: `previewUpdate` loads and searches the file a page per turn, once, for every set it reads.
     // #3302 Q3302.1–.3 A: how far the check has got, for the dialog's foot and its rows: once every set is found, then as
     // each is checked. A def the engine could not plan is checked already. Each set's line is its own preview's, ahead of
     // what the answer works out over every set (`CheckProgress`); the answer below replaces it.
-    const total = targets.length + refused.length;
-    const onProgress = (p: CheckProgress): void => postToUi({
-      type: 'update-check-progress', done: refused.length + p.done, total, next: p.next,
+    const { check } = await checkScoped(defs, input, (p, total, before) => postToUi({
+      type: 'update-check-progress', done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
-    });
-    // #3313: each set the hand-edit pass read, and nothing has changed in since, is laid against as that pass read it.
-    // #3364: a variable's value edited since the pass read (no document change is heard for it) drops every kept read.
-    const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, { view: keptView, under: async (h) => noteVariables(await variablesPrint(h)) }, onProgress);
-    r.refused.push(...refused);
-    // `previewUpdate` adds a preview for each target it found, in the targets' order, and names the rest as missing or
-    // refused, so the found targets pair with the previews one to one.
-    const found = targets.filter((t) => !r.missing.includes(t.def) && !r.refused.some((x) => x.def === t.def));
-    postToUi({
-      type: 'update-check', previewHash: previewHashOf(r), missing: r.missing, refused: r.refused,
-      sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)),
-    });
+    }));
+    postToUi({ type: 'update-check', ...check });
   } catch (e) {
     postToUi({ type: 'update-check', previewHash: '', missing: [], refused: [], sets: [], error: (e as Error)?.message ?? String(e) });
+  }
+};
+/** #4994 PR A: the scoped check itself, the panel's (`checkSets`) and the agent's `update-file`'s: the update's dry run
+ *  over `defs`, its `previewHash`, and each set as the checklist reads it (`checkedSetOf`). `onProgress` gets each reading
+ *  with the check's total and how many sets were settled before it started (a def the engine could not plan). */
+const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void) => {
+  const { targets, refused } = await updateTargets(defs, input);
+  // #3177: `previewUpdate` loads and searches the file a page per turn, once, for every set it reads.
+  // #3313: each set the hand-edit pass read, and nothing has changed in since, is laid against as that pass read it.
+  // #3364: a variable's value edited since the pass read (no document change is heard for it) drops every kept read.
+  const total = targets.length + refused.length;
+  const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, { view: keptView, under: async (h) => noteVariables(await variablesPrint(h)) },
+    onProgress ? (p) => onProgress(p, total, refused.length) : undefined);
+  r.refused.push(...refused);
+  // `previewUpdate` adds a preview for each target it found, in the targets' order, and names the rest as missing or
+  // refused, so the found targets pair with the previews one to one.
+  const found = targets.filter((t) => !r.missing.includes(t.def) && !r.refused.some((x) => x.def === t.def));
+  return { r, check: { previewHash: previewHashOf(r), missing: r.missing, refused: r.refused, sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
+};
+
+/**
+ * UPDATE FILE FOR AN AGENT (#4994 PR A): Update file's Update step, planned and applied by the panel's own code, so a
+ * bridge run and a panel run cannot diverge (JOB 129: the panel listed nothing, `update-components` listed 74). It reads
+ * what the checklist reads as it opens (`fileSetsOf`, which `readFileSets` answers the panel from), against the file's stored brand (no Theme step: an agent writes
+ * a theme with `apply-theme`); takes the checklist's default ticks (`defaultTicks`: every Due set, the Usage panels group
+ * while it lists a set, each Kept edits set left kept) with Theme and Set up file unticked, and `update-components`' choices (each Kept edits set's own among them); scopes the check as the checklist
+ * does (`checkScopeOf`) and runs it (`checkScoped`); and lists the sets in the checklist's groups (`dueSetsOf`,
+ * `blockedDueOf`, `keptSetsOf`, `offSetsOf`, `unrecordedOf`, `panelSetsOf`), the To add queue as the file holds it. The
+ * apply (a `previewHash`) checks again, refuses if the file no longer hashes as the agent's check did, takes the sets the
+ * update step would (`updateDefsOf`), checks those again when they differ from what was checked (`recheckFirst`), and
+ * runs `updateComponents`, the action the panel's `update-sets` runs, whose verdict it is. The other steps (Set up file,
+ * Theme, To add, Style guides) are their own commands, and are not run here.
+ */
+const updateFile = async (previewHash: string | null, choices: UpdateChoices | undefined, sink: ActionSink): Promise<void> => {
+  try {
+    const read = await fileSetsOf();
+    const f = { ...read, error: null }, queue = read.queued;
+    // The panel's catalog is `catalogOf(componentDefs)`, in `componentDefs`' order: the order these rules read. Theme and
+    // Set up file unticked, whatever the panel would open with: this runs neither, so a set only Theme's write unblocks
+    // stays blocked (`updatableOf`), as it would in the panel with Theme unticked.
+    // A Kept edits set's own choice (`choices.sets`) is its choice in the checklist (#3421).
+    const ticks = { ...defaultTicks(componentDefs, f, queue), setup: false, theme: false, kept: new Map(Object.entries(choices?.sets ?? {}).flatMap(([id, c]) => c.handEdits ? [[id, c.handEdits] as const] : [])) };
+    const due = dueSetsOf(componentDefs, f), kept = keptSetsOf(componentDefs, f), panels = panelSetsOf(componentDefs, f, queue);
+    const scope = checkScopeOf(due, ticks, panels, kept);
+    const agent = agentReadings(sink, 'update');
+    const { r, check } = await checkScoped(scope, undefined, (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }));
+    const blocked = blockedDueOf(due, check, false);
+    const updates = updateDefsOf(ticks, check, panels, kept);
+    if (previewHash === null) {
+      sink.data({ updateFile: {
+        mode: 'check', previewHash: check.previewHash, updates,
+        groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels },
+        due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
+        sets: check.sets, missing: check.missing, refused: check.refused,
+      } });
+      postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, sink);
+      return;
+    }
+    if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: CHANGED_SINCE_CHECK }) }, sink);
+    // Nothing the update step would act on: the panel runs no Update step then, so this writes nothing and answers the check.
+    if (!updates.length) return postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, sink);
+    const hash = recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
+    await updateComponents(updates, hash, choices, undefined, sink);
+  } catch (e) {
+    const why = failureDetail(e);
+    const headline = previewHash === null ? '✗ check failed' : '✗ update failed';
+    postVerdict({ type: 'component-update-result', ok: false, headline, summary: why, lines: [why], causes: [runCause(headline, why)] }, sink);
   }
 };
 
@@ -2364,16 +2438,23 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
  */
 const styleGuideCatalog = async (): Promise<void> => {
   try {
+    postToUi({ type: 'style-guide-catalog', catalog: await readStyleGuideCatalog() });
+  } catch (e) {
+    postToUi({ type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: (e as Error)?.message ?? String(e) });
+  }
+};
+/** #4994 PR B: the catalog itself, what Docs › Style guides lists: posted by `styleGuideCatalog`, and read by the agent's
+ *  `style-guide-select`, so both choose tables from one read. Throws as the read does. */
+const readStyleGuideCatalog = async () => {
+  {
     // #3170: whether Set up file has run, from the file's read a page per turn (shared with one already going), never a
     // search of the whole file in one turn.
     const read = await readPresent();
     const { catalog } = await readCatalog(figma.variables, () => figma.getLocalTextStylesAsync(), { effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync(), animation: typeof figma.getLocalCustomAnimationStylesAsync === 'function' ? () => figma.getLocalCustomAnimationStylesAsync() : undefined });
-    postToUi({ type: 'style-guide-catalog', catalog: catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
+    return catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
       // #4762: the token pages too, every one loaded by the read above, so each table says whether the file holds it and
       // whether a run would redraw it (Update file offers Style guides from that).
-      figma.root.children as unknown as Parameters<typeof catalogFor>[3]) });
-  } catch (e) {
-    postToUi({ type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: (e as Error)?.message ?? String(e) });
+      figma.root.children as unknown as Parameters<typeof catalogFor>[3]);
   }
 };
 
@@ -2659,6 +2740,58 @@ const setUpdatesOff = async (def: string, off: boolean, sink: ActionSink): Promi
 };
 const setUpdatesOffGuarded = guarded('build-components', setUpdatesOff);
 
+/** #2909 (Q2909.23 A): Documentation's save, kept in the file (`doc-settings-save`), answered through `sink`: the panel's
+ *  channel, or an agent's `panels-add` or `style-guide-select` (#4994 PR B), whose verdict the answer is. Never guarded.
+ *  #4809 review must-fix 1: never lowering the added state (`saveDocSettings`): Docs saves its whole record on a Cover or
+ *  Style guides change, and may still hold "not added" for a file whose first read has not yet decided it. */
+const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink): void => {
+  try {
+    sink.post({ type: 'doc-settings', settings: saveDocSettings(figma.root, settings, legacyHasPanels ?? false) });
+    // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
+    if (add === 'new' || add === 'again') addNoticeOf(add);
+  } catch (e) { sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
+};
+/** #4994 PR B: Docs › Usage panels' "Add … panels to file" (`documentation.ts`): the whole record with panels added, and
+ *  the add notice's kind as Docs works it out (`again` when they already were). */
+const panelsAdd = async (sink: ActionSink): Promise<void> => {
+  const was = docSettingsNow();
+  saveDocs({ ...was, panels: true }, was.panels ? 'again' : 'new', sink);
+};
+/** #4994 PR B: Docs › Style guides' selection and its add (`shell/style-guides.ts`), from the catalog the page lists
+ *  (`readStyleGuideCatalog`) with the page's own record rules: `savedOf` keeps the selection by table key (`null` for
+ *  every table) with the collection in view, the title box and the options as saved; a selection change keeps the queue
+ *  as the file holds it, and the add replaces it with the tables in view (`addedWith`, #4762 finding 2 a). A table key
+ *  the catalog does not list is refused, so nothing is saved. */
+const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }, sink: ActionSink): Promise<void> => {
+  try {
+    const cat = await readStyleGuideCatalog();
+    const was = docSettingsNow();
+    const rec = readSaved(was.styleGuide);
+    const unknown = (a.tables ?? []).filter((k) => !cat.tables.some((t) => t.key === k));
+    if (unknown.length) throw new Error(`no style-guide table ${unknown.join(', ')} in this file — it lists ${cat.tables.map((t) => t.key).join(', ') || 'none'}`);
+    const sel = a.tables === undefined ? selectionOf(cat, rec) : selectionOf(cat, a.tables === null ? null : { ...(rec ?? readSaved({})!), tables: a.tables });
+    const view = a.view === undefined ? rec?.view ?? null : a.view;
+    const own = savedOf(cat, sel, view, a.titles ?? rec?.titles ?? '', rec?.opt ?? readSaved({})!.opt);
+    const queued = rec?.added ?? [];
+    const added = a.add ? addedWith(cat, sel, view) : queued;
+    saveDocs({ ...was, styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);
+  } catch (e) {
+    sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: (e as Error)?.message ?? String(e) });
+  }
+};
+
+/** #4994 PR B: an agent's `add-queue`, the panel's `addQueue`. An add (`on: true`) shows the panel's add notice, with
+ *  View updates, as Components' boxes do (owner decision B on #5005, 2026-12-06); a remove shows none. An id that is not a set the engine
+ *  builds is refused by name (review of #5005, nit), and nothing is written: the panel never sends one, and the queue's
+ *  stale-key sweep would drop it in silence. `ok: false` makes the agent's command fail (`agent-dispatch.ts`). */
+const agentAddQueue = async (ids: readonly string[], on: boolean, sink: ActionSink): Promise<void> => {
+  const unknown = ids.filter((id) => !queueable(id));
+  if (!unknown.length) return addQueue(ids, on, on, sink);
+  let present: readonly string[] = [];
+  try { present = presentCache ?? await presentDefs(); } catch { /* the queue as read without the file's sets */ }
+  sink.post({ type: 'add-queue', ok: false, queued: queuedFor(present), error: `no component set ${unknown.join(', ')} for the add queue — it takes the ids of the sets Prism3 builds` });
+};
+
 export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
   buildComponents: thenTellSet(guarded('build-components', thenRestamp(buildComponents))),
@@ -2667,6 +2800,14 @@ export const ACTIONS: AgentActions = {
   prune: guarded('prune', prune, (_input, confirm) => confirm),
   seedFromFile,
   updateComponents: guarded('build-components', updateComponents),
+  // #4994 PR A: Update file's Update step for an agent, through `updateComponents` under this one hold.
+  updateFile: guarded('build-components', updateFile),
+  // #4994 PR B: the panel's own writes, for the agent's commands of the same names.
+  updatesOff: setUpdatesOffGuarded,
+  // Never guarded, as the panel's: neither writes a layer.
+  addQueue: agentAddQueue,
+  panelsAdd,
+  styleGuideSelect,
   captureBaseline: guarded('build-components', captureBaseline),
   adoptMembers: guarded('build-components', adoptMembers),
   drawSpecs: guarded('build-components', drawSpecs),
@@ -2880,7 +3021,7 @@ onUiMessage((msg: UiToMain) => {
     case 'add-queue':
       // #3129 Q833 A: Components' boxes and Update file's Remove, Remove all and Add all. Writes no layer: never guarded.
       // #4940: `add` marks Components' own adds, which the add notice confirms.
-      void addQueue(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], msg.on === true, msg.add === true);
+      void addQueue(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], msg.on === true, msg.add === true, uiSink);
       return;
     case 'show-set':
       // #3119: "Show the set in Figma", from a bad Build set result in the Activity drawer.
@@ -2888,7 +3029,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'updates-off':
       // #2956: Update file's "Turn off updates" / "Turn updates back on". A write of plugin data on the set: guarded.
-      if (typeof msg.def === 'string') void setUpdatesOffGuarded(msg.def, msg.off === true, uiSink);
+      if (typeof msg.def === 'string') void ACTIONS.updatesOff(msg.def, msg.off === true, uiSink);
       return;
     case 'activity-note':
       // #3309: the panel's summary of a run of several writes, for the agent link's `activity`. Writes nothing.
@@ -2944,13 +3085,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'doc-settings-save':
       // #2909 (Q2909.23 A): Documentation's settings, kept in the file. A read of nothing else; never guarded.
-      // #4809 review must-fix 1: never lowering the added state (`saveDocSettings`): Docs saves its whole record on a Cover
-      // or Style guides change, and may still hold "not added" for a file whose first read has not yet decided it.
-      try {
-        postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, msg.settings, legacyHasPanels ?? false) });
-        // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
-        if (msg.add === 'new' || msg.add === 'again') addNoticeOf(msg.add);
-      } catch (e) { postToUi({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
+      saveDocs(msg.settings, msg.add, uiSink);
       return;
     case 'set-activity-height':
       // The Activity drawer's height, kept per person (#2176).
