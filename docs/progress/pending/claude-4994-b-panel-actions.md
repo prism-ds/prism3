@@ -17,4 +17,4 @@
 
 **Tests.** `test-panel-actions-command.ts` drives the real `main.ts`, holding each command, and the panel's message where it has one, to typed outcomes read back off the file's data. `updates-off` runs unstubbed: a round trip read back off the set's mark, both hold directions (agent during a panel write, panel during an agent write), and the run notice. `apply-theme`'s collisions run end to end through the real Apply Theme into the file shim: a refusal, a re-refusal with `chosen`, then the apply. Fourteen mutations fail by name.
 
-**Size.** `release/main.js` is 2,293,468 B with this PR and #5002 on main `b5605aa6`: +11,169 B over main (2,282,299), of which this PR's own share is about +6,000 B. That leaves 206,532 B under the 2,500,000 B ceiling (#5003).
+**Size.** `release/main.js` is 2,293,396 B with this PR and #5002 (at its fixed head `727569e5`) on main `b5605aa6`: +11,097 B over main (2,282,299), of which this PR's own share is about +6,000 B. That leaves 206,604 B under the 2,500,000 B ceiling (#5003).
