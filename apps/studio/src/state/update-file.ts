@@ -300,6 +300,21 @@ export const statusesOf = (id: string, f: FileSets | null, hand: ReadonlyMap<str
   return out.length ? out : ['current'];
 };
 
+/** #4992 S2: a Queue row's state while a run goes. */
+export type RowRunState = 'done' | 'running' | 'waiting';
+/** #4992 S2: what the run out is doing now, for the drawer's rows (`main.ts` reads it from the run, the build queue and
+ *  the host's readings): the build queue's sets that have a result and the one it is building; the running step's own
+ *  words and, where the step counts its own work (a set's variants, Apply Theme's stages, the style guides' tables), how
+ *  far it has got; the run's clock; and "Still working on …", or the throttling note, when the strip says one. */
+export type RunNow = {
+  readonly built: readonly string[];
+  readonly building: string | null;
+  readonly line: string | null;
+  readonly fill: { readonly done: number; readonly total: number } | null;
+  readonly clock: string;
+  readonly still: string | null;
+};
+
 export type StepResult = { readonly step: StepKey; readonly ok: boolean; readonly headline: string;
   /** #3308: not clean, but the step did all it was asked: every queued set was built, some with problems. The run goes
    *  on to the next step; the verdict line says the step had problems. Never set with `ok`. #4067 `sets`: the update step's sets written to, its verdict's count. */
@@ -502,7 +517,14 @@ export const UPDATE_COPY = {
   stop: 'Stop after this step',
   /** #3170 Q3170.2 A: a due set's state while the run updates it. DRAFT. */
   runState: { updating: 'Updating', updated: 'Updated' } as Record<'updating' | 'updated', string>,
-  running: (step: string, at: number, of: number): string => `Step ${at} of ${of} · ${step}`,
+  /** #4992 S2 (DRAFT for the owner): while a run goes, the top bar's button counts the Queue's items done after
+   *  "Updating", and its name says so; the drawer's head counts them, then the run's clock; a row's state, where it is not
+   *  a set the update reaches (Q3170.2 A's words); and the polite line as a row starts. */
+  runCount: (done: number, of: number): string => `· ${done} of ${of}`,
+  runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
+  runDone: (done: number, of: number): string => `${done} of ${of} done`,
+  rowState: { done: 'Done', running: 'Running', waiting: 'Waiting' } as Record<RowRunState, string>,
+  runSay: (name: string, at: number, of: number): string => `${name}, ${at} of ${of}`,
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
   cleanChecking: 'Checking for stale items…',
