@@ -234,7 +234,8 @@ const post = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMess
  *  never read from the source: they are the words a designer reads. Since #2909 the plugin's one write is Update file,
  *  the top bar's filled button, whose checklist lists the sets the file lacks (unticked) and builds the ticked ones; it
  *  is busy, not disabled, while a run is out (#1956 decision 4), and its label reads "Updating" (#2908 Q2908.1 A: the spinner is the one busy signal, so the label carries no "…") in the same cell. */
-const BUILD_LABEL = 'Update file';
+// #4992 S1: the top bar's button reads "Updates"; its count, " · N", is read apart from the label.
+const BUILD_LABEL = 'Updates';
 const BUSY_LABEL = 'Updating';
 
 /** Everything a designer can read about a build, from the rendered DOM only.
@@ -253,7 +254,7 @@ const STEP = (headline) => { const w = WORDS(headline); return w ? w[0].toUpperC
 const readSurfaces = (page) => page.evaluate(() => {
   const btn = document.querySelector('[data-p3="update-file"]');
   const busy = btn ? btn.getAttribute('aria-busy') === 'true' : null;
-  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').trim() ?? null : null;
+  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').replace(/ · \d+$/, '').trim() ?? null : null;
   // #3326 PR 2 (Q3326.4 A): a build Update file runs is its To add step, inside the run's one row ("Update file"); the
   // run's row is read when there is one, else the Build set row. The run's verdict is the strip's; the build's own words
   // are its step's, and its lines sit in that step behind the step's own disclosure (Q3326.6 A).
@@ -340,8 +341,9 @@ const reopen = async (page) => {
 };
 /** #4992 S1: an item's place in the open Queue: 'true' while its row is in the Queue, 'false' while it is under Not in
  *  this update, null while it is not drawn. */
-const itemIn = (page, kind) => page.evaluate((k) => (document.querySelector(`[data-p3="update-row-${k}"]`) ? 'true'
-  : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? 'false' : null), kind);
+const ITEM_ROW = { setup: '[data-p3="update-row-setup"]', theme: '[data-p3="update-row-theme"]' };
+const itemIn = (page, kind) => page.evaluate(([row, k]) => (document.querySelector(row) ? 'true'
+  : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? 'false' : null), [ITEM_ROW[kind], kind]);
 /** On the open Queue: put an item in (`on`, its Add) or leave it out (its Remove). */
 const setItem = async (page, kind, on) => {
   const st = await itemIn(page, kind);
@@ -508,7 +510,7 @@ console.log(`\nComponent-build verdict suite (#870) — ${CONDITIONS.length} ter
   await openUpdate(page);
   const list = await page.evaluate(() => ({
     rows: document.querySelectorAll('[data-p3="update-add-row"]').length,
-    group: !!document.querySelector('[data-p3="update-group-add"], [data-p3="update-add-line"]'),
+    group: !!document.querySelector('[data-p3="update-group-add"]'),
     theme: document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null,
   }));
   // #3422 Q44 A: no recount has said the file differs from the brand, so Theme is shown, left out (#4992 S1: under Not in
