@@ -28,6 +28,9 @@
  *   off/route          updates-off and the panel's message reach `ACTIONS.updatesOff` with the same arguments.
  *   apply/collisions   apply-theme with collisions reaches `ACTIONS.applyTheme` with them, as the panel's message does.
  *   queue/unknown      an id that is not a set Prism3 builds is refused by name, the command fails, nothing is written.
+ *   queue/notice       the agent's add shows the panel's add notice with View updates; its remove shows none.
+ *   queue/refused, panels/refused, guides/refused   a write the file refuses fails each command (`ok: false`), in the
+ *                      words the panel shows, with nothing written and no add notice.
  *   off/real           updates-off, unstubbed: off, then back on, read back off the set's own mark.
  *   off/held by the panel   an agent's updates-off while the panel's holds the file is refused busy, writing nothing;
  *                      the panel's second click is refused too.
@@ -45,11 +48,13 @@
  * `off/announced`; `setUpdatesOff` writing `designer` on back on (M7) → `off/real`; the agent's conflicts without `key` →
  * `apply/keys`; `chosen` left out of the agent's data → `apply/chosen`; `renamedOf` dropping the suffix → `apply/chosen`;
  * the unknown-id refusal dropped → `queue/unknown`; `style-guide-select`'s refusal without `ok: false` → `guides/unknown`.
+ * From the review @ 1a1eb6dc (S4) and the owner's B on #5005: `addQueue`'s catch without `ok: false` → `queue/refused`;
+ * `saveDocs`' catch without it → `panels/refused` and `guides/refused`; `agentAddQueue` passing no add → `queue/notice`.
  */
 import { envelope } from './agent-snippets';
 import { readDocSettings } from './src/doc-settings';
 import { readQueue } from './src/add-queue';
-import { ADD_NOTICE, ADD_NOTICE_AGAIN } from './src/add-notice';
+import { ADD_NOTICE, ADD_NOTICE_AGAIN, ADD_NOTICE_ACTION } from './src/add-notice';
 import { readSaved } from '../studio/src/state/style-guides';
 import { FileShim } from './file-shim';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -69,14 +74,18 @@ const section = (s: string) => console.log(`\n${s}`);
 /* ── the host: `test-style-guide-page.ts`'s variables, with the root's data kept ───────────────────────────── */
 const shared = new Map<string, string>();
 const plugin = new Map<string, string>();
+/** A file that refuses writes to the keys it matches, as a read-only file would (review of #5005, S4). Off: null. */
+let refuse: RegExp | null = null;
+const READ_ONLY = 'this file is read-only';
+const guard = (k: string): void => { if (refuse?.test(k)) throw new Error(READ_ONLY); };
 const root = {
   name: 'panel actions test file', type: 'DOCUMENT', children: [] as unknown[],
   findAllWithCriteria: () => [],
   getSharedPluginData: (ns: string, k: string) => shared.get(`${ns}:${k}`) ?? '',
-  setSharedPluginData: (ns: string, k: string, v: string) => { if (v === '') shared.delete(`${ns}:${k}`); else shared.set(`${ns}:${k}`, v); },
+  setSharedPluginData: (ns: string, k: string, v: string) => { guard(`${ns}:${k}`); if (v === '') shared.delete(`${ns}:${k}`); else shared.set(`${ns}:${k}`, v); },
   getSharedPluginDataKeys: (ns: string) => [...shared.keys()].filter((x) => x.startsWith(`${ns}:`)).map((x) => x.slice(ns.length + 1)),
   getPluginData: (k: string) => plugin.get(k) ?? '',
-  setPluginData: (k: string, v: string) => { if (v === '') plugin.delete(k); else plugin.set(k, v); },
+  setPluginData: (k: string, v: string) => { guard(k); if (v === '') plugin.delete(k); else plugin.set(k, v); },
 };
 const cols = [
   { id: 'C:ramp', name: 'ramp', modes: [{ modeId: 'r:0', name: 'Value' }], defaultModeId: 'r:0' },
@@ -88,12 +97,14 @@ const vars = [
 ];
 const posted: any[] = [];
 const notices: string[] = [];
+/** Each notice's button text, in step with `notices` ('' for a notice with none). */
+const buttons: string[] = [];
 const host: Record<string, unknown> = {
   showUI: () => undefined,
   ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
   clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
   on: () => undefined,
-  notify: (m: string) => { notices.push(m); return { cancel: () => undefined }; },
+  notify: (m: string, o?: { button?: { text?: string } }) => { notices.push(m); buttons.push(o?.button?.text ?? ''); return { cancel: () => undefined }; },
   root,
   currentPage: { name: 'Page 1', children: [] },
   loadAllPagesAsync: async () => undefined,
@@ -131,20 +142,28 @@ const rawDocs = (): string => JSON.stringify([...shared, ...plugin].filter(([k])
 const fileData = (): string => JSON.stringify([...[...shared].filter(([k]) => !k.startsWith('prism3agent:')), ...plugin]);
 // The table keys the host's two collections give (`catalogFor`): kind, collection id, and the table's group.
 const KEYS = ['color|C:ramp|ramp', 'color|C:alt|alt/text'];
+/** `saveDocs`' refusal, typed from its words, with the host's reason in it. */
+const DOCS_REFUSED = "Couldn't save the Docs settings in this file (this file is read-only). Check you can edit this file, then try again.";
 await toMain({ type: 'ui-ready' });
 await toMain({ type: 'agent-link', on: true });
 
 /* ── add-queue ───────────────────────────────────────────────────────────────────────────────────────────── */
 section('add-queue — Components\' boxes and Update file\'s Remove');
 {
+  notices.length = 0; buttons.length = 0;
   const r = await agent('add-queue', { ids: ['tag', 'badge'], on: true });
+  const added = { notices: notices.splice(0), buttons: buttons.splice(0) };
+  ok(same(added, { notices: [ADD_NOTICE], buttons: [ADD_NOTICE_ACTION] }),
+    `queue/notice: the agent's add shows the panel's add notice, "Added for the next file update." with View updates (${JSON.stringify(added)})`);
   const told = posted.some((m) => m.type === 'add-queue' && same(m.queued, ['tag', 'badge']));
   ok(verdictOf(r)?.type === 'add-queue' && same(verdictOf(r)?.queued, ['tag', 'badge']) && same(readQueue(root as never).sort(), ['badge', 'tag']) && told,
     `queue/agent: add-queue adds tag and badge; its verdict and the file's queue say so, and the panel is told (${JSON.stringify({ verdict: verdictOf(r), file: readQueue(root as never), told })})`);
   posted.length = 0;
   await toMain({ type: 'add-queue', ids: ['badge'], on: false });
   const panel = posted.find((m) => m.type === 'add-queue');
+  notices.length = 0;
   const r2 = await agent('add-queue', { ids: ['tag'], on: false });
+  ok(notices.length === 0, `queue/notice: the agent's remove shows no notice (${JSON.stringify(notices)})`);
   ok(same(panel?.queued, ['tag']) && same(verdictOf(r2)?.queued, []) && readQueue(root as never).length === 0,
     `queue/panel: the panel's remove of badge leaves tag; the agent's remove of tag leaves none (${JSON.stringify({ panel: panel?.queued, agent: verdictOf(r2)?.queued, file: readQueue(root as never) })})`);
   const before = fileData();
@@ -154,6 +173,11 @@ section('add-queue — Components\' boxes and Update file\'s Remove');
   const miss = await agent('add-queue', { ids: ['tag', 'no-such-def'], on: true });
   ok(miss?.ok === false && verdictOf(miss)?.error === 'no component set no-such-def for the add queue — it takes the ids of the sets Prism3 builds' && fileData() === before,
     `queue/unknown: an id that is not a set Prism3 builds is refused by name, and nothing is written, not even the known one (${JSON.stringify({ ok: miss?.ok, verdict: verdictOf(miss) })})`);
+  refuse = /addQueue/; notices.length = 0;
+  const shut = await agent('add-queue', { ids: ['tag'], on: true });
+  refuse = null;
+  ok(shut?.ok === false && verdictOf(shut)?.error === READ_ONLY && readQueue(root as never).length === 0 && fileData() === before && notices.length === 0,
+    `queue/refused: a write the file refuses fails the command with the host's words, nothing written, no notice (${JSON.stringify({ ok: shut?.ok, verdict: verdictOf(shut), notices })})`);
 }
 
 /* ── panels-add ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -175,6 +199,13 @@ section('panels-add — Docs › Usage panels\' add');
   await toMain({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null }, add: 'new' });
   const panelRecord = rawDocs();
   ok(readDocSettings(root as never).panels === true && panelRecord === agentRecord, `panels/panel: the panel's add stores the record the agent's did (${panelRecord})`);
+  await toMain({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } });
+  const before = fileData();
+  refuse = /docSettings/; notices.length = 0;
+  const shut = await agent('panels-add', {});
+  refuse = null;
+  ok(shut?.ok === false && verdictOf(shut)?.error === DOCS_REFUSED && fileData() === before && notices.length === 0,
+    `panels/refused: a write the file refuses fails the command in the panel's words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
 }
 
 /* ── style-guide-select ──────────────────────────────────────────────────────────────────────────────────── */
@@ -197,6 +228,11 @@ section('style-guide-select — Docs › Style guides\' selection and add');
   const r3 = await agent('style-guide-select', { tables: ['no-such-table'] });
   ok(r3?.ok === false && String(verdictOf(r3)?.error).startsWith('no style-guide table no-such-table in this file — it lists ') && fileData() === before,
     `guides/unknown: an unknown table key is refused by name, nothing saved (${verdictOf(r3)?.error})`);
+  refuse = /docSettings/; notices.length = 0;
+  const shut = await agent('style-guide-select', { tables: [KEYS[0]], add: true });
+  refuse = null;
+  ok(shut?.ok === false && verdictOf(shut)?.error === DOCS_REFUSED && fileData() === before && notices.length === 0,
+    `guides/refused: a write the file refuses fails the command in the panel's words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
 }
 
 /* ── updates-off and apply-theme: the same entries in the action table ───────────────────────────────────── */

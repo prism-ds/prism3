@@ -1649,7 +1649,8 @@ const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: 
     clearQueued(queueRoot(), staleOf(readQueue(queueRoot()), queueable, present));
   } catch { /* the next write clears them */ }
   // #4994 PR B: through the caller's sink: the panel's channel, or an agent's `add-queue`, whose verdict it is.
-  sink.post({ type: 'add-queue', queued: queuedFor(present), ...(error ? { error } : {}) });
+  // A refused write fails an agent's `add-queue` (review of #5005, S4): the dispatcher reads only `ok`. The panel ignores it.
+  sink.post({ type: 'add-queue', queued: queuedFor(present), ...(error ? { ok: false, error } : {}) });
 };
 /** The print of the plans each def would be drawn from now, against `input`'s brand (#3082 Q811 A): the plans a build
  *  hands the executor (`project` in `buildComponents`). A def the engine cannot plan has none. Memoized across calls
@@ -2748,7 +2749,7 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
     sink.post({ type: 'doc-settings', settings: saveDocSettings(figma.root, settings, legacyHasPanels ?? false) });
     // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
     if (add === 'new' || add === 'again') addNoticeOf(add);
-  } catch (e) { sink.post({ type: 'doc-settings', settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
+  } catch (e) { sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
 };
 /** #4994 PR B: Docs › Usage panels' "Add … panels to file" (`documentation.ts`): the whole record with panels added, and
  *  the add notice's kind as Docs works it out (`again` when they already were). */
@@ -2779,12 +2780,13 @@ const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | n
   }
 };
 
-/** #4994 PR B: an agent's `add-queue`, the panel's `addQueue` with no add notice. An id that is not a set the engine
+/** #4994 PR B: an agent's `add-queue`, the panel's `addQueue`. An add (`on: true`) shows the panel's add notice, with
+ *  View updates, as Components' boxes do (owner decision B on #5005, 2026-12-06); a remove shows none. An id that is not a set the engine
  *  builds is refused by name (review of #5005, nit), and nothing is written: the panel never sends one, and the queue's
  *  stale-key sweep would drop it in silence. `ok: false` makes the agent's command fail (`agent-dispatch.ts`). */
 const agentAddQueue = async (ids: readonly string[], on: boolean, sink: ActionSink): Promise<void> => {
   const unknown = ids.filter((id) => !queueable(id));
-  if (!unknown.length) return addQueue(ids, on, false, sink);
+  if (!unknown.length) return addQueue(ids, on, on, sink);
   let present: readonly string[] = [];
   try { present = presentCache ?? await presentDefs(); } catch { /* the queue as read without the file's sets */ }
   sink.post({ type: 'add-queue', ok: false, queued: queuedFor(present), error: `no component set ${unknown.join(', ')} for the add queue — it takes the ids of the sets Prism3 builds` });

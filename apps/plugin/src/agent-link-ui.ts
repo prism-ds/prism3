@@ -78,7 +78,7 @@ export const AGENT_CMD_WORDS: Readonly<Record<string, string>> = {
   status: 'Status', 'apply-theme': OP_TITLE['apply'], 'build-components': OP_TITLE.components, 'file-setup': OP_TITLE.filesetup,
   'style-guide': OP_TITLE.styleguide, prune: OP_TITLE.prune, readback: OP_TITLE.readback, 'draw-specs': OP_TITLE.specs,
   'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets', 'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels',
-  'updates-off': 'Updates off',  // #4994 PR B: DRAFT, the owner's call (review of #5005, owner question 1).
+  'updates-off': 'Updates off',  // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06).
 };
 /** A relative age in words (Q3113.7 A; DRAFT): "just now" under a minute, then minutes, hours and days ago. Pure. */
 export const agoWords = (ms: number): string => {

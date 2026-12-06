@@ -33,7 +33,7 @@ export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   'apply-theme': 'Apply theme', 'build-components': 'Build set', 'file-setup': 'Set up file', 'style-guide': 'Style guides',
   prune: 'Clean up', 'draw-specs': 'Specs', 'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets',
   'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels', 'set-override': 'Color override',
-  // #4994 PR B: DRAFT, the owner's call (review of #5005, owner question 1), the reviewer's recommendation.
+  // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06, comment 7457555974).
   'updates-off': 'Updates off',
 };
 
