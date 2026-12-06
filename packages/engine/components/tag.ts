@@ -605,8 +605,9 @@ export const tag: ComponentDef = {
 
   motion: {
     // #4769 (owner decision A, 2026-12-04): no new number. The entrance is the popover's, on `pop` from its 95% start
-    // scale; the exit is `fade/out`, then the collapse on `expand`.
-    enter: 'A tag added to a group fades in and scales up from 95% on motion.preset.pop, the popover\'s entrance. On selection, the tint and the outline crossfade and the check mark scales in.',
+    // scale; the exit is `fade/out`, then the collapse on `expand`. #4955 (owner decision, 2026-12-05): the selection is
+    // the `hover` pattern's state change on `motion.preset.state`, and the check mark fades in on the same, with no scale.
+    enter: 'A tag added to a group fades in and scales up from 95% on motion.preset.pop, the popover\'s entrance. On selection, the tint and the outline change on motion.preset.state, the hover state change, and the check mark fades in on the same, with no scale.',
     exit: 'A removed tag fades out on motion.preset.fade.exit, then its width and margin collapse on motion.preset.expand, so the tags after it slide into the space.',
     reduceMotion: 'Under prefers-reduced-motion, a tag fades in on motion.preset.pop.duration-reduced and out on motion.preset.fade.exit.duration-reduced, with no scale; the collapse and the slide happen at once, since the state change is the information.',
   },

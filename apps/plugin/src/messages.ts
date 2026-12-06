@@ -185,8 +185,9 @@ export type UiToMain =
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
-   *  builds, so an Update file run ends with one carrying no ids. Answered with one `add-queue`. */
-  | { type: 'add-queue'; ids: string[]; on: boolean }
+   *  builds, so an Update file run ends with one carrying no ids. Answered with one `add-queue`. `add`: Components' own
+   *  adds (a box turned on, a tier's Select all, #4940), which the add notice confirms; Update file's writes never carry it. */
+  | { type: 'add-queue'; ids: string[]; on: boolean; add?: true }
   /** #2956 (owner decisions 2026-11-17): Update file's "Turn off updates" (`off` true) and "Turn updates back on" (`off`
    *  false) on the set for `def`. Writes the set's mark only (`updates-off.ts`). Guarded; answered with one `updates-off`. */
   | { type: 'updates-off'; def: string; off: boolean }

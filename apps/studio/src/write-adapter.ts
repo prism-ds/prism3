@@ -258,8 +258,8 @@ export interface HostCommit {
    *  the same `seq`. Figma only; inert on the web. */
   requestDue(input: unknown, seq: number): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
-   *  web. */
-  postAddQueue(ids: readonly string[], on: boolean): void;
+   *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
+  postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
   /** #2956: turn the set's updates off (`off`) or back on (`updates-off`). Figma only; inert on the web. */
   postUpdatesOff(def: string, off: boolean): void;
   /** #3119: "Show the set in Figma" (`show-set`): the set's page made current, the view fitted to it. Figma only; inert
@@ -813,8 +813,8 @@ const figmaCommit = (): HostCommit => ({
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
   },
-  postAddQueue(ids, on) {
-    post({ type: 'add-queue', ids: [...ids], on });
+  postAddQueue(ids, on, add) {
+    post({ type: 'add-queue', ids: [...ids], on, ...(add ? { add: true } : {}) });
   },
   postUpdatesOff(def, off) {
     post({ type: 'updates-off', def, off });

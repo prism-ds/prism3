@@ -1762,14 +1762,15 @@ const hostChanged = (): void => { invalidate('host'); invalidate('host:detail');
 
 /** #3129 Q833 A: A QUEUE WRITE (Components' boxes, Update file's Remove, Remove all and Add all). The queue is the
  *  file's, so the write goes to the host (`add-queue`), which answers with the queue as the file then holds it, a
- *  teammate's writes included. The panel shows the write at once, and the answer replaces it. Figma only. */
-const queueSets = (ids: readonly string[], on: boolean): void => {
+ *  teammate's writes included. The panel shows the write at once, and the answer replaces it. Figma only. `add` marks
+ *  Components' own adds (a box turned on, Select all), which the host confirms with the add notice (#4940). */
+const queueSets = (ids: readonly string[], on: boolean, add = false): void => {
   if (!commit.isFigma || !ids.length) return;
   const was = host.addQueue ?? [];
   setHost({ addQueue: on ? [...was, ...ids.filter((id) => !was.includes(id))] : was.filter((id) => !ids.includes(id)) });
   invalidate('host:update');
   invalidate('host:components');
-  commit.postAddQueue(ids, on);
+  commit.postAddQueue(ids, on, add);
 };
 
 /** Answer a request to show a result (S11): lent to the Activity drawer, which calls it once it has opened

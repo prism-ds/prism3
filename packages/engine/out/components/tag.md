@@ -86,7 +86,7 @@ Use a tag for something a user acts on in place. Use a select tag for a lightwei
 
 ### Motion
 
-- **Enter:** A tag added to a group fades in and scales up from 95% on motion.preset.pop, the popover's entrance. On selection, the tint and the outline crossfade and the check mark scales in.
+- **Enter:** A tag added to a group fades in and scales up from 95% on motion.preset.pop, the popover's entrance. On selection, the tint and the outline change on motion.preset.state, the hover state change, and the check mark fades in on the same, with no scale.
 - **Exit:** A removed tag fades out on motion.preset.fade.exit, then its width and margin collapse on motion.preset.expand, so the tags after it slide into the space.
 - **Reduced motion:** Under prefers-reduced-motion, a tag fades in on motion.preset.pop.duration-reduced and out on motion.preset.fade.exit.duration-reduced, with no scale; the collapse and the slide happen at once, since the state change is the information.
 
