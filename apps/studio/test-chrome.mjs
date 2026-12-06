@@ -5,6 +5,7 @@
  *   npm run -w @prism3/studio build && npm run -w @prism3/plugin build
  *   npm run -w @prism3/studio test:chrome [screenshot-dir]
  *   CHROME_SHARD=<n> npm run -w @prism3/studio test:chrome     one CI shard (#2898)
+ *   CHROME_SECTIONS=20,35 npm run -w @prism3/studio test:chrome  named sections only, as a shard runs them (#4465)
  *
  * SECTIONS AND SHARDS (#2898). The suite is one top-level script in numbered sections, and each section's statements
  * run under `if (runs('<id>'))` (the guards are not indented, so the sections read as before). With no `CHROME_SHARD`
@@ -543,6 +544,16 @@ if (SHARD && !Object.hasOwn(SHARDS, SHARD)) {
   console.error(`✗ CHROME_SHARD=${SHARD} names no shard in chrome-shards.mjs (it has ${Object.keys(SHARDS).join(', ')}).`);
   process.exit(1);
 }
+// #4465: `CHROME_SECTIONS=<id>,<id>` runs the sections it names and no others, as a shard runs its own: no end-of-run
+// checks, and its record is `sections.json`, which `--merge` never reads. For the stall stress run
+// (`.github/workflows/stall-stress.yml`), which loops the Type-page sections; CI's shards never set it.
+const PICKED = MODE === 'run' ? (process.env.CHROME_SECTIONS ?? '').split(',').map((s) => s.trim()).filter(Boolean) : [];
+if (SHARD && PICKED.length) {
+  console.error('✗ CHROME_SHARD and CHROME_SECTIONS both set: name a shard or a list of sections, not both.');
+  process.exit(1);
+}
+/** The sections this run is limited to: the shard's, the picked ones, or null for the whole suite. */
+const ONLY = SHARD ? SHARDS[SHARD] : PICKED.length ? PICKED : null;
 const RECORD_DIR = join(HERE, 'chrome-record');
 const REACHED = [];
 const SECTION = new Map();
@@ -581,7 +592,7 @@ const enter = (id) => {
 /** Whether this run runs section `id`. Every guard of a section asks, so the section's time is the time between. */
 const runs = (id) => {
   if (!REACHED.includes(id)) REACHED.push(id);
-  const go = MODE === 'run' && (!SHARD || SHARDS[SHARD].includes(id));
+  const go = MODE === 'run' && (!ONLY || ONLY.includes(id));
   enter(go ? id : null);
   return go;
 };
@@ -3401,6 +3412,7 @@ const rowOf = (page, op) => page.evaluate((k) => {
  *  that, and a flake read from it cannot be told apart from a stuck control. Each part is capped, since an
  *  intercepting element's line carries its markup. */
 const ACTIONABILITY = /intercepts pointer events|element is not (visible|stable|enabled|editable|attached)|not attached to the DOM|detached from the DOM|receive pointer|outside of the viewport/;
+const KERNEL = '; the kernel, over ';
 const stopped = (e) => {
   const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
   const at = lines.findIndex((l) => /^Call log:?$/.test(l));
@@ -3411,8 +3423,13 @@ const stopped = (e) => {
   const steps = log.filter((l) => !l.startsWith(WHY));
   const reason = [...steps].reverse().find((l) => ACTIONABILITY.test(l))
     ?? [...steps].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
+  // #4465: the kernel reading `nativeReading` appends to a stall's message comes after a prefix of about 200
+  // characters, so a line cap would always cut it. It is taken off its line and kept whole, last.
+  const ki = lines.findIndex((l) => l.includes(KERNEL));
+  const kernel = ki < 0 ? null : lines[ki].slice(lines[ki].indexOf(KERNEL) + 2);
+  if (ki >= 0) lines[ki] = lines[ki].slice(0, lines[ki].indexOf(KERNEL));
   const cap = (s, n = 200) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600)].filter(Boolean).join(' · ');
+  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600), kernel && cap(kernel, 4000)].filter(Boolean).join(' · ');
 };
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 /** #3712's fold went with the dialog (#4992 S1): the Queue's groups are always open. A case that opened Components with
@@ -10069,14 +10086,22 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
             spinning();
           };
         }));
+        let heldErr = null;
         const said = await within(hp, 'held self-check', hp.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 200))), 3000)
-          .then(() => 'returned', (e) => String(e?.message ?? e));
+          .then(() => 'returned', (e) => { heldErr = e; return String(e?.message ?? e); });
         const k = said.slice(said.indexOf('; the kernel, over '));
         ok(said.startsWith('held self-check did not settle within 3s; the page renders no frame; the main thread runs no script, so it is busy; no frame in 3s more; the debugger could not pause it within 5s: it was not running JavaScript')
           && /^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms/.test(k) && !/\brenderer \d+: main [^;,]*? running/.test(k),
           `#4465: a main thread blocked in a synchronous wait reads as CI's stall, and the kernel says it is asleep, using no CPU, and no renderer is running (${said.slice(0, 120)} … ${k.slice(0, 400)})`);
         ok(/\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms, busiest DedicatedWorker running \+[1-9]\d*ms/.test(k),
           `#4465: while the main thread waits, the kernel names the renderer's busiest thread, its spinning worker, running and using CPU (${k.slice(0, 400)})`);
+        // #4465 (the stress run, #5067 review): a case reports a stall from its `catch` through `stopped`, which caps each
+        // line at 200 characters, and the kernel reading comes after a prefix about that long. So `stopped` keeps the
+        // reading whole and last, as it keeps #4679's `why`. Mutation this fails by name: `stopped` caps the reading again.
+        let caught = '';
+        try { if (heldErr) throw heldErr; } catch (e) { caught = `the case stopped at a step that threw — ${stopped(e)}`; }
+        ok(/ · the kernel, over 1s: .*\brenderer \d+: main .*; host load [\d.?]+, pressure \(some, 10s\) .* MB free$/.test(caught),
+          `#4465: a stall thrown through a case's catch keeps its whole kernel reading in the reported line (${caught.slice(0, 120)} … ${caught.slice(-200)})`);
       } finally {
         for (const r of held) await r.abort().catch(() => {});
         if (hp) await within(hp, 'held self-check release', hp.evaluate(() => { window.__p3Spin?.terminate(); return true; }), 10000).catch(() => {});
@@ -24669,7 +24694,7 @@ if (runs('3044')) {
   console.log(`\nSection watchdog (#3044)\n${'='.repeat(78)}`);
   const t0 = Date.now();
   const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--stall-self-check'], {
-    env: { ...process.env, CHROME_SHARD: '', CHROME_SECTION_LIMIT_S: '1' }, encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL',
+    env: { ...process.env, CHROME_SHARD: '', CHROME_SECTIONS: '', CHROME_SECTION_LIMIT_S: '1' }, encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL',
   });
   const took = Date.now() - t0;
   const named = /✗ section stall-self-check: no progress for 1s, so the run stops here \(#3044\); the last check it reached: "stall self-check: the section began"/.test(child.stderr ?? '');
@@ -27968,7 +27993,7 @@ if (MODE === 'merge') {
   }
   console.log(`\nThe end-of-run checks over ${files.length} shard record(s): ${files.join(', ')}\n${'='.repeat(78)}`);
 }
-if (!SHARD) {
+if (!ONLY) {
   // #2238: the check box is measured on both hosts, in both chrome themes, somewhere in the sweep.
   for (const [k, n] of Object.entries(BOXES_BY)) ok(n > 0, `#2238 ${k}: the contrast audit measured check boxes in the sweep (${n})`);
   hooks.report(ok);
@@ -27985,24 +28010,25 @@ enter(null);
 // #4342: the margin `EVAL_MS` keeps, read each run: the slowest evaluate that settled inside its bound.
 if (evalBounds) console.log(`bounded evaluates (#4342): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the ${EVAL_MS / 1000}s bound — ${evalBounds.slowestSite}`);
 if (evalBounds && process.env.P3_BOUND_SITES) for (const [k, v] of [...evalBounds.bySite].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${(v / 1000).toFixed(1)}s ${k}`);
-console.log(`${executed - failed}/${executed} chrome assertions passed${SHARD ? ` in shard ${SHARD} (sections ${SHARDS[SHARD].join(', ')})` : ''}.`);
+console.log(`${executed - failed}/${executed} chrome assertions passed${SHARD ? ` in shard ${SHARD} (sections ${SHARDS[SHARD].join(', ')})` : PICKED.length ? ` in sections ${PICKED.join(', ')}` : ''}.`);
 if (MODE === 'merge') {
   const all = shardRecords.reduce((a, r) => a + r.executed, executed);
   const bad = shardRecords.reduce((a, r) => a + r.failed, failed);
   console.log(`${all - bad}/${all} chrome assertions passed across the ${shardRecords.length} shard(s) and the end-of-run checks.`);
 }
 // A shard map that names a section the suite does not have would run nothing for it and say nothing.
-const unknown = SHARD ? SHARDS[SHARD].filter((id) => !REACHED.includes(id)) : [];
-for (const id of unknown) console.error(`✗ chrome-shards.mjs gives shard ${SHARD} section "${id}", which this suite does not have.`);
+const unknown = ONLY ? ONLY.filter((id) => !REACHED.includes(id)) : [];
+for (const id of unknown) console.error(SHARD ? `✗ chrome-shards.mjs gives shard ${SHARD} section "${id}", which this suite does not have.` : `✗ CHROME_SECTIONS names section "${id}", which this suite does not have.`);
 // THE RECORD (#2898): every assertion this run made, under its section, and what the end-of-run checks read.
 const record = {
-  run: MODE === 'merge' ? 'merge' : SHARD ? `shard ${SHARD}` : 'all', sections: [...SECTION.values()].map((x) => ({ ...x, ms: Math.round(x.ms) })),
+  run: MODE === 'merge' ? 'merge' : SHARD ? `shard ${SHARD}` : PICKED.length ? `sections ${PICKED.join(',')}` : 'all', sections: [...SECTION.values()].map((x) => ({ ...x, ms: Math.round(x.ms) })),
   boxes: BOXES_BY, hooksSeen: [...hooks.seen].sort(), exemptions: EXEMPTIONS,
   lows: Object.fromEntries(Object.entries(lows).map(([k, v]) => [k, Number.isFinite(v) ? v : null])), executed, failed,
 };
-const recordFile = MODE === 'merge' ? 'merge.json' : SHARD ? `shard-${SHARD}.json` : 'all.json';
-// A whole run replaces every record; a shard replaces the records of runs it is not part of.
-if (MODE === 'run' && !SHARD) rmSync(RECORD_DIR, { recursive: true, force: true });
+const recordFile = MODE === 'merge' ? 'merge.json' : SHARD ? `shard-${SHARD}.json` : PICKED.length ? 'sections.json' : 'all.json';
+// A whole run replaces every record; a shard replaces the records of runs it is not part of; picked sections leave the
+// shard records alone.
+if (MODE === 'run' && !ONLY) rmSync(RECORD_DIR, { recursive: true, force: true });
 if (SHARD) for (const f of ['all.json', 'merge.json']) rmSync(join(RECORD_DIR, f), { force: true });
 mkdirSync(RECORD_DIR, { recursive: true });
 writeFileSync(join(RECORD_DIR, recordFile), `${JSON.stringify(record)}\n`);
