@@ -338,7 +338,7 @@ section('status');
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
   const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
     'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override'];
+    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, release]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -385,7 +385,9 @@ const CASES: Case[] = [
 // `set-override` (#3394) is the agent link's alone (Q3394.2 A): its own section below, `set-override/*`.
 // #4994: `update-file`'s panel twin is Update file's run of several messages, so it is no parity case either:
 // `test-update-file-command.ts` plans one file through both and holds each to typed groups.
-const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override'];
+// #4994 PR B: the panel-action commands answer with the panel's own message, not a verdict this table compares; each is
+// held beside the panel's path in `test-panel-actions-command.ts`.
+const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
 ok(new Set(CASES.map((c) => c.cmd)).size + 1 + AGENT_ONLY.length + READ_COMMANDS.length === AGENT_COMMANDS.length && AGENT_ONLY.every((c) => (AGENT_COMMANDS as readonly string[]).includes(c)),
   'every write/read command has a case here (status is covered above, the agent-only commands and the node reads below)');
 const results: AgentResult[] = [];

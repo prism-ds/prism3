@@ -808,7 +808,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, style-guide-select. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -837,12 +837,16 @@
                   "activity",
                   "panels-clean",
                   "context",
-                  "set-override"
+                  "set-override",
+                  "add-queue",
+                  "updates-off",
+                  "panels-add",
+                  "style-guide-select"
                 ]
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1004,13 +1008,17 @@
       },
       {
         "name": "apply-theme",
-        "args": "{ input: BrandInput }",
-        "description": "A full `BrandInput`, as the UI's Apply sends it.",
+        "args": "{ input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }",
+        "description": "A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed by each entry's `key` in that refusal's `data.conflicts`. One not given is refused again, as in the panel, and that refusal's `data.chosen` holds the choices already used, to send back with the new one.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.apply-theme",
         "writes": "Variables, collections, text styles and effect styles for the brand, as the panel's Apply does.",
         "refuses": [
           {
             "message": "apply-theme needs args.input: a BrandInput object, as the UI's Apply sends it (the object the MCP tools call brand)",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.apply-theme"
+          },
+          {
+            "message": "apply-theme takes args.collisions as { <key>: skip | rename }, keyed by each data.conflicts[].key in the refusal",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.apply-theme"
           }
         ],
@@ -1361,6 +1369,77 @@
           {
             "message": "set-override with confirm: true needs args.previewHash: the previewHash its preview returned",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-override"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "add-queue",
+        "args": "{ ids: string[]; on: boolean }",
+        "description": "Components' boxes and Update file's Remove: put `ids` in the file's add queue (`on: true`) or take them out (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the sets the file lacks and the engine builds: { type: add-queue, queued, error? }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.add-queue",
+        "writes": "The file's add queue only (shared plugin data): no layer, no named version.",
+        "refuses": [
+          {
+            "message": "add-queue needs args.ids: one or more component def ids",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.add-queue"
+          },
+          {
+            "message": "add-queue needs args.on: true to add, false to remove",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.add-queue"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "updates-off",
+        "args": "{ def: string; off: boolean }",
+        "description": "Update file's \"Turn off updates\" (`off: true`) and \"Turn updates back on\" (`off: false`) on `def`'s set, as the panel's does: the set's mark only. The verdict is { type: updates-off, def, off, ok, error? }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.updates-off",
+        "writes": "The set's updates-off mark only (plugin data on the set).",
+        "refuses": [
+          {
+            "message": "updates-off needs args.def: a component def id",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.updates-off"
+          },
+          {
+            "message": "updates-off needs args.off: true to turn updates off, false to turn them back on",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.updates-off"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "panels-add",
+        "args": "Record<string, never>",
+        "description": "Docs › Usage panels' add: usage panels are added in this file from now on, so the next build or update draws them, and Update file lists the sets that have none. The verdict is Docs' settings as kept: { type: doc-settings, settings: { panels, cover, styleGuide }, error? }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-add",
+        "writes": "Docs' settings in the file's plugin data: usage panels added.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "style-guide-select",
+        "args": "{ tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }",
+        "description": "Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every collection), `titles` the title box. `add: true` is the page's add: Update file's style-guide queue becomes the selected tables in view. The verdict is Docs' settings as kept, as `panels-add`'s.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.style-guide-select",
+        "writes": "Docs' settings in the file's plugin data: the style-guide selection, and with add the style-guide queue.",
+        "refuses": [
+          {
+            "message": "style-guide-select takes args.tables: table keys, or null for every table",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.view: a collection id, or null for every collection",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.titles: the title box, as text",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.add: true to queue the selected tables for Update file",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
           }
         ],
         "devOnly": false

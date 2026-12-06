@@ -39,7 +39,7 @@ export const isWriteCmd = (cmd: string): cmd is WriteCmd => Object.prototype.has
  *  holds it too: its specimens read the members a build or an update writes. `panels-clean` (#3137) holds the prune's:
  *  it only removes, and its count, like a prune preview, writes nothing. `set-override` (#3394) holds Theme's. */
 export const guardFor = (cmd: string): WriteCmd | null =>
-  isWriteCmd(cmd) ? cmd : cmd === 'update-components' || cmd === 'update-file' || cmd === 'capture-baseline' || cmd === 'adopt-members' || cmd === 'draw-specs' ? 'build-components' : cmd === 'panels-clean' ? 'prune'
+  isWriteCmd(cmd) ? cmd : cmd === 'update-components' || cmd === 'update-file' || cmd === 'updates-off' || cmd === 'capture-baseline' || cmd === 'adopt-members' || cmd === 'draw-specs' ? 'build-components' : cmd === 'panels-clean' ? 'prune'
     // #3394: a confirmed `set-override` is a Theme write, through `applyTheme`'s own guarded entry; its preview writes nothing.
     : cmd === 'set-override' ? 'apply-theme' : null;
 
