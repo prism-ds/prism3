@@ -78,6 +78,8 @@ export type AgentActions = {
    *  `input`: the brand the panel's check measured (Q699 A); an agent's update sends none and reads the file's. Before
    *  `sink`, which the run guard reads as the last argument. */
   updateComponents(def: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoiceArgs | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void>;
+  /** #4994: Update file's Update step, planned by the panel's rules; `previewHash` as `updateComponents` takes it. */
+  updateFile(previewHash: string | null, choices: UpdateChoiceArgs | undefined, sink: ActionSink): Promise<void>;
   /** #4994 PR B: the panel's own writes of the same names (`main.ts`). */
   updatesOff(def: string, off: boolean, sink: ActionSink): Promise<void>;
   addQueue(ids: readonly string[], on: boolean, sink: ActionSink): Promise<void>;
@@ -218,6 +220,10 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'update-components': (c, a, sink) => {
     const args = (c as Extract<ValidCommand, { cmd: 'update-components' }>).args;
     return a.updateComponents(args.def, args.confirm ? args.previewHash : null, args.confirm ? args.choices : undefined, undefined, sink);
+  },
+  'update-file': (c, a, sink) => {
+    const args = (c as Extract<ValidCommand, { cmd: 'update-file' }>).args;
+    return a.updateFile(args.confirm ? args.previewHash ?? null : null, args.choices, sink);
   },
   'capture-baseline': (c, a, sink) => a.captureBaseline((c as Extract<ValidCommand, { cmd: 'capture-baseline' }>).args.def, sink),
   'adopt-members': (c, a, sink) => a.adoptMembers((c as Extract<ValidCommand, { cmd: 'adopt-members' }>).args.def, sink),
@@ -360,7 +366,7 @@ export const createDispatcher = (deps: Deps) => {
       deps.onLog?.(c.id, line);
     };
     try {
-      deps.onStart?.(c.id, c.cmd, c.cmd === 'update-components' && c.args.confirm === true, c.cmd === 'build-components' ? c.args.def : undefined,
+      deps.onStart?.(c.id, c.cmd, (c.cmd === 'update-components' || c.cmd === 'update-file') && c.args.confirm === true, c.cmd === 'build-components' ? c.args.def : undefined,
         (c.args as { confirm?: unknown } | undefined)?.confirm === true);
     } catch { /* a reader; see `forward` */ }
     try {
