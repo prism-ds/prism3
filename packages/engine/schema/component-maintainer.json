@@ -4797,6 +4797,11 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
+          "description": "empty header — with `hideTitle`, no description and no close button, the header is not rendered, so the body starts at the panel's top padding with no gap above it. The visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog. The design file's `header` switch shows the same result."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
           "description": "only the body scrolls — the header and footer stay put and the body scrolls between them, so a focused field in the body is never hidden under the footer (SC 2.4.11). The panel is a flex column and the body is `flex: 1 1 auto; min-height: 0; overflow-y: auto`; in Figma the body clips and scrolls vertically at every placement. Show the two dividers only while the body overflows; in Figma they are the `dividers` toggle."
         },
         {
@@ -4843,7 +4848,7 @@
       "notes": {
         "contested": [
           "HELD FOR THE OWNER (#2609): the bottom and full members' build size (360 wide, and 640 tall for full), the title-to-description gap (space.100) and the title-to-close gap (space.200), the body placeholder copy, and the description text property's Figma name (\"description text\").",
-          "HELD FOR THE OWNER'S VISUAL QA (#2877): the end member's build size (480 wide, 800 tall), its cap at 100vw − 48px in code, and the 768px width below which the docs recommend full or bottom instead.",
+          "HELD FOR THE OWNER'S VISUAL QA (#2877): the end member's build size (480 wide, 800 tall).",
           "The close button sits at the header's top edge, beside the first line of the title, without an offset that centers it on that line: whether the title moves down to center on the 44px button is held for the owner's visual QA."
         ],
         "unverified": [
@@ -4851,6 +4856,7 @@
           "That a real Figma host keeps `clipsContent` and `overflowDirection = VERTICAL` on the body's native slot, and that its content then scrolls in a prototype (#3163). The component shim models both writes; no live file has read them back yet."
         ],
         "evolution": [
+          "Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both `show title` and `close` leaves the header band and the panel's gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered, and the visually hidden title stays outside it as the name.",
           "Owner decision Q692 A (2026-10-25, #2895), the wireframe approved on every call (2026-11-18): a `show title` boolean, on by default, hides the title from view and keeps it as the accessible name (Q1 A); its code prop is `hideTitle`, off by default (owner decision B, 2026-11-18), the one hidden-label convention of Q-CC7 A. The description stays independent and moves up beside the close (Q2 A); the header collapses to its content (Q3 A); every placement takes it, the docs recommending it for full and bottom (Q4 A); an alertdialog always shows its title, code ignoring the prop and warning in development (Q5 A); the header divider is unchanged (Q6 A); the hidden title is a visually hidden `<h2>` that `aria-labelledby` still points at, and focus on open goes to the first body control (Q7 A). It replaces the hand-hidden title layer from the library page rebuild.",
           "Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.",
           "Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.",
@@ -4862,9 +4868,12 @@
           "Owner decision Q-M5 A (2026-11-07, #3413; #3488), amending Q491 A: under reduced motion every placement and the backdrop fade only, on `motion.duration-reduced.normal`, instead of opening and closing at once. A fade is not vestibular motion, and an instant swap of a full-screen layer loses the cue that a new layer opened. The movement is substituted, not deleted (`prism3-motion` R7), as Toast already does.",
           "Owner decision Q721 A (2026-10-27, #3049; Q3049.1 C, Q3049.2 A, Q3049.3 A, Q3049.4): the panel fills with its own role, `color.foreground.raised`, not the card surface. It holds the card surface unless the brand sets `raisedSurface` to `page` or `white`, which acts in light and hc-light only, so every dialog keeps its lift in dark.",
           "Owner decision Q492 B (2026-10-20, on #2877), built on #2880 with every recommendation accepted (2026-10-21): a fourth footer, `fill`, in the order inline, stacked, fill, none, that nests the Button group at `layout=fill` on every placement. The halves stay equal at every width and a long label wraps inside its button; nothing switches to stacked by itself, and the docs say to pick stacked for long labels. One to three buttons, as the `actions` slot allows, two being the case it is for. The defaults are Cancel then Save, with Cancel a Button.Neutral where the file has it.",
+          "Owner decision A (2026-12-06, #4976): no API change for an end panel on a phone. The end panel stays 480px wide, at most `100vw − 48px`, now stated in the `size` and `placement` prop text as well as under 1.4.10 Reflow; below 768px the docs prefer full for a form and bottom for a short list; and the usage tells a design file to resize an end panel on a small frame to the frame width less 48 (327 on a 375 frame). The 48px gutter and the 768px width are the owner's numbers, no longer held for the visual QA on #2877. A start-edge navigation drawer (Q488) is left for the navigation drawer work.",
           "Owner decision #3392 A (2026-11-18), superseding Q303/Q489 for the axis: `size` is not a variant. It changed only the centered panel's built width, so Dialog is one set of 16 members, the designer or the container sets the width, and 400, 560 and 720px are the recommended sizes. The code prop stays. An Update file moves each existing `size=medium` member off the axis in place and removes the `size=small` and `size=large` members."
         ],
-        "projection": []
+        "projection": [
+          "An end panel's cap, `100vw − 48px`, has no form in Figma, which has no viewport unit: the end members are built 480 wide, and on a small frame the designer resizes the instance to the frame width less 48 (327 on a 375 frame). A `maxWidth` of 480 would cap only an instance that fills a wider auto-layout frame, and a side sheet sits at the frame edge, so the shell carries no cap (#4976)."
+        ]
       },
       "docGaps": [
         {
@@ -7120,6 +7129,11 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
+          "description": "empty header — with no `title` and `showClose` false, the header is not rendered, so the body starts at the panel's top padding with no gap above it. The design file's `header` switch shows the same result."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
           "description": "no automatic switch — on a small screen it stays a popover. A product that wants a sheet on a phone opens a Dialog at `placement=\"bottom\"` there instead."
         },
         {
@@ -7151,10 +7165,10 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "That the header row collapses when both the title and close toggles are off (no gap left above the body). The plan hides both nodes; no live file has read the header's height back.",
           "The `popover/open` and `popover/close` motion patterns are built since #2857 phase 2, on `motion.preset.pop` and its exit half; the Figma style per pattern waits on phase 3."
         ],
         "evolution": [
+          "Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both the title and close leaves the header band and the panel's gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered.",
           "Owner decisions (2026-11-19, on #4252), all as recommended: (1) the set is one member on a one-value axis, placement=bottom, the default side, because the engine projects no set without an axis; (2) the member is built 320px wide, between the proposal's 240px floor and 360px cap; (3) the brief's trapFocus and modal are not props, because a trapped or modal popover is a Dialog (OD-P1 A), and restoreFocus is always on; (4) the motion keeps motion.duration.fast, 100ms on the reference brand, which the tempo lever moves per brand; (5) Popover has its own page under Components; (6) the copy is approved.",
           "Owner decision S1 A (2026-11-19, on #4252): a read-only popover announces its content through a polite live region (role=\"status\") and sits right after its trigger in the DOM. aria-controls is not relied on, because most screen readers do not announce it.",
           "Owner decision Q-FL2 (2026-11-19, on #4007 and #4008): the proposal's recommendations OD-P1 to OD-P6 and OD-X1 to OD-X5, read with the KB brief check; K4 B (the aliases overlay and flyout, as the brief lists them); K5 B (a read-only popover leaves focus on its trigger); K8 A for the POC (an owned, dependency-free positioning layer, the library question going to the developers)."

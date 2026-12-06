@@ -334,6 +334,7 @@ A replacement toast plays the exit, then the enter.
 | The host waits before mounting it, so a quick response never flashes one | `motion.delay.show` |
 | It fades in on mount | `motion.preset.pop` |
 | It turns, at constant speed, until the work ends | `motion.duration.spin` per turn, `motion.easing.linear` |
+| The least time it stays once shown, so a fast result doesn't flash it | `motion.delay.min-show` |
 
 **Reduced:** it turns slower on `motion.duration-reduced.spin` and never stops while the work runs;
 the fade-in stays, on `motion.preset.pop.duration-reduced`.
