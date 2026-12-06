@@ -3801,8 +3801,13 @@ for (const host of ['web', 'figma']) {
         const left = await page.waitForFunction(() => !document.querySelector('[data-p3="agent-toggle"]')?.matches(':hover'), null, { timeout: 5000 }).then(() => true, () => false);
         ok(left, `Update file ${where}: the pointer has left the Agent switch before the overlay is measured (#2980)`);
         const updBtn = () => page.evaluate((shownSrc) => { const shown = eval(shownSrc); const b = document.querySelector('[data-p3="top-bar"] [data-p3="update-file"]');
-          return { text: shown(b), disabled: b?.disabled ?? null, busy: !!b && b.getAttribute('aria-busy') === 'true',
-            width: b ? Math.round(b.getBoundingClientRect().width * 10) / 10 : null }; }, SHOWN);
+          // #4992 S2: the run's count ("· 0 of 1") rides after the busy words; the label's own width is read without it, so
+          // owner decision #4's held width still holds for the label, and the count is read on its own.
+          const c = b?.querySelector('[data-p3="update-run-count"]'); const count = c?.textContent ?? null; if (c) c.textContent = '';
+          const out = { text: shown(b), count, disabled: b?.disabled ?? null, busy: !!b && b.getAttribute('aria-busy') === 'true',
+            width: b ? Math.round(b.getBoundingClientRect().width * 10) / 10 : null };
+          if (c) c.textContent = count;
+          return out; }, SHOWN);
         const items = () => queueItems(page);
         // #4762: the file's style-guide tables as `catalog` lists them. The default, `SG_RING_CATALOG`, has no table drawn
         // and nothing is queued in Docs, so Style guides are not listed; a run that draws them passes `SG_DUE_CATALOG`
@@ -3856,6 +3861,7 @@ for (const host of ['web', 'figma']) {
         await shot('update-open');
         // Theme: the write Apply Theme posted, whole; the drawer opens by itself while it runs (F2).
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+        await updatesClosed(page);
         // The pointer leaves where Update file's button was: the drawer that opens beneath it holds its collapse on hover.
         await page.mouse.move(Math.round(w / 2), Math.round(h / 3));
         const wa = await takeWrites(page, FIGMA_EFFECT.apply.length);
@@ -3882,8 +3888,8 @@ for (const host of ['web', 'figma']) {
         check(mr, `${where} / a write running`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="activity-toggle"]'] });
         await shot(narrow ? 'drawer-collapsed' : 'drawer-open');
         const busyU = await updBtn();
-        ok(busyU.text === UPDATE_RUNNING && busyU.busy && busyU.disabled === false,
-          `${where}: while the run is out, Update file reads "${UPDATE_RUNNING}", busy and not natively disabled (owner decision #4; read ${JSON.stringify(busyU)})`);
+        ok(busyU.text === UPDATE_RUNNING && busyU.count === '· 0 of 1' && busyU.busy && busyU.disabled === false,
+          `${where}: while the run is out, Update file reads "${UPDATE_RUNNING}", then its run's count "· 0 of 1" (#4992 S2), busy and not natively disabled (owner decision #4; read ${JSON.stringify(busyU)})`);
         ok(busyU.width === idleU.width, `${where}: Update file keeps its width while busy (${idleU.width} idle, ${busyU.width} busy)`);
         const ovU = await page.evaluate(BUSY_OVERLAP, '[data-p3="top-bar"] [data-p3="update-file"]');
         ok(!!ovU && ovU.visible && ovU.words === 'Updating' && ovU.area <= BUSY_OVERLAP_MAX && ovU.arcFits && ovU.position !== 'static',
@@ -3986,6 +3992,7 @@ for (const host of ['web', 'figma']) {
         ok(JSON.stringify(fresh) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true']]),
           `Update file ${where}: on a file that is not set up, Set up file is the first item, every item starts ticked (Q668 A, Q2909.5 A), and Style guides are not offered (#4762) — read ${JSON.stringify(fresh)}`);
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+        await updatesClosed(page);
         const wf = await takeWrites(page, FIGMA_EFFECT['file-setup'].length);
         const pf = wf.map(keyOf);
         ok(JSON.stringify(pf) === JSON.stringify(FIGMA_EFFECT['file-setup']), `Update file ${where}: the first step posts ${FIGMA_EFFECT['file-setup']} and waits on it — posted ${JSON.stringify(pf)}`);
@@ -4038,6 +4045,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'file-sets', present: [], setUp: false });
           await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+          await updatesClosed(page);
           const again = await takeWrites(page);
           ok(isWire(again, FIGMA_WIRE['file-setup']), `Q3113.4 A ${where}: "Update again" opens Update file, whose run posts ${JSON.stringify(FIGMA_WIRE['file-setup'])} first and waits on it — ${wireDiff(again[0], FIGMA_WIRE['file-setup'])}`);
           await postMsg(page, bad);
@@ -4056,6 +4064,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'file-sets', present: [], setUp: false });
           await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+          await updatesClosed(page);
           await takeWrites(page);
           await postMsg(page, bad);
           await page.waitForFunction((r) => document.querySelectorAll(`${r} details.p3-op-entry`).length === 3, row, { timeout: 5000 }).catch(() => {});
@@ -4095,6 +4104,7 @@ for (const host of ['web', 'figma']) {
           // Back to the panel's own bad result, the state the checks below read: Set up file run again from Update file.
           await openUpdate({ present: [], setUp: false });
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+          await updatesClosed(page);
           await takeWrites(page);
           await postMsg(page, bad);
           await page.waitForFunction((r) => !!document.querySelector(`${r} [data-p3="op-again"]`), row, { timeout: 5000 }).catch(() => {});
@@ -4151,6 +4161,7 @@ for (const host of ['web', 'figma']) {
           await settleWrites(page);
           await takeCv('none', 0);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+          await updatesClosed(page);
           const cv1 = (await takeWrites(page, 1, 'file-setup')).map(keyOf);
           await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created' });
           const cv2 = (await takeWrites(page, 1, 'apply-theme')).map(keyOf);
@@ -4178,6 +4189,7 @@ for (const host of ['web', 'figma']) {
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+        await updatesClosed(page);
         const rfW1 = (await takeWrites(page)).map(keyOf);
         await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 1', summary: 'built', lines: ['built'] });
         const rfW2 = (await takeWrites(page)).map(keyOf);
@@ -4211,6 +4223,7 @@ for (const host of ['web', 'figma']) {
           const dbAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-add-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => n.textContent));
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+          await updatesClosed(page);
           const dbW1 = (await takeWrites(page, 1, 'build-components')).filter((m) => m.type === 'build-components');
           await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 1', summary: 'built', lines: ['built'] });
           const dbW2 = (await takeWrites(page, 1, 'build-components')).filter((m) => m.type === 'build-components');
@@ -4238,6 +4251,7 @@ for (const host of ['web', 'figma']) {
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+          await updatesClosed(page);
           const abW1 = (await takeWrites(page, 1, 'build-components')).filter((m) => m.type === 'build-components');
           await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 1', summary: 'built', lines: ['built'], alsoBuilt: ['badge', 'list-item', 'divider'] });
           const abW2 = (await takeWrites(page, 1, 'build-components')).filter((m) => m.type === 'build-components');
@@ -4263,6 +4277,7 @@ for (const host of ['web', 'figma']) {
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+        await updatesClosed(page);
         await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created' });
         await postMsg(page, { type: 'component-result', ok: false, completed: true, headline: '⚠ 2 misses', summary: 'built', lines: ['built'] });
         await postMsg(page, { type: 'component-result', ok: false, completed: true, headline: '⚠ 1 miss', summary: 'built', lines: ['built'] });
@@ -4291,6 +4306,7 @@ for (const host of ['web', 'figma']) {
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+        await updatesClosed(page);
         await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created' });
         await postMsg(page, { type: 'component-result', ok: false, completed: true, headline: '⚠ 2 misses', summary: 'built', lines: ['built'] });
         await postMsg(page, { type: 'component-result', ok: false, completed: false, headline: '✗ write failed', summary: 'write failed', lines: ['write failed'] });
@@ -4328,6 +4344,7 @@ for (const host of ['web', 'figma']) {
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+          await updatesClosed(page);
           await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created' });
           await settle(page);
           await postMsg(page, { type: 'component-progress', phase: 'build', done: 3, total: 45, chunkMs: 7 });
@@ -4448,6 +4465,7 @@ for (const host of ['web', 'figma']) {
           sets: document.querySelectorAll('[data-p3="update-add-row"]').length }));
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+        await updatesClosed(page);
         await settle(page);
         const spBW = await settleWrites(page);
         const spBU = await updBtn();
@@ -4510,6 +4528,7 @@ for (const host of ['web', 'figma']) {
           await openUpdate({ present: [], setUp });
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+          await updatesClosed(page);
           const urW = (await takeWrites(page)).map(keyOf);
           if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
           await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
@@ -16375,6 +16394,7 @@ for (const theme of ['light', 'dark']) {
       await postMsg(page, { type: 'file-sets', present: [], setUp: true });
       await tickTheme(page, { present: [], setUp: true });
       await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await updatesClosed(page);
       await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'The write failed.' });
       // The failure opens the drawer (at 380, the sheet): close it, to read the bar row.
       await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, WAIT).catch(() => {});
@@ -16611,6 +16631,7 @@ const applyViaUpdate = async (page) => {
   await postMsg(page, { type: 'file-sets', present: [], setUp: true });
   await tickTheme(page, { present: [], setUp: true });
   await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+  await updatesClosed(page);
 };
 /** #2486: Apply as it stood when a click on it did not land (#2909: Update file, the plugin's write now), read over 12 frames, bounded: its native and busy states, its
  *  label, whether it is drawn, every box it took and every `data-bar-fit` step the bar took (`fitBar` re-fitting the bar
@@ -21624,6 +21645,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // The theme unticked, so the update is the run's first step and posts at once, with no brand: the stored one.
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-go"]'));
+      await updatesClosed(page);
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
       const sent = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets'));
       const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'overwrite' };
@@ -21667,6 +21689,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await hooks.click(page.locator('[data-key="remove-due=select"], [data-key="add-due=select"]'));
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-go"]'));
+      await updatesClosed(page);
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
       const re = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-check-request'));
       ok(re.length === 1 && JSON.stringify(re[0].defs) === JSON.stringify(['button', 'tag']) && !('input' in re[0]),
@@ -21789,6 +21812,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
       await hooks.click(page.locator('[data-p3="update-go"]'));
+      await updatesClosed(page);
       await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
       await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ 2 sets updated', summary: '', lines: [] });
@@ -21829,6 +21853,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       }
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-go"]'));
+      await updatesClosed(page);
       await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
       const reTB = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-check-request').map((m) => m.defs));
@@ -22922,6 +22947,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       `${where}: A: the Usage panels group says "Also adds: Tag, Badge, Divider, List Item.", as To add's line reads (${JSON.stringify(pAlso)})`);
     await page.evaluate(() => { window.__q = []; });
     await hooks.click(page.locator('[data-p3="update-go"]'));
+    await updatesClosed(page);
     await page.waitForFunction(() => window.__q.length > 0, null, { timeout: 5000 }).catch(() => {});
     const went = await page.evaluate(() => window.__q.map((m) => ({ type: m.type, def: m.def ?? null, docBlock: m.docBlock ?? null })));
     ok(canon(went) === canon([{ type: 'build-components', def: 'badge', docBlock: true }]),
@@ -23650,6 +23676,7 @@ const runUpdate3326 = async (page, sets, narrow, guides = false) => {
   await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
   await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
   await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+  await updatesClosed(page);
 };
 const runs3326 = async (page, where, w) => {
   // A: the stopped run. Style guides open ticked (#4762: a table stale), so a step the run never reaches is listed.
@@ -24164,6 +24191,7 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       await settleAll(page, cdp);
       await slow();
       await hooks.click(page.locator('[data-p3="update-go"]'));
+      await updatesClosed(page);
       await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-p3="activity-drawer"]')).display !== 'none', null, { timeout: 5000 });
       const sIn = await movesOf(page, '[data-p3="activity-drawer"]');
       // #3217: a strip appearing closed plays no exit (it used to sink 0px as it appeared).
