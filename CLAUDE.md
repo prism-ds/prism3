@@ -23,6 +23,7 @@ Also read `README.md` (the signpost) and **`CONTRIBUTING.md`** — §3 is the ca
 
 The engine generates the token layer instead of hand-authoring it: it reproduces Ref Legacy from a small brand input, then generalizes to new brands. **No build, no `npm install`** — run it via `tsx`. For any engine task, read first:
 - `docs/00-progress.md` — status, decisions log, next steps. **Read `docs/progress/pending/` first:** entries merged since the last fold wait there (#1807).
+- `docs/42-current-decisions.md` — one row per live decision and the doc § that owns it. The component strategy is docs 38–41, starting at `docs/38-arcs.md`; the older docs predate it.
 - `docs/07-e2e-journey.md` — the designer↔developer↔agent pipeline + portable-core architecture.
 - `packages/engine/README.md` — how the engine works and how to run it.
 

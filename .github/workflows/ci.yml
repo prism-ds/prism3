@@ -757,7 +757,7 @@ jobs:
       # "measures nothing and calls it clean".
       #
       # Mutation-verified, ten ways, and two of them are the point: templating the glyph so all 39
-      # members draw `check` leaves `test.ts` at 2274 passed / 0 failed (its sample member IS `check`),
+      # members draw `check` leaves `test.ts` green with no failure (its sample member IS `check`),
       # and `fill="none"` on every path leaves every area and count check green. Both fail here by name.
       # It CANNOT see the subtree Figma returns — there is no SVG importer in Node; that is the
       # executors' runtime `NO VECTOR` miss, and the gate's header says so rather than implying cover.

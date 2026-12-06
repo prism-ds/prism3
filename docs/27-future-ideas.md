@@ -114,11 +114,15 @@ What Edge Delivery consumes is the part that makes this actionable rather than m
 awkward: a global stylesheet, per-block CSS and an ESM function — **no framework and no
 npm dependency in the delivered front end.** If that holds, it moves a token/CSS
 projection *up* the priority order and web components *down*, which is close to the
-inverse of `19` §3's stated lean. **Do not re-scope this idea on that basis yet.** It
+inverse of `19` §3's stated lean. ~~**Do not re-scope this idea on that basis yet.** It
 comes from a single research pass (knowledge-base PR #12) whose ranking is awaiting a
 second-model validation run; the two sentences quoted and dated above are verified
-fact, the reordering they imply is not yet. Tracked as #745, with the arcs consequence
-in `38` §3.
+fact, the reordering they imply is not yet.~~ **Updated 2026-12-06:** the second-model
+validation run landed, and `19` §3 now carries the reordering (#759): the token/CSS layer
+ranks first and a class-based skin second, web components sixth. The re-scope of the phases above
+is still open. It waits on the owner's answers to `48` §8, which asks which AEM
+population comes first and which Universal Editor target a recipe serves. Tracked as
+#745, with the arcs consequence in `38` §3.
 
 ---
 

@@ -171,7 +171,7 @@
   Figma variables (round-trippable, but non-rendering data). The engine does
   better: a single **DTCG `gradient` composite** whose stops **alias the colour
   ramp** (the Fluent/Carbon model), with the kind/angle/interpolation DTCG omits
-  (issue #101) carried in `$extensions`. OKLCH interpolation by default (no sRGB
+  (an open design-tokens CG gap) carried in `$extensions`. OKLCH interpolation by default (no sRGB
   grey dead zone) with an **N-stop sRGB pre-sample** for Figma (which interpolates
   in sRGB only); materializes as a **Figma Paint Style** (only stop colours bind);
   a **worst-case-stop contrast** check gates text-on-gradient. Brand-authored and

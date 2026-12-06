@@ -63,6 +63,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 
 | decision | date | doc § | issue |
 |---|---|---|---|
+| `anatomy` nests inside `ComponentDef` | 2026-08-12 | `docs/28-component-anatomy-schema.md` §5.6 | #739 |
 | Paint keys are declared by the def, as templates | 2026-08-13 | `docs/28-component-anatomy-schema.md` §5.1 | #758 |
 | The engine's rung names are the API, and the default is `md` | 2026-08-14 | `docs/28-component-anatomy-schema.md` §5.2 | #756 |
 | Inverse surface-context: cascade to publish, surface as its own Figma collection *(superseded in part by §9.8 — the collection stays, the axis goes)* | 2026-08-20 | `docs/20-interactive-color-system.md` §9.1 | #871 |
