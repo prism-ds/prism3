@@ -79,7 +79,8 @@ const launch = async (dev: boolean, shared = new Map<string, string>()): Promise
     showUI: () => undefined,
     ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
     clientStorage: {
-      getAsync: async (k: string) => { if (readGate) await readGate; return kept.get(k); },
+      // A read answers what was stored when it began, however long it then waits (the race arm holds it open).
+      getAsync: async (k: string) => { const v = kept.get(k); if (readGate) await readGate; return v; },
       setAsync: async (k: string, v: unknown) => { kept.set(k, v); },
       deleteAsync: async (k: string) => { kept.delete(k); },
     },
