@@ -39,7 +39,7 @@ import { migratedLine, migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './shell/status-strip';
 import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type StepKey, type UpdateRun } from './state/update-file';
+import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
 import { addedAfter, guidesDrawOptions, guidesRunOf, readSaved } from './state/style-guides';
 import type { BarActions, BarView, ExportBlock, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
@@ -2477,6 +2477,24 @@ const statusLend: StatusLend = {
   }),
   stop: () => updateFileLend.stop(),
 };
+/** #4992 S2: what Update file's run is doing now, for the Updates drawer's rows (`RunNow`). The running step's words and
+ *  its own count are the ones Activity and the strip already say: a set's build (`componentPhase`, its variants), the
+ *  style guides' tables, Set up file's pending words, and the strip's for Apply Theme (its stages) and the update (its
+ *  set, uncounted inside it). */
+const runNowOf = (): RunNow | null => {
+  if (!updateRun || !stripRun) return null;
+  const v = statusLend.read();
+  const step = stepOf(updateRun);
+  const reading = stripRun.reading;
+  let line: string | null = v.kind === 'running' ? v.what : null;
+  let fill: RunNow['fill'] = null;
+  if (step === 'sets') { const p = componentPhase(host.componentState === 'pending' ? host.componentProgress : null); line = p.phase; fill = p.progress; }
+  else if (step === 'guides' && host.styleGuideState === 'pending') { line = styleGuidePendingText(); fill = host.styleGuideProgress ? { done: host.styleGuideProgress.done, total: host.styleGuideProgress.total } : null; }
+  else if (step === 'setup') line = PENDING_TEXT.filesetup;
+  else if (step === 'theme' && reading?.run === 'apply-theme' && reading.phase === 'work') fill = { done: reading.done, total: reading.total };
+  return { built: run ? run.ids.slice(0, run.results.length) : [], building: run ? currentOf(run) : null, line, fill,
+    clock: elapsed(Date.now() - stripRun.startedAt), still: v.kind === 'running' ? v.still : null };
+};
 
 /** Update file's reads and writes, lent to the shell (`shell/update-file.ts`). */
 /** #2069 (Q116 A): Report a problem's inputs: the build, the engine, the host, each operation's latest result, and the
@@ -2504,7 +2522,7 @@ const updateFileLend: UpdateFileLend = {
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
-    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; },
+    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
