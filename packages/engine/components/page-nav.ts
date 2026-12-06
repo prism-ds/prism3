@@ -28,8 +28,8 @@
  * REBUILT ON NAV ITEM (#4981, owner decisions 2026-12-05/06). Link lost its current-page bar, and the KB's Nav item
  * brief supersedes the page-nav item: page navigation is a horizontal group of Nav items. So the slot holds `nav-item`
  * (the retired `page-nav-item` re-points to it in `COMPONENT_RENAMES`), every item is the 44px-floored, 16px-inset
- * label row with the full-width bar 14px under the label, and the `size` axis keeps only medium: Nav item has one size, and the
- * axis only sized the items and the gap (`small` is dropped; `medium` stays, as a set needs an axis). Items carry their own 16px inline padding, so the gap between them is 0:
+ * label row with the full-width bar 14px under the label, and the `size` axis goes: Nav item has one size, and the
+ * axis only sized the items and the gap (a set needs an axis, so the row carries a one-value `orientation`). Items carry their own 16px inline padding, so the gap between them is 0:
  * neighboring labels sit 32px apart. Q2's "a link look" and Q7 B's underline at hover are superseded by Nav item's
  * neutral look (Q5: a text color step at hover, no underline). The Partial/Full setting still reaches the bar, now on
  * the item's box, with Full as its default (Q3).
@@ -56,22 +56,22 @@ export const pageNav: ComponentDef = {
   props: [
     { name: 'items', type: 'slot', anyOf: ['nav-item'], minItems: 2, maxItems: 6, required: true, description: 'The pages, each a horizontal NavItem with a label and an href, in order. One is current. At least two, six at most.' },
     { name: 'label', type: 'string', required: true, description: 'The accessible name of the navigation landmark, such as "Account", translated. Assistive technology adds "navigation" itself.' },
-    { name: 'size', type: "enum: 'medium'", values: ['medium'], default: 'medium', required: false, description: 'One size: the items are the medium navigation item, 44px tall with a 16px inset.' },
     { name: 'renderLink', type: 'function', required: false, description: 'Renders each item through a router\'s link, so one anchor renders and the component depends on no router. The plain anchor by default.' },
   ],
 
   // `[]` — the row is not interactive itself; its links carry their own states.
   states: [],
-  // One size since #4981: NavItem has one, and the axis only sized the items and the gap. A component set needs an
-  // axis to name its member, so `size` stays with its one value rather than leaving the set unnamed.
+  // No size since #4981: NavItem has one, and the axis only sized the items and the gap. A component set needs an axis
+  // to name its member, so the row carries a one-value `orientation`, which is what it is: a horizontal row of
+  // horizontal Nav items (Menu.Group's one-value `type` is the precedent). Code has no prop for it.
   variants: {
-    size: ['medium'],
+    orientation: ['horizontal'],
   },
-  axisKinds: { size: 'authoring' },
+  axisKinds: { orientation: 'authoring' },
 
   tokens: {
     // Items carry their own 16px inline padding, so they touch: neighboring labels sit 32px apart (#4981).
-    'size.medium.gap': 'space.0',
+    'gap': 'space.0',
   },
 
   anatomy: {
@@ -93,7 +93,7 @@ export const pageNav: ComponentDef = {
         slotSettings: { minChildren: 2, maxChildren: 6, allowPreferredValuesOnly: true },
         preferred: ['nav-item'],
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
-        gap: 'size.{size}.gap',
+        gap: 'gap',
         children: ['item1', 'item2', 'item3'],
         note: 'The pages: a native slot holding horizontal Nav items in a row, three by default, the first the current page.',
       },
@@ -166,7 +166,7 @@ export const pageNav: ComponentDef = {
   },
 
   figmaProperties: {
-    variantAxes: ['size'],
+    variantAxes: ['orientation'],
     booleans: {},
   },
 

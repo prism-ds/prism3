@@ -310,6 +310,9 @@ export const navItem: ComponentDef = {
     variantAxes: ['orientation', 'selection', 'expansion'],
     // A second level is a vertical item's; a horizontal item that opens a panel is not this component's yet.
     excludeCoordinates: [{ orientation: ['horizontal'], expansion: ['collapsed', 'expanded'] }],
+    // An expandable row carries the chevron in the flow, so it is one glyph and one gap wider than a plain row as built;
+    // stretched to its column (the case it is drawn for) the two are the same width.
+    footprintVaries: ['expansion'],
     stateAxis: { name: 'state', values: ['rest', 'hover', 'pressed', 'focus-visible'] },
     gridAxis: 'state',
     texts: { label: { part: 'label', default: 'Nav item', also: ['labelReserve'] } },

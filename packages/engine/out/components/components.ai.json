@@ -15966,16 +15966,6 @@
           "description": "The accessible name of the navigation landmark, such as \"Account\", translated. Assistive technology adds \"navigation\" itself."
         },
         {
-          "name": "size",
-          "type": "enum: 'medium'",
-          "default": "medium",
-          "required": false,
-          "values": [
-            "medium"
-          ],
-          "description": "One size: the items are the medium navigation item, 44px tall with a 16px inset."
-        },
-        {
           "name": "renderLink",
           "type": "function",
           "required": false,
@@ -15984,9 +15974,9 @@
       ],
       "states": [],
       "variants": {
-        "size": {
+        "orientation": {
           "values": [
-            "medium"
+            "horizontal"
           ],
           "kind": "authoring"
         }

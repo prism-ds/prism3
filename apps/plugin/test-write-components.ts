@@ -6047,16 +6047,15 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     `#2428 code-input-cell: every built character (${digits.length} of ${wantDigits}) carries its size's text style (body md, title sm, md, 2xl), untrimmed, and the executor reports no style miss for it (off: ${[...off, ...styleMisses].slice(0, 4).join(' | ') || 'none'})`);
 }
 
-// ── #2872: LINK'S CURRENT-PAGE BAR, PINNED ACROSS THE FOOT (owner decisions Q507) ──────────────────────────────────
-// Driven through the REAL executor with the shim's `layoutModel`. On every current member the `bar` is a frame lifted
-// out of the flow (ABSOLUTE), flush with its bottom, at the 2px of its bound height, which the resize must not unbind.
-// Its width is the null brand's: Partial since #3345 Q10 B, so round(0.5 × the link box), centered, SCALE/MAX (Full,
-// STRETCH across the box, is held on both executors by `packages/engine/test.ts`'s `#3345 page-nav indicator` arms). And it moves no box: each current member measures what its
-// unselected twin measures. The 2 is pinned here as the shim's variable value (`varPx`), never read off the def.
-// Mutations, each failing the arm named: the foot pass dropped from the executor (the bar stays in the flow) →
-// `link bar foot` and `link bar footprint`; the bar placed before the ring's lift → `link bar foot` (a focus-visible
-// bar runs past the link). NOT caught here: the shim keeps a bound height across `resize`, so dropping the executor's
-// re-bind after it passes; whether the host unbinds there is unverified (#2872's gaps).
+// ── #2872, #4981: THE CURRENT-PAGE BAR, PINNED ACROSS THE FOOT — Link's until #4981, NavItem's since ─────────────────
+// Driven through the REAL executor with the shim's `layoutModel`. On every current horizontal Nav item the `bar` is a
+// frame lifted out of the flow (ABSOLUTE), flush with its bottom, at the 2px of its bound height, which the resize must
+// not unbind. Its width is the null brand's: Full since #4981 Q3, so across the item box, STRETCH/MAX (Partial, half
+// and centered, is held on both executors by `packages/engine/test.ts`'s `#3345 page-nav indicator` arms). And it moves
+// no box: each current member measures what its unselected twin measures. The 2 is pinned here as the shim's variable
+// value (`varPx`), never read off the def. Mutations, each failing the arm named: the foot pass dropped from the
+// executor (the bar stays in the flow) → `nav-item bar foot` and `nav-item bar footprint`. NOT caught here: the shim
+// keeps a bound height across `resize`, so dropping the executor's re-bind after it passes (#2872's gaps).
 {
   const BAR = 2;
   const defs = componentDefs;
@@ -6064,38 +6063,37 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const page: Page = { children: [] };
-  // The label's line box per body style (24px, the medium body line), so the link box is as tall as its line and
-  // the bar's foot is measured against a real height. Every style the set binds gets one.
-  const lineBoxes = Object.fromEntries(f.styles.filter((n) => n.startsWith('body/')).map((n) => [n, 24]));
+  // The label's line box per label style, so the item box has a real height to measure the bar's foot against.
+  const lineBoxes = Object.fromEntries(f.styles.filter((n) => n.startsWith('label/')).map((n) => [n, 16]));
   const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: lineBoxes, varPx: { 'border-width/thick': BAR } });
-  const link = defs.find((d) => d.id === 'link')!;
+  const nav = defs.find((d) => d.id === 'nav-item')!;
   const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
-  await prebuildDependencies(link, { defs, project, host: shim as any, build });
-  const r = await build(link);
-  const set = page.children.find((c) => c.name === 'link' && c.type === 'COMPONENT_SET') as Node | undefined;
+  await prebuildDependencies(nav, { defs, project, host: shim as any, build });
+  const r = await build(nav);
+  const set = page.children.find((c) => c.name === 'nav-item' && c.type === 'COMPONENT_SET') as Node | undefined;
   const members = ((set?.children as Node[] | undefined) ?? []);
   const kid = (n: Node, name: string): Node | undefined => ((n.children as Node[] | undefined) ?? []).find((c) => c.name === name);
-  ok(members.length === 192 && r.misses.length === 0, `link bar build: the set builds 192 members (four sizes since #3179) with 0 misses (${members.length}; ${r.misses[0] ?? 'none'})`);
+  ok(members.length === 32 && r.misses.length === 0, `nav-item bar build: the set builds 32 members with 0 misses (${members.length}; ${r.misses[0] ?? 'none'})`);
   const off: string[] = [];
   const moved: string[] = [];
   let current = 0;
   for (const m of members) {
     const bar = kid(m, 'bar');
-    if (!String(m.name).includes('selection=selected')) { if (bar) off.push(`${String(m.name)}: a bar on a member that is not current`); continue; }
+    const name = String(m.name);
+    if (!(name.includes('selection=selected') && name.includes('orientation=horizontal'))) { if (bar) off.push(`${name}: a bar on a member that is not a current horizontal item`); continue; }
     current++;
     const c = bar?.constraints as { horizontal?: string; vertical?: string } | null | undefined;
     const bv = (bar?.boundVariables ?? {}) as Record<string, unknown>;
-    const wantW = Math.round(0.5 * (m.width as number));
-    if (!bar || bar.layoutPositioning !== 'ABSOLUTE' || c?.horizontal !== 'SCALE' || c?.vertical !== 'MAX' || !bv.height
-      || bar.height !== BAR || Math.abs((bar.width as number) - wantW) > 1e-6 || Math.abs((bar.x as number) - ((m.width as number) - wantW) / 2) > 1e-6 || Math.abs((bar.y as number) - ((m.height as number) - BAR)) > 1e-6)
-      off.push(`${String(m.name)}: ${bar ? `${String(bar.layoutPositioning)} ${JSON.stringify(c)} ${bar.width}x${bar.height} at (${bar.x}, ${bar.y}) height ${bv.height ? 'bound' : 'UNBOUND'}; box ${m.width}x${m.height}` : 'no bar'}`);
-    const twin = members.find((x) => String(x.name) === String(m.name).replace('selection=selected', 'selection=unselected'));
-    if (!twin || twin.width !== m.width || twin.height !== m.height) moved.push(`${String(m.name)}: ${m.width}x${m.height} vs ${twin ? `${twin.width}x${twin.height}` : 'no twin'}`);
+    if (!bar || bar.layoutPositioning !== 'ABSOLUTE' || c?.horizontal !== 'STRETCH' || c?.vertical !== 'MAX' || !bv.height
+      || bar.height !== BAR || Math.abs((bar.width as number) - (m.width as number)) > 1e-6 || Math.abs(bar.x as number) > 1e-6 || Math.abs((bar.y as number) - ((m.height as number) - BAR)) > 1e-6)
+      off.push(`${name}: ${bar ? `${String(bar.layoutPositioning)} ${JSON.stringify(c)} ${bar.width}x${bar.height} at (${bar.x}, ${bar.y}) height ${bv.height ? 'bound' : 'UNBOUND'}; box ${m.width}x${m.height}` : 'no bar'}`);
+    const twin = members.find((x) => String(x.name) === name.replace('selection=selected', 'selection=unselected'));
+    if (!twin || twin.width !== m.width || twin.height !== m.height) moved.push(`${name}: ${m.width}x${m.height} vs ${twin ? `${twin.width}x${twin.height}` : 'no twin'}`);
   }
-  ok(current === 64 && off.length === 0,
-    `link bar foot: on all 64 current members the bar is ABSOLUTE, SCALE/MAX, half the link's width and centered (Partial, the default), flush with its bottom and ${BAR}px high with the height still bound, and no other member has one (${current} current, ${off.length} off — ${off[0] ?? 'none'})`);
-  ok(current === 64 && moved.length === 0,
-    `link bar footprint: every current member measures what its unselected twin measures, so the bar moves no box (${moved.length} moved — ${moved[0] ?? 'none'})`);
+  ok(current === 4 && off.length === 0,
+    `nav-item bar foot: on all 4 current horizontal members the bar is ABSOLUTE, STRETCH/MAX, the item's full width (Full, the default since #4981), flush with its bottom and ${BAR}px high with the height still bound, and no other member has one (${current} current, ${off.length} off — ${off[0] ?? 'none'})`);
+  ok(current === 4 && moved.length === 0,
+    `nav-item bar footprint: every current horizontal member measures what its unselected twin measures, so the bar moves no box (${moved.length} moved — ${moved[0] ?? 'none'})`);
 }
 
 // #2343 PR 2 — AN ASPECT-LOCKED, FIXED-PAINT SLOT, built by the REAL executor. A Button clone whose leading slot carries

@@ -10,7 +10,7 @@ Peers come from three groupings, each derived from the definitions:
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [component-comparison.json](component-comparison.json). All reports: [index](index.md).
 
-## Findings (141)
+## Findings (143)
 
 ### axis values
 
@@ -19,11 +19,12 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **axis expansion** — the expansion axis takes 2 value sets — [collapsed, expanded] in _accordion-indicator, accordion; [collapsed, expanded, none] in nav-item
 - **axis inset** — the inset axis takes 2 value sets — [default, flush] in button, button-destructive, button-neutral; [inset, middle-inset, none] in divider
 - **axis intent** — the intent axis takes 2 value sets — [default, destructive] in menu-item; [neutral, success] in toast
+- **axis orientation** — the orientation axis takes 2 value sets — [horizontal, vertical] in divider, nav-item, step-item, steps; [horizontal] in page-nav
 - **axis placement** — the placement axis takes 3 value sets — [bottom] in menu, popover; [bottom, center, end, full] in dialog; [bottom, end, start, top] in tooltip
 - **axis provider** — the provider axis takes 2 value sets — [apple, facebook, google] in sign-in-button; [apple-pay, google-pay, paypal, shop-pay] in wallet-button
 - **axis selection** — the selection axis takes 4 value sets — [selected, unselected] in nav-item, pagination-item, segmented-control-segment, tab-item, tag, toggle-button, toggle-icon-button; [checked, indeterminate, unchecked] in checkbox-control; [checked, unchecked] in radio-control; [off, on] in switch-control
 - **axis shape** — the shape axis takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [flush, round] in flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress
-- **axis size** — the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar; [medium] in page-nav
+- **axis size** — the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar
 - **axis status** — the status axis takes 5 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row; [default, error, success, warning] in card-number-field, field-message, password-field, search-field, select, text-field, textarea; [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [empty, error, loaded, loading] in image
 - **axis style** — the style axis takes 6 value sets — [outline] in card-number-field, code-input-cell, password-field, search-field, select, text-field, textarea; [border, underline] in pagination, pagination-item; [any, black, blue, gold, purple, silver, white, white-outline] in wallet-button; [black, blue, dark, light, neutral, outline, white] in sign-in-button; [contained, inline] in badge; [inline, standalone] in link
 - **axis tone** — the tone axis takes 3 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link
@@ -48,6 +49,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **image** — image has the variant axis status and no prop of that name
 - **menu-group** — menu-group has the variant axis type and no prop of that name
 - **nav-item** — nav-item has the variant axes selection and expansion and no props of those names
+- **page-nav** — page-nav has the variant axis orientation and no prop of that name
 - **pagination-item** — pagination-item has the variant axis selection and no prop of that name
 - **password-field** — password-field has the variant axes style and status and no props of those names
 - **radio-control** — radio-control has the variant axes selection and status and no props of those names
@@ -80,7 +82,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### size default
 
-- **field-label** — field-label defaults size to small; 55 of 56 sized components default to medium
+- **field-label** — field-label defaults size to small; 54 of 55 sized components default to medium
 
 ### size order
 
@@ -319,6 +321,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | layout | fill, inline, stacked | button-group |
 | offset | control, field | focus-ring |
 | orientation | horizontal, vertical | divider, nav-item, step-item, steps |
+|  | horizontal | page-nav |
 | path | full, parent | breadcrumbs |
 | placement | bottom | menu, popover |
 |  | bottom, center, end, full | dialog |
@@ -340,7 +343,6 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | large, medium, small, x-small | link, list, list-item, spinner |
 |  | large, medium, small, x-large | code-input, code-input-cell |
 |  | large, medium, small, x-large, x-small | avatar |
-|  | medium | page-nav |
 | status | default, error | checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row |
 |  | default, error, success, warning | card-number-field, field-message, password-field, search-field, select, text-field, textarea |
 |  | active, complete, error | progress |
@@ -405,7 +407,6 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 | link | medium, x-small, small, large | medium |
 | list | medium, x-small, small, large | medium |
 | list-item | medium, x-small, small, large | medium |
-| page-nav | medium | medium |
 | pagination | medium, small, large | medium |
 | pagination-item | medium, small, large | medium |
 | password-field | medium, small, large | medium |
@@ -893,7 +894,6 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | link | medium | x-small, small, medium, large |
 |  | list | medium | x-small, small, medium, large |
 |  | list-item | medium | x-small, small, medium, large |
-|  | page-nav | medium | medium |
 |  | pagination | medium | small, medium, large |
 |  | pagination-item | medium | small, medium, large |
 |  | password-field | medium | small, medium, large |

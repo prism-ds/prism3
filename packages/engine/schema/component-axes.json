@@ -1055,8 +1055,8 @@
   },
   "page-nav": {
     "axes": {
-      "size": [
-        "medium"
+      "orientation": [
+        "horizontal"
       ]
     },
     "members": 1,

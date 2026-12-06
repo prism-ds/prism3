@@ -25121,9 +25121,9 @@ arm: {
       { def: componentDefs.find((d) => d.id === 'list-item')!, part: 'number', axes: { size: 4 }, at: { type: 'ordered' } },
       // LINK (#2580): the label crosses size, weight, style and, the first type key to do so, the interaction state. The
       // underline is the state half: a standalone link is plain at rest and underlined at hover, pressed and focus.
-      // `tone` (#4981 D3) is ONE style: the tone moves the ink, never the type or the underline (`#4981 link: neutral
-      // inline` holds that by member).
-      { def: componentDefs.find((d) => d.id === 'link')!, part: 'label', axes: { size: 4, weight: 2, style: 2, tone: 1, state: 2 } },
+      // `tone` (#4981 D3) is not in the key at all: the tone moves the ink, never the type or the underline (`#4981
+      // link: neutral inline` holds that by member).
+      { def: componentDefs.find((d) => d.id === 'link')!, part: 'label', axes: { size: 4, weight: 2, style: 2, state: 2 } },
       // BREADCRUMBS (#2666, call 4 A): the current page binds the two default body rungs. It exists only on a current
       // member.
       { def: componentDefs.find((d) => d.id === 'breadcrumb-item')!, part: 'label', axes: { size: 2 }, at: { kind: 'current' } },
@@ -27622,7 +27622,7 @@ arm: {
           const c = C(m), root = m.root as NN;
           const ink = find(root, 'label')?.paints?.fills;
           if (ink !== `color/interactive/neutral/text/${RUNG[c.state]}`) off.push(`${planComponentName(m)}: label ${ink}`);
-          for (const g of ['collapsedGlyph', 'expandedGlyph']) { const n = find(root, g); if (n && n.paints?.fills !== `color/interactive/neutral/icon/${RUNG[c.state]}`) off.push(`${planComponentName(m)}: ${g} ${n.paints?.fills}`); }
+          for (const g of ['collapsedGlyph', 'expandedGlyph']) { const n = find(root, g) as (NN & { descendantFills?: string }) | undefined; if (n && n.descendantFills !== `color/interactive/neutral/icon/${RUNG[c.state]}`) off.push(`${planComponentName(m)}: ${g} ${n.descendantFills}`); }
           if (c.state === 'hover') {
             const twin = members.find((q) => C(q).state === 'rest' && C(q).orientation === c.orientation && C(q).selection === c.selection && C(q).expansion === c.expansion);
             if (JSON.stringify((twin?.root as NN | undefined)?.paints?.fills) !== JSON.stringify(root.paints?.fills) || (c.selection === 'unselected' && find(root, 'bar'))) off.push(`${planComponentName(m)}: hover box ${JSON.stringify(root.paints)} vs rest ${JSON.stringify((twin?.root as NN | undefined)?.paints)}`);
@@ -42765,6 +42765,8 @@ arm: {
     'toggle-button.selection': { prop: 'selected', map: off('unselected', 'selected'), reason: 'a toggle button is pressed by `selected`, rendering aria-pressed (#4112)' },
     'toggle-icon-button.selection': { prop: 'selected', map: off('unselected', 'selected'), reason: 'a toggle icon button is pressed by `selected`, rendering aria-pressed (#4112)' },
     'pagination-item.selection': { prop: 'current', map: off('unselected', 'selected'), reason: 'the current page is marked by `current`, rendering aria-current="page", as Link does (#2665, #3554 Q-CC15 A)' },
+    // #4981: one member, so the row carries a one-value `orientation` the engine needs to project a set; code has no prop.
+    'page-nav.orientation': { prop: 'label', map: { undefined: 'horizontal' }, reason: 'code has no orientation prop: a page navigation is always a horizontal row (#4981: the one-value axis is how the engine projects one member)' },
     'nav-item.selection': { prop: 'current', map: off('unselected', 'selected'), reason: 'a navigation item marks the current page by `current`, rendering aria-current="page" (#4981, as PageNav.Item and Link did)' },
     // #4007 (held for the owner): one member, so the group carries a one-value `type` the engine needs to project a set.
     // Code has no type prop: every group is a section, with or without its heading, and a radio set is a section too.

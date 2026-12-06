@@ -207,12 +207,12 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // and the migration note says to replace it with a Nav item. PageNav.Item re-points to NavItem, which supersedes it:
   // the set is renamed in place, so a placed item keeps its id and becomes a horizontal Nav item (`orientation` and
   // `expansion` arrive at their first values), keeping whether it is current. Its `size` axis only sized the item, and
-  // NavItem has one size, so the small members merge into the medium ones. PageNav keeps a one-value `size` (a set
-  // needs an axis), so its small member is dropped and kept deprecated by an update.
+  // NavItem has one size, so the small members merge into the medium ones. PageNav's `size` goes the same way (its
+  // small member merges into medium), and the row gains a one-value `orientation` at `horizontal`.
   { def: 'link', kind: 'drop', axis: 'selection', issue: 4981 },
   { def: 'page-nav-item', kind: 'def', to: 'nav-item', issue: 4981 },
   { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
-  { def: 'page-nav', kind: 'drop', axis: 'size', value: 'small', issue: 4981 },
+  { def: 'page-nav', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */

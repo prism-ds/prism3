@@ -404,6 +404,8 @@ const expectedDefaultRung = (defId: string, family: string): string =>
  * fails too. Silent skipping is how a gate's scope shrinks without a decision.
  */
 const NO_SIZE_AXIS: Record<string, string> = {
+  // #4981: PageNav's size went with Link's bar; its items are NavItem, which has one size.
+  'page-nav': 'no size since #4981: the items are NavItem, which has one size, and the row binds one gap (`space.0`); its one axis is a one-value `orientation`',
   // #4981 (owner decisions 2026-12-05/06): one size by decision — the 44px floor, the 16px inset and `type.label.md.*`,
   // the #4975 measurement, so plain and expandable rows line up by construction in every brand.
   'nav-item': 'one size by owner decision (#4981): the 44px floor, the 16px inline inset and the medium label type, so every row of a navigation lines up; its axes are `orientation` × `selection` × `expansion`',
@@ -473,9 +475,6 @@ const SPACING_ONLY_LADDER: Record<string, string> = {
   // #2666: as List — the trail's gap between items is its own size binding; the text, links and separators are sized by
   // the nested BreadcrumbItem and Link, each checked under its own name.
   breadcrumbs: 'its only size-keyed binding is the gap between items (`space.050` / `100`); the steps are sized by the nested BreadcrumbItem and Link, checked under their own names',
-  // #3345, rebuilt on NavItem by #4981: the row's gap between items is its own size binding (one value since #4981);
-  // the items are sized by the nested NavItem, checked under its own name.
-  'page-nav': 'its only size-keyed binding is the gap between items (`space.0`, medium only since #4981); the items are sized by the nested NavItem, checked under its own name',
   // #3055: as Breadcrumbs — the gap between steps is its own size binding; the discs, names and lines are sized by the
   // nested StepItem and Link, each checked under its own name.
   steps: 'its only size-keyed binding is the gap between steps (`space.075` / `100`); the steps are sized by the nested StepItem and Link, checked under their own names',
@@ -619,7 +618,6 @@ const MUST_COVER = [
   'pagination-item', 'pagination',
   'breadcrumb-item', 'breadcrumbs',
   'code-input-cell', 'code-input',
-  'page-nav',
   'step-item', 'steps',
 ];
 

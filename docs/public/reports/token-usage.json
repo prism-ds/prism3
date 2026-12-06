@@ -25868,7 +25868,7 @@
         },
         "page-nav": {
           "keys": [
-            "size.medium.gap"
+            "gap"
           ],
           "parts": {
             "items": {
@@ -35459,8 +35459,8 @@
     "page-nav": {
       "members": 1,
       "axes": {
-        "size": [
-          "medium"
+        "orientation": [
+          "horizontal"
         ]
       },
       "tokens": [

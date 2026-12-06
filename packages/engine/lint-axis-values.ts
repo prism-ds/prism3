@@ -699,16 +699,6 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'size',
-    values: ['medium'],
-    defs: ['page-nav'],
-    relation: 'subset',
-    reason:
-      'One value (#4981): PageNav\'s items are NavItem, which has one size, so the row\'s `small` went with Link\'s bar. The '
-      + 'engine projects no set without an axis, so the row keeps `medium`, as Menu.Group keeps a one-value `type`. A SUBSET '
-      + 'of the canonical ladder: `medium` means what it means there.',
-  },
-  {
-    axis: 'size',
     values: ['medium', 'small'],
     // The `switch-row` ROW keeps `size` (it scales the label ramp, gap and row height) and passes it through
     // to the nested `switch-control` by `follow`; the atom declares the same two-rung ladder (#1354).
@@ -1099,9 +1089,19 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'orientation',
+    values: ['horizontal'],
+    defs: ['page-nav'],
+    relation: 'subset',
+    reason:
+      'One value (#4981): PageNav is always a horizontal row of horizontal Nav items, and the engine projects no set '
+      + 'without an axis (Menu.Group\'s one-value `type` is the precedent). A SUBSET of the canonical set: `horizontal` '
+      + 'means what it means on Divider, Steps and NavItem.',
+  },
+  {
+    axis: 'orientation',
     values: ['horizontal', 'vertical'],
     defs: ['divider', 'steps', 'step-item', 'nav-item'],
-    relation: 'sole',
+    relation: 'canonical',
     reason:
       'The divider\'s RUN (#2455, the owner\'s issue, DRAFT) — which way the rule runs across its container: '
       + 'spanning its width between content stacked above and below (`horizontal`, the default and the code '

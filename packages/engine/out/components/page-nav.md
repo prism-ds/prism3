@@ -17,7 +17,7 @@ A navigation between two to six related pages, such as Log in and Create account
 
 ## Anatomy
 
-Shown on the default member: size `medium`.
+Shown on the default member: orientation `horizontal`.
 
 1. **Container** — The navigation: a row that hugs its items, with no padding, no fill and no baseline.
 2. **Items** — The pages: a native slot holding horizontal Nav items in a row, three by default, the first the current page.
@@ -29,7 +29,7 @@ Shown on the default member: size `medium`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium` | once, when authored | One size: the items are the medium navigation item, 44px tall with a 16px inset. |
+| `orientation` | `horizontal` | once, when authored | — |
 
 ## Usage guidelines
 
@@ -101,7 +101,6 @@ Page titles in sentence case, matching each page heading.
 | --- | --- | --- | --- | --- |
 | `items` | slot of `nav-item`, 2 to 6 | — | yes | The pages, each a horizontal NavItem with a label and an href, in order. One is current. At least two, six at most. |
 | `label` | string | — | yes | The accessible name of the navigation landmark, such as "Account", translated. Assistive technology adds "navigation" itself. |
-| `size` | enum: 'medium' | `medium` | no | One size: the items are the medium navigation item, 44px tall with a 16px inset. |
 | `renderLink` | function | — | no | Renders each item through a router's link, so one anchor renders and the component depends on no router. The plain anchor by default. |
 
 ## Specs
@@ -122,9 +121,9 @@ Generated from the plan that builds the design-file component: 1 member. Values 
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by `size`.
+Keyed by nothing: one row covers every member.
 
-**size=medium**
+**every member**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -132,7 +131,7 @@ Keyed by `size`.
 
 ### Color
 
-Keyed by nothing: one row covers every member.
+Keyed by `orientation`.
 
 ### Nesting and properties
 

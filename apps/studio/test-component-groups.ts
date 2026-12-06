@@ -186,8 +186,8 @@ ok(JSON.stringify(dotDefs.map((d) => d.id).sort()) === JSON.stringify(['radio-co
 // #2952 (#2905 Q5 A, Q7 A): a section holds an ordered LIST of settings blocks, not one. Typed from the decisions: Fields
 // #3345: Page navigation holds the row and its item, the sets whose current page's bar Current page indicator sets
 // (typed here; the bar itself is Link's, which keeps its own section).
-const WIRE_PAGENAVS: [string, string[]][] = [['Page navigation', ['PageNav', 'NavItem']]];
-ok(JSON.stringify(drawn('pagenavs')) === JSON.stringify(WIRE_PAGENAVS), `#3345: Page navigation holds PageNav and PageNav.Item on its page's row (${JSON.stringify(drawn('pagenavs'))})`);
+const WIRE_PAGENAVS: [string, string[]][] = [['Page navigation', ['NavItem', 'PageNav']]];
+ok(JSON.stringify(drawn('pagenavs')) === JSON.stringify(WIRE_PAGENAVS), `#3345, #4981: Page navigation holds NavItem and PageNav on its page's row (${JSON.stringify(drawn('pagenavs'))})`);
 // draws Field options, then Search options below it; Buttons, Tag, Dialog, Banner, Link and Radio one each; Other components and Subcomponents none.
 const WIRE_BLOCKS: Record<string, string[]> = { buttons: ['buttons'], fields: ['fields', 'search'], tags: ['tags'], dialogs: ['dialogs'], banners: ['banners'], links: ['links'], radios: ['radios'], pagenavs: ['pagenavs'], components: [], subcomponents: [] };
 const blocksOf = Object.fromEntries(groups.map((g) => [g.kind, [...(SECTION_BLOCKS[g.kind] ?? [])]]));
@@ -417,7 +417,7 @@ const checkbox = groups.flatMap((g) => g.rows).find((r) => r.label === 'Checkbox
 ok(rowMatches(catalog, checkbox, 'row') && rowMatches(catalog, checkbox, 'CHECKBOX') && !rowMatches(catalog, checkbox, 'slider'),
   'search: a family stays while any of its sets matches ("row" finds Checkbox by Checkbox.Row), case-insensitively, and goes when none does');
 ok(rowMatches(catalog, checkbox, '   '), 'an empty search keeps every row');
-ok(JSON.stringify(familiesToOpen(catalog, 'neutral')) === JSON.stringify(['components|Buttons', 'components|Icon button', 'subcomponents|Flush Icon Button']) && familiesToOpen(catalog, ' ').length === 0,
+ok(JSON.stringify(familiesToOpen(catalog, 'neutral')) === JSON.stringify(['components|Buttons', 'components|Page navigation', 'components|Icon button', 'subcomponents|Flush Icon Button']) && familiesToOpen(catalog, ' ').length === 0,
   `call 7 on #2812: a search opens the families one of whose sets matches, and an empty search opens none (${JSON.stringify(familiesToOpen(catalog, 'neutral'))})`);
 
 console.log('\n4. What a selection costs, and what it builds first (calls 17, idea 7)');

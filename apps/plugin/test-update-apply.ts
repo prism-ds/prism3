@@ -7107,48 +7107,46 @@ section('published — on a set in a team library, what breaks consumer files is
       `published/dialog fill additive: the four fill members are added and nothing breaks library consumers (adds ${JSON.stringify(p?.adds)}, drops ${p?.drops.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
   }
 
-  // LINK GAINS ITS CURRENT PAGE (#2872, owner decisions Q507): a published Link built before the axis existed, its 96
-  // members with no `selection`, updated to the plan with `selection` (unselected first) and the
-  // 48 current-page members. The update gives every existing member `selection=unselected` in place (§2: an added axis
-  // lands on the first plan's value) and adds the 48 selected standalone members; it lists NOTHING as breaking library
-  // consumers (#2839's `breakingOf`): no member dropped or replaced, no property removed or retyped. Applied, each of the
-  // 96 keeps its node id and key, so consumer instances stay linked. With `selected` first, the 48 inline members would
-  // land on a coordinate the set excludes and be dropped, and this arm fails. Counts and segments are typed here.
+  // LINK GAINS ITS TONE (#4981, owner decision D3): a published Link built before the axis existed, at its interactive
+  // look, updated to the plan with `tone` (interactive first) and the neutral members. The update gives every existing
+  // member `tone=interactive` in place (§2: an added axis lands on the first plan's value) and adds the neutral members;
+  // it lists NOTHING as breaking library consumers (#2839's `breakingOf`): no member dropped or replaced, no property
+  // removed or retyped. Applied, each existing member keeps its node id and key, so consumer instances stay linked. With
+  // `neutral` first, every placed link would turn neutral, and this arm fails. (The other half of #4981, the dropped
+  // `selection` members, is the ledger's `drop`: an update keeps them deprecated, as every `drop` entry is.) Counts typed.
   {
-    // The x-small size (#3179) is a later change with its own arm below, so both shapes here are the three-size Link.
+    // The x-small size (#3179) has its own arm below, so both shapes here are the three-size Link.
     const next = plansOf('link').filter((p) => String(p.size) !== 'x-small');
-    // `before` is the pre-#2872 shape, rebuilt from this PR's unselected plans with the `selection` segment taken off. Its
-    // member names are the 96 a published Link carried then; their layers are pinned by test.ts's `#2580 link/…` and
-    // `#2872 link bar` arms (an unselected member carries no bar).
-    const before = next.filter((p) => p.coord.selection === 'unselected').map((p) => {
+    // `before` is the interactive plans with the `tone` segment taken off: a Link that never had the axis.
+    const before = next.filter((p) => p.coord.tone === 'interactive').map((p) => {
       const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
-      delete (q.coord as Record<string, string>).selection;
-      q.gridAxisOrder = q.gridAxisOrder.filter((a) => a !== 'selection');
+      delete (q.coord as Record<string, string>).tone;
+      q.gridAxisOrder = q.gridAxisOrder.filter((a) => a !== 'tone');
       return q;
     });
     const w = await world('link', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))] });
     (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
     const was = identityOf(w.set());
-    ok(before.length === 96 && next.length === 144 && [...was.members.keys()].every((n) => !n.includes('selection=')),
-      `premise: a published Link of 96 members with no selection axis, and a plan of 144 (${was.members.size} → ${next.length})`);
+    ok(before.length === 96 && next.length === 192 && [...was.members.keys()].every((n) => !n.includes('tone=')),
+      `premise: a published Link of 96 members with no tone axis, and a plan of 192 (${was.members.size} → ${next.length})`);
     const { pre, res } = await confirm(w, [{ def: 'link', plans: next }]);
     const p = pre.sets[0];
     const added = p?.adds ?? [];
-    ok(p?.publish === 'CURRENT' && added.length === 48 && added.every((a) => a.includes('style=standalone') && a.includes('selection=selected'))
+    ok(p?.publish === 'CURRENT' && added.length === 96 && added.every((a) => a.includes('tone=neutral'))
       && p.drops.length === 0 && p.replacements.length === 0 && (p.breaking ?? []).length === 0,
-      `published/link current additive: the 48 current-page standalone members are added, nothing is dropped or replaced, and nothing breaks library consumers (adds ${added.length}, drops ${JSON.stringify(p?.drops.slice(0, 2))}, replaced ${p?.replacements.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
-    // In place: each existing member is renamed to its `selection=unselected` coordinate and keeps its id and key.
+      `published/link tone additive: the 96 neutral members are added, nothing is dropped or replaced, and nothing breaks library consumers (adds ${added.length}, drops ${JSON.stringify(p?.drops.slice(0, 2))}, replaced ${p?.replacements.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
+    // In place: each existing member is renamed to its `tone=interactive` coordinate and keeps its id and key.
     const after = identityOf(w.set());
-    const unsel = (name: string): string | undefined => [...after.members.keys()].find((n) => n.includes('selection=unselected')
-      && n.split(', ').filter((seg) => seg !== 'selection=unselected').sort().join(', ') === name.split(', ').sort().join(', '));
-    const lost = [...was.members].filter(([name, m]) => { const to = unsel(name); return !to || after.members.get(to)!.id !== m.id || after.members.get(to)!.key !== m.key; }).map(([n]) => n);
-    ok(!res.refusedAll && after.members.size === 144 && lost.length === 0,
-      `published/link current in place: applied, the 96 existing members become selection=unselected with their node id and key kept, so consumer instances stay linked (${after.members.size} members, ${lost.length} not kept — ${lost.slice(0, 2).join('; ') || 'none'})`);
+    const inter = (name: string): string | undefined => [...after.members.keys()].find((n) => n.includes('tone=interactive')
+      && n.split(', ').filter((seg) => seg !== 'tone=interactive').sort().join(', ') === name.split(', ').sort().join(', '));
+    const lost = [...was.members].filter(([name, m]) => { const to = inter(name); return !to || after.members.get(to)!.id !== m.id || after.members.get(to)!.key !== m.key; }).map(([n]) => n);
+    ok(!res.refusedAll && after.members.size === 192 && lost.length === 0,
+      `published/link tone in place: applied, the 96 existing members become tone=interactive with their node id and key kept, so consumer instances stay linked (${after.members.size} members, ${lost.length} not kept — ${lost.slice(0, 2).join('; ') || 'none'})`);
   }
 
-  // LINK GAINS ITS X-SMALL SIZE (#3179, owner decision D-A5 A): a published Link of 144 members over three sizes, updated
-  // to the plan with `x-small` on the size axis. A value added to an axis that already exists renames nothing: the 144
-  // keep their names, node ids and keys, and the 48 x-small members are added. Nothing is dropped or replaced and nothing
+  // LINK GAINS ITS X-SMALL SIZE (#3179, owner decision D-A5 A): a published Link of 192 members over three sizes (since
+  // #4981's tone), updated to the plan with `x-small` on the size axis. A value added to an axis that already exists
+  // renames nothing: the 192 keep their names, node ids and keys, and the 64 x-small members are added. Nothing is dropped or replaced and nothing
   // breaks library consumers (#2839's `breakingOf`). `before` is this PR's plan with the x-small members taken off, which
   // is the published shape exactly: the other sizes' plans do not read the size list. Counts are typed here.
   {
@@ -7158,18 +7156,18 @@ section('published — on a set in a team library, what breaks consumer files is
     const w = await world('link', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraStyles: [...new Set(next.flatMap((p) => planTextStyles(p.root)))] });
     (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
     const was = identityOf(w.set());
-    ok(before.length === 144 && next.length === 192 && [...was.members.keys()].every((n) => !n.includes('size=x-small')),
-      `premise: a published Link of 144 members with no x-small, and a plan of 192 (${was.members.size} → ${next.length})`);
+    ok(before.length === 192 && next.length === 256 && [...was.members.keys()].every((n) => !n.includes('size=x-small')),
+      `premise: a published Link of 192 members with no x-small, and a plan of 256 (${was.members.size} → ${next.length})`);
     const { pre, res } = await confirm(w, [{ def: 'link', plans: next }]);
     const p = pre.sets[0];
     const added = p?.adds ?? [];
-    ok(p?.publish === 'CURRENT' && added.length === 48 && added.every((a) => a.includes('size=x-small'))
+    ok(p?.publish === 'CURRENT' && added.length === 64 && added.every((a) => a.includes('size=x-small'))
       && p.drops.length === 0 && p.replacements.length === 0 && (p.breaking ?? []).length === 0,
-      `published/link x-small additive: the 48 x-small members are added, nothing is dropped or replaced, and nothing breaks library consumers (adds ${added.length}, drops ${JSON.stringify(p?.drops.slice(0, 2))}, replaced ${p?.replacements.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
+      `published/link x-small additive: the 64 x-small members are added, nothing is dropped or replaced, and nothing breaks library consumers (adds ${added.length}, drops ${JSON.stringify(p?.drops.slice(0, 2))}, replaced ${p?.replacements.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
     const after = identityOf(w.set());
     const lost = [...was.members].filter(([name, m]) => { const to = after.members.get(name); return !to || to.id !== m.id || to.key !== m.key; }).map(([n]) => n);
-    ok(!res.refusedAll && after.members.size === 192 && lost.length === 0,
-      `published/link x-small in place: applied, the 144 existing members keep their names, node ids and keys, so consumer instances stay linked (${after.members.size} members, ${lost.length} not kept — ${lost.slice(0, 2).join('; ') || 'none'})`);
+    ok(!res.refusedAll && after.members.size === 256 && lost.length === 0,
+      `published/link x-small in place: applied, the 192 existing members keep their names, node ids and keys, so consumer instances stay linked (${after.members.size} members, ${lost.length} not kept — ${lost.slice(0, 2).join('; ') || 'none'})`);
   }
 
   // LIST AND LIST.ITEM GAIN THEIR X-SMALL SIZE (#3330, owner decisions Q1–Q4 A): a published set of 9 members over three

@@ -3926,19 +3926,12 @@
         },
         "renderLink": {
           "type": "function"
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "medium"
-          ]
         }
       },
       "states": [],
       "variants": {
-        "size": [
-          "medium"
+        "orientation": [
+          "horizontal"
         ]
       },
       "slots": []

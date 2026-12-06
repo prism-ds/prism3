@@ -569,13 +569,13 @@ ok(TINTED.length > 0 && washPaints > 0,
   `#1646 the solid-tint materializations round-trip too — ${TINTED.length} def(s), ${washPaints} tinted-wash paint bindings among their plans`);
 
 {
-  // THE PREMISE AND THE ROW (#3345): the Partial rows are Link alone (the only def with a current-page bar), their plans
-  // carry the share, and they were built and read back, members and all. The read-back itself is the inventory's: any
-  // divergence on `link@partial` fails the gate by name below.
+  // THE PREMISE AND THE ROW (#3345): the Partial rows are NavItem alone (the only def with a current-page bar since
+  // #4981), their plans carry the share, and they were built and read back, members and all. The read-back itself is the
+  // inventory's: any divergence on `nav-item@partial` fails the gate by name below.
   const shares = PARTIAL.flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET })).reduce((n, p) => n + (JSON.stringify(p.root).match(/"footShare":0\.5/g) ?? []).length, 0);
   const rows = inventory.filter((i) => PARTIAL.some((d) => d.id === i.def));
-  ok(JSON.stringify(PARTIAL.map((d) => d.id)) === '["link@partial"]' && shares > 0 && rows.length === 1 && rows[0].members > 0 && rows[0].divergences.length === 0,
-    `#3345 partial round-trip: the Partial-materialized Link is built and read back clean — ${JSON.stringify(PARTIAL.map((d) => d.id))}, ${shares} partial bars among its plans, ${rows[0]?.members ?? 0} members, ${rows[0]?.divergences.length ?? 'no'} divergences${rows[0]?.divergences.length ? ` (${JSON.stringify(rows[0].divergences.slice(0, 2))})` : ''}`);
+  ok(JSON.stringify(PARTIAL.map((d) => d.id)) === '["nav-item@partial"]' && shares > 0 && rows.length === 1 && rows[0].members > 0 && rows[0].divergences.length === 0,
+    `#3345 partial round-trip: the Partial-materialized NavItem is built and read back clean — ${JSON.stringify(PARTIAL.map((d) => d.id))}, ${shares} partial bars among its plans, ${rows[0]?.members ?? 0} members, ${rows[0]?.divergences.length ?? 'no'} divergences${rows[0]?.divergences.length ? ` (${JSON.stringify(rows[0].divergences.slice(0, 2))})` : ''}`);
 }
 // 8: button ×3 and, since #4353 (owner decision 3 A), toggle-button, each at edges and smaller.
 // WHICH DEFS, BY ID, NOT HOW MANY (#4510). This held `BUTTON_LAID.length === <n>`, raised by hand when a def joined the
@@ -2327,9 +2327,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
         : typeof pad === 'number' && pad > 0 && x === pad + 1 ? '' : `${planComponentName(p)}: first child at x=${String(x)}, padding ${String(pad)} + 1 = ${String(typeof pad === 'number' ? pad + 1 : '?')}`;
     }
   }
-  // 32 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 29 vary.
-  ok(allParts.size === 29 && pairs > 1000 && allOff.length === 0 && anchor === '',
-    `#4599 footprint: every member of each of the ${allParts.size} of 29 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  // 33 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 30 vary.
+  // NavItem's container joins with #4981 (its vertical current item's 2px start edge).
+  ok(allParts.size === 30 && pairs > 1000 && allOff.length === 0 && anchor === '',
+    `#4599 footprint: every member of each of the ${allParts.size} of 30 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION, in the gate's own terms: ONE filled button draws no transparent stroke. Its weight leaves the layout, so it
   // reads 1px less inset per side than its outline sibling, and the footprint check names that member.
   {
