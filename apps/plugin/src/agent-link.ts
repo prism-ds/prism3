@@ -7,6 +7,11 @@
  * writes nothing in the `prism3agent` namespace: a command sitting in a file's inbox does nothing until
  * someone with that file open turns the link on in THEIR plugin session.
  *
+ * A DEVELOPMENT BUILD REMEMBERS THE SWITCH (#4994, owner decision 2026-12-06, pre-release). `dist/` keeps the owner's
+ * last switch in `clientStorage` and, at launch, calls `setOn(true)` for them if they left it on (`main.ts`,
+ * `AGENT_LINK_KEY`). This module is unchanged by it: the switch-on is the owner's choice replayed, and STALE ON SWITCH-ON
+ * below applies to it. A release build carries none of it (`lint-release-bundle.ts`).
+ *
  * THE MAILBOX. A cloud agent's only Figma access is the hosted MCP's `use_figma`, which runs plugin-API
  * JavaScript against the file — so the agent and this plugin meet in the file's root shared plugin data
  * (`MAILBOX` in `agent-protocol.ts` lists the keys and who writes each). While the link is on the plugin
