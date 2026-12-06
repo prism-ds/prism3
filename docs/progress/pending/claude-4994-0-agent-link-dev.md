@@ -1,0 +1,9 @@
+## (2026-12-06) — Development builds remember the Agent link switch (#4994 PR 0)
+
+**What changed.** An audit of 38 Mac verification jobs counted switching the Agent link on as the most common hand step (about 27 jobs): the link started off at every launch. The owner decided (2026-12-06, pre-release) that development builds (`dist/`) remember the switch; the release builds keep today's default. `main.ts` keeps the owner's last switch under the clientStorage key `prism3:agent-link-on` (per person and per machine, like the Theme choice) and, on `ui-ready`, switches the link on if it was left on. `agent-link.ts` is unchanged: the switch-on is the owner's choice replayed through `setOn`, so STALE ON SWITCH-ON still answers whatever was queued while the plugin was closed. No visible string changed.
+
+**Three choices worth knowing.** Only the switch writes the key, never the close handler, so closing the plugin turns the link off (its record goes, #4735) without forgetting the choice. A switch made while the launch's read is still waiting wins over the stored value (`agentLinkSwitched`). Each use sits behind a bare `PRISM3_DEV` at its site, the #2530 mechanism, so esbuild drops the key, the read, the write and the flag from both releases; `lint-release-bundle.ts` gained `[dev-agent-link-kept]` to prove it.
+
+**Tests.** `test-agent-link-kept.ts` launches the real `main.ts` several times (a fresh module per launch, by a query on its URL) over one shared clientStorage Map, with hand-typed expectations: dev/first, dev/kept, dev/close, dev/relaunch (on by itself, a waiting entry answered stale), dev/off, dev/race, release/off (a kept `true` left by a dev build does nothing) and release/none (nothing written).
+
+**Size.** `release/main.js` grows by a few bytes only (the dropped branches leave nothing but their surroundings); the measured delta is in the PR.

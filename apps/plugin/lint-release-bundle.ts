@@ -111,6 +111,16 @@ const DEV_ONLY: readonly Marker[] = [
     negative: 'var FILE_FACTS_FORMAT = "prism3-file-fact/0.2";',
     what: 'the file facts scan the dev-only `scan-facts` runs (`file-facts.ts` through `file-facts-run.ts`): no scan ships in a release',
   },
+  {
+    // #4994 (owner decision, 2026-12-06): a dev build remembers the Agent link's switch across launches; a release build
+    // keeps it off at every launch, so it carries neither the clientStorage key nor its reader and writer (`main.ts`).
+    name: 'dev-agent-link-kept',
+    re: /prism3:agent-link-on/,
+    in: ['main.js'],
+    positive: 'AGENT_LINK_KEY = "prism3:agent-link-on"',
+    negative: 'THEME_PREF_KEY = "prism3:agent-link"',
+    what: "the dev build's remembered Agent link switch (`main.ts` `AGENT_LINK_KEY`): a release starts with the link off",
+  },
 ];
 
 /** THE NETWORK-ONLY CODE (#3147, the owner's Q3147.1 A and Q3147.5 A): the desktop bridge relay left dev-only and ships in
