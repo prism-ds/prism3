@@ -674,7 +674,7 @@ export type MainToUi =
   | { type: 'open-update-file' }
   /** The file's Documentation settings (#2909, `doc-settings.ts`): on `ui-ready`, and as the answer to each
    *  `doc-settings-save`, with `error` when the save was refused (the settings are then the file's, unchanged). */
-  | { type: 'doc-settings'; settings: DocSettings; error?: string }
+  | { type: 'doc-settings'; settings: DocSettings; error?: string; ok?: false }
   /** #4469: the answer to `manifest-export`: the file's component manifest as JSON to download, or `null` when the file
    *  holds none (no set built or updated since the manifest existed), with `error` when it could not be read. */
   | { type: 'component-manifest'; text: string | null; error?: string }
@@ -730,7 +730,7 @@ export type MainToUi =
   | { type: 'panels-clean-result'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string }
   /** #3129 Q833 A: the answer to `add-queue`: the queue after the write, read as `file-sets`' `queued` is. `error` when the
    *  write was refused; `queued` is then the queue as the file holds it. */
-  | { type: 'add-queue'; queued: string[]; error?: string }
+  | { type: 'add-queue'; queued: string[]; error?: string; ok?: false }
   /** #2956: the answer to `updates-off`: the set and what was asked; `error` when it could not be written. */
   | { type: 'updates-off'; def: string; off: boolean; ok: boolean; error?: string }
   /** #3119: whether the file holds `def`'s set, posted after every Build set (the panel's or an agent's) and when a

@@ -120,9 +120,9 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    that only ever increases, as MCP requires. No `total` is sent, since the run's total is not known
    until it ends; `message` carries the phase's own fraction, e.g. `wire 24/48`.
 
-Commands: `status`, `apply-theme {input}`, `build-components {def?}`, `file-setup`,
+Commands: `status`, `apply-theme {input, collisions?}` (a refused apply names each collision in `data.conflicts` with its `key`; send `collisions: {<key>: 'skip' | 'rename'}` back, and a re-refusal's `data.chosen` with it, #4994), `build-components {def?}`, `file-setup`,
 `style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components`, `update-file {confirm?, previewHash?, choices?}` (#4994, Update file's Update step as the panel plans it), `capture-baseline`,
-`adopt-members`, `draw-specs` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
+`adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add` and `style-guide-select {tables?, view?, titles?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
 `audit-frames {ids, legacy?, nameRule?}` and `snapshot {id, scale?}`, `activity {since?, limit?}` (#3309, the Activity
 drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`

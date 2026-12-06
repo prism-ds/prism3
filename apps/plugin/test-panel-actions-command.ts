@@ -1,0 +1,385 @@
+/**
+ * #4994 PR B — THE AGENT'S COMMANDS FOR THE PANEL-ONLY ACTIONS CALL WHAT THE PANEL CALLS, THROUGH THE REAL `main.ts`.
+ *
+ *   npx tsx apps/plugin/test-panel-actions-command.ts
+ *
+ * Each command and the panel's own message for the same action reach one function in `main.ts`, and answer with the
+ * panel's own answer message, which the dispatcher forwards to the panel as it does every agent verdict:
+ *   add-queue           Components' boxes, Update file's Remove        → `addQueue`          → `add-queue`
+ *   panels-add          Docs › Usage panels' add                      → `saveDocs`          → `doc-settings`
+ *   style-guide-select  Docs › Style guides' selection and its add   → `saveDocs`, with the page's own `savedOf` and
+ *                                                                     `addedWith` over the catalog the page lists
+ *   updates-off         Update file's Turn off updates / back on     → `ACTIONS.updatesOff` → `updates-off`
+ *   apply-theme         Apply's collision choices (`collisions`)      → `ACTIONS.applyTheme`, with the choices
+ *
+ * INDEPENDENCE (docs/34): each arm holds the outcome to values typed here (the queue, the stored record, the table keys
+ * the host's variables give, the error words), read back off the file's data, never off the command's own report alone.
+ * Where the panel's path is driven too, both are held to the same literal, so neither is the other's oracle.
+ *
+ * Arms, each failing by name:
+ *   queue/agent        add-queue adds two sets; its verdict and the file's queue say so, and the panel is told.
+ *   queue/panel        the panel's remove of one leaves the other, as the agent's later remove leaves none.
+ *   queue/bad          an id list that is not one is refused, and nothing is written.
+ *   panels/agent       panels-add stores usage panels added and shows the add notice; again, the again notice.
+ *   panels/panel       the panel's add on a fresh file stores the same record.
+ *   guides/select      style-guide-select keeps the selection by key, the queue untouched.
+ *   guides/add         with add, the queue becomes the selected tables in view, as the page's add makes it.
+ *   guides/unknown     a table key the file does not list is refused by name, nothing saved.
+ *   off/route          updates-off and the panel's message reach `ACTIONS.updatesOff` with the same arguments.
+ *   apply/collisions   apply-theme with collisions reaches `ACTIONS.applyTheme` with them, as the panel's message does.
+ *   queue/unknown      an id that is not a set Prism3 builds is refused by name, the command fails, nothing is written.
+ *   queue/notice       the agent's add shows the panel's add notice with View updates; its remove shows none.
+ *   queue/refused, panels/refused, guides/refused   a write the file refuses fails each command (`ok: false`), in the
+ *                      words the panel shows, with nothing written and no add notice.
+ *   off/real           updates-off, unstubbed: off, then back on, read back off the set's own mark.
+ *   off/held by the panel   an agent's updates-off while the panel's holds the file is refused busy, writing nothing;
+ *                      the panel's second click is refused too.
+ *   off/announced      the agent's updates-off is announced: agent-started's busy, and the run notice's words.
+ *   off/held by the agent   the panel's updates-off while the agent's holds the file is refused busy.
+ *   apply/keys         the real Apply Theme into the file shim: a refusal gives each conflict its `key` in data.
+ *   apply/chosen       a Rename onto a taken name is refused again, with `data.chosen`, nothing written.
+ *   apply/applies      sent back with `data.chosen` and the new key, the apply writes, the person's items left alone.
+ *
+ * BY-NAME MUTATIONS (each proven red, then restored; listed in the PR): `addQueue` posting to the panel directly instead
+ * of through its sink → `queue/agent`; `panelsAdd` saving `panels: false` → `panels/agent`; `styleGuideSelect` ignoring
+ * `add` → `guides/add`; its unknown-key refusal dropped → `guides/unknown`; the `apply-theme` route passing no collisions →
+ * `apply/collisions`; the `updates-off` route swapping `off` → `off/route`. From the review of #5005: `ACTIONS.updatesOff`
+ * unguarded (M1) → `off/held by the panel`, `off/held by the agent`; `updates-off` dropped from `guardFor` (M2) →
+ * `off/announced`; `setUpdatesOff` writing `designer` on back on (M7) → `off/real`; the agent's conflicts without `key` →
+ * `apply/keys`; `chosen` left out of the agent's data → `apply/chosen`; `renamedOf` dropping the suffix → `apply/chosen`;
+ * the unknown-id refusal dropped → `queue/unknown`; `style-guide-select`'s refusal without `ok: false` → `guides/unknown`.
+ * From the review @ 1a1eb6dc (S4) and the owner's B on #5005: `addQueue`'s catch without `ok: false` → `queue/refused`;
+ * `saveDocs`' catch without it → `panels/refused` and `guides/refused`; `agentAddQueue` passing no add → `queue/notice`.
+ */
+import { envelope } from './agent-snippets';
+import { readDocSettings } from './src/doc-settings';
+import { readQueue } from './src/add-queue';
+import { ADD_NOTICE, ADD_NOTICE_AGAIN, ADD_NOTICE_ACTION } from './src/add-notice';
+import { readSaved } from '../studio/src/state/style-guides';
+import { FileShim } from './file-shim';
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+
+const PRISM3 = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
+
+let failed = 0;
+let executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+const section = (s: string) => console.log(`\n${s}`);
+
+/* ── the host: `test-style-guide-page.ts`'s variables, with the root's data kept ───────────────────────────── */
+const shared = new Map<string, string>();
+const plugin = new Map<string, string>();
+/** A file that refuses writes to the keys it matches, as a read-only file would (review of #5005, S4). Off: null. */
+let refuse: RegExp | null = null;
+const READ_ONLY = 'this file is read-only';
+const guard = (k: string): void => { if (refuse?.test(k)) throw new Error(READ_ONLY); };
+const root = {
+  name: 'panel actions test file', type: 'DOCUMENT', children: [] as unknown[],
+  findAllWithCriteria: () => [],
+  getSharedPluginData: (ns: string, k: string) => shared.get(`${ns}:${k}`) ?? '',
+  setSharedPluginData: (ns: string, k: string, v: string) => { guard(`${ns}:${k}`); if (v === '') shared.delete(`${ns}:${k}`); else shared.set(`${ns}:${k}`, v); },
+  getSharedPluginDataKeys: (ns: string) => [...shared.keys()].filter((x) => x.startsWith(`${ns}:`)).map((x) => x.slice(ns.length + 1)),
+  getPluginData: (k: string) => plugin.get(k) ?? '',
+  setPluginData: (k: string, v: string) => { guard(k); if (v === '') plugin.delete(k); else plugin.set(k, v); },
+};
+const cols = [
+  { id: 'C:ramp', name: 'ramp', modes: [{ modeId: 'r:0', name: 'Value' }], defaultModeId: 'r:0' },
+  { id: 'C:alt', name: 'alt', modes: [{ modeId: 'a:0', name: 'Light' }, { modeId: 'a:1', name: 'Dark' }], defaultModeId: 'a:0' },
+];
+const vars = [
+  { id: 'V:1', name: 'ramp/100', variableCollectionId: 'C:ramp', resolvedType: 'COLOR', description: '', valuesByMode: { 'r:0': { r: 1, g: 0, b: 0, a: 1 } } },
+  { id: 'V:2', name: 'alt/text/primary', variableCollectionId: 'C:alt', resolvedType: 'COLOR', description: '', valuesByMode: { 'a:0': { type: 'VARIABLE_ALIAS', id: 'V:1' }, 'a:1': { r: 0, g: 0, b: 1, a: 1 } } },
+];
+const posted: any[] = [];
+const notices: string[] = [];
+/** Each notice's button text, in step with `notices` ('' for a notice with none). */
+const buttons: string[] = [];
+const host: Record<string, unknown> = {
+  showUI: () => undefined,
+  ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
+  on: () => undefined,
+  notify: (m: string, o?: { button?: { text?: string } }) => { notices.push(m); buttons.push(o?.button?.text ?? ''); return { cancel: () => undefined }; },
+  root,
+  currentPage: { name: 'Page 1', children: [] },
+  loadAllPagesAsync: async () => undefined,
+  variables: { getLocalVariableCollectionsAsync: async () => cols, getLocalVariablesAsync: async () => vars },
+  getLocalTextStylesAsync: async () => [], getLocalEffectStylesAsync: async () => [], getLocalPaintStylesAsync: async () => [], getLocalGridStylesAsync: async () => [],
+  listAvailableFontsAsync: async () => [],
+};
+const g = globalThis as Record<string, unknown>;
+g.figma = host; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-06T00:00:00Z tree-test0000'; g.PRISM3_DEV = false;
+const main = await import('./src/main');
+const settle = () => new Promise<void>((r) => setImmediate(r));
+/** Waits for `pred` across real timers too (the plugin hands the thread back on `setTimeout`, `breathe`), up to `ms`. */
+const until = async (pred: () => boolean, ms = 60_000): Promise<void> => {
+  const end = Date.now() + ms;
+  while (!pred() && Date.now() < end) { await settle(); await new Promise<void>((r) => setTimeout(r, 1)); }
+};
+/** Lets any run in flight reach its next await on a held page, or its end: a few real-timer turns. */
+const drain = async (): Promise<void> => { for (let i = 0; i < 30; i++) { await settle(); await new Promise<void>((r) => setTimeout(r, 1)); } };
+const toMain = async (m: unknown): Promise<void> => {
+  (host.ui as { onmessage: (m: unknown) => void }).onmessage(m);
+  for (let i = 0; i < 60; i++) await settle();
+};
+/** One command over the desktop bridge's path; its result. */
+const agent = async (cmd: string, args: Record<string, unknown>): Promise<any> => {
+  const c = envelope(cmd, args);
+  posted.length = 0;
+  (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-command', command: c });
+  await until(() => posted.some((m) => m?.type === 'agent-result' && m.result?.id === c.id));
+  return posted.find((m) => m?.type === 'agent-result' && m.result?.id === c.id)?.result;
+};
+const verdictOf = (r: any): any => r?.result?.verdict;
+/** Docs' record as the file holds it, wherever `file-record.ts` keeps it. */
+const rawDocs = (): string => JSON.stringify([...shared, ...plugin].filter(([k]) => k.includes('docSettings')));
+/** The file's data less the agent link's own records (`prism3agent`: the link record names each command it ran). */
+const fileData = (): string => JSON.stringify([...[...shared].filter(([k]) => !k.startsWith('prism3agent:')), ...plugin]);
+// The table keys the host's two collections give (`catalogFor`): kind, collection id, and the table's group.
+const KEYS = ['color|C:ramp|ramp', 'color|C:alt|alt/text'];
+/** `saveDocs`' refusal, typed from its words, with the host's reason in it. */
+const DOCS_REFUSED = "Couldn't save the Docs settings in this file (this file is read-only). Check you can edit this file, then try again.";
+await toMain({ type: 'ui-ready' });
+await toMain({ type: 'agent-link', on: true });
+
+/* ── add-queue ───────────────────────────────────────────────────────────────────────────────────────────── */
+section('add-queue — Components\' boxes and Update file\'s Remove');
+{
+  notices.length = 0; buttons.length = 0;
+  const r = await agent('add-queue', { ids: ['tag', 'badge'], on: true });
+  const added = { notices: notices.splice(0), buttons: buttons.splice(0) };
+  ok(same(added, { notices: [ADD_NOTICE], buttons: [ADD_NOTICE_ACTION] }),
+    `queue/notice: the agent's add shows the panel's add notice, "Added for the next file update." with View updates (${JSON.stringify(added)})`);
+  const told = posted.some((m) => m.type === 'add-queue' && same(m.queued, ['tag', 'badge']));
+  ok(verdictOf(r)?.type === 'add-queue' && same(verdictOf(r)?.queued, ['tag', 'badge']) && same(readQueue(root as never).sort(), ['badge', 'tag']) && told,
+    `queue/agent: add-queue adds tag and badge; its verdict and the file's queue say so, and the panel is told (${JSON.stringify({ verdict: verdictOf(r), file: readQueue(root as never), told })})`);
+  posted.length = 0;
+  await toMain({ type: 'add-queue', ids: ['badge'], on: false });
+  const panel = posted.find((m) => m.type === 'add-queue');
+  notices.length = 0;
+  const r2 = await agent('add-queue', { ids: ['tag'], on: false });
+  ok(notices.length === 0, `queue/notice: the agent's remove shows no notice (${JSON.stringify(notices)})`);
+  ok(same(panel?.queued, ['tag']) && same(verdictOf(r2)?.queued, []) && readQueue(root as never).length === 0,
+    `queue/panel: the panel's remove of badge leaves tag; the agent's remove of tag leaves none (${JSON.stringify({ panel: panel?.queued, agent: verdictOf(r2)?.queued, file: readQueue(root as never) })})`);
+  const before = fileData();
+  const bad = await agent('add-queue', { ids: 'tag', on: true });
+  ok(bad?.ok === false && bad?.error?.code === 'bad-args' && bad?.error?.message === 'add-queue needs args.ids: one or more component def ids' && fileData() === before,
+    `queue/bad: an id list that is not one is refused, nothing written (${JSON.stringify(bad?.error)})`);
+  const miss = await agent('add-queue', { ids: ['tag', 'no-such-def'], on: true });
+  ok(miss?.ok === false && verdictOf(miss)?.error === 'no component set no-such-def for the add queue — it takes the ids of the sets Prism3 builds' && fileData() === before,
+    `queue/unknown: an id that is not a set Prism3 builds is refused by name, and nothing is written, not even the known one (${JSON.stringify({ ok: miss?.ok, verdict: verdictOf(miss) })})`);
+  refuse = /addQueue/; notices.length = 0;
+  const shut = await agent('add-queue', { ids: ['tag'], on: true });
+  refuse = null;
+  ok(shut?.ok === false && verdictOf(shut)?.error === READ_ONLY && readQueue(root as never).length === 0 && fileData() === before && notices.length === 0,
+    `queue/refused: a write the file refuses fails the command with the host's words, nothing written, no notice (${JSON.stringify({ ok: shut?.ok, verdict: verdictOf(shut), notices })})`);
+}
+
+/* ── panels-add ──────────────────────────────────────────────────────────────────────────────────────────── */
+section('panels-add — Docs › Usage panels\' add');
+{
+  // A fresh file's record says panels are not added (#4809): written as the panel's cover switch writes it.
+  await toMain({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } });
+  notices.length = 0;
+  const r = await agent('panels-add', {});
+  const stored = readDocSettings(root as never);
+  ok(verdictOf(r)?.type === 'doc-settings' && verdictOf(r)?.settings?.panels === true && stored.panels === true && stored.cover === true && same(notices, [ADD_NOTICE]),
+    `panels/agent: panels-add stores usage panels added, keeps the cover, and shows the add notice (${JSON.stringify({ settings: verdictOf(r)?.settings, stored, notices })})`);
+  notices.length = 0;
+  await agent('panels-add', {});
+  ok(readDocSettings(root as never).panels === true && same(notices, [ADD_NOTICE_AGAIN]), `panels/agent: again, it says they are already in the next update (${JSON.stringify(notices)})`);
+  // The panel's add, on a record as fresh, stores the same.
+  const agentRecord = rawDocs();
+  await toMain({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } });
+  await toMain({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null }, add: 'new' });
+  const panelRecord = rawDocs();
+  ok(readDocSettings(root as never).panels === true && panelRecord === agentRecord, `panels/panel: the panel's add stores the record the agent's did (${panelRecord})`);
+  await toMain({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } });
+  const before = fileData();
+  refuse = /docSettings/; notices.length = 0;
+  const shut = await agent('panels-add', {});
+  refuse = null;
+  ok(shut?.ok === false && verdictOf(shut)?.error === DOCS_REFUSED && fileData() === before && notices.length === 0,
+    `panels/refused: a write the file refuses fails the command in the panel's words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
+}
+
+/* ── style-guide-select ──────────────────────────────────────────────────────────────────────────────────── */
+section('style-guide-select — Docs › Style guides\' selection and add');
+{
+  posted.length = 0;
+  await toMain({ type: 'style-guide-catalog-request' });
+  const cat = posted.find((m) => m.type === 'style-guide-catalog')?.catalog;
+  const keys: string[] = (cat?.tables ?? []).map((t: any) => t.key);
+  ok(same(keys, KEYS), `fixture: the catalog the page lists has the tables typed here (${JSON.stringify(keys)})`);
+  const r = await agent('style-guide-select', { tables: [KEYS[1]] });
+  const rec = readSaved(readDocSettings(root as never).styleGuide);
+  ok(verdictOf(r)?.type === 'doc-settings' && same(rec?.tables, [KEYS[1]]) && same(rec?.added, []) && rec?.view === null,
+    `guides/select: the selection is kept by key, every collection in view, the queue untouched (${JSON.stringify(rec)})`);
+  const r2 = await agent('style-guide-select', { add: true });
+  const rec2 = readSaved(readDocSettings(root as never).styleGuide);
+  ok(verdictOf(r2)?.settings?.styleGuide && same(rec2?.tables, [KEYS[1]]) && same(rec2?.added, [KEYS[1]]),
+    `guides/add: with add, the queue becomes the selected tables in view (${JSON.stringify(rec2)})`);
+  const before = fileData();
+  const r3 = await agent('style-guide-select', { tables: ['no-such-table'] });
+  ok(r3?.ok === false && String(verdictOf(r3)?.error).startsWith('no style-guide table no-such-table in this file — it lists ') && fileData() === before,
+    `guides/unknown: an unknown table key is refused by name, nothing saved (${verdictOf(r3)?.error})`);
+  refuse = /docSettings/; notices.length = 0;
+  const shut = await agent('style-guide-select', { tables: [KEYS[0]], add: true });
+  refuse = null;
+  ok(shut?.ok === false && verdictOf(shut)?.error === DOCS_REFUSED && fileData() === before && notices.length === 0,
+    `guides/refused: a write the file refuses fails the command in the panel's words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
+}
+
+/* ── updates-off and apply-theme: the same entries in the action table ───────────────────────────────────── */
+section('updates-off and apply-theme — the panel\'s entries in the action table');
+{
+  const actions = main.ACTIONS as unknown as Record<string, (...a: any[]) => Promise<void>>;
+  const calls: { name: string; args: unknown[] }[] = [];
+  const wasOff = actions.updatesOff, wasApply = actions.applyTheme;
+  actions.updatesOff = async (...a) => { calls.push({ name: 'updatesOff', args: a.slice(0, -1) }); a[a.length - 1].post({ type: 'updates-off', def: a[0], off: a[1], ok: true }); };
+  actions.applyTheme = async (...a) => { calls.push({ name: 'applyTheme', args: a.slice(0, -1) }); a[a.length - 1].post({ type: 'apply-result', ok: true, headline: '✓ stand-in', summary: '' }); };
+  await toMain({ type: 'updates-off', def: 'skeleton', off: true });
+  await agent('updates-off', { def: 'skeleton', off: true });
+  await agent('updates-off', { def: 'skeleton', off: false });
+  ok(same(calls.splice(0), [{ name: 'updatesOff', args: ['skeleton', true] }, { name: 'updatesOff', args: ['skeleton', true] }, { name: 'updatesOff', args: ['skeleton', false] }]),
+    'off/route: updates-off reaches ACTIONS.updatesOff with the def and the direction, as the panel\'s message does');
+  const input = { id: 'stand-in', name: 'Stand-in' };
+  const collisions = { 'variable:color:brand/primary': 'rename', 'text:body/md': 'skip' };
+  await toMain({ type: 'apply-theme', input, collisions });
+  await agent('apply-theme', { input, collisions });
+  await agent('apply-theme', { input });
+  ok(same(calls.splice(0), [{ name: 'applyTheme', args: [input, collisions] }, { name: 'applyTheme', args: [input, collisions] }, { name: 'applyTheme', args: [input, undefined] }]),
+    'apply/collisions: apply-theme with collisions reaches ACTIONS.applyTheme with them, as the panel\'s message does; without, none');
+  actions.updatesOff = wasOff; actions.applyTheme = wasApply;
+}
+
+/* ── updates-off, unstubbed: the shared write, its guard and its notice ─────────────────────────────────── */
+// The review of #5005, S2: the arms above prove the route; these run the real `setUpdatesOff` behind its real guard. A
+// set the host holds carries the mark, read back off the node by the namespace and key TYPED HERE (`updates-off.ts`).
+// Its page's `loadAsync` can be held open, which holds the write mid-run (`loadPagesYielding`), so the guard is held.
+section('updates-off — the real write, its run guard and its run notice');
+{
+  const marks = new Map<string, string>();
+  const set = { name: 'tag', type: 'COMPONENT_SET', id: 'S:tag', children: [] as unknown[],
+    getSharedPluginData: (ns: string, key: string) => marks.get(`${ns}|${key}`) ?? '',
+    setSharedPluginData: (ns: string, key: string, v: string) => { if (v === '') marks.delete(`${ns}|${key}`); else marks.set(`${ns}|${key}`, v); } };
+  const find = (c?: { types?: readonly string[] }) => ((c?.types ?? []).includes('COMPONENT_SET') ? [set] : []);
+  let hold: Promise<void> | null = null;
+  let release = (): void => undefined;
+  const holdPages = (): void => { hold = new Promise<void>((r) => { release = () => { hold = null; r(); }; }); };
+  const page = { type: 'PAGE', name: 'Tag', children: [set], findAllWithCriteria: find, loadAsync: () => hold ?? Promise.resolve() };
+  const savedFind = root.findAllWithCriteria, savedKids = root.children;
+  (root as Record<string, unknown>).findAllWithCriteria = find;
+  root.children = [page];
+  const mark = (): string => marks.get('prism3|updatesOff') ?? '';
+  const BUSY = 'Build set is already running. Try again when it finishes.';
+  const RUN_LINE = 'Agent running Updates off — closing Prism3 now stops it partway.';
+
+  // The round trip, through the agent alone.
+  const on = await agent('updates-off', { def: 'tag', off: true });
+  const markOn = mark();
+  const back = await agent('updates-off', { def: 'tag', off: false });
+  ok(markOn === 'designer' && verdictOf(on)?.ok === true && verdictOf(on)?.off === true && mark() === '' && verdictOf(back)?.ok === true && verdictOf(back)?.off === false,
+    `off/real: the agent turns tag's updates off, then back on, and the set's own mark reads designer, then nothing (${JSON.stringify({ markOn, after: mark(), on: verdictOf(on), back: verdictOf(back) })})`);
+
+  // A PANEL WRITE HOLDS THE FILE: the agent's updates-off is refused busy in the guard's words, and writes nothing.
+  holdPages();
+  posted.length = 0;
+  (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'updates-off', def: 'tag', off: true });
+  await drain();
+  const r = await agent('updates-off', { def: 'tag', off: true });
+  const during = mark();
+  posted.length = 0;
+  await toMain({ type: 'updates-off', def: 'tag', off: false });
+  const second = posted.find((m) => m.type === 'refused');
+  release();
+  await drain();
+  ok(r?.ok === false && r?.error?.code === 'busy' && r?.error?.message === BUSY && during === '',
+    `off/held by the panel: an agent's updates-off while the panel's holds the file is refused busy, nothing written (${JSON.stringify({ error: r?.error, during })})`);
+  ok(second?.code === 'busy' && second?.cmd === 'build-components' && second?.agent === false && second?.message === BUSY && mark() === 'designer',
+    `off/held by the panel: the panel's second click is refused too, and the first one's write lands once released (${JSON.stringify({ second, mark: mark() })})`);
+
+  // AN AGENT WRITE HOLDS THE FILE: it is announced (the run notice and agent-started's busy mark), and the panel's own
+  // message is refused while it runs.
+  holdPages();
+  posted.length = 0; notices.length = 0;
+  const c = envelope('updates-off', { def: 'tag', off: false });
+  (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-command', command: c });
+  await drain();
+  const started = posted.find((m) => m.type === 'agent-started' && m.id === c.id);
+  const told = [...notices];
+  (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'updates-off', def: 'tag', off: true });
+  await drain();
+  const panelRefused = posted.find((m) => m.type === 'refused' && m.agent === false);
+  release();
+  await until(() => posted.some((m) => m?.type === 'agent-result' && m.result?.id === c.id));
+  const done = posted.find((m) => m?.type === 'agent-result' && m.result?.id === c.id)?.result;
+  ok(started?.busy === true && told[0] === RUN_LINE,
+    `off/announced: the agent's updates-off is announced: agent-started carries busy, and the run notice reads "${RUN_LINE}" (${JSON.stringify({ started, told })})`);
+  ok(panelRefused?.code === 'busy' && panelRefused?.message === BUSY && done?.ok === true && mark() === '',
+    `off/held by the agent: the panel's updates-off while the agent's holds the file is refused busy; the agent's write lands (${JSON.stringify({ panelRefused, done: verdictOf(done), mark: mark() })})`);
+
+  (root as Record<string, unknown>).findAllWithCriteria = savedFind;
+  root.children = savedKids;
+}
+
+/* ── apply-theme's collisions, end to end: the real Apply Theme into the file shim ──────────────────────── */
+// The review of #5005, S1: an agent reads each collision's key off the refusal's own `data.conflicts`, sends its choices
+// back under them, and the real `applyTheme` (`main.ts` → `runApplyTheme`) takes them. A choice whose renamed name is
+// taken is refused again with `data.chosen`, the choices already used, as the panel's refusal carries them. Every key
+// and name is a literal typed here, from `collision-choice.ts`'s format, so neither side is the other's oracle.
+section('apply-theme — collisions, keyed by the refusal\'s own data, through the real Apply Theme');
+{
+  const f = new FileShim();
+  const col = f.createVariableCollection('color');
+  const VAR = 'pds3/color/background/primary';
+  f.createVariable(VAR, col, 'STRING');
+  const mine = f.createEffectStyle(); mine.name = 'shadow/xs'; mine.description = 'Card shadow, our own';
+  const taken = f.createEffectStyle(); taken.name = 'shadow/xs (Prism3)'; taken.description = 'Not ours either';
+  const theirs = (): string => JSON.stringify({ col: f.collections.filter((x) => x.name === 'color').map((x) => [x.name, x.modes, [...(x.data?.entries?.() ?? [])]]),
+    vars: f.vars.filter((v) => v.variableCollectionId === col.id).map((v) => [v.name, v.resolvedType, v.valuesByMode]),
+    styles: f.styles.effect.filter((x) => x === mine || x === taken).map((x) => [x.name, x.description, x.effects]) });
+  const before = theirs();
+  const fileCalls = (): number => f.collections.length + f.vars.length + f.styles.effect.length + f.styles.paint.length + f.styles.text.length + f.styles.grid.length;
+  const keep: Record<string, unknown> = {};
+  const swap: Record<string, unknown> = {
+    variables: f.variables, saveVersionHistoryAsync: async () => undefined,
+    getLocalEffectStylesAsync: () => f.getLocalEffectStylesAsync(), getLocalPaintStylesAsync: () => f.getLocalPaintStylesAsync(),
+    getLocalTextStylesAsync: () => f.getLocalTextStylesAsync(), getLocalGridStylesAsync: () => f.getLocalGridStylesAsync(),
+    createEffectStyle: () => f.createEffectStyle(), createPaintStyle: () => f.createPaintStyle(), createTextStyle: () => f.createTextStyle(), createGridStyle: () => f.createGridStyle(),
+    loadFontAsync: (x: { family: string; style: string }) => f.loadFontAsync(x), listAvailableFontsAsync: () => f.listAvailableFontsAsync(),
+    setBoundVariableForEffect: (...a: [any, string, any]) => f.setBoundVariableForEffect(...a),
+  };
+  for (const k of Object.keys(swap)) { keep[k] = host[k]; host[k] = swap[k]; }
+  try {
+    const n0 = fileCalls();
+    const r1 = await agent('apply-theme', { input: PRISM3 });
+    const keys1: string[] = (r1?.result?.data?.conflicts ?? []).map((x: any) => x.key);
+    ok(verdictOf(r1)?.ok === false && same(keys1, ['collection:color', `variable:color:${VAR}`, 'effect style:shadow/xs']) && !('chosen' in (r1?.result?.data ?? {}))
+      && fileCalls() === n0 && theirs() === before,
+      `apply/keys: a refused apply-theme gives each conflict its key in data.conflicts, and nothing is written (${JSON.stringify(r1?.result?.data)})`);
+    // Skip the collection and its variable, Rename the style: the renamed name is someone else's, so refused again.
+    const pick: Record<string, 'skip' | 'rename'> = { [keys1[0]]: 'skip', [keys1[1]]: 'skip', [keys1[2]]: 'rename' };
+    const r2 = await agent('apply-theme', { input: PRISM3, collisions: pick });
+    const keys2: string[] = (r2?.result?.data?.conflicts ?? []).map((x: any) => x.key);
+    ok(verdictOf(r2)?.ok === false && same(keys2, ['effect style:shadow/xs (Prism3)']) && same(r2?.result?.data?.chosen, pick) && fileCalls() === n0 && theirs() === before,
+      `apply/chosen: a Rename onto a taken name is refused again, naming it by key, with the choices already used in data.chosen, nothing written (${JSON.stringify(r2?.result?.data)})`);
+    // Sent back with data.chosen and a choice for the new key: the pre-flight clears and the apply writes.
+    const r3 = await agent('apply-theme', { input: PRISM3, collisions: { ...r2.result.data.chosen, [keys2[0]]: 'rename' } });
+    const renamed = f.styles.effect.find((x) => x.name === 'shadow/xs (Prism3) (Prism3)');
+    ok(verdictOf(r3)?.ok === true && !!renamed && renamed.effects?.length > 0 && theirs() === before
+      && !f.collections.some((x) => x.name === 'color (Prism3)') && !f.vars.some((v) => v.name.startsWith('pds3/color/') && v.variableCollectionId !== col.id)
+      && f.vars.some((v) => v.name === 'pds3/core/palette/white'),
+      `apply/applies: sent back with data.chosen and the new key, the real apply writes: the color collection skipped, the style renamed beside the two it left alone (${verdictOf(r3)?.headline}; ${JSON.stringify(f.styles.effect.map((x) => x.name))})`);
+  } finally {
+    for (const k of Object.keys(swap)) host[k] = keep[k];
+  }
+}
+
+console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);
+process.exit(failed === 0 ? 0 : 1);

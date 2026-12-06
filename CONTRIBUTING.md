@@ -1062,13 +1062,12 @@ npx tsx packages/engine/lint-glyph-geometry.ts      # a `vector` part submits an
                                                     # introduces points toward "measures nothing and
                                                     # calls it clean". Ten mutations; two are the
                                                     # argument: all 39 members drawing `check` leaves
-                                                    # test.ts at 2274 passed / 0 failed (its sample
+                                                    # test.ts green with no failure (its sample
                                                     # member IS check), and fill="none" everywhere
                                                     # leaves every area and count check green.
-                                                    # 2274 is an ABSOLUTE count and is already stale
-                                                    # (the suite reports 2696), pinned in two places
-                                                    # no gate reads — #1111. The mutation's finding
-                                                    # is "the suite did not move", not the number.
+                                                    # The finding is "the suite did not fail", not
+                                                    # a total: an absolute count goes stale with the
+                                                    # next assertion added anywhere (#1111).
                                                     # MUST_COVER and DUPLICATE_SHAPES are AUTHORED, both
                                                     # directions, same argument as ZERO_OK: three
                                                     # -fill files draw their -line sibling (a pure

@@ -684,7 +684,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const gradient = buildGradient(input.gradients, palettes, root);
   const [firstGradient] = gradient.gradients;
   if (firstGradient) {
-    // Kind, angle and interpolation sit in $extensions because DTCG has no field for them (#101).
+    // Kind, angle and interpolation sit in $extensions because DTCG has no field for them (an open design-tokens CG gap; see `theme-gradient.ts`).
     notes.push(`gradient: ${gradient.gradients.length} brand gradient(s) — ${gradient.gradients.map((g) => `${g.name} (${g.kind}${g.kind === 'linear' ? ` ${g.angle}°` : ''}, ${g.stops.length} stops)`).join(', ')}. Stops alias the color ramps and blend in ${firstGradient.interpolation}; a tool that blends only in sRGB gets a ${firstGradient.sampled.length}-stop sRGB version. Contrast for text on a gradient is computed at its worst-contrast stop.`);
   } else {
     notes.push('gradient: none — the brand declares no gradients, and none are added by default.');

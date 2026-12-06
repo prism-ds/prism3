@@ -409,9 +409,7 @@ feature."** That inference is what this section exists to block.
    variant matrix and re-opens a settled call in the authored def.
 4. **`padding-x` split migration** — rename vs. add. Every existing binding + `preview.ts`
    assume one value.
-5. **Schema syntax** — this shape is illustrative; the real decision is whether `anatomy`
-   nests inside `ComponentDef` or is a sibling artifact (it is the part a *materializer*
-   reads, and the code outputs read it too, so nesting is probably right).
+5. **Schema syntax** — decided: `anatomy` nests inside `ComponentDef`. See §5.6.
 6. **`AnatomyPlan.slots` is Button-shaped, and the cost is now paid by others.** The type is
    `{ leading, trailing }` — Button's two optional visuals flanking a label. IconButton's icon is
    *required* and is the whole content, so its slot-fill dimension **collapses to 1** and needs no
@@ -761,6 +759,13 @@ In code nothing changes: the marker flows inline after the name, and the name wr
 **Not yet measured on a live file.** Figma's wrap of an auto-width text at its `maxWidth` is modeled by both
 offline shims and gated there (`test-roundtrip.ts`, the #1762 arm), not measured on real Figma. The
 field-label def lists it under `notes.unverified` until a live rebuild confirms it.
+
+### 5.6 Decided (2026-08-12, #739): `anatomy` nests inside `ComponentDef`
+
+**The question was §5 item 5:** is `anatomy` a field of `ComponentDef`, or a sibling artifact beside it?
+It is the part a *materializer* reads, and the code outputs read it too, so it travels with the def. The
+field is `ComponentDef.anatomy` in `packages/engine/component-schema.ts`. The schema shape in §4 is
+illustrative; that file is the contract.
 
 ---
 

@@ -215,7 +215,7 @@ const shadowLeaf = (theme: Theme, step: ShadowStep, description: string): Token 
 // ---- gradient leaves (brand-opt-in) ----
 // DTCG `gradient` composite — $value is an array of stops [{ color, position }],
 // stop COLOUR an alias into the colour ramp (themeable; the Fluent/Carbon model).
-// DTCG omits kind/angle/interpolation (issue #101), so those live in $extensions
+// DTCG omits kind/angle/interpolation (an open design-tokens CG gap), so those live in $extensions
 // alongside the materialization directive: a Figma PAINT STYLE (4th style class)
 // where only stop colours bind (kind/angle/positions baked), plus an N-stop sRGB
 // pre-sample of the OKLCH curve (Figma interpolates in sRGB only) and the CSS

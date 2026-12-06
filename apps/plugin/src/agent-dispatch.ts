@@ -29,7 +29,7 @@
 import { ENGINE_VERSION, type BrandInput } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, parseCommand, failedResult } from './agent-protocol';
 import type { CollisionChoices } from './collision-choice';
-import type { ActivityArgs, UpdateChoiceArgs } from './agent-protocol';
+import type { ActivityArgs, AgentArgs, UpdateChoiceArgs } from './agent-protocol';
 import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd, DevCmd } from './agent-protocol';
 import { RUN_CODE, parseRunCode, runCode } from './dev-commands';
 import { SCAN_FACTS, parseScanFacts, createScanFacts } from './scan-facts';
@@ -62,7 +62,8 @@ export const forAgent = (m: MainToUi): MainToUi => {
 /** The main-thread handlers the UI's buttons reach — built by `main.ts` from its own functions. */
 export type AgentActions = {
   /** `choices` (#1909): the panel's Skip or Rename per collision, before the sink (every action's sink is its last
-   *  argument, which the run guard reads). The agent link passes none, so an agent's apply that collides is refused. */
+   *  argument, which the run guard reads). An agent's `apply-theme` passes its `collisions` (#4994 PR B), keyed by the
+   *  refusal's `data.conflicts[].key`; without them, an apply that collides is refused. */
   applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink): Promise<void>;
   /** `options.docBlock`: Update file's sets step (#3308 Q3308.3 A) and the agent's build (#3467 Q1 A) both pass it, so a
    *  first build on a themed file builds `_Doc-block` first, as the panel's first run does. */
@@ -80,6 +81,11 @@ export type AgentActions = {
   updateComponents(def: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoiceArgs | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void>;
   /** #4994: Update file's Update step, planned by the panel's rules; `previewHash` as `updateComponents` takes it. */
   updateFile(previewHash: string | null, choices: UpdateChoiceArgs | undefined, sink: ActionSink): Promise<void>;
+  /** #4994 PR B: the panel's own writes of the same names (`main.ts`). */
+  updatesOff(def: string, off: boolean, sink: ActionSink): Promise<void>;
+  addQueue(ids: readonly string[], on: boolean, sink: ActionSink): Promise<void>;
+  panelsAdd(sink: ActionSink): Promise<void>;
+  styleGuideSelect(a: AgentArgs['style-guide-select'], sink: ActionSink): Promise<void>;
   captureBaseline(def: string | undefined, sink: ActionSink): Promise<void>;
   adoptMembers(def: string | undefined, sink: ActionSink): Promise<void>;
   /** #2830 phase 2: the spec panels, on request only: the agent's for the whole file, the panel's Draw specs
@@ -198,7 +204,12 @@ const readHost = (d: Deps): ReadHost => {
 type Route = (c: ValidCommand, a: AgentActions, sink: ActionSink, d: Deps) => Promise<void>;
 export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   status: async (_c, _a, sink, d) => { sink.data(await d.status()); },
-  'apply-theme': (c, a, sink) => a.applyTheme((c as Extract<ValidCommand, { cmd: 'apply-theme' }>).args.input, undefined, sink),
+  // #4994 PR B: with Apply's collision choices when the agent sends them, as the panel's `apply-theme` carries them.
+  'apply-theme': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'apply-theme' }>).args; return a.applyTheme(args.input, args.collisions, sink); },
+  'add-queue': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'add-queue' }>).args; return a.addQueue(args.ids, args.on, sink); },
+  'updates-off': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'updates-off' }>).args; return a.updatesOff(args.def, args.off, sink); },
+  'panels-add': (_c, a, sink) => a.panelsAdd(sink),
+  'style-guide-select': (c, a, sink) => a.styleGuideSelect((c as Extract<ValidCommand, { cmd: 'style-guide-select' }>).args, sink),
   // #3467 Q1 A: the same `docBlock` ask as Update file's sets step (`apps/studio/src/main.ts`), through the same handler.
   'build-components': (c, a, sink) => a.buildComponents((c as Extract<ValidCommand, { cmd: 'build-components' }>).args.def, sink, { docBlock: true }),
   'file-setup': (_c, a, sink) => a.fileSetup(sink),
