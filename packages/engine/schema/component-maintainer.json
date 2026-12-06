@@ -4797,6 +4797,11 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
+          "description": "empty header — with `hideTitle`, no description and no close button, the header is not rendered, so the body starts at the panel's top padding with no gap above it. The visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog. The design file's `header` switch shows the same result."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
           "description": "only the body scrolls — the header and footer stay put and the body scrolls between them, so a focused field in the body is never hidden under the footer (SC 2.4.11). The panel is a flex column and the body is `flex: 1 1 auto; min-height: 0; overflow-y: auto`; in Figma the body clips and scrolls vertically at every placement. Show the two dividers only while the body overflows; in Figma they are the `dividers` toggle."
         },
         {
@@ -4851,6 +4856,7 @@
           "That a real Figma host keeps `clipsContent` and `overflowDirection = VERTICAL` on the body's native slot, and that its content then scrolls in a prototype (#3163). The component shim models both writes; no live file has read them back yet."
         ],
         "evolution": [
+          "Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both `show title` and `close` leaves the header band and the panel's gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered, and the visually hidden title stays outside it as the name.",
           "Owner decision Q692 A (2026-10-25, #2895), the wireframe approved on every call (2026-11-18): a `show title` boolean, on by default, hides the title from view and keeps it as the accessible name (Q1 A); its code prop is `hideTitle`, off by default (owner decision B, 2026-11-18), the one hidden-label convention of Q-CC7 A. The description stays independent and moves up beside the close (Q2 A); the header collapses to its content (Q3 A); every placement takes it, the docs recommending it for full and bottom (Q4 A); an alertdialog always shows its title, code ignoring the prop and warning in development (Q5 A); the header divider is unchanged (Q6 A); the hidden title is a visually hidden `<h2>` that `aria-labelledby` still points at, and focus on open goes to the first body control (Q7 A). It replaces the hand-hidden title layer from the library page rebuild.",
           "Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.",
           "Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.",
@@ -7123,6 +7129,11 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
+          "description": "empty header — with no `title` and `showClose` false, the header is not rendered, so the body starts at the panel's top padding with no gap above it. The design file's `header` switch shows the same result."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
           "description": "no automatic switch — on a small screen it stays a popover. A product that wants a sheet on a phone opens a Dialog at `placement=\"bottom\"` there instead."
         },
         {
@@ -7154,10 +7165,10 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "That the header row collapses when both the title and close toggles are off (no gap left above the body). The plan hides both nodes; no live file has read the header's height back.",
           "The `popover/open` and `popover/close` motion patterns are built since #2857 phase 2, on `motion.preset.pop` and its exit half; the Figma style per pattern waits on phase 3."
         ],
         "evolution": [
+          "Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both the title and close leaves the header band and the panel's gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered.",
           "Owner decisions (2026-11-19, on #4252), all as recommended: (1) the set is one member on a one-value axis, placement=bottom, the default side, because the engine projects no set without an axis; (2) the member is built 320px wide, between the proposal's 240px floor and 360px cap; (3) the brief's trapFocus and modal are not props, because a trapped or modal popover is a Dialog (OD-P1 A), and restoreFocus is always on; (4) the motion keeps motion.duration.fast, 100ms on the reference brand, which the tempo lever moves per brand; (5) Popover has its own page under Components; (6) the copy is approved.",
           "Owner decision S1 A (2026-11-19, on #4252): a read-only popover announces its content through a polite live region (role=\"status\") and sits right after its trigger in the DOM. aria-controls is not relied on, because most screen readers do not announce it.",
           "Owner decision Q-FL2 (2026-11-19, on #4007 and #4008): the proposal's recommendations OD-P1 to OD-P6 and OD-X1 to OD-X5, read with the KB brief check; K4 B (the aliases overlay and flyout, as the brief lists them); K5 B (a read-only popover leaves focus on its trigger); K8 A for the POC (an owned, dependency-free positioning layer, the library question going to the developers)."

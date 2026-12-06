@@ -19971,6 +19971,30 @@ arm: {
       // 'reverses'. The #3986 arm passes through the nested Button group alone, so it cannot see this part.
       ok((pop.anatomy.parts as any)?.header?.mirror === 'reverses',
         `#4008 popover right-to-left: the header part declares mirror 'reverses', as its prose and Dialog's header do (got ${JSON.stringify((pop.anatomy.parts as any)?.header?.mirror)})`);
+      // #4974 (owner decision A, 2026-12-05), EXPECTED typed from the decision: a hidden child cannot hide its parent, so
+      // with `title` and `close` both off the header row stayed in the panel's flow with its gap. A Figma-only `header`
+      // switch, on by default, hides the whole row; `title` and `close` keep working inside it. In code an empty header
+      // is not rendered.
+      {
+        const popPlans = figmaAnatomySet(pop, { swapTarget: 'FPO-default-icon' });
+        const pfind = (n: any, name: string): any => (n.name === name ? n : (n.children ?? []).map((c: any) => pfind(c, name)).find(Boolean));
+        const h = popPlans.length === 1 ? pfind(popPlans[0].root, 'header') : undefined;
+        ok(!!h && h.visibleProp === 'header' && h.visible !== false
+          && JSON.stringify((h.children ?? []).map((c: any) => c.name)) === JSON.stringify(['titleBox', 'close'])
+          && (popPlans[0].root as any).children?.[0]?.name === 'header'
+          && pfind(popPlans[0].root, 'title')?.visibleProp === 'title' && pfind(popPlans[0].root, 'close')?.visibleProp === 'close',
+          `#4974 popover header: the one member's header row, the panel's first child, is shown by default and driven by the header switch, holding the titleBox and the close, whose own switches stay title and close (got ${JSON.stringify(h && { visibleProp: h.visibleProp, visible: h.visible, children: (h.children ?? []).map((c: any) => c.name) })})`);
+        ok(JSON.stringify(planSetProperties(popPlans).filter((x) => x.type !== 'SLOT')) === JSON.stringify([
+          { name: 'title text', type: 'TEXT', default: 'Popover title' },
+          { name: 'header', type: 'BOOLEAN', default: true }, { name: 'title', type: 'BOOLEAN', default: true },
+          { name: 'close', type: 'BOOLEAN', default: true }, { name: 'footer', type: 'BOOLEAN', default: false },
+        ]) && !pop.props.some((x) => x.name === 'header'),
+          `#4974 popover properties: title text, then header on, title on, close on, footer off; header is Figma-only, with no code prop (got ${JSON.stringify(planSetProperties(popPlans).filter((x) => x.type !== 'SLOT'))})`);
+        ok(popCode.some((e) => /^empty header — with no `title` and `showClose` false, the header is not rendered, so the body starts at the panel's top padding with no gap above it/.test(e.description)),
+          '#4974 popover header: a code note says an empty header is not rendered, so the body starts at the top padding');
+        ok((pop.docs.do ?? []).includes('Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.'),
+          '#4974 popover header: the docs say to turn the header off for a menu or drawer panel, and that the title and close switches alone leave its space');
+      }
       // OD-P5 A: no automatic switch to a sheet on a small screen.
       ok(popCode.some((e) => e.class === 'responsive-layout' && /^no automatic switch — on a small screen it stays a popover/.test(e.description)),
         '#4008 popover small screen (OD-P5 A): a code note says it stays a popover, with no automatic sheet');
@@ -43608,10 +43632,10 @@ arm: {
   // THE PROPERTIES: two texts and three toggles, `dividers` driving both rules together, off.
   ok(JSON.stringify(planSetProperties(plans).filter((x) => x.type !== 'SLOT')) === JSON.stringify([
     { name: 'title', type: 'TEXT', default: 'Dialog title' }, { name: 'description text', type: 'TEXT', default: 'Supporting text' },
-    { name: 'show title', type: 'BOOLEAN', default: true },
+    { name: 'header', type: 'BOOLEAN', default: true }, { name: 'show title', type: 'BOOLEAN', default: true },
     { name: 'description', type: 'BOOLEAN', default: false }, { name: 'close', type: 'BOOLEAN', default: true }, { name: 'dividers', type: 'BOOLEAN', default: false },
   ]) && plans.every((p) => find(p.root as DN, 'headerDivider')?.visibleProp === 'dividers'),
-    `#2609 dialog properties: title "Dialog title", description text "Supporting text", show title on, description off, close on, dividers off over both rules (got ${JSON.stringify(planSetProperties(plans))})`);
+    `#2609 dialog properties: title "Dialog title", description text "Supporting text", header on (#4974), show title on, description off, close on, dividers off over both rules (got ${JSON.stringify(planSetProperties(plans))})`);
 
   // ── #2895 SHOW TITLE (owner Q692 A; the wireframe's Q1–Q7 all A, approved 2026-11-18). EXPECTED is typed here from the
   // wireframe; ACTUAL is the projected plans and the def's code contract. Q1 A: Figma `show title`, default on; the code
@@ -43654,6 +43678,29 @@ arm: {
       '#2895 dialog show title Q5 A: an alertdialog always shows its title; code ignores hideTitle there and warns in development, and the prop and docs say so');
     ok(/Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet/.test(dg.docs.usage ?? ''),
       '#2895 dialog show title Q4 A: the docs recommend hiding the title for full and bottom when tabs or a heading name the content');
+  }
+
+  // ── #4974 THE HEADER SWITCH (owner decision A, 2026-12-05). EXPECTED is typed here from the decision; ACTUAL is the
+  // projected plans and the def's contract. A hidden child cannot hide its parent, so with `show title` and `close` both
+  // off the header row stayed in the panel's flow with its gap. A Figma-only `header` switch, on by default, hides the
+  // whole row on every member; `show title` and `close` keep working inside it. In code an empty header is not rendered,
+  // and the visually hidden <h2> stays outside it. Drop the switch, point it elsewhere, or drop a line, and this fails.
+  {
+    const hdrBad = plans.filter((p) => {
+      const h = find(p.root as DN, 'header');
+      return !(h && h.visibleProp === 'header' && h.visible !== false
+        && JSON.stringify((h.children ?? []).map((c) => c.name)) === JSON.stringify(['titleBox', 'close'])
+        && (p.root as DN).children?.[0]?.name === 'header'
+        && find(p.root as DN, 'title')?.visibleProp === 'show title' && find(p.root as DN, 'close')?.visibleProp === 'close');
+    }).map((p) => planComponentName(p));
+    ok(plans.length === 16 && hdrBad.length === 0,
+      `#4974 dialog header: on all 16 members the header row, the panel's first child, is shown by default and driven by the header switch, holding the titleBox and the close, whose own switches stay show title and close${hdrBad.length ? ` — wrong on ${hdrBad.join('; ')}` : ''}`);
+    const co = codeOnlyText(dg.anatomy!.codeOnly);
+    ok(co.some((e) => /^empty header — with `hideTitle`, no description and no close button, the header is not rendered/.test(e)
+      && /the body starts at the panel's top padding with no gap above it/.test(e) && /visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog/.test(e)),
+      '#4974 dialog header: a code note says an empty header is not rendered, and the visually hidden <h2> stays outside it as the name');
+    ok((dg.docs.do ?? []).includes('Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.'),
+      '#4974 dialog header: the docs say to turn the header off for a menu or drawer panel, and that the title and close switches alone leave its space');
   }
 
   // THE ALERTDIALOG HIDES CLOSE, in the docs: the role prop and the code contract both say so (Q303.9 A).
