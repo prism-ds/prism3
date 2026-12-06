@@ -1,9 +1,9 @@
 /**
  * `@prism3/engine` — THE ENGINE'S PUBLIC ENTRY FOR THE SURFACES (#3698 F4, R5 item 3).
  *
- * The studio (`apps/studio`) and the plugin (`apps/plugin`) import the engine through four entries and nothing
+ * The studio (`apps/studio`) and the plugin (`apps/plugin`) import the engine through five entries and nothing
  * else; `lint-engine-facade.ts` fails a deep path (`@prism3/engine/theme`) or a relative one into this package.
- * A file move or split inside the engine then edits one of these four files and no surface.
+ * A file move or split inside the engine then edits one of these five files and no surface.
  *
  *   `@prism3/engine`             this file — the token core: theme, color, modes, tree, scale, levers, design.md,
  *                                and the component rename record. Web-safe: no module here defines a component or
@@ -19,6 +19,9 @@
  *                                file facts, and the variable and style rename records. None is in the web bundle.
  *   `@prism3/engine/harness`     `index-harness.ts` — node-only helpers for the surfaces' tests and gates (fixtures
  *                                read from disk, the MCP server's identity, the comparison base). Never bundled.
+ *   `@prism3/engine/paste`       `index-paste.ts` — the CLI and MCP paste shell, a plan turned into plugin JS for
+ *                                `figma_execute` (#5000). For `apps/plugin/mcp-paste.ts` and its tests; never under a
+ *                                bundled root, so no payload template reaches a plugin bundle.
  *
  * Each entry re-exports, by name, only what a surface uses: no `export *`, so the list is the seam. Adding a
  * name is a one-line edit in its entry's file. The engine's own modules never import an entry; they import each
