@@ -1781,6 +1781,15 @@ const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => { 
  *  read by the agent's `update-file`, so both plan from one read. */
 const readFileSets = async (input?: BrandInput, atOpen = false): Promise<Extract<MainToUi, { type: 'file-sets' }>> => {
   try {
+    return await fileSetsOf(input, atOpen);
+  } catch (e) {
+    return { type: 'file-sets', present: [], setUp: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e), ...(atOpen ? { atOpen: true as const } : {}) };
+  }
+};
+/** The read itself, throwing as the file does: `update-file` reports a throw through `failureDetail`, which keeps a host
+ *  error's class and cuts its message (#4253), where the panel's answer above carries the message as its `error`. */
+const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<MainToUi, { type: 'file-sets' }>> => {
+  {
     // Page 0, the strip's "Reading this file…", was posted with the answer to `ui-ready` (#3301).
     const read = await readPresent(atOpen ? (done, total) => { if (done > 0) postProgress('read', { phase: 'work', item: null, done, total }); } : undefined);
     const present = read.ids;
@@ -1805,8 +1814,6 @@ const readFileSets = async (input?: BrandInput, atOpen = false): Promise<Extract
     // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
     if (readStoredPanels(figma.root) === 'legacy') postToUi({ type: 'doc-settings', settings: docSettingsNow() });
     return { type: 'file-sets', present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) };
-  } catch (e) {
-    return { type: 'file-sets', present: [], setUp: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e), ...(atOpen ? { atOpen: true as const } : {}) };
   }
 };
 /**
@@ -1974,7 +1981,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
 /**
  * UPDATE FILE FOR AN AGENT (#4994 PR A): Update file's Update step, planned and applied by the panel's own code, so a
  * bridge run and a panel run cannot diverge (JOB 129: the panel listed nothing, `update-components` listed 74). It reads
- * what the checklist reads as it opens (`readFileSets`), against the file's stored brand (no Theme step: an agent writes
+ * what the checklist reads as it opens (`fileSetsOf`, which `readFileSets` answers the panel from), against the file's stored brand (no Theme step: an agent writes
  * a theme with `apply-theme`); takes the checklist's default ticks (`defaultTicks`: every Due set, the Usage panels group
  * while it lists a set, each Kept edits set left kept) with Theme and Set up file unticked, and `update-components`' choices (each Kept edits set's own among them); scopes the check as the checklist
  * does (`checkScopeOf`) and runs it (`checkScoped`); and lists the sets in the checklist's groups (`dueSetsOf`,
@@ -1986,8 +1993,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
  */
 const updateFile = async (previewHash: string | null, choices: UpdateChoices | undefined, sink: ActionSink): Promise<void> => {
   try {
-    const read = await readFileSets();
-    if (read.error !== undefined) throw new Error(read.error);
+    const read = await fileSetsOf();
     const f = { ...read, error: null }, queue = read.queued;
     // The panel's catalog is `catalogOf(componentDefs)`, in `componentDefs`' order: the order these rules read. Theme and
     // Set up file unticked, whatever the panel would open with: this runs neither, so a set only Theme's write unblocks
