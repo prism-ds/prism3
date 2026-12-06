@@ -1,8 +1,8 @@
 {
   "source": {
     "repo": "adamforrester/knowledge-base",
-    "commit": "bdaedeb2b868a330c5bac417621dfcb4bb42dc77",
-    "read": "2026-10-14"
+    "commit": "da2ad4dfd5ad9b8669752e9f3787bd07617e6111",
+    "read": "2026-12-06"
   },
   "briefs": {
     "accordion.md": {
@@ -273,6 +273,19 @@
         "popup-menu",
         "context-menu",
         "menubar"
+      ]
+    },
+    "nav-item.md": {
+      "category": "navigation",
+      "aliases": [
+        "nav-item",
+        "navitem",
+        "nav-link",
+        "navigation-item",
+        "tab-nav-link",
+        "page-nav-item",
+        "header-menu-item",
+        "side-nav-link"
       ]
     },
     "pagination.md": {

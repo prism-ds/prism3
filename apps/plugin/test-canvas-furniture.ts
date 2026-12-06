@@ -1029,7 +1029,8 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   // A SET OF ONE MEMBER HAS NO GRID (#4008): Popover, Menu and Menu.Group each build one member, so there is no row or column to label and each
   // takes no furniture. Named here, never derived, so a second one-member set fails by name: the baseline records it with one
   // member, and `rollout/switch` names it as a one-member set missing from this list (#4510).
-  const ONE_MEMBER = ['popover', 'menu', 'menu-group'];
+  // PageNav joins (#4981): its size went with Link's bar, so it builds one member at its one-value `orientation`.
+  const ONE_MEMBER = ['popover', 'menu', 'menu-group', 'page-nav'];
   const SINGLE = ['icon', 'provider-logo', 'spinner'];
   const withSet = componentDefs.filter((d) => d.figmaProperties && !d.figmaProperties.emitAsComponents && !ONE_MEMBER.includes(d.id)).map((d) => d.id);
   const single = componentDefs.filter((d) => d.figmaProperties?.emitAsComponents).map((d) => d.id);
@@ -1062,7 +1063,9 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   // 24 standalone and 12 inline. Enumerated by hand in both orders, a row keeps its place only in the six standalone
   // emphasis default rows (both selections, three sizes) and the three inline default inverse rows: 9 stay, 27 rows ×
   // 4 = 108 moved. Since #3179 (D-A5 A) size has four values, so 48 rows: the same rows keep their place at every size,
-  // 8 standalone and 4 inline, 12 stay, 36 rows × 4 = 144 move.
+  // 8 standalone and 4 inline, 12 stay, 36 rows × 4 = 144 move. Since #4981 (D3) `selection` is gone and `tone` [2] is
+  // the last row axis: 64 rows (style × weight × surface × tone × size), of which 16 keep their place (the rows where
+  // the earlier and the grouped order agree, now at both tones), 48 rows × 4 = 192 move — read off this run, not derived.
   // The three flush icon buttons (#2668, Q386): 12 rows of 5 states, shape (2) × surface (2) × size (3). The earlier row
   // order is shape × surface × size, the grouped one surface × shape × size, so a row stays only where 6h + 3u = 6u + 3h,
   // that is h = u: (flush, default) and (round, inverse). Six rows stay, 6 rows × 5 = 30 move.
@@ -1070,7 +1073,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   const MOVES_BY_DEF: Record<string, number> = {
     button: 360, 'button-destructive': 360, 'button-neutral': 360,
     'icon-button': 180, 'icon-button-destructive': 180, 'icon-button-neutral': 180,
-    link: 144,
+    link: 192,
     'flush-icon-button': 30, 'flush-icon-button-destructive': 30, 'flush-icon-button-neutral': 30,
   };
   // THE DEFS WITH A BACKDROP: the ten above, the only ones whose rows split by `surface`. Focus ring has `surface`
@@ -1160,8 +1163,8 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     // #2666 Q382 A, #2989 Q656 A: the breadcrumb separator and step join the Breadcrumbs page, first, as the Accordion
     // indicator joins the Accordion's.
     Breadcrumbs: ['_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs'],
-    // #3345: PageNav.Item builds first on the Page navigation page, as Breadcrumbs' item does.
-    'Page navigation': ['page-nav-item', 'page-nav'],
+    // #3345, #4981: NavItem builds first on the Page navigation page, as Breadcrumbs' item does.
+    'Page navigation': ['nav-item', 'page-nav'],
     // #3055: StepItem builds first on the Steps page, as Breadcrumbs' item does.
     Steps: ['step-item', 'steps'],
     // #2665: Pagination.Item and the row.

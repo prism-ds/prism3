@@ -138,6 +138,7 @@ const MUST_COVER = [
   'field-message.errorGlyph', 'field-message.warningGlyph', 'field-message.successGlyph',
   // #4007: the menu item's check and submenu arrow.
   'menu-item.checkGlyph', 'menu-item.chevronGlyph',
+  'nav-item.collapsedGlyph', 'nav-item.expandedGlyph',
   'switch-control.onGlyph', 'switch-control.offGlyph', 'select.chevronGlyph', 'image.markerGlyph',
   // Image's "image unavailable" mark (#4113, OD-I3 A), measured by the SLASHED_GLYPH arm.
   'image.errorGlyph',
@@ -351,6 +352,10 @@ const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly s
   // #4007 — the menu item's check (any item with the check toggle on) and its submenu arrow.
   'menu-item.checkGlyph': { glyph: 'check', at: {}, why: 'the check on a checkable item that is on; one fixed shape, never a glyph a designer picks' },
   'menu-item.chevronGlyph': { glyph: 'chevron-right', at: { type: ['submenu'] }, why: 'the submenu arrow, pointing toward the submenu; one fixed shape, mirrored in right-to-left in code' },
+  // #4981 (owner decisions D1, #4975): a vertical Nav item's disclosure chevron, one glyph per expansion value, as
+  // Accordion's indicator draws its chevron down and up.
+  'nav-item.collapsedGlyph': { glyph: 'chevron-down', at: { expansion: ['collapsed'] }, why: 'the closed second level, pointing toward where it opens; one fixed shape, never a glyph a designer picks' },
+  'nav-item.expandedGlyph': { glyph: 'chevron-up', at: { expansion: ['expanded'] }, why: 'the open second level; one fixed shape, never a glyph a designer picks' },
   'breadcrumbs.backGlyph': { glyph: 'chevron-left', at: { path: ['parent'] }, why: 'the up-a-level mark before the parent link, pointing back up the trail; one fixed shape, mirrored in right-to-left in code' },
   // #2417 (owner Q183) — the Accordion indicator's four glyphs, one per (indicator, expansion) pair. `glyph:
   // '{expansion}'` cannot express them: the vocabulary has no `collapsed` or `expanded` glyph, and the pair changes

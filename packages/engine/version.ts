@@ -811,9 +811,13 @@ export const CONTRACT_VERSION = '17.0.0';
  * 3.0.0 (the contract, MAJOR): `image-placeholder` renamed `image` (#4113, OD-I1 A), with a `status` variant axis and the
  *   props of an image; the old id is a removed name, and the rename register carries a built set across in place.
  * 1.8.0 (the schema, MINOR): #2857 phase 2's `prism3-component-defs/1.8`, the optional `motion.patterns` list added.
+ * 4.0.0 (the contract, MAJOR): navigation gets its own component (#4981, owner decisions D1–D4, held to ship with
+ *   #4344's batch). `nav-item` added; `page-nav-item` removed (the rename register re-points a built set to `nav-item`
+ *   in place); Link's `selection` axis and `current` prop removed and its `tone` axis and prop added; PageNav's items
+ *   take `nav-item`, and its `size` axis and prop are replaced by a one-value `orientation` axis.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.8.0';
-export const COMPONENT_CONTRACT_VERSION = '3.0.0';
+export const COMPONENT_CONTRACT_VERSION = '4.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

@@ -404,6 +404,11 @@ const expectedDefaultRung = (defId: string, family: string): string =>
  * fails too. Silent skipping is how a gate's scope shrinks without a decision.
  */
 const NO_SIZE_AXIS: Record<string, string> = {
+  // #4981: PageNav's size went with Link's bar; its items are NavItem, which has one size.
+  'page-nav': 'no size since #4981: the items are NavItem, which has one size, and the row binds one gap (`space.0`); its one axis is a one-value `orientation`',
+  // #4981 (owner decisions 2026-12-05/06): one size by decision — the 44px floor, the 16px inset and `type.label.md.*`,
+  // the #4975 measurement, so plain and expandable rows line up by construction in every brand.
+  'nav-item': 'one size by owner decision (#4981): the 44px floor, the 16px inline inset and the medium label type, so every row of a navigation lines up; its axes are `orientation` × `selection` × `expansion`',
   'focus-ring': 'a ring is sized by the control it surrounds, not by its own axis — its offset and width are bound, never enumerated',
   'field-message': 'validation copy takes one type role; its axis is `status`, and size follows the field it belongs to',
   'veil': 'a media wash is full-bleed and has no size RUNG — its axes are `value` × `intensity`, and its only dimension binding is a NOMINAL standalone square (`container.narrow`), overwritten by the designer resizing it over the image; there is no size ladder to compare against the tier',
@@ -470,9 +475,6 @@ const SPACING_ONLY_LADDER: Record<string, string> = {
   // #2666: as List — the trail's gap between items is its own size binding; the text, links and separators are sized by
   // the nested BreadcrumbItem and Link, each checked under its own name.
   breadcrumbs: 'its only size-keyed binding is the gap between items (`space.050` / `100`); the steps are sized by the nested BreadcrumbItem and Link, checked under their own names',
-  // #3345: as Breadcrumbs — the row's gap between items is its own size binding; the links are sized by the nested
-  // PageNav.Item and Link, each checked under its own name.
-  'page-nav': 'its only size-keyed binding is the gap between items (`space.200` / `300`); the links are sized by the nested PageNav.Item and Link, checked under their own names',
   // #3055: as Breadcrumbs — the gap between steps is its own size binding; the discs, names and lines are sized by the
   // nested StepItem and Link, each checked under its own name.
   steps: 'its only size-keyed binding is the gap between steps (`space.075` / `100`); the steps are sized by the nested StepItem and Link, checked under their own names',
@@ -543,9 +545,6 @@ const DEFAULT_FIRST: Record<string, string> = {
   progress: 'the Figma default is the 40px medium ring, the proposal\'s axis table approved with every call at A, and the code default `type` is determinate to match (#2791)',
   breadcrumbs: Q1B,
   'breadcrumb-item': Q1B,
-  // #3345: Breadcrumbs' pair, medium first (Q1 B), DRAFT for the owner.
-  'page-nav': Q1B,
-  'page-nav-item': Q1B,
   // #3055: Breadcrumbs' pair, medium first (Q1 B).
   steps: Q1B,
   'step-item': Q1B,
@@ -565,7 +564,6 @@ const SIZE_BY_FOLLOW_ONLY: Record<string, string> = {
   'radio-group': 'mirrors checkbox-group — a 0px inter-row gap (`space.0`, #1623 sign-off), so the size axis reaches the nested field-label and radio rows by `follow` only',
   'tabs': 'the tab list binds no size.* key of its own — its gap is 0px (`space.0`, each tab carries its own padding) and the baseline is a fixed 1px hairline — so the size axis reaches the six nested tabs by `follow` only (#2416)',
   'code-input': 'the field binds no size.* key of its own — its gaps are fixed `space.100` steps — so the size axis reaches the six nested cells by `follow` only; the label keeps one size (#2428)',
-  'page-nav-item': 'the item binds no size.* key of its own — it is one row around one Link, gap `space.0` — so the size axis reaches the nested Link by `follow` only (#3345)',
   'segmented-control': 'the control binds no size.* key of its own — its label gap is a fixed `space.100`, the track a 1px hairline with no padding, and each option carries its own height and padding — so the size axis reaches the nested label and the five options by `follow` only (#2418)',
 };
 
@@ -620,7 +618,6 @@ const MUST_COVER = [
   'pagination-item', 'pagination',
   'breadcrumb-item', 'breadcrumbs',
   'code-input-cell', 'code-input',
-  'page-nav-item', 'page-nav',
   'step-item', 'steps',
 ];
 

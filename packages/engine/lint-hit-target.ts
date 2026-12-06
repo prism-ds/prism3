@@ -202,6 +202,8 @@ const INTERACTIVE: Record<string, Binding> = {
   // code-side target below (CODE_SIDE_TARGETS).
   // #4007: the whole menu row is the target, on the interactive floor at its one size.
   'menu-item': { key: () => 'min-height', why: 'the menu row\'s min-height floor, the whole row being the target', single: true },
+  // #4981: the whole item is the link, floored at `size.md.min-height` in both orientations (the #4975 measurement).
+  'nav-item': { key: () => 'min-height', why: 'the navigation item\'s min-height floor, the whole item being the target', single: true },
   'slider': { key: () => 'control-height', why: 'the control row around the track, the click-to-jump target, the same at every size' },
 };
 
@@ -384,14 +386,13 @@ const EXCLUDED: Record<string, string> = {
   'breadcrumbs': 'a navigation container — its targets are the nested items\' links and overflow button, and the parent path\'s Link, each a control of its own',
   '_breadcrumb-separator': 'a decorative mark between breadcrumb steps (CSS ::after in code, never in the accessibility tree); it takes no pointer and no focus',
   'breadcrumb-item': 'one step of a trail — its targets are the nested Link (one text line, code-side 24px, as `link`) and the nested FlushIconButton.Neutral (code-side 44×44, measured under its own name); the current page is text and not a target',
-  // #3345: neither is a control of its own. The targets are the nested Links (one text line each, code-side 24px, stated
-  // under `link`), the current page's link included: it stays a link.
-  'page-nav': 'a navigation container — its targets are the nested items\' Links, each a control of its own',
+  // #3345, rebuilt on NavItem by #4981: not a control of its own. The targets are the nested Nav items, measured under
+  // their own name, the current page's included: it stays a link.
+  'page-nav': 'a navigation container — its targets are the nested Nav items, each a control of its own',
   // #3055: neither is a control of its own. The target is a complete step's nested Link (one text line, code-side 24px,
   // stated under `link`); no other step is focusable.
   'steps': 'a navigation container — its targets are the nested steps\' Links, each a control of its own',
   'step-item': 'one step of a Steps indicator — its one target is a complete step\'s nested Link (one text line, code-side 24px, as `link`); no other step is focusable',
-  'page-nav-item': 'one page in a page navigation — its target is the nested Link (one text line, code-side 24px, as `link`), the current page\'s included',
   'textarea': 'a multi-line field whose height is rows/auto-grow (fluid); it binds no single-line height, so there is no fixed hit-target dimension to measure',
 };
 

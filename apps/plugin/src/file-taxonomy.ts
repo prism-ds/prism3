@@ -167,7 +167,7 @@ export const TAXONOMY: Taxonomy = {
         // Page navigation (#3345, owner Q3 A amended) — its own page under Components, after Breadcrumbs. The item builds
         // first, so the row's items slot resolves against it on the same page, as Breadcrumbs' does. Link builds wherever
         // its page sorts. Which section it sits in is held for the owner on the PR, as Link's was.
-        { page: 'Page navigation', defs: ['page-nav-item', 'page-nav'], lead: 'page-nav' },
+        { page: 'Page navigation', defs: ['nav-item', 'page-nav'], lead: 'page-nav' },
         // Steps (#3055) — its own page under Components, after Page navigation. The step builds first, so the items slot
         // resolves against it on the same page (Q656 A: a part only one component nests sits on its page). Link builds
         // wherever its page sorts. Which section it sits in is held for the owner on the PR, as Page navigation's was.
