@@ -10037,7 +10037,51 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
           .then(() => 'returned', (e) => String(e?.message ?? e));
         ok(said.startsWith('stall self-check did not settle within 3s; the page renders no frame; the main thread runs no script, so it is busy; no frame in 3s more; it was running JavaScript: stallSelfCheck'),
           `#4342: a wait on a page stuck in JavaScript names where it stopped, the function it was running (${said.slice(0, 200)})`);
+        // #4465: and what the kernel says. The loop is on the renderer's main thread, so that thread is running, using CPU.
+        const k = said.slice(said.indexOf('; the kernel, over '));
+        ok(/^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? running \+[1-9]\d*ms/.test(k) && /; host load [\d.]+, pressure \(some, 10s\) cpu [\d.?]+%/.test(k),
+          `#4465: a page stuck in JavaScript is also read from the kernel: its renderer's main thread running, using CPU, then the host's load and pressure (${k.slice(0, 400)})`);
       } finally { await sctx.close(); }
+    }
+    // #4465: CI's own stall state, planted. CI's Type-path stall reads "the main thread runs no script ... the debugger
+    // could not pause it: it was not running JavaScript". A main thread blocked in a synchronous wait on another process
+    // reads exactly that (measured): here a synchronous request whose answer is held by a route that never replies. The
+    // kernel reading is what tells this from a main thread spinning in native code: the renderer's main thread is asleep
+    // and uses no CPU. A worker of the page spins meanwhile, so the same renderer's line names it as its busiest thread:
+    // a wait is found by elimination (nothing running on a main thread, nothing in disk wait), and the busiest threads
+    // are what then say who works. Mutations this fails by name: `nativeReading` returns nothing, or reads one sample (so
+    // every thread reads +0ms and the JavaScript loop above fails), reads a thread's state wrong, or drops `busiest`.
+    // The hold is released (the route aborted, the worker ended) before the context closes, so nothing is left wedged.
+    {
+      const hctx = await browser.newContext();
+      const held = [];
+      let hp = null;
+      try {
+        hp = await hctx.newPage();
+        await hp.route('http://held.invalid/**', (route) => { held.push(route); /* not answered until the finally below */ });
+        await hp.setContent('<p>held</p>');
+        await watchStalls(hp);
+        // The worker says it has started before the main thread blocks: a worker's start needs its page's main thread.
+        await hp.evaluate(() => new Promise((spinning) => {
+          window.__p3Spin = new Worker(URL.createObjectURL(new Blob(['postMessage(0); const end = Date.now() + 40000; while (Date.now() < end) { /* busy */ }'], { type: 'text/javascript' })));
+          window.__p3Spin.onmessage = () => {
+            setTimeout(() => { const x = new XMLHttpRequest(); x.open('GET', 'http://held.invalid/x', false); try { x.send(); } catch { /* aborted */ } }, 50);
+            spinning();
+          };
+        }));
+        const said = await within(hp, 'held self-check', hp.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 200))), 3000)
+          .then(() => 'returned', (e) => String(e?.message ?? e));
+        const k = said.slice(said.indexOf('; the kernel, over '));
+        ok(said.startsWith('held self-check did not settle within 3s; the page renders no frame; the main thread runs no script, so it is busy; no frame in 3s more; the debugger could not pause it within 5s: it was not running JavaScript')
+          && /^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms/.test(k) && !/\brenderer \d+: main [^;,]*? running/.test(k),
+          `#4465: a main thread blocked in a synchronous wait reads as CI's stall, and the kernel says it is asleep, using no CPU, and no renderer is running (${said.slice(0, 120)} … ${k.slice(0, 400)})`);
+        ok(/\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms, busiest DedicatedWorker running \+[1-9]\d*ms/.test(k),
+          `#4465: while the main thread waits, the kernel names the renderer's busiest thread, its spinning worker, running and using CPU (${k.slice(0, 400)})`);
+      } finally {
+        for (const r of held) await r.abort().catch(() => {});
+        if (hp) await within(hp, 'held self-check release', hp.evaluate(() => { window.__p3Spin?.terminate(); return true; }), 10000).catch(() => {});
+        await hctx.close();
+      }
     }
 
     await installGlideLog(page);
