@@ -62,6 +62,184 @@ export type PropDef = {
 };
 
 // ---------------------------------------------------------------------------------------
+// THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C) — `ComponentDef.contentModel`. Every name is a DRAFT.
+//
+// The vocabularies are closed `as const` lists, so `tsc` binds a def file and `contentModelErrors` binds anything that
+// arrives as data (a brand's own def, a test object), the same split `states` makes.
+
+/** What kind of value a prop holds. `items` is a slot prop's repeating children; `region` is free content placed in a
+ *  native slot box (the dialog body). */
+export const CONTENT_KINDS = ['text', 'richText', 'url', 'number', 'media', 'items', 'region'] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
+/** The unit a length budget counts in. */
+export const BUDGET_UNITS = ['words', 'chars', 'sentences'] as const;
+/** What each kind does when its content does not fit, by kind. A kind absent here takes no `overflow`. A text value:
+ *  `wrap` takes more lines; `clamp` stops after the part's `lines` count with an ellipsis; `truncate` stays on one line
+ *  and ends in an ellipsis; `grow` stays on one line and the component widens. A list: its items `wrap` onto more rows,
+ *  the list `scroll`s, the middle `collapse`s behind one control, or the items `stack`. A region: the component `grow`s
+ *  taller, or the region `scroll`s. */
+export const CONTENT_OVERFLOWS = {
+  text: ['wrap', 'clamp', 'truncate', 'grow'],
+  richText: ['wrap', 'clamp'],
+  items: ['wrap', 'scroll', 'collapse', 'stack'],
+  region: ['grow', 'scroll'],
+} as const;
+export type TextOverflow = (typeof CONTENT_OVERFLOWS.text)[number];
+export type ItemsOverflow = (typeof CONTENT_OVERFLOWS.items)[number];
+export type RegionOverflow = (typeof CONTENT_OVERFLOWS.region)[number];
+
+/** A length target, in `unit`s. Advisory: past it, `overflow` says what happens. `max`, when stated, is the most the
+ *  value should hold; the Figma placeholder is held within `max`, or within `target` when there is no `max`. */
+export type ContentBudget = { unit: (typeof BUDGET_UNITS)[number]; target: number; max?: number };
+
+/** The authored facts for one prop: only what the def does not already state. */
+export type ContentFacts =
+  | { kind: 'text'; budget?: ContentBudget; overflow: TextOverflow }
+  | { kind: 'richText'; budget?: ContentBudget; overflow: (typeof CONTENT_OVERFLOWS.richText)[number] }
+  | { kind: 'url' }
+  | { kind: 'number' }
+  /** `alt` names the prop that carries the media's text alternative. */
+  | { kind: 'media'; alt: string }
+  | { kind: 'items'; overflow?: ItemsOverflow }
+  /** `part` names the native slot box (`contentSlot: true`) the content lands in: nothing else links the prop to it. */
+  | { kind: 'region'; part: string; overflow: RegionOverflow };
+
+/** `ComponentDef.contentModel`: prop name → its content facts. */
+export type ContentModel = Readonly<Record<string, ContentFacts>>;
+
+/** The keys each kind admits, `kind` included. Anything else on an entry is refused, so a misspelled `overflw` fails. */
+const CONTENT_KEYS: Record<ContentKind, readonly string[]> = {
+  text: ['kind', 'budget', 'overflow'],
+  richText: ['kind', 'budget', 'overflow'],
+  url: ['kind'],
+  number: ['kind'],
+  media: ['kind', 'alt'],
+  items: ['kind', 'overflow'],
+  region: ['kind', 'part', 'overflow'],
+};
+/** The kinds whose `overflow` is required. `items` takes one optionally (Dialog's actions set none). */
+const OVERFLOW_REQUIRED: readonly ContentKind[] = ['text', 'richText', 'region'];
+
+/** A prop type that holds a text value: a string, or a node (a rendered child such as a label). `PropDef.type` is prose,
+ *  so only its leading word is read. */
+const holdsText = (type: string) => /^(string|node)\b/.test(type.trim());
+
+/**
+ * The content model's refusals (#822), each naming the def, the prop and the rule. Called from `validateComponentDef`.
+ * Read against the def's own props and parts, never against the emitted model.
+ */
+export const contentModelErrors = (def: ComponentDef): string[] => {
+  const cm = (def as { contentModel?: unknown }).contentModel;
+  if (cm === undefined) return [];
+  const where = (k: string) => `contentModel.${k} (${def.id})`;
+  if (!cm || typeof cm !== 'object' || Array.isArray(cm)) return [`contentModel (${def.id}) is not an object keyed by prop name`];
+  const errors: string[] = [];
+  const props = new Map((def.props ?? []).map((p) => [p.name, p]));
+  const parts = def.anatomy?.parts ?? {};
+  for (const [k, raw] of Object.entries(cm as Record<string, unknown>)) {
+    const prop = props.get(k);
+    if (!prop) { errors.push(`${where(k)}: '${k}' is not a prop of ${def.id} — a content entry is keyed by the prop it describes`); continue; }
+    const f = raw as Record<string, unknown> | null;
+    if (!f || typeof f !== 'object' || Array.isArray(f)) { errors.push(`${where(k)} is not an object with a kind`); continue; }
+    const kind = f.kind as ContentKind;
+    if (!(CONTENT_KINDS as readonly string[]).includes(kind)) { errors.push(`${where(k)}: kind '${String(f.kind)}' is not one of ${CONTENT_KINDS.join(' | ')}`); continue; }
+    for (const key of Object.keys(f)) if (!CONTENT_KEYS[kind].includes(key)) errors.push(`${where(k)}: a '${kind}' entry takes ${CONTENT_KEYS[kind].join(', ')}, not '${key}'`);
+    // The kind against the prop's type.
+    const type = prop.type ?? '';
+    const fits =
+      kind === 'text' || kind === 'richText' ? holdsText(type)
+      : kind === 'url' ? /^string\b/.test(type.trim())
+      : kind === 'number' ? /^number\b/.test(type.trim())
+      : kind === 'media' ? holdsText(type)
+      : kind === 'items' ? type === 'slot' && Array.isArray(prop.anyOf) && prop.anyOf.length > 0
+      : /^node\b/.test(type.trim());
+    if (!fits) {
+      const wants = kind === 'items' ? "a 'slot' prop with anyOf" : kind === 'url' ? "a 'string' prop" : kind === 'number' ? "a 'number' prop" : kind === 'region' ? "a 'node' prop" : "a 'string' or 'node' prop";
+      errors.push(`${where(k)}: kind '${kind}' does not fit prop '${k}' of type '${type}' — '${kind}' takes ${wants}`);
+    }
+    // Overflow: required or optional by kind, and from the kind's own set.
+    const words = (CONTENT_OVERFLOWS as Record<string, readonly string[] | undefined>)[kind];
+    if (f.overflow === undefined) {
+      if (OVERFLOW_REQUIRED.includes(kind)) errors.push(`${where(k)}: a '${kind}' entry states its overflow (${words!.join(' | ')})`);
+    } else if (!words) errors.push(`${where(k)}: a '${kind}' entry takes no overflow`);
+    else if (!words.includes(f.overflow as string)) errors.push(`${where(k)}: overflow '${String(f.overflow)}' is not one of ${words.join(' | ')} for a '${kind}' entry`);
+    // Budget: text kinds only, `{ unit, target, max? }`.
+    if (f.budget !== undefined && (kind === 'text' || kind === 'richText')) {
+      const b = f.budget as Record<string, unknown> | null;
+      if (!b || typeof b !== 'object' || Array.isArray(b)) errors.push(`${where(k)}: budget is not an object { unit, target, max? }`);
+      else {
+        for (const key of Object.keys(b)) if (!['unit', 'target', 'max'].includes(key)) errors.push(`${where(k)}: budget takes unit, target and max, not '${key}'`);
+        if (!(BUDGET_UNITS as readonly string[]).includes(b.unit as string)) errors.push(`${where(k)}: budget unit '${String(b.unit)}' is not one of ${BUDGET_UNITS.join(' | ')}`);
+        if (!Number.isInteger(b.target) || (b.target as number) < 1) errors.push(`${where(k)}: budget target ${JSON.stringify(b.target)} is not a whole number of at least 1`);
+        if (b.max !== undefined && (!Number.isInteger(b.max) || (b.max as number) < (Number.isInteger(b.target) ? (b.target as number) : 1)))
+          errors.push(`${where(k)}: budget max ${JSON.stringify(b.max)} is not a whole number at least its target`);
+      }
+    }
+    // Media: `alt` names a text prop of this def.
+    if (kind === 'media') {
+      const alt = props.get(f.alt as string);
+      if (typeof f.alt !== 'string' || !alt || !/^string\b/.test(alt.type.trim())) errors.push(`${where(k)}: alt '${String(f.alt)}' is not a 'string' prop of ${def.id} — it names the prop that carries the text alternative`);
+    }
+    // Region: `part` names a native slot box.
+    if (kind === 'region') {
+      const p = parts[f.part as string] as { kind?: string; contentSlot?: true } | undefined;
+      if (typeof f.part !== 'string' || !p || p.kind !== 'box' || p.contentSlot !== true) errors.push(`${where(k)}: part '${String(f.part)}' is not a native slot box (a 'box' part with contentSlot: true) of ${def.id}`);
+    }
+  }
+  return errors;
+};
+
+/** One entry of the EMITTED content model: the authored facts joined with what the def already states. Field names
+ *  mirror the def: `required` from the prop, `accepts` / `min` / `max` from a slot prop's `anyOf` / `minItems` /
+ *  `maxItems`, `part` from the TEXT property that drives the prop (`figmaProperties.texts`) or a region's own `part`. */
+export type JoinedContent = {
+  kind: ContentKind;
+  required: boolean;
+  part?: string;
+  accepts?: string[];
+  min?: number;
+  max?: number;
+  alt?: string;
+  budget?: ContentBudget;
+  overflow?: string;
+};
+
+/**
+ * THE JOIN (#822 shape C). The def's authored `contentModel`, each entry completed with the facts its prop and the
+ * Figma properties already state, in `props` order. `undefined` when the def carries no model. Pure; it restates
+ * nothing, so a def that changes `required` or `maxItems` changes the emitted model with it.
+ */
+export const joinContentModel = (def: ComponentDef): Record<string, JoinedContent> | undefined => {
+  const cm = def.contentModel;
+  if (!cm) return undefined;
+  const texts = def.figmaProperties?.texts ?? {};
+  const out: Record<string, JoinedContent> = {};
+  for (const p of def.props) {
+    const f = cm[p.name];
+    if (!f) continue;
+    const e: JoinedContent = { kind: f.kind, required: p.required ?? false };
+    if (f.kind === 'text' || f.kind === 'richText') {
+      const t = texts[p.name];
+      if (t && !t.figmaOnly) e.part = t.part;
+      if (f.budget) e.budget = { unit: f.budget.unit, target: f.budget.target, ...(f.budget.max !== undefined ? { max: f.budget.max } : {}) };
+      e.overflow = f.overflow;
+    } else if (f.kind === 'items') {
+      e.accepts = [...(p.anyOf ?? [])];
+      if (p.minItems !== undefined) e.min = p.minItems;
+      if (p.maxItems !== undefined) e.max = p.maxItems;
+      if (f.overflow) e.overflow = f.overflow;
+    } else if (f.kind === 'region') {
+      e.part = f.part;
+      e.overflow = f.overflow;
+    } else if (f.kind === 'media') {
+      e.alt = f.alt;
+    }
+    out[p.name] = e;
+  }
+  return out;
+};
+
+// ---------------------------------------------------------------------------------------
 // ANATOMY (#327, docs/28 §4) — the STRUCTURAL layer.
 //
 // `ComponentDef` already carried the semantic contract (props/states/variants/a11y) and the
@@ -2238,6 +2416,20 @@ export type ComponentDef = {
     metaphorRules?: string;
   };
 
+  /** THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C). What each content-bearing prop HOLDS, as data,
+   *  so a block, an agent or a CMS can ask "can this hold a 60-character heading, and what happens at 200?" and get
+   *  an answer `content`'s prose cannot give. Keyed by PROP NAME, and authoring only the three facts the def does not
+   *  already state: the KIND of value, its length BUDGET and what it does on OVERFLOW. Everything else a reader needs
+   *  (required, accepted components, cardinality, the text part) is already in `props` and `figmaProperties`, and the
+   *  emitter JOINS it on the way out (`joinContentModel`), so nothing here restates a fact another field holds and no
+   *  copy can drift. `validateComponentDef` refuses a key that is not a prop, a kind that does not fit the prop's type,
+   *  an overflow word outside its kind's set, and a budget of the wrong shape (`contentModelErrors`). `test.ts` holds it
+   *  against the anatomy, the Figma placeholder, and a completeness list that may only shrink (#822 arms).
+   *
+   *  Populating lags (`docs/39` §8, "decide the shape now"): the pilot defs carry it, the rest are listed in `test.ts`.
+   *  Every name here (the field, the kinds, the overflow words, the budget shape) is a DRAFT for the owner. */
+  contentModel?: ContentModel;
+
   // ---- docs projection (docs/19 §6 — carried so docs are a projection, not a re-author) ----
   docs: {
     usage: string;
@@ -2471,6 +2663,8 @@ export const validateComponentDef = (
     if (p.default !== undefined && (p.type === 'boolean' || p.type === 'number') && typeof p.default !== p.type)
       errors.push(`prop '${p.name}': type '${p.type}' with a ${typeof p.default} default (${JSON.stringify(p.default)}) — write the default as a ${p.type}, not a string, because it ships as written in components.ai.json (#2707)`);
   }
+  // The content model (#822): keyed by prop, its kind fitting the prop, its overflow and budget well-formed.
+  errors.push(...contentModelErrors(def));
 
   // states + variants
   req(Array.isArray(def.states), 'states must be an array (use [] for non-interactive)');

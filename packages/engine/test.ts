@@ -69,6 +69,7 @@ import { serializeBrandInput, deserializeBrandInput, PERSIST_VERSION, Unrecogniz
 import { rtlNote, withMirrors } from './rtl-mirror';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES } from './icon-set';
 import { docSections } from './component-doc-sections';
+import { projectDef as projectDefForTest } from './project-def';
 import { validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
@@ -34643,7 +34644,7 @@ arm: {
     && cs.files.get('./cs/component-contracts.json') === cs.files.get('./cs/component-defs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts, their compatibility copy (the same bytes) and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-defs.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.8' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.9' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -49330,6 +49331,182 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const treeModes = brands.flatMap((b) => overlayModes(JSON.parse(readFileSync(resolve(OUT, `${b}.tokens.json`), 'utf8'))));
   ok(treeModes.length > 0 && !treeModes.some((m) => /reduced|media/.test(m)),
     `[#4146] no brand's canonical tree lists reduced motion as a theme mode, so no tree-driven reader writes or reads it as one`);
+}
+
+// ------------------------------------------------- THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C)
+// `contentModel` carries kind, budget and overflow per prop; the emitter joins the rest. Four arms hold it, each
+// against something authored apart from the model itself (docs/34): the refusals against hand-built bad entries, the
+// overflow against the anatomy's own text and slot parts, the budget against the Figma placeholder copy, and
+// completeness against the def's TEXT properties, slot props and native slot boxes, with a literal list of the defs
+// not modeled yet that may only shrink.
+{
+  const byId = (id: string) => componentDefs.find((d) => d.id === id)!;
+  const cmOf = (d: ComponentDef) => (d as { contentModel?: Record<string, Record<string, unknown>> }).contentModel;
+  const errsWith = (d: ComponentDef, cm: unknown) => validateComponentDef({ ...d, contentModel: cm } as ComponentDef).errors.filter((e) => e.startsWith('contentModel'));
+
+  // ---- Arm 1: the refusals in validateComponentDef, one per rule, each naming the def and the prop.
+  const btn = byId('button');
+  const refusals: [string, unknown, RegExp][] = [
+    ['a key that is not a prop', { lable: { kind: 'text', overflow: 'wrap' } }, /contentModel\.lable \(button\): 'lable' is not a prop of button/],
+    ['a kind that does not fit the prop (url on a node prop)', { label: { kind: 'url' } }, /contentModel\.label \(button\): kind 'url' does not fit prop 'label'/],
+    ['a kind that does not fit the prop (items on a non-slot prop)', { href: { kind: 'items' } }, /contentModel\.href \(button\): kind 'items' does not fit prop 'href'/],
+    ['a kind that does not fit the prop (number on a string prop)', { href: { kind: 'number' } }, /contentModel\.href \(button\): kind 'number' does not fit prop 'href'/],
+    ['a kind outside the set', { label: { kind: 'heading', overflow: 'wrap' } }, /contentModel\.label \(button\): kind 'heading' is not one of/],
+    ['an overflow word outside the set', { label: { kind: 'text', overflow: 'ellipsis' } }, /contentModel\.label \(button\): overflow 'ellipsis' is not one of wrap \| clamp \| truncate \| grow/],
+    ['an items word on a text entry', { label: { kind: 'text', overflow: 'scroll' } }, /contentModel\.label \(button\): overflow 'scroll' is not one of/],
+    ['a text entry with no overflow', { label: { kind: 'text' } }, /contentModel\.label \(button\): a 'text' entry states its overflow/],
+    ['an overflow on a url', { href: { kind: 'url', overflow: 'wrap' } }, /contentModel\.href \(button\): a 'url' entry takes kind, not 'overflow'/],
+    ['a budget with an unknown unit', { label: { kind: 'text', overflow: 'wrap', budget: { unit: 'lines', target: 2 } } }, /budget unit 'lines' is not one of words \| chars \| sentences/],
+    ['a budget target of 0', { label: { kind: 'text', overflow: 'wrap', budget: { unit: 'words', target: 0 } } }, /budget target 0 is not a whole number of at least 1/],
+    ['a budget max below its target', { label: { kind: 'text', overflow: 'wrap', budget: { unit: 'words', target: 3, max: 2 } } }, /budget max 2 is not a whole number at least its target/],
+    ['a budget with a stray key', { label: { kind: 'text', overflow: 'wrap', budget: { unit: 'words', target: 3, min: 1 } } }, /budget takes unit, target and max, not 'min'/],
+    ['a budget that is not an object', { label: { kind: 'text', overflow: 'wrap', budget: 3 } }, /budget is not an object/],
+    ['a misspelled key on an entry', { label: { kind: 'text', overflw: 'wrap', overflow: 'wrap' } }, /a 'text' entry takes kind, budget, overflow, not 'overflw'/],
+  ];
+  for (const [what, cm, re] of refusals) {
+    const errs = errsWith(btn, cm);
+    ok(errs.some((e) => re.test(e)), `#822 content model: validateComponentDef refuses ${what}, by name (got: ${errs.join('; ') || 'no error'})`);
+  }
+  const dlg = byId('dialog');
+  ok(errsWith(dlg, { ...cmOf(dlg), children: { kind: 'region', part: 'panel', overflow: 'scroll' } }).some((e) => /contentModel\.children \(dialog\): part 'panel' is not a native slot box/.test(e)),
+    '#822 content model: a region naming a part that is not a native slot box is refused, by name');
+  ok(errsWith(dlg, { ...cmOf(dlg), title: { kind: 'region', part: 'body', overflow: 'scroll' } }).length === 0 && errsWith(dlg, { ...cmOf(dlg), hideTitle: { kind: 'text', overflow: 'wrap' } }).some((e) => /kind 'text' does not fit prop 'hideTitle' of type 'boolean'/.test(e)),
+    '#822 content model: a text kind on a boolean prop is refused, and a region on a node prop naming the body is not');
+  const PILOTS = ['button', 'button-destructive', 'button-neutral', 'dialog', 'tabs', 'tab-item', 'breadcrumbs', 'breadcrumb-item'];
+  const pilotErrs = PILOTS.flatMap((id) => validateComponentDef(byId(id)).errors.filter((e) => e.startsWith('contentModel')));
+  ok(PILOTS.every((id) => !!cmOf(byId(id))) && pilotErrs.length === 0, `#822 content model: the pilot defs carry a model and validate clean (${pilotErrs.join('; ') || 'clean'})`);
+
+  // ---- Arm 2: overflow matches the anatomy. A text entry is read against the part its TEXT property drives (and
+  // each `also` part); a region against its slot box. Written here, not shared with the schema.
+  //   wrap      the part wraps (`wrap`), unless it is admitted below as one line in the design file only
+  //   clamp     the part reserves lines (`lines`) and wraps
+  //   truncate  the part does not wrap
+  //   grow      the part does not wrap
+  //   region scroll  the box scrolls (`scroll: 'vertical'`) and clips; region grow: the box does not scroll
+  // A list's overflow has no anatomy to compare: the design file draws no list scroll or collapse.
+  /** Code wraps, the design file holds one line of placeholder: each admission with the codeOnly reason it rests on. */
+  const ONE_LINE_IN_FILE: Record<string, string> = {
+    'button.label': 'the label wraps in code; the design file holds one line of placeholder text (codeOnly: label overflow)',
+    'button-destructive.label': 'as button.label',
+    'button-neutral.label': 'as button.label',
+  };
+  const overflowOff: string[] = [];
+  const admissionsUsed = new Set<string>();
+  let overflowChecked = 0;
+  for (const d of componentDefs) {
+    const cm = cmOf(d);
+    if (!cm) continue;
+    const parts = (d.anatomy?.parts ?? {}) as Record<string, { kind?: string; wrap?: unknown; lines?: string; scroll?: string; clipsContent?: boolean; contentSlot?: true }>;
+    for (const [prop, f] of Object.entries(cm)) {
+      const key = `${d.id}.${prop}`;
+      if (f.kind === 'text' || f.kind === 'richText') {
+        const t = d.figmaProperties?.texts?.[prop];
+        if (!t || t.figmaOnly) continue;
+        for (const pn of [t.part, ...(t.also ?? [])]) {
+          const p = parts[pn];
+          overflowChecked++;
+          const wraps = !!p?.wrap;
+          if (!p) { overflowOff.push(`${key}: its text part '${pn}' is not in the anatomy`); continue; }
+          if (f.overflow === 'wrap' && !wraps) {
+            if (ONE_LINE_IN_FILE[key]) admissionsUsed.add(key);
+            else overflowOff.push(`${key}: overflow 'wrap', and part '${pn}' has no wrap`);
+          }
+          if (f.overflow === 'clamp' && !(wraps && p.lines)) overflowOff.push(`${key}: overflow 'clamp', and part '${pn}' has ${wraps ? '' : 'no wrap and '}no lines`);
+          if ((f.overflow === 'truncate' || f.overflow === 'grow') && wraps) overflowOff.push(`${key}: overflow '${String(f.overflow)}' keeps one line, and part '${pn}' has wrap: ${JSON.stringify(p.wrap)}`);
+        }
+      } else if (f.kind === 'region') {
+        const p = parts[f.part as string];
+        overflowChecked++;
+        const scrolls = p?.scroll === 'vertical' && p?.clipsContent === true;
+        if (f.overflow === 'scroll' && !scrolls) overflowOff.push(`${key}: overflow 'scroll', and part '${String(f.part)}' does not scroll and clip`);
+        if (f.overflow === 'grow' && p?.scroll) overflowOff.push(`${key}: overflow 'grow', and part '${String(f.part)}' scrolls`);
+      }
+    }
+  }
+  const staleAdmissions = Object.keys(ONE_LINE_IN_FILE).filter((k) => !admissionsUsed.has(k));
+  ok(overflowChecked >= 7 && overflowOff.length === 0 && staleAdmissions.length === 0,
+    `#822 content model: every text and region overflow matches its part in the anatomy (${overflowChecked} parts checked; off: ${overflowOff.join('; ') || 'none'}; stale one-line admissions: ${staleAdmissions.join(', ') || 'none'})`);
+
+  // ---- Arm 3: the Figma placeholder fits the budget. Every TEXT property default, and each `byVariant` value, is
+  // within its prop's budget max, or its target when there is no max. Counted here: words by whitespace, characters by
+  // code point, sentences by terminal punctuation.
+  const measure = (s: string, unit: string): number =>
+    unit === 'words' ? s.trim().split(/\s+/).filter(Boolean).length
+    : unit === 'chars' ? [...s].length
+    : (s.match(/[.!?](\s|$)/g)?.length ?? 0) || (s.trim() ? 1 : 0);
+  const overBudget: string[] = [];
+  let budgetChecked = 0;
+  for (const d of componentDefs) {
+    const cm = cmOf(d);
+    if (!cm) continue;
+    for (const [prop, f] of Object.entries(cm)) {
+      const b = f.budget as { unit: string; target: number; max?: number } | undefined;
+      const t = d.figmaProperties?.texts?.[prop];
+      if (!b || !t) continue;
+      const limit = b.max ?? b.target;
+      const copies = [t.default, ...Object.values(t.byVariant ?? {}).flatMap((m) => Object.values(m))];
+      for (const c of copies) {
+        budgetChecked++;
+        const n = measure(c, b.unit);
+        if (n > limit) overBudget.push(`${d.id}.${prop}: the placeholder "${c}" in ${d.name} is ${n} ${b.unit}, over the ${b.max !== undefined ? 'max' : 'target'} of ${limit}`);
+      }
+    }
+  }
+  ok(budgetChecked >= 4 && overBudget.length === 0 && measure('Save changes', 'words') === 2 && measure('One. Two.', 'sentences') === 2 && measure('Supporting text', 'sentences') === 1,
+    `#822 content model: every Figma placeholder fits its prop's budget (${budgetChecked} placeholders checked; over: ${overBudget.join('; ') || 'none'})`);
+
+  // ---- Arm 4: completeness, as a ratchet. A def needs a model when it has a TEXT property with a code prop, a slot prop
+  // with `anyOf`, or a native slot box. Each needing prop has an entry; each slot box is named by a region, or holds the
+  // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
+  // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
+  const NOT_YET_MODELED = [
+    'toggle-button', 'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group',
+    'switch-row', 'select', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'list-item', 'list', 'segmented-control-segment',
+    'segmented-control', 'link', 'button-group', 'password-field', 'toast', 'counter', 'pagination-item', 'pagination', 'progress',
+    'search-field', 'card-number-field', 'banner', 'slider', 'code-input-cell', 'code-input', 'nav-item', 'page-nav', 'popover', 'step-item',
+    'steps', 'menu-item', 'menu-group', 'menu', 'tooltip',
+  ];
+  /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
+  const NOT_YET_MODELED_CEILING = 43;
+  const incomplete: string[] = [];
+  let neededChecked = 0;
+  for (const d of componentDefs) {
+    const cm = cmOf(d);
+    const texts = Object.entries(d.figmaProperties?.texts ?? {}).filter(([, t]) => !t.figmaOnly).map(([k]) => k);
+    const slots = d.props.filter((p) => p.type === 'slot' && Array.isArray(p.anyOf) && p.anyOf.length);
+    const boxes = Object.entries((d.anatomy?.parts ?? {}) as Record<string, { contentSlot?: true; preferred?: readonly string[] }>).filter(([, p]) => p.contentSlot);
+    const needs = texts.length + slots.length + boxes.length > 0;
+    const listed = NOT_YET_MODELED.includes(d.id);
+    if (listed) {
+      if (cm) incomplete.push(`${d.id} has a content model and is still listed as not modeled: remove it from NOT_YET_MODELED`);
+      else if (!needs) incomplete.push(`${d.id} is listed as not modeled and needs no model: remove it from NOT_YET_MODELED`);
+      continue;
+    }
+    if (!needs) continue;
+    if (!cm) { incomplete.push(`${d.id} has content props (${[...texts, ...slots.map((p) => p.name)].join(', ') || boxes.map(([k]) => k).join(', ')}) and no content model`); continue; }
+    for (const p of [...texts, ...slots.map((s) => s.name)]) { neededChecked++; if (!cm[p]) incomplete.push(`${d.id}.${p} has no content model entry`); }
+    for (const [box, p] of boxes) {
+      neededChecked++;
+      const byRegion = Object.values(cm).some((f) => f.kind === 'region' && f.part === box);
+      const byItems = slots.some((s) => cm[s.name]?.kind === 'items' && (p.preferred ?? []).some((x) => s.anyOf!.includes(x)));
+      if (!byRegion && !byItems) incomplete.push(`${d.id}: the native slot box '${box}' is named by no region entry and holds no items entry's items`);
+    }
+  }
+  const unknownListed = NOT_YET_MODELED.filter((id) => !componentDefs.some((d) => d.id === id));
+  ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size,
+    `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`)].join('; ') || 'none'})`);
+  ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
+    `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
+
+  // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
+  // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
+  const tabsJoined = (projectDefForTest(byId('tabs')) as { contentModel?: Record<string, Record<string, unknown>> }).contentModel;
+  const dlgJoined = (projectDefForTest(dlg) as { contentModel?: Record<string, Record<string, unknown>> }).contentModel;
+  const crumbsJoined = (projectDefForTest(byId('breadcrumbs')) as { contentModel?: Record<string, Record<string, unknown>> }).contentModel;
+  ok(JSON.stringify(tabsJoined?.items) === JSON.stringify({ kind: 'items', required: true, accepts: ['tab-item'], min: 1, max: 6, overflow: 'scroll' })
+    && JSON.stringify(dlgJoined?.title) === JSON.stringify({ kind: 'text', required: true, part: 'title', overflow: 'wrap' })
+    && crumbsJoined?.items?.min === 2 && !('max' in (crumbsJoined?.items ?? {})) && projectDefForTest(byId('icon')).contentModel === undefined,
+    `#822 content model: the emitted model joins required, accepts, min, max and the text part from the def (tabs.items ${JSON.stringify(tabsJoined?.items)}, dialog.title ${JSON.stringify(dlgJoined?.title)})`);
 }
 
 // ------------------------------------------------------------------- report

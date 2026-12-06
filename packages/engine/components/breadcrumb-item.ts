@@ -219,6 +219,14 @@ export const breadcrumbItem: ComponentDef = {
     labelPattern: 'Each page\'s own title, short and in sentence case, matching the page heading. No "Back to" and no trailing punctuation.',
   },
 
+  // #822 (shape C). The label states no length, so it has no budget. `truncate` is the current page's rule, the text
+  // part this label drives; an ancestor's label (the nested link) grows instead. One overflow per prop cannot say both:
+  // a DRAFT question for the owner.
+  contentModel: {
+    label: { kind: 'text', overflow: 'truncate' },
+    href: { kind: 'url' },
+  },
+
   docs: {
     usage: 'Items make up a Breadcrumbs trail and are set inside it: ancestors first, the current page last, and an overflow item where a long trail collapses. Change an item\'s kind in the trail; never place an item on its own.',
     do: [
