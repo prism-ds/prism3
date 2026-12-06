@@ -1,0 +1,11 @@
+## (2026-12-06) — score_consumption reads CSS custom properties and suggests a name for an invented ref (#4129)
+
+**What changed.** `scoreConsumption` (`packages/engine/eval.ts`) accepted only dotted paths, so an agent that scored the CSS it wrote got every `var(--…)` back as invented, and an invented ref came back with no nearest name. A ref written as a CSS custom property, bare or inside `var()` (a fallback after the comma ignored), now resolves against two prefixes: the brand's own root and the shipped package's `pds3` (`packages/tokens/sd.ship.mjs`, stock Style Dictionary's root prefix). The output gains `canonical` (each CSS ref that resolved, with its token path) and `suggestions` (each invented ref, with the nearest real name by edit distance, in the spelling written). The `score_consumption` input and output descriptions in `mcp.ts` say so, and name each rate's divisor. Part of batch #5034.
+
+**Why match leaves, not split names.** A CSS name can't be split back into segments: `--pds3-color-text-on-brand` reads as `on.brand` or `on-brand`. So each leaf path is written out the way the ship build names it, `.` as `-`, and the CSS ref is looked up in that map. No committed brand has two leaves that collide this way (checked across all five trees); were two to, the first in tree order wins, as in a stock CSS build.
+
+**Decisions followed.** #4129 held three owner questions with recommendations: accept `--<root>-…` and the shipped `--pds3-…` (c), add `suggestions`, and keep `0` rates while naming each divisor (b). The batch (#5034) is marked ready with no decision pending, and this PR builds those three recommendations. The `0` rates on an empty run are unchanged; #4125's `rate` decision is the place to revisit them together.
+
+**Tests.** Two `mcp-test.ts` arms over real stdio, with hand-typed expectations: CSS NAMES (a shipped `--pds3-` property, a `--prism-` one in `var()`, a hyphenated segment) and SUGGESTIONS (a misspelled property and a misspelled path). Mutations: the CSS lookup dropped fails CSS NAMES by name; `suggestions` left empty fails SUGGESTIONS by name.
+
+**A suggestion is nearest, not right.** Edit distance over full paths can suggest a different family when nothing is close, for example `type.title.md` → `icon.size.md`. The field says "nearest real name", not "intended name".

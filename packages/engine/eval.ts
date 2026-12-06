@@ -52,6 +52,42 @@ export type ConsumptionScore = {
   inventedRate: number;       // invented.length / total  (0 when total is 0)
   primitiveLeaks: string[];   // valid refs that point into a primitive tier — sorted, unique
   primitiveLeakRate: number;  // primitiveLeaks.length / valid  (0 when valid is 0)
+  /** #4129: each CSS custom property ref that resolved, keyed as written, with the tree path it names. */
+  canonical: Record<string, string>;
+  /** #4129: each invented ref, keyed as it is listed in `invented`, with the nearest real name in the same spelling
+   *  (a CSS name for a CSS ref, a dotted path otherwise), by edit distance. */
+  suggestions: Record<string, string>;
+};
+
+/** #4129: the prefix the shipped token CSS writes (`packages/tokens/sd.ship.mjs`, stock Style Dictionary's root prefix,
+ *  Q98 A): `--pds3-color-text-primary`. A ref in that spelling resolves against any brand, as the brand's own
+ *  `--<root>-…` does. Literal on purpose: the ship build is the house brand's, and the prefix is a published name. */
+export const SHIPPED_CSS_PREFIX = 'pds3';
+
+/** #4129: the custom property a ref names, without its `--`, when the ref is written as CSS (`--a-b` or
+ *  `var(--a-b)`, a fallback after the comma ignored); undefined for any other spelling. */
+export const cssRefName = (ref: string): string | undefined =>
+  ref.trim().match(/^(?:var\(\s*--([A-Za-z0-9_-]+)\s*(?:,[^)]*)?\)|--([A-Za-z0-9_-]+))$/)?.slice(1).find((x) => x !== undefined);
+
+/** Levenshtein distance, two rows. */
+const editDistance = (a: string, b: string): number => {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+};
+
+/** The candidate nearest to `name` by edit distance, the alphabetically first on a tie. */
+const nearest = (name: string, candidates: Iterable<string>): string | undefined => {
+  let best: string | undefined, bestD = Infinity;
+  for (const c of candidates) {
+    const d = editDistance(name, c);
+    if (d < bestD || (d === bestD && best !== undefined && c < best)) { best = c; bestD = d; }
+  }
+  return best;
 };
 
 /** Normalise a token ref to a root-relative dotted path. Accepts brace syntax (`{...}`),
@@ -83,15 +119,41 @@ export const isPrimitiveRef = (path: string): boolean => path.split('.')[0] === 
  * Score the token refs an agent's output uses against the generated tree. `refs` are token
  * references however the agent wrote them (brace / root-qualified / relative — normalised here).
  * Invented = doesn't resolve; primitive-leak = resolves but into a raw primitive tier.
+ *
+ * #4129: a CSS custom property (`--<root>-…`, the shipped `--pds3-…`, either inside `var(…)`) resolves by matching
+ * the tree's own leaf paths with each `.` written as `-`, the mapping stock Style Dictionary's `name/kebab` makes.
+ * Matching real leaves, rather than splitting the name back into segments, keeps a hyphen inside a segment
+ * (`on-brand`) apart from one between segments. Each invented ref gets the nearest real name in its own spelling.
  */
 export const scoreConsumption = (refs: string[], tree: any, root: string): ConsumptionScore => {
   const valid = tokenPaths(tree, root);
+  // CSS name (no `--`) → tree path. No two leaves of a built tree share a name once `.` reads as `-` (every
+  // committed brand checked, #4129); were two to, the first in tree order would win, as in a stock CSS build.
+  const css = new Map<string, string>();
+  for (const prefix of new Set([root, SHIPPED_CSS_PREFIX])) {
+    for (const p of valid) { const name = `${prefix}-${p.replace(/\./g, '-')}`; if (!css.has(name)) css.set(name, p); }
+  }
   const inventedSet = new Set<string>(), leakSet = new Set<string>();
+  const canonical: Record<string, string> = {}, suggestions: Record<string, string> = {};
   let validCount = 0, inventedCount = 0, leakCount = 0;    // occurrence counts drive the rates
   for (const raw of refs) {
-    const ref = normalizeRef(raw, root);
-    if (valid.has(ref)) { validCount++; if (isPrimitiveRef(ref)) { leakCount++; leakSet.add(ref); } }
-    else { inventedCount++; inventedSet.add(ref); }
+    const cssName = cssRefName(raw);
+    const ref = cssName === undefined ? normalizeRef(raw, root) : css.get(cssName);
+    if (ref !== undefined && valid.has(ref)) {
+      validCount++;
+      if (cssName !== undefined) canonical[raw.trim()] = ref;
+      if (isPrimitiveRef(ref)) { leakCount++; leakSet.add(ref); }
+    } else {
+      const listed = cssName === undefined ? normalizeRef(raw, root) : `--${cssName}`;
+      inventedCount++;
+      if (!inventedSet.has(listed)) {
+        inventedSet.add(listed);
+        // A CSS ref is matched against the names that share its prefix, so the suggestion is in the spelling written.
+        const prefix = cssName?.startsWith(`${SHIPPED_CSS_PREFIX}-`) ? SHIPPED_CSS_PREFIX : root;
+        const hit = cssName === undefined ? nearest(listed, valid) : nearest(cssName, [...valid].map((p) => `${prefix}-${p.replace(/\./g, '-')}`));
+        if (hit !== undefined) suggestions[listed] = cssName === undefined ? hit : `--${hit}`;
+      }
+    }
   }
   return {
     total: refs.length,
@@ -100,6 +162,8 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
     inventedRate: refs.length ? inventedCount / refs.length : 0,
     primitiveLeaks: [...leakSet].sort(),
     primitiveLeakRate: validCount ? leakCount / validCount : 0,
+    canonical,
+    suggestions,
   };
 };
 

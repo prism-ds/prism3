@@ -579,6 +579,29 @@ await new Promise((r) => setTimeout(r, 3000));
     `#4125 an all-unresolved run reports coverage 0, and vacuous (got ${JSON.stringify(none)})`);
 }
 
+// ------------------------------- #4129: score_consumption reads CSS custom properties, and suggests a name for an invented ref
+// A consumer's CSS names tokens as `--pds3-…` (the shipped build) or `--<root>-…`, usually inside `var()`. Before #4129
+// every one of them scored as invented, and an invented ref came back with no nearest name. EXPECTED is typed by hand
+// from the token names, never read from eval.ts or the tree. The brand sets no `root`, so its root is `prism`.
+// BY-NAME MUTATIONS: the CSS lookup dropped in eval.ts (every ref through `normalizeRef`) → the CSS arm; `suggestions`
+// left empty → the suggestion arm.
+{
+  const B = { id: 'x', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const c = (await server.callJson('score_consumption', { brand: B, refs: [
+    '--pds3-color-text-primary', 'var(--prism-color-background-primary)', 'var(--pds3-color-text-on-brand, #000)',
+    '--pds3-color-text-primray', 'color.text.primray',
+  ] })).payload?.consumption;
+  const seen = JSON.stringify(c).slice(0, 600);
+  ok(c?.total === 5 && c.valid === 3 && JSON.stringify(c.canonical) === JSON.stringify({
+    '--pds3-color-text-primary': 'color.text.primary',
+    'var(--prism-color-background-primary)': 'color.background.primary',
+    'var(--pds3-color-text-on-brand, #000)': 'color.text.on-brand',
+  }), `#4129 CSS NAMES: a shipped --pds3- property, a --<root>- property in var() and a hyphenated segment each score as used, with the token path each names (got ${seen})`);
+  ok(JSON.stringify(c?.invented) === JSON.stringify(['--pds3-color-text-primray', 'color.text.primray'])
+    && JSON.stringify(c.suggestions) === JSON.stringify({ '--pds3-color-text-primray': '--pds3-color-text-primary', 'color.text.primray': 'color.text.primary' }),
+    `#4129 SUGGESTIONS: a misspelled property and a misspelled path each score as invented, with the nearest real name in the spelling written (got ${seen})`);
+}
+
 // ------------------------------- #3109: every MCP server in the repo is driven with the handshake probes
 {
   // The bridge kept its own copy of the pre-#1867 fallback because nothing probed it. So find every
