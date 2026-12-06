@@ -74,6 +74,7 @@ checklist lives in [`CONTRIBUTING.md`](CONTRIBUTING.md) §3.
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — the workflow, the gates in full, how to brief an agent on this repo, and where each kind of durable state lives.
 - [`docs/00-progress.md`](docs/00-progress.md) — status, the decisions log, and prioritized next steps (read this for handoff).
+- [`docs/42-current-decisions.md`](docs/42-current-decisions.md) — one row per live decision, with the doc section that owns it. Read it before the older docs below, which describe the token tier and predate the component work: it routes to the component strategy in [`docs/38-arcs.md`](docs/38-arcs.md) through [`docs/41-internal-and-ejected.md`](docs/41-internal-and-ejected.md).
 - [`docs/07-e2e-journey.md`](docs/07-e2e-journey.md) — the designer ↔ developer ↔ agent pipeline and the portable-core architecture.
 - [`docs/10-figma-materialization.md`](docs/10-figma-materialization.md) — the `emit-figma` contract (the Figma-target shape).
 - [`docs/01-token-architecture.md`](docs/01-token-architecture.md) — the architecture spec + Theme Schema contract.

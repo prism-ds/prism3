@@ -409,9 +409,10 @@ feature."** That inference is what this section exists to block.
    variant matrix and re-opens a settled call in the authored def.
 4. **`padding-x` split migration** — rename vs. add. Every existing binding + `preview.ts`
    assume one value.
-5. **Schema syntax** — this shape is illustrative; the real decision is whether `anatomy`
-   nests inside `ComponentDef` or is a sibling artifact (it is the part a *materializer*
-   reads, and the code outputs read it too, so nesting is probably right).
+5. **Schema syntax** — **decided (2026-08-13, #739): `anatomy` nests inside `ComponentDef`.**
+   It is the part a *materializer* reads, and the code outputs read it too, so it travels with
+   the def rather than as a sibling artifact. The field is `ComponentDef.anatomy` in
+   `packages/engine/component-schema.ts`; the shape above is illustrative.
 6. **`AnatomyPlan.slots` is Button-shaped, and the cost is now paid by others.** The type is
    `{ leading, trailing }` — Button's two optional visuals flanking a label. IconButton's icon is
    *required* and is the whole content, so its slot-fill dimension **collapses to 1** and needs no

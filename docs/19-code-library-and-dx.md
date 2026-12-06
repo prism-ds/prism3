@@ -197,9 +197,10 @@ re-author; (b) **commit to markdown/MDX as the source of truth** so we never get
    Still an open decision — but revisit it as its own `[decision]` issue against this section, not
    as a by-product of backlog logistics.
 2. **WC-first vs. React-first**, and **author-headless vs. wrap** (React-Aria / Radix / Ark / Zag).
-   Filed as **#252** — split into the two decisions this bullet bundles: §3's WC-primary/
-   React-wrapper ordering already has a stated lean (just needs confirming); author-vs-wrap is the
-   one genuinely open fork, no lean recorded anywhere.
+   Filed as **#252** — split into the two decisions this bullet bundles. The first is settled: §3's
+   2026-08-12 ranking retired the WC-primary/React-wrapper ordering, and both now sit low in it (React
+   rank 5, web components rank 6). Author-vs-wrap is the one open fork, and §3 records it as parked:
+   it governs only those two ranks.
 3. **Definition format** — ~~largely settled in `14`... confirm when the layer activates~~
    **RESOLVED BY ACTIVATION (found 2026-07-28).** The layer is live: `packages/engine/component-schema.ts`
    is the real, current contract (DRAFT v0 — TS objects, one file per component under `components/`,
