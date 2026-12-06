@@ -417,14 +417,12 @@ export const UPDATE_COPY = {
   components: 'Components',
   toAdd: 'To add',
   /** #4809: DRAFT, panels are added in Docs, not switched on. */
-  toAddSub: (n: number): string => `${plural(n)} chosen on Components. Each is added with its usage panel once usage panels are added in Docs.`,
   /** #3306 Q3306.5 A: the line under To add's rows naming the sets they nest that the file lacks. DRAFT, the proposal's words. */
   alsoAdds: (names: readonly string[]): string => `Also adds: ${names.join(', ')}.`,
   removeAll: 'Remove all',
   queueFresh: (n: number): string => `Nothing chosen yet. This file holds none of the ${n} component sets.`,
   addAll: (n: number): string => `Add all ${n}`,
   due: 'Due',
-  dueSub: (n: number): string => `${plural(n)} to update in place. Ticked by default.`,
   /** #3713 (2 of 4, DRAFT): the group a blocked Due set is listed in, apart from Due and with no tick. */
   blocked: 'Can’t update yet',
   updateStep: 'Update sets in place',
@@ -484,7 +482,6 @@ export const UPDATE_COPY = {
     p.guides ? 'style guides' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
   panels: 'Usage panels',
-  panelsTick: (n: number): string => `Draw ${n} usage panel${n === 1 ? '' : 's'}`,
   panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.',
   panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.`,
   panelsShow: (n: number): string => `Show the ${n} sets`,
@@ -502,8 +499,6 @@ export const UPDATE_COPY = {
   /** #3713 (3 of 4, DRAFT): beside a disabled Update file, `goWhyOf`. */
   nothing: (blocked: readonly string[]): string => (blocked.length ? `Nothing to write: ${andList(blocked)} can’t be updated yet.` : 'Nothing to write: the queue is empty.'),
   goFresh: 'Set up and update',
-  cancel: 'Cancel',
-  close: 'Close',
   stop: 'Stop after this step',
   /** #3170 Q3170.2 A: a due set's state while the run updates it. DRAFT. */
   runState: { updating: 'Updating', updated: 'Updated' } as Record<'updating' | 'updated', string>,
@@ -546,13 +541,6 @@ export const UPDATE_COPY = {
   libraryHide: 'Hide the changes',
   /** The list's accessible name, as a region that scrolls. */
   libraryList: 'Changes that reach files that use this library',
-  /** #3712 (Q-UD2, direction C; DRAFT for the owner's sign-off): Components' status chip, what its card holds, said on its
-   *  head row so a folded card still says it. Each part only when it counts. */
-  compsChip: (n: { readonly add: number; readonly due: number; readonly blocked: number; readonly kept: number; readonly panels: number; readonly off?: number }): string =>
-    [n.add ? `${n.add} to add` : '', n.due ? `${n.due} due` : '', n.blocked ? `${n.blocked} can’t update yet` : '', n.kept ? `${n.kept} with kept edits` : '',
-      // #2956 (DRAFT): the sets whose updates are off, in the state's own words.
-      n.off ? `${n.off} with updates off` : '',
-      n.panels ? `${n.panels} usage panel${n.panels === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · '),
 } as const;
 
 /** #3713: the sets a blocker line names (`icon/close`, `icon`), as Components names them: each set's id (the part before
@@ -644,15 +632,11 @@ export const libraryChangesOf = (defs: readonly string[], check: { readonly sets
   };
 };
 
-/** #3712 (Q-UD3 A, the owner's decision of 2026-11-14): Components' card opens by itself only while it holds something
- *  that needs attention, a set that can't update yet or a set that is due. Otherwise it stays folded, its chip saying
- *  what it holds. The person's own fold or open holds for that opening (the shell's `compsOpen`). */
 /** #4992 S1: how many items the Queue lists, the number its tab and Update file carry. Set up file, Theme, the Usage
  *  panels group and the Style guides row count one each; each queued set, each due set left in and each Kept edits set
  *  whose choice runs it, one each. */
 export const queueItemsOf = (n: { readonly setup: boolean; readonly theme: boolean; readonly added: number; readonly due: number; readonly kept: number; readonly panels: boolean; readonly guides: boolean }): number =>
   (n.setup ? 1 : 0) + (n.theme ? 1 : 0) + n.added + n.due + n.kept + (n.panels ? 1 : 0) + (n.guides ? 1 : 0);
-export const compsOpensOf = (n: { readonly blocked: number; readonly due: number }): boolean => n.blocked > 0 || n.due > 0;
 
 /** #4878 (owner decision A, 2026-12-03): one of Clean up's rows. `n` is what Remove removes for it; `groups` are its names,
  *  under a heading where the kind has one (a style kind, a collection); `notes`, lines under the names. */

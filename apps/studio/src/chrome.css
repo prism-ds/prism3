@@ -2234,7 +2234,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-subtitle { padding-left: var(--p3-space-400); color: var(--p3-text); font-weight: var(--p3-fw-emphasis); }
 /* At the narrow tier the items' titles are their boxes' labels, 12px (the tier's controls): Components' title and its
    subtitles take the same size, so the section reads at Theme's level there too. */
-.p3-frame[data-w="narrow"] .p3-upd-title { font-size: var(--p3-fs-12); }
 .p3-upd-grouphead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-100); }
 .p3-upd-grouphead > .p3-upd-removeall { min-height: var(--p3-ctl-h-xs); }
 .p3-upd-addrow { display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-xs); padding-left: var(--p3-space-100); }
@@ -2320,15 +2319,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 .p3-upd-card[data-open="false"] { padding-bottom: var(--p3-space-100); }
 .p3-upd-card > * { min-width: 0; }
-.p3-upd-cardhead { display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-sm); }
-.p3-upd-cardhead > .p3-btn.p3-check { width: auto; flex: 0 1 auto; margin-left: calc(-1 * var(--p3-space-100)); }
-.p3-upd-cardhead > .p3-sg-tag { flex: 0 1 auto; margin-left: auto; min-width: 0; }
-.p3-upd-cardhead > .p3-upd-cardtitle { flex: none; }
-.p3-upd-cardhead > .p3-upd-cardtitle + .p3-upd-fold { margin-left: auto; }
 .p3-upd-cardtitle { font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-snugger); color: var(--p3-text); }
-.p3-upd-card[data-on="false"] .p3-upd-cardtitle { color: var(--p3-text-2); }
-.p3-btn.p3-btn-icon.p3-upd-fold { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
-.p3-upd-fold[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
 .p3-upd-card > .p3-upd-sub { padding-left: calc(var(--p3-bw-hairline) + var(--p3-space-200) + var(--p3-space-150)); }
 .p3-upd-card > .p3-upd-saves { padding-top: var(--p3-space-050); }
 .p3-upd-card > .p3-upd-summary, .p3-upd-card > .p3-upd-line { padding: var(--p3-space-050) 0; }
@@ -2348,7 +2339,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-inset .p3-upd-sets > :not(.p3-upd-breaks) + :not(.p3-upd-breaks) { border-top: var(--p3-bw-hairline) solid var(--p3-line-2); }
 .p3-upd-inset .p3-upd-sets > .p3-upd-breaks { padding-bottom: var(--p3-space-075); }
 .p3-upd-inset .p3-upd-setline { padding-left: calc(var(--p3-bw-hairline) + var(--p3-space-200) + var(--p3-space-150)); }
-.p3-upd-inset .p3-upd-check { margin-left: calc(-1 * var(--p3-space-100)); width: calc(100% + var(--p3-space-100)); }
 .p3-upd-inset :is(.p3-upd-addall, .p3-upd-disclose) { margin-left: 0; }
 .p3-upd-locked > .p3-upd-setname { display: inline-flex; align-items: center; gap: var(--p3-space-075); }
 .p3-upd-locked > .p3-upd-setname > .p3-ico { flex: none; color: var(--p3-icon-2); }

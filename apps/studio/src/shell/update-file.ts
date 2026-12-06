@@ -1021,7 +1021,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   };
   /** #4217: where focus goes when a turn off or back on redraws its own button away. The set's row moved: to the button
    *  that now undoes it, if the set has one; else the next row with the same action, else the one before; else the
-   *  drawer. Any other control gone from a repaint keeps the old rule (the drawer). */
+   *  selected tab (#4992 S1: the dialog's Components fold went with it). Any other control gone from a repaint keeps the
+   *  old rule (the drawer). */
   const movedFrom = (key: string, prev: readonly string[], at: (k: string) => HTMLElement | null): HTMLElement | null => {
     const m = /^turn-(on|off)=(.+)$/.exec(key);
     if (!m) return null;
@@ -1030,7 +1031,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const i = prev.indexOf(key);
     const same = (k: string): boolean => k.startsWith(`turn-${m[1]}=`);
     for (const k of [...prev.slice(i + 1), ...prev.slice(0, Math.max(i, 0)).reverse()]) if (same(k) && at(k)) return at(k);
-    return null;
+    return at(`tab=${tab}`);
   };
   // #4762: and `host:docs`, where Docs' add action lands, so the count takes in the queued tables at once.
   for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs'] as const) cleanups.push(subscribe(t, paint));
