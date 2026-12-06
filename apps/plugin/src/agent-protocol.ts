@@ -78,15 +78,16 @@ export type AgentArgs = {
    *  (PR 2). The plugin reads the file again and refuses when it no longer hashes the same. No `def` means every
    *  def that projects a set. */
   'update-components': { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs };
-  /** #4994: Update file's Update step, planned by the panel's own rules: the sets its checklist lists as due (plus the
-   *  Usage panels group), checked as the checklist checks them, against the file's stored brand. `confirm: false` (or
+  /** #4994: the Updates drawer's Update file for the sets in the Queue's Components · out of date group, planned by the
+   *  panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them,
+   *  against the file's stored brand. `confirm: false` (or
    *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
    *  blocked, kept, off, notChecked, panels }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
    *  the `updates` sets as Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits
-   *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the panel, so send the
-   *  same `choices` to the check and its confirm. It runs no other step: Set up file, Theme, To add and Style guides are
-   *  `file-setup`, `apply-theme`, `build-components` and `style-guide`. */
+   *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
+   *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme, Components · added and
+   *  Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`. */
   'update-file': { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs };
   /** #2265: record the as-built baseline on members built before it existed. No `def` means every set. */
   'capture-baseline': { def?: string };
