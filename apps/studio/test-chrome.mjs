@@ -28041,7 +28041,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
   let step = 'the Queue';
   try {
-    await page.evaluate(() => { window.__s2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request'].includes(m.type)) window.__s2.push(m.type === 'file-sets-request' && 'input' in m ? 'file-sets-request+brand' : m.type); }); });
+    await page.evaluate(() => { window.__s2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request'].includes(m.type)) window.__s2.push(m.type === 'file-sets-request' && m.input != null ? 'file-sets-request+brand' : m.type); }); });
     const sent = () => page.evaluate(() => window.__s2.splice(0));
     await postMsg(page, S2_FILE);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
