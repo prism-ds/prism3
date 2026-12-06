@@ -31,12 +31,12 @@ import { guardFor } from './run-guard';
  *  copy, because the main thread does not bundle the shell; `test-agent-link.ts`'s `#2368 words` keeps them equal. */
 export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   'apply-theme': 'Apply theme', 'build-components': 'Build set', 'file-setup': 'Set up file', 'style-guide': 'Style guides',
-  prune: 'Clean up', 'draw-specs': 'Specs', 'update-components': 'Update file', 'capture-baseline': 'Record the sets',
+  prune: 'Clean up', 'draw-specs': 'Specs', 'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets',
   'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels', 'set-override': 'Color override',
 };
 
 /** The commands whose call writes only with `confirm: true`; without it each is a preview. */
-const PREVIEWS: ReadonlySet<string> = new Set(['prune', 'panels-clean', 'set-override', 'update-components']);
+const PREVIEWS: ReadonlySet<string> = new Set(['prune', 'panels-clean', 'set-override', 'update-components', 'update-file']);
 
 /** Whether a call of `cmd` is announced: it writes the file. */
 export const announces = (cmd: string, confirm: boolean): boolean =>

@@ -192,27 +192,37 @@ export const elicitsFor = (revision: string | undefined, client: unknown): boole
  *  test suite's real-timeout arm (#4678). */
 export const ELICIT_TIMEOUT_MS = 10 * 60_000;
 
-/** The first use (#4646 step 3): an `update-components` confirm that overwrites hand edits, for every set or for one. */
+/** The commands whose confirm can overwrite hand edits: `update-components`, and `update-file` (#4994 PR A), which hands
+ *  its `choices` to the same update. */
+export const OVERWRITE_CMDS: readonly string[] = ['update-components', 'update-file'];
+/** The first use (#4646 step 3): an `update-components` or `update-file` confirm that overwrites hand edits, for every set
+ *  or for one. */
 export const overwritesHandEdits = (cmd: unknown, args: unknown): boolean => {
-  if (cmd !== 'update-components' || args === null || typeof args !== 'object') return false;
+  if (!OVERWRITE_CMDS.includes(cmd as string) || args === null || typeof args !== 'object') return false;
   const a = args as { confirm?: unknown; choices?: { handEdits?: unknown; sets?: Record<string, { handEdits?: unknown } | undefined> } };
   if (a.confirm !== true || !a.choices || typeof a.choices !== 'object') return false;
   return a.choices.handEdits === 'overwrite' || Object.values(a.choices.sets ?? {}).some((s) => s?.handEdits === 'overwrite');
 };
 /**
  * The sets whose hand edits the confirm overwrites, with how many members each has hand-edited, read from its check's
- * result envelope (`update.sets[].counts.handEdited`), each set's choice resolved as the plugin resolves it (its own
- * `sets[name]` choice, else the run's). Null when there is no check to read: it ran before this bridge started, or on
- * another one.
+ * result envelope (`update-components`: `update.sets[]`, each `set` and `counts.handEdited`; `update-file`:
+ * `updateFile.sets[]`, each `def` and `handEdited`, as `checkedSetOf` writes them), each set's choice resolved as the
+ * plugin resolves it (its own `sets[name]` choice, else the run's). Null when there is no check to read: it ran before
+ * this bridge started, or on another one.
  */
 export const handEditsOverwritten = (check: AgentResult | null, args: unknown): { set: string; handEdited: number }[] | null => {
-  const update = (check?.result as { data?: { update?: { sets?: unknown } } } | undefined)?.data?.update;
-  if (!update || !Array.isArray(update.sets)) return null;
+  const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown } } } | undefined)?.data;
+  const read: { set: unknown; handEdited: unknown }[] | null = Array.isArray(d?.update?.sets)
+    ? (d!.update!.sets as { set?: unknown; counts?: { handEdited?: unknown } }[]).map((s) => ({ set: s.set, handEdited: s.counts?.handEdited }))
+    : Array.isArray(d?.updateFile?.sets)
+      ? (d!.updateFile!.sets as { def?: unknown; handEdited?: unknown }[]).map((s) => ({ set: s.def, handEdited: s.handEdited }))
+      : null;
+  if (read === null) return null;
   const c = (args as { choices?: { handEdits?: unknown; sets?: Record<string, { handEdits?: unknown } | undefined> } }).choices ?? {};
-  return (update.sets as { set?: unknown; counts?: { handEdited?: unknown } }[])
-    .filter((s) => typeof s.set === 'string' && typeof s.counts?.handEdited === 'number' && s.counts.handEdited > 0)
-    .filter((s) => (c.sets?.[s.set as string]?.handEdits ?? c.handEdits) === 'overwrite')
-    .map((s) => ({ set: s.set as string, handEdited: s.counts!.handEdited as number }));
+  return read
+    .filter((s): s is { set: string; handEdited: number } => typeof s.set === 'string' && typeof s.handEdited === 'number' && s.handEdited > 0)
+    .filter((s) => (c.sets?.[s.set]?.handEdits ?? c.handEdits) === 'overwrite')
+    .map((s) => ({ set: s.set, handEdited: s.handEdited }));
 };
 /**
  * How the question names the file (#4646, Q2 A on #4677): the name the plugin's link state carries, quoted, else "this
@@ -228,12 +238,14 @@ export const fileLabel = (name: unknown): string => {
   return `the Figma file "${chars.length > FILE_NAME_MAX ? `${chars.slice(0, FILE_NAME_MAX - 1).join('').trimEnd()}…` : clean}"`;
 };
 /** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when
- *  nothing was sent. The file's name in the first line (Q2 A) is held for approval in its PR. */
-export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null, fileName?: unknown): string => [
+ *  nothing was sent. The file's name in the first line (Q2 A) is held for approval in its PR. `cmd` names the command
+ *  sent: the same sentence with `update-file` named, approved as written for both forms (owner decision 2026-12-06,
+ *  #5002 comment 7457422176). */
+export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null, fileName?: unknown, cmd = 'update-components'): string => [
   `Overwrite hand edits in ${fileLabel(fileName)}?`,
   sets === null
-    ? "update-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here."
-    : `update-components will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
+    ? `${cmd} will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here.`
+    : `${cmd} will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
   'The plugin saves a named version first. Decline, and nothing is written.',
 ].join('\n');
 /** figma_run's answer when the person said no, or couldn't be asked; `cmd` names the command that wasn't sent. */
@@ -286,7 +298,7 @@ export const pruneQuestion = (c: PruneCounts | null, fileName?: unknown): string
 export const writeQuestion = (cmd: unknown, args: unknown, check: AgentResult | null, fileName?: unknown): string | null => {
   if (overwritesHandEdits(cmd, args)) {
     const sets = handEditsOverwritten(check, args);
-    return sets !== null && sets.length === 0 ? null : overwriteQuestion(sets, fileName);
+    return sets !== null && sets.length === 0 ? null : overwriteQuestion(sets, fileName, cmd as string);
   }
   if (prunesStale(cmd, args)) {
     const c = pruneDeletes(check);
@@ -985,14 +997,16 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
     fileName: (): unknown => (plugin ? pluginState?.fileName : undefined),
     /** The newest kept check of `cmd` whose result carries this `previewHash` (#4646 step 3), or null: an
-     *  `update-components` preview, or a `prune` run that carries the plan for that hash and removed nothing. */
+     *  `update-components` preview, an `update-file` check (#4994 PR A), or a `prune` run that carries the plan for that
+     *  hash and removed nothing. */
     checkFor: (cmd: string, previewHash: unknown): AgentResult | null => {
       if (typeof previewHash !== 'string' || !previewHash) return null;
       for (const r of [...runs.values()].reverse()) {
         const env = r.view.result;
         if (!env || env.cmd !== cmd) continue;
-        const d = (env.result as { data?: { update?: { mode?: unknown; previewHash?: unknown }; prunePlan?: unknown; previewHash?: unknown; pruneApplied?: unknown } } | undefined)?.data;
+        const d = (env.result as { data?: { update?: { mode?: unknown; previewHash?: unknown }; updateFile?: { mode?: unknown; previewHash?: unknown }; prunePlan?: unknown; previewHash?: unknown; pruneApplied?: unknown } } | undefined)?.data;
         if (cmd === 'update-components' && d?.update?.mode === 'preview' && d.update.previewHash === previewHash) return env;
+        if (cmd === 'update-file' && d?.updateFile?.mode === 'check' && d.updateFile.previewHash === previewHash) return env;
         if (cmd === 'prune' && d?.prunePlan && d.pruneApplied === undefined && d.previewHash === previewHash) return env;
       }
       return null;

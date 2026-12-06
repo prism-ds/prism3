@@ -57,6 +57,11 @@
  * reports is not timed out, and its wait starts when the one ahead lands. MUTATIONS: a log line no longer restarting the
  * wait → `hung/log-restarts`; the hello no longer restarting it → `hung/reconnect`; the drop no longer pausing it →
  * `hung/away`; a line restarting only its own run's wait (`heard`) → `queue/behind-long`)
+ * elicit/update-file-check · elicit/update-file · elicit/update-file-decline · elicit/update-file-per-set · elicit/update-file-no-check ·
+ * elicit/update-file-keep (#4994 PR A: update-file's overwrite is asked about as update-components' is. MUTATIONS, each failing by
+ * name: `overwritesHandEdits` matching update-components alone → `elicit/update-file`, `elicit/update-file-per-set`;
+ * `checkFor` not matching an update-file check, or `handEditsOverwritten` not reading `updateFile.sets` → `elicit/update-file`,
+ * `elicit/update-file-per-set`)
  * elicit/plugin · elicit/check · handshake/<asked>-elicitation · elicit/ask · elicit/counts · elicit/decline · elicit/cancel · elicit/accept ·
  * elicit/per-set · elicit/no-check · elicit/keep · elicit/nothing-lost · elicit/bad-answer · elicit/task · elicit/no-capability · elicit/url-only ·
  * arm/0-elicit · skills/request-id · elicit/file-name · elicit/file-name-clean · elicit/file-name-long · elicit/file-older-plugin ·
@@ -388,7 +393,7 @@ const state = (on = true): AgentLinkState => ({
 /** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
  *  from `AGENT_COMMANDS` or `main.ts` (docs/34 shape 1). A release build answers the stable ones; a dev build adds
  *  `run-code` and `scan-facts` after them. Moving a command means editing this list, which is the point. */
-const RELEASE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components',
+const RELEASE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
   'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
   'context', 'set-override'];
 const DEV_BUILD_COMMANDS = [...RELEASE_COMMANDS, 'run-code', 'scan-facts'];
@@ -1882,6 +1887,11 @@ section('elicitation — the person is asked before update-components overwrites
   // A preview whose args carry `furnitureOnly` finds one canvas label or backdrop stale and no plan items (#4683 review N3).
   const FURNITURE_HASH = 'h-prune-furniture';
   const PRUNE_FURNITURE = { previewHash: FURNITURE_HASH, staleFurniture: [{ id: '9:2', set: '9:0' }], prunePlan: { variables: [], collections: [], modes: [], styles: [] } };
+  // #4994 PR A: an update-file check, its sets as `checkedSetOf` writes them (`def`, `handEdited`), under its own hash.
+  const UF_HASH = 'h-update-file-1';
+  const UF_CHECK = { updateFile: { mode: 'check', previewHash: UF_HASH, updates: ['button', 'card'], sets: [
+    { def: 'button', handEdited: 2 }, { def: 'card', handEdited: 0 }, { def: 'avatar', handEdited: 4 },
+  ] } };
   const answered = new Set<string>();
   const responder = setInterval(() => {
     for (const m of p.texts()) {
@@ -1889,7 +1899,7 @@ section('elicitation — the person is asked before update-components overwrites
       answered.add(m.command.id);
       const data = m.command.cmd === 'prune'
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
-        : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } } : CHECK;
+        : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } } : m.command.cmd === 'update-file' ? UF_CHECK : CHECK;
       p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
     }
   }, 20);
@@ -1963,6 +1973,27 @@ section('elicitation — the person is asked before update-components overwrites
   const taskAccepted = await confirm(OVERWRITE, { action: 'accept', content: {} }, true);
   ok(taskAccepted.question.length === 1 && /^b/.test(taskAccepted.r.result?.task?.taskId ?? '') && taskAccepted.reached,
     `elicit/task: an accepted one runs as a task (${JSON.stringify(taskAccepted.r.result?.task)})`);
+
+  // #4994 PR A: update-file hands its choices to the same update, so its overwrite confirm is asked about too, with the
+  // counts its own check carries (`updateFile.sets[]`). The command's name in the sentence is approved (#5002, 2026-12-06).
+  const ufChecked = await confirm({}, null, false, 'update-file');
+  ok(ufChecked.question.length === 0 && ufChecked.value?.result?.data?.updateFile?.previewHash === UF_HASH,
+    `elicit/update-file-check: an update-file check is sent unasked and returns its previewHash (${ufChecked.question.length} asked)`);
+  const UF_OVERWRITE = { confirm: true, previewHash: UF_HASH, choices: { handEdits: 'overwrite' } };
+  const ufDeclined = await confirm(UF_OVERWRITE, { action: 'decline' }, false, 'update-file');
+  ok(ufDeclined.question.length === 1 && !ufDeclined.reached
+    && ufDeclined.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-file will replace hand edits with the plan in 2 sets: button (2 variants), avatar (4 variants).\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `elicit/update-file: an update-file confirm that overwrites hand edits is asked about first, naming the sets its check found hand-edited, and not card, which has none (${ufDeclined.question.length} asked; ${ufDeclined.reached ? 'sent' : 'not sent'}; ${JSON.stringify(ufDeclined.question[0]?.params?.message)})`);
+  ok(ufDeclined.isError && ufDeclined.value?.error === "The person declined, so update-file wasn't sent and nothing was written. Don't send it again unless they ask.",
+    `elicit/update-file-decline: a decline sends the plugin nothing, and figma_run names update-file (${JSON.stringify(ufDeclined.value)})`);
+  const ufOne = await confirm({ confirm: true, previewHash: UF_HASH, choices: { sets: { avatar: { handEdits: 'overwrite' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufOne.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-file will replace hand edits with the plan in 1 set: avatar (4 variants).\nThe plugin saves a named version first. Decline, and nothing is written.' && !ufOne.reached,
+    `elicit/update-file-per-set: one Kept edits set's own overwrite is asked about, naming that set alone (${JSON.stringify(ufOne.question[0]?.params?.message)})`);
+  const ufElsewhere = await confirm({ ...UF_OVERWRITE, previewHash: 'h-update-file-elsewhere' }, { action: 'decline' }, false, 'update-file');
+  ok(ufElsewhere.question.length === 1 && !ufElsewhere.reached && /^update-file will replace the hand edits its check found/m.test(ufElsewhere.question[0]?.params?.message ?? ''),
+    `elicit/update-file-no-check: an update-file confirm whose check this bridge did not run is still asked about (${JSON.stringify(ufElsewhere.question[0]?.params?.message)})`);
+  const ufKeep = await confirm({ confirm: true, previewHash: UF_HASH, choices: { handEdits: 'keep', sets: { avatar: { handEdits: 'accept' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufKeep.question.length === 0 && ufKeep.reached, `elicit/update-file-keep: an update-file confirm that overwrites nothing is sent unasked (${ufKeep.question.length} asked)`);
 
   // #4646, the owner's Q1 A on #4677: a prune confirm asks too, with its preview's counts, by the same mechanism.
   const INPUT = { brand: 'literal' };
