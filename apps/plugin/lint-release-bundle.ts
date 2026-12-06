@@ -74,9 +74,11 @@
  * entry, is `lint-engine-facade.ts`'s `PASTE ONLY`.
  *
  * BY-NAME MUTATIONS (#5000's PR): `apps/plugin/src/write-components.ts` importing `planToPluginJs` from
- * `@prism3/engine/paste` and calling it → `PASTE IN BUNDLE` fails on all six bundles (and `PASTE ONLY` in the facade);
- * `PAYLOAD_PREAMBLE` moved back into `anatomy-figma.ts` (exported for the paste shell) → `[paste-preamble]` fails on
- * all six.
+ * `@prism3/engine/paste` and calling it → `[paste-preamble]`, `[paste-build]`, `[paste-declare-props]` and
+ * `[paste-icon-swaps]` fail on the three `main.js` (the executor is main-thread code; `[paste-chunk]` stays green, the
+ * single-member payload carries no chunk body), and the facade's `PASTE ONLY` names the import; `PAYLOAD_PREAMBLE`
+ * moved back into `anatomy-figma.ts` without an annotation (exported for the paste shell) → `[paste-preamble]` fails on
+ * all six bundles, the facade green.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
