@@ -20089,6 +20089,27 @@ arm: {
         "#3163 a scroll direction other than vertical is refused BY NAME");
       ok(validateComponentDef(dlg).errors.length === 0, '#3163 premise: the committed Dialog validates clean with its scrolling body');
     }
+    // ---- #4976 (owner decision A, 2026-12-06): an end panel's cap and its phone story, in the SHIPPED docs ----
+    // SUBJECT: the committed `out/components/dialog.md` and `components.ai.json`, read from disk, never the def.
+    // EXPECTED: the sentences typed here. The cap was only in the 1.4.10 line, and the `size` text said "480px wide"
+    // with no cap; drop the cap from either prop, the 768px guideline or the design-file line and this fails BY NAME.
+    {
+      const md = readFileSync(resolve(HERE, './out/components/dialog.md'), 'utf8');
+      const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { props: { name: string; description: string }[]; docs: { usage: string } }> };
+      const d = ai.components.dialog;
+      const prop = (n: string) => d?.props.find((p) => p.name === n)?.description ?? '';
+      const CAP = 'at most the viewport width less 48px';
+      ok(prop('size').includes(`an end panel is 480px wide, ${CAP}`) && md.includes(`an end panel is 480px wide, ${CAP}`),
+        '#4976 end cap/size: the `size` prop says an end panel is 480px wide, at most the viewport width less 48px, in .ai.json and the docs page');
+      ok(prop('placement').includes(`480px wide and ${CAP}`) && md.includes(`480px wide and ${CAP}`),
+        '#4976 end cap/placement: the `placement` prop says an end panel is 480px wide and at most the viewport width less 48px, in .ai.json and the docs page');
+      const GUIDE = 'below 768px, prefer full for a form and bottom for a short list';
+      const FRAME = 'resize an end panel on a small frame to the frame width less 48px, for example 327px on a 375px frame';
+      ok((d?.docs.usage ?? '').includes(GUIDE) && md.includes(GUIDE),
+        '#4976 end guideline: the usage prefers full for a form and bottom for a short list below 768px');
+      ok((d?.docs.usage ?? '').includes(FRAME) && md.includes(FRAME),
+        '#4976 end design file: the usage resizes an end panel on a small frame to the frame width less 48px (327px on a 375px frame)');
+    }
 
     // ---- the message-row footprint fix: field-message's row FLOORS its height at the glyph's size ----
     // EXPECTED is authored here: the row binds its minimum height to the glyph's OWN key, so the floor is the
