@@ -43,4 +43,6 @@ That is about 30 times the Type-page exposure of one gates run.
   failed earlier in the same stall carries a reading on its own line; a stall with no such line gets "no kernel
   reading" in the summary rather than a guess. If the first hits are all of that kind, the next step is a reading in
   the watchdog itself.
+- **Three looped sections don't watch their page:** 30b, 3117 and 43. A stall there carries no location and no
+  reading until #5064 lands, which reads the kernel on an unwatched page too.
 - **Delete the workflow and the script once the cause is fixed.** Both headers say so, dated.
