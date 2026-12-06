@@ -119,7 +119,7 @@ comes from a single research pass (knowledge-base PR #12) whose ranking is await
 second-model validation run; the two sentences quoted and dated above are verified
 fact, the reordering they imply is not yet.~~ **Updated 2026-12-06:** the second-model
 validation run landed, and `19` §3 now carries the reordering (#759): the token/CSS layer
-and a class-based skin rank first, web components sixth. The re-scope of the phases above
+ranks first and a class-based skin second, web components sixth. The re-scope of the phases above
 is still open. It waits on the owner's answers to `48` §8, which asks which AEM
 population comes first and which Universal Editor target a recipe serves. Tracked as
 #745, with the arcs consequence in `38` §3.

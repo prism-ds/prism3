@@ -5,20 +5,27 @@ re-checked against `origin/main` before it was edited, and each correction says 
 restating a number, where the number has no gate behind it.
 
 - **#690, `docs/36` §2.** "6 MCP tools ship" now points at `toolDefs` in `mcp.ts` and `tools/list` (there are 8).
-  `mcp-test.ts` lost its "49" (it prints 144), and the "497 pinned paths" now say `token-contract.ts --check`
+  `test.ts` lost its "2,000-assertion" figure, `mcp-test.ts` lost its "49" (it prints 144), and the "497 pinned paths" now say `token-contract.ts --check`
   prints the count (726 today). "Both skills are single files (115 / 154 lines)" now says each skill under
   `skills/` is a single `SKILL.md`, and the row records that `docs/public/llms.txt` has shipped since it was
   scored. The verdicts are unchanged. `preview.ts`'s "8 components / 25 variants" was measured and is still
   right, so it stays.
-- **#797, `docs/28` §5 item 5.** States #739's decision: `anatomy` nests inside `ComponentDef`.
+- **#797, `docs/28`.** #739's decision gets the heading form §5.1 uses, `### 5.6 Decided (2026-08-12, #739)`,
+  dated by the owner call rather than the close, with its row in `schema/decisions-index.json` and in `docs/42`.
+  §5 item 5 points at it. An inline note would have stayed outside the index.
 - **#838.** The bare "#101" in `theme-brand.ts`, `tree.ts` and `docs/05` (a third site the brief did not name)
   now describes the DTCG gradient gap as an open design-tokens CG gap, the pattern `theme-gradient.ts` uses. No
   emitted file carries "#101", so nothing regenerates.
-- **#877, `docs/13` §3.** The 2026-07-03 "extraction-only" reading stays, dated, and the "Where we're ahead"
-  paragraph is struck through and followed by the correction: Specs CLI has a `render` write leg now, and
-  Prism3 is upstream of it, not ahead of it.
-- **#885.** `README.md`'s "Where to go next" and `CLAUDE.md`'s read-first list each gain one line for the
-  `docs/42` router, which routes to docs 38–41. One line each, not four, because the issue warns that a
+- **#877, `docs/13` §3 (narrowed).** The 2026-07-03 "extraction-only" reading stays, dated, and the "Where
+  we're ahead" paragraph is struck through and followed by the correction: Specs CLI has a `render` write leg
+  now, and Prism3 is upstream of it, not ahead of it. The issue's second ask, a dated entry for the August
+  article with its own reading, is not done: the article is not in the repo, and the issue quotes its
+  `render` and `transform` commands but not the architecture (hub posture, four edges, ADRs, `analyze`) the
+  entry would read.
+- **#885.** `README.md`'s "Where to go next" and `CLAUDE.md`'s read-first list each gain one line that names
+  `docs/42` and, in the same line, the component strategy in docs 38–41, starting at `docs/38-arcs.md`.
+  The first draft said `docs/42` routes to 38–41. Review found it has rows into 41 only, so the line names the
+  docs directly. No gate reads backticked paths in `CLAUDE.md` (#5070), so that line was checked by hand. One line each, not four, because the issue warns that a
   read-first list that grows by appending stops being one.
 - **#1111.** The glyph-geometry mutation record in `ci.yml`, `CONTRIBUTING.md` and the PR template no longer
   pins "2274 passed": it says the suite stayed green, which is the finding and does not drift.

@@ -140,7 +140,7 @@ LLM-free? **Verified against the repo on 2026-07-03: it was extraction-only then
 correction at the end of this section). `init` → `fetch` →
 `scan` → `generate` reads a Figma file via the REST API (PAT auth) and emits
 schema-valid YAML/MD specs *from* it; its stated workflow is "Update Figma →
-Generate specs → Agents refine → Update component." There is no
+Generate specs → Agents refine → Update component." On 2026-07-03 it had no
 build-Figma-from-specs direction. Its virtue is determinism: scripted, **"0 AI
 tokens per component"** (vs ~25k for agentic extraction).
 
