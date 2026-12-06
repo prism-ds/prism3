@@ -1,0 +1,15 @@
+## (2026-12-06) — Update file's dialog becomes the Updates drawer, with Queue and Clean up (#4992 S1)
+
+The first step of arc #4992, the owner's direction B from #4932: Update file's modal dialog is replaced by one drawer on the window's right edge. The top bar's button is now **Updates** (its glyph, and " · N" while the live recount finds N items); it opens and closes the drawer and reads as pressed while it is open. The drawer is a complementary landmark beside the page: the frame gives up the drawer's 320 px (`chrome.css`, a `:has()` rule on the frame), so the page reflows and keeps working, with no scrim and no focus trap. Below a window too narrow for the page's narrow tier beside it (`COVER_BELOW`, 860 px) the drawer lies over the page instead.
+
+### What moved, and what did not
+
+- **The data and the run are unchanged.** The Queue draws from the same reads (`fileSets`, the scoped check, the live recount), the same ticks (`Ticks`, `defaultTicks`, `listedTicks`) and the same `stepsOf` / `updateDefsOf` the dialog used. Only the drawing changed: groups (File, Theme, Components · added, Components · out of date, Docs · added), a Remove (✕) per row instead of an untick, and "Not in this update" with Add for whatever a removal (or Theme's own default) leaves out. An added set's ✕ is still a queue write; every other ✕ flips the opening's tick. `queueItemsOf` counts the rows for the Queue tab and Update file.
+- **The empty Queue** (board B6) says "Nothing queued", where items come from, then the last check (Theme's state, the sets up to date or out of date, anything left out) and Check again, which reads the file afresh (`readAfresh`, the same reads the opening makes).
+- **A run (the least change, as the brief asked):** Update file closes the drawer and focus returns to the button, exactly as the dialog closed; the bottom bar and Activity show the run as before. Reopened mid-run, the drawer shows the step and Stop. Inline progress is S2.
+- **Focus.** On open, focus goes to the selected tab; on close (Escape, the collapse control, the button), back to the button. A repaint restores focus only while focus was already in the drawer, so a host answer never pulls focus off the page. This is the one rule the dialog did not need: the old repaint put focus back inside the modal unconditionally, which in a non-modal drawer would steal it from whatever the person was editing.
+- **The add notice's View updates** (#4926, #4940) still calls `openUpdateFile`; it opens the drawer, or brings an open one to its Queue.
+
+### Tests
+
+New section `4992` in `test:chrome` holds the button's count, the landmark and its width beside the page, the tab pattern, ✕ on a queued set (a queue write) and on a due set (moves to Not in this update, counts drop), Add, the empty state, Check again, Escape and the collapse control returning focus, View updates, and a host answer not taking focus from the page. The suites that drove the dialog's ticks read the Queue now through `itemState` / `itemToggle` / `queueItems` (`test-chrome.mjs`) and the matching helpers in the plugin suites; their expectations moved with the UI and nothing else.
