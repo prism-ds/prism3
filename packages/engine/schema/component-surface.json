@@ -753,13 +753,14 @@
     },
     "dialog": {
       "members": 16,
-      "sha256": "d6b06d74cad14c3a0dc97b969fd7223102b90b8ad22cd816482d4ebe5e520f5f",
+      "sha256": "a0a25d7d422f7be5d7e68a2ce32f01eebbbbc33d3b539bd3bbebea5bc4585a0a",
       "properties": [
         "body:SLOT",
         "close:BOOLEAN",
         "description text:TEXT",
         "description:BOOLEAN",
         "dividers:BOOLEAN",
+        "header:BOOLEAN",
         "show title:BOOLEAN",
         "title:TEXT"
       ]
@@ -955,11 +956,12 @@
     },
     "popover": {
       "members": 1,
-      "sha256": "53b76d06a5d87ae34ddf6feaaa02840f69fb1dcc3be448f9cd92b2dd1c8bced1",
+      "sha256": "6a9f027bd610484ccb17769eba85459235c0d1b962990fdcaf70861ed870de22",
       "properties": [
         "body:SLOT",
         "close:BOOLEAN",
         "footer:BOOLEAN",
+        "header:BOOLEAN",
         "title text:TEXT",
         "title:BOOLEAN"
       ]

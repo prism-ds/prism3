@@ -110,8 +110,12 @@ export const popover: ComponentDef = {
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         crossAxisFill: true,
         gap: 'gap',
+        // Optional only so the `header` switch can hide the whole row (#4974, owner decision A): with it off the panel
+        // drops the row and its gap, so the body starts at the top padding. Turning off `title` and `close` alone leaves
+        // the row, since a hidden child cannot hide its parent.
+        optional: true,
         children: ['titleBox', 'close'],
-        note: 'The header: the title, then the close button at the end edge.',
+        note: 'The header: the title, then the close button at the end edge. Shown by default.',
       },
       titleBox: {
         kind: 'box',
@@ -222,6 +226,12 @@ export const popover: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
+          'empty header — with no `title` and `showClose` false, the header is not rendered, so the body starts at the panel\'s top padding with no gap above it. The design file\'s `header` switch shows the same result.',
+      },
+      {
+        class: 'responsive-layout',
+        disposition: 'unsupported',
+        description:
           'no automatic switch — on a small screen it stays a popover. A product that wants a sheet on a phone opens a Dialog at `placement="bottom"` there instead.',
       },
       {
@@ -263,6 +273,9 @@ export const popover: ComponentDef = {
       title: { part: 'title', default: 'Popover title', figmaName: 'title text' },
     },
     booleans: {
+      // #4974 (owner decision A, 2026-12-05): the whole header row, on by default. Figma-only: in code an empty header
+      // is not rendered (the codeOnly note), so no prop stands for it.
+      header: { part: 'header', default: true, figmaName: 'header', figmaOnly: true },
       title: { part: 'title', default: true },
       showClose: { part: 'close', default: true, figmaName: 'close' },
       footer: { part: 'footer', default: false },
@@ -299,6 +312,7 @@ export const popover: ComponentDef = {
       'Give it a title, or a label when it has none',
       'Leave focus on the trigger when it only shows information',
       'Return focus to the trigger when Escape closes it',
+      'Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.',
     ],
     dont: [
       'Open a popover on hover. Use a tooltip for a hint.',
@@ -332,10 +346,10 @@ export const popover: ComponentDef = {
   notes: {
     contested: [],
     unverified: [
-      'That the header row collapses when both the title and close toggles are off (no gap left above the body). The plan hides both nodes; no live file has read the header\'s height back.',
       'The `popover/open` and `popover/close` motion patterns are built since #2857 phase 2, on `motion.preset.pop` and its exit half; the Figma style per pattern waits on phase 3.',
     ],
     evolution: [
+      'Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both the title and close leaves the header band and the panel\'s gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered.',
       'Owner decisions (2026-11-19, on #4252), all as recommended: (1) the set is one member on a one-value axis, placement=bottom, the default side, because the engine projects no set without an axis; (2) the member is built 320px wide, between the proposal\'s 240px floor and 360px cap; (3) the brief\'s trapFocus and modal are not props, because a trapped or modal popover is a Dialog (OD-P1 A), and restoreFocus is always on; (4) the motion keeps motion.duration.fast, 100ms on the reference brand, which the tempo lever moves per brand; (5) Popover has its own page under Components; (6) the copy is approved.',
       'Owner decision S1 A (2026-11-19, on #4252): a read-only popover announces its content through a polite live region (role="status") and sits right after its trigger in the DOM. aria-controls is not relied on, because most screen readers do not announce it.',
       'Owner decision Q-FL2 (2026-11-19, on #4007 and #4008): the proposal\'s recommendations OD-P1 to OD-P6 and OD-X1 to OD-X5, read with the KB brief check; K4 B (the aliases overlay and flyout, as the brief lists them); K5 B (a read-only popover leaves focus on its trigger); K8 A for the POC (an owned, dependency-free positioning layer, the library question going to the developers).',
