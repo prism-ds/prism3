@@ -58,8 +58,9 @@ export type AgentArgs = {
   /** Engine version, plugin build, the file's themed state, and which transports are listening. */
   status: Record<string, never>;
   /** A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles
-   *  a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed as that refusal's
-   *  `collisions` key them; one not given is refused again, as in the panel. */
+   *  a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed by each entry's `key`
+   *  in that refusal's `data.conflicts`. One not given is refused again, as in the panel, and that refusal's `data.chosen`
+   *  holds the choices already used, to send back with the new one. */
   'apply-theme': { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> };
   /** A `componentDefs` id; absent means Button, as for the UI message. */
   'build-components': { def?: string };
@@ -331,7 +332,7 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       // #4200 owner decision 1 (a): name the alias. The engine's MCP tools call this object `brand` (DRAFT wording).
       if (!isObject(args.input)) return fail('bad-args', "apply-theme needs args.input: a BrandInput object, as the UI's Apply sends it (the object the MCP tools call brand)");
       if (args.collisions !== undefined && (!isObject(args.collisions) || !Object.values(args.collisions).every((v) => v === 'skip' || v === 'rename'))) {
-        return fail('bad-args', 'apply-theme takes args.collisions as { <key>: skip | rename }, keyed as the refusal named them');
+        return fail('bad-args', 'apply-theme takes args.collisions as { <key>: skip | rename }, keyed by each data.conflicts[].key in the refusal');
       }
       return { ok: true, command: { ...base, cmd: 'apply-theme', args: { input: args.input as unknown as BrandInput, ...(args.collisions ? { collisions: args.collisions as Record<string, 'skip' | 'rename'> } : {}) } } };
     case 'add-queue':

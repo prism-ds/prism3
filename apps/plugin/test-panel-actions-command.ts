@@ -38,6 +38,10 @@ import { readDocSettings } from './src/doc-settings';
 import { readQueue } from './src/add-queue';
 import { ADD_NOTICE, ADD_NOTICE_AGAIN } from './src/add-notice';
 import { readSaved } from '../studio/src/state/style-guides';
+import { FileShim } from './file-shim';
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+
+const PRISM3 = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
 
 let failed = 0;
 let executed = 0;
@@ -88,6 +92,13 @@ const g = globalThis as Record<string, unknown>;
 g.figma = host; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-06T00:00:00Z tree-test0000'; g.PRISM3_DEV = false;
 const main = await import('./src/main');
 const settle = () => new Promise<void>((r) => setImmediate(r));
+/** Waits for `pred` across real timers too (the plugin hands the thread back on `setTimeout`, `breathe`), up to `ms`. */
+const until = async (pred: () => boolean, ms = 60_000): Promise<void> => {
+  const end = Date.now() + ms;
+  while (!pred() && Date.now() < end) { await settle(); await new Promise<void>((r) => setTimeout(r, 1)); }
+};
+/** Lets any run in flight reach its next await on a held page, or its end: a few real-timer turns. */
+const drain = async (): Promise<void> => { for (let i = 0; i < 30; i++) { await settle(); await new Promise<void>((r) => setTimeout(r, 1)); } };
 const toMain = async (m: unknown): Promise<void> => {
   (host.ui as { onmessage: (m: unknown) => void }).onmessage(m);
   for (let i = 0; i < 60; i++) await settle();
@@ -97,7 +108,7 @@ const agent = async (cmd: string, args: Record<string, unknown>): Promise<any> =
   const c = envelope(cmd, args);
   posted.length = 0;
   (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-command', command: c });
-  for (let i = 0; i < 4000 && !posted.some((m) => m?.type === 'agent-result' && m.result?.id === c.id); i++) await settle();
+  await until(() => posted.some((m) => m?.type === 'agent-result' && m.result?.id === c.id));
   return posted.find((m) => m?.type === 'agent-result' && m.result?.id === c.id)?.result;
 };
 const verdictOf = (r: any): any => r?.result?.verdict;
@@ -127,6 +138,9 @@ section('add-queue — Components\' boxes and Update file\'s Remove');
   const bad = await agent('add-queue', { ids: 'tag', on: true });
   ok(bad?.ok === false && bad?.error?.code === 'bad-args' && bad?.error?.message === 'add-queue needs args.ids: one or more component def ids' && fileData() === before,
     `queue/bad: an id list that is not one is refused, nothing written (${JSON.stringify(bad?.error)})`);
+  const miss = await agent('add-queue', { ids: ['tag', 'no-such-def'], on: true });
+  ok(miss?.ok === false && verdictOf(miss)?.error === 'no component set no-such-def for the add queue — it takes the ids of the sets Prism3 builds' && fileData() === before,
+    `queue/unknown: an id that is not a set Prism3 builds is refused by name, and nothing is written, not even the known one (${JSON.stringify({ ok: miss?.ok, verdict: verdictOf(miss) })})`);
 }
 
 /* ── panels-add ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -168,7 +182,7 @@ section('style-guide-select — Docs › Style guides\' selection and add');
     `guides/add: with add, the queue becomes the selected tables in view (${JSON.stringify(rec2)})`);
   const before = fileData();
   const r3 = await agent('style-guide-select', { tables: ['no-such-table'] });
-  ok(String(verdictOf(r3)?.error).startsWith('no style-guide table no-such-table in this file — it lists ') && fileData() === before,
+  ok(r3?.ok === false && String(verdictOf(r3)?.error).startsWith('no style-guide table no-such-table in this file — it lists ') && fileData() === before,
     `guides/unknown: an unknown table key is refused by name, nothing saved (${verdictOf(r3)?.error})`);
 }
 
@@ -193,6 +207,129 @@ section('updates-off and apply-theme — the panel\'s entries in the action tabl
   ok(same(calls.splice(0), [{ name: 'applyTheme', args: [input, collisions] }, { name: 'applyTheme', args: [input, collisions] }, { name: 'applyTheme', args: [input, undefined] }]),
     'apply/collisions: apply-theme with collisions reaches ACTIONS.applyTheme with them, as the panel\'s message does; without, none');
   actions.updatesOff = wasOff; actions.applyTheme = wasApply;
+}
+
+/* ── updates-off, unstubbed: the shared write, its guard and its notice ─────────────────────────────────── */
+// The review of #5005, S2: the arms above prove the route; these run the real `setUpdatesOff` behind its real guard. A
+// set the host holds carries the mark, read back off the node by the namespace and key TYPED HERE (`updates-off.ts`).
+// Its page's `loadAsync` can be held open, which holds the write mid-run (`loadPagesYielding`), so the guard is held.
+section('updates-off — the real write, its run guard and its run notice');
+{
+  const marks = new Map<string, string>();
+  const set = { name: 'tag', type: 'COMPONENT_SET', id: 'S:tag', children: [] as unknown[],
+    getSharedPluginData: (ns: string, key: string) => marks.get(`${ns}|${key}`) ?? '',
+    setSharedPluginData: (ns: string, key: string, v: string) => { if (v === '') marks.delete(`${ns}|${key}`); else marks.set(`${ns}|${key}`, v); } };
+  const find = (c?: { types?: readonly string[] }) => ((c?.types ?? []).includes('COMPONENT_SET') ? [set] : []);
+  let hold: Promise<void> | null = null;
+  let release = (): void => undefined;
+  const holdPages = (): void => { hold = new Promise<void>((r) => { release = () => { hold = null; r(); }; }); };
+  const page = { type: 'PAGE', name: 'Tag', children: [set], findAllWithCriteria: find, loadAsync: () => hold ?? Promise.resolve() };
+  const savedFind = root.findAllWithCriteria, savedKids = root.children;
+  (root as Record<string, unknown>).findAllWithCriteria = find;
+  root.children = [page];
+  const mark = (): string => marks.get('prism3|updatesOff') ?? '';
+  const BUSY = 'Build set is already running. Try again when it finishes.';
+  const RUN_LINE = 'Agent running Updates off — closing Prism3 now stops it partway.';
+
+  // The round trip, through the agent alone.
+  const on = await agent('updates-off', { def: 'tag', off: true });
+  const markOn = mark();
+  const back = await agent('updates-off', { def: 'tag', off: false });
+  ok(markOn === 'designer' && verdictOf(on)?.ok === true && verdictOf(on)?.off === true && mark() === '' && verdictOf(back)?.ok === true && verdictOf(back)?.off === false,
+    `off/real: the agent turns tag's updates off, then back on, and the set's own mark reads designer, then nothing (${JSON.stringify({ markOn, after: mark(), on: verdictOf(on), back: verdictOf(back) })})`);
+
+  // A PANEL WRITE HOLDS THE FILE: the agent's updates-off is refused busy in the guard's words, and writes nothing.
+  holdPages();
+  posted.length = 0;
+  (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'updates-off', def: 'tag', off: true });
+  await drain();
+  const r = await agent('updates-off', { def: 'tag', off: true });
+  const during = mark();
+  posted.length = 0;
+  await toMain({ type: 'updates-off', def: 'tag', off: false });
+  const second = posted.find((m) => m.type === 'refused');
+  release();
+  await drain();
+  ok(r?.ok === false && r?.error?.code === 'busy' && r?.error?.message === BUSY && during === '',
+    `off/held by the panel: an agent's updates-off while the panel's holds the file is refused busy, nothing written (${JSON.stringify({ error: r?.error, during })})`);
+  ok(second?.code === 'busy' && second?.cmd === 'build-components' && second?.agent === false && second?.message === BUSY && mark() === 'designer',
+    `off/held by the panel: the panel's second click is refused too, and the first one's write lands once released (${JSON.stringify({ second, mark: mark() })})`);
+
+  // AN AGENT WRITE HOLDS THE FILE: it is announced (the run notice and agent-started's busy mark), and the panel's own
+  // message is refused while it runs.
+  holdPages();
+  posted.length = 0; notices.length = 0;
+  const c = envelope('updates-off', { def: 'tag', off: false });
+  (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-command', command: c });
+  await drain();
+  const started = posted.find((m) => m.type === 'agent-started' && m.id === c.id);
+  const told = [...notices];
+  (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'updates-off', def: 'tag', off: true });
+  await drain();
+  const panelRefused = posted.find((m) => m.type === 'refused' && m.agent === false);
+  release();
+  await until(() => posted.some((m) => m?.type === 'agent-result' && m.result?.id === c.id));
+  const done = posted.find((m) => m?.type === 'agent-result' && m.result?.id === c.id)?.result;
+  ok(started?.busy === true && told[0] === RUN_LINE,
+    `off/announced: the agent's updates-off is announced: agent-started carries busy, and the run notice reads "${RUN_LINE}" (${JSON.stringify({ started, told })})`);
+  ok(panelRefused?.code === 'busy' && panelRefused?.message === BUSY && done?.ok === true && mark() === '',
+    `off/held by the agent: the panel's updates-off while the agent's holds the file is refused busy; the agent's write lands (${JSON.stringify({ panelRefused, done: verdictOf(done), mark: mark() })})`);
+
+  (root as Record<string, unknown>).findAllWithCriteria = savedFind;
+  root.children = savedKids;
+}
+
+/* ── apply-theme's collisions, end to end: the real Apply Theme into the file shim ──────────────────────── */
+// The review of #5005, S1: an agent reads each collision's key off the refusal's own `data.conflicts`, sends its choices
+// back under them, and the real `applyTheme` (`main.ts` → `runApplyTheme`) takes them. A choice whose renamed name is
+// taken is refused again with `data.chosen`, the choices already used, as the panel's refusal carries them. Every key
+// and name is a literal typed here, from `collision-choice.ts`'s format, so neither side is the other's oracle.
+section('apply-theme — collisions, keyed by the refusal\'s own data, through the real Apply Theme');
+{
+  const f = new FileShim();
+  const col = f.createVariableCollection('color');
+  const VAR = 'pds3/color/background/primary';
+  f.createVariable(VAR, col, 'STRING');
+  const mine = f.createEffectStyle(); mine.name = 'shadow/xs'; mine.description = 'Card shadow, our own';
+  const taken = f.createEffectStyle(); taken.name = 'shadow/xs (Prism3)'; taken.description = 'Not ours either';
+  const theirs = (): string => JSON.stringify({ col: f.collections.filter((x) => x.name === 'color').map((x) => [x.name, x.modes, [...(x.data?.entries?.() ?? [])]]),
+    vars: f.vars.filter((v) => v.variableCollectionId === col.id).map((v) => [v.name, v.resolvedType, v.valuesByMode]),
+    styles: f.styles.effect.filter((x) => x === mine || x === taken).map((x) => [x.name, x.description, x.effects]) });
+  const before = theirs();
+  const fileCalls = (): number => f.collections.length + f.vars.length + f.styles.effect.length + f.styles.paint.length + f.styles.text.length + f.styles.grid.length;
+  const keep: Record<string, unknown> = {};
+  const swap: Record<string, unknown> = {
+    variables: f.variables, saveVersionHistoryAsync: async () => undefined,
+    getLocalEffectStylesAsync: () => f.getLocalEffectStylesAsync(), getLocalPaintStylesAsync: () => f.getLocalPaintStylesAsync(),
+    getLocalTextStylesAsync: () => f.getLocalTextStylesAsync(), getLocalGridStylesAsync: () => f.getLocalGridStylesAsync(),
+    createEffectStyle: () => f.createEffectStyle(), createPaintStyle: () => f.createPaintStyle(), createTextStyle: () => f.createTextStyle(), createGridStyle: () => f.createGridStyle(),
+    loadFontAsync: (x: { family: string; style: string }) => f.loadFontAsync(x), listAvailableFontsAsync: () => f.listAvailableFontsAsync(),
+    setBoundVariableForEffect: (...a: [any, string, any]) => f.setBoundVariableForEffect(...a),
+  };
+  for (const k of Object.keys(swap)) { keep[k] = host[k]; host[k] = swap[k]; }
+  try {
+    const n0 = fileCalls();
+    const r1 = await agent('apply-theme', { input: PRISM3 });
+    const keys1: string[] = (r1?.result?.data?.conflicts ?? []).map((x: any) => x.key);
+    ok(verdictOf(r1)?.ok === false && same(keys1, ['collection:color', `variable:color:${VAR}`, 'effect style:shadow/xs']) && !('chosen' in (r1?.result?.data ?? {}))
+      && fileCalls() === n0 && theirs() === before,
+      `apply/keys: a refused apply-theme gives each conflict its key in data.conflicts, and nothing is written (${JSON.stringify(r1?.result?.data)})`);
+    // Skip the collection and its variable, Rename the style: the renamed name is someone else's, so refused again.
+    const pick: Record<string, 'skip' | 'rename'> = { [keys1[0]]: 'skip', [keys1[1]]: 'skip', [keys1[2]]: 'rename' };
+    const r2 = await agent('apply-theme', { input: PRISM3, collisions: pick });
+    const keys2: string[] = (r2?.result?.data?.conflicts ?? []).map((x: any) => x.key);
+    ok(verdictOf(r2)?.ok === false && same(keys2, ['effect style:shadow/xs (Prism3)']) && same(r2?.result?.data?.chosen, pick) && fileCalls() === n0 && theirs() === before,
+      `apply/chosen: a Rename onto a taken name is refused again, naming it by key, with the choices already used in data.chosen, nothing written (${JSON.stringify(r2?.result?.data)})`);
+    // Sent back with data.chosen and a choice for the new key: the pre-flight clears and the apply writes.
+    const r3 = await agent('apply-theme', { input: PRISM3, collisions: { ...r2.result.data.chosen, [keys2[0]]: 'rename' } });
+    const renamed = f.styles.effect.find((x) => x.name === 'shadow/xs (Prism3) (Prism3)');
+    ok(verdictOf(r3)?.ok === true && !!renamed && renamed.effects?.length > 0 && theirs() === before
+      && !f.collections.some((x) => x.name === 'color (Prism3)') && !f.vars.some((v) => v.name.startsWith('pds3/color/') && v.variableCollectionId !== col.id)
+      && f.vars.some((v) => v.name === 'pds3/core/palette/white'),
+      `apply/applies: sent back with data.chosen and the new key, the real apply writes: the color collection skipped, the style renamed beside the two it left alone (${verdictOf(r3)?.headline}; ${JSON.stringify(f.styles.effect.map((x) => x.name))})`);
+  } finally {
+    for (const k of Object.keys(swap)) host[k] = keep[k];
+  }
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);

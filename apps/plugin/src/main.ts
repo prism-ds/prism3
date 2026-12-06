@@ -460,14 +460,18 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // #4157 (owner A): the file's plan allows fewer modes than the apply adds. Refused whole, before any write, in one line.
     if (!guarded.ok && guarded.limit) { sink.data({ modeLimit: guarded.limit }); const line = modeLimitLine(guarded.limit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     if (!guarded.ok) {
-      sink.data({ conflicts: guarded.conflicts });
+      // `chosen` (the review of #3518): the choices this apply already used, when a choice made a new collision, so the
+      // caller posts them back beside the new one and the first list is not asked again.
+      const chosen = Object.keys(applied).length ? { chosen: applied } : {};
+      // #4994 PR B (review S1): an agent's data carries each conflict with the key its `collisions` choice is sent back
+      // under, the same `conflictKey` the panel's rows use, and `chosen` as the panel's refusal carries it. The verdict
+      // is unchanged, so the agent's verdict stays the panel's, byte for byte.
+      sink.data({ conflicts: guarded.conflicts.map((c) => ({ ...c, key: conflictKey(c) })), ...chosen });
       const conflicts = conflictSummary(guarded.conflicts);
       // #1909: the panel's refusal carries each collision with its key, so the panel can offer Skip or Rename for it.
-      // An agent's result is unchanged: it has `conflicts` through `sink.data` already, and `collisions` stays off.
-      // `chosen` (the review of #3518): the choices this apply already used, when a choice made a new collision, so the
-      // panel posts them back beside the new one and the first list is not asked again.
+      // An agent's verdict leaves `collisions` off: it has them, keyed, through `sink.data` above.
       const collisions = sink === uiSink ? { collisions: guarded.conflicts.map((c) => ({ key: conflictKey(c), kind: c.kind, name: c.name, detail: c.detail })),
-        ...(Object.keys(applied).length ? { chosen: applied } : {}) } : {};
+        ...chosen } : {};
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
@@ -2771,8 +2775,19 @@ const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | n
     const added = a.add ? addedWith(cat, sel, view) : queued;
     saveDocs({ ...was, styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);
   } catch (e) {
-    sink.post({ type: 'doc-settings', settings: docSettingsNow(), error: (e as Error)?.message ?? String(e) });
+    sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: (e as Error)?.message ?? String(e) });
   }
+};
+
+/** #4994 PR B: an agent's `add-queue`, the panel's `addQueue` with no add notice. An id that is not a set the engine
+ *  builds is refused by name (review of #5005, nit), and nothing is written: the panel never sends one, and the queue's
+ *  stale-key sweep would drop it in silence. `ok: false` makes the agent's command fail (`agent-dispatch.ts`). */
+const agentAddQueue = async (ids: readonly string[], on: boolean, sink: ActionSink): Promise<void> => {
+  const unknown = ids.filter((id) => !queueable(id));
+  if (!unknown.length) return addQueue(ids, on, false, sink);
+  let present: readonly string[] = [];
+  try { present = presentCache ?? await presentDefs(); } catch { /* the queue as read without the file's sets */ }
+  sink.post({ type: 'add-queue', ok: false, queued: queuedFor(present), error: `no component set ${unknown.join(', ')} for the add queue — it takes the ids of the sets Prism3 builds` });
 };
 
 export const ACTIONS: AgentActions = {
@@ -2788,7 +2803,7 @@ export const ACTIONS: AgentActions = {
   // #4994 PR B: the panel's own writes, for the agent's commands of the same names.
   updatesOff: setUpdatesOffGuarded,
   // Never guarded, as the panel's: neither writes a layer.
-  addQueue: (ids, on, sink) => addQueue(ids, on, false, sink),
+  addQueue: agentAddQueue,
   panelsAdd,
   styleGuideSelect,
   captureBaseline: guarded('build-components', captureBaseline),

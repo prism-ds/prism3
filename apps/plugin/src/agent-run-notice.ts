@@ -33,6 +33,8 @@ export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   'apply-theme': 'Apply theme', 'build-components': 'Build set', 'file-setup': 'Set up file', 'style-guide': 'Style guides',
   prune: 'Clean up', 'draw-specs': 'Specs', 'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets',
   'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels', 'set-override': 'Color override',
+  // #4994 PR B: DRAFT, the owner's call (review of #5005, owner question 1), the reviewer's recommendation.
+  'updates-off': 'Updates off',
 };
 
 /** The commands whose call writes only with `confirm: true`; without it each is a preview. */

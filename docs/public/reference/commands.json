@@ -1009,7 +1009,7 @@
       {
         "name": "apply-theme",
         "args": "{ input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }",
-        "description": "A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed as that refusal's `collisions` key them; one not given is refused again, as in the panel.",
+        "description": "A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed by each entry's `key` in that refusal's `data.conflicts`. One not given is refused again, as in the panel, and that refusal's `data.chosen` holds the choices already used, to send back with the new one.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.apply-theme",
         "writes": "Variables, collections, text styles and effect styles for the brand, as the panel's Apply does.",
         "refuses": [
@@ -1018,7 +1018,7 @@
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.apply-theme"
           },
           {
-            "message": "apply-theme takes args.collisions as { <key>: skip | rename }, keyed as the refusal named them",
+            "message": "apply-theme takes args.collisions as { <key>: skip | rename }, keyed by each data.conflicts[].key in the refusal",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.apply-theme"
           }
         ],

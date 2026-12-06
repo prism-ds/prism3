@@ -62,7 +62,8 @@ export const forAgent = (m: MainToUi): MainToUi => {
 /** The main-thread handlers the UI's buttons reach — built by `main.ts` from its own functions. */
 export type AgentActions = {
   /** `choices` (#1909): the panel's Skip or Rename per collision, before the sink (every action's sink is its last
-   *  argument, which the run guard reads). The agent link passes none, so an agent's apply that collides is refused. */
+   *  argument, which the run guard reads). An agent's `apply-theme` passes its `collisions` (#4994 PR B), keyed by the
+   *  refusal's `data.conflicts[].key`; without them, an apply that collides is refused. */
   applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink): Promise<void>;
   /** `options.docBlock`: Update file's sets step (#3308 Q3308.3 A) and the agent's build (#3467 Q1 A) both pass it, so a
    *  first build on a themed file builds `_Doc-block` first, as the panel's first run does. */
