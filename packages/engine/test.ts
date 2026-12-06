@@ -29906,6 +29906,34 @@ arm: {
           `#2610 on a page with a header and a kept set on its left edge, the pasted set is pushed right of the kept set: 664,200 (got ${at(setOf(pushPage))})`);
         ok(at(setOf(pushPlug)) === at(setOf(pushPage)),
           `#2610 parity: the plugin pushes the set to the same slot (plugin ${at(setOf(pushPlug))}, paste ${at(setOf(pushPage))})`);
+
+        // (l) #1856 (owner, 2026-11-20, option 2) — A LATER CHUNK THAT GROWS THE SET OVER A NEIGHBOR REPORTS IT BY NAME, AND
+        // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 132 high (pinned
+        // below as the input this arm rests on). An `intro` frame at x -560..-160, y 0..40 anchors the row at y 0 and puts
+        // the set 160 right of it, at 0,0. A `caption` at x 100..300, y 250..290 is below chunk 1's 132 rows, so chunk 1
+        // does not count it, and inside the finished set's 496x348, so a later chunk grows the set over it. The plugin
+        // places once, at the finished height, so it counts the caption and pushes the set past it: 300 + 160 = 460,0.
+        const OVER = "set -> OVERLAPS 'caption' (the grown set covers it; nothing was moved, so move one of them clear)";
+        const band = () => [
+          { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
+          { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
+        ];
+        const oneChunkPage: StubPage = { children: band() };
+        await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: oneChunkPage });
+        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x132',
+          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above the caption at y 250 (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
+        const overPage: StubPage = { children: band() };
+        const overRuns = await paste(btn, overPage);
+        const overOf = (r: PayloadResult) => r.misses.filter((m) => m.startsWith('set -> OVERLAPS'));
+        ok(overRuns.length === 4 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[3]!)) === JSON.stringify([OVER]),
+          `#1856 a later chunk that grows the set over its neighbor reports the miss by name; chunk 1, which placed it clear, does not (${overRuns.length} chunks; per chunk ${JSON.stringify(overRuns.map(overOf))})`);
+        const caption = overPage.children.find((n) => n.name === 'caption');
+        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x348' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m === OVER)),
+          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x348, the caption at 100,250, and no other node is named (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
+        const overPlug: StubPage = { children: band() };
+        await plug(btn, overPlug);
+        ok(at(setOf(overPlug)) === '460,0',
+          `#1856 contrast: the plugin, placing at the finished height, pushes the set past the caption to 460,0 (got ${at(setOf(overPlug))})`);
       }
 
       // ---- #1377 / #1392: THE PAYLOAD EXECUTOR'S EXPOSURE WRITE, over EVERY nest-exposed def -------
