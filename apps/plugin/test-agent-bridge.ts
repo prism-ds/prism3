@@ -388,7 +388,7 @@ const state = (on = true): AgentLinkState => ({
 /** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
  *  from `AGENT_COMMANDS` or `main.ts` (docs/34 shape 1). A release build answers the stable ones; a dev build adds
  *  `run-code` and `scan-facts` after them. Moving a command means editing this list, which is the point. */
-const RELEASE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components',
+const RELEASE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
   'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
   'context', 'set-override'];
 const DEV_BUILD_COMMANDS = [...RELEASE_COMMANDS, 'run-code', 'scan-facts'];
