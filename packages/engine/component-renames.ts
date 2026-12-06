@@ -203,13 +203,16 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // Toast and Dialog. Renamed in place, so every placed tag keeps the overrides a designer made on the glyph.
   { def: 'tag', kind: 'part', from: 'dismissGlyph', to: 'closeGlyph', issue: 3647 },
   // #4981 (owner decisions 2026-12-05 D1–D3, 2026-12-06) — navigation gets its own component. Link's current-page
-  // `selection` axis retires with no successor on Link: an update keeps a placed current link as a deprecated member,
-  // and the migration note says to replace it with a Nav item. PageNav.Item re-points to NavItem, which supersedes it:
+  // `selection` axis retires with no successor on Link. It merges into `unselected` rather than dropping: once the axis
+  // goes, each current member would land on its plain twin's coordinate, and two members cannot share one name, so an
+  // axis-level drop refuses the whole set. Merged, an update swaps each placed current link onto its plain interactive
+  // twin and removes the current members (the #3392 precedent); the migration note says to replace those links with
+  // Nav items, ideally before updating Link. PageNav.Item re-points to NavItem, which supersedes it:
   // the set is renamed in place, so a placed item keeps its id and becomes a horizontal Nav item (`orientation` and
   // `expansion` arrive at their first values), keeping whether it is current. Its `size` axis only sized the item, and
   // NavItem has one size, so the small members merge into the medium ones. PageNav's `size` goes the same way (its
   // small member merges into medium), and the row gains a one-value `orientation` at `horizontal`.
-  { def: 'link', kind: 'drop', axis: 'selection', issue: 4981 },
+  { def: 'link', kind: 'merge', axis: 'selection', into: 'unselected', issue: 4981 },
   { def: 'page-nav-item', kind: 'def', to: 'nav-item', issue: 4981 },
   { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
   { def: 'page-nav', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
