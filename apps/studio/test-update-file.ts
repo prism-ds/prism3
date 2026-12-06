@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { UPDATE_COPY, queueItemsOf, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -241,9 +241,9 @@ ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due:
   'Q3129.11 A badge: the queue counts, the sets the file lacks only, beside the due sets (2 to add, 1 due: 3)');
 ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false, guides: false }),
   'Q3129.11 A badge: against the live recount, the queue counts the sets that recount found missing, and Theme counts as its own part');
-ok(UPDATE_COPY.badgeName({ add: 7, due: 3, theme: false }) === 'Update file, 7 to add, 3 due' && UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true }) === 'Update file, 7 to add, 3 due, theme'
-  && UPDATE_COPY.badgeName({ add: 0, due: 2, theme: false }) === 'Update file, 2 due' && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: true }) === 'Update file, theme',
-  `Q3129.11 A badge name: split, "Update file, 7 to add, 3 due", with ", theme" when Theme counts, and no part at zero (${UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true })})`);
+ok(UPDATE_COPY.badgeName({ add: 7, due: 3, theme: false }) === 'Updates, 7 to add, 3 due' && UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true }) === 'Updates, 7 to add, 3 due, theme'
+  && UPDATE_COPY.badgeName({ add: 0, due: 2, theme: false }) === 'Updates, 2 due' && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: true }) === 'Updates, theme',
+  `Q3129.11 A badge name: split, "Updates, 7 to add, 3 due", with ", theme" when Theme counts, and no part at zero (${UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true })})`);
 const ru = startUpdate(['update', 'sets'], ['icon'], { defs: ['button'], previewHash: 'h', handEdits: 'keep' });
 ok(stepOf(ru) === 'update' && same(ru.update, { defs: ['button'], previewHash: 'h', handEdits: 'keep' }), 'Q2909.8 A run: the update step carries its sets, the check\'s hash and the hand-edit choice');
 
@@ -306,14 +306,18 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     `Q3137.4 A badge: the group counts as one item however many sets it lists (${JSON.stringify(bp)}: ${badgeCount(CATP, FP, null, null)})`);
   const live = { present: FP.present, theme: false, error: null, due: FP.due, unpaneled: [] as string[] };
   ok(badgeParts(CATP, FP, live, null).panels === false, 'Q3137.4 A badge: the live recount\'s census replaces the read\'s, so a group it finds empty does not count');
-  ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Update file, 2 to add, 2 due, usage panels'
-    && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Update file, usage panels',
+  ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Updates, 2 to add, 2 due, usage panels'
+    && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Updates, usage panels',
     `Q3137.4 A badge name: ", usage panels" when the group counts (${UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true })})`);
   // #4762 (approved on #4782, 2026-12-02): ", style guides" when the Style guides row counts. Literal.
-  ok(UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true }) === 'Update file, 1 to add, style guides',
+  ok(UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true }) === 'Updates, 1 to add, style guides',
     `#4762 badge name: ", style guides" when the row counts (${UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true })})`);
-  ok(UPDATE_COPY.panelsTick(35) === 'Draw 35 usage panels' && UPDATE_COPY.panelsTick(1) === 'Draw 1 usage panel', 'Q3137.1 A tick: "Draw {n} usage panels", singular for one');
 }
+
+// #4992 S1: the Queue's count, typed: Theme, 2 added, 3 due, 1 Kept edits set run, the Usage panels group = 8; nothing = 0.
+ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: true, guides: false }) === 8
+  && queueItemsOf({ setup: true, theme: false, added: 0, due: 0, kept: 0, panels: false, guides: true }) === 2
+  && queueItemsOf({ setup: false, theme: false, added: 0, due: 0, kept: 0, panels: false, guides: false }) === 0, '#4992 S1 queue count: one per row, a group or row of Docs one each');
 
 // ── #3421 (owner decision Q39 A): Kept edits, and the sets a Theme run unblocks ─────────────────────────────────────────
 {
@@ -485,44 +489,9 @@ ok(goWhyOf({ off: null, waiting: false, steps: 0, blocked: ['Icon'] }) === 'Noth
 ok(goWhyOf({ off: null, waiting: false, steps: 0, blocked: ['Icon', 'Tag'] }) === 'Nothing to write: Icon and Tag can’t be updated yet.'
   && goWhyOf({ off: null, waiting: false, steps: 0, blocked: ['A', 'B', 'C'] }) === 'Nothing to write: A, B and C can’t be updated yet.'
   && goWhyOf({ off: null, waiting: false, steps: 0, blocked: ['A', 'B', 'C', 'D'] }) === 'Nothing to write: A, B and 2 more can’t be updated yet.', '#3713 why: the blocked sets, named as a list');
-ok(goWhyOf({ off: null, waiting: false, steps: 0, blocked: [] }) === 'Nothing to write: nothing above is ticked.', '#3713 why: nothing ticked');
+ok(goWhyOf({ off: null, waiting: false, steps: 0, blocked: [] }) === 'Nothing to write: the queue is empty.', '#3713 why: nothing ticked (#4992 S1: the queue is empty)');
 ok(goWhyOf({ off: 'The brand did not restore.', waiting: false, steps: 2, blocked: [] }) === 'The brand did not restore.', '#3713 why: a file whose brand did not restore says so');
 ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null && goWhyOf({ off: null, waiting: true, steps: 0, blocked: [] }) === null, '#3713 why: nothing is said while it can run, or while the check is out');
-
-// #3712 (Q-UD2, direction C): Components' status chip, what its card holds, each part only when it counts. Literals
-// (DRAFT copy, docs/34). MUTATION: a part drawn at 0 → `#3712 chip: only what counts`.
-ok(UPDATE_COPY.compsChip({ add: 0, due: 0, blocked: 1, kept: 5, panels: 0 }) === '1 can’t update yet · 5 with kept edits', '#3712 chip: the owner’s 2026-11-12 run');
-ok(UPDATE_COPY.compsChip({ add: 7, due: 3, blocked: 0, kept: 0, panels: 1 }) === '7 to add · 3 due · 1 usage panel', '#3712 chip: only what counts, in run order');
-ok(UPDATE_COPY.compsChip({ add: 0, due: 0, blocked: 0, kept: 0, panels: 0 }) === '', '#3712 chip: nothing to say, no chip');
-
-// #3712 (Q-UD2 A, the owner's decision of 2026-11-14: the chip copy approved as written). Each part at 0, 1 and 2, alone,
-// so a part's plural is read on its own: "usage panel" is the one part with a noun, so the one that turns plural; the
-// other four read the same at 1 and at 2. At 0 a part is not drawn (the mock's `counts.filter(Boolean)`). Literals, the
-// owner's (docs/34). MUTATIONS: `n.panels === 1 ? '' : 's'` dropped → `#3712 Q-UD2 chip: panels at 2`; a part drawn
-// at 0 (`n.due ?` → `n.due >= 0 ?`) → `#3712 Q-UD2 chip: due at 0`.
-const CHIP_PARTS = {
-  add: ['', '1 to add', '2 to add'],
-  due: ['', '1 due', '2 due'],
-  blocked: ['', '1 can’t update yet', '2 can’t update yet'],
-  kept: ['', '1 with kept edits', '2 with kept edits'],
-  panels: ['', '1 usage panel', '2 usage panels'],
-} as const;
-const NONE = { add: 0, due: 0, blocked: 0, kept: 0, panels: 0 };
-for (const [part, want] of Object.entries(CHIP_PARTS) as [keyof typeof NONE, readonly string[]][]) {
-  for (const n of [0, 1, 2]) {
-    const got = UPDATE_COPY.compsChip({ ...NONE, [part]: n });
-    ok(got === want[n], `#3712 Q-UD2 chip: ${part} at ${n} reads ${JSON.stringify(want[n])} (${JSON.stringify(got)})`);
-  }
-}
-ok(UPDATE_COPY.compsChip({ add: 2, due: 1, blocked: 2, kept: 1, panels: 2 }) === '2 to add · 1 due · 2 can’t update yet · 1 with kept edits · 2 usage panels',
-  '#3712 Q-UD2 chip: every part at once, in the approved order, joined with " · "');
-
-// #3712 (Q-UD3 A, 2026-11-14): Components opens by itself only while it holds something that needs attention, a blocked
-// or a due set; otherwise it stays folded. MUTATIONS: `n.blocked > 0 ||` dropped → `#3712 Q-UD3 open: blocked`; the
-// rule back to "open while it lists anything" (`=> true`) → `#3712 Q-UD3 open: none`.
-ok(compsOpensOf({ blocked: 1, due: 0 }), '#3712 Q-UD3 open: blocked: a set that can’t update yet opens Components');
-ok(compsOpensOf({ blocked: 0, due: 1 }), '#3712 Q-UD3 open: due: a due set opens Components');
-ok(!compsOpensOf({ blocked: 0, due: 0 }), '#3712 Q-UD3 open: none: nothing blocked or due (To add, Kept edits or Usage panels alone) leaves it folded');
 
 // ── #2956 (owner decisions 2026-11-17): Updates off ───────────────────────────────────────────────────────────────────
 // The approved strings are TYPED HERE, never read from the copy table they test. Mutations: `offSetsOf` reading `due` →

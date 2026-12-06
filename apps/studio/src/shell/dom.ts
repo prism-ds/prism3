@@ -143,6 +143,9 @@ const GLYPHS = {
   // #3524 (DRAFT, the owner's call): Report a problem, on the web rail beside Help and, since 2026-11-17, at the end of
   // the plugin's Activity drawer.
   report: 'message-report',
+  // #4992 S1 (DRAFT, the owner's call): the top bar's Updates button, and its drawer's collapse control.
+  updates: 'refresh',
+  sidebar: 'layout-sidebar-right-collapse',
 } as const satisfies Record<string, TablerIcon>;
 export type Glyph = keyof typeof GLYPHS;
 
