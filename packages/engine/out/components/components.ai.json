@@ -11230,7 +11230,7 @@
             "full",
             "end"
           ],
-          "description": "Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text. Set per breakpoint; nothing switches automatically."
+          "description": "Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text, 480px wide and at most the viewport width less 48px. Set per breakpoint; nothing switches automatically."
         },
         {
           "name": "size",
@@ -11242,7 +11242,7 @@
             "medium",
             "large"
           ],
-          "description": "The width of a centered panel. The recommended widths are 400px (small), 560px (medium, the default) and 720px (large); in a design file the designer sets the width. On a small screen a centered panel is as wide as the screen less its margins. Bottom and full panels are full width, and an end panel is 480px wide, so all three ignore it."
+          "description": "The width of a centered panel. The recommended widths are 400px (small), 560px (medium, the default) and 720px (large); in a design file the designer sets the width. On a small screen a centered panel is as wide as the screen less its margins. Bottom and full panels are full width, and an end panel is 480px wide, at most the viewport width less 48px, so all three ignore it."
         },
         {
           "name": "footer",
@@ -11302,13 +11302,14 @@
         "dialogPattern": "A confirmation asks about the action in its title (\"Delete this address?\"). The body states what is lost and whether it can be undone. The destructive button repeats the verb (\"Delete address\") beside Cancel or a named way out (\"Keep address\"), and focus starts on that way out. Leave the close button off an alertdialog, so the user answers it."
       },
       "docs": {
-        "usage": "Use a Dialog when the user must make a decision or finish a short task before going on, and needs the page behind for context: a confirmation, a short form, a choice. Center it on every screen by default; on a small screen, open it as a bottom sheet for a short choice within thumb reach, or full screen for a form that needs the whole screen. On a wide screen, open a panel the user works in beside the page, such as sign-in or filters, at the end edge; below 768px, switch it to full for a form or bottom for a short list. Use role alertdialog for a confirmation that interrupts, such as deleting something. Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet; the title still names the dialog for assistive technology.",
+        "usage": "Use a Dialog when the user must make a decision or finish a short task before going on, and needs the page behind for context: a confirmation, a short form, a choice. Center it on every screen by default; on a small screen, open it as a bottom sheet for a short choice within thumb reach, or full screen for a form that needs the whole screen. On a wide screen, open a panel the user works in beside the page, such as sign-in or filters, at the end edge; below 768px, prefer full for a form and bottom for a short list. In a design file, which has no viewport unit, resize an end panel on a small frame to the frame width less 48px, for example 327px on a 375px frame. Use role alertdialog for a confirmation that interrupts, such as deleting something. Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet; the title still names the dialog for assistive technology.",
         "do": [
           "Name the task in the title, and the action in the main button",
           "Keep the close button on a standard dialog",
           "Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked",
           "Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels",
-          "Let only the body scroll, and keep the footer in view"
+          "Let only the body scroll, and keep the footer in view",
+          "Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space."
         ],
         "dont": [
           "Use a dialog for a passing message. Use a toast or a banner.",
@@ -11418,6 +11419,10 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED"
         },
         {
           "class": "responsive-layout",
@@ -16359,7 +16364,8 @@
           "Keep it short: a few lines, a few controls",
           "Give it a title, or a label when it has none",
           "Leave focus on the trigger when it only shows information",
-          "Return focus to the trigger when Escape closes it"
+          "Return focus to the trigger when Escape closes it",
+          "Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space."
         ],
         "dont": [
           "Open a popover on hover. Use a tooltip for a hint.",
@@ -16445,6 +16451,10 @@
         {
           "class": "keyboard-and-focus",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED"
         },
         {
           "class": "responsive-layout",
