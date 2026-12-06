@@ -30,8 +30,8 @@ narrow display, title, eyebrow and code only.
 - **The size check reads the built set.** A rung can exist or not for five reasons (four levers and code's face), so
   restating that logic before the build would be a second copy to keep in step.
 - **One sentence for the #4040 refusal and the Studio lock.** The lock says why the cell can't be cleared, and the
-  refusal says why the list was refused; one DRAFT sentence serves both, so they can't disagree, and the PR adds one
-  unapproved string, not two.
+  refusal says why the list was refused; one sentence serves both, so they can't disagree. The owner approved it,
+  and the tip below, on 2026-12-06.
 - **`CONTRACT_VERSION` stays 17.0.0.** No corpus brand changes, so `guaranteed` is unchanged; `token-contract.ts
   --check` is green with no edit. `regen.ts` moves only `schema/lever-manifest.json` (the lever's tip and description).
 

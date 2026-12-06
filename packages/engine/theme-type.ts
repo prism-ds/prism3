@@ -833,7 +833,7 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
     throw new Error('Link styles must name at least one text type: typography.links is empty.');
   // #112 (owner decision 2026-12-06, option A): an item is a type name (every size) or `<type>.<size>` (that size only).
   // `linkAll` holds the types linked at every size, `linkSizes` the sized ones. Each rule below is refused by name with
-  // its own sentence (approved 2026-12-06; the #4040 one is DRAFT), in this order: a type listed both ways, a sized
+  // its own sentence (all four approved 2026-12-06), in this order: a type listed both ways, a sized
   // label, a body or caption missing or sized. A size the brand doesn't ship is refused after the build, below, because
   // only the built set knows which rungs titleFloor, displayCeiling, sizeFloor and captionFloor left in.
   const linkAll = new Set<string>(TYPE_LINK_ALWAYS);

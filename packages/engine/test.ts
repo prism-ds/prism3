@@ -49185,7 +49185,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // #112 (owner decision 2026-12-06, option A) — per-size link styles. A `typography.links` item is a type name (every
 // size) or `<type>.<size>` (that size only), so `title.xs` adds the 18px title's link styles and no other title size.
 // #4040 (option 1, same day): body and caption must be listed, bare. Label stays at every size. Each refusal is its own
-// sentence, typed here as a literal (the three approved ones, and the #4040 DRAFT), so an engine that drifts from the
+// sentence, typed here as a literal (all four approved 2026-12-06), so an engine that drifts from the
 // words, or drops a rule, fails here by name. The pair ladder below is typed here too, NOT read from the engine or the
 // schema: it is the second statement the schema's enum and the built rungs are each held against.
 // MUTATIONS VERIFIED (recorded in the PR): `linkOn` per type only → `#112 title.xs adds exactly`; each refusal deleted →

@@ -161,7 +161,7 @@ export const setItalic = (g: string, on: boolean, current: ReadonlySet<string>):
 };
 /** Why a category's Link cell cannot be cleared, or undefined when it can. Labels are always underlined, because a text
  *  button underlines its label (#2324; DRAFT words). Body and caption always cover every size (#4040, owner option 1,
- *  2026-12-06): the cell says the engine's own refusal sentence, a DRAFT for the owner, so the lock and the refusal
+ *  2026-12-06): the cell says the engine's own refusal sentence (approved 2026-12-06), so the lock and the refusal
  *  can't disagree about the reason. */
 export const linkLock = (g: string): string | undefined =>
   (TYPE_LINK_ALWAYS as readonly string[]).includes(g) ? 'Always on for labels: a text button’s label is underlined.'
