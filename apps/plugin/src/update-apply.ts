@@ -1137,7 +1137,7 @@ export const applyUpdate = async (
   const preview = await previewUpdate(host, targets, opts.breathe, opts.ledger);
   const res: ApplyResult = { outcomes: [], missing: preview.missing, refused: preview.refused };
   if (previewHashOf(preview) !== previewHash) {
-    res.refusedAll = 'the file changed since the check. Run the check again, then confirm the new one';
+    res.refusedAll = CHANGED_SINCE_CHECK;
     return res;
   }
   // PREFLIGHT EVERY SET, before anything is written anywhere.
@@ -1442,6 +1442,10 @@ const haltedLine = (h: NonNullable<ApplyResult['halted']>): string =>
 /** The verdict for an applied update. `lines` is the Activity drawer's copy (#2177). */
 /** Whether the run wrote to the cover. */
 const coverDid = (c: CoverOutcome | undefined): boolean => !!c && c.did !== 'none';
+
+/** The refusal when the file no longer hashes as its check did: `update-components`' confirm, and since #4994 PR A
+ *  `update-file`'s, which compares the agent's echo with its own fresh check before it applies. */
+export const CHANGED_SINCE_CHECK = 'the file changed since the check. Run the check again, then confirm the new one';
 
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
 const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.moved && !o.setMoved;
