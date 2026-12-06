@@ -669,6 +669,13 @@ export const NOT_PROSE: Record<string, string> = {
   'motion.patterns[]': 'a pattern name from MOTION_PATTERNS, slash-separated (`dialog/enter`), never a token path (#2857)',
   'syncBoundary[].class': 'a code-only register class',
   'syncBoundary[].disposition': 'a disposition name',
+  // #822: the content model, keyed by prop name (walked as `*`, as `variants` is). Every string in it is a closed word,
+  // an id or a part name; its prose lives in `content`, which is scanned.
+  'contentModel.*.kind': 'a closed content kind',
+  'contentModel.*.part': 'an anatomy part id',
+  'contentModel.*.accepts[]': 'a def id a list accepts',
+  'contentModel.*.budget.unit': 'words, chars or sentences',
+  'contentModel.*.overflow': 'a closed overflow word',
 };
 /** The texts at one typed field of a def, each labeled with its concrete path (`props[5].description`). */
 export const fieldTexts = (def: unknown, field: string): [string, string][] => {
@@ -719,7 +726,7 @@ export const shippedStringFields = (entry: unknown): Set<string> => {
   const walk = (v: unknown, p: string): void => {
     if (typeof v === 'string') { out.add(p); return; }
     if (Array.isArray(v)) v.forEach((x) => walk(x, `${p}[]`));
-    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, p ? `${p}.${p === 'variants' ? '*' : k}` : k);
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, p ? `${p}.${p === 'variants' || p === 'contentModel' ? '*' : k}` : k);
   };
   walk(entry, '');
   return out;
