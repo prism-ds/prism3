@@ -18,4 +18,4 @@
 
 **Docs.** `commands.json` regenerated; agent-link guide row; features table; the bridge README's command list. Ten guide citations repointed to `update-scope.ts` after their claims were reread, then restamped.
 
-**Size.** `release/main.js` grows by 5,190 B, from 2,282,303 to 2,287,493 (`CI=1 build:release`). That leaves 212,507 B under the 2,500,000 ceiling, which was raised after #4995 merged (#5003). `release-offline/main.js` grows by 5,186 B and `release/ui.html` by 60 B. The bridge isn't bundled, so the fix adds nothing.
+**Size.** `release/main.js` grows by 5,190 B, from 2,282,299 to 2,287,489 (`CI=1 build:release`, measured on main at b5605aa6 and on this branch merged with it). That leaves 212,511 B under the 2,500,000 ceiling, which was raised after #4995 merged (#5003). `release-offline/main.js` grows by 5,186 B and `release/ui.html` by 60 B. The bridge isn't bundled, so the fix adds nothing.
