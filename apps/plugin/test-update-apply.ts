@@ -8018,8 +8018,8 @@ section('link selection — a Link built with the current-page axis updates in p
 // medium members take NavItem's first `orientation`, `expansion` and `state` values (horizontal, none, rest) keeping
 // their ids, a placed current item stays current, the small members merge into the medium ones (`merge` on `size`), and
 // the other 30 NavItem members are added. The old set is today's horizontal, expansion-none, rest plans with those axes
-// taken off and the old `size` put back; the counts are literals. Mutation: the `def` entry dropped → `page-nav-item/dry
-// run` (no set re-points); the `size` merge dropped → `page-nav-item/dry run` (the small members collapse).
+// taken off and the old `size` put back; the counts are literals. Mutation: the `nav-item` `size` merge dropped from
+// `COMPONENT_RENAMES` → `page-nav-item/dry run`, `/apply`, `/current kept` (the small members collapse, the set is refused).
 section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, keeping current, its small members merged into medium (#4981)');
 {
   const next = plansOf('nav-item');

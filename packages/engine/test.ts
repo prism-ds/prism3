@@ -27581,8 +27581,44 @@ arm: {
       // vertical, floors at size/md/min-height (44px in every brand), insets 16px (space/200) at both inline ends and sets
       // its label in label/md (regular, or the emphasis weight when current). And a vertical plain row and its expandable
       // twins bind the SAME geometry, key for key. Mutation: key the label type or the inset on `expansion` → this arm.
+      // THE HEIGHT ITSELF (#5004 review S2: bindings alone let a 60px row, or a 48px expandable row beside 44px plain
+      // ones, pass): every vertical row, plain or expandable, measures 44px in every brand, read from its own export as
+      // max(the min-height floor, top + bottom padding + its tallest child: the label's line, the leading icon, the
+      // chevron). Mutation: vertical block padding to space.300, or the chevrons to icon.size.md → this arm.
       {
         const off: string[] = [];
+        const tall: string[] = [];
+        for (const brand of NAV_BRANDS) {
+          const all = new Map<string, any>();
+          for (const f of readdirSync(resolve(HERE, 'out/figma', brand)).filter((f) => f.endsWith('.json'))) {
+            const vs = (JSON.parse(readFileSync(resolve(HERE, 'out/figma', brand, f), 'utf8')) as { variables?: { name: string; value: unknown }[] }).variables;
+            for (const v of vs ?? []) if (!all.has(v.name.replace(/^[^/]+\//, ''))) all.set(v.name.replace(/^[^/]+\//, ''), v.value);
+          }
+          const styles = JSON.parse(readFileSync(resolve(HERE, 'out/figma', brand, 'text-styles.json'), 'utf8')).styles as { name: string; properties: Record<string, { variable?: string; value?: any }> }[];
+          const lineOf = (name: string): number => {
+            const st = styles.find((x) => x.name === name);
+            const fsVar = st?.properties.fontSize?.variable?.replace(/^[^/]+\//, '');
+            const fs = Number(fsVar ? all.get(fsVar) : st?.properties.fontSize?.value);
+            const lh = st?.properties.lineHeight?.value;
+            return lh?.unit === 'PERCENT' ? fs * lh.value / 100 : lh?.unit === 'PIXELS' ? lh.value : fs * 1.2;
+          };
+          const navPx = (v: string | undefined): number => (v === undefined ? 0 : Number(all.get(v)));
+          for (const m of members.filter((q) => C(q).orientation === 'vertical')) {
+            const r = m.root as NN;
+            const kids: number[] = [];
+            const walk = (n: NN): void => {
+              if (n.name === 'reserve') return;
+              if (n !== r && n.bound?.height) kids.push(navPx(n.bound.height));
+              if (n.textStyle) kids.push(lineOf(n.textStyle));
+              n.children.forEach(walk);
+            };
+            walk(r);
+            const h = Math.max(navPx(r.bound?.minHeight), navPx(r.bound?.paddingTop) + navPx(r.bound?.paddingBottom) + Math.max(...kids));
+            if (!(Math.abs(h - 44) < 0.01)) tall.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px`);
+          }
+        }
+        ok(tall.length === 0,
+          `#4981 nav-item rows line up at 44px: every vertical row, plain or expandable, measures 44px in every brand (${tall.length} off — ${tall.slice(0, 3).join('; ') || 'none'})`);
         const geo = (m: (typeof members)[number]) => { const b = (m.root as NN).bound ?? {}; return JSON.stringify([b.minHeight, b.paddingLeft, b.paddingRight, b.paddingTop, b.paddingBottom, find(m.root as NN, 'label')?.textStyle]); };
         for (const m of members) {
           const b = (m.root as NN).bound ?? {};
