@@ -28041,7 +28041,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
   let step = 'the Queue';
   try {
-    await page.evaluate(() => { window.__s2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request'].includes(m.type)) window.__s2.push(m.type); }); });
+    await page.evaluate(() => { window.__s2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request'].includes(m.type)) window.__s2.push(m.type === 'file-sets-request' && 'input' in m ? 'file-sets-request+brand' : m.type); }); });
     const sent = () => page.evaluate(() => window.__s2.splice(0));
     await postMsg(page, S2_FILE);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -28083,9 +28083,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const mr = await measure(page, `${where} / running`, 'figma', w);
     check(mr, `${where} / running`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-stop"]'] });
     ok(b0.liveRole === 'status' && b0.live === 'Button, 1 of 3', `${where}: the polite line names the row as it starts, "Button, 1 of 3" (${JSON.stringify([b0.liveRole, b0.live])})`);
-    step = 'Tag runs';
+    step = 'Tag starts while the drawer is collapsed';
+    // Owner call 10: the polite line speaks only while the drawer is open; collapsed, Activity and the button carry the run.
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await settle(page);
+    const q0 = await runRead(page);
+    // MUTATION: the polite line kept beside the closed drawer and written as a row starts → this arm, by name.
+    ok(!q0.open && (q0.live === null || q0.live === '') && q0.btnBusy === 'Updating· 1 of 3',
+      `${where}: collapsed, the polite line says nothing as Tag starts, while the button reads "Updating · 1 of 3" (${JSON.stringify([q0.open, q0.live, q0.btnBusy])})`);
+    step = 'Tag runs';
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     const t0 = await runRead(page);
     ok(JSON.stringify(t0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'done', 'Button', 'Updated'], ['tag', 'running', 'Tag', 'Updating']])
       && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(t0.head ?? '') && JSON.stringify(t0.headBar) === '[1,3]' && t0.live === 'Tag, 2 of 3',
@@ -28143,6 +28153,57 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(e0.open && e0.rows.length === 0 && e0.head === null && e0.checking && e0.focus === 'tab=queue' && e0.busy !== 'true' && e0.runCount === '' && e0.live === ''
       && JSON.stringify(asked) === '["file-sets-request"]',
       `${where}: the run's end: the rows go, the Queue is read afresh (one read), focus waits on the Queue tab, the button is Updates again (${JSON.stringify([e0.open, e0.rows.length, e0.checking, e0.focus, e0.busy, e0.runCount, e0.live, asked])})`);
+    // ── a second run, stopped while rows still wait; Theme due and left out ──
+    step = 'a second run';
+    // The recount now finds the file's variables differ from the brand. The Queue was read before it, so Theme stays left
+    // out and this run skips a due Theme.
+    await postMsg(page, { type: 'file-due', seq: 1e6, present: S2_FILE.present, theme: true, due: {}, queued: ['badge'] });
+    await postMsg(page, S2_FILE);
+    await page.waitForFunction(() => window.__s2.length > 0 || !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
+    await postMsg(page, S2_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    const q2 = await page.evaluate(() => [document.querySelector('[data-p3="update-go"]')?.textContent ?? null, !!document.querySelector('[data-p3="update-left-row"][data-id="theme"]')]);
+    ok(JSON.stringify(q2) === '["Update file · 3 items",true]', `${where}: premise: the second run checks out the same 3 items, Theme left out (${JSON.stringify(q2)})`);
+    await sent();
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
+    await settle(page);
+    step = 'Stop while rows wait';
+    await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);
+    await settle(page);
+    const w0 = await runRead(page);
+    const stopSent = await sent();
+    // MUTATIONS: waiting rows read done once stopping (`i > at`), or every row done once stopping → this arm, by name.
+    ok(JSON.stringify(w0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'running', 'Button', 'Updating'], ['tag', 'waiting', 'Tag', 'Due']])
+      && new RegExp(`^0 of 3 done · ${CLOCK}$`).test(w0.head ?? '') && w0.runCount === '· 0 of 3' && w0.stop?.[0] === 'Stopping after Button…' && stopSent.includes('update-stop'),
+      `${where}: Stop while rows wait: stopping, Button still runs, Tag and Badge still wait; the head and the button stay at 0 of 3 (${JSON.stringify([w0.rows, w0.head, w0.runCount, w0.stop, stopSent])})`);
+    // The host finishes Button and stops at the set boundary; the step's result is still to come.
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 1, total: 2 });
+    await settle(page);
+    const w1 = await runRead(page);
+    ok(JSON.stringify(w1.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'done', 'Button', 'Updated'], ['tag', 'waiting', 'Tag', 'Due']])
+      && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(w1.head ?? '') && w1.runCount === '· 1 of 3',
+      `${where}: stopped after Button, before the step's result: Button done, Tag and Badge still waiting, 1 of 3 (${JSON.stringify([w1.rows, w1.head, w1.runCount])})`);
+    step = 'the stopped run ends';
+    await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ stopped after button: 1 of 2 sets updated', summary: 'Stopped after button, as asked.', lines: ['Stopped after button, as asked.'] });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-run-head"]'), null, WAIT).catch(() => {});
+    await settle(page);
+    const w2 = await runRead(page);
+    const asked2 = await sent();
+    ok(w2.open && w2.rows.length === 0 && w2.runCount === '' && w2.focus === 'tab=queue',
+      `${where}: the stopped run ends: its rows go and focus waits on the Queue tab (${JSON.stringify([w2.open, w2.rows.length, w2.runCount, w2.focus])})`);
+    // #3023 Q701 B, #3422 Q44 A: the run's own read measures against the brand it left (stored); the Queue's defaults tick
+    // the due Theme, so the Queue is read again against the panel's brand, as an opening reads it.
+    // MUTATION: the end-of-run read in the drawer not asked again (`lend.check` dropped) → this arm, by name.
+    ok(JSON.stringify(asked2) === '["file-sets-request","file-sets-request+brand"]',
+      `${where}: after a run that skipped a due Theme, the Queue is read again against the brand Theme's default picks (${JSON.stringify(asked2)})`);
+    await postMsg(page, S2_FILE);
+    await settle(page);
+    const w3 = await runRead(page);
+    await postMsg(page, S2_FILE);
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"]'), null, WAIT).catch(() => {});
+    const w4 = await runRead(page);
+    ok(w3.checking && !w4.checking, `${where}: the Queue waits for its own read, not the run's (${JSON.stringify([w3.checking, w4.checking])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
