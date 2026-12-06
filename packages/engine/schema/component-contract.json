@@ -1,5 +1,5 @@
 {
-  "componentContractVersion": "3.0.0",
+  "componentContractVersion": "4.0.0",
   "componentSchemaVersion": "1.8.0",
   "note": "Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. `components` is the component-contract surface: per component, its name and status, its props (type, required, default, values), states, variant axes and values, and slots. `schema.shape` is the component schema: the shape of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.",
   "schema": {
@@ -3470,10 +3470,6 @@
           "type": "boolean",
           "default": false
         },
-        "current": {
-          "type": "boolean",
-          "default": false
-        },
         "href": {
           "type": "string",
           "required": true
@@ -3512,6 +3508,14 @@
             "inverse"
           ]
         },
+        "tone": {
+          "type": "enum",
+          "default": "interactive",
+          "values": [
+            "interactive",
+            "neutral"
+          ]
+        },
         "trailingIcon": {
           "type": "slot"
         },
@@ -3531,10 +3535,6 @@
         "rest"
       ],
       "variants": {
-        "selection": [
-          "selected",
-          "unselected"
-        ],
         "size": [
           "large",
           "medium",
@@ -3548,6 +3548,10 @@
         "surface": [
           "default",
           "inverse"
+        ],
+        "tone": [
+          "interactive",
+          "neutral"
         ],
         "weight": [
           "default",
@@ -3830,6 +3834,79 @@
         "leadingVisual"
       ]
     },
+    "nav-item": {
+      "name": "NavItem",
+      "status": "draft",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "default": false
+        },
+        "children": {
+          "type": "slot"
+        },
+        "count": {
+          "type": "number"
+        },
+        "current": {
+          "type": "boolean",
+          "default": false
+        },
+        "defaultExpanded": {
+          "type": "boolean",
+          "default": false
+        },
+        "expanded": {
+          "type": "boolean"
+        },
+        "href": {
+          "type": "string",
+          "required": true
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "leadingIcon": {
+          "type": "slot"
+        },
+        "onExpandedChange": {
+          "type": "function"
+        },
+        "orientation": {
+          "type": "enum",
+          "default": "horizontal",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        }
+      },
+      "states": [
+        "focus-visible",
+        "hover",
+        "pressed",
+        "rest"
+      ],
+      "variants": {
+        "expansion": [
+          "collapsed",
+          "expanded",
+          "none"
+        ],
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ],
+        "selection": [
+          "selected",
+          "unselected"
+        ]
+      },
+      "slots": [
+        "leadingVisual"
+      ]
+    },
     "page-nav": {
       "name": "PageNav",
       "status": "draft",
@@ -3838,7 +3915,7 @@
           "type": "slot",
           "required": true,
           "anyOf": [
-            "page-nav-item"
+            "nav-item"
           ],
           "minItems": 2,
           "maxItems": 6
@@ -3849,59 +3926,12 @@
         },
         "renderLink": {
           "type": "function"
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "medium",
-            "small"
-          ]
         }
       },
       "states": [],
       "variants": {
-        "size": [
-          "medium",
-          "small"
-        ]
-      },
-      "slots": []
-    },
-    "page-nav-item": {
-      "name": "PageNav.Item",
-      "status": "draft",
-      "props": {
-        "current": {
-          "type": "boolean",
-          "default": false
-        },
-        "href": {
-          "type": "string",
-          "required": true
-        },
-        "label": {
-          "type": "string",
-          "required": true
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "medium",
-            "small"
-          ]
-        }
-      },
-      "states": [],
-      "variants": {
-        "selection": [
-          "selected",
-          "unselected"
-        ],
-        "size": [
-          "medium",
-          "small"
+        "orientation": [
+          "horizontal"
         ]
       },
       "slots": []

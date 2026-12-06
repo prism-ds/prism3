@@ -65,8 +65,8 @@ const EXPECTED: Record<string, { slotSettings?: Record<string, unknown>; preferr
   // Constrained (#2666, the approved proposal's properties table): at least two steps, an ancestor and the current page,
   // and BreadcrumbItem the only component the slot offers.
   'breadcrumbs.items': { slotSettings: { minChildren: 2, allowPreferredValuesOnly: true }, preferred: ['breadcrumb-item'] },
-  // #3345 (Q8 A): two pages at least, six at most, a PageNav.Item only.
-  'page-nav.items': { slotSettings: { minChildren: 2, maxChildren: 6, allowPreferredValuesOnly: true }, preferred: ['page-nav-item'] },
+  // #3345 (Q8 A): two pages at least, six at most; a NavItem only since #4981.
+  'page-nav.items': { slotSettings: { minChildren: 2, maxChildren: 6, allowPreferredValuesOnly: true }, preferred: ['nav-item'] },
   // #3055 (the approved proposal): two steps at least, a StepItem only.
   'steps.items': { slotSettings: { minChildren: 2, allowPreferredValuesOnly: true }, preferred: ['step-item'] },
   // The Button group's buttons (#2661, owner decisions Q363.4 A and Q363.6 A): one to three, the Button family only, the

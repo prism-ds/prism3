@@ -303,6 +303,15 @@ const CENSUS_PATH = join(repo, 'packages/engine/schema/paint-census.json');
  * asserting something untrue about the def it names.
  */
 const PROVENANCE_EXCEPTIONS: Record<string, string> = {
+  // Link (#4981 D3): the interactive tone is the link color, which has no `interactive` segment.
+  'link|interactive.label': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
+  'link|interactive.label.hover': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
+  'link|interactive.label.pressed': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
+  'link|interactive.label.focus-visible': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
+  'link|interactive.icon': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
+  'link|interactive.icon.hover': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
+  'link|interactive.icon.pressed': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
+  'link|interactive.icon.focus-visible': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
   // Menu.Item (#4007): `default` is the neutral family, and the highlight is the neutral wash on both intents.
   'menu-item|default.overlay.hover': 'the highlight is the neutral wash on both intents (#4007, OD-M6 A): a destructive action highlights as every other item does, and its ink alone carries the intent',
   'menu-item|default.overlay.pressed': 'the highlight is the neutral wash on both intents (#4007, OD-M6 A): a destructive action highlights as every other item does, and its ink alone carries the intent',
@@ -724,6 +733,8 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
  * family, say) is a real question and is filed as #916 rather than guessed at here.
  */
 const NON_FAMILY_AXES: Record<string, string> = {
+  orientation:
+    "horizontal and vertical are two layouts of one navigation item (#4981, owner D1), not color families: both paint the current item from the ONE primary indicator role (`color.interactive.primary.indicator.*`), the horizontal one as a bar's fill and the vertical one as a start edge's stroke, over the selection tint. The orientation is expressed by WHICH part and slot a key binds, never by an orientation segment in the token. STRUCTURAL, like `selection`: the tier emits no `color.horizontal.*` or `color.vertical.*`, and the family tripwire still fails any binding that reaches one.",
   selection:
     "the tier emits no `color.checked.*` / `color.unchecked.*` and must not: a checked control is not a different colour FAMILY, it is the same interactive family in a different ROLE — `color.interactive.primary.*` for a filled control against `color.field.*` for an empty field. So arm 1's premise (an axis value's paint comes from that value's family) has nothing to be true of here. Admitted by #910 for `checkbox`, and inherited by every selection control after it.",
   appearance:
