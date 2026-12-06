@@ -48,10 +48,22 @@ page, and smoke's stalled inputs. It needs no debugger, symbols, `sudo` or extra
 ### Self-checks (section 21, registered as #4465)
 
 - The JavaScript-loop page #4342 plants also reads from the kernel: its renderer's main thread running, using CPU.
-- A new page holds a synchronous request: it reads as CI's stall word for word, and the kernel says the main thread is
-  asleep, using no CPU, with no renderer running.
+- A new page holds a synchronous request while a worker of its own spins. It reads as CI's stall word for word. The
+  kernel says the main thread is asleep, using no CPU, with no renderer's main thread running, and names the spinning
+  `DedicatedWorker` as that renderer's busiest thread. The hold is released (the route aborted, the worker ended)
+  before the context closes.
+- **Disk wait is untested.** A thread in disk wait can't be planted without root or a hung filesystem, so nothing
+  exercises that list.
+
+The reading is hardened for the disk-wait case it exists to name: at stall time it reads only `stat`, `comm`, `wchan`
+and `task/`, which take no lock of the target's. A process's kind comes from its `cmdline`, which takes the target's
+mmap lock and could block behind a page fault, so it is read once while the page still answers. It lists at most 12
+processes (any with a thread in disk wait first, then the busiest) and counts the rest.
 
 **Next, when it fails on CI:** read the `the kernel, over 1s:` part of the line.
-- "renderer … main … running +900ms" is native work on the main thread, and the trace of that one page is the next step.
-- "asleep in futex… +0ms" is a wait: the busiest thread elsewhere names the process it waits on.
+- A renderer's main thread "running +900ms" is native work there, and a trace of that page is the next step.
+- **A wait is found by elimination:** no renderer's main thread running and no thread in disk wait. Don't look for "the"
+  stalled renderer: every idle renderer also reads "asleep in futex… +0ms", and nothing ties a renderer pid to the
+  stalled page. The `busiest` threads (in the renderers, the gpu, browser and network processes) say who is working
+  while it waits.
 - "in disk wait" is I/O, and the host's io pressure says how much.
