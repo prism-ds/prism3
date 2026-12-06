@@ -79,7 +79,7 @@ export type AgentActions = {
    *  `sink`, which the run guard reads as the last argument. */
   updateComponents(def: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoiceArgs | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void>;
   /** #4994: Update file's Update step, planned by the panel's rules; `previewHash` as `updateComponents` takes it. */
-  updateFile(previewHash: string | null, handEdits: 'keep' | 'overwrite' | 'accept', sink: ActionSink): Promise<void>;
+  updateFile(previewHash: string | null, choices: UpdateChoiceArgs | undefined, sink: ActionSink): Promise<void>;
   captureBaseline(def: string | undefined, sink: ActionSink): Promise<void>;
   adoptMembers(def: string | undefined, sink: ActionSink): Promise<void>;
   /** #2830 phase 2: the spec panels, on request only: the agent's for the whole file, the panel's Draw specs
@@ -213,7 +213,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   },
   'update-file': (c, a, sink) => {
     const args = (c as Extract<ValidCommand, { cmd: 'update-file' }>).args;
-    return a.updateFile(args.confirm ? args.previewHash : null, args.handEdits ?? 'keep', sink);
+    return a.updateFile(args.confirm ? args.previewHash ?? null : null, args.choices, sink);
   },
   'capture-baseline': (c, a, sink) => a.captureBaseline((c as Extract<ValidCommand, { cmd: 'capture-baseline' }>).args.def, sink),
   'adopt-members': (c, a, sink) => a.adoptMembers((c as Extract<ValidCommand, { cmd: 'adopt-members' }>).args.def, sink),

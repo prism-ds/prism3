@@ -808,7 +808,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -826,6 +826,7 @@
                   "prune",
                   "readback",
                   "update-components",
+                  "update-file",
                   "capture-baseline",
                   "adopt-members",
                   "draw-specs",
@@ -841,7 +842,7 @@
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1149,6 +1150,28 @@
           {
             "computed": "choices",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "update-file",
+        "args": "{ confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }",
+        "description": "Update file's Update step, planned by the panel's own rules: the sets its checklist lists as due (plus the Usage panels group), checked as the checklist checks them, against the file's stored brand. `confirm: false` (or absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due, blocked, kept, off, notChecked, panels }, due: { <set>: why }, sets: each set as the check reads it, missing, refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates the `updates` sets as Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the panel, so send the same `choices` to the check and its confirm. It runs no other step: Set up file, Theme, To add and Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.update-file",
+        "writes": "With confirm: false (or none), nothing: the check of the sets Update file lists as due, whose result carries a previewHash. With confirm: true and that previewHash, updates those sets in place as Update file does, and saves a named version first; refused when the file no longer hashes the same.",
+        "refuses": [
+          {
+            "message": "update-file takes args.confirm: false (or none) to check, true to apply",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-file"
+          },
+          {
+            "computed": "choices",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-file"
+          },
+          {
+            "message": "update-file with confirm: true needs args.previewHash: the previewHash its check returned",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-file"
           }
         ],
         "devOnly": false

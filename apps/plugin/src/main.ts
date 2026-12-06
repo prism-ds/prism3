@@ -1964,7 +1964,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
  * bridge run and a panel run cannot diverge (JOB 129: the panel listed nothing, `update-components` listed 74). It reads
  * what the checklist reads as it opens (`readFileSets`), against the file's stored brand (no Theme step: an agent writes
  * a theme with `apply-theme`); takes the checklist's default ticks (`defaultTicks`: every Due set, the Usage panels group
- * while it lists a set, each Kept edits set left kept) with Theme and Set up file unticked and the one hand-edits choice; scopes the check as the checklist
+ * while it lists a set, each Kept edits set left kept) with Theme and Set up file unticked, and `update-components`' choices (each Kept edits set's own among them); scopes the check as the checklist
  * does (`checkScopeOf`) and runs it (`checkScoped`); and lists the sets in the checklist's groups (`dueSetsOf`,
  * `blockedDueOf`, `keptSetsOf`, `offSetsOf`, `unrecordedOf`, `panelSetsOf`), the To add queue as the file holds it. The
  * apply (a `previewHash`) checks again, refuses if the file no longer hashes as the agent's check did, takes the sets the
@@ -1972,7 +1972,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
  * runs `updateComponents`, the action the panel's `update-sets` runs, whose verdict it is. The other steps (Set up file,
  * Theme, To add, Style guides) are their own commands, and are not run here.
  */
-const updateFile = async (previewHash: string | null, handEdits: 'keep' | 'overwrite' | 'accept', sink: ActionSink): Promise<void> => {
+const updateFile = async (previewHash: string | null, choices: UpdateChoices | undefined, sink: ActionSink): Promise<void> => {
   try {
     const read = await readFileSets();
     if (read.error !== undefined) throw new Error(read.error);
@@ -1980,7 +1980,8 @@ const updateFile = async (previewHash: string | null, handEdits: 'keep' | 'overw
     // The panel's catalog is `catalogOf(componentDefs)`, in `componentDefs`' order: the order these rules read. Theme and
     // Set up file unticked, whatever the panel would open with: this runs neither, so a set only Theme's write unblocks
     // stays blocked (`updatableOf`), as it would in the panel with Theme unticked.
-    const ticks = { ...defaultTicks(componentDefs, f, queue), setup: false, theme: false, handEdits };
+    // A Kept edits set's own choice (`choices.sets`) is its choice in the checklist (#3421).
+    const ticks = { ...defaultTicks(componentDefs, f, queue), setup: false, theme: false, kept: new Map(Object.entries(choices?.sets ?? {}).flatMap(([id, c]) => c.handEdits ? [[id, c.handEdits] as const] : [])) };
     const due = dueSetsOf(componentDefs, f), kept = keptSetsOf(componentDefs, f), panels = panelSetsOf(componentDefs, f, queue);
     const scope = checkScopeOf(due, ticks, panels, kept);
     const agent = agentReadings(sink, 'update');
@@ -2001,7 +2002,7 @@ const updateFile = async (previewHash: string | null, handEdits: 'keep' | 'overw
     // Nothing the update step would act on: the panel runs no Update step then, so this writes nothing and answers the check.
     if (!updates.length) return postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, sink);
     const hash = recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
-    await updateComponents(updates, hash, { handEdits }, undefined, sink);
+    await updateComponents(updates, hash, choices, undefined, sink);
   } catch (e) {
     const why = failureDetail(e);
     const headline = previewHash === null ? '✗ check failed' : '✗ update failed';

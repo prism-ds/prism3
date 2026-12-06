@@ -121,7 +121,7 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    until it ends; `message` carries the phase's own fraction, e.g. `wire 24/48`.
 
 Commands: `status`, `apply-theme {input}`, `build-components {def?}`, `file-setup`,
-`style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components`, `capture-baseline`,
+`style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components`, `update-file {confirm?, previewHash?, handEdits?}` (#4994, Update file's Update step as the panel plans it), `capture-baseline`,
 `adopt-members`, `draw-specs` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
 `audit-frames {ids, legacy?, nameRule?}` and `snapshot {id, scale?}`, `activity {since?, limit?}` (#3309, the Activity

@@ -76,14 +76,15 @@ export type AgentArgs = {
    *  def that projects a set. */
   'update-components': { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs };
   /** #4994: Update file's Update step, planned by the panel's own rules: the sets its checklist lists as due (plus the
-   *  Usage panels group, and each Kept edits set left kept), checked as the checklist checks them, against the file's stored
-   *  brand. `confirm: false` (or absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash,
-   *  updates, groups { toAdd, due, blocked, kept, off, notChecked, panels }, due: { <set>: why }, sets: each set as the
-   *  check reads it, missing, refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the
-   *  file moved, then updates the `updates` sets as Update file does, with `handEdits` (default keep) for every set. It
-   *  runs no other step: Set up file, Theme, To add and Style guides are `file-setup`, `apply-theme`, `build-components`
-   *  and `style-guide`. */
-  'update-file': { confirm: false; handEdits?: 'keep' | 'overwrite' | 'accept' } | { confirm: true; previewHash: string; handEdits?: 'keep' | 'overwrite' | 'accept' };
+   *  Usage panels group), checked as the checklist checks them, against the file's stored brand. `confirm: false` (or
+   *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
+   *  blocked, kept, off, notChecked, panels }, due: { <set>: why }, sets: each set as the check reads it, missing,
+   *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
+   *  the `updates` sets as Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits
+   *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the panel, so send the
+   *  same `choices` to the check and its confirm. It runs no other step: Set up file, Theme, To add and Style guides are
+   *  `file-setup`, `apply-theme`, `build-components` and `style-guide`. */
+  'update-file': { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs };
   /** #2265: record the as-built baseline on members built before it existed. No `def` means every set. */
   'capture-baseline': { def?: string };
   /** #2283: the one-time Adopt (§10 Q4). Records and stamps members Prism3 did not build, so an update can
@@ -165,9 +166,9 @@ const parseChanges = (raw: unknown): OverrideChange[] | string => {
 const HAND_EDIT_CHOICES = ['keep', 'overwrite', 'accept'] as const;
 const NO_RECORD_CHOICES = ['update', 'skip'] as const;
 /** `undefined` for no choices, the choices when well formed, or the reason they are not. */
-const parseChoices = (raw: unknown): UpdateChoiceArgs | undefined | string => {
+const parseChoices = (raw: unknown, cmd = 'update-components'): UpdateChoiceArgs | undefined | string => {
   if (raw === undefined) return undefined;
-  const bad = `update-components takes args.choices as { handEdits?: ${HAND_EDIT_CHOICES.join(' | ')}, noBaseline?: ${NO_RECORD_CHOICES.join(' | ')}, sets?: { <set>: { handEdits, noBaseline } } }`;
+  const bad = `${cmd} takes args.choices as { handEdits?: ${HAND_EDIT_CHOICES.join(' | ')}, noBaseline?: ${NO_RECORD_CHOICES.join(' | ')}, sets?: { <set>: { handEdits, noBaseline } } }`;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return bad;
   const r = raw as Record<string, unknown>;
   if (Object.keys(r).some((k) => k !== 'handEdits' && k !== 'noBaseline' && k !== 'sets')) return bad;
@@ -373,15 +374,12 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
         return fail('bad-args', 'update-file takes args.confirm: false (or none) to check, true to apply');
       }
-      if (args.handEdits !== undefined && !(HAND_EDIT_CHOICES as readonly unknown[]).includes(args.handEdits)) {
-        return fail('bad-args', `update-file takes args.handEdits: ${HAND_EDIT_CHOICES.join(' | ')}, or none to keep them`);
-      }
-      const handEdits = args.handEdits === undefined ? {} : { handEdits: args.handEdits as (typeof HAND_EDIT_CHOICES)[number] };
-      if (args.confirm !== true) return { ok: true, command: { ...base, cmd: 'update-file', args: { confirm: false, ...handEdits } } };
-      if (typeof args.previewHash !== 'string' || !args.previewHash) {
+      const choices = parseChoices(args.choices, 'update-file');
+      if (typeof choices === 'string') return fail('bad-args', choices);
+      if (args.confirm === true && (typeof args.previewHash !== 'string' || !args.previewHash)) {
         return fail('bad-args', 'update-file with confirm: true needs args.previewHash: the previewHash its check returned');
       }
-      return { ok: true, command: { ...base, cmd: 'update-file', args: { confirm: true, previewHash: args.previewHash, ...handEdits } } };
+      return { ok: true, command: { ...base, cmd: 'update-file', args: { confirm: args.confirm === true, ...(args.confirm === true ? { previewHash: args.previewHash as string } : {}), ...(choices ? { choices } : {}) } } };
     }
     case 'capture-baseline':
       if (args.def !== undefined && (typeof args.def !== 'string' || !args.def)) {
