@@ -12,6 +12,10 @@ The second step of arc #4992 (board B2). Update file no longer closes the drawer
 
 A polite line (`update-run-live`, kept beside the drawer so a repaint doesn't replace it) names each row as it starts, only while the drawer is open: Activity still announces the run's start and end (#4219). A host reading never takes focus from the page. Stop, once pressed, is `aria-disabled`, not `disabled`, so a keyboard press doesn't drop focus; when the run ends and Stop goes, focus waits on the Queue tab while the Queue is read afresh (without a second read: the run's end already asks the file).
 
+### The read at the run's end
+
+The run's end asks the file with the brand the run left in it (`panelBrand(runTheme(steps))`, #3023 Q701 B), which is right for the badge. The open Queue's defaults, though, tick a due Theme (#3422 Q44 A), and with Theme ticked its due sets are measured against the panel's brand. So after a run that skipped a due Theme, the drawer asks again with the panel's brand and waits past the run's answer (`skipRead`). The ask is deferred a microtask: the drawer's repaint runs inside `endStep`, before the run's own request, and the host answers in order. Found in review; the 4992-S2 arm reproduced it on the unfixed shell (one read, the stored brand's).
+
 ### Tests
 
 New `test:chrome` section `4992-S2` (light and dark at 1280, light at 380), every expectation typed from the fixture. Suites written for the dialog's close on Update file collapse the drawer after it (`updatesClosed`) or open it only if closed (`updatesOpen`), so their flows read as before.
