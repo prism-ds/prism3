@@ -50,9 +50,8 @@ import { codeOnlyText } from './code-only-register';
 
 /** A value the caller has established is present: a part the anatomy declares, an entry inside its bounds. A miss
  *  is a named throw, never the silent `undefined` an unchecked index reads as (#1182, `noUncheckedIndexedAccess`).
- *  Not for the functions shipped as SOURCE (`…Src`): those close over nothing in this module. Exported for
- *  `anatomy-paste.ts`, the paste shell, which reads plans with the same check (#5000). */
-export const must = <T>(x: T | undefined, what: string): T => {
+ *  Not for the functions shipped as SOURCE (`…Src`): those close over nothing in this module. */
+const must = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`anatomy-figma: ${what} is missing`);
   return x;
 };
@@ -4804,3 +4803,7 @@ export const heldAxes = (p: AnatomyPlan): string[] => [
   ...p.footprintVaries,
   ...p.gridAxisOrder.filter((a) => p.axisKinds[a] === 'authoring' && !p.footprintVaries.includes(a)),
 ];
+
+/** `must`, for `anatomy-paste.ts`, the paste shell split out of this file (#5000), which reads plans with the same check.
+ *  A separate export so the declaration the plugin's executor runs stays as it was. */
+export { must };
