@@ -41,3 +41,7 @@ Four `test.ts` arms built `links: ['body']` as a convenient input (font plan ita
 lever, #2324's label underline). #4040 refuses that list, so each now builds `['body', 'caption']`. The weights-lever
 arm asserted caption's link styles go when caption is unlisted, which can't happen now, so it shows an unlisted title
 instead. No example brand, design.md or corpus brand sets `typography.links`.
+
+In `apps/studio/test-type-input.ts`, the #3707 arm (unticking every link writes `[]`) is retired, and its registry file
+in `packages/engine/test-arms/` is deleted in the same diff: body and caption are locked, so the Studio can't empty
+the list now. That is also why #4041 can't happen any more.

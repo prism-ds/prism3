@@ -171,7 +171,7 @@ export const linkLock = (g: string): string | undefined =>
 const isLinkDefault = (list: readonly string[]): boolean =>
   list.length === TYPE_LINK_DEFAULT.length && TYPE_LINK_DEFAULT.every((x) => list.includes(x));
 /** The type a `typography.links` item names: `title` for both `title` and `title.xs` (#112). */
-const linkGroupOf = (item: string): string => item.split('.')[0];
+const linkGroupOf = (item: string): string => { const dot = item.indexOf('.'); return dot < 0 ? item : item.slice(0, dot); };
 /** The stored `typography.links` items, or the engine's default when unset: what the link controls are drawn from. */
 export const linkEntries = (): string[] => [...((getPath(brandState, 'typography.links') as string[] | undefined) ?? TYPE_LINK_DEFAULT)];
 /** Writes `items` in category order (a type's sizes keep the order given), unset when they equal the default (#2006).

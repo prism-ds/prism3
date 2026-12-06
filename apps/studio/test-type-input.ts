@@ -302,7 +302,7 @@ ok(ty() === with3({ links: ['title.xs', 'body', 'caption', 'eyebrow.sm'] }) && t
   ok(T.linkLock('label') !== undefined
     && T.linkLock('body') === 'Body and caption link styles always cover every size, because inline links use them.'
     && T.linkLock('caption') === T.linkLock('body') && T.linkLock('title') === undefined && T.linkLock('display') === undefined,
-    `#4040 label's, body's and caption's Link cells are locked, title's and display's are not: ${JSON.stringify([T.linkLock('label'), T.linkLock('body'), T.linkLock('title')])}`);
+    `#2324 and #4040: label's, body's and caption's Link cells are locked, title's and display's are not: ${JSON.stringify([T.linkLock('label'), T.linkLock('body'), T.linkLock('title')])}`);
   const refusal = ((): string => { try { brandTheme({ ...structuredClone(store.brandState), typography: { links: ['caption'] } } as never); return ''; } catch (e) { return (e as Error).message; } })();
   ok(refusal === T.linkLock('body'), `#4040 a list without body is refused in the lock's own words (${JSON.stringify(refusal)})`);
 }
