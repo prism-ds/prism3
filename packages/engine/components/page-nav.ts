@@ -1,5 +1,5 @@
 /**
- * PageNav — a row of links between sibling pages, the current one marked (#3345).
+ * PageNav — a row of Nav items between sibling pages, the current one marked (#3345; rebuilt on Nav item, #4981).
  *
  * No KB brief: `schema/kb-briefs.json` lists no brief for a row of links between sibling pages. `components/tabs.md`
  * is a tablist (panels of one page, the pattern this component exists NOT to be), `components/side-navigation.md` a
@@ -23,15 +23,23 @@
  * three by default with the first current, at least two and at most six (Q8 A: the proposal's "two to about six").
  * A slot child does not follow the container's variant after it is placed: the defaults are inserted at its size.
  *
- * Values (owner decision Q8 A, as drafted): the sizes (medium and small, Breadcrumbs' pair), the gap
- * between items (24px medium, 16px small at comfortable density, density-following), and the slot's limits.
+ * Values (owner decision Q8 A, as drafted): the slot's limits.
+ *
+ * REBUILT ON NAV ITEM (#4981, owner decisions 2026-12-05/06). Link lost its current-page bar, and the KB's Nav item
+ * brief supersedes the page-nav item: page navigation is a horizontal group of Nav items. So the slot holds `nav-item`
+ * (the retired `page-nav-item` re-points to it in `COMPONENT_RENAMES`), every item is the 44px-floored, 16px-inset
+ * label row with the full-width bar 14px under the label, and the `size` axis keeps only medium: Nav item has one size, and the
+ * axis only sized the items and the gap (`small` is dropped; `medium` stays, as a set needs an axis). Items carry their own 16px inline padding, so the gap between them is 0:
+ * neighboring labels sit 32px apart. Q2's "a link look" and Q7 B's underline at hover are superseded by Nav item's
+ * neutral look (Q5: a text color step at hover, no underline). The Partial/Full setting still reaches the bar, now on
+ * the item's box, with Full as its default (Q3).
  */
 import { ComponentDef } from '../component-schema';
 
 const item = (selection: 'selected' | 'unselected', note: string) => ({
   kind: 'nest' as const,
-  nests: 'page-nav-item',
-  nesting: { kind: 'nest-fixed' as const, variant: { selection, size: 'medium' }, follow: ['size'] },
+  nests: 'nav-item',
+  nesting: { kind: 'nest-fixed' as const, variant: { orientation: 'horizontal', selection, expansion: 'none', state: 'rest' } },
   note,
 });
 
@@ -41,30 +49,28 @@ export const pageNav: ComponentDef = {
   aliases: ['page-navigation', 'sibling-page-links', 'local-navigation'],
   category: 'navigation',
   status: 'draft',
-  summary: 'A row of links between sibling pages, with the current page marked. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'A row of navigation items between sibling pages, with the current page marked by a bar.',
   description:
-    'A navigation between two to six related pages, such as Log in and Create account, or the pages of an account. Each item is a link to its own address; the link to the page the user is on carries a 2px bar and is marked as the current page for assistive technology. The bar\'s width is the brand\'s Current page indicator: the title\'s width, or half of it centered. The other links are plain and show their underline at hover and keyboard focus. Tab moves from link to link, and the browser\'s back button and bookmarks work as they do for any link. Use Tabs instead when the content switches in place on one page.',
+    'A navigation between two to six related pages, such as Log in and Create account, or the pages of an account. Each item is a horizontal Nav item that links to its own address. The item for the page the user is on carries a 2px bar along its bottom edge and a bold label, and is marked as the current page for assistive technology. The other items are neutral and step their text color at hover. Tab moves from link to link, and the browser\'s back button and bookmarks work as they do for any link. Use Tabs instead when the content switches in place on one page.',
 
   props: [
-    { name: 'items', type: 'slot', anyOf: ['page-nav-item'], minItems: 2, maxItems: 6, required: true, description: 'The pages, each a PageNav.Item with a label and an href, in order. One is current. At least two, six at most.' },
+    { name: 'items', type: 'slot', anyOf: ['nav-item'], minItems: 2, maxItems: 6, required: true, description: 'The pages, each a horizontal NavItem with a label and an href, in order. One is current. At least two, six at most.' },
     { name: 'label', type: 'string', required: true, description: 'The accessible name of the navigation landmark, such as "Account", translated. Assistive technology adds "navigation" itself.' },
-    { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'The body type size, 14 or 16px, passed to every item, with the gap between items sized to it.' },
     { name: 'renderLink', type: 'function', required: false, description: 'Renders each item through a router\'s link, so one anchor renders and the component depends on no router. The plain anchor by default.' },
   ],
 
   // `[]` — the row is not interactive itself; its links carry their own states.
   states: [],
+  // One size since #4981: NavItem has one, and the axis only sized the items and the gap. A component set needs an
+  // axis to name its member, so `size` stays with its one value rather than leaving the set unnamed.
   variants: {
-    size: ['medium', 'small'],
+    size: ['medium'],
   },
   axisKinds: { size: 'authoring' },
 
-  densitySpacing: ['size.{size}.gap'],
-
   tokens: {
-    // The space between items (Q8 A on #3345), moved one step by density.
-    'size.medium.gap': 'space.300',
-    'size.small.gap': 'space.200',
+    // Items carry their own 16px inline padding, so they touch: neighboring labels sit 32px apart (#4981).
+    'gap': 'space.0',
   },
 
   anatomy: {
@@ -84,15 +90,15 @@ export const pageNav: ComponentDef = {
         contentSlot: true,
         // At least two pages and at most six (Q8 A), and only a PageNav.Item.
         slotSettings: { minChildren: 2, maxChildren: 6, allowPreferredValuesOnly: true },
-        preferred: ['page-nav-item'],
+        preferred: ['nav-item'],
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
-        gap: 'size.{size}.gap',
+        gap: 'gap',
         children: ['item1', 'item2', 'item3'],
-        note: 'The pages: a native slot holding PageNav.Item instances in a row, three by default, the first the current page.',
+        note: 'The pages: a native slot holding horizontal Nav items in a row, three by default, the first the current page.',
       },
-      item1: item('selected', 'The current page: plain, with the 2px bar under it.'),
-      item2: item('unselected', 'A sibling page: a link, plain until hover.'),
-      item3: item('unselected', 'A sibling page: a link, plain until hover.'),
+      item1: item('selected', 'The current page: a bold label, with the 2px bar along the item\'s bottom edge.'),
+      item2: item('unselected', 'A sibling page: a neutral item that steps its text color at hover.'),
+      item3: item('unselected', 'A sibling page: a neutral item that steps its text color at hover.'),
     },
     codeOnly: [
       {
@@ -117,7 +123,7 @@ export const pageNav: ComponentDef = {
         class: 'visual-treatment',
         disposition: 'unsupported',
         description:
-          'The links\' look — each is Link\'s standalone look: the other pages are plain at rest and show the underline at :hover, :active and :focus-visible; the current page is plain with Link\'s 2px bar, and the bar\'s width is the brand\'s Current page indicator: the title\'s width, or half of it centered.',
+          'The items\' look — each is a horizontal Nav item: neutral at rest with a text color step at :hover, and the current page in the bold weight with the 2px bar on the item\'s bottom edge, 14px under the label. The bar\'s width is the brand\'s Current page indicator: the item\'s width (the default), or half of it centered.',
       },
       {
         class: 'keyboard-and-focus',
@@ -129,7 +135,7 @@ export const pageNav: ComponentDef = {
         class: 'runtime-behavior',
         disposition: 'refused',
         description:
-          'Router integration — renderLink renders each item through the router\'s own link (Link\'s asChild), so one <a href> renders per page.',
+          'Router integration — renderLink renders each item through the router\'s own link (NavItem\'s asChild), so one <a href> renders per page.',
       },
       {
         class: 'runtime-behavior',
@@ -141,13 +147,13 @@ export const pageNav: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'The row in code — display: flex with column-gap from the size\'s gap token and flex-wrap: wrap, so a narrow screen wraps whole items onto a second line; items never truncate.',
+          'The row in code — display: flex with no column gap (each item carries its own inline padding) and flex-wrap: wrap, so a narrow screen wraps whole items onto a second line; items never truncate.',
       },
       {
         class: 'static-placeholder',
         disposition: 'lowered',
         description:
-          'Figma item count — the native items slot holds three items by default, two at least and six at most; a designer adds, removes and reorders them, and sets which one is current. Items keep the size they were placed at when PageNav changes size.',
+          'Figma item count — the native items slot holds three items by default, two at least and six at most; a designer adds, removes and reorders them, and sets which one is current.',
       },
       {
         class: 'right-to-left',
@@ -167,13 +173,13 @@ export const pageNav: ComponentDef = {
     role: 'navigation landmark named by its label, holding a list of links',
     wcag: [
       '1.3.1 Info and Relationships (a list of links inside a named navigation landmark)',
-      '1.4.1 Use of Color (the current page carries a bar, not only a color)',
+      '1.4.1 Use of Color (the current page carries a bar and a bold label, not only a color)',
       '1.4.3 Contrast (targets 4.5:1 for the links against the page)',
       '1.4.11 Non-text Contrast (targets 3:1 for the current-page bar against the page)',
       '2.4.4 Link Purpose (each link is its page\'s name)',
       '2.4.7 Focus Visible (each link\'s own focus ring)',
       '2.4.8 Location (the current page is marked)',
-      '2.5.8 Target Size (targets 24px for each link through a code-side hit area)',
+      '2.5.8 Target Size (each item is its own target, at least 44px tall on comfortable and spacious density)',
       '4.1.2 Name, Role, Value',
     ],
     keyboard: 'Tab moves from link to link; Enter follows a link. There are no arrow-key moves: each item is a link, not a tab.',
@@ -205,16 +211,16 @@ export const pageNav: ComponentDef = {
   },
 
   ai: {
-    primaryPurpose: 'Move between sibling pages: a navigation of links, each to its own address, with the current page marked by a bar and `aria-current="page"`.',
+    primaryPurpose: 'Move between sibling pages: a navigation of Nav items, each a link to its own address, with the current page marked by a bar and `aria-current="page"`.',
     whenToUse: 'Two to about six sibling pages of one area, such as Log in and Create account, or an account\'s Overview, Orders and Profile, where each page has its own address and the current one is marked.',
     avoidWhen: 'The content switches in place without changing the address (use Tabs), the links are the site\'s main navigation, the path is a hierarchy (use Breadcrumbs), or the pages are a required sequence (use Steps).',
-    commonPartners: ['page-nav-item', 'link', 'breadcrumbs'],
+    commonPartners: ['nav-item', 'breadcrumbs', 'tabs'],
     triggerKeywords: ['page navigation', 'page nav', 'account navigation', 'log in and create account links', 'sibling page links', 'link row with current page', 'underline nav'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['page-nav-item'],
+    composesWith: ['nav-item'],
     alternativeTo: ['tabs', 'breadcrumbs'],
     replacesPatterns: ['a tab list whose tabs change the page or the address', 'links styled as tabs with a selected state', 'a row of links with the current page told apart by color alone'],
     supersededBy: [],
@@ -230,12 +236,13 @@ export const pageNav: ComponentDef = {
   notes: {
     contested: [],
     unverified: [
-      'The owner\'s screens set the reference brand\'s current-page bar at about 50% of the title; Partial is round(0.5 × the title\'s width). Partial is the engine default (Q10 B), and the reference fixture sets it in a follow-up (Q6 A).',
+      'The current-page bar defaults to the item\'s full width (#4981 Q3, replacing Partial as the default); a brand can still choose Partial, half the item\'s width.',
     ],
     evolution: [
       '2026-11-03 (#3345, owner decisions Q1 A, Q2 A, Q3 A amended, Q4 A): built as a navigation of links (PageNav.Item, nesting Link) in a native items slot, with the current page\'s bar width a brand setting, Full by default.',
       '2026-11-03 (#3345, owner decisions Q7 B, Q10 B): the other pages are plain at rest and underlined at hover, and the bar is Partial by default.',
       '2026-11-03 (#3345, owner decision Q8 A): the sizes (medium and small), the item gap (24px medium, 16px small at comfortable density) and the slot limits (two to six) as drafted.',
+      '2026-12-06 (#4981, owner decisions 2026-12-05/06): rebuilt as a horizontal group of Nav items. The size axis and the per-size gap went with Link\'s bar; the items touch, each carrying its own 16px inset, and the bar is the item\'s full width by default.',
     ],
   },
 };

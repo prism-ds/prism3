@@ -410,6 +410,35 @@
         "leadingVisual"
       ]
     },
+    "nav-item": {
+      "glyphs": [
+        {
+          "part": "collapsedGlyph",
+          "glyph": "chevron-down",
+          "source": "icon set",
+          "how": "drawn",
+          "when": {
+            "expansion": [
+              "collapsed"
+            ]
+          }
+        },
+        {
+          "part": "expandedGlyph",
+          "glyph": "chevron-up",
+          "source": "icon set",
+          "how": "drawn",
+          "when": {
+            "expansion": [
+              "expanded"
+            ]
+          }
+        }
+      ],
+      "iconSlots": [
+        "leadingVisual"
+      ]
+    },
     "pagination-item": {
       "glyphs": [
         {
@@ -785,6 +814,7 @@
     "check-circle-filled": [],
     "chevron-down": [
       "_accordion-indicator",
+      "nav-item",
       "select"
     ],
     "chevron-left": [
@@ -797,7 +827,8 @@
       "pagination-item"
     ],
     "chevron-up": [
-      "_accordion-indicator"
+      "_accordion-indicator",
+      "nav-item"
     ],
     "close": [
       "switch-control",

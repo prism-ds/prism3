@@ -13,7 +13,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | _accordion-indicator | accordion | accordion |
 | _breadcrumb-separator | breadcrumb-item | breadcrumb-item, breadcrumbs |
 | _slider-thumb | slider | slider |
-| badge | avatar, tab-item | avatar, tab-item, tabs |
+| badge | avatar, nav-item, tab-item | avatar, nav-item, page-nav, tab-item, tabs |
 | breadcrumb-item | breadcrumbs | breadcrumbs |
 | button | banner, button-group, password-field, toast | banner, button-group, dialog, password-field, popover, toast |
 | button-group | dialog, popover | dialog, popover |
@@ -24,11 +24,11 @@ Generated from the component definitions and the emission by `packages/engine/em
 | field-label | card-number-field, checkbox-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea | card-number-field, checkbox-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea |
 | field-message | card-number-field, checkbox-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea | card-number-field, checkbox-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea |
 | flush-icon-button-neutral | banner, breadcrumb-item, counter, dialog, popover, toast | banner, breadcrumb-item, breadcrumbs, counter, dialog, popover, toast |
-| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, counter, dialog, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, page-nav, page-nav-item, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
-| link | banner, breadcrumb-item, breadcrumbs, page-nav-item, step-item | banner, breadcrumb-item, breadcrumbs, page-nav, page-nav-item, step-item, steps |
+| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, counter, dialog, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
+| link | banner, breadcrumb-item, breadcrumbs, step-item | banner, breadcrumb-item, breadcrumbs, step-item, steps |
 | list-item | list | list |
 | menu-item | menu, menu-group | menu, menu-group |
-| page-nav-item | page-nav | page-nav |
+| nav-item | page-nav | page-nav |
 | pagination-item | pagination | pagination |
 | provider-logo | sign-in-button, wallet-button | sign-in-button, wallet-button |
 | radio-control | radio-row | radio-group, radio-row |
@@ -87,8 +87,8 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | menu | 2 | menu-item | focus-ring, menu-item |
 | menu-group | 2 | menu-item | focus-ring, menu-item |
 | menu-item | 1 | focus-ring | focus-ring |
-| page-nav | 3 | page-nav-item | focus-ring, link, page-nav-item |
-| page-nav-item | 2 | link | focus-ring, link |
+| nav-item | 1 | badge, focus-ring | badge, focus-ring |
+| page-nav | 2 | nav-item | badge, focus-ring, nav-item |
 | pagination | 2 | pagination-item | focus-ring, pagination-item |
 | pagination-item | 1 | focus-ring | focus-ring |
 | password-field | 2 | button, field-label, field-message | button, field-label, field-message, focus-ring, spinner |
@@ -207,10 +207,11 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | menu-group | item2 | nest | menu-item | nest-fixed | type=action, intent=default, state=rest | — | — |
 | menu-group | item3 | nest | menu-item | nest-fixed | type=action, intent=default, state=rest | — | — |
 | menu-item | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
-| page-nav | item1 | nest | page-nav-item | nest-fixed | selection=selected, size=medium | size | — |
-| page-nav | item2 | nest | page-nav-item | nest-fixed | selection=unselected, size=medium | size | — |
-| page-nav | item3 | nest | page-nav-item | nest-fixed | selection=unselected, size=medium | size | — |
-| page-nav-item | link | nest | link | nest-exposed | style=standalone, weight=default, size=medium, surface=default, selection=unselected, state=rest | size | state |
+| nav-item | count | nest | badge | nest-fixed | type=count, style=contained, size=medium, emphasis=bold, tone=neutral | — | — |
+| nav-item | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
+| page-nav | item1 | nest | nav-item | nest-fixed | orientation=horizontal, selection=selected, expansion=none, state=rest | — | — |
+| page-nav | item2 | nest | nav-item | nest-fixed | orientation=horizontal, selection=unselected, expansion=none, state=rest | — | — |
+| page-nav | item3 | nest | nav-item | nest-fixed | orientation=horizontal, selection=unselected, expansion=none, state=rest | — | — |
 | pagination | item1 | nest | pagination-item | nest-fixed | type=page, selection=unselected, style=border, labeled=false, size=medium, state=rest | size | — |
 | pagination | item2 | nest | pagination-item | nest-fixed | type=ellipsis, selection=unselected, style=border, labeled=false, size=medium, state=rest | size | — |
 | pagination | item3 | nest | pagination-item | nest-fixed | type=page, selection=unselected, style=border, labeled=false, size=medium, state=rest | size | — |

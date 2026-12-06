@@ -202,6 +202,17 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // #3647 (owner decision Q192 A) — Tag's × glyph is named by its shape, a fixed `close`, like the `close` control on Banner,
   // Toast and Dialog. Renamed in place, so every placed tag keeps the overrides a designer made on the glyph.
   { def: 'tag', kind: 'part', from: 'dismissGlyph', to: 'closeGlyph', issue: 3647 },
+  // #4981 (owner decisions 2026-12-05 D1–D3, 2026-12-06) — navigation gets its own component. Link's current-page
+  // `selection` axis retires with no successor on Link: an update keeps a placed current link as a deprecated member,
+  // and the migration note says to replace it with a Nav item. PageNav.Item re-points to NavItem, which supersedes it:
+  // the set is renamed in place, so a placed item keeps its id and becomes a horizontal Nav item (`orientation` and
+  // `expansion` arrive at their first values), keeping whether it is current. Its `size` axis only sized the item, and
+  // NavItem has one size, so the small members merge into the medium ones. PageNav keeps a one-value `size` (a set
+  // needs an axis), so its small member is dropped and kept deprecated by an update.
+  { def: 'link', kind: 'drop', axis: 'selection', issue: 4981 },
+  { def: 'page-nav-item', kind: 'def', to: 'nav-item', issue: 4981 },
+  { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
+  { def: 'page-nav', kind: 'drop', axis: 'size', value: 'small', issue: 4981 },
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */

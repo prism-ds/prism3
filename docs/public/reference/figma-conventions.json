@@ -2678,7 +2678,7 @@
         "kind": "component set",
         "page": "↳ Link",
         "section": "Components",
-        "members": 192,
+        "members": 256,
         "variantProperties": [
           {
             "name": "style",
@@ -2702,10 +2702,10 @@
             ]
           },
           {
-            "name": "selection",
+            "name": "tone",
             "values": [
-              "unselected",
-              "selected"
+              "interactive",
+              "neutral"
             ]
           },
           {
@@ -3685,14 +3685,21 @@
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/code-input.md"
       },
       {
-        "id": "page-nav-item",
-        "name": "PageNav.Item",
-        "figmaName": "page-nav-item",
+        "id": "nav-item",
+        "name": "NavItem",
+        "figmaName": "nav-item",
         "kind": "component set",
-        "page": "↳ Page navigation",
-        "section": "Components",
-        "members": 4,
+        "page": null,
+        "section": null,
+        "members": 32,
         "variantProperties": [
+          {
+            "name": "orientation",
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
+          },
           {
             "name": "selection",
             "values": [
@@ -3701,15 +3708,38 @@
             ]
           },
           {
-            "name": "size",
+            "name": "expansion",
             "values": [
-              "medium",
-              "small"
+              "none",
+              "collapsed",
+              "expanded"
+            ]
+          },
+          {
+            "name": "state",
+            "values": [
+              "rest",
+              "hover",
+              "pressed",
+              "focus-visible"
             ]
           }
         ],
-        "properties": [],
-        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/page-nav-item.md"
+        "properties": [
+          {
+            "name": "label",
+            "type": "TEXT"
+          },
+          {
+            "name": "leading icon",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "count",
+            "type": "BOOLEAN"
+          }
+        ],
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/nav-item.md"
       },
       {
         "id": "page-nav",
@@ -3718,13 +3748,12 @@
         "kind": "component set",
         "page": "↳ Page navigation",
         "section": "Components",
-        "members": 2,
+        "members": 1,
         "variantProperties": [
           {
             "name": "size",
             "values": [
-              "medium",
-              "small"
+              "medium"
             ]
           }
         ],
@@ -4221,7 +4250,7 @@
           "allowPreferredValuesOnly": true
         },
         "preferred": [
-          "page-nav-item"
+          "nav-item"
         ]
       },
       {

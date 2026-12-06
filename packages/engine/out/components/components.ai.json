@@ -10717,7 +10717,7 @@
       "category": "navigation",
       "status": "draft",
       "summary": "Text that goes to another page, a place on the page or a file. Underlined in running text.",
-      "description": "Text that goes to another page, a place on the page, a file or another site. A link is always a real anchor with an href; an action in place is a button, however light it looks. The standalone style sits on its own line, below a form, in a footer or beside a control, and shows its underline at hover, pressed and keyboard focus. The inline style is underlined at every state, for a link that sits in body copy, so it is never told apart by color alone. Both come in two weights: emphasis, the starting value, and default, which is lighter. In a navigation, the standalone link to the page the user is on is current: it shows a 2px bar under the text, and at hover only its color changes. A link inside a paragraph is a text range with that text's own link style rather than this component.",
+      "description": "Text that goes to another page, a place on the page, a file or another site. A link is always a real anchor with an href; an action in place is a button, however light it looks. The standalone style sits on its own line, below a form, in a footer or beside a control, and shows its underline at hover, pressed and keyboard focus. The inline style is underlined at every state, for a link that sits in body copy, so it is never told apart by color alone. Both come in two weights: emphasis, the starting value, and default, which is lighter, and two tones: interactive, the link color and the starting value, and neutral, the text color, for a quiet link such as a footer list. A neutral inline link keeps its underline at rest. A row in a navigation is a Nav item, not a link. A link inside a paragraph is a text range with that text's own link style rather than this component.",
       "props": [
         {
           "name": "label",
@@ -10767,11 +10767,15 @@
           "description": "The body type size: 12, 14, 16 or 18px. The box is one text line tall; the icon (16px at x-small, small and medium, 20px at large) sits inside it."
         },
         {
-          "name": "current",
-          "type": "boolean",
-          "default": false,
+          "name": "tone",
+          "type": "enum: 'interactive' | 'neutral'",
+          "default": "interactive",
           "required": false,
-          "description": "Marks the link to the page the user is on, in a navigation: a 2px bar under the text and aria-current=\"page\". Standalone links only. It stays a link with its href."
+          "values": [
+            "interactive",
+            "neutral"
+          ],
+          "description": "Interactive takes the link color; neutral takes the text color, for a quiet link such as a footer list. A neutral inline link keeps its underline at rest."
         },
         {
           "name": "surface",
@@ -10842,12 +10846,12 @@
           ],
           "kind": "authoring"
         },
-        "selection": {
+        "tone": {
           "values": [
-            "unselected",
-            "selected"
+            "interactive",
+            "neutral"
           ],
-          "kind": "runtime"
+          "kind": "authoring"
         }
       },
       "accessibility": {
@@ -10857,7 +10861,7 @@
           "2.4.4 Link Purpose (the link text names the destination)",
           "4.1.2 Name, Role, Value (the link role from a real anchor)",
           "1.4.3 Contrast (targets 4.5:1 for the link text against the page)",
-          "1.4.11 Non-text Contrast (targets 3:1 for an icon and the current-page bar against the page)",
+          "1.4.11 Non-text Contrast (targets 3:1 for an icon against the page)",
           "2.4.7 Focus Visible and 2.4.13 Focus Appearance (the shared focus ring)",
           "2.5.8 Target Size (targets 24px through a code-side hit area at x-small and small, whose line is shorter; an inline link in a sentence is exempt)",
           "3.2.5 Change on Request (a link that opens a new tab says so)",
@@ -10865,20 +10869,20 @@
         ],
         "keyboard": "Tab moves to the link; Enter follows it. Space does not activate a link: it scrolls the page.",
         "focus": "The shared focus ring at `:focus-visible`, so a mouse click leaves no ring behind.",
-        "aria": "Usually none: the anchor and its text carry the role and the name. aria-current=\"page\" marks the current page in a navigation, set by current; the bar shows it. A link that opens a new tab adds visually hidden \"(opens in new tab)\" text; the icons are aria-hidden. Where space forces generic text such as \"Read more\", an aria-label names the destination. The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror."
+        "aria": "Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden \"(opens in new tab)\" text; the icons are aria-hidden. Where space forces generic text such as \"Read more\", an aria-label names the destination. The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror."
       },
       "content": {
         "labelPattern": "Names the destination and makes sense on its own: \"Shipping and returns\", \"Annual report (PDF, 2 MB)\". Link the noun phrase, not the whole sentence. Never a bare \"click here\" or \"learn more\", and never a raw URL."
       },
       "docs": {
-        "usage": "Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label (\"Instagram\", plus \"opens in new tab\" when it does), and the mark is aria-hidden. The link's ink, hover and focus ring are the theme's; the mark keeps the provider's drawing.",
+        "usage": "Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label (\"Instagram\", plus \"opens in new tab\" when it does), and the mark is aria-hidden. The link's ink, hover and focus ring are the theme's; the mark keeps the provider's drawing.",
         "do": [
           "Write link text that names the destination",
           "State the format and size of a file link",
           "Keep opening in a new tab for narrow cases, and say so",
           "Use the inline style for a link in body copy, so it is underlined at rest",
           "Use x-small only for dense metadata, such as an order row or a legal line",
-          "Mark the page the user is on in a navigation with current, which also sets aria-current=\"page\""
+          "Use the neutral tone and the standalone style for a footer list of links"
         ],
         "dont": [
           "Use a link for an action that does not change the address; that is a button",
@@ -10886,7 +10890,7 @@
           "Add an icon to an inline link",
           "Set running body text in x-small",
           "Tell a link in running text apart by color alone",
-          "Mark the current page with the inline style; it reads as a link in running text"
+          "Build a navigation row from a link; use a Nav item, which marks the current page"
         ],
         "implementation": [],
         "contentGuidelines": "Descriptive text that stands alone, sentence case. Front-load the words that name the destination. File links state format and size."
@@ -10894,13 +10898,12 @@
       "ai": {
         "primaryPurpose": "Navigate from text to a URL, a fragment or a file, rendered as a real `<a href>`.",
         "whenToUse": "The interaction changes the address or the place on the page: a page, an in-page anchor, a document, another site. Standalone for a link on its own line (below a form, in a footer, beside a control); inline for a link that sits in body copy.",
-        "avoidWhen": "The interaction acts in place without changing the address: submit, open a dialog, toggle, show a password (use Button, or Button.Neutral for a light look). A navigation that needs a button's weight, such as \"Continue to checkout\", is a Button given an `href`, which renders an `<a>`. Switching panels in place is Tabs.",
+        "avoidWhen": "The interaction acts in place without changing the address: submit, open a dialog, toggle, show a password (use Button, or Button.Neutral for a light look). A navigation that needs a button's weight, such as \"Continue to checkout\", is a Button given an `href`, which renders an `<a>`. A row in a navigation that marks the current page is NavItem. Switching panels in place is Tabs.",
         "commonPartners": [
           "icon",
           "button",
           "text-field",
-          "breadcrumbs",
-          "page-nav"
+          "breadcrumbs"
         ],
         "triggerKeywords": [
           "link",
@@ -10911,8 +10914,9 @@
           "standalone link",
           "skip link",
           "external link",
-          "current page link",
-          "navigation link"
+          "neutral link",
+          "quiet link",
+          "footer link"
         ],
         "generationPriority": 2
       },
@@ -10927,7 +10931,8 @@
         ],
         "alternativeTo": [
           "button",
-          "breadcrumbs"
+          "breadcrumbs",
+          "nav-item"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -10960,8 +10965,8 @@
           "disposition": "UNSUPPORTED"
         },
         {
-          "class": "semantics",
-          "disposition": "REFUSED"
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED"
         },
         {
           "class": "visual-treatment",
@@ -15671,50 +15676,110 @@
         }
       ]
     },
-    "page-nav-item": {
-      "id": "page-nav-item",
-      "name": "PageNav.Item",
+    "nav-item": {
+      "id": "nav-item",
+      "name": "NavItem",
       "aliases": [
-        "page-nav-link"
+        "nav-link",
+        "navigation-item",
+        "header-menu-item",
+        "side-nav-link",
+        "tab-nav"
       ],
       "category": "navigation",
       "status": "draft",
-      "summary": "One link in a page navigation: another page, plain until hover, or the current page, with its bar.",
-      "description": "One link in a PageNav row. A link to another page is plain at rest and shows its underline at hover and keyboard focus. The link to the page the user is on is the current page: plain text with a 2px bar under it, and at hover only its color changes, so it never reads as one more link. The bar's width is the brand's Current page indicator: the title's width, or half of it centered. Both are real links with their own address. Items live inside PageNav and are never placed on their own.",
+      "summary": "One destination in a navigation, neutral at rest, with a bar on the item for the current page.",
+      "description": "One destination in a navigation: a header, a page navigation, a side navigation or a mobile drawer. The whole item is the link. It is neutral at rest and steps its text color at hover. The current page carries a 2px bar on the item and a bold label, never color alone, and every item keeps the width of its bold label, so marking one current never moves its neighbors. Horizontal items sit in a row with the bar along the bottom edge, a clear gap below the label. Vertical items fill their column, with the bar along the start edge and a light tint behind the current one. A vertical item can open a second level: it shows a chevron and expands in place. Every item in a list shares one height, inset and type, so plain and expandable rows line up.",
       "props": [
         {
           "name": "label",
           "type": "string",
           "required": true,
-          "description": "The page's name, as the page titles itself. It is the link text."
+          "description": "The destination's name, as its page titles itself. One to three words."
         },
         {
           "name": "href",
           "type": "string",
           "required": true,
-          "description": "The page's address. The current page keeps its href, so it stays a link."
+          "description": "The destination's address. The current item keeps its href, so it stays a link. A row that only opens a second level is a button and has none."
         },
         {
           "name": "current",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Marks the page the user is on: the 2px bar in place of the underline, and aria-current=\"page\". One item in a row is current."
+          "description": "Marks the page the user is on: the bar, the bold label and aria-current=\"page\". Usually set from the route by the navigation that holds the item."
         },
         {
-          "name": "size",
-          "type": "enum: 'small' | 'medium'",
-          "default": "medium",
+          "name": "orientation",
+          "type": "enum: 'horizontal' | 'vertical'",
+          "default": "horizontal",
           "required": false,
           "values": [
-            "small",
-            "medium"
+            "horizontal",
+            "vertical"
           ],
-          "description": "The body type size, 14 or 16px. Set by the PageNav it sits in."
+          "description": "Horizontal for a header or a page navigation, vertical for a side navigation or a drawer. Set by the navigation that holds the item."
+        },
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "required": false,
+          "description": "For a vertical item with a second level: whether the level is open. Leave it unset on an item with no second level."
+        },
+        {
+          "name": "defaultExpanded",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Whether a vertical item's second level starts open, when the item manages its own state."
+        },
+        {
+          "name": "onExpandedChange",
+          "type": "function",
+          "required": false,
+          "description": "Called with the new value when a person opens or closes the second level."
+        },
+        {
+          "name": "children",
+          "type": "slot",
+          "required": false,
+          "description": "The second level: further Nav items, revealed when the item expands. Vertical items only."
+        },
+        {
+          "name": "leadingIcon",
+          "type": "slot",
+          "required": false,
+          "description": "An icon before the label. Decorative: the label carries the meaning. Common in a side navigation."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "required": false,
+          "description": "A count after the label, drawn as a count badge and read as part of the item's name, such as \"Inbox, 3 unread\"."
+        },
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Merges the item's styling and accessibility onto a router's link child, so one anchor renders and the component depends on no router."
         }
       ],
-      "states": [],
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible"
+      ],
       "variants": {
+        "orientation": {
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "kind": "authoring"
+        },
         "selection": {
           "values": [
             "unselected",
@@ -15722,77 +15787,103 @@
           ],
           "kind": "runtime"
         },
-        "size": {
+        "expansion": {
           "values": [
-            "medium",
-            "small"
+            "none",
+            "collapsed",
+            "expanded"
           ],
-          "kind": "authoring"
+          "kind": "runtime"
         }
       },
       "accessibility": {
-        "role": "listitem, holding a link",
+        "role": "listitem holding a link (a real `<a href>` that fills the item); a row that only opens a second level is a button with `aria-expanded`",
         "wcag": [
-          "1.3.1 Info and Relationships (each page is a list item)",
-          "1.4.1 Use of Color (the current page carries a bar, not only a color)",
-          "1.4.3 Contrast (targets 4.5:1 for the link text against the page)",
-          "1.4.11 Non-text Contrast (targets 3:1 for the current-page bar against the page)",
-          "2.4.4 Link Purpose (the link text is the page's name)",
-          "2.4.7 Focus Visible (the link's own focus ring)",
-          "2.5.8 Target Size (targets 24px through the link's code-side hit area)",
-          "4.1.2 Name, Role, Value"
+          "1.3.1 Info and Relationships (each destination is a list item in a named navigation)",
+          "1.4.1 Use of Color (the current page carries a bar and a bold label, not only a color)",
+          "1.4.3 Contrast (targets 4.5:1 for the label against the page, at rest and when current)",
+          "1.4.11 Non-text Contrast (targets 3:1 for the bar against the page)",
+          "2.4.4 Link Purpose (the label is the destination's name)",
+          "2.4.7 Focus Visible (the shared focus ring, distinct from the bar)",
+          "2.4.8 Location (the current page is marked)",
+          "2.5.8 Target Size (the whole item is the target, at least 44px tall on comfortable and spacious density)",
+          "4.1.2 Name, Role, Value (the link role, and the expanded state of a second level)"
         ],
-        "keyboard": "Tab reaches the link; Enter follows it. The current page is a link too.",
-        "focus": "The nested link's own focus ring.",
-        "aria": "aria-current=\"page\" on the current page's link. The link text is translated with the page title."
+        "keyboard": "Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level. No arrow keys.",
+        "focus": "The shared focus ring, drawn inside the item's edge at `:focus-visible`. It is a ring, not a bar, so it never reads as the current page.",
+        "aria": "aria-current=\"page\" on the current page's link, never on the list item; aria-current=\"true\" for the section the current page sits inside. A second level is a button with aria-expanded and aria-controls naming the nested list, never role=menu. A count is part of the item's name. The chevron and icons are aria-hidden. The label is translated; in right-to-left text the vertical edge moves to the right and the chevron and icon swap sides."
       },
       "content": {
-        "labelPattern": "The page's own title, short and in sentence case, matching the page heading: \"Log in\", \"Orders\". No trailing punctuation."
+        "labelPattern": "One to three words, noun-led, matching the destination's page title, in sentence case: \"Orders\", \"Account settings\". Never write \"current\" or \"you are here\" into the label."
       },
       "docs": {
-        "usage": "Items make up a PageNav row and are set inside it: one current page and links to its sibling pages. Change which item is current in the row; never place an item on its own.",
+        "usage": "Use Nav items for every destination in a navigation that marks the current page: a header, a page navigation, a side navigation or a mobile drawer. Use horizontal items in a row and vertical items in a column. Build every row of a drawer from vertical Nav items, plain and expandable alike, so they line up. Use Link for a link in running text, a standalone link on its own line or a footer list with no current page, Tabs to switch panels in place, and Menu for commands.",
         "do": [
-          "Make the page the user is on the current item",
-          "Use the page's own title as each label"
+          "Mark the page the user is on as the current item",
+          "Use each destination's page title as its label",
+          "Build every row of a drawer from vertical Nav items",
+          "Move items that do not fit in a horizontal row into a More disclosure"
         ],
         "dont": [
-          "Place an item outside PageNav",
-          "Make more than one item in a row current",
-          "Remove the current page's link; it stays a link"
+          "Mix Accordion headers and Link rows in one drawer; they do not line up",
+          "Disable an item; leave the destination out instead",
+          "Make more than one item current at the page level",
+          "Use a Nav item for an action in place; that is a button"
         ],
-        "implementation": [],
-        "contentGuidelines": "Page titles, sentence case, as each page titles itself."
+        "implementation": [
+          "Put aria-current on the link, not the list item",
+          "Use a disclosure button for a second level, not a menu"
+        ],
+        "contentGuidelines": "Page titles, one to three words, sentence case. Horizontal labels stay on one line; vertical labels wrap to two lines at most."
       },
       "ai": {
-        "primaryPurpose": "Show one link in a row of sibling pages: another page, plain until hover, or the current page, marked with a bar and aria-current=\"page\".",
-        "whenToUse": "Only as a child of PageNav. Generate PageNav, which places one item per sibling page and marks the current one.",
-        "avoidWhen": "Anywhere outside PageNav: a link on its own is Link, and a tab that shows a panel in place is Tab.Item inside Tabs.",
+        "primaryPurpose": "Show one destination in a navigation, with the current page marked by a bar on the item, a bold label and `aria-current=\"page\"`.",
+        "whenToUse": "A row of a navigation that has a current location: a header item (horizontal), a page navigation item (horizontal, usually through PageNav), or a side navigation or mobile drawer row (vertical), including a row that expands to a second level.",
+        "avoidWhen": "A link in running text, a standalone link or a footer list with no current page (use Link), a breadcrumb ancestor (use Breadcrumbs), a panel that switches in place (use Tabs), a command (use Menu), or an action in a navigation column (use Button). For a row of sibling pages, generate PageNav, which places the items.",
         "commonPartners": [
           "page-nav",
-          "link"
+          "icon",
+          "badge",
+          "link",
+          "tabs"
         ],
         "triggerKeywords": [
-          "page navigation item",
-          "page nav link",
-          "current page link in a row"
+          "nav item",
+          "navigation item",
+          "header navigation",
+          "header menu item",
+          "side navigation item",
+          "side nav link",
+          "drawer navigation row",
+          "mobile menu row",
+          "current page indicator",
+          "expandable navigation row"
         ],
-        "generationPriority": 9
+        "generationPriority": 2
       },
       "motion": {
-        "enter": "None. The link's color changes on motion.duration.fast at hover and focus.",
-        "exit": "None.",
-        "reduceMotion": "The color changes on motion.duration-reduced.fast."
+        "enter": "None. At hover and press the text color steps on motion.duration.fast. A second level opens with Accordion's height motion and the chevron turns with it.",
+        "exit": "None. A second level closes with Accordion's height motion.",
+        "reduceMotion": "The color changes on motion.duration-reduced.fast, and a second level opens and closes without the height motion."
       },
       "composition": {
         "composesWith": [
-          "link"
+          "badge",
+          "focus-ring"
         ],
-        "alternativeTo": [],
+        "alternativeTo": [
+          "link",
+          "tabs",
+          "menu-item"
+        ],
         "supersedes": [],
         "supersededBy": [],
         "planned": [],
         "replacesPatterns": [
-          "a tab with role=\"tab\" that changes the page"
+          "a body link reused as a navigation row with a current state",
+          "a drawer built from Accordion headers and Link rows",
+          "role=\"menu\" or roving tabindex on a site navigation",
+          "a current page told apart by color alone"
         ]
       },
       "syncBoundary": [
@@ -15809,12 +15900,32 @@
           "disposition": "REFUSED"
         },
         {
-          "class": "brand-setting",
-          "disposition": "LOWERED"
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED"
         },
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "motion",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
         },
         {
           "class": "right-to-left",
@@ -15836,36 +15947,25 @@
       ],
       "category": "navigation",
       "status": "draft",
-      "summary": "A row of links between sibling pages, with the current page marked. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
-      "description": "A navigation between two to six related pages, such as Log in and Create account, or the pages of an account. Each item is a link to its own address; the link to the page the user is on carries a 2px bar and is marked as the current page for assistive technology. The bar's width is the brand's Current page indicator: the title's width, or half of it centered. The other links are plain and show their underline at hover and keyboard focus. Tab moves from link to link, and the browser's back button and bookmarks work as they do for any link. Use Tabs instead when the content switches in place on one page.",
+      "summary": "A row of navigation items between sibling pages, with the current page marked by a bar.",
+      "description": "A navigation between two to six related pages, such as Log in and Create account, or the pages of an account. Each item is a horizontal Nav item that links to its own address. The item for the page the user is on carries a 2px bar along its bottom edge and a bold label, and is marked as the current page for assistive technology. The other items are neutral and step their text color at hover. Tab moves from link to link, and the browser's back button and bookmarks work as they do for any link. Use Tabs instead when the content switches in place on one page.",
       "props": [
         {
           "name": "items",
           "type": "slot",
           "required": true,
           "anyOf": [
-            "page-nav-item"
+            "nav-item"
           ],
           "minItems": 2,
           "maxItems": 6,
-          "description": "The pages, each a PageNav.Item with a label and an href, in order. One is current. At least two, six at most."
+          "description": "The pages, each a horizontal NavItem with a label and an href, in order. One is current. At least two, six at most."
         },
         {
           "name": "label",
           "type": "string",
           "required": true,
           "description": "The accessible name of the navigation landmark, such as \"Account\", translated. Assistive technology adds \"navigation\" itself."
-        },
-        {
-          "name": "size",
-          "type": "enum: 'small' | 'medium'",
-          "default": "medium",
-          "required": false,
-          "values": [
-            "small",
-            "medium"
-          ],
-          "description": "The body type size, 14 or 16px, passed to every item, with the gap between items sized to it."
         },
         {
           "name": "renderLink",
@@ -15878,8 +15978,7 @@
       "variants": {
         "size": {
           "values": [
-            "medium",
-            "small"
+            "medium"
           ],
           "kind": "authoring"
         }
@@ -15888,13 +15987,13 @@
         "role": "navigation landmark named by its label, holding a list of links",
         "wcag": [
           "1.3.1 Info and Relationships (a list of links inside a named navigation landmark)",
-          "1.4.1 Use of Color (the current page carries a bar, not only a color)",
+          "1.4.1 Use of Color (the current page carries a bar and a bold label, not only a color)",
           "1.4.3 Contrast (targets 4.5:1 for the links against the page)",
           "1.4.11 Non-text Contrast (targets 3:1 for the current-page bar against the page)",
           "2.4.4 Link Purpose (each link is its page's name)",
           "2.4.7 Focus Visible (each link's own focus ring)",
           "2.4.8 Location (the current page is marked)",
-          "2.5.8 Target Size (targets 24px for each link through a code-side hit area)",
+          "2.5.8 Target Size (each item is its own target, at least 44px tall on comfortable and spacious density)",
           "4.1.2 Name, Role, Value"
         ],
         "keyboard": "Tab moves from link to link; Enter follows a link. There are no arrow-key moves: each item is a link, not a tab.",
@@ -15923,13 +16022,13 @@
         "contentGuidelines": "Page titles in sentence case, matching each page heading."
       },
       "ai": {
-        "primaryPurpose": "Move between sibling pages: a navigation of links, each to its own address, with the current page marked by a bar and `aria-current=\"page\"`.",
+        "primaryPurpose": "Move between sibling pages: a navigation of Nav items, each a link to its own address, with the current page marked by a bar and `aria-current=\"page\"`.",
         "whenToUse": "Two to about six sibling pages of one area, such as Log in and Create account, or an account's Overview, Orders and Profile, where each page has its own address and the current one is marked.",
         "avoidWhen": "The content switches in place without changing the address (use Tabs), the links are the site's main navigation, the path is a hierarchy (use Breadcrumbs), or the pages are a required sequence (use Steps).",
         "commonPartners": [
-          "page-nav-item",
-          "link",
-          "breadcrumbs"
+          "nav-item",
+          "breadcrumbs",
+          "tabs"
         ],
         "triggerKeywords": [
           "page navigation",
@@ -15949,7 +16048,7 @@
       },
       "composition": {
         "composesWith": [
-          "page-nav-item"
+          "nav-item"
         ],
         "alternativeTo": [
           "tabs",

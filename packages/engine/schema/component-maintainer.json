@@ -4558,9 +4558,9 @@
           "description": "The visited color — :visited uses color.text.link.visited on the label and color.icon.link.visited on a standalone link's trailing icon, for content and docs links, usually omitted in app navigation. Browsers allow only color properties under :visited, fill among them, so the icon takes its color there too. Figma carries no visited member."
         },
         {
-          "class": "semantics",
-          "disposition": "REFUSED",
-          "description": "The current page — current renders aria-current=\"page\" on the current item in a navigation; a visual style alone is not enough. It stays a real <a> with its href, so hover, focus and the focus ring still work. The 2px bar sits at the foot of the line box, inside it (an inset box-shadow or a positioned pseudo-element, not a border that adds height). The bar's width is the brand's Current page indicator: the title's width, or half of it centered (inset-inline: 25%). Hover changes the color only: no underline joins the bar."
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED",
+          "description": "The tone in code — tone=\"neutral\" swaps the link color for the neutral interactive ink (color.interactive.neutral.text.* on the label, .icon.* on the trailing icon), stepped at :hover and :active; the underline rule stays the same, so a neutral inline link is underlined at rest. A neutral link takes no visited color."
         },
         {
           "class": "visual-treatment",
@@ -4595,13 +4595,14 @@
       ],
       "notes": {
         "contested": [
-          "The brief lists a quiet style (no underline, muted) and an inverse static-color style. Q289.2 A: no quiet for now; inverse is the `surface` axis, which takes the theme's inverse link roles rather than forced white or black.",
+          "The brief lists an inverse static-color style. Inverse is the `surface` axis, which takes the theme's inverse link roles rather than forced white or black.",
           "The brief lists a link-button alias. Q289.6 A: Button takes href and renders <a>, so link-button is not an alias of this component."
         ],
         "unverified": [
           "The contrast floors (4.94:1 lowest at rest on background.primary, 4.56:1 on background.secondary) were measured for the proposal from the committed emission; no gate holds Link's ink to them beyond the shared link roles' own contracts."
         ],
         "evolution": [
+          "2026-12-06 (#4981, owner decisions D3 and the 2026-12-06 confirmation 4): the `selection` axis, the current-page bar and the `current` prop retired (navigation rows are NavItem, which draws the bar on its own box; #4980's crowding); a `tone` axis, interactive (the default) or neutral, per instance. A neutral inline link keeps its underline at rest. The quiet look is neutral + standalone, which closes Q289.2 A's \"no quiet for now\". 192 → 256 members. The Current page indicator setting moved to NavItem.",
           "2026-11-05 (#3438, Q-TC1 B): a standalone link's trailing icon takes the visited icon color at :visited, beside the label's visited text color. Code only, as visited is; Figma carries no visited member.",
           "2026-10-30 (#3179, owner decision D-A5 A): an x-small size at 12px, bound to type.body.xs.*, for dense metadata (the reference brand sets an order number and its Track order link at about 12px). 144 → 192 members. Revises Q297.1's \"no 12px link\". The icon stays 16px (icon.size.xs, the smallest rung, inside the 18px line). The word is x-small, Icon's and Spinner's (Q3179.1 A). The 18px line meets SC 2.5.8 through the code-side hit area, which lint-hit-target now holds by size.",
           "2026-10-21 (#2872, owner decisions Q507): a current state for navigation rows. The runtime selection axis (unselected | selected, as Tab and Tag) on standalone links only, 96 → 144 members (2 A, 3 A); a 2px bar at the foot of the line box in the link icon color (1 C); hover on the current item changes the color only, with no underline (4). The code prop is current, rendering aria-current=\"page\". Reverses Q289.5 A for current; visited stays code only.",
@@ -6756,7 +6757,7 @@
         }
       ]
     },
-    "page-nav-item": {
+    "nav-item": {
       "codeOnly": [
         {
           "class": "deferred",
@@ -6766,53 +6767,76 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The element — each item is an <li> in the row's <ul>, holding one <a href>. PageNav renders it from its items."
+          "description": "The element — an <li> in the host's <ul>, inside a <nav aria-label>, holding one <a href> that fills the item edge to edge, so the whole row is the hit target. The label text sits inside the anchor. Enter follows it."
         },
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The current page in code — current renders aria-current=\"page\" on the <a>. It stays a real link with its href, in the Tab order, with hover, focus and the focus ring: a person can follow it to reload the page. The bar is Link's current-page bar, drawn inside the line box (a positioned pseudo-element or an inset shadow), never a border that adds height."
-        },
-        {
-          "class": "brand-setting",
-          "disposition": "LOWERED",
-          "description": "The bar's width — 2px tall, and the bar's width is the brand's Current page indicator: the title's width, or half of it centered. Partial, the default, is half the title's width, centered (inset-inline: 25%); Full width spans the title (inset-inline: 0). 2px either way."
+          "description": "The current page in code — current renders aria-current=\"page\" on the <a>, never on the <li> and never as a class alone. Style off the attribute ([aria-current=\"page\"]), so the look and the state cannot drift apart. It stays a real link with its href, in the Tab order. The item for the section the current page sits inside takes aria-current=\"true\" and the same look."
         },
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED",
-          "description": "The underline on the other pages — Link's standalone underline: none at rest, shown at :hover, :active and :focus-visible. The current page is told apart by its bar and aria-current, never by color alone."
+          "description": "The indicator in code — a positioned pseudo-element on the item box, taking no layout space: horizontal at inset-block-end: 0 across the item's width, 2px tall, inside the 16px bottom padding, so it sits 14px under the label at rest and when current; vertical at inset-inline-start: 0, 2px wide, over the selection tint. The bar's width is the brand's Current page indicator: the item's width (the default), or half of it centered (inset-inline: 25%)."
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED",
+          "description": "The bold label in code — the current item sets its label in the emphasis weight, and every item reserves its bold width: a hidden bold copy of the label (for example ::after { content: attr(data-label); font-weight: <emphasis>; block-size: 0; visibility: hidden; overflow: hidden }) in a column with the label, computed from the translated label."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "The second level — a disclosure, never role=menu: a <button aria-expanded aria-controls> pointing at a nested <ul> of Nav items. A row that only groups is the button as a whole and never carries aria-current; a row that is also a page is the link plus an adjacent chevron button. Space or Enter toggles. Level-two items sit one inset step in from the row above."
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED",
+          "description": "Keyboard — tabbed, not roving: Tab moves through the links and disclosure buttons in order, Enter follows a link, Space or Enter toggles a second level. No arrow keys."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "Router integration — asChild merges the item's classes, ref and handlers onto the router's own link child, so one <a href> renders; the host derives current from the route (an exact match is page, an ancestor of the route is true)."
+        },
+        {
+          "class": "motion",
+          "disposition": "REFUSED",
+          "description": "The color and the chevron — the text color step on motion.duration.fast; the second level opens with Accordion's height animation and the chevron turns with it. A page-to-page change does not slide the bar. Under prefers-reduced-motion both snap."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "The count — read as part of the item's name (\"Inbox, 3 unread\") through visually hidden text, never as a lone number."
         },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the row mirrors with the document; a centered partial bar stays centered."
+          "description": "RTL — logical properties move the vertical edge to the right of the row, the leading icon to the right of the label and the chevron to the left; the horizontal bar is unaffected."
         },
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — labels never truncate and never wrap inside an item; the row wraps whole items instead (see PageNav)."
+          "description": "text expansion — a horizontal item never wraps: the host moves items that do not fit into a More disclosure. A vertical item wraps to two lines at most, then the label is rewritten."
         }
       ],
       "notes": {
-        "contested": [],
+        "contested": [
+          "One item for both orientations (owner D1): the brief records Carbon and Primer splitting the horizontal and vertical items and GOV.UK keeping one. Split when orientation-only props outnumber shared ones.",
+          "The brief lists a horizontal item that opens a panel of destinations as a disclosure button; this build has a second level on vertical items only (the brief's has-children is vertical only), so the header dropdown is not projected yet.",
+          "Level-two indentation: the brief indents level-two items one inset step. No `level` axis exists; the host (or the designer, with a frame) indents the nested list. Held for the owner.",
+          "A surface axis for an item on an inverse band (#4871 gap 3) is not built: held with the page-nav surface question."
+        ],
         "unverified": [
-          "Contrast is Link's: the link roles' own contracts. No arm here re-measures it."
+          "The vertical tint is `interactive.primary.subtle-fill.selected`, which brands with outline interaction `none` do not emit: there the vertical current item is the edge and the bold label only, as a selected Tag is the outline and the check.",
+          "A client-routed horizontal row may slide its bar (the brief leaves it allowed, not required); code only, not projected."
         ],
         "evolution": [
-          "2026-11-03 (#3345, owner decisions Q1 A, Q2 A, Q3 A, Q4 A): built as PageNav's item, nesting Link, with the current page's bar width a brand setting.",
-          "2026-11-03 (#3345, owner decisions Q7 B, Q10 B): the other pages are plain at rest and underlined at hover (Link standalone, not inline), and the bar is Partial by default.",
-          "2026-11-03 (#3345, owner decision Q1 A): the item axis is one `selection` switch mapped onto Link, rather than a slot that takes Link instances directly (a designer would set Link's style and selection by hand).",
-          "2026-11-03 (#3345, owner decision Q8 A): the weight is `default` on both values, read from the owner's description of the account rows, not measured off a file."
+          "2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place."
         ],
         "projection": []
       },
       "docGaps": [
-        {
-          "section": "styles",
-          "field": "states",
-          "reason": "empty"
-        },
         {
           "section": "content",
           "field": "content.errorPattern",
@@ -6835,22 +6859,12 @@
         },
         {
           "section": "related",
-          "field": "composition.alternativeTo",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
         },
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -6875,7 +6889,7 @@
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED",
-          "description": "The links' look — each is Link's standalone look: the other pages are plain at rest and show the underline at :hover, :active and :focus-visible; the current page is plain with Link's 2px bar, and the bar's width is the brand's Current page indicator: the title's width, or half of it centered."
+          "description": "The items' look — each is a horizontal Nav item: neutral at rest with a text color step at :hover, and the current page in the bold weight with the 2px bar on the item's bottom edge, 14px under the label. The bar's width is the brand's Current page indicator: the item's width (the default), or half of it centered."
         },
         {
           "class": "keyboard-and-focus",
@@ -6885,7 +6899,7 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
-          "description": "Router integration — renderLink renders each item through the router's own link (Link's asChild), so one <a href> renders per page."
+          "description": "Router integration — renderLink renders each item through the router's own link (NavItem's asChild), so one <a href> renders per page."
         },
         {
           "class": "runtime-behavior",
@@ -6895,12 +6909,12 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "The row in code — display: flex with column-gap from the size's gap token and flex-wrap: wrap, so a narrow screen wraps whole items onto a second line; items never truncate."
+          "description": "The row in code — display: flex with no column gap (each item carries its own inline padding) and flex-wrap: wrap, so a narrow screen wraps whole items onto a second line; items never truncate."
         },
         {
           "class": "static-placeholder",
           "disposition": "LOWERED",
-          "description": "Figma item count — the native items slot holds three items by default, two at least and six at most; a designer adds, removes and reorders them, and sets which one is current. Items keep the size they were placed at when PageNav changes size."
+          "description": "Figma item count — the native items slot holds three items by default, two at least and six at most; a designer adds, removes and reorders them, and sets which one is current."
         },
         {
           "class": "right-to-left",
@@ -6911,12 +6925,13 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "The owner's screens set the reference brand's current-page bar at about 50% of the title; Partial is round(0.5 × the title's width). Partial is the engine default (Q10 B), and the reference fixture sets it in a follow-up (Q6 A)."
+          "The current-page bar defaults to the item's full width (#4981 Q3, replacing Partial as the default); a brand can still choose Partial, half the item's width."
         ],
         "evolution": [
           "2026-11-03 (#3345, owner decisions Q1 A, Q2 A, Q3 A amended, Q4 A): built as a navigation of links (PageNav.Item, nesting Link) in a native items slot, with the current page's bar width a brand setting, Full by default.",
           "2026-11-03 (#3345, owner decisions Q7 B, Q10 B): the other pages are plain at rest and underlined at hover, and the bar is Partial by default.",
-          "2026-11-03 (#3345, owner decision Q8 A): the sizes (medium and small), the item gap (24px medium, 16px small at comfortable density) and the slot limits (two to six) as drafted."
+          "2026-11-03 (#3345, owner decision Q8 A): the sizes (medium and small), the item gap (24px medium, 16px small at comfortable density) and the slot limits (two to six) as drafted.",
+          "2026-12-06 (#4981, owner decisions 2026-12-05/06): rebuilt as a horizontal group of Nav items. The size axis and the per-size gap went with Link's bar; the items touch, each carrying its own 16px inset, and the bar is the item's full width by default."
         ],
         "projection": []
       },
@@ -6944,6 +6959,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "ai.commonPartners",
           "reason": "empty"
         },
         {

@@ -84,11 +84,12 @@ Type: dimension. Bound by 3 component(s).
 
 ### `border-width.none`
 
-Type: dimension. Bound by 1 component(s).
+Type: dimension. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | banner | `edge.full-bleed.edge-side` | container | edge: full-bleed (5 of 10) |
+| nav-item | `edge-none`, `edge-start.horizontal.selected`, `edge-start.horizontal.unselected`, `edge-start.vertical.unselected` | container | every member (32 of 32) |
 
 ### `border-width.thick`
 
@@ -97,7 +98,8 @@ Type: dimension. Bound by 10 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | checkbox-control | `border-width` | control | every member (90 of 90) |
-| link | `bar-height` | bar | selection: selected · style: standalone (64 of 192) |
+| nav-item | `bar-height`, `edge-start.vertical.selected` | bar | expansion: none · orientation: horizontal · selection: selected (4 of 32) |
+|  |  | container | orientation: vertical · selection: selected (12 of 32) |
 | pagination-item | `underline-height` | balance | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 |  |  | underline | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 | radio-control | `border-width` | control | every member (60 of 60) |
@@ -632,8 +634,7 @@ Type: color. Bound by 2 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | breadcrumbs | `icon` | backGlyph | path: parent · separator: chevron (2 of 6) |
-| link | `fill.selected.rest`, `icon` | bar | selection: selected · state: rest · style: standalone · surface: default (8 of 192) |
-|  |  | trailingVisual | state: rest · style: standalone · surface: default (16 of 192) |
+| link | `interactive.icon` | trailingVisual | state: rest · style: standalone · surface: default · tone: interactive (8 of 256) |
 
 ### `color.icon.link.focused`
 
@@ -641,8 +642,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `fill.selected.focus-visible`, `icon.focus-visible` | bar | selection: selected · state: focus-visible · style: standalone · surface: default (8 of 192) |
-|  |  | trailingVisual | state: focus-visible · style: standalone · surface: default (16 of 192) |
+| link | `interactive.icon.focus-visible` | trailingVisual | state: focus-visible · style: standalone · surface: default · tone: interactive (8 of 256) |
 
 ### `color.icon.link.hover`
 
@@ -650,8 +650,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `fill.selected.hover`, `icon.hover` | bar | selection: selected · state: hover · style: standalone · surface: default (8 of 192) |
-|  |  | trailingVisual | state: hover · style: standalone · surface: default (16 of 192) |
+| link | `interactive.icon.hover` | trailingVisual | state: hover · style: standalone · surface: default · tone: interactive (8 of 256) |
 
 ### `color.icon.link.pressed`
 
@@ -659,8 +658,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `fill.selected.pressed`, `icon.pressed` | bar | selection: selected · state: pressed · style: standalone · surface: default (8 of 192) |
-|  |  | trailingVisual | state: pressed · style: standalone · surface: default (16 of 192) |
+| link | `interactive.icon.pressed` | trailingVisual | state: pressed · style: standalone · surface: default · tone: interactive (8 of 256) |
 
 ### `color.icon.primary`
 
@@ -937,7 +935,7 @@ Type: color. Bound by 2 component(s).
 
 ### `color.interactive.neutral.icon.hover`
 
-Type: color. Bound by 10 component(s).
+Type: color. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -945,9 +943,13 @@ Type: color. Bound by 10 component(s).
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: default · trailing: true (18 of 576) |
 | flush-icon-button-neutral | `flush.icon.hover`, `round.icon.hover` | icon | state: hover · surface: default (6 of 60) |
 | icon-button-neutral | `ghost.icon.hover`, `outline.icon.hover` | icon | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
+| link | `neutral.icon.hover` | trailingVisual | state: hover · style: standalone · surface: default · tone: neutral (8 of 256) |
 | menu-item | `default.icon.hover` | checkGlyph | intent: default · state: hover (2 of 15) |
 |  |  | chevronGlyph | intent: default · state: hover · type: submenu (1 of 15) |
 |  |  | leadingVisual | intent: default · state: hover (2 of 15) |
+| nav-item | `icon.hover` | collapsedGlyph | expansion: collapsed · orientation: vertical · state: hover (2 of 32) |
+|  |  | expandedGlyph | expansion: expanded · orientation: vertical · state: hover (2 of 32) |
+|  |  | leadingVisual | state: hover (8 of 32) |
 | pagination-item | `unselected.next.icon.hover`, `unselected.previous.icon.hover` | nextGlyph | selection: unselected · state: hover · style: border · type: next (6 of 87) |
 |  |  | previousGlyph | selection: unselected · state: hover · style: border · type: previous (6 of 87) |
 | segmented-control-segment | `unselected.icon.hover` | leadingVisual | selection: unselected · state: hover (3 of 30) |
@@ -960,7 +962,7 @@ Type: color. Bound by 10 component(s).
 
 ### `color.interactive.neutral.icon.pressed`
 
-Type: color. Bound by 10 component(s).
+Type: color. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -968,9 +970,13 @@ Type: color. Bound by 10 component(s).
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: default · trailing: true (18 of 576) |
 | flush-icon-button-neutral | `flush.icon.pressed`, `round.icon.pressed` | icon | state: pressed · surface: default (6 of 60) |
 | icon-button-neutral | `ghost.icon.pressed`, `outline.icon.pressed` | icon | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
+| link | `neutral.icon.pressed` | trailingVisual | state: pressed · style: standalone · surface: default · tone: neutral (8 of 256) |
 | menu-item | `default.icon.pressed` | checkGlyph | intent: default · state: pressed (2 of 15) |
 |  |  | chevronGlyph | intent: default · state: pressed · type: submenu (1 of 15) |
 |  |  | leadingVisual | intent: default · state: pressed (2 of 15) |
+| nav-item | `icon.pressed` | collapsedGlyph | expansion: collapsed · orientation: vertical · state: pressed (2 of 32) |
+|  |  | expandedGlyph | expansion: expanded · orientation: vertical · state: pressed (2 of 32) |
+|  |  | leadingVisual | state: pressed (8 of 32) |
 | pagination-item | `unselected.next.icon.pressed`, `unselected.previous.icon.pressed` | nextGlyph | selection: unselected · state: pressed · style: border · type: next (6 of 87) |
 |  |  | previousGlyph | selection: unselected · state: pressed · style: border · type: previous (6 of 87) |
 | segmented-control-segment | `unselected.icon.pressed` | leadingVisual | selection: unselected · state: pressed (3 of 30) |
@@ -983,7 +989,7 @@ Type: color. Bound by 10 component(s).
 
 ### `color.interactive.neutral.icon.rest`
 
-Type: color. Bound by 11 component(s).
+Type: color. Bound by 13 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -997,9 +1003,13 @@ Type: color. Bound by 11 component(s).
 | flush-icon-button-neutral | `flush.icon`, `round.icon` | icon | state: focus-visible, rest · surface: default (12 of 60) |
 | icon-button-neutral | `ghost.icon`, `outline.icon` | icon | appearance: ghost, outline · state: focus-visible, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: default (12 of 216) |
+| link | `neutral.icon` | trailingVisual | state: focus-visible, rest · style: standalone · surface: default · tone: neutral (16 of 256) |
 | menu-item | `default.icon` | checkGlyph | intent: default · state: focus-visible, rest (4 of 15) |
 |  |  | chevronGlyph | intent: default · state: focus-visible, rest · type: submenu (2 of 15) |
 |  |  | leadingVisual | intent: default · state: focus-visible, rest (4 of 15) |
+| nav-item | `icon.focus-visible`, `icon.rest` | collapsedGlyph | expansion: collapsed · orientation: vertical · state: focus-visible, rest (4 of 32) |
+|  |  | expandedGlyph | expansion: expanded · orientation: vertical · state: focus-visible, rest (4 of 32) |
+|  |  | leadingVisual | state: focus-visible, rest (16 of 32) |
 | pagination-item | `unselected.next.icon`, `unselected.previous.icon` | nextGlyph | selection: unselected · state: focus-visible, rest · style: border · type: next (12 of 87) |
 |  |  | previousGlyph | selection: unselected · state: focus-visible, rest · style: border · type: previous (12 of 87) |
 | segmented-control-segment | `selected.icon`, `unselected.icon` | leadingVisual | state: focus-visible, hover, pressed, rest (18 of 30) |
@@ -1052,12 +1062,15 @@ Type: color. Bound by 2 component(s).
 
 ### `color.interactive.neutral.text.hover`
 
-Type: color. Bound by 7 component(s).
+Type: color. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.label.hover`, `text.label.hover` | label | appearance: outline, text · state: hover · surface: default (36 of 576) |
+| link | `neutral.label.hover` | label | state: hover · surface: default · tone: neutral (16 of 256) |
 | menu-item | `default.label.hover` | label | intent: default · state: hover (2 of 15) |
+| nav-item | `label.hover` | label | state: hover (8 of 32) |
+|  |  | labelReserve | state: hover (8 of 32) |
 | pagination-item | `unselected.next.label.hover`, `unselected.page.label.hover`, `unselected.previous.label.hover` | label | labeled: false · selection: unselected · state: hover · style: border · type: page (3 of 87) |
 |  |  | labelReserve | labeled: false · selection: unselected · state: hover · style: border · type: page (3 of 87) |
 |  |  | nextText | labeled: true · selection: unselected · state: hover · style: border · type: next (3 of 87) |
@@ -1071,12 +1084,15 @@ Type: color. Bound by 7 component(s).
 
 ### `color.interactive.neutral.text.pressed`
 
-Type: color. Bound by 7 component(s).
+Type: color. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.label.pressed`, `text.label.pressed` | label | appearance: outline, text · state: pressed · surface: default (36 of 576) |
+| link | `neutral.label.pressed` | label | state: pressed · surface: default · tone: neutral (16 of 256) |
 | menu-item | `default.label.pressed` | label | intent: default · state: pressed (2 of 15) |
+| nav-item | `label.pressed` | label | state: pressed (8 of 32) |
+|  |  | labelReserve | state: pressed (8 of 32) |
 | pagination-item | `unselected.next.label.pressed`, `unselected.page.label.pressed`, `unselected.previous.label.pressed` | label | labeled: false · selection: unselected · state: pressed · style: border · type: page (3 of 87) |
 |  |  | labelReserve | labeled: false · selection: unselected · state: pressed · style: border · type: page (3 of 87) |
 |  |  | nextText | labeled: true · selection: unselected · state: pressed · style: border · type: next (3 of 87) |
@@ -1090,13 +1106,16 @@ Type: color. Bound by 7 component(s).
 
 ### `color.interactive.neutral.text.rest`
 
-Type: color. Bound by 8 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `label` | label | every member (48 of 48) |
 | button-neutral | `outline.label`, `text.label` | label | appearance: outline, text · state: focus-visible, pending, rest · surface: default (108 of 576) |
+| link | `neutral.label` | label | state: focus-visible, rest · surface: default · tone: neutral (32 of 256) |
 | menu-item | `default.label` | label | intent: default · state: focus-visible, rest (4 of 15) |
+| nav-item | `label` | label | state: focus-visible, rest (16 of 32) |
+|  |  | labelReserve | state: focus-visible, rest (16 of 32) |
 | pagination-item | `selected.page.label`, `unselected.next.label`, `unselected.page.label`, `unselected.previous.label` | label | labeled: false · state: focus-visible, rest · type: page (18 of 87) |
 |  |  | labelReserve | labeled: false · state: focus-visible, rest · type: page (18 of 87) |
 |  |  | nextText | labeled: true · selection: unselected · state: focus-visible, rest · style: border · type: next (6 of 87) |
@@ -1219,10 +1238,12 @@ Type: color. Bound by 4 component(s).
 
 ### `color.interactive.primary.indicator.hover`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| nav-item | `selected.fill.hover`, `vertical.selected.border.hover` | bar | expansion: none · orientation: horizontal · selection: selected · state: hover (1 of 32) |
+|  |  | container | orientation: vertical · selection: selected · state: hover (3 of 32) |
 | radio-control | `checked.border.hover` | control | selection: checked · state: hover · status: default (3 of 60) |
 | tab-item | `selected.fill.hover` | indicator | selection: selected · state: hover (3 of 30) |
 | tag | `selected.border.hover` | container | selection: selected · state: hover · type: select (3 of 45) |
@@ -1231,10 +1252,12 @@ Type: color. Bound by 5 component(s).
 
 ### `color.interactive.primary.indicator.pressed`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| nav-item | `selected.fill.pressed`, `vertical.selected.border.pressed` | bar | expansion: none · orientation: horizontal · selection: selected · state: pressed (1 of 32) |
+|  |  | container | orientation: vertical · selection: selected · state: pressed (3 of 32) |
 | radio-control | `checked.border.pressed` | control | selection: checked · state: pressed · status: default (3 of 60) |
 | tab-item | `selected.fill.pressed` | indicator | selection: selected · state: pressed (3 of 30) |
 | tag | `selected.border.pressed` | container | selection: selected · state: pressed · type: select (3 of 45) |
@@ -1243,10 +1266,12 @@ Type: color. Bound by 5 component(s).
 
 ### `color.interactive.primary.indicator.rest`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| nav-item | `selected.fill.focus-visible`, `selected.fill.rest`, `vertical.selected.border.focus-visible`, `vertical.selected.border.rest` | bar | expansion: none · orientation: horizontal · selection: selected · state: focus-visible, rest (2 of 32) |
+|  |  | container | orientation: vertical · selection: selected · state: focus-visible, rest (6 of 32) |
 | radio-control | `checked.border` | control | selection: checked · state: focus-visible, rest · status: default (6 of 60) |
 | tab-item | `selected.fill` | indicator | selection: selected · state: focus-visible, rest (6 of 30) |
 | tag | `selected.border` | container | selection: selected · state: focus-visible, rest · type: select (6 of 45) |
@@ -1422,8 +1447,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | (projection only) | bar | selection: selected · state: rest · style: standalone · surface: inverse (8 of 192) |
-|  |  | trailingVisual | state: rest · style: standalone · surface: inverse (16 of 192) |
+| link | (projection only) | trailingVisual | state: rest · style: standalone · surface: inverse · tone: interactive (8 of 256) |
 
 ### `color.inverse.icon.link.focused`
 
@@ -1431,8 +1455,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | (projection only) | bar | selection: selected · state: focus-visible · style: standalone · surface: inverse (8 of 192) |
-|  |  | trailingVisual | state: focus-visible · style: standalone · surface: inverse (16 of 192) |
+| link | (projection only) | trailingVisual | state: focus-visible · style: standalone · surface: inverse · tone: interactive (8 of 256) |
 
 ### `color.inverse.icon.link.hover`
 
@@ -1440,8 +1463,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | (projection only) | bar | selection: selected · state: hover · style: standalone · surface: inverse (8 of 192) |
-|  |  | trailingVisual | state: hover · style: standalone · surface: inverse (16 of 192) |
+| link | (projection only) | trailingVisual | state: hover · style: standalone · surface: inverse · tone: interactive (8 of 256) |
 
 ### `color.inverse.icon.link.pressed`
 
@@ -1449,8 +1471,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | (projection only) | bar | selection: selected · state: pressed · style: standalone · surface: inverse (8 of 192) |
-|  |  | trailingVisual | state: pressed · style: standalone · surface: inverse (16 of 192) |
+| link | (projection only) | trailingVisual | state: pressed · style: standalone · surface: inverse · tone: interactive (8 of 256) |
 
 ### `color.inverse.icon.success`
 
@@ -1642,7 +1663,7 @@ Type: color. Bound by 2 component(s).
 
 ### `color.inverse.interactive.neutral.icon.hover`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -1650,10 +1671,11 @@ Type: color. Bound by 3 component(s).
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: inverse · trailing: true (18 of 576) |
 | flush-icon-button-neutral | (projection only) | icon | state: hover · surface: inverse (6 of 60) |
 | icon-button-neutral | (projection only) | icon | appearance: ghost, outline · state: hover · surface: inverse (12 of 216) |
+| link | (projection only) | trailingVisual | state: hover · style: standalone · surface: inverse · tone: neutral (8 of 256) |
 
 ### `color.inverse.interactive.neutral.icon.pressed`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -1661,10 +1683,11 @@ Type: color. Bound by 3 component(s).
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: inverse · trailing: true (18 of 576) |
 | flush-icon-button-neutral | (projection only) | icon | state: pressed · surface: inverse (6 of 60) |
 | icon-button-neutral | (projection only) | icon | appearance: ghost, outline · state: pressed · surface: inverse (12 of 216) |
+| link | (projection only) | trailingVisual | state: pressed · style: standalone · surface: inverse · tone: neutral (8 of 256) |
 
 ### `color.inverse.interactive.neutral.icon.rest`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -1674,6 +1697,7 @@ Type: color. Bound by 3 component(s).
 | flush-icon-button-neutral | (projection only) | icon | state: focus-visible, rest · surface: inverse (12 of 60) |
 | icon-button-neutral | (projection only) | icon | appearance: ghost, outline · state: focus-visible, rest · surface: inverse (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: inverse (12 of 216) |
+| link | (projection only) | trailingVisual | state: focus-visible, rest · style: standalone · surface: inverse · tone: neutral (16 of 256) |
 
 ### `color.inverse.interactive.neutral.on-fill`
 
@@ -1690,27 +1714,30 @@ Type: color. Bound by 2 component(s).
 
 ### `color.inverse.interactive.neutral.text.hover`
 
-Type: color. Bound by 1 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | (projection only) | label | appearance: outline, text · state: hover · surface: inverse (36 of 576) |
+| link | (projection only) | label | state: hover · surface: inverse · tone: neutral (16 of 256) |
 
 ### `color.inverse.interactive.neutral.text.pressed`
 
-Type: color. Bound by 1 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | (projection only) | label | appearance: outline, text · state: pressed · surface: inverse (36 of 576) |
+| link | (projection only) | label | state: pressed · surface: inverse · tone: neutral (16 of 256) |
 
 ### `color.inverse.interactive.neutral.text.rest`
 
-Type: color. Bound by 1 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | (projection only) | label | appearance: outline, text · state: focus-visible, pending, rest · surface: inverse (108 of 576) |
+| link | (projection only) | label | state: focus-visible, rest · surface: inverse · tone: neutral (32 of 256) |
 
 ### `color.inverse.interactive.primary.border.hover`
 
@@ -1844,7 +1871,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | (projection only) | label | state: rest · surface: inverse (24 of 192) |
+| link | (projection only) | label | state: rest · surface: inverse · tone: interactive (16 of 256) |
 
 ### `color.inverse.text.link.focused`
 
@@ -1852,7 +1879,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | (projection only) | label | state: focus-visible · surface: inverse (24 of 192) |
+| link | (projection only) | label | state: focus-visible · surface: inverse · tone: interactive (16 of 256) |
 
 ### `color.inverse.text.link.hover`
 
@@ -1860,7 +1887,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | (projection only) | label | state: hover · surface: inverse (24 of 192) |
+| link | (projection only) | label | state: hover · surface: inverse · tone: interactive (16 of 256) |
 
 ### `color.inverse.text.link.pressed`
 
@@ -1868,7 +1895,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | (projection only) | label | state: pressed · surface: inverse (24 of 192) |
+| link | (projection only) | label | state: pressed · surface: inverse · tone: interactive (16 of 256) |
 
 ### `color.inverse.text.primary`
 
@@ -1904,7 +1931,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `label` | label | state: rest · surface: default (24 of 192) |
+| link | `interactive.label` | label | state: rest · surface: default · tone: interactive (16 of 256) |
 
 ### `color.text.link.focused`
 
@@ -1912,7 +1939,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `label.focus-visible` | label | state: focus-visible · surface: default (24 of 192) |
+| link | `interactive.label.focus-visible` | label | state: focus-visible · surface: default · tone: interactive (16 of 256) |
 
 ### `color.text.link.hover`
 
@@ -1920,7 +1947,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `label.hover` | label | state: hover · surface: default (24 of 192) |
+| link | `interactive.label.hover` | label | state: hover · surface: default · tone: interactive (16 of 256) |
 
 ### `color.text.link.pressed`
 
@@ -1928,7 +1955,7 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `label.pressed` | label | state: pressed · surface: default (24 of 192) |
+| link | `interactive.label.pressed` | label | state: pressed · surface: default · tone: interactive (16 of 256) |
 
 ### `color.text.on-danger`
 
@@ -2413,7 +2440,7 @@ Type: dimension. Bound by 25 component(s).
 | icon-button | `ring-offset` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-destructive | `ring-offset` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-neutral | `ring-offset` | focusRing | state: focus-visible (36 of 216) |
-| link | `ring-offset` | focusRing | state: focus-visible (48 of 192) |
+| link | `ring-offset` | focusRing | state: focus-visible (64 of 256) |
 | menu-item | `ring-offset` | focusRing | state: focus-visible (3 of 15) |
 | pagination-item | `ring-offset` | focusRing | state: focus-visible · type: next, page, previous (21 of 87) |
 | radio-control | `ring-offset` | focusRing | state: focus-visible (12 of 60) |
@@ -2428,12 +2455,13 @@ Type: dimension. Bound by 25 component(s).
 
 ### `focus.ring.offset-field`
 
-Type: dimension. Bound by 2 component(s).
+Type: dimension. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `ring-offset` | focusRing | state: focus-visible (24 of 48) |
 | focus-ring | `offset.field` | (not drawn) | — |
+| nav-item | `ring-offset` | focusRing | state: focus-visible (8 of 32) |
 
 ### `focus.ring.style`
 
@@ -2465,7 +2493,7 @@ Type: dimension. Bound by 32 component(s).
 | icon-button | `ring-width` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-destructive | `ring-width` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-neutral | `ring-width` | focusRing | state: focus-visible (36 of 216) |
-| link | `ring-width` | focusRing | state: focus-visible (48 of 192) |
+| link | `ring-width` | focusRing | state: focus-visible (64 of 256) |
 | menu-item | `ring-width` | focusRing | state: focus-visible (3 of 15) |
 | pagination-item | `ring-width` | focusRing | state: focus-visible · type: next, page, previous (21 of 87) |
 | password-field | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
@@ -2584,7 +2612,7 @@ Type: dimension. Bound by 28 component(s).
 
 ### `icon.size.sm`
 
-Type: dimension. Bound by 33 component(s).
+Type: dimension. Bound by 34 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2622,13 +2650,16 @@ Type: dimension. Bound by 33 component(s).
 |  |  | spinner | size: small · state: pending (12 of 216) |
 | icon-button-neutral | `size.small.icon` | icon | size: small · state: disabled, focus-visible, hover, pressed, rest (60 of 216) |
 |  |  | spinner | size: small · state: pending (12 of 216) |
-| link | `size.large.icon` | trailingVisual | size: large · style: standalone (32 of 192) |
+| link | `size.large.icon` | trailingVisual | size: large · style: standalone (32 of 256) |
 | list-item | `size.small.icon` | icon | size: small · type: icon (1 of 12) |
 | menu-item | `icon` | checkGlyph | every member (15 of 15) |
 |  |  | chevronGlyph | intent: default · type: submenu (5 of 15) |
 |  |  | indicatorCell | every member (15 of 15) |
 |  |  | leadingVisual | every member (15 of 15) |
 |  |  | trailCell | every member (15 of 15) |
+| nav-item | `icon-size` | collapsedGlyph | expansion: collapsed · orientation: vertical (8 of 32) |
+|  |  | expandedGlyph | expansion: expanded · orientation: vertical (8 of 32) |
+|  |  | leadingVisual | every member (32 of 32) |
 | pagination-item | `size.medium.icon` | gapGlyph | labeled: false · selection: unselected · size: medium · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: medium · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: medium · style: border · type: previous (10 of 87) |
@@ -2704,7 +2735,7 @@ Type: dimension. Bound by 21 component(s).
 |  |  | successGlyph | status: success (1 of 4) |
 |  |  | warningGlyph | status: warning (1 of 4) |
 | icon | `size.x-small` | (not drawn) | — |
-| link | `size.medium.icon`, `size.small.icon`, `size.x-small.icon` | trailingVisual | size: medium, small, x-small · style: standalone (96 of 192) |
+| link | `size.medium.icon`, `size.small.icon`, `size.x-small.icon` | trailingVisual | size: medium, small, x-small · style: standalone (96 of 256) |
 | list-item | `size.x-small.icon` | icon | size: x-small · type: icon (1 of 12) |
 | pagination-item | `size.small.icon` | gapGlyph | labeled: false · selection: unselected · size: small · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: small · style: border · type: next (10 of 87) |
@@ -3089,13 +3120,14 @@ Type: dimension. Bound by 24 component(s).
 
 ### `size.md.min-height`
 
-Type: dimension. Bound by 8 component(s).
+Type: dimension. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `size.medium.min-height`, `size.small.min-height` | header | size: medium, small (32 of 48) |
 | card-number-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
 | menu-item | `min-height` | row | every member (15 of 15) |
+| nav-item | `min-height` | container | every member (32 of 32) |
 | password-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
 | search-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
 | select | `size.medium.min-height`, `size.small.min-height` | control | size: medium, small (56 of 84) |
@@ -3142,7 +3174,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `space.0`
 
-Type: dimension. Bound by 28 component(s).
+Type: dimension. Bound by 29 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3166,7 +3198,8 @@ Type: dimension. Bound by 28 component(s).
 | list-item | `gap` | row | every member (12 of 12) |
 | menu-group | `zero` | (not drawn) | — |
 | menu-item | `zero` | (not drawn) | — |
-| page-nav-item | `gap` | container | every member (4 of 4) |
+| nav-item | `reserve-height` | reserve | every member (32 of 32) |
+| page-nav | `gap` | items | every member (1 of 1) |
 | pagination-item | `balance-width`, `pad-y`, `reserve-height` | balance | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 |  |  | container | every member (87 of 87) |
 |  |  | reserve | labeled: false · state: focus-visible, hover, pressed, rest · type: page (24 of 87) |
@@ -3220,7 +3253,7 @@ Type: dimension. Bound by 20 component(s).
 | checkbox-row | `description-gap` | textStack | every member (6 of 6) |
 | counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (12 of 18) |
 | field-label | `gap` | container | every member (24 of 24) |
-| link | `size.medium.gap`, `size.small.gap`, `size.x-small.gap` | container | size: medium, small, x-small (144 of 192) |
+| link | `size.medium.gap`, `size.small.gap`, `size.x-small.gap` | container | size: medium, small, x-small (192 of 256) |
 | list | `size.x-small.gap` | container | size: x-small (3 of 12) |
 |  |  | items | size: x-small (3 of 12) |
 | menu | `pad` | panel | every member (1 of 1) |
@@ -3273,7 +3306,7 @@ Type: dimension. Bound by 23 component(s).
 
 ### `space.100`
 
-Type: dimension. Bound by 41 component(s).
+Type: dimension. Bound by 42 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3300,12 +3333,14 @@ Type: dimension. Bound by 41 component(s).
 |  |  | entry | size: large (6 of 18) |
 | dialog | `title-gap` | titleBox | every member (16 of 16) |
 | divider | `vertical.middle-inset.pad-block` | container | inset: middle-inset · labeled: false · orientation: vertical (2 of 14) |
-| link | `size.large.gap` | container | size: large (48 of 192) |
+| link | `size.large.gap` | container | size: large (64 of 256) |
 | list-item | `size.large.bullet`, `size.medium.bullet` | bullet | size: large, medium · type: unordered (2 of 12) |
 | menu-group | `heading-top` | headingCell | every member (1 of 1) |
 | menu-item | `gap` | leadCell | every member (15 of 15) |
 |  |  | row | every member (15 of 15) |
 |  |  | trailCell | every member (15 of 15) |
+| nav-item | `gap` | container | every member (32 of 32) |
+|  |  | content | every member (32 of 32) |
 | pagination-item | `padding-x` | container | every member (87 of 87) |
 | password-field | `root-gap`, `size.large.gap`, `size.large.pad-y`, `size.medium.gap`, `size.medium.pad-y`, `size.small.gap` | container | every member (84 of 84) |
 |  |  | content | every member (84 of 84) |
@@ -3348,7 +3383,7 @@ Type: dimension. Bound by 41 component(s).
 
 ### `space.150`
 
-Type: dimension. Bound by 23 component(s).
+Type: dimension. Bound by 24 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3370,6 +3405,7 @@ Type: dimension. Bound by 23 component(s).
 |  |  | items | size: small (3 of 12) |
 | menu-group | `padding-x` | headingCell | every member (1 of 1) |
 | menu-item | `padding-x`, `padding-y` | row | every member (15 of 15) |
+| nav-item | `orientation.vertical.padding-y` | container | orientation: vertical (24 of 32) |
 | popover | `gap` | header | every member (1 of 1) |
 |  |  | panel | every member (1 of 1) |
 | radio-row | `size.large.gap`, `size.large.pad-y`, `size.medium.gap` | content | size: large, medium (4 of 6) |
@@ -3406,7 +3442,7 @@ Type: dimension. Bound by 24 component(s).
 | list | `size.medium.gap` | container | size: medium (3 of 12) |
 |  |  | items | size: medium (3 of 12) |
 | list-item | `size.x-small.ordered.marker-column`, `size.x-small.unordered.marker-column` | markerBox | size: x-small · type: ordered, unordered (2 of 12) |
-| page-nav | `size.small.gap` | items | size: small (1 of 2) |
+| nav-item | `orientation.horizontal.padding-y`, `padding-x` | container | every member (32 of 32) |
 | password-field | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
 | popover | `pad` | panel | every member (1 of 1) |
 | search-field | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
@@ -3436,7 +3472,7 @@ Type: dimension. Bound by 5 component(s).
 
 ### `space.300`
 
-Type: dimension. Bound by 16 component(s).
+Type: dimension. Bound by 15 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3451,7 +3487,6 @@ Type: dimension. Bound by 16 component(s).
 |  |  | panel | placement: center, end (8 of 16) |
 | divider | `horizontal.gap` | container | orientation: horizontal (8 of 14) |
 | list-item | `size.medium.ordered.marker-column`, `size.medium.unordered.marker-column`, `size.x-small.icon.marker-column` | markerBox | size: medium, x-small (3 of 12) |
-| page-nav | `size.medium.gap` | items | size: medium (1 of 2) |
 | password-field | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | search-field | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | select | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
@@ -3509,7 +3544,7 @@ Type: typography. Bound by 10 component(s).
 | card-number-field | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
 | counter | `size.large.type` | value | size: large (6 of 18) |
-| link | `size.large.type.default.standalone.selected.focus-visible`, `size.large.type.default.standalone.selected.hover`, `size.large.type.default.standalone.selected.pressed`, `size.large.type.default.standalone.selected.rest`, `size.large.type.default.standalone.unselected.rest` | label | size: large · style: standalone · weight: default (10 of 192) |
+| link | `size.large.type.default.standalone.rest` | label | size: large · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.large.text` | label | size: large (3 of 12) |
 |  |  | number | size: large · type: ordered (1 of 12) |
 | password-field | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
@@ -3529,7 +3564,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.large.type.default.inline.selected.focus-visible` (not drawn), `size.large.type.default.inline.selected.hover` (not drawn), `size.large.type.default.inline.selected.pressed` (not drawn), `size.large.type.default.inline.selected.rest` (not drawn), `size.large.type.default.inline.unselected.focus-visible`, `size.large.type.default.inline.unselected.hover`, `size.large.type.default.inline.unselected.pressed`, `size.large.type.default.inline.unselected.rest`, `size.large.type.default.standalone.unselected.focus-visible`, `size.large.type.default.standalone.unselected.hover`, `size.large.type.default.standalone.unselected.pressed` | label | selection: unselected · size: large · weight: default (14 of 192) |
+| link | `size.large.type.default.inline.focus-visible`, `size.large.type.default.inline.hover`, `size.large.type.default.inline.pressed`, `size.large.type.default.inline.rest`, `size.large.type.default.standalone.focus-visible`, `size.large.type.default.standalone.hover`, `size.large.type.default.standalone.pressed` | label | size: large · weight: default (28 of 256) |
 
 ### `type.body.lg.strong`
 
@@ -3537,7 +3572,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.large.type.emphasis.standalone.selected.focus-visible`, `size.large.type.emphasis.standalone.selected.hover`, `size.large.type.emphasis.standalone.selected.pressed`, `size.large.type.emphasis.standalone.selected.rest`, `size.large.type.emphasis.standalone.unselected.rest` | label | size: large · style: standalone · weight: emphasis (10 of 192) |
+| link | `size.large.type.emphasis.standalone.rest` | label | size: large · state: rest · style: standalone · weight: emphasis (4 of 256) |
 
 ### `type.body.lg.strong-link`
 
@@ -3545,7 +3580,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.large.type.emphasis.inline.selected.focus-visible` (not drawn), `size.large.type.emphasis.inline.selected.hover` (not drawn), `size.large.type.emphasis.inline.selected.pressed` (not drawn), `size.large.type.emphasis.inline.selected.rest` (not drawn), `size.large.type.emphasis.inline.unselected.focus-visible`, `size.large.type.emphasis.inline.unselected.hover`, `size.large.type.emphasis.inline.unselected.pressed`, `size.large.type.emphasis.inline.unselected.rest`, `size.large.type.emphasis.standalone.unselected.focus-visible`, `size.large.type.emphasis.standalone.unselected.hover`, `size.large.type.emphasis.standalone.unselected.pressed` | label | selection: unselected · size: large · weight: emphasis (14 of 192) |
+| link | `size.large.type.emphasis.inline.focus-visible`, `size.large.type.emphasis.inline.hover`, `size.large.type.emphasis.inline.pressed`, `size.large.type.emphasis.inline.rest`, `size.large.type.emphasis.standalone.focus-visible`, `size.large.type.emphasis.standalone.hover`, `size.large.type.emphasis.standalone.pressed` | label | size: large · weight: emphasis (28 of 256) |
 
 ### `type.body.md.default`
 
@@ -3565,7 +3600,7 @@ Type: typography. Bound by 18 component(s).
 |  |  | placeholder | every member (16 of 16) |
 | field-label | `size.large.regular.text` | indicator | size: large · weight: regular (4 of 24) |
 |  |  | label | size: large · weight: regular (4 of 24) |
-| link | `size.medium.type.default.standalone.selected.focus-visible`, `size.medium.type.default.standalone.selected.hover`, `size.medium.type.default.standalone.selected.pressed`, `size.medium.type.default.standalone.selected.rest`, `size.medium.type.default.standalone.unselected.rest` | label | size: medium · style: standalone · weight: default (10 of 192) |
+| link | `size.medium.type.default.standalone.rest` | label | size: medium · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.medium.text` | label | size: medium (3 of 12) |
 |  |  | number | size: medium · type: ordered (1 of 12) |
 | password-field | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
@@ -3587,7 +3622,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.medium.type.default.inline.selected.focus-visible` (not drawn), `size.medium.type.default.inline.selected.hover` (not drawn), `size.medium.type.default.inline.selected.pressed` (not drawn), `size.medium.type.default.inline.selected.rest` (not drawn), `size.medium.type.default.inline.unselected.focus-visible`, `size.medium.type.default.inline.unselected.hover`, `size.medium.type.default.inline.unselected.pressed`, `size.medium.type.default.inline.unselected.rest`, `size.medium.type.default.standalone.unselected.focus-visible`, `size.medium.type.default.standalone.unselected.hover`, `size.medium.type.default.standalone.unselected.pressed` | label | selection: unselected · size: medium · weight: default (14 of 192) |
+| link | `size.medium.type.default.inline.focus-visible`, `size.medium.type.default.inline.hover`, `size.medium.type.default.inline.pressed`, `size.medium.type.default.inline.rest`, `size.medium.type.default.standalone.focus-visible`, `size.medium.type.default.standalone.hover`, `size.medium.type.default.standalone.pressed` | label | size: medium · weight: default (28 of 256) |
 
 ### `type.body.md.line-box`
 
@@ -3609,7 +3644,7 @@ Type: typography. Bound by 2 component(s).
 |---|---|---|---|
 | field-label | `size.large.bold.text` | indicator | size: large · weight: bold (4 of 24) |
 |  |  | label | size: large · weight: bold (4 of 24) |
-| link | `size.medium.type.emphasis.standalone.selected.focus-visible`, `size.medium.type.emphasis.standalone.selected.hover`, `size.medium.type.emphasis.standalone.selected.pressed`, `size.medium.type.emphasis.standalone.selected.rest`, `size.medium.type.emphasis.standalone.unselected.rest` | label | size: medium · style: standalone · weight: emphasis (10 of 192) |
+| link | `size.medium.type.emphasis.standalone.rest` | label | size: medium · state: rest · style: standalone · weight: emphasis (4 of 256) |
 
 ### `type.body.md.strong-link`
 
@@ -3617,7 +3652,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.medium.type.emphasis.inline.selected.focus-visible` (not drawn), `size.medium.type.emphasis.inline.selected.hover` (not drawn), `size.medium.type.emphasis.inline.selected.pressed` (not drawn), `size.medium.type.emphasis.inline.selected.rest` (not drawn), `size.medium.type.emphasis.inline.unselected.focus-visible`, `size.medium.type.emphasis.inline.unselected.hover`, `size.medium.type.emphasis.inline.unselected.pressed`, `size.medium.type.emphasis.inline.unselected.rest`, `size.medium.type.emphasis.standalone.unselected.focus-visible`, `size.medium.type.emphasis.standalone.unselected.hover`, `size.medium.type.emphasis.standalone.unselected.pressed` | label | selection: unselected · size: medium · weight: emphasis (14 of 192) |
+| link | `size.medium.type.emphasis.inline.focus-visible`, `size.medium.type.emphasis.inline.hover`, `size.medium.type.emphasis.inline.pressed`, `size.medium.type.emphasis.inline.rest`, `size.medium.type.emphasis.standalone.focus-visible`, `size.medium.type.emphasis.standalone.hover`, `size.medium.type.emphasis.standalone.pressed` | label | size: medium · weight: emphasis (28 of 256) |
 
 ### `type.body.sm.default`
 
@@ -3634,7 +3669,7 @@ Type: typography. Bound by 22 component(s).
 | counter | `size.small.type` | value | size: small (6 of 18) |
 | field-label | `size.medium.regular.text` | indicator | size: medium · weight: regular (4 of 24) |
 |  |  | label | size: medium · weight: regular (4 of 24) |
-| link | `size.small.type.default.standalone.selected.focus-visible`, `size.small.type.default.standalone.selected.hover`, `size.small.type.default.standalone.selected.pressed`, `size.small.type.default.standalone.selected.rest`, `size.small.type.default.standalone.unselected.rest` | label | size: small · style: standalone · weight: default (10 of 192) |
+| link | `size.small.type.default.standalone.rest` | label | size: small · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.small.text` | label | size: small (3 of 12) |
 |  |  | number | size: small · type: ordered (1 of 12) |
 | menu-item | `secondary-type` | description | every member (15 of 15) |
@@ -3669,7 +3704,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.small.type.default.inline.selected.focus-visible` (not drawn), `size.small.type.default.inline.selected.hover` (not drawn), `size.small.type.default.inline.selected.pressed` (not drawn), `size.small.type.default.inline.selected.rest` (not drawn), `size.small.type.default.inline.unselected.focus-visible`, `size.small.type.default.inline.unselected.hover`, `size.small.type.default.inline.unselected.pressed`, `size.small.type.default.inline.unselected.rest`, `size.small.type.default.standalone.unselected.focus-visible`, `size.small.type.default.standalone.unselected.hover`, `size.small.type.default.standalone.unselected.pressed` | label | selection: unselected · size: small · weight: default (14 of 192) |
+| link | `size.small.type.default.inline.focus-visible`, `size.small.type.default.inline.hover`, `size.small.type.default.inline.pressed`, `size.small.type.default.inline.rest`, `size.small.type.default.standalone.focus-visible`, `size.small.type.default.standalone.hover`, `size.small.type.default.standalone.pressed` | label | size: small · weight: default (28 of 256) |
 
 ### `type.body.sm.line-box`
 
@@ -3693,7 +3728,7 @@ Type: typography. Bound by 2 component(s).
 |---|---|---|---|
 | field-label | `size.medium.bold.text` | indicator | size: medium · weight: bold (4 of 24) |
 |  |  | label | size: medium · weight: bold (4 of 24) |
-| link | `size.small.type.emphasis.standalone.selected.focus-visible`, `size.small.type.emphasis.standalone.selected.hover`, `size.small.type.emphasis.standalone.selected.pressed`, `size.small.type.emphasis.standalone.selected.rest`, `size.small.type.emphasis.standalone.unselected.rest` | label | size: small · style: standalone · weight: emphasis (10 of 192) |
+| link | `size.small.type.emphasis.standalone.rest` | label | size: small · state: rest · style: standalone · weight: emphasis (4 of 256) |
 
 ### `type.body.sm.strong-link`
 
@@ -3701,7 +3736,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.small.type.emphasis.inline.selected.focus-visible` (not drawn), `size.small.type.emphasis.inline.selected.hover` (not drawn), `size.small.type.emphasis.inline.selected.pressed` (not drawn), `size.small.type.emphasis.inline.selected.rest` (not drawn), `size.small.type.emphasis.inline.unselected.focus-visible`, `size.small.type.emphasis.inline.unselected.hover`, `size.small.type.emphasis.inline.unselected.pressed`, `size.small.type.emphasis.inline.unselected.rest`, `size.small.type.emphasis.standalone.unselected.focus-visible`, `size.small.type.emphasis.standalone.unselected.hover`, `size.small.type.emphasis.standalone.unselected.pressed` | label | selection: unselected · size: small · weight: emphasis (14 of 192) |
+| link | `size.small.type.emphasis.inline.focus-visible`, `size.small.type.emphasis.inline.hover`, `size.small.type.emphasis.inline.pressed`, `size.small.type.emphasis.inline.rest`, `size.small.type.emphasis.standalone.focus-visible`, `size.small.type.emphasis.standalone.hover`, `size.small.type.emphasis.standalone.pressed` | label | size: small · weight: emphasis (28 of 256) |
 
 ### `type.body.xs.default`
 
@@ -3713,7 +3748,7 @@ Type: typography. Bound by 7 component(s).
 |  |  | label | size: small (2 of 6) |
 | field-label | `size.small.regular.text` | indicator | size: small · weight: regular (4 of 24) |
 |  |  | label | size: small · weight: regular (4 of 24) |
-| link | `size.x-small.type.default.standalone.selected.focus-visible`, `size.x-small.type.default.standalone.selected.hover`, `size.x-small.type.default.standalone.selected.pressed`, `size.x-small.type.default.standalone.selected.rest`, `size.x-small.type.default.standalone.unselected.rest` | label | size: x-small · style: standalone · weight: default (10 of 192) |
+| link | `size.x-small.type.default.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.x-small.text` | label | size: x-small (3 of 12) |
 |  |  | number | size: x-small · type: ordered (1 of 12) |
 | radio-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (4 of 6) |
@@ -3729,7 +3764,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.x-small.type.default.inline.selected.focus-visible` (not drawn), `size.x-small.type.default.inline.selected.hover` (not drawn), `size.x-small.type.default.inline.selected.pressed` (not drawn), `size.x-small.type.default.inline.selected.rest` (not drawn), `size.x-small.type.default.inline.unselected.focus-visible`, `size.x-small.type.default.inline.unselected.hover`, `size.x-small.type.default.inline.unselected.pressed`, `size.x-small.type.default.inline.unselected.rest`, `size.x-small.type.default.standalone.unselected.focus-visible`, `size.x-small.type.default.standalone.unselected.hover`, `size.x-small.type.default.standalone.unselected.pressed` | label | selection: unselected · size: x-small · weight: default (14 of 192) |
+| link | `size.x-small.type.default.inline.focus-visible`, `size.x-small.type.default.inline.hover`, `size.x-small.type.default.inline.pressed`, `size.x-small.type.default.inline.rest`, `size.x-small.type.default.standalone.focus-visible`, `size.x-small.type.default.standalone.hover`, `size.x-small.type.default.standalone.pressed` | label | size: x-small · weight: default (28 of 256) |
 
 ### `type.body.xs.line-box`
 
@@ -3750,7 +3785,7 @@ Type: typography. Bound by 2 component(s).
 |---|---|---|---|
 | field-label | `size.small.bold.text` | indicator | size: small · weight: bold (4 of 24) |
 |  |  | label | size: small · weight: bold (4 of 24) |
-| link | `size.x-small.type.emphasis.standalone.selected.focus-visible`, `size.x-small.type.emphasis.standalone.selected.hover`, `size.x-small.type.emphasis.standalone.selected.pressed`, `size.x-small.type.emphasis.standalone.selected.rest`, `size.x-small.type.emphasis.standalone.unselected.rest` | label | size: x-small · style: standalone · weight: emphasis (10 of 192) |
+| link | `size.x-small.type.emphasis.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: emphasis (4 of 256) |
 
 ### `type.body.xs.strong-link`
 
@@ -3758,7 +3793,7 @@ Type: typography. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| link | `size.x-small.type.emphasis.inline.selected.focus-visible` (not drawn), `size.x-small.type.emphasis.inline.selected.hover` (not drawn), `size.x-small.type.emphasis.inline.selected.pressed` (not drawn), `size.x-small.type.emphasis.inline.selected.rest` (not drawn), `size.x-small.type.emphasis.inline.unselected.focus-visible`, `size.x-small.type.emphasis.inline.unselected.hover`, `size.x-small.type.emphasis.inline.unselected.pressed`, `size.x-small.type.emphasis.inline.unselected.rest`, `size.x-small.type.emphasis.standalone.unselected.focus-visible`, `size.x-small.type.emphasis.standalone.unselected.hover`, `size.x-small.type.emphasis.standalone.unselected.pressed` | label | selection: unselected · size: x-small · weight: emphasis (14 of 192) |
+| link | `size.x-small.type.emphasis.inline.focus-visible`, `size.x-small.type.emphasis.inline.hover`, `size.x-small.type.emphasis.inline.pressed`, `size.x-small.type.emphasis.inline.rest`, `size.x-small.type.emphasis.standalone.focus-visible`, `size.x-small.type.emphasis.standalone.hover`, `size.x-small.type.emphasis.standalone.pressed` | label | size: x-small · weight: emphasis (28 of 256) |
 
 ### `type.caption.md.default`
 
@@ -3834,13 +3869,14 @@ Type: typography. Bound by 3 component(s).
 
 ### `type.label.md.default`
 
-Type: typography. Bound by 7 component(s).
+Type: typography. Bound by 8 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `size.medium.type` | label | size: medium (16 of 48) |
 | divider | `label.type` | label | inset: none · labeled: true (4 of 14) |
 | menu-item | `label-type` | label | every member (15 of 15) |
+| nav-item | `type.unselected` | label | selection: unselected (16 of 32) |
 | pagination | `size.medium.type` | status | size: medium · style: border · type: compact (1 of 12) |
 | pagination-item | `size.medium.type.unselected` | label | labeled: false · selection: unselected · size: medium · state: focus-visible, hover, pressed, rest · style: border · type: page (4 of 87) |
 |  |  | nextText | labeled: true · selection: unselected · size: medium · style: border · type: next (5 of 87) |
@@ -3850,7 +3886,7 @@ Type: typography. Bound by 7 component(s).
 
 ### `type.label.md.emphasis`
 
-Type: typography. Bound by 13 component(s).
+Type: typography. Bound by 14 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3859,6 +3895,8 @@ Type: typography. Bound by 13 component(s).
 | button | `size.medium.filled.type`, `size.medium.outline.type` | label | appearance: filled, outline · inset: default · size: medium (96 of 576) |
 | button-destructive | `size.medium.filled.type`, `size.medium.outline.type` | label | appearance: filled, outline · inset: default · size: medium (96 of 576) |
 | button-neutral | `size.medium.filled.type`, `size.medium.outline.type` | label | appearance: filled, outline · inset: default · size: medium (96 of 576) |
+| nav-item | `type.selected` | label | selection: selected (16 of 32) |
+|  |  | labelReserve | every member (32 of 32) |
 | pagination-item | `size.medium.type.selected` | label | labeled: false · selection: selected · size: medium · state: focus-visible, rest · type: page (4 of 87) |
 |  |  | labelReserve | labeled: false · size: medium · state: focus-visible, hover, pressed, rest · type: page (8 of 87) |
 |  |  | underlineLabel | labeled: false · selection: selected · size: medium · state: focus-visible, rest · style: underline · type: page (2 of 87) |
@@ -4224,11 +4262,11 @@ Declared, not drawn: `motion.duration-reduced.fast`, `motion.duration.fast`, `mo
 
 ### link
 
-39 token(s); 192 design-file member(s).
+50 token(s); 256 design-file member(s).
 
-`border-width.thick`, `color.icon.link.default`, `color.icon.link.focused`, `color.icon.link.hover`, `color.icon.link.pressed`, `color.inverse.icon.link.default`, `color.inverse.icon.link.focused`, `color.inverse.icon.link.hover`, `color.inverse.icon.link.pressed`, `color.inverse.text.link.default`, `color.inverse.text.link.focused`, `color.inverse.text.link.hover`, `color.inverse.text.link.pressed`, `color.text.link.default`, `color.text.link.focused`, `color.text.link.hover`, `color.text.link.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.sm`, `icon.size.xs`, `space.050`, `space.100`, `type.body.lg.default`, `type.body.lg.default-link`, `type.body.lg.strong`, `type.body.lg.strong-link`, `type.body.md.default`, `type.body.md.default-link`, `type.body.md.strong`, `type.body.md.strong-link`, `type.body.sm.default`, `type.body.sm.default-link`, `type.body.sm.strong`, `type.body.sm.strong-link`, `type.body.xs.default`, `type.body.xs.default-link`, `type.body.xs.strong`, `type.body.xs.strong-link`
+`color.icon.link.default`, `color.icon.link.focused`, `color.icon.link.hover`, `color.icon.link.pressed`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.inverse.icon.link.default`, `color.inverse.icon.link.focused`, `color.inverse.icon.link.hover`, `color.inverse.icon.link.pressed`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`, `color.inverse.text.link.default`, `color.inverse.text.link.focused`, `color.inverse.text.link.hover`, `color.inverse.text.link.pressed`, `color.text.link.default`, `color.text.link.focused`, `color.text.link.hover`, `color.text.link.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.sm`, `icon.size.xs`, `space.050`, `space.100`, `type.body.lg.default`, `type.body.lg.default-link`, `type.body.lg.strong`, `type.body.lg.strong-link`, `type.body.md.default`, `type.body.md.default-link`, `type.body.md.strong`, `type.body.md.strong-link`, `type.body.sm.default`, `type.body.sm.default-link`, `type.body.sm.strong`, `type.body.sm.strong-link`, `type.body.xs.default`, `type.body.xs.default-link`, `type.body.xs.strong`, `type.body.xs.strong-link`
 
-Drawn, not declared: `color.inverse.icon.link.default`, `color.inverse.icon.link.focused`, `color.inverse.icon.link.hover`, `color.inverse.icon.link.pressed`, `color.inverse.text.link.default`, `color.inverse.text.link.focused`, `color.inverse.text.link.hover`, `color.inverse.text.link.pressed`
+Drawn, not declared: `color.inverse.icon.link.default`, `color.inverse.icon.link.focused`, `color.inverse.icon.link.hover`, `color.inverse.icon.link.pressed`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`, `color.inverse.text.link.default`, `color.inverse.text.link.focused`, `color.inverse.text.link.hover`, `color.inverse.text.link.pressed`
 
 ### list
 
@@ -4264,15 +4302,15 @@ Declared, not drawn: `space.0`
 
 Declared, not drawn: `space.0`
 
+### nav-item
+
+20 token(s); 32 design-file member(s).
+
+`border-width.none`, `border-width.thick`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `focus.ring.offset-field`, `icon.size.sm`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `space.200`, `type.label.md.default`, `type.label.md.emphasis`
+
 ### page-nav
 
-2 token(s); 2 design-file member(s).
-
-`space.200`, `space.300`
-
-### page-nav-item
-
-1 token(s); 4 design-file member(s).
+1 token(s); 1 design-file member(s).
 
 `space.0`
 

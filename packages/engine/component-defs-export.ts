@@ -108,7 +108,7 @@ const leversOf = (input: BrandInput | null): Levers => {
       tagStyle: input?.tagStyle ?? 'pill',
       dialogTitleSize: input?.dialogTitleSize ?? 'large',
       bannerStyle: input?.bannerStyle ?? 'tinted',
-      currentIndicator: input?.currentIndicator ?? 'partial',
+      currentIndicator: input?.currentIndicator ?? 'full',
       density: theme ? theme.dims.density : 'comfortable',
       outlineInteraction: theme ? theme.outlineInteraction : 'overlay-neutral',
       weightAvailability: theme ? weightAvailability(theme.typography) : DEFAULT_WEIGHT_AVAILABILITY,

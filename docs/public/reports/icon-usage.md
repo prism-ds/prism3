@@ -32,6 +32,8 @@ Generated from the component definitions and the emission by `packages/engine/em
 | list-item | icon | `check` | icon set | swap default | type: icon |
 | menu-item | checkGlyph | `check` | icon set | drawn | always |
 |  | chevronGlyph | `chevron-right` | icon set | drawn | type: submenu |
+| nav-item | collapsedGlyph | `chevron-down` | icon set | drawn | expansion: collapsed |
+|  | expandedGlyph | `chevron-up` | icon set | drawn | expansion: expanded |
 | pagination-item | gapGlyph | `more-horizontal-filled` | icon set | drawn | type: ellipsis |
 |  | nextGlyph | `chevron-right` | icon set | drawn | type: next |
 |  | previousGlyph | `chevron-left` | icon set | drawn | type: previous |
@@ -76,6 +78,7 @@ Parts that take any icon from the set. The file nominates the default unless the
 | link | trailingVisual |
 | list-item | icon |
 | menu-item | leadingVisual |
+| nav-item | leadingVisual |
 | password-field | leadingVisual |
 | search-field | leadingVisual, trailingVisual |
 | segmented-control-segment | leadingVisual |
@@ -92,10 +95,10 @@ Parts that take any icon from the set. The file nominates the default unless the
 |---|---|
 | `check` | checkbox-control, list-item, menu-item, step-item, switch-control, tag |
 | `check-circle` | banner, field-message, toast |
-| `chevron-down` | _accordion-indicator, select |
+| `chevron-down` | _accordion-indicator, nav-item, select |
 | `chevron-left` | breadcrumbs, pagination-item |
 | `chevron-right` | _breadcrumb-separator, menu-item, pagination-item |
-| `chevron-up` | _accordion-indicator |
+| `chevron-up` | _accordion-indicator, nav-item |
 | `close` | switch-control, tag |
 | `close-filled` | search-field |
 | `error-circle` | banner, field-message, step-item |
