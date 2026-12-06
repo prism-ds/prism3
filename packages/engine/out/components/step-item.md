@@ -246,7 +246,7 @@ Keyed by `status`, `orientation`.
 ### Nesting and properties
 
 - `container/rail/marker/checkGlyph` nests `icon/check`
-- `container/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest`; follows `size`; exposes `state`
+- `container/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`; follows `size`; exposes `state`
 - `container/rail/marker/errorGlyph` nests `icon/error-circle`
 
 | Property | Type | Default |

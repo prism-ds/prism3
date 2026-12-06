@@ -13,7 +13,7 @@ One trigger in a tab list. Selecting a tab shows its panel in place and hides th
 
 - **Purpose:** Show one panel in place when selected, as one trigger inside Tabs.
 - **Use when:** Only as a child of Tabs. Generate Tabs, which places one tab per panel and sets which one is selected.
-- **Avoid when:** Changing the page or the address (a PageNav.Item inside PageNav), or switching a value within the current view (SegmentedControl).
+- **Avoid when:** Changing the page or the address (a NavItem inside PageNav), or switching a value within the current view (SegmentedControl).
 
 ## Anatomy
 

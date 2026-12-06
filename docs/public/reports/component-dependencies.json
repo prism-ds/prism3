@@ -132,7 +132,7 @@
         "weight": "default",
         "size": "medium",
         "surface": "default",
-        "selection": "unselected",
+        "tone": "interactive",
         "state": "rest"
       }
     },
@@ -147,7 +147,7 @@
         "weight": "default",
         "size": "medium",
         "surface": "default",
-        "selection": "unselected",
+        "tone": "interactive",
         "state": "rest"
       },
       "follow": [
@@ -251,7 +251,7 @@
         "weight": "default",
         "size": "medium",
         "surface": "default",
-        "selection": "unselected",
+        "tone": "interactive",
         "state": "rest"
       },
       "follow": [
@@ -1834,7 +1834,7 @@
         "weight": "default",
         "size": "medium",
         "surface": "default",
-        "selection": "unselected",
+        "tone": "interactive",
         "state": "rest"
       },
       "follow": [

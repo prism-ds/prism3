@@ -56,6 +56,7 @@ export const pageNav: ComponentDef = {
   props: [
     { name: 'items', type: 'slot', anyOf: ['nav-item'], minItems: 2, maxItems: 6, required: true, description: 'The pages, each a horizontal NavItem with a label and an href, in order. One is current. At least two, six at most.' },
     { name: 'label', type: 'string', required: true, description: 'The accessible name of the navigation landmark, such as "Account", translated. Assistive technology adds "navigation" itself.' },
+    { name: 'size', type: "enum: 'medium'", values: ['medium'], default: 'medium', required: false, description: 'One size: the items are the medium navigation item, 44px tall with a 16px inset.' },
     { name: 'renderLink', type: 'function', required: false, description: 'Renders each item through a router\'s link, so one anchor renders and the component depends on no router. The plain anchor by default.' },
   ],
 
@@ -70,7 +71,7 @@ export const pageNav: ComponentDef = {
 
   tokens: {
     // Items carry their own 16px inline padding, so they touch: neighboring labels sit 32px apart (#4981).
-    'gap': 'space.0',
+    'size.medium.gap': 'space.0',
   },
 
   anatomy: {
@@ -92,7 +93,7 @@ export const pageNav: ComponentDef = {
         slotSettings: { minChildren: 2, maxChildren: 6, allowPreferredValuesOnly: true },
         preferred: ['nav-item'],
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
-        gap: 'gap',
+        gap: 'size.{size}.gap',
         children: ['item1', 'item2', 'item3'],
         note: 'The pages: a native slot holding horizontal Nav items in a row, three by default, the first the current page.',
       },

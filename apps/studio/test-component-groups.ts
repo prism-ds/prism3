@@ -186,7 +186,7 @@ ok(JSON.stringify(dotDefs.map((d) => d.id).sort()) === JSON.stringify(['radio-co
 // #2952 (#2905 Q5 A, Q7 A): a section holds an ordered LIST of settings blocks, not one. Typed from the decisions: Fields
 // #3345: Page navigation holds the row and its item, the sets whose current page's bar Current page indicator sets
 // (typed here; the bar itself is Link's, which keeps its own section).
-const WIRE_PAGENAVS: [string, string[]][] = [['Page navigation', ['PageNav', 'PageNav.Item']]];
+const WIRE_PAGENAVS: [string, string[]][] = [['Page navigation', ['PageNav', 'NavItem']]];
 ok(JSON.stringify(drawn('pagenavs')) === JSON.stringify(WIRE_PAGENAVS), `#3345: Page navigation holds PageNav and PageNav.Item on its page's row (${JSON.stringify(drawn('pagenavs'))})`);
 // draws Field options, then Search options below it; Buttons, Tag, Dialog, Banner, Link and Radio one each; Other components and Subcomponents none.
 const WIRE_BLOCKS: Record<string, string[]> = { buttons: ['buttons'], fields: ['fields', 'search'], tags: ['tags'], dialogs: ['dialogs'], banners: ['banners'], links: ['links'], radios: ['radios'], pagenavs: ['pagenavs'], components: [], subcomponents: [] };

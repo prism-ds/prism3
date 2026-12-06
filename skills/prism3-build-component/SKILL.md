@@ -486,21 +486,20 @@ whose actual value comes from the host, not from the plan.
   **A selection mark on the page is a shape, so it binds `color.interactive.<c>.indicator.*`, never a text role and
   never the outline edge** (#3346, owner 2026-11-03; narrowed by Q-CC13 A, 2026-11-11). That covers the selected
   outline above, a selected tab's bar, a checked radio's ring, a switch's off thumb, a slider's disc and its
-  selected bar (#3398 A), and Pagination.Item's current-page underline (Q-CC12 A). The indicator matches the label's color, overrides included,
+  selected bar (#3398 A), Pagination.Item's current-page underline (Q-CC12 A), and NavItem's current-page bar and
+  vertical start edge (#4981 Q1). The indicator matches the label's color, overrides included,
   and a brand that quiets its outline edges (`border.*`) leaves it alone. A mark that sits on a fill takes the fill's
   side instead: a switch's on thumb, on the filled track, binds `interactive.<c>.on-fill`, and a checked radio's dot
-  is fill-colored (`interactive.<c>.fill.selected`). One named exception: Link's current-page bar, which PageNav.Item
-  inherits, binds `color.icon.link.*`, because link roles have no indicator twin and the edge setting does not reach
-  `icon.link.*` (Q-CC12 A). No shape binds `interactive.<c>.text.*`, even where the values match.
+  is fill-colored (`interactive.<c>.fill.selected`). Link's current-page bar, the one named exception that bound
+  `color.icon.link.*`, retired with Link's `selection` axis (#4981): navigation rows are NavItem. No shape binds `interactive.<c>.text.*`, even where the values match.
   The text cursor (caret) is the one shape exempt from that rule, by owner decision (#3397 A): it keeps the field's
   value ink, `color.text.primary`, matching CSS `caret-color: currentColor`.
 
   **The one exception to the constant weight: a choice between peers in a row** (Tab, the Segmented control's
-  segment, and Pagination.Item's current page, Q381; owner decisions). There the selected label takes the emphasis
+  segment, Pagination.Item's current page, Q381, and NavItem's current page, #4981 Q4; owner decisions). There the selected label takes the emphasis
   weight, and an invisible copy of the label in that weight holds the label box at its bold width in both states,
   so selecting one never moves its neighbors. The copy is a second text part the label's text property drives
-  through `also`, so it always spells the label. Tag and other in-place toggles keep the constant weight, and so
-  does PageNav.Item (Q8 A, Q-CC14 A): its current page is a Link, which keeps Link's constant weight.
+  through `also`, so it always spells the label. Tag and other in-place toggles keep the constant weight.
 - **Glyph ink binds an icon role, never a text role (#1471).** A `vector` or an icon `slot` paints from an
   `icon.*` role (`color.icon.primary`, or the interactive `icon.*` twin the engine mints beside `text.*`),
   never a `text.*` role — even where the two resolve to the same value. The label beside the glyph keeps
@@ -526,7 +525,7 @@ library. Its `ai.whenToUse` opens with one of two wordings: "Only as a child of 
 …". The prefixed set is `_accordion-indicator`, `_breadcrumb-separator` and `_slider-thumb`. A native slot's preferred item never takes the prefix
 (Q394): a designer inserts it from the assets panel, which works only for a published set, so it stays
 unprefixed even where its `ai.whenToUse` says "Only as a child of …". The slot items are `tab-item`,
-`list-item`, `segmented-control-segment`, `breadcrumb-item`, `pagination-item`, `page-nav-item`,
+`list-item`, `segmented-control-segment`, `breadcrumb-item`, `pagination-item`, `nav-item`,
 `step-item`, `code-input-cell`, `radio-row` and `menu-item`. The checkbox and radio controls (`checkbox-control`,
 `radio-control`) stay unprefixed because they may be used on their own.
 
@@ -726,7 +725,7 @@ Each entry names only the parts and keys that setting rewrites, and the validato
 | `buttonLabelWeight` | `{ labels: true }`: "Control label weight" reaches a def outside the button family, rebinding each size's label type | Tag |
 | `dialogTitleSize` | `{ titleType: 'title-type' }`, the key holding the title's `type.label.<rung>.<role>` | Dialog |
 | `bannerStyle` | `{ fills: ['info.fill', …] }`, the per-tone fills Outlined rebinds | Banner |
-| `currentIndicator` | `{ bar: 'bar' }`, the foot bar Partial draws at half the title's width | Link |
+| `currentIndicator` | `{ bar: 'bar' }`, the foot bar Partial draws at half the item's width | NavItem |
 | `outlineInteraction` | `{ opaqueFill: true }`, the outline/text hover takes the opaque fill under `opaque-fill` | the button families |
 
 Joining a setting changes what the def draws under it, so it is the owner's call, the same as the setting itself.
@@ -765,7 +764,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `tagStyle` | structural | pill outline or underline: two tag anatomies, with a 2px selected line |
 | `dialogTitleSize` | value | one text-style binding moves: the dialog title reads the large, medium or small label style |
 | `bannerStyle` | value | one fill binding per tone moves: the banner fills with the tone's tint or the page color |
-| `currentIndicator` | value | the current-page bar's width moves: the title's width or half of it, centered (Link's bar, so a PageNav item's too); one markup, the same states |
+| `currentIndicator` | value | the current-page bar's width moves: the item's width or half of it, centered (NavItem's horizontal bar, so a PageNav item's too); one markup, the same states |
 | `radioDot` | value | three tokens' values move: `control.size.{sm,md,lg}.dot`, which Radio's dot binds, hold a share of the box edge |
 | `buttonIcons` | structural | icons beside the label, or pinned to the edges with the label centered between: two layouts |
 | `buttonContentSize` | value | a medium button reads the small label style and icon size |

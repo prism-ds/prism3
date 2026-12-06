@@ -3373,12 +3373,20 @@
           "name": "label"
         },
         {
+          "name": "size",
+          "default": "medium",
+          "values": [
+            "medium"
+          ]
+        },
+        {
           "name": "renderLink"
         }
       ],
       "sizes": [
         "medium"
-      ]
+      ],
+      "sizeDefault": "medium"
     },
     {
       "id": "pagination",
@@ -10502,6 +10510,13 @@
         ]
       },
       {
+        "id": "page-nav",
+        "default": "medium",
+        "values": [
+          "medium"
+        ]
+      },
+      {
         "id": "pagination",
         "default": "medium",
         "values": [
@@ -12522,7 +12537,7 @@
       "components": [
         "field-label"
       ],
-      "detail": "field-label defaults size to small; 54 of 55 sized components default to medium"
+      "detail": "field-label defaults size to small; 55 of 56 sized components default to medium"
     },
     {
       "kind": "prop default",
@@ -12746,14 +12761,6 @@
         "nav-item"
       ],
       "detail": "nav-item has the variant axes selection and expansion and no props of those names"
-    },
-    {
-      "kind": "axis without prop",
-      "subject": "page-nav",
-      "components": [
-        "page-nav"
-      ],
-      "detail": "page-nav has the variant axis size and no prop of that name"
     },
     {
       "kind": "axis without prop",

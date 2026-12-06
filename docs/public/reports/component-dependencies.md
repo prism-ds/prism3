@@ -137,15 +137,15 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | avatar | presenceDot | nest | badge | nest-exposed | type=dot, style=contained, size=medium, emphasis=bold, tone=success | — | tone |
 | banner | action | nest | button | nest-fixed | appearance=text, size=small, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false | — | — |
 | banner | close | nest | flush-icon-button-neutral | nest-fixed | shape=flush, size=small, surface=default, state=rest | — | — |
-| banner | link | nest | link | nest-fixed | style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest | — | — |
-| breadcrumb-item | crumb | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest | size | state |
+| banner | link | nest | link | nest-fixed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | — | — |
+| breadcrumb-item | crumb | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | size | state |
 | breadcrumb-item | overflow | nest | flush-icon-button-neutral | nest-exposed | shape=flush, size=small, surface=default, state=rest | — | state |
 | breadcrumb-item | separator | nest | _breadcrumb-separator | nest-fixed | type=chevron | — | — |
 | breadcrumb-item | separatorSlash | nest | _breadcrumb-separator | nest-fixed | type=slash | — | — |
 | breadcrumbs | item1 | nest | breadcrumb-item | nest-fixed | kind=ancestor, separator=chevron, size=medium | separator, size | — |
 | breadcrumbs | item2 | nest | breadcrumb-item | nest-fixed | kind=ancestor, separator=chevron, size=medium | separator, size | — |
 | breadcrumbs | item3 | nest | breadcrumb-item | nest-fixed | kind=current, separator=chevron, size=medium | size | — |
-| breadcrumbs | parentLink | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest | size | state |
+| breadcrumbs | parentLink | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | size | state |
 | button | focusRing | absolute | focus-ring | nest-fixed | surface=default | surface | — |
 | button | spinner | overlay | spinner | swap | — | — | — |
 | button-destructive | focusRing | absolute | focus-ring | nest-fixed | surface=default | surface | — |
@@ -256,7 +256,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | slider | message | nest | field-message | nest-fixed | status=default | — | — |
 | slider | thumb | nest | _slider-thumb | nest-fixed | size=medium, state=rest | size | — |
 | slider | thumbMin | nest | _slider-thumb | nest-fixed | size=medium, state=rest | size | — |
-| step-item | link | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest | size | state |
+| step-item | link | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | size | state |
 | steps | step1 | nest | step-item | nest-fixed | status=complete, orientation=horizontal, size=medium | orientation, size | — |
 | steps | step2 | nest | step-item | nest-fixed | status=current, orientation=horizontal, size=medium | orientation, size | — |
 | steps | step3 | nest | step-item | nest-fixed | status=upcoming, orientation=horizontal, size=medium | orientation, size | — |

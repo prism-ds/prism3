@@ -5528,8 +5528,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     ['dialogTitleSize', 'medium'], ['dialogTitleSize', 'small'],
     // #2924 (Q707 A): "Banner style: Outlined" adds no token; it moves only the materialized Banner def.
     ['bannerStyle', 'outlined'],
-    // #3345 (Q10 B: Partial is the default): "Current page indicator: Full width" adds no token; it moves only the materialized Link def's bar.
-    ['currentIndicator', 'full'],
+    // #3345, #4981 Q3 (Full is the default since #4981): "Current page indicator: Partial" adds no token; it moves only the materialized NavItem def's bar.
+    ['currentIndicator', 'partial'],
   ];
   const getIn = (o: any, key: string): unknown => key.split('.').reduce((a, p) => a?.[p], o);
   const setIn = (o: any, key: string, v: unknown): any => {

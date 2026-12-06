@@ -19,7 +19,7 @@ One destination in a navigation: a header, a page navigation, a side navigation 
 
 Shown on the default member: orientation `horizontal`, selection `unselected`, expansion `none`.
 
-1. **Container** — The item: the whole box is the link. Horizontal items hug their label; vertical items fill their column. A current vertical item shows a 2px edge at its start and a light tint.
+1. **Container** — The item: the whole box is the link. Horizontal items hug their label; vertical items stretch to their column, the chevron at the end. A current vertical item shows a 2px edge at its start and a light tint.
 2. **Content** — The optional leading icon, the label and the optional count.
 3. **Leading visual** (optional) — An optional icon before the label.
 4. **Label box** — Holds the label at the width of its bold weight, so marking an item current never moves the items beside it.
@@ -99,8 +99,8 @@ Page titles, one to three words, sentence case. Horizontal labels stay on one li
 ## Related components
 
 - **Built from:** `badge`, `focus-ring`
-- **Instead, consider:** `link`, `tabs`, `menu-item`
-- **Often used with:** `page-nav`, `icon`
+- **Instead, consider:** `link`
+- **Often used with:** `page-nav`, `icon`, `tabs`
 - **Replaces:**
   - a body link reused as a navigation row with a current state
   - a drawer built from Accordion headers and Link rows
@@ -178,7 +178,7 @@ Keyed by `orientation`, `selection`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.150` / `space.200` / `space.150` / `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; build width 240px (literal); stroke `border-width.none` |
+| `container` | `space.150` / `space.200` / `space.150` / `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; stroke `border-width.none` |
 | `container/content` | — | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
@@ -189,7 +189,7 @@ Keyed by `orientation`, `selection`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.150` / `space.200` / `space.150` / `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; build width 240px (literal); top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.thick` |
+| `container` | `space.150` / `space.200` / `space.150` / `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.thick` |
 | `container/content` | — | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |

@@ -14,8 +14,9 @@
  * {collapsed, expanded} coordinates = 32 members. One size: the 44px floor, the 16px inline inset and
  * `type.label.md.*`, the #4975 measurement, so a plain row and an expandable row line up by construction.
  *
- *   - D1 — one item, two orientations. Horizontal (header, page nav) hugs its label; vertical (side nav, drawer) is
- *     BUILT at 240px wide and fills its column (`builtSize`), with the chevron pushed to the end (`space-between`).
+ *   - D1 — one item, two orientations. Both hug as built; a vertical item (side nav, drawer) is stretched to its
+ *     column, and `space-between` carries the chevron to the row's end. (`builtSize` cannot leave the horizontal member
+ *     hugging: it names a width for every value of its axis.)
  *   - NEUTRAL AT REST (2026-12-06 confirmation 2): `color.interactive.neutral.text.*`, Menu.Item's and Tab's unselected
  *     ink. The current item keeps the same ink: the bar and the bold label carry it (Q4), never color alone.
  *   - HOVER (Q5): a text color step only — `interactive.neutral.text.hover` — with no fill and no bar preview. That is
@@ -138,15 +139,15 @@ export const navItem: ComponentDef = {
         kind: 'box', mirror: 'reverses',
         role: 'target',
         paintSlots: ['overlay', 'border'],
-        // Horizontal hugs its label; vertical is built 240 wide and fills the column a host gives it.
+        // Both orientations hug their content as built. A vertical item placed in a column is stretched to the column's
+        // width, and `space-between` then carries the chevron to the row's end.
         layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'hug', y: 'hug' } },
-        builtSize: { axis: 'orientation', widths: { vertical: 240 } },
         minHeight: 'min-height',
         padding: { block: 'orientation.{orientation}.padding-y', inlineLabel: 'padding-x' },
         gap: 'gap',
         strokeEdges: { top: 'edge-none', right: 'edge-none', bottom: 'edge-none', left: 'edge-start.{orientation}.{selection}' },
         children: ['content', 'collapsedGlyph', 'expandedGlyph', 'bar', 'focusRing'],
-        note: 'The item: the whole box is the link. Horizontal items hug their label; vertical items fill their column. A current vertical item shows a 2px edge at its start and a light tint.',
+        note: 'The item: the whole box is the link. Horizontal items hug their label; vertical items stretch to their column, the chevron at the end. A current vertical item shows a 2px edge at its start and a light tint.',
       },
       content: {
         kind: 'box', mirror: 'reverses',
@@ -373,7 +374,7 @@ export const navItem: ComponentDef = {
 
   composition: {
     composesWith: ['badge', 'focus-ring'],
-    alternativeTo: ['link', 'tabs', 'menu-item'],
+    alternativeTo: ['link'],
     replacesPatterns: ['a body link reused as a navigation row with a current state', 'a drawer built from Accordion headers and Link rows', 'role="menu" or roving tabindex on a site navigation', 'a current page told apart by color alone'],
     supersededBy: [],
     planned: [],

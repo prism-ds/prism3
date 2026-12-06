@@ -4493,8 +4493,9 @@ for (const b of brands) {
       divider: { keys: [], sizes: [], bare: ['horizontal.gap', 'vertical.gap'] },
       'breadcrumb-item': { keys: ['gap'], sizes: ['small', 'medium'] },
       breadcrumbs: { bare: ['back-gap'], keys: ['gap'], sizes: ['small', 'medium'] },
-      // Page navigation (#3345): the gap between items, Breadcrumbs' two sizes.
-      'page-nav': { keys: ['gap'], sizes: ['small', 'medium'] },
+      // NavItem (#4981): the inline inset and the icon-to-label gap; one size. PageNav's gap left density with its
+      // sizes: its items touch.
+      'nav-item': { keys: [], sizes: [], bare: ['padding-x', 'gap'] },
       // Steps (#3055, DRAFT): the gap between a step's disc, name and line, and the same gap between steps.
       'step-item': { keys: ['gap'], sizes: ['small', 'medium'] },
       steps: { keys: ['gap'], sizes: ['small', 'medium'] },
@@ -4552,7 +4553,7 @@ for (const b of brands) {
       // the small gap at space.050, as Link's does.
       'breadcrumb-item': { compact: 'small 4 · medium 6', comfortable: 'small 4 · medium 8', spacious: 'small 6 · medium 12' },
       breadcrumbs: { compact: 'bare 4 · small 4 · medium 6', comfortable: 'bare 4 · small 4 · medium 8', spacious: 'bare 6 · small 6 · medium 12' },
-      'page-nav': { compact: 'small 12 · medium 20', comfortable: 'small 16 · medium 24', spacious: 'small 20 · medium 32' },
+      'nav-item': { compact: 'bare 12/6', comfortable: 'bare 16/8', spacious: 'bare 20/12' },
       // Steps (#3055, DRAFT): comfortable is the build's space.075 / space.100, one ladder step each way.
       'step-item': { compact: 'small 4 · medium 6', comfortable: 'small 6 · medium 8', spacious: 'small 8 · medium 12' },
       steps: { compact: 'small 4 · medium 6', comfortable: 'small 6 · medium 8', spacious: 'small 8 · medium 12' },
@@ -4615,7 +4616,7 @@ for (const b of brands) {
       // #2666: the label-to-separator gap inside an item, and the same gap between items.
       'breadcrumb-item': ['size.small.gap', 'size.medium.gap'],
       breadcrumbs: ['size.small.gap', 'size.medium.gap'],
-      'page-nav': ['size.small.gap', 'size.medium.gap'],
+      'nav-item': ['gap'],
       // #3055: the gap between a step's disc, name and line, and between steps.
       'step-item': ['size.small.gap', 'size.medium.gap'],
       steps: ['size.small.gap', 'size.medium.gap'],
@@ -4686,6 +4687,7 @@ for (const b of brands) {
       popover: { prefix: 'bare', lt: [['gap', 'pad']] },
       // #4007: the item's gap is tighter than its inline padding.
       'menu-item': { prefix: 'bare', lt: [['gap', 'padding-x']] },
+      'nav-item': { prefix: 'bare', lt: [['gap', 'padding-x']] },
     };
     const GAP_TAILS = ['gap', 'check-gap'];
     // `pad` (#2579): Banner's one padding, block and inline alike.
@@ -12471,8 +12473,8 @@ arm: {
       ['dialogTitleSize', 'medium'], ['dialogTitleSize', 'small'],
       // #2924 (Q707 A): "Banner style: Outlined" adds no token; it moves only the materialized Banner def.
       ['bannerStyle', 'outlined'],
-      // #3345 (Q10 B: Partial is the default): "Current page indicator: Full width" adds no token; it moves only the materialized Link def's bar.
-      ['currentIndicator', 'full'],
+      // #3345, #4981 Q3 (Full is the default since #4981): "Current page indicator: Partial" adds no token; it moves only the materialized NavItem def's bar.
+      ['currentIndicator', 'partial'],
     ];
     const pairName = ([k, v]: [string, unknown]): string => `${k}=${JSON.stringify(v)}`;
     const getIn = (o: any, key: string): unknown => key.split('.').reduce((a, p) => a?.[p], o);
@@ -22220,7 +22222,9 @@ arm: {
       breadcrumbs: 2, 'breadcrumb-item': 9, '_breadcrumb-separator': 9,
       // Steps (#3055): the indicator is placed on its own; its step is a part the indicator places.
       steps: 2, 'step-item': 9,
-      'page-nav': 2, 'page-nav-item': 9,
+      // NavItem (#4981): placed on its own in a header, side navigation or drawer (no host is registered for those),
+      // and the item PageNav places in its row.
+      'page-nav': 2, 'nav-item': 2,
       // Provider logo (#2343): a glyph other components carry, placed alone only in a row of accepted cards.
       'provider-logo': 3,
       // Toggle button (#4112, the proposal's tier): a top-level control that loses the tiebreak to Button.
@@ -23823,17 +23827,17 @@ arm: {
       const labelStyle = (n: LN): string | undefined => (n.name === 'label' ? n.textStyle : n.children.map(labelStyle).find(Boolean));
       const plans = figmaAnatomySet(linkDef, { swapTarget: 'FPO-default-icon' });
       const rows = plans.map((p) => ({ c: p.coord as Record<string, string>, size: String(p.size), style: labelStyle(p.root as unknown as LN) }));
-      ok(plans.length === 192, `#2580 link/members: style 2 × weight 2 × size 4 × surface 2 × 4 states = 128 members, plus the 64 current-page members on standalone (#2872, Q507.2 A) = 192; size gained x-small (#3179, D-A5 A) (got ${plans.length})`);
+      ok(plans.length === 256, `#2580 link/members: style 2 × weight 2 × size 4 × surface 2 × tone 2 × 4 states = 256; size gained x-small (#3179, D-A5 A), the current-page members left and the tone arrived (#4981 D3) (got ${plans.length})`);
       const want = (r: { c: Record<string, string>; size: string }, underlined: boolean) =>
         figmaTextStyleName(`type.body.${RUNG[r.size]}.${ROLE[r.c.weight]}${underlined ? '-link' : ''}`);
-      // The current page (#2872) is held by its own arm; Q289.2 A is the unselected standalone link.
-      const standalone = rows.filter((r) => r.c.style === 'standalone' && r.c.selection === 'unselected');
+      // Q289.2 A, at both tones (#4981 D3: the tone never moves the underline rule).
+      const standalone = rows.filter((r) => r.c.style === 'standalone');
       const sOff = standalone.filter((r) => r.style !== want(r, UNDERLINED_STANDALONE.has(r.c.state)));
-      ok(standalone.length === 64 && sOff.length === 0,
+      ok(standalone.length === 128 && sOff.length === 0,
         `#2580 link/standalone (Q289.2 A): a standalone link is plain at rest and underlined at hover, pressed and focus-visible, at every weight, size and surface (${standalone.length} members${sOff.length ? `; OFF: ${sOff.map((r) => `${JSON.stringify(r.c)} ${r.size} → ${r.style}`).join('; ')}` : ''})`);
       const inline = rows.filter((r) => r.c.style === 'inline');
       const iOff = inline.filter((r) => r.style !== want(r, true));
-      ok(inline.length === 64 && iOff.length === 0,
+      ok(inline.length === 128 && iOff.length === 0,
         `#2580 link/inline (Q289.2 A): an inline link is underlined at every state, weight, size and surface (${inline.length} members${iOff.length ? `; OFF: ${iOff.map((r) => `${JSON.stringify(r.c)} ${r.size} → ${r.style}`).join('; ')}` : ''})`);
       const restMd = (weight: string) => rows.find((r) => r.c.style === 'standalone' && r.c.weight === weight && r.c.surface === 'default' && r.size === 'medium' && r.c.state === 'rest')?.style;
       const weightProp = linkDef.props.find((p) => p.name === 'weight');
@@ -23859,7 +23863,7 @@ arm: {
       };
       const PX: Record<string, number> = { 'x-small': 12, small: 14, medium: 16, large: 18 };
       const tierOff = rows.filter((r) => !r.style?.startsWith('body/') || pxOf(r.style) !== PX[r.size]);
-      ok(rows.length === 192 && tierOff.length === 0,
+      ok(rows.length === 256 && tierOff.length === 0,
         `#2580 link/body-tier (Q297.1, D-A5 A): every member, standalone and inline, sets body type at 12 / 14 / 16 / 18px by size, x-small the one 12px size${tierOff.length ? `; OFF: ${tierOff.slice(0, 4).map((r) => `${JSON.stringify(r.c)} ${r.size} → ${r.style} (${pxOf(r.style ?? '')}px)`).join('; ')}` : ''}`);
 
       // Q297.2 — a trailing icon only, on standalone members only, 16px with 14px and 16px text and 20px with 18px text.
@@ -23888,8 +23892,8 @@ arm: {
       // its own emphasis role and keeps the underlined twin, rather than the `strong` it does not emit.
       const refLegacyShape = figmaAnatomySet(applyWeightIntent(linkDef, { ...DEFAULT_WEIGHT_AVAILABILITY, body: ['default', 'emphasis'] }), { swapTarget: 'FPO-default-icon' });
       const refLegacyAt = (state: string) => refLegacyShape.map((p) => ({ c: p.coord as Record<string, string>, size: String(p.size), style: labelStyle(p.root as unknown as LN) }))
-        .find((r) => r.c.style === 'standalone' && r.c.selection === 'unselected' && r.c.weight === 'emphasis' && r.c.surface === 'default' && r.size === 'medium' && r.c.state === state)?.style;
-      ok(refLegacyShape.length === 192 && refLegacyAt('rest') === 'body/md/emphasis' && refLegacyAt('hover') === 'body/md/emphasis-link',
+        .find((r) => r.c.style === 'standalone' && r.c.tone === 'interactive' && r.c.weight === 'emphasis' && r.c.surface === 'default' && r.size === 'medium' && r.c.state === state)?.style;
+      ok(refLegacyShape.length === 256 && refLegacyAt('rest') === 'body/md/emphasis' && refLegacyAt('hover') === 'body/md/emphasis-link',
         `#2580 link/weight-intent (Q297.1, #1602): in a [default, emphasis] body brand, emphasis binds body/md/emphasis at rest and body/md/emphasis-link at hover (got ${refLegacyShape.length} members, ${refLegacyAt('rest')} / ${refLegacyAt('hover')})`);
 
       ok(JSON.stringify(linkDef.variants.style) === JSON.stringify(['standalone', 'inline'])
@@ -23937,13 +23941,13 @@ arm: {
     const labelStyle = (n: LN): string | undefined => (n.name === 'label' ? n.textStyle : n.children.map(labelStyle).find(Boolean));
     const xs = figmaAnatomySet(linkDef, { swapTarget: 'FPO-default-icon' }).filter((p) => String(p.size) === 'x-small');
     const at = (c: Record<string, string>) => xs.find((p) => Object.entries(c).every(([k, v]) => (p.coord as Record<string, string>)[k] === v));
-    const inlineRest = at({ style: 'inline', weight: 'default', surface: 'default', selection: 'unselected', state: 'rest' });
+    const inlineRest = at({ style: 'inline', weight: 'default', surface: 'default', tone: 'interactive', state: 'rest' });
     const inlineStyle = inlineRest ? labelStyle(inlineRest.root as unknown as LN) : undefined;
     const usage = linkDef.docs?.usage ?? '';
-    ok(JSON.stringify(linkDef.variants.size) === JSON.stringify(['medium', 'x-small', 'small', 'large']) && xs.length === 48
+    ok(JSON.stringify(linkDef.variants.size) === JSON.stringify(['medium', 'x-small', 'small', 'large']) && xs.length === 64
       && inlineStyle === figmaTextStyleName('type.body.xs.default-link')
       && usage.includes('Keep x-small for dense metadata, such as an order row or a legal line, not running body text.'),
-      `#3179 link x-small (D-A5 A, Q3179.1 A): size is [medium, x-small, small, large], x-small projects 48 members, an inline default link at rest binds type.body.xs.default-link, and the usage keeps x-small for dense metadata (axis ${JSON.stringify(linkDef.variants.size)}, ${xs.length} members, inline rest ${inlineStyle})`);
+      `#3179 link x-small (D-A5 A, Q3179.1 A): size is [medium, x-small, small, large], x-small projects 64 members (48 before #4981's tone and its 16 current-page members), an inline default link at rest binds type.body.xs.default-link, and the usage keeps x-small for dense metadata (axis ${JSON.stringify(linkDef.variants.size)}, ${xs.length} members, inline rest ${inlineStyle})`);
   }
 
   // ---- #2666: BREADCRUMBS, the approved wireframe (every numbered call A, 2026-10-16) — each held against a literal ----
@@ -23995,7 +23999,7 @@ arm: {
       const crumbOff = itemPlans.filter((p) => {
         const c = find(p.root, 'crumb');
         if (p.kind !== 'ancestor') return !!c;
-        return !(c && c.nestTarget === 'link' && JSON.stringify(c.nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', selection: 'unselected', state: 'rest' })
+        return !(c && c.nestTarget === 'link' && JSON.stringify(c.nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', tone: 'interactive', state: 'rest' })
           && JSON.stringify(c.nestExpose) === '["state"]');
       });
       ok(crumbOff.length === 0, `#2666 breadcrumbs/crumb (calls 3 A, 4 A): an ancestor nests Link inline, default weight, at its own size, state exposed, and nothing else nests it${crumbOff.length ? ` — OFF: ${crumbOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
@@ -24058,7 +24062,7 @@ arm: {
         const g = find(p.root, 'backGlyph'), l = find(p.root, 'parentLink');
         if (p.path !== 'parent') return !!g || !!l;
         return !(g && l && p.root.children.indexOf(g) === 0 && p.root.children.indexOf(l) === 1 && g.nestTarget === 'icon/chevron-left' && g.descendantFills === 'color/icon/link/default'
-          && g.bound?.width === 'icon/size/xs' && l.nestTarget === 'link' && JSON.stringify(l.nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', selection: 'unselected', state: 'rest' })
+          && g.bound?.width === 'icon/size/xs' && l.nestTarget === 'link' && JSON.stringify(l.nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', tone: 'interactive', state: 'rest' })
           && JSON.stringify(l.nestExpose) === '["state"]' && JSON.stringify(l.nestOverrides) === '[{"property":"label","type":"TEXT","value":"Parent page"}]');
       });
       ok(parOff.length === 0, `#2666 breadcrumbs/parent (call 11 A): the parent path is a 16px chevron-left in color/icon/link/default before an inline Link reading "Parent page"${parOff.length ? ` — OFF: ${parOff.map((p) => `${p.path}/${p.size}`).join(', ')}` : ''}`);
@@ -24224,7 +24228,7 @@ arm: {
       const INK: Record<string, string> = { upcoming: 'color/text/secondary', current: 'color/text/primary', error: 'color/text/primary' };
       const nameOff = itemPlans.filter((p) => {
         const links = all(p.root).filter((n) => n.nestTarget === 'link'), t = find(p.root, 'label');
-        if (p.status === 'complete') return !(links.length === 1 && !t && JSON.stringify(links[0].nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', selection: 'unselected', state: 'rest' }) && JSON.stringify(links[0].nestExpose) === '["state"]');
+        if (p.status === 'complete') return !(links.length === 1 && !t && JSON.stringify(links[0].nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', tone: 'interactive', state: 'rest' }) && JSON.stringify(links[0].nestExpose) === '["state"]');
         return !(links.length === 0 && t && t.type === 'TEXT' && t.paints?.fills === INK[p.status] && t.textStyle === `body/${p.size === 'medium' ? 'md' : 'sm'}/default`);
       });
       ok(nameOff.length === 0, `#3055 steps/name (decision 3): only a complete step's name is a Link (inline, default weight, state exposed); every other name is body text, primary at current and error, secondary at upcoming${nameOff.length ? ` — OFF: ${nameOff.map((p) => `${p.status}/${p.orient}/${p.size}`).join(', ')}` : ''}`);
@@ -24551,13 +24555,14 @@ arm: {
     // and its selected tint is the subtle-fill Tag binds, so a solid-tint or no-hover brand reaches it as it reaches a tag.
     // `pagination-item` joins (#2665): a page cell's hover and pressed are IconButton.Neutral ghost's neutral wash.
     // `menu-item` joins (#4007): its highlight is the neutral wash, so the brand's wash steps reach it.
+    // `nav-item` joins (#4981 Q6): a vertical current item's tint is Tag's subtle fill, so a no-hover brand drops it.
     // `code-input-cell` joined with #2428 and every field (text-field, password-field, search-field, select, textarea) left
     // with #2926: a field binds no wash, so the lever has nothing to reach on it.
     // `toggle-button` and `toggle-icon-button` join (#4112): an unselected toggle's hover and pressed are Button.Neutral's
     // wash, and its selected tint is Tag's subtle fill, so a solid-tint or no-hover brand reaches them as it reaches a tag.
     // They stay out of the opaque fill below, on Tag's reason: a fill on an unselected toggle reads as selected.
-    ok(JSON.stringify(binders) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
-      `#1608 the wash binders the lever reaches: button ×3, flush-icon-button ×3 (round), icon-button ×3, menu-item, pagination-item, segmented-control-segment, tag, the two toggles, and no field (${binders.join(', ')})`);
+    ok(JSON.stringify(binders) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'nav-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
+      `#1608 the wash binders the lever reaches: button ×3, flush-icon-button ×3 (round), icon-button ×3, menu-item, nav-item (its vertical current tint, #4981), pagination-item, segmented-control-segment, tag, the two toggles, and no field (${binders.join(', ')})`);
     // #3071 (owner Q3071.4 A): the opaque fill reaches Button, Icon button and Flush icon button only. Tag, Segmented
     // control and Pagination keep the neutral wash: a fill on an unselected item reads as selected.
     const opaqueReach = componentDefs.filter((d) => applyOutlineInteraction(d, 'opaque-fill') !== d).map((d) => d.id).sort();
@@ -25025,6 +25030,7 @@ arm: {
     // `style` and `state` joined with Link (#2580, owner Q289.2 A): a standalone link binds its plain style at rest and the
     // underlined twin at hover, pressed and focus, and an inline link the underlined twin throughout. `state` is the first
     // non-variant axis here, and the schema admits it in a type key only (`component-schema.ts`, `keyAxes`).
+    // `selection` stays with Tab and joins NavItem (#4981); Link's label crossed it from #2872 until #4981 retired the axis.
     const TYPE_KEY_AXES = ['size', 'weight', 'appearance', 'selection', 'style', 'state'] as const;
     // The (def, part) pairs that template a `type` key, and the axes each one names — authored from
     // reading the six defs, and asserted below to be exactly the set the corpus contains. Both
@@ -25072,6 +25078,9 @@ arm: {
       { def: switchRow, part: 'label', axes: { size: 2 } },
       // `tag` (2026-09-27) binds Button's three label rungs, so three sizes discriminate into three styles.
       { def: tag, part: 'label', axes: { size: 3 } },
+      // NAVITEM (#4981 Q4): the label is regular, or the emphasis weight on the current item: one size, two styles across
+      // `selection`. Collapsing it onto one weight fails BY NAME.
+      { def: componentDefs.find((d) => d.id === 'nav-item')!, part: 'label', axes: { selection: 2 } },
       // `tab` (#2416) binds the same three label rungs, at ONE weight across `selection` (owner Q178.1 A).
       // Q226 A: the label's weight follows `selection`; the bold reserve is the selected weight at every size.
       { def: tab, part: 'label', axes: { selection: 2, size: 3 } },
@@ -25112,10 +25121,9 @@ arm: {
       { def: componentDefs.find((d) => d.id === 'list-item')!, part: 'number', axes: { size: 4 }, at: { type: 'ordered' } },
       // LINK (#2580): the label crosses size, weight, style and, the first type key to do so, the interaction state. The
       // underline is the state half: a standalone link is plain at rest and underlined at hover, pressed and focus.
-      // `selection` (#2872, Q507.4) is ONE style at the rest coordinate this sweep holds: the current page and its
-      // unselected twin are both plain at rest, and part only at hover, pressed and focus, where the current page stays
-      // plain. That half is held by `#2872 link hover on current`, which reads every member.
-      { def: componentDefs.find((d) => d.id === 'link')!, part: 'label', axes: { size: 4, weight: 2, style: 2, selection: 1, state: 2 } },
+      // `tone` (#4981 D3) is ONE style: the tone moves the ink, never the type or the underline (`#4981 link: neutral
+      // inline` holds that by member).
+      { def: componentDefs.find((d) => d.id === 'link')!, part: 'label', axes: { size: 4, weight: 2, style: 2, tone: 1, state: 2 } },
       // BREADCRUMBS (#2666, call 4 A): the current page binds the two default body rungs. It exists only on a current
       // member.
       { def: componentDefs.find((d) => d.id === 'breadcrumb-item')!, part: 'label', axes: { size: 2 }, at: { kind: 'current' } },
@@ -27410,15 +27418,16 @@ arm: {
       ok(markerFacts(ctlPage) === 'ABSOLUTE CENTER/CENTER centered', `#2345 control: without absoluteScale the centered child keeps CENTER/CENTER (got '${markerFacts(ctlPage)}')`);
     }
 
-    // ---- #2872: Link's current-page bar is built OUT OF FLOW across the FOOT, STRETCH/MAX, on BOTH legs ----
-    // The plan-level arm (`#2872 link bar`) proves the plan carries `footPin`; this proves each EXECUTOR writes it. On a
-    // current, focus-visible member (the bar beside the lifted ring): ABSOLUTE, the literal STRETCH/MAX typed here, at
-    // x 0, as wide as the member and flush with its bottom, measured against the member's own live box as the stub
-    // reports it. Mutation: the paste executor's foot splice dropped → `#2872 paste leg`.
+    // ---- #2872: a current-page bar is built OUT OF FLOW across the FOOT, STRETCH/MAX, on BOTH legs ----
+    // Link's bar until #4981; NavItem's horizontal bar since (the one foot pin left). The plan-level arm (`#4981 nav-item
+    // orientation`) proves the plan carries `footPin`; this proves each EXECUTOR writes it. On a current, focus-visible
+    // horizontal member (the bar beside the ring): ABSOLUTE, the literal STRETCH/MAX typed here, at x 0, as wide as the
+    // member and flush with its bottom, measured against the member's own live box as the stub reports it. Mutation: the
+    // paste executor's foot splice dropped → `#2872 paste leg`.
     {
-      const linkDef = componentDefs.find((d) => d.id === 'link')!;
-      const cur = figmaAnatomySet(linkDef, { swapTarget: 'FPO-default-icon' }).find((q) => q.coord.selection === 'selected' && q.coord.state === 'focus-visible')!;
-      const lOpts: StubOpts = { vars: [...planBoundVars(cur.root), ...planPaintVars(cur.root)], styles: planTextStyles(cur.root), comps: ['FPO-default-icon', 'focus-ring'] };
+      const linkDef = componentDefs.find((d) => d.id === 'nav-item')!;
+      const cur = figmaAnatomySet(linkDef, { swapTarget: 'FPO-default-icon' }).find((q) => q.coord.selection === 'selected' && q.coord.orientation === 'horizontal' && q.coord.state === 'focus-visible')!;
+      const lOpts: StubOpts = { vars: [...planBoundVars(cur.root), ...planPaintVars(cur.root)], styles: planTextStyles(cur.root), comps: ['FPO-default-icon', 'focus-ring', 'badge'] };
       const barFacts = (page: StubPage): string => {
         const all = page.children.flatMap((c) => [c, ...(((c as Record<string, unknown>).children as Record<string, unknown>[] | undefined) ?? [])]);
         const root = all.find((c) => c.name === planComponentName(cur)) as Record<string, unknown> | undefined;
@@ -27432,12 +27441,12 @@ arm: {
       const pastePage: StubPage = { children: [] };
       const pasted = await runPayload(planToPluginJs(cur), { ...lOpts, page: pastePage });
       ok(barFacts(pastePage) === WANT_BAR && pasted.misses.length === 0,
-        `#2872 paste leg: Link's current-page bar is ${WANT_BAR} (got '${barFacts(pastePage)}'; misses ${JSON.stringify(pasted.misses)})`);
+        `#2872 paste leg: NavItem's current-page bar is ${WANT_BAR} (got '${barFacts(pastePage)}'; misses ${JSON.stringify(pasted.misses)})`);
       const plugPage: StubPage = { children: [] };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the stub satisfies ComponentsApi
       const plugged = await applyComponentPlan([cur], makeFigmaStub({ ...lOpts, page: plugPage }) as any);
       ok(barFacts(plugPage) === WANT_BAR && plugged.misses.length === 0,
-        `#2872 plugin leg: Link's current-page bar is ${WANT_BAR} (got '${barFacts(plugPage)}'; misses ${JSON.stringify(plugged.misses)})`);
+        `#2872 plugin leg: NavItem's current-page bar is ${WANT_BAR} (got '${barFacts(plugPage)}'; misses ${JSON.stringify(plugged.misses)})`);
     }
 
     // ---- #4706: the FOCUS CARET is built OUT OF FLOW where it sat in the flow, MIN/MIN, on BOTH legs ----
@@ -27500,12 +27509,187 @@ arm: {
       }
     }
 
+    // ---- #4981: NAV ITEM — the indicator on the item, a real gap, neutral at rest, rows that line up ----
+    // Owner decisions on #4981 (2026-12-05 D1–D4, the 2026-12-06 confirmations, indicator Q1–Q6) and the #4975
+    // measurement. Every expectation is a literal typed from those comments (44px floor, 16px inset, label.md type, a
+    // 10–14px gap, 2px, the indicator role, neutral ink, a text step at hover, a left edge and a tint vertically), never
+    // read off the def (docs/34 shape 1). Numbers are each committed brand's own Figma export.
+    {
+      const nav = componentDefs.find((d) => d.id === 'nav-item')!;
+      type NN = { name: string; children: NN[]; bound?: Record<string, string>; paints?: Record<string, string>; textStyle?: string; footPin?: boolean };
+      const find = (n: NN, name: string): NN | undefined => n.name === name ? n : n.children.map((k) => find(k, name)).find(Boolean);
+      const members = figmaAnatomySet(nav, { swapTarget: 'FPO-default-icon' });
+      const C = (m: (typeof members)[number]) => m.coord as Record<string, string>;
+      const NAV_BRANDS = readdirSync(resolve(HERE, 'out/figma')).filter((b) => existsSync(resolve(HERE, 'out/figma', b, 'space.json'))).sort();
+      const varsOf = (brand: string, file: string): Map<string, any> => new Map((JSON.parse(readFileSync(resolve(HERE, 'out/figma', brand, file), 'utf8')).variables as { name: string; value: unknown }[]).map((v) => [v.name.replace(/^[^/]+\//, ''), v.value]));
+      // THE SHAPE: orientation [horizontal, vertical] × selection × expansion [none, collapsed, expanded] × 4 states, less
+      // horizontal × {collapsed, expanded} (a second level is vertical only, D1) = 8 + 24 = 32. Mutation: allow a
+      // horizontal second level (drop the exclusion) → `#4981 nav-item shape`.
+      ok(members.length === 32 && members.every((m) => C(m).orientation === 'vertical' || C(m).expansion === 'none')
+        && JSON.stringify(nav.variants.orientation) === JSON.stringify(['horizontal', 'vertical']) && JSON.stringify(nav.variants.expansion) === JSON.stringify(['none', 'collapsed', 'expanded'])
+        && JSON.stringify(nav.states) === JSON.stringify(['rest', 'hover', 'pressed', 'focus-visible']),
+        `#4981 nav-item shape: 32 members, a second level on vertical items only, no disabled and no visited (got ${members.length}; states ${JSON.stringify(nav.states)})`);
+
+      // ARM 1 — ROWS LINE UP BY CONSTRUCTION (#4975, owner decision A): every member, plain or expandable, horizontal or
+      // vertical, floors at size/md/min-height (44px in every brand), insets 16px (space/200) at both inline ends and sets
+      // its label in label/md (regular, or the emphasis weight when current). And a vertical plain row and its expandable
+      // twins bind the SAME geometry, key for key. Mutation: key the label type or the inset on `expansion` → this arm.
+      {
+        const off: string[] = [];
+        const geo = (m: (typeof members)[number]) => { const b = (m.root as NN).bound ?? {}; return JSON.stringify([b.minHeight, b.paddingLeft, b.paddingRight, b.paddingTop, b.paddingBottom, find(m.root as NN, 'label')?.textStyle]); };
+        for (const m of members) {
+          const b = (m.root as NN).bound ?? {};
+          const want = C(m).selection === 'selected' ? 'label/md/emphasis' : 'label/md/default';
+          if (b.minHeight !== 'size/md/min-height' || b.paddingLeft !== 'space/200' || b.paddingRight !== 'space/200' || find(m.root as NN, 'label')?.textStyle !== want)
+            off.push(`${planComponentName(m)}: ${geo(m)}`);
+          if (C(m).orientation === 'vertical' && C(m).expansion !== 'none') {
+            const twin = members.find((q) => C(q).orientation === 'vertical' && C(q).expansion === 'none' && C(q).selection === C(m).selection && C(q).state === C(m).state);
+            if (!twin || geo(twin) !== geo(m)) off.push(`${planComponentName(m)} vs its plain twin: ${geo(m)} ≠ ${twin ? geo(twin) : 'none'}`);
+          }
+        }
+        const px = NAV_BRANDS.map((b) => `${b}=${varsOf(b, 'size.json').get('size/md/min-height')}/${varsOf(b, 'space.json').get('space/200')}`);
+        ok(off.length === 0 && px.every((x) => x.endsWith('=44/16')),
+          `#4981 nav-item rows line up: every member floors at 44px, insets 16px and sets label/md, and a vertical expandable row binds its plain twin's geometry (#4975) (${off.length} off — ${off.slice(0, 2).join('; ') || 'none'}; ${px.join(', ')})`);
+      }
+
+      // ARM 2 — THE INDICATOR GAP (2026-12-06 confirmation 3: "a real gap from the label, about 10–14px, from the space
+      // scale"). A horizontal item's bar is pinned across its foot, 2px (border-width/thick), and the label sits a real
+      // gap above it: (item height − label line) / 2 − bar, the item being max(the 44px floor, 2 × block padding + the
+      // label line). It is padding, so a horizontal item that is NOT current binds the same block padding: the box never
+      // moves. Measured in every brand from its own export. Mutation: the horizontal block padding to space.100 (6px) or
+      // space.300 (22px) → `#4981 nav-item indicator gap`.
+      {
+        const off: string[] = [];
+        const hz = members.filter((m) => C(m).orientation === 'horizontal');
+        const pads = new Set(hz.map((m) => `${(m.root as NN).bound?.paddingTop}|${(m.root as NN).bound?.paddingBottom}`));
+        const padKey = (hz[0]?.root as NN | undefined)?.bound?.paddingBottom ?? '';
+        const gaps = NAV_BRANDS.map((b) => {
+          const space = varsOf(b, 'space.json'), bw = varsOf(b, 'border-width.json'), size = varsOf(b, 'size.json');
+          const styles = JSON.parse(readFileSync(resolve(HERE, 'out/figma', b, 'text-styles.json'), 'utf8')).styles as { name: string; properties: Record<string, { variable?: string; value?: any }> }[];
+          const st = styles.find((x) => x.name === 'label/md/default');
+          const fsVar = st?.properties.fontSize?.variable?.replace(/^[^/]+\//, '');
+          const allVars = new Map<string, any>();
+          for (const f of readdirSync(resolve(HERE, 'out/figma', b)).filter((f) => f.startsWith('core.') && f.endsWith('.json'))) for (const [k, v] of varsOf(b, f)) allVars.set(k, v);
+          const fs = Number(fsVar ? allVars.get(fsVar) : st?.properties.fontSize?.value);
+          const lh = st?.properties.lineHeight?.value;
+          const line = lh?.unit === 'PERCENT' ? fs * lh.value / 100 : lh?.unit === 'PIXELS' ? lh.value : fs * 1.2;
+          const pad = Number(space.get(padKey.replace(/^space\//, 'space/')));
+          const bar = Number(bw.get('border-width/thick'));
+          const H = Math.max(Number(size.get('size/md/min-height')), 2 * pad + line);
+          return { b, gap: (H - line) / 2 - bar, bar };
+        });
+        for (const m of hz.filter((q) => C(q).selection === 'selected')) {
+          const bar = find(m.root as NN, 'bar');
+          if (!bar || bar.footPin !== true || bar.bound?.height !== 'border-width/thick') off.push(`${planComponentName(m)}: bar ${JSON.stringify(bar ? { bound: bar.bound, footPin: bar.footPin } : 'missing')}`);
+        }
+        for (const m of hz.filter((q) => C(q).selection === 'unselected')) if (find(m.root as NN, 'bar')) off.push(`${planComponentName(m)}: a bar on an item that is not current`);
+        ok(off.length === 0 && pads.size === 1 && gaps.every((g) => g.gap >= 10 && g.gap <= 14 && g.bar === 2),
+          `#4981 nav-item indicator gap: the horizontal bar is 2px at the foot, 10–14px under the label in every brand, and every horizontal item binds the same block padding current or not (${off.length} off — ${off.slice(0, 2).join('; ') || 'none'}; padding ${[...pads].join(' / ')}; ${gaps.map((g) => `${g.b} ${g.gap.toFixed(1)}px`).join(', ')})`);
+      }
+
+      // ARM 3 — ORIENTATION (Q1, Q3, Q6). Horizontal current: the bar across the foot in the indicator role, stepped by
+      // state, and no start edge. Vertical current: no bar; a 2px start edge (strokeLeftWeight border-width/thick) in the
+      // indicator role, over the selection tint (interactive/primary/subtle-fill/selected). Every other member: no bar,
+      // every side's stroke weight border-width/none and no stroke or tint. Mutation: move the edge to the vertical
+      // item's top, or put the bar on vertical members → `#4981 nav-item orientation`.
+      {
+        const IND: Record<string, string> = { rest: 'rest', hover: 'hover', pressed: 'pressed', 'focus-visible': 'rest' };
+        const off: string[] = [];
+        for (const m of members) {
+          const c = C(m), root = m.root as NN, b = root.bound ?? {}, bar = find(root, 'bar');
+          const ind = `color/interactive/primary/indicator/${IND[c.state]}`;
+          const edges = [b.strokeTopWeight, b.strokeRightWeight, b.strokeBottomWeight, b.strokeLeftWeight].join(',');
+          const none = 'border-width/none';
+          if (c.selection === 'selected' && c.orientation === 'horizontal') {
+            if (bar?.paints?.fills !== ind || edges !== [none, none, none, none].join(',') || root.paints?.strokes || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${bar?.paints?.fills}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+          } else if (c.selection === 'selected') {
+            if (bar || edges !== [none, none, none, 'border-width/thick'].join(',') || root.paints?.strokes !== ind || root.paints?.fills !== 'color/interactive/primary/subtle-fill/selected') off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+          } else if (bar || edges !== [none, none, none, none].join(',') || root.paints?.strokes || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+        }
+        ok(off.length === 0,
+          `#4981 nav-item orientation: horizontal current = the indicator bar at the foot; vertical current = a 2px start edge in the indicator role over the selection tint; no other member draws a mark (${off.length} off — ${off.slice(0, 3).join('; ') || 'none'})`);
+      }
+
+      // ARM 4 — NEUTRAL AT REST, A TEXT STEP AT HOVER, NOTHING ELSE (confirmation 2, Q5). The label and any glyph take the
+      // neutral interactive ink, stepped rest → hover → pressed (focus-visible on rest), at every selection and
+      // orientation: the current item keeps the same ink, the bar and the bold carry it. Hover adds no fill and no bar:
+      // each hover member paints its box exactly as its rest twin does. Mutation: bind the label to the link role, or
+      // add a hover wash → `#4981 nav-item neutral`.
+      {
+        const RUNG: Record<string, string> = { rest: 'rest', hover: 'hover', pressed: 'pressed', 'focus-visible': 'rest' };
+        const off: string[] = [];
+        for (const m of members) {
+          const c = C(m), root = m.root as NN;
+          const ink = find(root, 'label')?.paints?.fills;
+          if (ink !== `color/interactive/neutral/text/${RUNG[c.state]}`) off.push(`${planComponentName(m)}: label ${ink}`);
+          for (const g of ['collapsedGlyph', 'expandedGlyph']) { const n = find(root, g); if (n && n.paints?.fills !== `color/interactive/neutral/icon/${RUNG[c.state]}`) off.push(`${planComponentName(m)}: ${g} ${n.paints?.fills}`); }
+          if (c.state === 'hover') {
+            const twin = members.find((q) => C(q).state === 'rest' && C(q).orientation === c.orientation && C(q).selection === c.selection && C(q).expansion === c.expansion);
+            if (JSON.stringify((twin?.root as NN | undefined)?.paints?.fills) !== JSON.stringify(root.paints?.fills) || (c.selection === 'unselected' && find(root, 'bar'))) off.push(`${planComponentName(m)}: hover box ${JSON.stringify(root.paints)} vs rest ${JSON.stringify((twin?.root as NN | undefined)?.paints)}`);
+          }
+        }
+        ok(off.length === 0, `#4981 nav-item neutral: the neutral ink at rest on every member, a text step at hover and pressed, and no fill or bar added at hover (${off.length} off — ${off.slice(0, 2).join('; ') || 'none'})`);
+      }
+
+      // ARM 5 — THE BOLD WIDTH IS RESERVED (Q4: "bar + bold label, with the label's bold width reserved so neighbours don't
+      // move"). Every member carries the zero-height clipping reserve holding the label in label/md/emphasis, and the
+      // Label property drives it, so a current item is never wider than its plain twin. Mutation: the reserve's type to
+      // the regular weight, or the `also` dropped → `#4981 nav-item bold reserve`.
+      {
+        const off = members.filter((m) => { const r = find(m.root as NN, 'reserve'), t = find(m.root as NN, 'labelReserve'); return r?.bound?.height !== 'space/0' || t?.textStyle !== 'label/md/emphasis'; }).map(planComponentName);
+        const also = (nav.figmaProperties?.texts as Record<string, { also?: string[] }> | undefined)?.label?.also ?? [];
+        ok(off.length === 0 && also.includes('labelReserve'), `#4981 nav-item bold reserve: every member reserves the bold label width, driven by the Label property (${off.length} off — ${off.slice(0, 2).join('; ') || 'none'}; also ${JSON.stringify(also)})`);
+      }
+
+      // ARM 6 — CONTRAST, MEASURED (SC 1.4.3, 1.4.11). The neutral label inks clear 4.5:1 and the indicator inks 3:1 on
+      // the page, and over the vertical tint composited on the page where a brand emits it, in every brand × mode.
+      // Mutation: the bar to `color.border.secondary` (a decorative ~2:1 rung) → `#4981 nav-item contrast`.
+      {
+        const solid = (c: { r: number; g: number; b: number }): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
+        const inks = new Set<string>(), marks = new Set<string>();
+        for (const m of members) {
+          const root = m.root as NN, ink = find(root, 'label')?.paints?.fills, bar = find(root, 'bar')?.paints?.fills, edge = root.paints?.strokes;
+          if (ink) inks.add(ink); if (bar) marks.add(bar); if (edge) marks.add(edge);
+        }
+        const low: string[] = [];
+        let measured = 0, tinted = 0, inkLo = Infinity, markLo = Infinity;
+        for (const b of NAV_BRANDS) for (const mode of ['light', 'dark', 'hc-light', 'hc-dark']) {
+          const f = resolve(HERE, 'out/figma', b, `color.${mode}.json`);
+          if (!existsSync(f)) { low.push(`${b}/${mode}: no export`); continue; }
+          const v = varsOf(b, `color.${mode}.json`);
+          const page = v.get('color/background/primary');
+          const tint = v.get('color/interactive/primary/subtle-fill/selected');
+          const grounds: [string, RGB][] = [['page', solid(page)]];
+          if (tint) { grounds.push(['tint', composite(solid(page), solid(tint), tint.a ?? 1)]); tinted++; }
+          for (const [set, floor] of [[inks, 4.5], [marks, 3]] as const) for (const ref of set) for (const [gname, g] of grounds) {
+            const fg = v.get(ref.replace(/^color\//, 'color/'));
+            if (!fg || (fg.a ?? 1) !== 1) { low.push(`${b}/${mode}: ${ref} ${fg ? `alpha ${fg.a}` : 'missing'}`); continue; }
+            const r = contrast(solid(fg), g); measured++;
+            if (floor === 4.5) inkLo = Math.min(inkLo, r); else markLo = Math.min(markLo, r);
+            if (r < floor) low.push(`${b}/${mode} ${ref} on ${gname} ${r.toFixed(2)} < ${floor}`);
+          }
+        }
+        ok(inks.size === 3 && marks.size === 3 && measured > 0 && low.length === 0,
+          `#4981 nav-item contrast: the 3 neutral label inks clear 4.5:1 and the 3 indicator inks 3:1 on the page and over the vertical tint, in every brand × mode (${measured} measured, ${tinted} cells with a tint; lowest ink ${inkLo.toFixed(2)}, lowest mark ${markLo.toFixed(2)}; ${low.length} under — ${low.slice(0, 3).join('; ') || 'none'})`);
+      }
+
+      // ARM 7 — THE CODE CONTRACT (D1, the brief's accessibility). aria-current="page" on the anchor, a disclosure with
+      // aria-expanded for a second level, and never role=menu or a roving tabindex as the item's own model. Mutation: drop
+      // aria-expanded from the codeOnly → `#4981 nav-item code contract`.
+      {
+        const text = [...codeOnlyText(nav.anatomy?.codeOnly), nav.accessibility?.aria ?? '', nav.accessibility?.keyboard ?? ''].join('\n');
+        const want = ['aria-current="page"', 'aria-expanded', '<a href', 'never role=menu'].filter((x) => !text.includes(x));
+        ok(want.length === 0 && /tabbed, not roving/i.test(text), `#4981 nav-item code contract: aria-current="page" on the link, a disclosure with aria-expanded, never role=menu, tabbed not roving (missing: ${want.join(', ') || 'none'})`);
+      }
+    }
+
     // ---- #3345: PAGE NAVIGATION — a <nav> of links, never a tablist; the current page's 2px bar, Full or Partial ----
-    // Owner decisions on #3345 (2026-11-03). Every literal below is typed from the decision comment, never read off a def
-    // or off `CURRENT_INDICATOR_PARTIAL_SHARE` (docs/34: the oracle is not derived from the subject).
+    // Owner decisions on #3345 (2026-11-03), and #4981 (2026-12-05/06): the items are NavItem, whose box carries the bar,
+    // Full by default. Every literal below is typed from the decision comments, never read off a def or off
+    // `CURRENT_INDICATOR_PARTIAL_SHARE` (docs/34: the oracle is not derived from the subject).
     {
       const pageNav = componentDefs.find((d) => d.id === 'page-nav')!;
-      const pageNavItem = componentDefs.find((d) => d.id === 'page-nav-item')!;
+      const pageNavItem = componentDefs.find((d) => d.id === 'nav-item')!;
       const tabsDef = componentDefs.find((d) => d.id === 'tabs')!;
       // ARM 1 — THE CODE CONTRACT (Q1 A). The code contract names a <nav>, a real <a href> and aria-current="page", and
       // carries no tab role, tablist or aria-selected anywhere a developer reads it (codeOnly and accessibility, the row's
@@ -27530,80 +27714,48 @@ arm: {
         ].filter(Boolean);
         ok(refs.length === 0, `#3345 tabs ↔ page-nav cross-reference: each names the other by id and in avoidWhen (${refs.join('; ') || 'both ways'})`);
       }
-      // ARM 3a — EVERY ITEM IS A LINK, the current one Link's current page (Q2). Each PageNav.Item member nests Link at
-      // style=standalone (Q7 B: plain at rest, underlined at hover): the other pages at selection=unselected, the current
-      // page at selection=selected (the member that draws the bar). PageNav's default items: the first current, the rest
-      // not.
+      // ARM 3a — EVERY ITEM IS A HORIZONTAL NAV ITEM (#4981: PageNav is a horizontal group of Nav items). PageNav's default
+      // items: the first current, the rest not, each a NavItem at orientation=horizontal with no second level.
       {
-        const off: string[] = [];
-        for (const m of figmaAnatomySet(pageNavItem, { swapTarget: 'FPO-default-icon' })) {
-          const n = m.root.children.find((c) => c.name === 'link') as { nestTarget?: string; nestVariant?: Record<string, string> } | undefined;
-          const cur = m.coord.selection === 'selected';
-          const v = n?.nestVariant ?? {};
-          if (n?.nestTarget !== 'link' || v.style !== 'standalone' || v.selection !== (cur ? 'selected' : 'unselected'))
-            off.push(`${planComponentName(m)}: ${JSON.stringify({ target: n?.nestTarget, style: v.style, selection: v.selection })}`);
-        }
-        const navItems = figmaAnatomySet(pageNav, { swapTarget: 'FPO-default-icon' }).map((m) => (m.root.children.find((c) => c.name === 'items')?.children ?? []).map((c) => `${(c as { nestTarget?: string }).nestTarget}:${(c as { nestVariant?: Record<string, string> }).nestVariant?.selection}`).join(','));
-        ok(off.length === 0 && navItems.length === 2 && navItems.every((s) => s === 'page-nav-item:selected,page-nav-item:unselected,page-nav-item:unselected'),
-          `#3345 page-nav items: every item nests Link, the current page at standalone/selected and the others standalone/unselected; PageNav's defaults are one current and two others (${off.length} off — ${off.slice(0, 2).join('; ') || 'none'}; rows ${JSON.stringify(navItems)})`);
+        const navItems = figmaAnatomySet(pageNav, { swapTarget: 'FPO-default-icon' }).map((m) => (m.root.children.find((c) => c.name === 'items')?.children ?? []).map((c) => { const v = (c as { nestVariant?: Record<string, string> }).nestVariant ?? {}; return `${(c as { nestTarget?: string }).nestTarget}:${v.orientation}/${v.expansion}/${v.selection}`; }).join(','));
+        ok(navItems.length === 1 && navItems.every((s) => s === 'nav-item:horizontal/none/selected,nav-item:horizontal/none/unselected,nav-item:horizontal/none/unselected'),
+          `#3345 page-nav items: every item is a horizontal NavItem with no second level; PageNav's defaults are one current and two others (#4981) (rows ${JSON.stringify(navItems)})`);
       }
-      // ARM 3a′ — THE OTHER PAGES ARE PLAIN AT REST, UNDERLINED AT HOVER (owner decision Q7 B, 2026-11-03: "plain at rest,
-      // underlined on hover", not "underlined always"). Each unselected item's nested Link is resolved to the Link member
-      // it lands on — at rest, and at hover with the same coordinate — and that member's label text style is read: a
-      // `-link` style is the underlined twin. The oracle is the decision's two literals (rest: no `-link`; hover: `-link`),
-      // never the item def's own claim. Mutation: the item's nested variant back to style=inline → this arm, by name.
-      {
-        const linkMembers = figmaAnatomySet(componentDefs.find((d) => d.id === 'link')!, { swapTarget: 'FPO-default-icon' });
-        const off: string[] = [];
-        let seen = 0;
-        for (const m of figmaAnatomySet(pageNavItem, { swapTarget: 'FPO-default-icon' }).filter((q) => q.coord.selection === 'unselected')) {
-          const v = ((m.root.children.find((c) => c.name === 'link') as { nestVariant?: Record<string, string> } | undefined)?.nestVariant) ?? {};
-          for (const [state, underlined] of [['rest', false], ['hover', true]] as const) {
-            const want = { ...v, state };
-            const lm = linkMembers.find((q) => q.size === want.size && Object.entries(want).every(([k, x]) => k === 'size' || q.coord[k] === x));
-            const label = lm?.root.children.find((c) => c.name === 'label');
-            const styles = label ? planTextStyles(label) : [];
-            seen++;
-            if (!lm || styles.length !== 1 || styles[0].endsWith('-link') !== underlined)
-              off.push(`${planComponentName(m)} at ${state}: ${lm ? styles.join('|') || 'no style' : `no Link member for ${JSON.stringify(want)}`}`);
-          }
-        }
-        ok(seen >= 4 && off.length === 0,
-          `#3345 page-nav items: the other pages are plain at rest and underlined at hover (Q7 B) (${seen} checked, ${off.length} off — ${off.slice(0, 2).join('; ') || 'none'})`);
-      }
-      // ARM 3a″ — PARTIAL IS THE ENGINE DEFAULT (owner decision Q10 B, 2026-11-03). Two legs, each against the literal
-      // 'partial' / 0.5 typed from the decision: the lever's declared default, and the def the null brand materializes
-      // (`specMaterialize`, which `apps/plugin/test-roundtrip.ts` holds equal to the plugin's `materializeForBrand(def,
-      // null)`) drawing Link's bar at half the title. Mutation: the lever's default, or the null chain's value, set to
-      // `full` → `#3345 page-nav indicator: Partial is the engine default`.
+      // ARM 3a″ — FULL IS THE ENGINE DEFAULT (owner decision #4981 Q3, 2026-12-06: "full item width (replaces the earlier
+      // Partial 50% default)"). Two legs, each against the literal 'full' typed from the decision: the lever's declared
+      // default, and the def the null brand materializes (`specMaterialize`, which `apps/plugin/test-roundtrip.ts` holds
+      // equal to the plugin's `materializeForBrand(def, null)`) drawing NavItem's bar with no share (the item's width).
+      // Mutation: the lever's default, or the null chain's value, set back to `partial` → `#4981 nav-item indicator: Full
+      // is the engine default`.
       {
         const lever = leverManifest.find((l) => l.key === 'currentIndicator');
-        const bar = (specMaterialize(componentDefs.find((d) => d.id === 'link')!).anatomy?.parts.bar ?? {}) as { footShare?: number };
-        ok(lever?.default === 'partial' && bar.footShare === 0.5,
-          `#3345 page-nav indicator: Partial is the engine default (Q10 B) — the lever's default and the null brand's Link bar (lever default ${JSON.stringify(lever?.default)}; bar share ${JSON.stringify(bar.footShare)})`);
+        const bar = (specMaterialize(pageNavItem).anatomy?.parts.bar ?? {}) as { footShare?: number; foot?: boolean };
+        ok(lever?.default === 'full' && bar.foot === true && bar.footShare === undefined,
+          `#4981 nav-item indicator: Full is the engine default (Q3) — the lever's default and the null brand's NavItem bar (lever default ${JSON.stringify(lever?.default)}; bar share ${JSON.stringify(bar.footShare)})`);
       }
-      // ARM 3b — THE INDICATOR IS 2px (Q2). The current Link's bar binds border-width/thick under both settings, and that
-      // variable is 2px in every committed brand's emission. Mutation: bind Link's bar-height to border-width.hairline →
-      // `#3345 page-nav indicator: 2px`.
+      // ARM 3b — THE INDICATOR IS 2px (Q2, #4981 Q2: 2px with the bold label). The current NavItem's bar binds
+      // border-width/thick under both settings, and that variable is 2px in every committed brand's emission. Mutation:
+      // bind NavItem's bar-height to border-width.hairline → `#3345 page-nav indicator: 2px`.
       {
-        const linkDef = componentDefs.find((d) => d.id === 'link')!;
+        const linkDef = pageNavItem;
         const brands = readdirSync(resolve(HERE, 'out/figma'));
         const px = brands.map((b) => {
           const v = (JSON.parse(readFileSync(resolve(HERE, 'out/figma', b, 'border-width.json'), 'utf8')).variables as { name: string; value: unknown }[]).find((x) => x.name.endsWith('/border-width/thick'));
           return `${b}=${String(v?.value)}`;
         });
         const bound = (['full', 'partial'] as const).flatMap((ind) => figmaAnatomySet(applyCurrentIndicator(linkDef, ind), { swapTarget: 'FPO-default-icon' })
-          .filter((q) => q.coord.selection === 'selected')
+          .filter((q) => q.coord.selection === 'selected' && q.coord.orientation === 'horizontal')
           .map((q) => (q.root.children.find((c) => c.name === 'bar')?.bound as Record<string, string> | undefined)?.height ?? 'none'));
         ok(brands.length >= 4 && px.every((s) => s.endsWith('=2')) && bound.length > 0 && bound.every((h) => h === 'border-width/thick'),
-          `#3345 page-nav indicator: 2px — every current Link member's bar binds border-width/thick under Full and Partial, and it is 2px in every brand (${[...new Set(bound)].join(', ')}; ${px.join(', ')})`);
+          `#3345 page-nav indicator: 2px — every current horizontal NavItem member's bar binds border-width/thick under Full and Partial, and it is 2px in every brand (${[...new Set(bound)].join(', ')}; ${px.join(', ')})`);
       }
       // ARM 3c — THE WIDTH, ON BOTH EXECUTORS (Q2 A). Full: as wide as the title, at x 0, STRETCH. Partial: round(0.5 ×
       // the title's width), centered — x = (title − bar) / 2 — and SCALE, so it keeps its share of a longer label. Read
       // off the stub's live boxes after each leg built Link's current member. Mutations: the paste leg placing the partial
-      // bar at x 0 → `#3345 page-nav indicator: Partial … paste leg`; the share at 100% → both Partial arms.
+      // bar at x 0 → `#3345 page-nav indicator: Partial … paste leg`; the share at 100% → both Partial arms. Since #4981
+      // the bar is NavItem's, across the item box: "the title" below is the item.
       {
-        const linkDef = componentDefs.find((d) => d.id === 'link')!;
+        const linkDef = pageNavItem;
         const facts = (page: StubPage, name: string): { W: number; w: number; x: number; h?: string } | undefined => {
           const all = page.children.flatMap((c) => [c, ...(((c as Record<string, unknown>).children as Record<string, unknown>[] | undefined) ?? [])]);
           const root = all.find((c) => c.name === name) as Record<string, unknown> | undefined;
@@ -27612,8 +27764,8 @@ arm: {
           return { W: root.width as number, w: kid.width as number, x: kid.x as number, h: (kid.constraints as { horizontal?: string } | null)?.horizontal };
         };
         for (const ind of ['full', 'partial'] as const) {
-          const cur = figmaAnatomySet(applyCurrentIndicator(linkDef, ind), { swapTarget: 'FPO-default-icon' }).find((q) => q.coord.selection === 'selected' && q.coord.state === 'rest' && q.size === 'medium' && q.coord.weight === 'default')!;
-          const o: StubOpts = { vars: [...planBoundVars(cur.root), ...planPaintVars(cur.root)], styles: planTextStyles(cur.root), comps: ['FPO-default-icon', 'focus-ring'] };
+          const cur = figmaAnatomySet(applyCurrentIndicator(linkDef, ind), { swapTarget: 'FPO-default-icon' }).find((q) => q.coord.selection === 'selected' && q.coord.state === 'rest' && q.coord.orientation === 'horizontal')!;
+          const o: StubOpts = { vars: [...planBoundVars(cur.root), ...planPaintVars(cur.root)], styles: planTextStyles(cur.root), comps: ['FPO-default-icon', 'focus-ring', 'badge'] };
           const judge = (f: ReturnType<typeof facts>): string => {
             if (!f) return 'no bar';
             const wantW = ind === 'full' ? f.W : Math.round(0.5 * f.W);
@@ -35756,7 +35908,7 @@ arm: {
   // `checkbox-group` and `radio-group` since #2751: each gates its nested message on `status=error`.
   // `pagination-item` joins (#2665, Q381, Q404 A): its number and its ellipsis icon are gated on `type`, its underline on
   // `selection` and `style`.
-  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'switch-control', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
+  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'switch-control', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
   ok(GATED_EXPECTED.every((n) => gatedDefs.some((d) => d.id === n)) && gatedDefs.length === GATED_EXPECTED.length,
     `#910 the presentWhen projection rule below covers exactly [${GATED_EXPECTED.join(', ')}] — a def gaining a variant-gated part must be represented here, and a def losing one is a stale claim (found: ${gatedDefs.map((d) => d.id).join(', ') || 'none'})`);
   for (const def of gatedDefs) {
@@ -37219,7 +37371,7 @@ arm: {
     // one out leaves a ref-comparing rule that moves only its answer to a report diff, which `regen.ts` rewrites and no
     // gate reads.
     for (const id of ['divider', 'checkbox-row', 'radio-row', 'icon', 'tag', 'badge', 'wallet-button',
-      'button', 'button-destructive', 'button-neutral', 'link', 'text-field', 'textarea', 'select', 'password-field',
+      'button', 'button-destructive', 'button-neutral', 'text-field', 'textarea', 'select', 'password-field',
       'search-field', 'card-number-field', 'banner']) {
       const def = byId.get(id);
       if (!def) { ok(false, `#4229: ${id} is a def, so the one-pass probe can be compared on it`); continue; }
@@ -38069,7 +38221,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   }
   const WITH = ['_slider-thumb', 'banner', 'button', 'button-destructive', 'button-neutral', 'card-number-field', 'checkbox-control', 'checkbox-group', 'checkbox-row',
     'code-input', 'counter', 'dialog', 'field-message', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'focus-ring', 'icon-button',
-    'icon-button-destructive', 'icon-button-neutral', 'page-nav', 'pagination', 'pagination-item', 'password-field', 'radio-control', 'radio-group', 'radio-row',
+    'icon-button-destructive', 'icon-button-neutral', 'nav-item', 'page-nav', 'pagination', 'pagination-item', 'password-field', 'radio-control', 'radio-group', 'radio-row',
     'search-field', 'segmented-control', 'select', 'slider', 'spinner', 'switch-control', 'switch-row', 'tab-item', 'tag', 'text-field', 'textarea', 'veil',
     // #4113: Image's build rules (the alt contract, the derived status, the reveal) ship as implementation from the start.
     'image'];
@@ -42613,14 +42765,15 @@ arm: {
     'toggle-button.selection': { prop: 'selected', map: off('unselected', 'selected'), reason: 'a toggle button is pressed by `selected`, rendering aria-pressed (#4112)' },
     'toggle-icon-button.selection': { prop: 'selected', map: off('unselected', 'selected'), reason: 'a toggle icon button is pressed by `selected`, rendering aria-pressed (#4112)' },
     'pagination-item.selection': { prop: 'current', map: off('unselected', 'selected'), reason: 'the current page is marked by `current`, rendering aria-current="page", as Link does (#2665, #3554 Q-CC15 A)' },
-    'page-nav-item.selection': { prop: 'current', map: off('unselected', 'selected'), reason: 'a page navigation item marks the current page by `current`, as Link does (#3345)' },
-    'link.selection': { prop: 'current', map: off('unselected', 'selected'), reason: 'a link marks the current page by `current`, rendering aria-current="page" (#2872, Q507.3 A)' },
+    'nav-item.selection': { prop: 'current', map: off('unselected', 'selected'), reason: 'a navigation item marks the current page by `current`, rendering aria-current="page" (#4981, as PageNav.Item and Link did)' },
     // #4007 (held for the owner): one member, so the group carries a one-value `type` the engine needs to project a set.
     // Code has no type prop: every group is a section, with or without its heading, and a radio set is a section too.
     'menu-group.type': { prop: 'heading', map: { undefined: 'section' }, reason: 'code has no type prop; a group is a section whether or not it sets `heading` (#4007: the one-value axis is how the engine projects one member)' },
     // #4113 (OD-I2 A, Q163.4b A): code derives the status, so no prop holds it; with no `src` the image is empty.
     'image.status': { prop: 'src', map: { undefined: 'empty' }, reason: 'the status is derived in code, never a prop: with no src the frame is empty, the first member' },
     'accordion.expansion': { prop: 'defaultExpanded', map: off('collapsed', 'expanded'), reason: 'an accordion opens by `defaultExpanded`' },
+    // #4981: an item with no second level leaves `expanded` unset (the first member, `none`); one that has a level sets it.
+    'nav-item.expansion': { prop: 'expanded', map: { undefined: 'none', false: 'collapsed', true: 'expanded' }, reason: 'a navigation item with no second level leaves `expanded` unset; one with a level is open by `expanded` (#4981)' },
     // #2666 (owner call 11 A): code has no path prop. `responsive` (default true) swaps the trail for the parent link
     // below 480px by a container query, and either value renders the trail at every wider width, so the code default
     // path is the full trail whatever `responsive` holds.
@@ -45486,7 +45639,7 @@ arm: {
     const REACH: Record<string, string[]> = {
       controlShape: ['button', 'button-destructive', 'button-neutral', 'card-number-field', 'checkbox-control', 'code-input-cell', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'password-field', 'search-field', 'select', 'sign-in-button', 'text-field', 'textarea', 'toggle-button', 'toggle-icon-button', 'wallet-button'],
       fieldStyle: ['card-number-field', 'code-input-cell', 'password-field', 'search-field', 'select', 'text-field', 'textarea'],
-      tagStyle: ['tag'], buttonLabelWeight: ['tag'], dialogTitleSize: ['dialog'], bannerStyle: ['banner'], currentIndicator: ['link'],
+      tagStyle: ['tag'], buttonLabelWeight: ['tag'], dialogTitleSize: ['dialog'], bannerStyle: ['banner'], currentIndicator: ['nav-item'],
       outlineInteraction: ['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral'],
     };
     const reachBad = Object.entries(REACH).filter(([k, want]) => JSON.stringify(componentDefs.filter((d) => (d.levers as Record<string, unknown> | undefined)?.[k]).map((d) => d.id).sort()) !== JSON.stringify(want))
@@ -45766,67 +45919,61 @@ arm: {
   const linkMembers = figmaAnatomySet(link, { swapTarget: 'FPO-default-icon' });
   const RUNG: Record<string, string> = { rest: 'default', hover: 'hover', pressed: 'pressed', 'focus-visible': 'focused' };
   const INK = (surface: string, state: string) => `color/${surface === 'inverse' ? 'inverse/' : ''}text/link/${RUNG[state]}`;
-  // THE CURRENT PAGE (#2872, owner decisions Q507): a selected member's bar is FILLED in the link ICON role stepped by
-  // state (1 C); the link box paints nothing on any member.
-  const BAR_INK = (surface: string, state: string) => `color/${surface === 'inverse' ? 'inverse/' : ''}icon/link/${RUNG[state]}`;
+  // THE TONE (#4981 D3): a neutral member takes the neutral interactive ink, stepped by state, `focus-visible` on rest
+  // (Menu.Item's and Tab's ink), and the same inverse rewrite on an inverse band. No member carries a bar since #4981.
+  const NRUNG: Record<string, string> = { rest: 'rest', hover: 'hover', pressed: 'pressed', 'focus-visible': 'rest' };
+  const INK_OF = (c: Record<string, string>) => c.tone === 'neutral'
+    ? `color/${c.surface === 'inverse' ? 'inverse/' : ''}interactive/neutral/text/${NRUNG[c.state]}`
+    : INK(c.surface, c.state);
   const inkOff: string[] = [], boxOff: string[] = [], ringOff: string[] = [];
   for (const m of linkMembers) {
     const c = m.coord as Record<string, string>;
     const root = m.root as PN;
     const ink = findIn(root, 'label')?.paints?.fills;
-    if (ink !== INK(c.surface, c.state)) inkOff.push(`${planComponentName(m)}: ${String(ink)} (want ${INK(c.surface, c.state)})`);
+    if (ink !== INK_OF(c)) inkOff.push(`${planComponentName(m)}: ${String(ink)} (want ${INK_OF(c)})`);
     if (Object.keys(root.paints ?? {}).length) boxOff.push(`${planComponentName(m)}: ${JSON.stringify(root.paints)}`);
-    const barPaint = findIn(root, 'bar')?.paints;
-    const wantBar = c.selection === 'selected' ? JSON.stringify({ fills: BAR_INK(c.surface, c.state) }) : 'undefined';
-    if (String(JSON.stringify(barPaint)) !== wantBar) boxOff.push(`${planComponentName(m)}: bar ${JSON.stringify(barPaint)} (want ${wantBar})`);
+    if (findIn(root, 'bar')) boxOff.push(`${planComponentName(m)}: a bar (Link has no current page since #4981)`);
     // (2) THE FOCUS RING: nested only at focus-visible, following the surface so an inverse link's ring reads on the band.
     const ring = findIn(root, 'focusRing');
     const want = c.state === 'focus-visible';
     if (want !== !!ring || (ring && (ring.nestTarget !== 'focus-ring' || JSON.stringify(ring.nestVariant) !== JSON.stringify({ surface: c.surface }))))
       ringOff.push(`${planComponentName(m)}: ${ring ? `${String(ring.nestTarget)} ${JSON.stringify(ring.nestVariant)}` : 'no ring'} (want ${want ? `focus-ring {"surface":"${c.surface}"}` : 'no ring'})`);
   }
-  ok(linkMembers.length === 192 && inkOff.length === 0 && boxOff.length === 0,
-    `#2715 link paint: 192 members; the label takes color/text/link/{default,hover,pressed,focused} on the page and color/inverse/text/link/… on an inverse band, by state; the link box paints nothing, and a current member's bar fills color/[inverse/]icon/link/<state> (#2872) (${linkMembers.length} members, ${inkOff.length} ink off, ${boxOff.length} box(es) off — ${[...inkOff, ...boxOff].slice(0, 2).join('; ') || 'none'})`);
-  ok(ringOff.filter(Boolean).length === 0 && linkMembers.filter((m) => (m.coord as Record<string, string>).state === 'focus-visible').length === 48,
-    `#2715 link focus ring: a nested focus-ring on the 48 focus-visible members only, following the member's surface (${ringOff.length} off — ${ringOff.slice(0, 2).join('; ') || 'none'})`);
+  ok(linkMembers.length === 256 && inkOff.length === 0 && boxOff.length === 0,
+    `#2715 link paint: 256 members; at tone=interactive the label takes color/text/link/{default,hover,pressed,focused} on the page and color/inverse/text/link/… on an inverse band, by state; at tone=neutral color/[inverse/]interactive/neutral/text/{rest,hover,pressed,rest} (#4981 D3); the link box paints nothing and no member carries a bar (${linkMembers.length} members, ${inkOff.length} ink off, ${boxOff.length} box(es) off — ${[...inkOff, ...boxOff].slice(0, 2).join('; ') || 'none'})`);
+  ok(ringOff.filter(Boolean).length === 0 && linkMembers.filter((m) => (m.coord as Record<string, string>).state === 'focus-visible').length === 64,
+    `#2715 link focus ring: a nested focus-ring on the 64 focus-visible members only, following the member's surface (${ringOff.length} off — ${ringOff.slice(0, 2).join('; ') || 'none'})`);
 
-  // #2872 (owner decisions Q507). THE SHAPE (2 A, 3 A): `selection` on standalone links only, so the inline × selected
-  // coordinates are absent: 64 standalone selected, 64 standalone unselected, 64 inline unselected (16 each per size,
-  // four sizes since #3179). Typed, not read off the def's `excludeCoordinates`.
-  const linkCount = (f: (c: Record<string, string>) => boolean): number => linkMembers.filter((m) => f(m.coord as Record<string, string>)).length;
-  ok(linkCount((c) => c.style === 'standalone' && c.selection === 'selected') === 64 && linkCount((c) => c.style === 'standalone' && c.selection === 'unselected') === 64
-    && linkCount((c) => c.style === 'inline' && c.selection === 'unselected') === 64 && linkCount((c) => c.style === 'inline' && c.selection === 'selected') === 0,
-    `#2872 link shape: selection on standalone only — 64 standalone selected, 64 standalone unselected, 64 inline unselected, no inline selected (${linkCount((c) => c.style === 'standalone' && c.selection === 'selected')}, ${linkCount((c) => c.style === 'standalone' && c.selection === 'unselected')}, ${linkCount((c) => c.style === 'inline' && c.selection === 'unselected')}, ${linkCount((c) => c.style === 'inline' && c.selection === 'selected')})`);
-  // THE BAR (1 C): 2px at the foot of the line box. A current member carries ONE node more than its unselected twin, a
-  // childless `bar` frame 2px high (border-width/thick) pinned across the box's bottom edge out of the flow (`footPin`),
-  // just before the focus ring so the ring draws over it; every other member carries no bar, so the 96 members a
-  // published Link already has gain no layer. The box itself binds no stroke on any member.
-  const barOff: string[] = [];
-  for (const m of linkMembers) {
-    const c = m.coord as Record<string, string>;
-    const root = m.root as PN;
-    if (Object.keys(root.bound ?? {}).some((k) => /^stroke/.test(k))) barOff.push(`${planComponentName(m)}: the box binds a stroke`);
-    const bar = findIn(root, 'bar') as (PN & { footPin?: boolean }) | undefined;
-    if (c.selection !== 'selected') { if (bar) barOff.push(`${planComponentName(m)}: a bar on a member that is not current`); continue; }
-    if (!bar || bar.children.length || bar.footPin !== true || JSON.stringify(bar.bound) !== JSON.stringify({ height: 'border-width/thick' }))
-      barOff.push(`${planComponentName(m)}: bar ${bar ? JSON.stringify({ bound: bar.bound, footPin: bar.footPin, kids: bar.children.length }) : 'missing'}`);
-    const twin = linkMembers.find((x) => planComponentName(x) === planComponentName(m).replace('selection=selected', 'selection=unselected'));
-    const names = root.children.map((k) => k.name);
-    const twinNames = twin ? (twin.root as PN).children.map((k) => k.name) : [];
-    const want = twinNames.includes('focusRing') ? [...twinNames.slice(0, -1), 'bar', 'focusRing'] : [...twinNames, 'bar'];
-    if (!twin || JSON.stringify(names) !== JSON.stringify(want)) barOff.push(`${planComponentName(m)}: children ${JSON.stringify(names)} (want ${JSON.stringify(want)})`);
+  // #4981 D3 — LINK'S SHAPE: `tone` [interactive, neutral], interactive first (an update gives every placed member its
+  // look today), and no `selection` axis, no `current` prop. Typed from the decision, not read off the def's own fields.
+  // Mutation: put `selection` back on Link, or `current` back in its props → `#4981 link: selection retired`.
+  {
+    const axes = Object.keys(link.variants);
+    const props = link.props.map((p) => p.name);
+    const tone = link.props.find((p) => p.name === 'tone');
+    ok(!axes.includes('selection') && !props.includes('current') && JSON.stringify(link.variants.tone) === JSON.stringify(['interactive', 'neutral'])
+      && tone?.default === 'interactive' && !link.levers?.currentIndicator && !link.anatomy?.parts.bar,
+      `#4981 link: selection retired and tone added — no selection axis, no current prop, no bar part, no Current page indicator reach; tone is [interactive, neutral] with interactive the default (axes ${JSON.stringify(axes)}; tone ${JSON.stringify(link.variants.tone)} default ${JSON.stringify(tone?.default)})`);
   }
-  ok(barOff.length === 0 && linkMembers.filter((m) => !!findIn(m.root as PN, 'bar')).length === 64,
-    `#2872 link bar: the 64 current members carry a 2px (border-width/thick) bar frame pinned across the foot (footPin) before the focus ring, no other member carries one, and no box binds a stroke (${barOff.length} off — ${barOff.slice(0, 2).join('; ') || 'none'})`);
-  // HOVER ON THE CURRENT ITEM (4): color only. A current member's label takes the PLAIN body style at every state, never
-  // its `-link` twin, so no 1px underline joins the bar; an unselected standalone member still shows it at hover.
-  const typeOf = (m: (typeof linkMembers)[number]): string => String((findIn(m.root as PN, 'label') as PN & { textStyle?: string })?.textStyle);
-  const curUnderlined = linkMembers.filter((m) => (m.coord as Record<string, string>).selection === 'selected' && typeOf(m).endsWith('-link')).map(planComponentName);
-  const restHover = linkMembers.filter((m) => { const c = m.coord as Record<string, string>; return c.style === 'standalone' && c.selection === 'unselected' && c.state === 'hover'; });
-  ok(curUnderlined.length === 0 && restHover.length === 16 && restHover.every((m) => typeOf(m).endsWith('-link')),
-    `#2872 link hover on current: no current member takes an underlined (-link) style at any state, and the 16 unselected standalone hover members still do (${curUnderlined.length} underlined current — ${curUnderlined.slice(0, 2).join('; ') || 'none'}; ${restHover.filter((m) => typeOf(m).endsWith('-link')).length}/${restHover.length})`);
+  // #4981 D3 — THE TONE NEVER MOVES THE UNDERLINE. A neutral INLINE link is underlined at rest (and at every state), and a
+  // neutral standalone link is plain at rest and underlined at hover, exactly as at tone=interactive. The oracle is the
+  // decision's literal ("a neutral inline link keeps its underline at rest"): a `-link` style is the underlined twin.
+  // Mutation: key the type on the tone and drop the underline from neutral inline at rest → `#4981 link: neutral inline`.
+  {
+    const typeOf = (m: (typeof linkMembers)[number]): string => String((findIn(m.root as PN, 'label') as PN & { textStyle?: string })?.textStyle);
+    const at = (style: string, state: string) => linkMembers.filter((m) => { const c = m.coord as Record<string, string>; return c.tone === 'neutral' && c.style === style && c.state === state; });
+    const inlineRest = at('inline', 'rest'), saRest = at('standalone', 'rest'), saHover = at('standalone', 'hover');
+    const off = [
+      ...inlineRest.filter((m) => !typeOf(m).endsWith('-link')).map((m) => `${planComponentName(m)} not underlined`),
+      ...saRest.filter((m) => typeOf(m).endsWith('-link')).map((m) => `${planComponentName(m)} underlined at rest`),
+      ...saHover.filter((m) => !typeOf(m).endsWith('-link')).map((m) => `${planComponentName(m)} not underlined at hover`),
+    ];
+    ok(inlineRest.length === 16 && saRest.length === 16 && saHover.length === 16 && off.length === 0,
+      `#4981 link: neutral inline keeps its underline at rest, and neutral standalone is plain at rest and underlined at hover (${inlineRest.length}/${saRest.length}/${saHover.length} members, ${off.length} off — ${off.slice(0, 2).join('; ') || 'none'})`);
+  }
   // (3) MEASURED: every link ink the plan binds clears 4.5:1 (SC 1.4.3, body-size text) on its own ground, the page
-  // for a default link and the inverse band for an inverse one, in all 16 brand × mode cells.
+  // for a default link and the inverse band for an inverse one, in all 16 brand × mode cells. Since #4981 that covers the
+  // neutral tone's three inks per surface too: 8 interactive + 6 neutral.
   const linkInks = new Map<string, string>();
   for (const m of linkMembers) {
     const c = m.coord as Record<string, string>;
@@ -45844,42 +45991,9 @@ arm: {
     }
   }
   const linkLow = linkCells.filter((x) => !(x.ratio >= 4.5)).map((x) => `${x.cell} ${x.ratio.toFixed(2)}`);
-  ok(linkInks.size === 8 && linkCells.length === 16 * 8 && linkMiss.length === 0 && linkLow.length === 0,
-    `#2715 link contrast: the 8 link inks (4 states × 2 surfaces) each clear 4.5:1 on their ground in all 16 brand × mode cells (${linkCells.length} measured, ${linkLow.length} under — ${linkLow.slice(0, 3).join('; ') || 'none'}${linkMiss.length ? `; missing ${linkMiss.slice(0, 2).join(', ')}` : ''})`);
-
-  // (3b) THE BAR'S CONTRAST (#2872, Q507.1 C): the bar is a non-text mark, so 3:1 (SC 1.4.11) against its ground, at
-  // every state the plan paints it, in all 16 brand × mode cells. Read off the plan's bar fills.
-  const barInks = new Map<string, string>();
-  for (const m of linkMembers) {
-    const c = m.coord as Record<string, string>;
-    const bar = findIn(m.root as PN, 'bar')?.paints?.fills;
-    if (bar) barInks.set(bar, c.surface === 'inverse' ? 'color/inverse/background/primary' : 'color/background/primary');
-  }
-  const barCells: { cell: string; ratio: number }[] = [];
-  const barMiss: string[] = [];
-  for (const { cell, vars } of exportsOf()) {
-    if (!vars) { barMiss.push(`${cell}: no export`); continue; }
-    for (const [ink, ground] of barInks) {
-      const fg = vars.get(ink), bg = vars.get(ground);
-      if (!fg || !bg || (fg.a ?? 1) !== 1 || (bg.a ?? 1) !== 1) { barMiss.push(`${cell}: ${ink} on ${ground}`); continue; }
-      barCells.push({ cell: `${cell} ${ink}`, ratio: contrast(solid(fg), solid(bg)) });
-    }
-  }
-  const barLow = barCells.filter((x) => !(x.ratio >= 3)).map((x) => `${x.cell} ${x.ratio.toFixed(2)}`);
-  const barMin = barCells.reduce((lo, x) => (x.ratio < lo.ratio ? x : lo), barCells[0] ?? { cell: 'none', ratio: NaN });
-  ok(barInks.size === 8 && barCells.length === 16 * 8 && barMiss.length === 0 && barLow.length === 0,
-    `#2872 link bar contrast: the 8 bar inks (4 states × 2 surfaces) each clear 3:1 on their ground in all 16 brand × mode cells (${barCells.length} measured, lowest ${barMin.cell} ${barMin.ratio.toFixed(2)}, ${barLow.length} under — ${barLow.slice(0, 3).join('; ') || 'none'}${barMiss.length ? `; missing ${barMiss.slice(0, 2).join(', ')}` : ''})`);
-  // (3c) THE HOVER STEP ON THE CURRENT ITEM (Q507.4), MEASURED AND REPORTED: hover changes the color only, so the step is
-  // the contrast of each hover ink against its rest ink. No floor: the owner accepted under 3:1 (the bar is the cue).
-  const stepCells: string[] = [];
-  let stepLo = Infinity;
-  for (const { cell, vars } of exportsOf()) for (const inv of ['', 'inverse/']) for (const role of ['text', 'icon']) {
-    const r = vars?.get(`color/${inv}${role}/link/default`), h = vars?.get(`color/${inv}${role}/link/hover`);
-    if (!r || !h) { stepCells.push(`${cell} ${inv}${role}: missing`); continue; }
-    stepLo = Math.min(stepLo, contrast(solid(h), solid(r)));
-  }
-  ok(stepCells.length === 0 && Number.isFinite(stepLo),
-    `#2872 link hover step on current (reported, no floor): the lowest hover-vs-rest step of the link text and icon inks, both surfaces, all 16 cells, is ${stepLo.toFixed(2)}:1${stepCells.length ? ` (${stepCells.slice(0, 2).join('; ')})` : ''}`);
+  const neutralLo = linkCells.filter((x) => x.cell.includes('/neutral/')).reduce((lo, x) => Math.min(lo, x.ratio), Infinity);
+  ok(linkInks.size === 14 && linkCells.length === 16 * 14 && linkMiss.length === 0 && linkLow.length === 0,
+    `#2715 link contrast: the 14 link inks (interactive: 4 states × 2 surfaces; neutral: 3 inks × 2 surfaces, #4981) each clear 4.5:1 on their ground in all 16 brand × mode cells (${linkCells.length} measured, neutral lowest ${neutralLo.toFixed(2)}, ${linkLow.length} under — ${linkLow.slice(0, 3).join('; ') || 'none'}${linkMiss.length ? `; missing ${linkMiss.slice(0, 2).join(', ')}` : ''})`);
 
   // TABS (#2416, owner decisions Q177, Q178, Q226). (4) The list paints one thing, the baseline: a fill of the
   // decorative hairline border (color/border/primary), no stroke. The container, the row of tabs and every other
@@ -47734,7 +47848,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // defs is written out here by hand, not read from the defs, so a def that drops the note fails by its id (docs/34 shape 1).
 {
   const DECIDED = 'Plain HTML/CSS: wire this behavior contract up in your framework. The web component includes it.';
-  const INTERACTIVE = ['breadcrumb-item', 'breadcrumbs', 'code-input', 'dialog', 'link', 'page-nav-item', 'page-nav', 'pagination', 'popover', 'segmented-control-segment', 'segmented-control', 'slider', 'tab-item', 'tabs', 'menu-item', 'menu'];
+  const INTERACTIVE = ['breadcrumb-item', 'breadcrumbs', 'code-input', 'dialog', 'link', 'nav-item', 'page-nav', 'pagination', 'popover', 'segmented-control-segment', 'segmented-control', 'slider', 'tab-item', 'tabs', 'menu-item', 'menu'];
   const all = componentDefs;
   for (const id of INTERACTIVE) {
     const d = all.find((x) => x.id === id);

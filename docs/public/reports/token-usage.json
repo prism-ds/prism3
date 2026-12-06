@@ -25868,7 +25868,7 @@
         },
         "page-nav": {
           "keys": [
-            "gap"
+            "size.medium.gap"
           ],
           "parts": {
             "items": {

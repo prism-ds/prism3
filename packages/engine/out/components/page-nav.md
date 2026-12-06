@@ -29,7 +29,7 @@ Shown on the default member: size `medium`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium` | once, when authored | — |
+| `size` | `medium` | once, when authored | One size: the items are the medium navigation item, 44px tall with a 16px inset. |
 
 ## Usage guidelines
 
@@ -101,6 +101,7 @@ Page titles in sentence case, matching each page heading.
 | --- | --- | --- | --- | --- |
 | `items` | slot of `nav-item`, 2 to 6 | — | yes | The pages, each a horizontal NavItem with a label and an href, in order. One is current. At least two, six at most. |
 | `label` | string | — | yes | The accessible name of the navigation landmark, such as "Account", translated. Assistive technology adds "navigation" itself. |
+| `size` | enum: 'medium' | `medium` | no | One size: the items are the medium navigation item, 44px tall with a 16px inset. |
 | `renderLink` | function | — | no | Renders each item through a router's link, so one anchor renders and the component depends on no router. The plain anchor by default. |
 
 ## Specs

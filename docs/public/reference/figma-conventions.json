@@ -255,7 +255,7 @@
           {
             "name": "↳ Page navigation",
             "components": [
-              "page-nav-item",
+              "nav-item",
               "page-nav"
             ],
             "usagePanelLead": "page-nav"
@@ -3689,8 +3689,8 @@
         "name": "NavItem",
         "figmaName": "nav-item",
         "kind": "component set",
-        "page": null,
-        "section": null,
+        "page": "↳ Page navigation",
+        "section": "Components",
         "members": 32,
         "variantProperties": [
           {
@@ -4480,7 +4480,7 @@
       "card-number-field",
       "wallet-button",
       "sign-in-button",
-      "page-nav-item",
+      "nav-item",
       "page-nav",
       "toggle-button",
       "toggle-icon-button",

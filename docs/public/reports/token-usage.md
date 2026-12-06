@@ -3199,7 +3199,7 @@ Type: dimension. Bound by 29 component(s).
 | menu-group | `zero` | (not drawn) | — |
 | menu-item | `zero` | (not drawn) | — |
 | nav-item | `reserve-height` | reserve | every member (32 of 32) |
-| page-nav | `gap` | items | every member (1 of 1) |
+| page-nav | `size.medium.gap` | items | every member (1 of 1) |
 | pagination-item | `balance-width`, `pad-y`, `reserve-height` | balance | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 |  |  | container | every member (87 of 87) |
 |  |  | reserve | labeled: false · state: focus-visible, hover, pressed, rest · type: page (24 of 87) |

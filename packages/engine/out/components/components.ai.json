@@ -9035,7 +9035,7 @@
       "ai": {
         "primaryPurpose": "Show one panel in place when selected, as one trigger inside Tabs.",
         "whenToUse": "Only as a child of Tabs. Generate Tabs, which places one tab per panel and sets which one is selected.",
-        "avoidWhen": "Changing the page or the address (a PageNav.Item inside PageNav), or switching a value within the current view (SegmentedControl).",
+        "avoidWhen": "Changing the page or the address (a NavItem inside PageNav), or switching a value within the current view (SegmentedControl).",
         "commonPartners": [
           "tabs",
           "icon",
@@ -15872,9 +15872,7 @@
           "focus-ring"
         ],
         "alternativeTo": [
-          "link",
-          "tabs",
-          "menu-item"
+          "link"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -15966,6 +15964,16 @@
           "type": "string",
           "required": true,
           "description": "The accessible name of the navigation landmark, such as \"Account\", translated. Assistive technology adds \"navigation\" itself."
+        },
+        {
+          "name": "size",
+          "type": "enum: 'medium'",
+          "default": "medium",
+          "required": false,
+          "values": [
+            "medium"
+          ],
+          "description": "One size: the items are the medium navigation item, 44px tall with a 16px inset."
         },
         {
           "name": "renderLink",

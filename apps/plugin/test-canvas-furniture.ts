@@ -1160,8 +1160,8 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     // #2666 Q382 A, #2989 Q656 A: the breadcrumb separator and step join the Breadcrumbs page, first, as the Accordion
     // indicator joins the Accordion's.
     Breadcrumbs: ['_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs'],
-    // #3345: PageNav.Item builds first on the Page navigation page, as Breadcrumbs' item does.
-    'Page navigation': ['page-nav-item', 'page-nav'],
+    // #3345, #4981: NavItem builds first on the Page navigation page, as Breadcrumbs' item does.
+    'Page navigation': ['nav-item', 'page-nav'],
     // #3055: StepItem builds first on the Steps page, as Breadcrumbs' item does.
     Steps: ['step-item', 'steps'],
     // #2665: Pagination.Item and the row.

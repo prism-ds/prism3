@@ -171,7 +171,7 @@ export const stepItem: ComponentDef = {
         kind: 'nest',
         nests: 'link',
         presentWhen: { status: ['complete'] },
-        nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', selection: 'unselected', state: 'rest' }, expose: ['state'], follow: ['size'] },
+        nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' }, expose: ['state'], follow: ['size'] },
         note: 'A complete step\'s name: a Link, inline and default weight, underlined at every state, back to that step. Its state is set on the step.',
       },
       connectorCell: {

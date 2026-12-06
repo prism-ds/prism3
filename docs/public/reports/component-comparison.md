@@ -10,7 +10,7 @@ Peers come from three groupings, each derived from the definitions:
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [component-comparison.json](component-comparison.json). All reports: [index](index.md).
 
-## Findings (142)
+## Findings (141)
 
 ### axis values
 
@@ -48,7 +48,6 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **image** — image has the variant axis status and no prop of that name
 - **menu-group** — menu-group has the variant axis type and no prop of that name
 - **nav-item** — nav-item has the variant axes selection and expansion and no props of those names
-- **page-nav** — page-nav has the variant axis size and no prop of that name
 - **pagination-item** — pagination-item has the variant axis selection and no prop of that name
 - **password-field** — password-field has the variant axes style and status and no props of those names
 - **radio-control** — radio-control has the variant axes selection and status and no props of those names
@@ -81,7 +80,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### size default
 
-- **field-label** — field-label defaults size to small; 54 of 55 sized components default to medium
+- **field-label** — field-label defaults size to small; 55 of 56 sized components default to medium
 
 ### size order
 
@@ -406,7 +405,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 | link | medium, x-small, small, large | medium |
 | list | medium, x-small, small, large | medium |
 | list-item | medium, x-small, small, large | medium |
-| page-nav | medium | — |
+| page-nav | medium | medium |
 | pagination | medium, small, large | medium |
 | pagination-item | medium, small, large | medium |
 | password-field | medium, small, large | medium |
@@ -894,6 +893,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | link | medium | x-small, small, medium, large |
 |  | list | medium | x-small, small, medium, large |
 |  | list-item | medium | x-small, small, medium, large |
+|  | page-nav | medium | medium |
 |  | pagination | medium | small, medium, large |
 |  | pagination-item | medium | small, medium, large |
 |  | password-field | medium | small, medium, large |

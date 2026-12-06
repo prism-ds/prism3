@@ -237,7 +237,7 @@ export const banner: ComponentDef = {
         nests: 'link',
         optional: true,
         // The body tier (Q297.1): inline, so it is underlined at every state and never told apart by color alone.
-        nesting: { kind: 'nest-fixed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', selection: 'unselected', state: 'rest' } },
+        nesting: { kind: 'nest-fixed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' } },
         // Q-BN4.3 A ("Link text", DRAFT approved): Link's own default, stated so it survives a change to Link's.
         overrides: { texts: { label: 'Link text' } },
         note: 'The inline link: a Link, inline, default weight, medium, after the body\'s last word. Off by default, and never shown with the action.',
