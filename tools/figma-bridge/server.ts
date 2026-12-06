@@ -239,8 +239,8 @@ export const fileLabel = (name: unknown): string => {
 };
 /** Owner-approved strings (#4646 step 3, 2026-11-28: string 1 C, the rest A): the question, and figma_run's answer when
  *  nothing was sent. The file's name in the first line (Q2 A) is held for approval in its PR. `cmd` names the command
- *  sent: `update-file` in that sentence is DRAFT, held for the owner on #5002 (option A: the same sentence, the command
- *  that was sent named). */
+ *  sent: the same sentence with `update-file` named, approved as written for both forms (owner decision 2026-12-06,
+ *  #5002 comment 7457422176). */
 export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null, fileName?: unknown, cmd = 'update-components'): string => [
   `Overwrite hand edits in ${fileLabel(fileName)}?`,
   sets === null
