@@ -9742,6 +9742,58 @@ for (const host of ['web', 'figma']) {
     ok(false, `S6.3 responsive home ${host}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #112 and #4040 (owner decisions 2026-12-06): Underlined link styles. Label, body and caption are locked on; a checked
+// type that can narrow draws an "All sizes" / "Some sizes" switch. Some sizes writes `title.xs` (prism3's smallest
+// title, 18px), its chips read `<size> · <px>px`, All sizes writes the bare `title` back, and unticking title returns
+// the persisted brand to its bytes (the default pair is unset, #2006). Every expected write and word is a literal
+// typed here, read back from the PERSISTED brand. Mutation (the PR records it): `setLinkSizes` writes the sized list
+// for 'all' too → `#112: All sizes writes the bare title back`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    const p0 = await persisted(page);
+    const CELL = (g) => `[data-p3="link-cell"][data-group="${g}"]`;
+    const locks = await page.evaluate(() => Object.fromEntries(['label', 'body', 'caption', 'title'].map((g) => [g, document.querySelector(`[data-p3="link-cell"][data-group="${g}"]`)?.getAttribute('aria-disabled') ?? null])));
+    ok(locks.label === 'true' && locks.body === 'true' && locks.caption === 'true' && locks.title !== 'true',
+      `#4040: label, body and caption's link cells are locked on, title's is not (${JSON.stringify(locks)})`);
+    const bodyWhy = await page.evaluate(() => document.querySelector('[data-p3="link-cell"][data-group="body"]')?.title ?? null);
+    ok(bodyWhy === 'Body and caption link styles always cover every size, because inline links use them.', `#4040: body's locked cell says why ("${bodyWhy}")`);
+    const rowsBefore = await page.evaluate(() => [...document.querySelectorAll('[data-p3="link-size-row"]')].map((n) => n.dataset.group));
+    ok(rowsBefore.length === 0, `#112: with only the locked types checked, no size switch is drawn (${JSON.stringify(rowsBefore)})`);
+    await hooks.click(page.locator(CELL('title')));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="link-size-row"][data-group="title"]'), null, { timeout: 5000 }).catch(() => {});
+    const sw = await page.evaluate(() => {
+      const row = document.querySelector('[data-p3="link-size-row"][data-group="title"]');
+      return { words: [...(row?.querySelectorAll('[data-p3="link-size-choice"] .p3-chip') ?? [])].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
+        chips: row?.querySelectorAll('[data-p3="link-size-cell"]').length ?? null };
+    });
+    ok(JSON.stringify(sw.words) === JSON.stringify([['All sizes', 'true'], ['Some sizes', 'false']]) && sw.chips === 0,
+      `#112: a checked title draws "All sizes" (on) and "Some sizes", and no size chips yet (${JSON.stringify(sw)})`);
+    ok(JSON.stringify((await persisted(page))?.typography?.links) === '["title","body","caption"]', '#112: ticking title writes links ["title","body","caption"]');
+    await hooks.click(page.locator('[data-p3="link-size-row"][data-group="title"] [data-p3="link-size-choice-some"]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="link-size-row"][data-group="title"] [data-p3="link-size-cell"]'), null, { timeout: 5000 }).catch(() => {});
+    const some = await persisted(page);
+    ok(JSON.stringify(some?.typography?.links) === '["title.xs","body","caption"]', `#112: Some sizes writes title.xs (${JSON.stringify(some?.typography?.links)})`);
+    const chips = await page.evaluate(() => [...document.querySelectorAll('[data-p3="link-size-row"][data-group="title"] [data-p3="link-size-cell"]')].map((b) => [b.textContent, b.getAttribute('aria-checked')]));
+    ok(JSON.stringify(chips[0]) === JSON.stringify(['xs · 18px', 'true']) && chips.slice(1).every(([, on]) => on === 'false') && chips.length === 6,
+      `#112: Some sizes draws one chip per title size, "xs · 18px" first and the only one on (${JSON.stringify(chips)})`);
+    await hooks.click(page.locator('[data-p3="link-size-row"][data-group="title"] [data-p3="link-size-cell"][data-size="md"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="link-size-row"][data-group="title"] [data-p3="link-size-cell"][data-size="md"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify((await persisted(page))?.typography?.links) === '["title.xs","title.md","body","caption"]', '#112: the md chip adds title.md');
+    await hooks.click(page.locator('[data-p3="link-size-row"][data-group="title"] [data-p3="link-size-choice-all"]'));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="link-size-row"][data-group="title"] [data-p3="link-size-cell"]'), null, { timeout: 5000 }).catch(() => {});
+    const all = await persisted(page);
+    ok(JSON.stringify(all?.typography?.links) === '["title","body","caption"]', `#112: All sizes writes the bare title back (${JSON.stringify(all?.typography?.links)})`);
+    await hooks.click(page.locator(CELL('title')));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="link-size-row"]'), null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), '#112: unticking title returns the persisted brand to its bytes');
+    ok(errors.length === 0, `#112 link sizes: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#112 link sizes: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 20b
 
 // =============================================================================================

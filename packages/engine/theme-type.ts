@@ -404,9 +404,12 @@ export type TypographyInput = {
    *  so a divergent family would be dropped at the host). Only the STYLE changes; the numeric weight the
    *  slot binds is untouched and stays truthful. Omit for none (byte-identical). */
   faces?: Partial<Record<TypeGroup, Partial<Record<WeightRoleName, FacePin>>>>;
-  /** Which roles get an underlined `.link` variant for every size×weight. Default
-   *  `['body','caption']`. Underline is baked; the link colour stays `text.link.*`. */
-  links?: TypeGroup[];
+  /** Which roles get an underlined `.link` variant. An item is a type name, which covers every size×weight, or
+   *  `<type>.<size>` (#112, owner decision 2026-12-06, option A), which covers that one size's weights only:
+   *  `['body', 'caption', 'title.xs']`. Default `['body','caption']`. Body and caption always stay in at every size
+   *  (#4040 option 1), and label is always on (#2324), so sizes narrow display, title, eyebrow and code only. Each
+   *  rule is refused by name in `buildComposites`. Underline is baked; the link colour stays `text.link.*`. */
+  links?: LinkEntry[];
   /** #2942 (owner Q1/Q4/Q5/Q800/Q801 A) — the underline every `-link` style draws: thickness and offset, each a
    *  unitless SHARE OF THE FONT SIZE (0.05 = 5%), or `'auto'`, which leaves it to the font. Default auto for both,
    *  so a brand that never sets it is byte-identical. A set value is held to a whole percent and CLAMPED to its
@@ -565,6 +568,12 @@ export const TYPE_LINK_DEFAULT: readonly TypeGroup[] = ['body', 'caption'];
  *  the text appearance underlines its label at rest and in every state, and the underline is fixed, not a brand
  *  setting. Its color is the button's own ink (`interactive.<family>.text.*`), not `text.link.*`. */
 export const TYPE_LINK_ALWAYS: readonly TypeGroup[] = ['label'];
+/** #4040 (owner decision 2026-12-06, option 1): the types `typography.links` must list, bare, at every size. Link binds
+ *  the body link styles and the contract guarantees the body and caption ones, so a list that leaves either out, or
+ *  narrows either to a size, is refused by name rather than dropping guaranteed names. */
+export const TYPE_LINK_REQUIRED: readonly TypeGroup[] = ['body', 'caption'];
+/** One `typography.links` item (#112): a type name (every size) or `<type>.<size>` (that size only). */
+export type LinkEntry = TypeGroup | `${TypeGroup}.${string}`;
 /** #2942 (owner Q801 A) — the underline bounds, in whole percents of the font size. A set value outside them is
  *  corrected to the nearest bound, not refused: the Studio's number field can reach it, and the column-count clamp
  *  set that precedent for a UI knob. The Studio's two fields read these bounds from here, so the panel and the clamp
@@ -819,12 +828,33 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
       throw new Error(`typography.weights.${g}: the '${g}' category must include '${req.role}', because ${req.why}. Add '${req.role}' back (the set given is ${roles.join('/')}).`);
   }
   // #3707 (owner decision A, 2026-11-18): an empty `links` is refused, as the schema's `minItems: 1` refuses it, so an
-  // in-memory brief cannot ship with no link style at all. It does not guarantee the body and caption link styles the
-  // contract names: a non-empty list without them (`links: ['title']`) still builds, which is #4040 (#4214 item 3).
-  // Wording follows Q-RF1 A's pattern; DRAFT for the owner.
+  // in-memory brief cannot ship with no link style at all. Wording follows Q-RF1 A's pattern; DRAFT for the owner.
   if (Array.isArray(t.links) && t.links.length === 0)
     throw new Error('Link styles must name at least one text type: typography.links is empty.');
-  const linkGroups = new Set([...(t.links ?? TYPE_LINK_DEFAULT), ...TYPE_LINK_ALWAYS]);
+  // #112 (owner decision 2026-12-06, option A): an item is a type name (every size) or `<type>.<size>` (that size only).
+  // `linkAll` holds the types linked at every size, `linkSizes` the sized ones. Each rule below is refused by name with
+  // its own sentence (approved 2026-12-06; the #4040 one is DRAFT), in this order: a type listed both ways, a sized
+  // label, a body or caption missing or sized. A size the brand doesn't ship is refused after the build, below, because
+  // only the built set knows which rungs titleFloor, displayCeiling, sizeFloor and captionFloor left in.
+  const linkAll = new Set<string>(TYPE_LINK_ALWAYS);
+  const linkSizes = new Map<string, Set<string>>();
+  const linkItems: readonly string[] = t.links ?? TYPE_LINK_DEFAULT;
+  for (const item of linkItems) {
+    const dot = item.indexOf('.');
+    if (dot < 0) { linkAll.add(item); continue; }
+    const g = item.slice(0, dot);
+    if (!linkSizes.has(g)) linkSizes.set(g, new Set());
+    linkSizes.get(g)!.add(item.slice(dot + 1));
+  }
+  for (const [g, sizes] of linkSizes) {
+    if (linkItems.includes(g))
+      throw new Error(`Link styles list ${g} twice: as every size and as ${g}.${[...sizes][0]}. Keep one.`);
+    if ((TYPE_LINK_ALWAYS as readonly string[]).includes(g))
+      throw new Error('Label link styles always cover every size, because a text button underlines its label.');
+  }
+  if (TYPE_LINK_REQUIRED.some((g) => !linkItems.includes(g) || linkSizes.has(g)))
+    throw new Error('Body and caption link styles always cover every size, because inline links use them.');
+  const linkOnAt = (group: string, variant: string): boolean => linkAll.has(group) || !!linkSizes.get(group)?.has(variant);
   const italicGroups = new Set(t.italics ?? []);   // default none — italics are opt-in per role
   // #1296 — categories whose DEFAULT cut is italic (default none). Each is a refusal-checked choice: an
   // unknown category name, and a category also listed in `italics`, fail here by name.
@@ -903,7 +933,7 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
     // italic × link are orthogonal: a role that ships both gets the full cross
     // (bare / italic / link / italic-link). A role shipping neither gets just the bare weight.
     const italicStates = italicGroups.has(group) ? [false, true] : [false];
-    const linkOn = linkGroups.has(group);
+    const linkOn = linkOnAt(group, variant);
     for (const weightRole of weightsMap[group]) {
       for (const italic of italicStates) {
         emit(weightRole, false, italic);
@@ -976,6 +1006,13 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
         const shipped = [...new Set(out.filter((c) => c.group === g).map((c) => c.variant))];
         throw new Error(`typography.sizes.${g}.${variant}: that rung is not in this brand's ${g} set${shipped.length ? ` (${shipped.join('/')})` : ''} — ${g === 'caption' ? 'caption sizes cover md and lg' : 'it is trimmed by displayCeiling or not enabled by titleFloor'}. A size override re-sizes a rung that exists; it never adds one.`);
       }
+  // #112 — a sized link entry names a rung this brand ships, or it is refused by name: the rung may be trimmed by
+  // displayCeiling, not added by titleFloor, sizeFloor or captionFloor, or not a rung at all. Read from the built set, as
+  // the two unconsumed checks here are, so a link can never add a size the type set doesn't have.
+  for (const [g, sizes] of linkSizes)
+    for (const v of sizes)
+      if (!out.some((c) => c.group === g && c.variant === v))
+        throw new Error(`Link styles can't use ${g}.${v}: this brand doesn't ship that ${g} size.`);
   // #1587 — a per-viewport override rung that never landed (trimmed by displayCeiling, or not enabled by
   // titleFloor) is a typo, not a silent no-op. `consumedOverrides` records the (group, variant) pairs the
   // build actually resolved a desktop or mobile pin for above; anything named but unconsumed is rejected,

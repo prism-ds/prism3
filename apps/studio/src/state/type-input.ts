@@ -17,9 +17,10 @@
  *
  * THE EMPTIED LISTS (#2006). An emptied `italics`, `italicDefault`, a category's `weights` and a zero nudge
  * are UNSET, so a tick then untick leaves the brand byte-identical. `links` is the exception, because the
- * engine reads an absent `links` as its default (`TYPE_LINK_DEFAULT`, body and caption), not as none: an
- * emptied `links` is written `[]` (the only way to say "no underlined links"), and a list equal to the
- * default, as a set, is UNSET. Both rules leave the emitted tokens unchanged.
+ * engine reads an absent `links` as its default (`TYPE_LINK_DEFAULT`, body and caption), not as none: a list
+ * equal to the default, as a set, is UNSET, which leaves the emitted tokens unchanged. Since #4040 (owner option 1)
+ * body and caption can't be cleared, so the list is never emptied here. An item is a type name or, since #112,
+ * `<type>.<size>` for one size.
  *
  * TWO BYTE-LEVEL TRAPS, KEPT ON PURPOSE (the S6 scoping report; changing either is a behavior change):
  *   · `responsive.fluid` is always written, `true` included, even where the default is already true;
@@ -28,7 +29,7 @@
  *     before a full repaint reads the set as it was drawn, not as the first click left it. That is the legacy
  *     page's behavior (#831), and the equivalence driver holds it byte for byte.
  */
-import { brandTheme, typefaceSlug, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
+import { brandTheme, typefaceSlug, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
 import { brandState, theme, getPath, setPath, setModeLever } from './store';
 import { must } from '../must';
 
@@ -158,20 +159,46 @@ export const setItalic = (g: string, on: boolean, current: ReadonlySet<string>):
   const next = toggled(g, on, current);
   setPath(brandState, 'typography.italics', next.length ? next : undefined);
 };
-/** Why a category's Link cell cannot be cleared, or undefined when it can (#2324): labels are always underlined,
- *  because a text button underlines its label. DRAFT words, for the owner. */
+/** Why a category's Link cell cannot be cleared, or undefined when it can. Labels are always underlined, because a text
+ *  button underlines its label (#2324; DRAFT words). Body and caption always cover every size (#4040, owner option 1,
+ *  2026-12-06): the cell says the engine's own refusal sentence, a DRAFT for the owner, so the lock and the refusal
+ *  can't disagree about the reason. */
 export const linkLock = (g: string): string | undefined =>
-  ((TYPE_LINK_ALWAYS as readonly string[]).includes(g) ? 'Always on for labels: a text button’s label is underlined.' : undefined);
+  (TYPE_LINK_ALWAYS as readonly string[]).includes(g) ? 'Always on for labels: a text button’s label is underlined.'
+    : (TYPE_LINK_REQUIRED as readonly string[]).includes(g) ? 'Body and caption link styles always cover every size, because inline links use them.'
+      : undefined;
 /** Whether `list` holds exactly the engine's default link categories, in any order. */
 const isLinkDefault = (list: readonly string[]): boolean =>
   list.length === TYPE_LINK_DEFAULT.length && TYPE_LINK_DEFAULT.every((x) => list.includes(x));
-/** The underlined-link variants. A list equal to the engine's default UNSETS `typography.links` (#2006); an
- *  emptied list is written `[]`, because the engine reads an absent `links` as the default, not as none. */
-export const setLink = (g: string, on: boolean, current: ReadonlySet<string>): void => {
-  // A category the engine always underlines (#2324: labels) is never written: it is not the brand's to set, and
-  // writing it would make a list that is otherwise the default read as a change.
-  const next = toggled(g, on, current).filter((x) => !(TYPE_LINK_ALWAYS as readonly string[]).includes(x));
+/** The type a `typography.links` item names: `title` for both `title` and `title.xs` (#112). */
+const linkGroupOf = (item: string): string => item.split('.')[0];
+/** The stored `typography.links` items, or the engine's default when unset: what the link controls are drawn from. */
+export const linkEntries = (): string[] => [...((getPath(brandState, 'typography.links') as string[] | undefined) ?? TYPE_LINK_DEFAULT)];
+/** Writes `items` in category order (a type's sizes keep the order given), unset when they equal the default (#2006).
+ *  A category the engine always underlines (#2324: labels) is never written: it is not the brand's to set, and
+ *  writing it would make a list that is otherwise the default read as a change. */
+const writeLinks = (items: readonly string[]): void => {
+  const rank = (x: string): number => (TYPE_GROUP_ORDER as readonly string[]).indexOf(linkGroupOf(x));
+  const next = items.filter((x) => !(TYPE_LINK_ALWAYS as readonly string[]).includes(linkGroupOf(x)))
+    .map((x, i) => [x, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([x]) => x);
   setPath(brandState, 'typography.links', isLinkDefault(next) ? undefined : next);
+};
+/** A type's Link cell. On adds the type at every size; off removes it, its sizes included. `current` is the item list
+ *  the control was drawn from (`linkEntries()` at draw time, #831: a second click before a repaint reads the list as
+ *  drawn). Body and caption can't be turned off (#4040), so their cells are locked. */
+export const setLink = (g: string, on: boolean, current: readonly string[]): void => {
+  const rest = current.filter((x) => linkGroupOf(x) !== g);
+  writeLinks(on ? [...rest, g] : rest);
+};
+/** The sizes a type's link styles cover, from the item list (#112): `'all'` for a bare type name, else the sizes listed. */
+export const linkSizesOf = (g: string, current: readonly string[]): 'all' | string[] =>
+  current.includes(g) ? 'all' : current.filter((x) => linkGroupOf(x) === g && x !== g).map((x) => x.slice(g.length + 1));
+/** #112 (owner decision 2026-12-06): the "All sizes" / "Some sizes" switch and its size chips. `'all'` writes the bare
+ *  type name back; a list writes one `<type>.<size>` item per size, in the order given. An empty list removes the
+ *  type, as unticking its cell does: a type with no link sizes has no link styles. */
+export const setLinkSizes = (g: string, sizes: 'all' | readonly string[], current: readonly string[]): void => {
+  const rest = current.filter((x) => linkGroupOf(x) !== g);
+  writeLinks(sizes === 'all' ? [...rest, g] : [...rest, ...sizes.map((v) => `${g}.${v}`)]);
 };
 
 /** #2942 (owner Q800 A) — the "Custom underline" switch. On writes the starting values, 5% thickness and 25% offset,
