@@ -23,9 +23,9 @@ Write the theme first if you want the color tables to show contrast. The contras
 
 ## Draw the tables
 
-1. Choose **Update file** in the top bar.
-2. Check **Style guides**: "Drawn with the settings in Docs. A rerun updates each table in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, and ticked, while there are tables you added that Update file hasn't drawn since, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing added draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#9bbbda29 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Beside it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
-3. Choose **Update file**.
+1. Choose **Updates** in the top bar.
+2. Check that **Style guides** is in the Queue, under **Docs · added**: "Drawn with the settings in Docs. A rerun updates each table in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, in the Queue, while there are tables you added that Update file hasn't drawn since, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing added draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#9bbbda29 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Under it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
+3. Choose **Update file** at the drawer's foot.
    A table it draws leaves the list it was added to. <!-- src: apps/studio/src/state/style-guides.ts@"export const addedAfter"#012123d6 -->
 
 The Activity row at the foot of the panel says "Style guides drawn" when the run ends, and the Activity drawer lists each table. If the run went wrong, the drawer's **Update again** opens Update file again. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."updated: (n: number)" --> <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
@@ -63,4 +63,4 @@ A rerun finds each table it drew before and updates it in place, reporting token
 A table whose group is gone is deleted only if the plugin drew it and nobody has changed it since. A table someone edited, moved or copied is left in place and reported. <!-- src: apps/plugin/src/style-guide.ts@"*   6. A SUPERSEDED ".."*      it and nothing"#bc3b7afd -->
 A run filtered by table title never deletes another table. <!-- src: tools/figma-mcp/README.md@"`result.verdict.summary` with".."table as stale; run "#f9dbf31e -->
 
-Tables for groups Prism3 no longer draws are offered for removal in Update file's **Clean up** tab. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> See [Update a Figma file](update-a-file-safely.md#remove-what-the-brand-no-longer-uses).
+Tables for groups Prism3 no longer draws are offered for removal in the Updates drawer's **Clean up** tab. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> See [Update a Figma file](update-a-file-safely.md#remove-what-the-brand-no-longer-uses).
