@@ -21,6 +21,8 @@
  *
  * THE NUMBERS ARE A DRAFT: #4233 proposed them and the owner confirms them (`status` in the file says so). They are its
  * "after the minify issues land" ceilings, about 10% over the sizes measured once #4231 and #4232 minified the bundles.
+ * One is the owner's: `plugin-release-main`, raised to 2,500,000 B after #4995's trim (owner decision 2026-12-06, on
+ * #4233); its `why` says so, and the file-wide `status` stays draft for the others.
  *
  * Mutation this fails by name: a 400 KB string constant exported from a module the plugin UI renders (#4233) →
  * `plugin-release-ui: apps/plugin/release/ui.html is within its ceiling` (and the offline row).
