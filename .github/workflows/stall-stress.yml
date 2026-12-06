@@ -54,11 +54,11 @@ jobs:
         lane: [1, 2, 3]
     steps:
       # From here to the Chromium install, the same steps as ci.yml's `chrome` job, in the same order.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -78,12 +78,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -103,7 +103,7 @@ jobs:
 
       - name: Upload the stall report
         if: ${{ !cancelled() && hashFiles('apps/studio/chrome-record/stall-stress/hits/**') != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stall-report-${{ matrix.lane }}
           path: apps/studio/chrome-record/stall-stress/hits/

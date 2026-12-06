@@ -10,7 +10,8 @@ temporary and never gates anything.
 
 - **`.github/workflows/stall-stress.yml`**, nightly at 02:17 UTC and by hand (`workflow_dispatch`, with `minutes` and
   `sections` inputs). It runs three lanes side by side. Each lane sets up exactly as `ci.yml`'s `chrome` job does: the
-  same runner image, Node, `npm ci`, both builds, and the same cached Chromium installed by `install-chromium.sh`.
+  same runner image, Node, `npm ci`, both builds, and the same cached Chromium installed by `install-chromium.sh`. Its actions are on the node24 majors #5071 moves `ci.yml` to (`checkout@v7`, `setup-node@v7`, `cache@v6`,
+  `upload-artifact@v7`).
   Then it repeats the suite for 60 minutes. That costs about 70 minutes of wall clock and about 200 runner minutes a
   night. It runs on no pull request and no merge group, and `gates` does not need it. `ci.yml` is unchanged.
 - **`.github/scripts/stall-stress.mjs`.** `run` starts `test-chrome.mjs` once per repetition, a fresh process and
