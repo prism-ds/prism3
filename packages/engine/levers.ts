@@ -201,7 +201,7 @@ export const leverManifest: Lever[] = [
   // #3345 (owner decision 2026-11-03, Q2 A: a brand setting) — key, label and option labels are the owner's (Q3 A). It moves
   // no token and no binding: the current item's bar is drawn at the item's width or at half of it, centered. 2px either
   // way. #4981 (owner decision 2026-12-06 Q3): the bar moved from Link to NavItem's box, and Full width replaces Partial
-  // as the default (Q10 B's Partial default is superseded); Partial stays an option. The tip and description are a DRAFT.
+  // as the default (Q10 B's Partial default is superseded); Partial stays an option. The tip and description are approved (owner, 2026-12-06, #5004).
   // Its home in the Studio is Components › Page navigation (Q578: component settings live with their components).
   { key: 'currentIndicator', group: 'form', kind: 'value', label: 'Current page indicator', control: 'enum', default: 'full',
     options: enumOpts(['full', 'Full width'], ['partial', 'Partial']),

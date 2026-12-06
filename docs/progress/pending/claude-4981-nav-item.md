@@ -19,9 +19,9 @@
   `interactive.neutral.text.*` / `.icon.*`. The underline rule is unchanged by tone, so a neutral inline link is
   underlined at rest. 192 → 256 members. The quiet look is neutral + standalone (confirmation 4).
 - **PageNav** is a row of horizontal Nav items, gap 0 (each item carries its 16px inset, so labels sit 32px apart;
-  Q8 A drafted 24px / 16px; the owner kept 0, 2026-12-06). Its `size` axis is gone (the small member merges into medium); it projects a one-value
-  `orientation` [horizontal] instead, since the engine projects no set without an axis (Menu.Group's one-value `type`
-  is the precedent).
+  Q8 A drafted 24px / 16px; the owner kept 0, 2026-12-06). Its `size` axis is gone (the small member merges into
+  medium); it projects a one-value `orientation` [horizontal] instead, since the engine projects no set without an
+  axis (Menu.Group's one-value `type` is the precedent).
 - **`page-nav-item` re-points to `nav-item`** in `COMPONENT_RENAMES` (a `def` rename, its `size` merged into medium),
   so a placed PageNav.Item becomes a horizontal Nav item in place, keeping whether it is current. Link's `selection`
   is a `merge` into `unselected`: an update swaps a placed current link onto its plain interactive twin and removes
@@ -56,11 +56,11 @@ padding). PageNav.Items already placed update in place.
 - `apps/plugin/suites.json`: test-canvas-furniture's floor goes 751 → 742. PageNav builds one member now, so it takes
   no furniture (it joins `ONE_MEMBER`), and its per-set furniture assertions go with it. Deliberate, not a collapse.
 
-### Held for the owner (see the PR's Owner calls)
+### Owner decisions (2026-12-06, on #5004)
 
-Level-two indentation (no `level` axis; the host indents), a horizontal header item with a dropdown (not built),
-the vertical item's built width, the 3px sole-cue form (no member: no setting drops the bold), PageNav's one-value
-`orientation`, NavItem's generation priority (2), and the DRAFT strings listed in the PR.
-
-Decided 2026-12-06 (owner, on #5004): PageNav's item gap stays 0 (A), and the reference brand's bar moves from Partial
-to Full with no pin (A).
+Approved as built: level-two indentation (no `level` axis; the host indents), a horizontal header item with a
+dropdown (not built), the vertical item's built width, the 3px sole-cue form (no member: no setting drops the bold),
+PageNav's one-value `orientation`, `currentIndicator` kept with Full as the default, NavItem's generation priority
+(2), the vertical tint following the brand's outline interaction, and no surface axis on NavItem (the surface
+question stays with #4871). PageNav's item gap stays 0 (A), and the reference brand's bar moves from Partial to Full
+with no pin (A). Every new visible string is approved as written.
