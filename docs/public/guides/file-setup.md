@@ -8,7 +8,7 @@ It is the first item of the **Updates** drawer's Queue, **Set up file**, listed 
 ## Set up a new file
 
 1. Choose **Updates** in the plugin's top bar. On a file that isn't set up, the drawer says "This file isn't set up for Prism3 yet. This first update sets it up." <!-- src: apps/studio/src/state/update-file.ts@"leadFresh: 'This file" -->
-2. Leave **Set up file** in the Queue. <!-- src: apps/studio/src/state/update-file.ts@"setup: 'Set up file'" --> The theme is in it too, so one run sets up the file and writes the theme. Style guides join the run only once you add tables in Docs: see [Build style guides](style-guides.md). <!-- src: apps/studio/src/state/update-file.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#8078fa97 -->
+2. Leave **Set up file** in the Queue. <!-- src: apps/studio/src/state/update-file.ts@"setup: 'Set up file'" --> The theme is in it too, so one run sets up the file and writes the theme. Style guides join the run only once you add tables in Docs: see [Build style guides](style-guides.md). <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#250de328 -->
 3. Choose **Set up and update**. <!-- src: apps/studio/src/state/update-file.ts@"goFresh: 'Set up and" -->
 
 Once the file is set up, the drawer lists the setup item again only while the file lacks something setup builds, such as a deleted template. The item then starts left out, with its Add, and names what is missing. <!-- src: apps/studio/src/shell/update-file.ts@"if (setupOfferedOf(f"#7f2d07f3 -->
@@ -16,7 +16,7 @@ Setting up again is safe: it adds only what is missing, matched by name. <!-- sr
 
 ## The pages it creates
 
-The file's page list ends up in this order: <!-- src: apps/plugin/src/file-taxonomy.ts@"/**\n * THE FILE TAXONOMY (#1554) — the page-per-component structure as EDITABLE DATA, not hardcoded logic.".."*     leaf on this side"#54450f84 --> <!-- src: apps/plugin/src/file-taxonomy.ts@"cover: 'Cover',".."{ page: 'File Components"#99598281 -->
+The file's page list ends up in this order: <!-- src: apps/plugin/src/file-taxonomy.ts@"/**\n * THE FILE TAXONOMY (#1554) — the page-per-component structure as EDITABLE DATA, not hardcoded logic.".."*     leaf on this side"#54450f84 --> <!-- src: apps/plugin/src/file-taxonomy.ts@"cover: 'Cover',".."{ page: 'File Components"#8a5de43a -->
 
 - `Cover`
 - A divider, then `Foundations`, with `↳ Primitive tokens`, `↳ Semantic tokens` and `↳ Grids & layouts`

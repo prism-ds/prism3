@@ -132,7 +132,7 @@
         "weight": "default",
         "size": "medium",
         "surface": "default",
-        "selection": "unselected",
+        "tone": "interactive",
         "state": "rest"
       }
     },
@@ -147,7 +147,7 @@
         "weight": "default",
         "size": "medium",
         "surface": "default",
-        "selection": "unselected",
+        "tone": "interactive",
         "state": "rest"
       },
       "follow": [
@@ -251,7 +251,7 @@
         "weight": "default",
         "size": "medium",
         "surface": "default",
-        "selection": "unselected",
+        "tone": "interactive",
         "state": "rest"
       },
       "follow": [
@@ -1082,67 +1082,67 @@
       }
     },
     {
+      "from": "nav-item",
+      "to": "badge",
+      "part": "count",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "type": "count",
+        "style": "contained",
+        "size": "medium",
+        "emphasis": "bold",
+        "tone": "neutral"
+      }
+    },
+    {
+      "from": "nav-item",
+      "to": "focus-ring",
+      "part": "focusRing",
+      "partKind": "absolute",
+      "relation": "nest-fixed",
+      "variant": {
+        "surface": "default"
+      }
+    },
+    {
       "from": "page-nav",
-      "to": "page-nav-item",
+      "to": "nav-item",
       "part": "item1",
       "partKind": "nest",
       "relation": "nest-fixed",
       "variant": {
+        "orientation": "horizontal",
         "selection": "selected",
-        "size": "medium"
-      },
-      "follow": [
-        "size"
-      ]
+        "expansion": "none",
+        "state": "rest"
+      }
     },
     {
       "from": "page-nav",
-      "to": "page-nav-item",
+      "to": "nav-item",
       "part": "item2",
       "partKind": "nest",
       "relation": "nest-fixed",
       "variant": {
+        "orientation": "horizontal",
         "selection": "unselected",
-        "size": "medium"
-      },
-      "follow": [
-        "size"
-      ]
+        "expansion": "none",
+        "state": "rest"
+      }
     },
     {
       "from": "page-nav",
-      "to": "page-nav-item",
+      "to": "nav-item",
       "part": "item3",
       "partKind": "nest",
       "relation": "nest-fixed",
       "variant": {
+        "orientation": "horizontal",
         "selection": "unselected",
-        "size": "medium"
-      },
-      "follow": [
-        "size"
-      ]
-    },
-    {
-      "from": "page-nav-item",
-      "to": "link",
-      "part": "link",
-      "partKind": "nest",
-      "relation": "nest-exposed",
-      "variant": {
-        "style": "standalone",
-        "weight": "default",
-        "size": "medium",
-        "surface": "default",
-        "selection": "unselected",
+        "expansion": "none",
         "state": "rest"
-      },
-      "follow": [
-        "size"
-      ],
-      "expose": [
-        "state"
-      ]
+      }
     },
     {
       "from": "pagination",
@@ -1834,7 +1834,7 @@
         "weight": "default",
         "size": "medium",
         "surface": "default",
-        "selection": "unselected",
+        "tone": "interactive",
         "state": "rest"
       },
       "follow": [
@@ -2256,10 +2256,13 @@
       "nestsTransitively": [],
       "nestedBy": [
         "avatar",
+        "nav-item",
         "tab-item"
       ],
       "affectedByChange": [
         "avatar",
+        "nav-item",
+        "page-nav",
         "tab-item",
         "tabs"
       ],
@@ -2671,6 +2674,7 @@
         "icon-button-neutral",
         "link",
         "menu-item",
+        "nav-item",
         "pagination-item",
         "radio-control",
         "segmented-control-segment",
@@ -2707,8 +2711,8 @@
         "menu",
         "menu-group",
         "menu-item",
+        "nav-item",
         "page-nav",
-        "page-nav-item",
         "pagination",
         "pagination-item",
         "password-field",
@@ -2813,15 +2817,12 @@
         "banner",
         "breadcrumb-item",
         "breadcrumbs",
-        "page-nav-item",
         "step-item"
       ],
       "affectedByChange": [
         "banner",
         "breadcrumb-item",
         "breadcrumbs",
-        "page-nav",
-        "page-nav-item",
         "step-item",
         "steps"
       ],
@@ -2890,26 +2891,14 @@
       ],
       "inheritedBy": []
     },
-    "page-nav": {
+    "nav-item": {
       "nests": [
-        "page-nav-item"
+        "badge",
+        "focus-ring"
       ],
       "nestsTransitively": [
-        "focus-ring",
-        "link",
-        "page-nav-item"
-      ],
-      "nestedBy": [],
-      "affectedByChange": [],
-      "inheritedBy": []
-    },
-    "page-nav-item": {
-      "nests": [
-        "link"
-      ],
-      "nestsTransitively": [
-        "focus-ring",
-        "link"
+        "badge",
+        "focus-ring"
       ],
       "nestedBy": [
         "page-nav"
@@ -2917,6 +2906,19 @@
       "affectedByChange": [
         "page-nav"
       ],
+      "inheritedBy": []
+    },
+    "page-nav": {
+      "nests": [
+        "nav-item"
+      ],
+      "nestsTransitively": [
+        "badge",
+        "focus-ring",
+        "nav-item"
+      ],
+      "nestedBy": [],
+      "affectedByChange": [],
       "inheritedBy": []
     },
     "pagination": {
@@ -3432,8 +3434,8 @@
     "menu": 2,
     "menu-group": 2,
     "menu-item": 1,
-    "page-nav": 3,
-    "page-nav-item": 2,
+    "nav-item": 1,
+    "page-nav": 2,
     "pagination": 2,
     "pagination-item": 1,
     "password-field": 2,

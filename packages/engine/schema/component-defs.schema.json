@@ -1255,7 +1255,7 @@
             "partial",
             "full"
           ],
-          "description": "How wide the current page's bar draws under a link: half the label, centered, or the label's full width."
+          "description": "How wide the current Nav item's bar draws along its bottom edge: half the item, centered, or the item's full width."
         },
         "density": {
           "enum": [

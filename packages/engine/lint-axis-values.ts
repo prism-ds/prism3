@@ -607,7 +607,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'selection',
     values: ['unselected', 'selected'],
-    defs: ['tag', 'tab-item', 'segmented-control-segment', 'link', 'pagination-item', 'page-nav-item', 'toggle-button', 'toggle-icon-button'],
+    defs: ['tag', 'tab-item', 'segmented-control-segment', 'pagination-item', 'nav-item', 'toggle-button', 'toggle-icon-button'],
     relation: 'disjoint',
     reason:
       'A selectable tag\'s two values, in the words the Tag brief uses (§4, §15) — `selected` is what a filter '
@@ -707,7 +707,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     // line of 14 or 16px body text. Steps and its step join it (#3055): Breadcrumbs' pair, a 24px disc beside 16px text
     // or a 20px disc beside 14px text. Badge joins it (#2983, owner direction 2026-10-24): the status label's
     // compact size beside today's, and nothing above it.
-    defs: ['switch-row', 'switch-control', 'breadcrumbs', 'breadcrumb-item', 'progress', 'badge', 'page-nav', 'page-nav-item', 'steps', 'step-item', 'skeleton'],
+    defs: ['switch-row', 'switch-control', 'breadcrumbs', 'breadcrumb-item', 'progress', 'badge', 'steps', 'step-item', 'skeleton'],
     relation: 'subset',
     reason:
       'The ladder minus its top rung, for a def with no large form, led by medium as canonical is (#2752 Q1 B): a switch above medium stops reading '
@@ -802,6 +802,18 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + '`canonical` since Link (#2580) declared a second `style` set against it. Select joined with Q-CC3 A (#3554): '
       + 'the Field style setting reaches its control, so it carries the same one-value axis. CodeInput.Cell joined '
       + 'with Q193 A (#3554), for the same reason: `FIELD_FRAME_PARTS` reaches the cell.',
+  },
+  {
+    axis: 'tone',
+    values: ['interactive', 'neutral'],
+    defs: ['link'],
+    relation: 'disjoint',
+    reason:
+      'Which ink a link takes, per instance (#4981, owner decision D3): `interactive`, the link color the brand\'s '
+      + '`linkPalette` setting picks, or `neutral`, the neutral interactive ink, for a quiet link such as a footer list. '
+      + 'DISJOINT from `icon`\'s canonical set: no value means the same on both (`neutral` here, as on Badge and Banner, names '
+      + 'no icon ink; `interactive` is the token tier\'s word for the family the link roles sit beside). `interactive` LEADS: '
+      + 'it is the code default and the look every placed Link has today, so an update gives every member it in place.',
   },
   {
     axis: 'style',
@@ -1077,9 +1089,19 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'orientation',
+    values: ['horizontal'],
+    defs: ['page-nav'],
+    relation: 'subset',
+    reason:
+      'One value (#4981): PageNav is always a horizontal row of horizontal Nav items, and the engine projects no set '
+      + 'without an axis (Menu.Group\'s one-value `type` is the precedent). A SUBSET of the canonical set: `horizontal` '
+      + 'means what it means on Divider, Steps and NavItem.',
+  },
+  {
+    axis: 'orientation',
     values: ['horizontal', 'vertical'],
-    defs: ['divider', 'steps', 'step-item'],
-    relation: 'sole',
+    defs: ['divider', 'steps', 'step-item', 'nav-item'],
+    relation: 'canonical',
     reason:
       'The divider\'s RUN (#2455, the owner\'s issue, DRAFT) — which way the rule runs across its container: '
       + 'spanning its width between content stacked above and below (`horizontal`, the default and the code '
@@ -1091,9 +1113,21 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'expansion',
+    values: ['none', 'collapsed', 'expanded'],
+    defs: ['nav-item'],
+    relation: 'canonical',
+    reason:
+      'Whether a vertical navigation item has a second level, and whether it is open (#4981, owner D1 and the #4975 '
+      + 'measurement). The CANONICAL set since #4981: the accordion\'s two values are contained '
+      + 'here and mean the same thing (the disclosure closed or open, its chevron '
+      + 'turned to match). `none` LEADS because it is the code default: an item with no second level leaves `expanded` '
+      + 'unset, and it is the plain row the expandable ones line up with. A horizontal item has `none` only.',
+  },
+  {
+    axis: 'expansion',
     values: ['collapsed', 'expanded'],
     defs: ['_accordion-indicator', 'accordion'],
-    relation: 'sole',
+    relation: 'subset',
     reason:
       'Whether a disclosure shows its content (#2417, owner Q182 and Q183): the accordion\'s panel present or not, and its '
       + 'indicator turned to match. `collapsed` LEADS because it is the code default (an accordion opens closed) and so '

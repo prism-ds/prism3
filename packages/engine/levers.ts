@@ -198,14 +198,15 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['tinted', 'Tinted'], ['outlined', 'Outlined']),
     tip: 'The surface of every banner: filled with its tone\'s tint, or outlined in the tone.',
     description: 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color. Either way the edge and glyph clear 3:1.' },
-  // #3345 (owner decision 2026-11-03, Q2 A: a brand setting; Q10 B: Partial the engine default) — key, label, option labels and
-  // description are the owner's (Q3 A). It moves no token and no binding: Link's current-page
-  // bar, which a Page navigation item nests, is drawn at the title's width or at half of it, centered. 2px either way.
+  // #3345 (owner decision 2026-11-03, Q2 A: a brand setting) — key, label and option labels are the owner's (Q3 A). It moves
+  // no token and no binding: the current item's bar is drawn at the item's width or at half of it, centered. 2px either
+  // way. #4981 (owner decision 2026-12-06 Q3): the bar moved from Link to NavItem's box, and Full width replaces Partial
+  // as the default (Q10 B's Partial default is superseded); Partial stays an option. The tip and description are approved (owner, 2026-12-06, #5004).
   // Its home in the Studio is Components › Page navigation (Q578: component settings live with their components).
-  { key: 'currentIndicator', group: 'form', kind: 'value', label: 'Current page indicator', control: 'enum', default: 'partial',
+  { key: 'currentIndicator', group: 'form', kind: 'value', label: 'Current page indicator', control: 'enum', default: 'full',
     options: enumOpts(['full', 'Full width'], ['partial', 'Partial']),
-    tip: 'The line under the current page in page navigation: full width or half width.',
-    description: 'The 2px line under the current page in a page navigation. Full width runs under the whole title; Partial is half the title’s width, centered under it.' },
+    tip: 'The bar under the current item in a horizontal navigation: full width or half width.',
+    description: 'The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered.' },
   // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).

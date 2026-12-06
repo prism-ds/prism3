@@ -450,7 +450,7 @@
       "kind": "value",
       "label": "Current page indicator",
       "control": "enum",
-      "default": "partial",
+      "default": "full",
       "options": [
         {
           "value": "full",
@@ -461,8 +461,8 @@
           "label": "Partial"
         }
       ],
-      "tip": "The line under the current page in page navigation: full width or half width.",
-      "description": "The 2px line under the current page in a page navigation. Full width runs under the whole title; Partial is half the title’s width, centered under it."
+      "tip": "The bar under the current item in a horizontal navigation: full width or half width.",
+      "description": "The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered."
     },
     {
       "key": "radioDot",

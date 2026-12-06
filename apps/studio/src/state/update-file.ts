@@ -43,6 +43,11 @@ import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups } from '../../../plugin/src/messages';
+import { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf } from './update-scope';
+
+/** #4994 PR A: the update step's scope rules live in `update-scope.ts`, shared with the plugin's main thread. */
+export { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf };
+export type { CatalogOrder } from './update-scope';
 
 /** `update` is the in-place update of the due sets (Q2909.8 A); `sets` builds the add queue (#3129); `cover` draws the
  *  cover and About this library at the end of a run that sets the file up and writes its theme (#3308, Q3308.4 A). */
@@ -70,17 +75,8 @@ export type FileSets = { readonly present: readonly string[]; readonly setUp: bo
   readonly unpaneled?: readonly string[];
   readonly panelLeads?: number };
 
-export type HandEditChoice = 'keep' | 'overwrite' | 'accept';
-/** The checklist's ticks: each item, each due set, and what the update does with hand edits. The add queue has no tick
- *  (Q3129.7 A): a queued set runs. */
-export type Ticks = {
-  readonly setup: boolean; readonly theme: boolean; readonly guides: boolean;
-  /** #3137 Q3137.1 A: the Usage panels group's one tick. */
-  readonly panels: boolean;
-  readonly update: ReadonlySet<string>; readonly handEdits: HandEditChoice;
-  /** #3421 (Q39 A): each Kept edits set's own choice, by def; a set not named keeps its edits (`keep`) and is not run. */
-  readonly kept: ReadonlyMap<string, HandEditChoice>;
-};
+export type { HandEditChoice, Ticks } from './update-scope';
+import type { HandEditChoice, Ticks } from './update-scope';
 
 /** The sets the file could add: buildable, and not in the file, in catalog order. Components' boxes and Add all act on
  *  them (#3129). */
@@ -131,37 +127,17 @@ export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks
  *  unnamed. Empty with a queue, whose To add line already names them, or with `first` null. */
 export const panelsAlsoOf = (catalog: Catalog, first: readonly string[] | null, queued: readonly string[]): string[] =>
   first && !queued.length ? inListOrder(catalog, first.filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
-/** The sets the ledger reads as due (Q2909.8 A), in catalog order. */
-export const dueSetsOf = (catalog: Catalog, f: FileSets): string[] => catalog.filter((e) => f.present.includes(e.id) && f.due[e.id]?.state === 'due').map((e) => e.id);
-/** #3421 (Q39 A): the sets whose last update kept hand edits over changes the plan makes, in catalog order. Listed under
- *  Kept edits until an update overwrites those edits or accepts them as the baseline. */
-export const keptSetsOf = (catalog: Catalog, f: Pick<FileSets, 'present' | 'due'>): string[] => catalog.filter((e) => f.present.includes(e.id) && f.due[e.id]?.state === 'kept').map((e) => e.id);
-/** #2956 (owner decisions 2026-11-17): the sets whose updates are off, in catalog order. Update file leaves them as they
- *  are, so they are never due and never counted; each is listed under Updates off with "Turn updates back on". */
-export const offSetsOf = (catalog: Catalog, f: Pick<FileSets, 'present' | 'due'>): string[] => catalog.filter((e) => f.present.includes(e.id) && f.due[e.id]?.state === 'off').map((e) => e.id);
 /** #2956: the quiet reason line under an Updates off set: only when it turned off by itself (`auto`), else null. */
 export const offReasonOf = (d: SetDueView | undefined): string | null => (d?.state === 'off' && d.by === 'auto' ? UPDATE_COPY.offReason : null);
-/** #3421: the Kept edits sets a choice other than Keep sends to the update step, in catalog order of `kept`. */
-export const keptRunOf = (t: Pick<Ticks, 'kept'>, kept: readonly string[]): string[] => kept.filter((id) => (t.kept.get(id) ?? 'keep') !== 'keep');
 /** #3421: the per-set choices the update step carries (`UpdateChoices.sets`): one for each Kept edits set it runs. */
 export const keptChoicesOf = (t: Pick<Ticks, 'kept'>, defs: readonly string[]): Record<string, HandEditChoice> =>
   Object.fromEntries([...t.kept].filter(([id, c]) => c !== 'keep' && defs.includes(id)));
-/** The sets the file holds that the ledger has no entry for, in catalog order: only the full check can tell. */
-export const unrecordedOf = (catalog: Catalog, f: FileSets): string[] => catalog.filter((e) => f.present.includes(e.id) && (f.due[e.id]?.state ?? 'unrecorded') === 'unrecorded').map((e) => e.id);
 /** Whether Update file's checklist is still waiting on the file (#3110): no answer since it asked (`asked`, the reading
  *  from before it did), or only the host's own reads after open. Those are the ledger's, which can miss a set the file
  *  holds, and the file's against the stored brand, which can land after the checklist asked (Q699 A: it measures
  *  against the panel's). The checklist shows "Checking the file…" meanwhile. */
 export const awaitingRead = (f: FileSets | null, asked: FileSets | null | undefined): boolean =>
   !!f?.partial || (asked !== undefined && (f === asked || !!f?.atOpen));
-/** #3137 Q3137.1 A: the sets the Usage panels group lists, in catalog order: the file's sets with no usage panel, less
- *  the Due sets (`furnishUpdate` draws a Due set's panel) and the queue (its build draws the panel). Empty while
- *  Documentation has panels off, which the host says by sending no list. */
-export const panelSetsOf = (catalog: Catalog, f: (Pick<FileSets, 'present' | 'unpaneled'> & Partial<Pick<FileSets, 'due'>>) | null, queue: readonly string[] | null = null): string[] => {
-  if (!f?.unpaneled?.length) return [];
-  const due = new Set(Object.entries(f.due ?? {}).filter(([, d]) => d.state === 'due').map(([id]) => id));
-  return catalog.filter((e) => f.unpaneled!.includes(e.id) && f.present.includes(e.id) && !due.has(e.id) && !queue?.includes(e.id)).map((e) => e.id);
-};
 /** How many due sets a ledger read finds (Q2909.8 A). */
 export const dueCount = (catalog: Catalog, f: FileSets | null): number => (f && !f.error ? dueSetsOf(catalog, f).length : 0);
 
@@ -178,10 +154,6 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
 /** #3137 Q3137.4 A: the Usage panels group counts as one item (`panels`), however many sets it lists. #4762: so does the
  *  Style guides row (`guides`), while it is listed, and so ticked: the badge counts what the checklist opens ticked. */
 export type BadgeParts = { readonly add: number; readonly due: number; readonly theme: boolean; readonly panels: boolean; readonly guides: boolean };
-/** #3422 Q44 A: whether the file's variables differ from the brand the panel holds, as the live recount last said. False
- *  before its first answer and when it could not read the file. The badge counts Theme on it, and Theme opens ticked on it,
- *  so the two agree. */
-export const themeDueOf = (live: LiveDue | null): boolean => !!live && !live.error && live.theme;
 /** #3422 Q44.2 A (the review's recommendation; the owner's to confirm): whether the live recount measured the file and
  *  found it matching the brand. Only then does the Theme row read "Up to date". Before the first answer, when it could
  *  not read the file, or on the demo brand (no recount is shown), nothing was compared, so the row has no tag. */
@@ -199,21 +171,6 @@ export const badgeCount = (catalog: Catalog, f: FileSets | null, live: LiveDue |
 /** How long the panel waits after the last change before it asks for the recount (#3081): one ask for a burst of
  *  edits, such as a slider drag or typing, never one a keystroke. */
 export const DUE_DEBOUNCE_MS = 250;
-
-/** #4762 (owner decisions, 2026-12-02): the Style guides row opens ticked whenever it is listed, that is while the step
- *  would draw a table (`guides`, `guidesRunOf`'s count): a queued table runs as a queued set does, and a stale one opens
- *  ticked as a Due set does. Not listed, never ticked, so a first run with nothing added draws none. */
-export const guidesTickedOf = (guides: number | null): boolean => guides !== null && guides > 0;
-
-/** The ticks the checklist opens with (Q2909.2 A, Q2909.8 A, Q3129.10 A): every due set, keeping hand edits; the theme
- *  only when the file's variables differ from the brand (#3422 Q44 A, `themeDueOf`, which supersedes Q2909.2 A's
- *  always-ticked theme); on a file that is not set up, the setup and the theme; the style guides while listed
- *  (`guidesTickedOf`, #4762), a file not set up included. No set is queued for it:
- *  the queue is the file's (#3129), so a fresh file starts with nothing to add until Add all or Components. */
-export const defaultTicks = (catalog: Catalog, f: FileSets, queue: readonly string[] | null = null, live: LiveDue | null = null, guides: number | null = null): Ticks => {
-  const fresh = !f.setUp;
-  return { setup: fresh, theme: fresh || themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
-};
 
 /** #4762: the ticks a run reads. A Style guides tick left on from when the row was listed is dropped once the row is not
  *  (the host listed the tables again and none needs drawing), so no step runs that the checklist no longer shows. */
@@ -239,23 +196,6 @@ export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[], setsFi
  *  brand, the one the run leaves in the file. So the counts shown are the ones written, and the next load agrees. */
 export const brandFor = <B>(theme: boolean, panel: B): B | undefined => (theme ? panel : undefined);
 
-/** Whether the scoped check's reading of a set lets the run update it: not blocked; or (#3421) blocked only by variables
- *  or styles the brand's Theme writes, in a run whose Theme step goes first. */
-const runnable = (c: CheckedSetView, theme: boolean): boolean => !c.blocked || (theme && !!c.themeBlocked);
-/** #3713 (2 of 4): the Due sets the check's answer reads as blocked for this run, in the order given: listed apart under
- *  Can't update yet, with no tick, since the run would leave them anyway. A set only Theme blocks is not among them while
- *  Theme is ticked (#3421). Empty before the answer: until then every Due set is listed, ticked. */
-export const blockedDueOf = (ids: readonly string[], check: { readonly sets: readonly CheckedSetView[] } | null, theme: boolean): string[] =>
-  check ? ids.filter((id) => { const c = check.sets.find((x) => x.def === id); return !!c && !runnable(c, theme); }) : [];
-/** What the scoped check says of the ticked sets the update would act on: the ones it read and did not block, and
- *  (#3421) with Theme ticked, the ones only Theme's variables and styles block. The run checks those again after Theme. */
-export const updatableOf = (t: Ticks, check: { readonly sets: readonly CheckedSetView[] }): string[] =>
-  [...t.update].filter((id) => check.sets.some((c) => c.def === id && runnable(c, t.theme)));
-/** #3421: whether the update step must check its sets again before it applies: it covers other sets than the check read,
- *  or a set the check read as blocked only until Theme writes what it needs. */
-export const recheckFirst = (defs: readonly string[], checkedFor: readonly string[] | null, check: { readonly sets: readonly CheckedSetView[] }): boolean =>
-  checkedFor === null || defs.length !== checkedFor.length || !defs.every((id) => checkedFor.includes(id))
-    || defs.some((id) => check.sets.some((c) => c.def === id && c.blocked));
 /** #3421: the run's check again, before its update applies: each set must read as the person reviewed it, apart from a
  *  set reviewed as blocked only by Theme's variables and styles, which Theme has written since, so it reads otherwise
  *  now. That set's check is the one the apply echoes. */
@@ -265,18 +205,8 @@ export const recheckHolds = (defs: readonly string[], reviewed: readonly Checked
     const is = now.find((c) => c.def === id);
     return !!was && !!is && (was.hash === is.hash || !!was.themeBlocked);
   });
-/** #3137 Q3137.2 A: the update step's defs: the ticked Due sets and, while the Usage panels tick is on, the panel sets,
- *  each one the scoped check read and did not block. */
-export const updateDefsOf = (t: Ticks, check: { readonly sets: readonly CheckedSetView[] }, panelSets: readonly string[], kept: readonly string[] = []): string[] =>
-  [...new Set([...updatableOf(t, check), ...(t.panels ? panelSets.filter((id) => check.sets.some((c) => c.def === id && !c.blocked)) : []),
-    // #3421 (Q39 A): a Kept edits set given Overwrite or Accept as baseline, as the check read it.
-    ...keptRunOf(t, kept).filter((id) => check.sets.some((c) => c.def === id && runnable(c, t.theme)))])];
 /** #3137 Q3137.5 A: up to this many names show inline in the Usage panels group; past it, under a closed disclosure. */
 export const PANELS_INLINE = 6;
-/** #3137: the sets the scoped check reads as the checklist opens: the Due sets and, while ticked, the panel sets. */
-export const checkScopeOf = (due: readonly string[], t: Pick<Ticks, 'panels'> & Partial<Pick<Ticks, 'kept'>>, panelSets: readonly string[], kept: readonly string[] = []): string[] =>
-  [...new Set([...due, ...(t.panels ? panelSets : []), ...(t.kept ? keptRunOf({ kept: t.kept }, kept) : [])])];
-
 /** A set's statuses, as Components' list and the checklist show them (Q2909.8 A): Not in file, or To add once it is in
  *  the add queue (#3129 Q3129.4 A), or Needed while a queued set nests it (#3306 Q3306.2 A; Components reads that from
  *  `neededOf`, this function never returns it); or Due; Hand-edited (first class, beside Due when both); Not checked yet; Checking

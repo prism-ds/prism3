@@ -76,7 +76,7 @@ import { tag } from './tag';
 import { tagGroup } from './tag-group';
 import { tab } from './tab';
 import { tabs } from './tabs';
-import { pageNavItem } from './page-nav-item';
+import { navItem } from './nav-item';
 import { pageNav } from './page-nav';
 import { stepItem } from './step-item';
 import { steps } from './steps';
@@ -112,7 +112,7 @@ import { menuItem, menuGroup, menu } from './menu';
  *  be a worse call site, not a better one — a lookup that can return `undefined` standing in for a
  *  binding that cannot. The set is for iteration; these are for the assertions that are ABOUT one
  *  component. */
-export { button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral, toggleButton, toggleIconButton, icon, providerLogo, focusRing, fieldLabel, fieldMessage, textField, textarea, checkboxControl, checkboxRow, checkboxGroup, radioControl, radioRow, radioGroup, switchControl, switchRow, select, veil, image, spinner, badge, tag, tagGroup, tab, tabs, divider, accordionIndicator, accordion, listItem, list, segmentedControlSegment, segmentedControl, link, buttonGroup, dialog, passwordField, counter, searchField, cardNumberField, breadcrumbSeparator, breadcrumbItem, breadcrumbs, progress, banner, paginationItem, pagination, codeInputCell, codeInput, sliderThumb, slider, walletButton, signInButton, pageNavItem, pageNav, avatar, skeleton, popover, stepItem, steps, menuItem, menuGroup, menu, tooltip };
+export { button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral, toggleButton, toggleIconButton, icon, providerLogo, focusRing, fieldLabel, fieldMessage, textField, textarea, checkboxControl, checkboxRow, checkboxGroup, radioControl, radioRow, radioGroup, switchControl, switchRow, select, veil, image, spinner, badge, tag, tagGroup, tab, tabs, divider, accordionIndicator, accordion, listItem, list, segmentedControlSegment, segmentedControl, link, buttonGroup, dialog, passwordField, counter, searchField, cardNumberField, breadcrumbSeparator, breadcrumbItem, breadcrumbs, progress, banner, paginationItem, pagination, codeInputCell, codeInput, sliderThumb, slider, walletButton, signInButton, navItem, pageNav, avatar, skeleton, popover, stepItem, steps, menuItem, menuGroup, menu, tooltip };
 
 /** Every component def the engine defines. The one thing a projection should iterate. */
 export const componentDefs: readonly ComponentDef[] = [
@@ -290,9 +290,9 @@ export const componentDefs: readonly ComponentDef[] = [
   // first: the field's `items` slot nests it.
   codeInputCell,
   codeInput,
-  // `page-nav-item` and `page-nav` (#3345, owner decisions 2026-11-03) — a navigation of links between sibling pages.
-  // The item nests `link`, above; the row nests the item in its items slot, so it comes after it.
-  pageNavItem,
+  // `nav-item` (#4981, owner decisions 2026-12-05/06) — one destination in a navigation; it re-points the retired
+  // `page-nav-item` (#3345). `page-nav` (#3345) — a row of Nav items between sibling pages, so it comes after it.
+  navItem,
   pageNav,
   // `skeleton` (#4109) — the content-shaped placeholder for a first load, beside Spinner and Progress. Nests nothing.
   skeleton,

@@ -26,6 +26,8 @@
  * page's first input otherwise, which locates a freeze the input itself starts.
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+
 /** The bound on one input. */
 export const INPUT_MS = 15000;
 
@@ -68,6 +70,8 @@ const debuggers = new WeakMap();
 const debuggerOf = async (page) => {
   if (debuggers.has(page)) return debuggers.get(page);
   const pending = (async () => {
+    // #4465: the browser processes' kinds, read while the page answers (`nativeReading`).
+    try { noteKinds(); } catch { /* the reading says "process" */ }
     try {
       const cdp = await page.context().newCDPSession(page);
       const on = await Promise.race([rawSend(cdp, 'Debugger.enable').then(() => true, () => false), new Promise((r) => setTimeout(() => r(false), 3000))]);
@@ -90,8 +94,118 @@ export const watchStalls = async (page) => {
   return on;
 };
 
-/** Pause the page and say where it was. */
+/**
+ * WHAT EVERY BROWSER PROCESS IS DOING, FROM THE KERNEL (#4465). The debugger names a JavaScript stack, and on CI the
+ * Type-path stall had none: "it was not running JavaScript". That leaves a main thread spinning in native code (style,
+ * layout, paint, GC), one asleep waiting on a lock or a reply from another thread or process (the compositor, a worker,
+ * the GPU process, the browser), and one in disk wait, which all read the same from the page. The kernel tells them
+ * apart without a debugger or a symbol, so this reads `/proc` twice, `NATIVE_MS` apart, for every browser process under
+ * this one: each process's main thread (its state, what it sleeps in when asleep, and the CPU it used between the two
+ * reads), its busiest other thread, any thread in disk wait, then the host's load, pressure and free memory.
+ *   · "running +950ms" on a renderer's main thread is native work there.
+ *   · A wait is found by ELIMINATION: no renderer's main thread running and no thread in disk wait. Every idle renderer
+ *     also reads "asleep in futex… +0ms", and Playwright gives no pid for a page, so the stalled renderer's line looks
+ *     like the others; the `busiest` threads say who is working while it waits.
+ *   · "in disk wait" is I/O. Untested: a thread in disk wait can't be planted without root.
+ * Linux only, and only for browsers this process launched; otherwise ''. At most `NATIVE_MAX` processes are listed (any
+ * with a thread in disk wait first, then the busiest), the rest counted. At stall time it reads only `stat`, `comm`,
+ * `wchan` and `task/`, which take no lock of the target's: a process's kind comes from its `cmdline`, which takes the
+ * target's mmap lock and could block behind a page fault in disk wait, so it is read once while the page still answers
+ * (`noteKinds`, from `debuggerOf`), and a process first met at stall time reads as "process".
+ */
+export const NATIVE_MS = 1000;
+export const NATIVE_MAX = 12;
+const STATE = { R: 'running', S: 'asleep', D: 'in disk wait', T: 'stopped', t: 'stopped', Z: 'a zombie', I: 'idle' };
+const readProc = (p) => { try { return readFileSync(p, 'utf8'); } catch { return null; } };
+/** A `/proc/<id>/stat` line: its state, parent, CPU ticks (utime + stime) and start time, read after the `(comm)` field. */
+const statOf = (txt) => {
+  if (!txt) return null;
+  const f = txt.slice(txt.lastIndexOf(')') + 2).split(' ');
+  return { state: f[0], ppid: Number(f[1]), ticks: Number(f[11]) + Number(f[12]), start: f[19] };
+};
+const threadsOf = (pid) => {
+  let tids = [];
+  try { tids = readdirSync(`/proc/${pid}/task`); } catch { return new Map(); }
+  const out = new Map();
+  for (const tid of tids) {
+    const s = statOf(readProc(`/proc/${pid}/task/${tid}/stat`));
+    if (s) out.set(tid, { ...s, comm: (readProc(`/proc/${pid}/task/${tid}/comm`) ?? '?').trim(), wchan: (readProc(`/proc/${pid}/task/${tid}/wchan`) ?? '').trim() });
+  }
+  return out;
+};
+/** The given pid and every process under it, by each process's parent in `/proc/<id>/stat`. */
+const treeOf = (root) => {
+  const kids = new Map();
+  let ids = [];
+  try { ids = readdirSync('/proc').filter((n) => /^\d+$/.test(n)); } catch { return [root]; }
+  for (const id of ids) {
+    const s = statOf(readProc(`/proc/${id}/stat`));
+    if (s) kids.set(s.ppid, [...(kids.get(s.ppid) ?? []), Number(id)]);
+  }
+  const out = [];
+  for (const queue = [root]; queue.length;) { const id = queue.shift(); out.push(id); queue.push(...(kids.get(id) ?? [])); }
+  return out;
+};
+/** A browser process, by its `comm` (no lock taken): Chromium's binaries are named chrome, chromium or chrome-headless…. */
+const isBrowser = (pid) => /^chrom/i.test((readProc(`/proc/${pid}/comm`) ?? '').trim());
+const browserPids = () => treeOf(process.pid).filter((p) => p !== process.pid && isBrowser(p));
+/** Each process's kind, keyed by pid and start time so a reused pid is not misnamed. */
+const KINDS = new Map();
+const keyOf = (pid) => `${pid}:${statOf(readProc(`/proc/${pid}/stat`))?.start ?? '?'}`;
+const kindFromCmdline = (pid) => {
+  const cmd = (readProc(`/proc/${pid}/cmdline`) ?? '').split(/[\0 ]/);   // a child's title is rewritten, one string with spaces
+  const type = cmd.find((a) => a.startsWith('--type='))?.slice(7);
+  const sub = cmd.find((a) => a.startsWith('--utility-sub-type='))?.slice(19);
+  return !type ? 'browser' : type === 'utility' ? (sub?.split('.')[0] ?? 'utility') : type === 'gpu-process' ? 'gpu' : type;
+};
+/** Read each browser process's kind from its `cmdline` now, while the pages answer. */
+const noteKinds = () => {
+  if (process.platform !== 'linux') return;
+  for (const p of browserPids()) { const k = keyOf(p); if (!KINDS.has(k)) KINDS.set(k, kindFromCmdline(p)); }
+};
+const kindOf = (pid) => KINDS.get(keyOf(pid)) ?? 'process';
+export const nativeReading = async (page, ms = NATIVE_MS) => {
+  if (process.platform !== 'linux' || !page) return '';
+  const tick = 1000 / 100;   // USER_HZ, 100 on every Linux the suites run on
+  const pids = browserPids().filter((p) => kindOf(p) !== 'zygote');
+  if (!pids.length) return '';
+  const before = new Map(pids.map((p) => [p, threadsOf(p)]));
+  await new Promise((r) => setTimeout(r, ms));
+  const rows = [];
+  for (const pid of pids) {
+    const now = threadsOf(pid);
+    if (!now.size) continue;
+    const was = before.get(pid) ?? new Map();
+    const used = (tid) => Math.round((now.get(tid).ticks - (was.get(tid)?.ticks ?? now.get(tid).ticks)) * tick);
+    const say = (tid) => { const t = now.get(tid); return `${t.comm} ${STATE[t.state] ?? t.state}${t.state !== 'R' && t.wchan && t.wchan !== '0' ? ` in ${t.wchan}` : ''} +${used(tid)}ms`; };
+    const main = String(pid);
+    const others = [...now.keys()].filter((t) => t !== main);
+    const busiest = others.filter((t) => used(t) > 0).sort((a, b) => used(b) - used(a))[0];
+    const disk = others.filter((t) => now.get(t).state === 'D' && t !== busiest);
+    rows.push({
+      cpu: [...now.keys()].reduce((n, t) => n + used(t), 0),
+      disk: [...now.values()].some((t) => t.state === 'D'),
+      text: `${kindOf(pid)} ${pid}: main ${now.has(main) ? say(main) : 'gone'}${busiest ? `, busiest ${say(busiest)}` : ''}${disk.map((t) => `, ${say(t)}`).join('')}`,
+    });
+  }
+  const kept = new Set([...rows].sort((a, b) => Number(b.disk) - Number(a.disk) || b.cpu - a.cpu).slice(0, NATIVE_MAX));
+  const left = rows.length - kept.size;
+  const listed = rows.filter((r) => kept.has(r)).map((r) => r.text).join('; ');
+  const psi = ['cpu', 'io', 'memory'].map((r) => `${r} ${/some avg10=([\d.]+)/.exec(readProc(`/proc/pressure/${r}`) ?? '')?.[1] ?? '?'}%`).join(' ');
+  const mem = /MemAvailable:\s+(\d+)/.exec(readProc('/proc/meminfo') ?? '')?.[1];
+  const load = (readProc('/proc/loadavg') ?? '?').split(' ')[0];
+  return `the kernel, over ${ms / 1000}s: ${listed || 'no browser process could be read'}${left ? `; ${left} more using less CPU, not listed` : ''}; host load ${load}, pressure (some, 10s) ${psi}, ${mem ? Math.round(Number(mem) / 1024) : '?'} MB free`;
+};
+
+/** Pause the page and say where it was, after what the kernel says every browser process is doing (#4465). The kernel
+ *  reading comes first, while nothing of the debugger's is pending on the page. */
 const stallStack = async (page) => {
+  const native = await nativeReading(page).catch((e) => `the kernel reading failed (${String(e?.message ?? e).slice(0, 80)})`);
+  const js = await jsStack(page);
+  return native ? `${js}; ${native}` : js;
+};
+/** Pause the page and say where it was. */
+const jsStack = async (page) => {
   const cdp = await Promise.race([debuggerOf(page), new Promise((r) => setTimeout(() => r(null), 3000))]);
   if (!cdp) return 'no debugger session could be opened on the page, so where it stopped is unknown';
   try {

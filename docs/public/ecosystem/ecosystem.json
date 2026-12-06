@@ -344,7 +344,7 @@
           "slider",
           "code-input-cell",
           "code-input",
-          "page-nav-item",
+          "nav-item",
           "page-nav",
           "skeleton",
           "popover",
@@ -926,6 +926,7 @@
           "prune",
           "readback",
           "update-components",
+          "update-file",
           "capture-baseline",
           "adopt-members",
           "draw-specs",
@@ -1587,13 +1588,15 @@
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set",
+          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set; update-file: the sets Update file lists as due, planned and updated by the panel's own rules",
           "sources": [
             "apps/plugin/src/update-apply.ts",
-            "apps/plugin/src/update-plan.ts"
+            "apps/plugin/src/update-plan.ts",
+            "apps/studio/src/state/update-scope.ts"
           ],
           "agentCommands": [
-            "update-components"
+            "update-components",
+            "update-file"
           ],
           "connections": [
             "agent-link",

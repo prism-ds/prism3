@@ -772,6 +772,20 @@
               }
             }
           }
+        },
+        "nav-item": {
+          "keys": [
+            "edge-none",
+            "edge-start.horizontal.selected",
+            "edge-start.horizontal.unselected",
+            "edge-start.vertical.unselected"
+          ],
+          "parts": {
+            "container": {
+              "members": 32,
+              "where": {}
+            }
+          }
         }
       }
     },
@@ -789,19 +803,34 @@
             }
           }
         },
-        "link": {
+        "nav-item": {
           "keys": [
-            "bar-height"
+            "bar-height",
+            "edge-start.vertical.selected"
           ],
           "parts": {
             "bar": {
-              "members": 64,
+              "members": 4,
               "where": {
+                "expansion": [
+                  "none"
+                ],
+                "orientation": [
+                  "horizontal"
+                ],
                 "selection": [
                   "selected"
+                ]
+              }
+            },
+            "container": {
+              "members": 12,
+              "where": {
+                "orientation": [
+                  "vertical"
                 ],
-                "style": [
-                  "standalone"
+                "selection": [
+                  "selected"
                 ]
               }
             }
@@ -6081,16 +6110,12 @@
         },
         "link": {
           "keys": [
-            "fill.selected.rest",
-            "icon"
+            "interactive.icon"
           ],
           "parts": {
-            "bar": {
+            "trailingVisual": {
               "members": 8,
               "where": {
-                "selection": [
-                  "selected"
-                ],
                 "state": [
                   "rest"
                 ],
@@ -6099,20 +6124,9 @@
                 ],
                 "surface": [
                   "default"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 16,
-              "where": {
-                "state": [
-                  "rest"
                 ],
-                "style": [
-                  "standalone"
-                ],
-                "surface": [
-                  "default"
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -6125,16 +6139,12 @@
       "components": {
         "link": {
           "keys": [
-            "fill.selected.focus-visible",
-            "icon.focus-visible"
+            "interactive.icon.focus-visible"
           ],
           "parts": {
-            "bar": {
+            "trailingVisual": {
               "members": 8,
               "where": {
-                "selection": [
-                  "selected"
-                ],
                 "state": [
                   "focus-visible"
                 ],
@@ -6143,20 +6153,9 @@
                 ],
                 "surface": [
                   "default"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 16,
-              "where": {
-                "state": [
-                  "focus-visible"
                 ],
-                "style": [
-                  "standalone"
-                ],
-                "surface": [
-                  "default"
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -6169,16 +6168,12 @@
       "components": {
         "link": {
           "keys": [
-            "fill.selected.hover",
-            "icon.hover"
+            "interactive.icon.hover"
           ],
           "parts": {
-            "bar": {
+            "trailingVisual": {
               "members": 8,
               "where": {
-                "selection": [
-                  "selected"
-                ],
                 "state": [
                   "hover"
                 ],
@@ -6187,20 +6182,9 @@
                 ],
                 "surface": [
                   "default"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 16,
-              "where": {
-                "state": [
-                  "hover"
                 ],
-                "style": [
-                  "standalone"
-                ],
-                "surface": [
-                  "default"
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -6213,16 +6197,12 @@
       "components": {
         "link": {
           "keys": [
-            "fill.selected.pressed",
-            "icon.pressed"
+            "interactive.icon.pressed"
           ],
           "parts": {
-            "bar": {
+            "trailingVisual": {
               "members": 8,
               "where": {
-                "selection": [
-                  "selected"
-                ],
                 "state": [
                   "pressed"
                 ],
@@ -6231,20 +6211,9 @@
                 ],
                 "surface": [
                   "default"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 16,
-              "where": {
-                "state": [
-                  "pressed"
                 ],
-                "style": [
-                  "standalone"
-                ],
-                "surface": [
-                  "default"
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -8482,6 +8451,30 @@
             }
           }
         },
+        "link": {
+          "keys": [
+            "neutral.icon.hover"
+          ],
+          "parts": {
+            "trailingVisual": {
+              "members": 8,
+              "where": {
+                "state": [
+                  "hover"
+                ],
+                "style": [
+                  "standalone"
+                ],
+                "surface": [
+                  "default"
+                ],
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
+        },
         "menu-item": {
           "keys": [
             "default.icon.hover"
@@ -8518,6 +8511,49 @@
                 "intent": [
                   "default"
                 ],
+                "state": [
+                  "hover"
+                ]
+              }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "icon.hover"
+          ],
+          "parts": {
+            "collapsedGlyph": {
+              "members": 2,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "orientation": [
+                  "vertical"
+                ],
+                "state": [
+                  "hover"
+                ]
+              }
+            },
+            "expandedGlyph": {
+              "members": 2,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "orientation": [
+                  "vertical"
+                ],
+                "state": [
+                  "hover"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 8,
+              "where": {
                 "state": [
                   "hover"
                 ]
@@ -8777,6 +8813,30 @@
             }
           }
         },
+        "link": {
+          "keys": [
+            "neutral.icon.pressed"
+          ],
+          "parts": {
+            "trailingVisual": {
+              "members": 8,
+              "where": {
+                "state": [
+                  "pressed"
+                ],
+                "style": [
+                  "standalone"
+                ],
+                "surface": [
+                  "default"
+                ],
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
+        },
         "menu-item": {
           "keys": [
             "default.icon.pressed"
@@ -8813,6 +8873,49 @@
                 "intent": [
                   "default"
                 ],
+                "state": [
+                  "pressed"
+                ]
+              }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "icon.pressed"
+          ],
+          "parts": {
+            "collapsedGlyph": {
+              "members": 2,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "orientation": [
+                  "vertical"
+                ],
+                "state": [
+                  "pressed"
+                ]
+              }
+            },
+            "expandedGlyph": {
+              "members": 2,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "orientation": [
+                  "vertical"
+                ],
+                "state": [
+                  "pressed"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 8,
+              "where": {
                 "state": [
                   "pressed"
                 ]
@@ -9158,6 +9261,31 @@
             }
           }
         },
+        "link": {
+          "keys": [
+            "neutral.icon"
+          ],
+          "parts": {
+            "trailingVisual": {
+              "members": 16,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ],
+                "style": [
+                  "standalone"
+                ],
+                "surface": [
+                  "default"
+                ],
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
+        },
         "menu-item": {
           "keys": [
             "default.icon"
@@ -9196,6 +9324,53 @@
                 "intent": [
                   "default"
                 ],
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "icon.focus-visible",
+            "icon.rest"
+          ],
+          "parts": {
+            "collapsedGlyph": {
+              "members": 4,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "orientation": [
+                  "vertical"
+                ],
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ]
+              }
+            },
+            "expandedGlyph": {
+              "members": 4,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "orientation": [
+                  "vertical"
+                ],
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 16,
+              "where": {
                 "state": [
                   "focus-visible",
                   "rest"
@@ -9667,6 +9842,27 @@
             }
           }
         },
+        "link": {
+          "keys": [
+            "neutral.label.hover"
+          ],
+          "parts": {
+            "label": {
+              "members": 16,
+              "where": {
+                "state": [
+                  "hover"
+                ],
+                "surface": [
+                  "default"
+                ],
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
+        },
         "menu-item": {
           "keys": [
             "default.label.hover"
@@ -9678,6 +9874,29 @@
                 "intent": [
                   "default"
                 ],
+                "state": [
+                  "hover"
+                ]
+              }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "label.hover"
+          ],
+          "parts": {
+            "label": {
+              "members": 8,
+              "where": {
+                "state": [
+                  "hover"
+                ]
+              }
+            },
+            "labelReserve": {
+              "members": 8,
+              "where": {
                 "state": [
                   "hover"
                 ]
@@ -9894,6 +10113,27 @@
             }
           }
         },
+        "link": {
+          "keys": [
+            "neutral.label.pressed"
+          ],
+          "parts": {
+            "label": {
+              "members": 16,
+              "where": {
+                "state": [
+                  "pressed"
+                ],
+                "surface": [
+                  "default"
+                ],
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
+        },
         "menu-item": {
           "keys": [
             "default.label.pressed"
@@ -9905,6 +10145,29 @@
                 "intent": [
                   "default"
                 ],
+                "state": [
+                  "pressed"
+                ]
+              }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "label.pressed"
+          ],
+          "parts": {
+            "label": {
+              "members": 8,
+              "where": {
+                "state": [
+                  "pressed"
+                ]
+              }
+            },
+            "labelReserve": {
+              "members": 8,
+              "where": {
                 "state": [
                   "pressed"
                 ]
@@ -10134,6 +10397,28 @@
             }
           }
         },
+        "link": {
+          "keys": [
+            "neutral.label"
+          ],
+          "parts": {
+            "label": {
+              "members": 32,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ],
+                "surface": [
+                  "default"
+                ],
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
+        },
         "menu-item": {
           "keys": [
             "default.label"
@@ -10145,6 +10430,31 @@
                 "intent": [
                   "default"
                 ],
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "label"
+          ],
+          "parts": {
+            "label": {
+              "members": 16,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ]
+              }
+            },
+            "labelReserve": {
+              "members": 16,
+              "where": {
                 "state": [
                   "focus-visible",
                   "rest"
@@ -11203,6 +11513,45 @@
     "color.interactive.primary.indicator.hover": {
       "type": "color",
       "components": {
+        "nav-item": {
+          "keys": [
+            "selected.fill.hover",
+            "vertical.selected.border.hover"
+          ],
+          "parts": {
+            "bar": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "none"
+                ],
+                "orientation": [
+                  "horizontal"
+                ],
+                "selection": [
+                  "selected"
+                ],
+                "state": [
+                  "hover"
+                ]
+              }
+            },
+            "container": {
+              "members": 3,
+              "where": {
+                "orientation": [
+                  "vertical"
+                ],
+                "selection": [
+                  "selected"
+                ],
+                "state": [
+                  "hover"
+                ]
+              }
+            }
+          }
+        },
         "radio-control": {
           "keys": [
             "checked.border.hover"
@@ -11306,6 +11655,45 @@
     "color.interactive.primary.indicator.pressed": {
       "type": "color",
       "components": {
+        "nav-item": {
+          "keys": [
+            "selected.fill.pressed",
+            "vertical.selected.border.pressed"
+          ],
+          "parts": {
+            "bar": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "none"
+                ],
+                "orientation": [
+                  "horizontal"
+                ],
+                "selection": [
+                  "selected"
+                ],
+                "state": [
+                  "pressed"
+                ]
+              }
+            },
+            "container": {
+              "members": 3,
+              "where": {
+                "orientation": [
+                  "vertical"
+                ],
+                "selection": [
+                  "selected"
+                ],
+                "state": [
+                  "pressed"
+                ]
+              }
+            }
+          }
+        },
         "radio-control": {
           "keys": [
             "checked.border.pressed"
@@ -11409,6 +11797,49 @@
     "color.interactive.primary.indicator.rest": {
       "type": "color",
       "components": {
+        "nav-item": {
+          "keys": [
+            "selected.fill.focus-visible",
+            "selected.fill.rest",
+            "vertical.selected.border.focus-visible",
+            "vertical.selected.border.rest"
+          ],
+          "parts": {
+            "bar": {
+              "members": 2,
+              "where": {
+                "expansion": [
+                  "none"
+                ],
+                "orientation": [
+                  "horizontal"
+                ],
+                "selection": [
+                  "selected"
+                ],
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ]
+              }
+            },
+            "container": {
+              "members": 6,
+              "where": {
+                "orientation": [
+                  "vertical"
+                ],
+                "selection": [
+                  "selected"
+                ],
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "radio-control": {
           "keys": [
             "checked.border"
@@ -12937,12 +13368,9 @@
         "link": {
           "keys": [],
           "parts": {
-            "bar": {
+            "trailingVisual": {
               "members": 8,
               "where": {
-                "selection": [
-                  "selected"
-                ],
                 "state": [
                   "rest"
                 ],
@@ -12951,20 +13379,9 @@
                 ],
                 "surface": [
                   "inverse"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 16,
-              "where": {
-                "state": [
-                  "rest"
                 ],
-                "style": [
-                  "standalone"
-                ],
-                "surface": [
-                  "inverse"
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -12978,12 +13395,9 @@
         "link": {
           "keys": [],
           "parts": {
-            "bar": {
+            "trailingVisual": {
               "members": 8,
               "where": {
-                "selection": [
-                  "selected"
-                ],
                 "state": [
                   "focus-visible"
                 ],
@@ -12992,20 +13406,9 @@
                 ],
                 "surface": [
                   "inverse"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 16,
-              "where": {
-                "state": [
-                  "focus-visible"
                 ],
-                "style": [
-                  "standalone"
-                ],
-                "surface": [
-                  "inverse"
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -13019,12 +13422,9 @@
         "link": {
           "keys": [],
           "parts": {
-            "bar": {
+            "trailingVisual": {
               "members": 8,
               "where": {
-                "selection": [
-                  "selected"
-                ],
                 "state": [
                   "hover"
                 ],
@@ -13033,20 +13433,9 @@
                 ],
                 "surface": [
                   "inverse"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 16,
-              "where": {
-                "state": [
-                  "hover"
                 ],
-                "style": [
-                  "standalone"
-                ],
-                "surface": [
-                  "inverse"
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -13060,12 +13449,9 @@
         "link": {
           "keys": [],
           "parts": {
-            "bar": {
+            "trailingVisual": {
               "members": 8,
               "where": {
-                "selection": [
-                  "selected"
-                ],
                 "state": [
                   "pressed"
                 ],
@@ -13074,20 +13460,9 @@
                 ],
                 "surface": [
                   "inverse"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 16,
-              "where": {
-                "state": [
-                  "pressed"
                 ],
-                "style": [
-                  "standalone"
-                ],
-                "surface": [
-                  "inverse"
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -14251,6 +14626,28 @@
               }
             }
           }
+        },
+        "link": {
+          "keys": [],
+          "parts": {
+            "trailingVisual": {
+              "members": 8,
+              "where": {
+                "state": [
+                  "hover"
+                ],
+                "style": [
+                  "standalone"
+                ],
+                "surface": [
+                  "inverse"
+                ],
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -14329,6 +14726,28 @@
                 ],
                 "surface": [
                   "inverse"
+                ]
+              }
+            }
+          }
+        },
+        "link": {
+          "keys": [],
+          "parts": {
+            "trailingVisual": {
+              "members": 8,
+              "where": {
+                "state": [
+                  "pressed"
+                ],
+                "style": [
+                  "standalone"
+                ],
+                "surface": [
+                  "inverse"
+                ],
+                "tone": [
+                  "neutral"
                 ]
               }
             }
@@ -14446,6 +14865,29 @@
                 ],
                 "surface": [
                   "inverse"
+                ]
+              }
+            }
+          }
+        },
+        "link": {
+          "keys": [],
+          "parts": {
+            "trailingVisual": {
+              "members": 16,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ],
+                "style": [
+                  "standalone"
+                ],
+                "surface": [
+                  "inverse"
+                ],
+                "tone": [
+                  "neutral"
                 ]
               }
             }
@@ -14606,6 +15048,25 @@
               }
             }
           }
+        },
+        "link": {
+          "keys": [],
+          "parts": {
+            "label": {
+              "members": 16,
+              "where": {
+                "state": [
+                  "hover"
+                ],
+                "surface": [
+                  "inverse"
+                ],
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -14627,6 +15088,25 @@
                 ],
                 "surface": [
                   "inverse"
+                ]
+              }
+            }
+          }
+        },
+        "link": {
+          "keys": [],
+          "parts": {
+            "label": {
+              "members": 16,
+              "where": {
+                "state": [
+                  "pressed"
+                ],
+                "surface": [
+                  "inverse"
+                ],
+                "tone": [
+                  "neutral"
                 ]
               }
             }
@@ -14654,6 +15134,26 @@
                 ],
                 "surface": [
                   "inverse"
+                ]
+              }
+            }
+          }
+        },
+        "link": {
+          "keys": [],
+          "parts": {
+            "label": {
+              "members": 32,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ],
+                "surface": [
+                  "inverse"
+                ],
+                "tone": [
+                  "neutral"
                 ]
               }
             }
@@ -15441,13 +15941,16 @@
           "keys": [],
           "parts": {
             "label": {
-              "members": 24,
+              "members": 16,
               "where": {
                 "state": [
                   "rest"
                 ],
                 "surface": [
                   "inverse"
+                ],
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -15462,13 +15965,16 @@
           "keys": [],
           "parts": {
             "label": {
-              "members": 24,
+              "members": 16,
               "where": {
                 "state": [
                   "focus-visible"
                 ],
                 "surface": [
                   "inverse"
+                ],
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -15483,13 +15989,16 @@
           "keys": [],
           "parts": {
             "label": {
-              "members": 24,
+              "members": 16,
               "where": {
                 "state": [
                   "hover"
                 ],
                 "surface": [
                   "inverse"
+                ],
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -15504,13 +16013,16 @@
           "keys": [],
           "parts": {
             "label": {
-              "members": 24,
+              "members": 16,
               "where": {
                 "state": [
                   "pressed"
                 ],
                 "surface": [
                   "inverse"
+                ],
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -15672,17 +16184,20 @@
       "components": {
         "link": {
           "keys": [
-            "label"
+            "interactive.label"
           ],
           "parts": {
             "label": {
-              "members": 24,
+              "members": 16,
               "where": {
                 "state": [
                   "rest"
                 ],
                 "surface": [
                   "default"
+                ],
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -15695,17 +16210,20 @@
       "components": {
         "link": {
           "keys": [
-            "label.focus-visible"
+            "interactive.label.focus-visible"
           ],
           "parts": {
             "label": {
-              "members": 24,
+              "members": 16,
               "where": {
                 "state": [
                   "focus-visible"
                 ],
                 "surface": [
                   "default"
+                ],
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -15718,17 +16236,20 @@
       "components": {
         "link": {
           "keys": [
-            "label.hover"
+            "interactive.label.hover"
           ],
           "parts": {
             "label": {
-              "members": 24,
+              "members": 16,
               "where": {
                 "state": [
                   "hover"
                 ],
                 "surface": [
                   "default"
+                ],
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -15741,17 +16262,20 @@
       "components": {
         "link": {
           "keys": [
-            "label.pressed"
+            "interactive.label.pressed"
           ],
           "parts": {
             "label": {
-              "members": 24,
+              "members": 16,
               "where": {
                 "state": [
                   "pressed"
                 ],
                 "surface": [
                   "default"
+                ],
+                "tone": [
+                  "interactive"
                 ]
               }
             }
@@ -18708,7 +19232,7 @@
           ],
           "parts": {
             "focusRing": {
-              "members": 48,
+              "members": 64,
               "where": {
                 "state": [
                   "focus-visible"
@@ -18912,6 +19436,21 @@
             "offset.field"
           ],
           "parts": {}
+        },
+        "nav-item": {
+          "keys": [
+            "ring-offset"
+          ],
+          "parts": {
+            "focusRing": {
+              "members": 8,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -19172,7 +19711,7 @@
           ],
           "parts": {
             "focusRing": {
-              "members": 48,
+              "members": 64,
               "where": {
                 "state": [
                   "focus-visible"
@@ -21142,6 +21681,39 @@
             },
             "trailCell": {
               "members": 15,
+              "where": {}
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "icon-size"
+          ],
+          "parts": {
+            "collapsedGlyph": {
+              "members": 8,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "orientation": [
+                  "vertical"
+                ]
+              }
+            },
+            "expandedGlyph": {
+              "members": 8,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "orientation": [
+                  "vertical"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 32,
               "where": {}
             }
           }
@@ -24516,6 +25088,17 @@
             }
           }
         },
+        "nav-item": {
+          "keys": [
+            "min-height"
+          ],
+          "parts": {
+            "container": {
+              "members": 32,
+              "where": {}
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "size.medium.height",
@@ -25272,13 +25855,24 @@
           ],
           "parts": {}
         },
-        "page-nav-item": {
+        "nav-item": {
+          "keys": [
+            "reserve-height"
+          ],
+          "parts": {
+            "reserve": {
+              "members": 32,
+              "where": {}
+            }
+          }
+        },
+        "page-nav": {
           "keys": [
             "gap"
           ],
           "parts": {
-            "container": {
-              "members": 4,
+            "items": {
+              "members": 1,
               "where": {}
             }
           }
@@ -25735,7 +26329,7 @@
           ],
           "parts": {
             "container": {
-              "members": 144,
+              "members": 192,
               "where": {
                 "size": [
                   "medium",
@@ -26682,7 +27276,7 @@
           ],
           "parts": {
             "container": {
-              "members": 48,
+              "members": 64,
               "where": {
                 "size": [
                   "large"
@@ -26737,6 +27331,21 @@
             },
             "trailCell": {
               "members": 15,
+              "where": {}
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "gap"
+          ],
+          "parts": {
+            "container": {
+              "members": 32,
+              "where": {}
+            },
+            "content": {
+              "members": 32,
               "where": {}
             }
           }
@@ -27422,6 +28031,21 @@
             }
           }
         },
+        "nav-item": {
+          "keys": [
+            "orientation.vertical.padding-y"
+          ],
+          "parts": {
+            "container": {
+              "members": 24,
+              "where": {
+                "orientation": [
+                  "vertical"
+                ]
+              }
+            }
+          }
+        },
         "popover": {
           "keys": [
             "gap"
@@ -27839,18 +28463,15 @@
             }
           }
         },
-        "page-nav": {
+        "nav-item": {
           "keys": [
-            "size.small.gap"
+            "orientation.horizontal.padding-y",
+            "padding-x"
           ],
           "parts": {
-            "items": {
-              "members": 1,
-              "where": {
-                "size": [
-                  "small"
-                ]
-              }
+            "container": {
+              "members": 32,
+              "where": {}
             }
           }
         },
@@ -28377,21 +28998,6 @@
             }
           }
         },
-        "page-nav": {
-          "keys": [
-            "size.medium.gap"
-          ],
-          "parts": {
-            "items": {
-              "members": 1,
-              "where": {
-                "size": [
-                  "medium"
-                ]
-              }
-            }
-          }
-        },
         "password-field": {
           "keys": [
             "size.large.pad-x"
@@ -28781,18 +29387,17 @@
         },
         "link": {
           "keys": [
-            "size.large.type.default.standalone.selected.focus-visible",
-            "size.large.type.default.standalone.selected.hover",
-            "size.large.type.default.standalone.selected.pressed",
-            "size.large.type.default.standalone.selected.rest",
-            "size.large.type.default.standalone.unselected.rest"
+            "size.large.type.default.standalone.rest"
           ],
           "parts": {
             "label": {
-              "members": 10,
+              "members": 4,
               "where": {
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "rest"
                 ],
                 "style": [
                   "standalone"
@@ -29007,31 +29612,18 @@
       "components": {
         "link": {
           "keys": [
-            "size.large.type.default.inline.selected.focus-visible",
-            "size.large.type.default.inline.selected.hover",
-            "size.large.type.default.inline.selected.pressed",
-            "size.large.type.default.inline.selected.rest",
-            "size.large.type.default.inline.unselected.focus-visible",
-            "size.large.type.default.inline.unselected.hover",
-            "size.large.type.default.inline.unselected.pressed",
-            "size.large.type.default.inline.unselected.rest",
-            "size.large.type.default.standalone.unselected.focus-visible",
-            "size.large.type.default.standalone.unselected.hover",
-            "size.large.type.default.standalone.unselected.pressed"
-          ],
-          "keysNotDrawn": [
-            "size.large.type.default.inline.selected.focus-visible",
-            "size.large.type.default.inline.selected.hover",
-            "size.large.type.default.inline.selected.pressed",
-            "size.large.type.default.inline.selected.rest"
+            "size.large.type.default.inline.focus-visible",
+            "size.large.type.default.inline.hover",
+            "size.large.type.default.inline.pressed",
+            "size.large.type.default.inline.rest",
+            "size.large.type.default.standalone.focus-visible",
+            "size.large.type.default.standalone.hover",
+            "size.large.type.default.standalone.pressed"
           ],
           "parts": {
             "label": {
-              "members": 14,
+              "members": 28,
               "where": {
-                "selection": [
-                  "unselected"
-                ],
                 "size": [
                   "large"
                 ],
@@ -29049,18 +29641,17 @@
       "components": {
         "link": {
           "keys": [
-            "size.large.type.emphasis.standalone.selected.focus-visible",
-            "size.large.type.emphasis.standalone.selected.hover",
-            "size.large.type.emphasis.standalone.selected.pressed",
-            "size.large.type.emphasis.standalone.selected.rest",
-            "size.large.type.emphasis.standalone.unselected.rest"
+            "size.large.type.emphasis.standalone.rest"
           ],
           "parts": {
             "label": {
-              "members": 10,
+              "members": 4,
               "where": {
                 "size": [
                   "large"
+                ],
+                "state": [
+                  "rest"
                 ],
                 "style": [
                   "standalone"
@@ -29079,31 +29670,18 @@
       "components": {
         "link": {
           "keys": [
-            "size.large.type.emphasis.inline.selected.focus-visible",
-            "size.large.type.emphasis.inline.selected.hover",
-            "size.large.type.emphasis.inline.selected.pressed",
-            "size.large.type.emphasis.inline.selected.rest",
-            "size.large.type.emphasis.inline.unselected.focus-visible",
-            "size.large.type.emphasis.inline.unselected.hover",
-            "size.large.type.emphasis.inline.unselected.pressed",
-            "size.large.type.emphasis.inline.unselected.rest",
-            "size.large.type.emphasis.standalone.unselected.focus-visible",
-            "size.large.type.emphasis.standalone.unselected.hover",
-            "size.large.type.emphasis.standalone.unselected.pressed"
-          ],
-          "keysNotDrawn": [
-            "size.large.type.emphasis.inline.selected.focus-visible",
-            "size.large.type.emphasis.inline.selected.hover",
-            "size.large.type.emphasis.inline.selected.pressed",
-            "size.large.type.emphasis.inline.selected.rest"
+            "size.large.type.emphasis.inline.focus-visible",
+            "size.large.type.emphasis.inline.hover",
+            "size.large.type.emphasis.inline.pressed",
+            "size.large.type.emphasis.inline.rest",
+            "size.large.type.emphasis.standalone.focus-visible",
+            "size.large.type.emphasis.standalone.hover",
+            "size.large.type.emphasis.standalone.pressed"
           ],
           "parts": {
             "label": {
-              "members": 14,
+              "members": 28,
               "where": {
-                "selection": [
-                  "unselected"
-                ],
                 "size": [
                   "large"
                 ],
@@ -29296,18 +29874,17 @@
         },
         "link": {
           "keys": [
-            "size.medium.type.default.standalone.selected.focus-visible",
-            "size.medium.type.default.standalone.selected.hover",
-            "size.medium.type.default.standalone.selected.pressed",
-            "size.medium.type.default.standalone.selected.rest",
-            "size.medium.type.default.standalone.unselected.rest"
+            "size.medium.type.default.standalone.rest"
           ],
           "parts": {
             "label": {
-              "members": 10,
+              "members": 4,
               "where": {
                 "size": [
                   "medium"
+                ],
+                "state": [
+                  "rest"
                 ],
                 "style": [
                   "standalone"
@@ -29557,31 +30134,18 @@
       "components": {
         "link": {
           "keys": [
-            "size.medium.type.default.inline.selected.focus-visible",
-            "size.medium.type.default.inline.selected.hover",
-            "size.medium.type.default.inline.selected.pressed",
-            "size.medium.type.default.inline.selected.rest",
-            "size.medium.type.default.inline.unselected.focus-visible",
-            "size.medium.type.default.inline.unselected.hover",
-            "size.medium.type.default.inline.unselected.pressed",
-            "size.medium.type.default.inline.unselected.rest",
-            "size.medium.type.default.standalone.unselected.focus-visible",
-            "size.medium.type.default.standalone.unselected.hover",
-            "size.medium.type.default.standalone.unselected.pressed"
-          ],
-          "keysNotDrawn": [
-            "size.medium.type.default.inline.selected.focus-visible",
-            "size.medium.type.default.inline.selected.hover",
-            "size.medium.type.default.inline.selected.pressed",
-            "size.medium.type.default.inline.selected.rest"
+            "size.medium.type.default.inline.focus-visible",
+            "size.medium.type.default.inline.hover",
+            "size.medium.type.default.inline.pressed",
+            "size.medium.type.default.inline.rest",
+            "size.medium.type.default.standalone.focus-visible",
+            "size.medium.type.default.standalone.hover",
+            "size.medium.type.default.standalone.pressed"
           ],
           "parts": {
             "label": {
-              "members": 14,
+              "members": 28,
               "where": {
-                "selection": [
-                  "unselected"
-                ],
                 "size": [
                   "medium"
                 ],
@@ -29703,18 +30267,17 @@
         },
         "link": {
           "keys": [
-            "size.medium.type.emphasis.standalone.selected.focus-visible",
-            "size.medium.type.emphasis.standalone.selected.hover",
-            "size.medium.type.emphasis.standalone.selected.pressed",
-            "size.medium.type.emphasis.standalone.selected.rest",
-            "size.medium.type.emphasis.standalone.unselected.rest"
+            "size.medium.type.emphasis.standalone.rest"
           ],
           "parts": {
             "label": {
-              "members": 10,
+              "members": 4,
               "where": {
                 "size": [
                   "medium"
+                ],
+                "state": [
+                  "rest"
                 ],
                 "style": [
                   "standalone"
@@ -29733,31 +30296,18 @@
       "components": {
         "link": {
           "keys": [
-            "size.medium.type.emphasis.inline.selected.focus-visible",
-            "size.medium.type.emphasis.inline.selected.hover",
-            "size.medium.type.emphasis.inline.selected.pressed",
-            "size.medium.type.emphasis.inline.selected.rest",
-            "size.medium.type.emphasis.inline.unselected.focus-visible",
-            "size.medium.type.emphasis.inline.unselected.hover",
-            "size.medium.type.emphasis.inline.unselected.pressed",
-            "size.medium.type.emphasis.inline.unselected.rest",
-            "size.medium.type.emphasis.standalone.unselected.focus-visible",
-            "size.medium.type.emphasis.standalone.unselected.hover",
-            "size.medium.type.emphasis.standalone.unselected.pressed"
-          ],
-          "keysNotDrawn": [
-            "size.medium.type.emphasis.inline.selected.focus-visible",
-            "size.medium.type.emphasis.inline.selected.hover",
-            "size.medium.type.emphasis.inline.selected.pressed",
-            "size.medium.type.emphasis.inline.selected.rest"
+            "size.medium.type.emphasis.inline.focus-visible",
+            "size.medium.type.emphasis.inline.hover",
+            "size.medium.type.emphasis.inline.pressed",
+            "size.medium.type.emphasis.inline.rest",
+            "size.medium.type.emphasis.standalone.focus-visible",
+            "size.medium.type.emphasis.standalone.hover",
+            "size.medium.type.emphasis.standalone.pressed"
           ],
           "parts": {
             "label": {
-              "members": 14,
+              "members": 28,
               "where": {
-                "selection": [
-                  "unselected"
-                ],
                 "size": [
                   "medium"
                 ],
@@ -29913,18 +30463,17 @@
         },
         "link": {
           "keys": [
-            "size.small.type.default.standalone.selected.focus-visible",
-            "size.small.type.default.standalone.selected.hover",
-            "size.small.type.default.standalone.selected.pressed",
-            "size.small.type.default.standalone.selected.rest",
-            "size.small.type.default.standalone.unselected.rest"
+            "size.small.type.default.standalone.rest"
           ],
           "parts": {
             "label": {
-              "members": 10,
+              "members": 4,
               "where": {
                 "size": [
                   "small"
+                ],
+                "state": [
+                  "rest"
                 ],
                 "style": [
                   "standalone"
@@ -30340,31 +30889,18 @@
       "components": {
         "link": {
           "keys": [
-            "size.small.type.default.inline.selected.focus-visible",
-            "size.small.type.default.inline.selected.hover",
-            "size.small.type.default.inline.selected.pressed",
-            "size.small.type.default.inline.selected.rest",
-            "size.small.type.default.inline.unselected.focus-visible",
-            "size.small.type.default.inline.unselected.hover",
-            "size.small.type.default.inline.unselected.pressed",
-            "size.small.type.default.inline.unselected.rest",
-            "size.small.type.default.standalone.unselected.focus-visible",
-            "size.small.type.default.standalone.unselected.hover",
-            "size.small.type.default.standalone.unselected.pressed"
-          ],
-          "keysNotDrawn": [
-            "size.small.type.default.inline.selected.focus-visible",
-            "size.small.type.default.inline.selected.hover",
-            "size.small.type.default.inline.selected.pressed",
-            "size.small.type.default.inline.selected.rest"
+            "size.small.type.default.inline.focus-visible",
+            "size.small.type.default.inline.hover",
+            "size.small.type.default.inline.pressed",
+            "size.small.type.default.inline.rest",
+            "size.small.type.default.standalone.focus-visible",
+            "size.small.type.default.standalone.hover",
+            "size.small.type.default.standalone.pressed"
           ],
           "parts": {
             "label": {
-              "members": 14,
+              "members": 28,
               "where": {
-                "selection": [
-                  "unselected"
-                ],
                 "size": [
                   "small"
                 ],
@@ -30516,18 +31052,17 @@
         },
         "link": {
           "keys": [
-            "size.small.type.emphasis.standalone.selected.focus-visible",
-            "size.small.type.emphasis.standalone.selected.hover",
-            "size.small.type.emphasis.standalone.selected.pressed",
-            "size.small.type.emphasis.standalone.selected.rest",
-            "size.small.type.emphasis.standalone.unselected.rest"
+            "size.small.type.emphasis.standalone.rest"
           ],
           "parts": {
             "label": {
-              "members": 10,
+              "members": 4,
               "where": {
                 "size": [
                   "small"
+                ],
+                "state": [
+                  "rest"
                 ],
                 "style": [
                   "standalone"
@@ -30546,31 +31081,18 @@
       "components": {
         "link": {
           "keys": [
-            "size.small.type.emphasis.inline.selected.focus-visible",
-            "size.small.type.emphasis.inline.selected.hover",
-            "size.small.type.emphasis.inline.selected.pressed",
-            "size.small.type.emphasis.inline.selected.rest",
-            "size.small.type.emphasis.inline.unselected.focus-visible",
-            "size.small.type.emphasis.inline.unselected.hover",
-            "size.small.type.emphasis.inline.unselected.pressed",
-            "size.small.type.emphasis.inline.unselected.rest",
-            "size.small.type.emphasis.standalone.unselected.focus-visible",
-            "size.small.type.emphasis.standalone.unselected.hover",
-            "size.small.type.emphasis.standalone.unselected.pressed"
-          ],
-          "keysNotDrawn": [
-            "size.small.type.emphasis.inline.selected.focus-visible",
-            "size.small.type.emphasis.inline.selected.hover",
-            "size.small.type.emphasis.inline.selected.pressed",
-            "size.small.type.emphasis.inline.selected.rest"
+            "size.small.type.emphasis.inline.focus-visible",
+            "size.small.type.emphasis.inline.hover",
+            "size.small.type.emphasis.inline.pressed",
+            "size.small.type.emphasis.inline.rest",
+            "size.small.type.emphasis.standalone.focus-visible",
+            "size.small.type.emphasis.standalone.hover",
+            "size.small.type.emphasis.standalone.pressed"
           ],
           "parts": {
             "label": {
-              "members": 14,
+              "members": 28,
               "where": {
-                "selection": [
-                  "unselected"
-                ],
                 "size": [
                   "small"
                 ],
@@ -30643,18 +31165,17 @@
         },
         "link": {
           "keys": [
-            "size.x-small.type.default.standalone.selected.focus-visible",
-            "size.x-small.type.default.standalone.selected.hover",
-            "size.x-small.type.default.standalone.selected.pressed",
-            "size.x-small.type.default.standalone.selected.rest",
-            "size.x-small.type.default.standalone.unselected.rest"
+            "size.x-small.type.default.standalone.rest"
           ],
           "parts": {
             "label": {
-              "members": 10,
+              "members": 4,
               "where": {
                 "size": [
                   "x-small"
+                ],
+                "state": [
+                  "rest"
                 ],
                 "style": [
                   "standalone"
@@ -30759,31 +31280,18 @@
       "components": {
         "link": {
           "keys": [
-            "size.x-small.type.default.inline.selected.focus-visible",
-            "size.x-small.type.default.inline.selected.hover",
-            "size.x-small.type.default.inline.selected.pressed",
-            "size.x-small.type.default.inline.selected.rest",
-            "size.x-small.type.default.inline.unselected.focus-visible",
-            "size.x-small.type.default.inline.unselected.hover",
-            "size.x-small.type.default.inline.unselected.pressed",
-            "size.x-small.type.default.inline.unselected.rest",
-            "size.x-small.type.default.standalone.unselected.focus-visible",
-            "size.x-small.type.default.standalone.unselected.hover",
-            "size.x-small.type.default.standalone.unselected.pressed"
-          ],
-          "keysNotDrawn": [
-            "size.x-small.type.default.inline.selected.focus-visible",
-            "size.x-small.type.default.inline.selected.hover",
-            "size.x-small.type.default.inline.selected.pressed",
-            "size.x-small.type.default.inline.selected.rest"
+            "size.x-small.type.default.inline.focus-visible",
+            "size.x-small.type.default.inline.hover",
+            "size.x-small.type.default.inline.pressed",
+            "size.x-small.type.default.inline.rest",
+            "size.x-small.type.default.standalone.focus-visible",
+            "size.x-small.type.default.standalone.hover",
+            "size.x-small.type.default.standalone.pressed"
           ],
           "parts": {
             "label": {
-              "members": 14,
+              "members": 28,
               "where": {
-                "selection": [
-                  "unselected"
-                ],
                 "size": [
                   "x-small"
                 ],
@@ -30895,18 +31403,17 @@
         },
         "link": {
           "keys": [
-            "size.x-small.type.emphasis.standalone.selected.focus-visible",
-            "size.x-small.type.emphasis.standalone.selected.hover",
-            "size.x-small.type.emphasis.standalone.selected.pressed",
-            "size.x-small.type.emphasis.standalone.selected.rest",
-            "size.x-small.type.emphasis.standalone.unselected.rest"
+            "size.x-small.type.emphasis.standalone.rest"
           ],
           "parts": {
             "label": {
-              "members": 10,
+              "members": 4,
               "where": {
                 "size": [
                   "x-small"
+                ],
+                "state": [
+                  "rest"
                 ],
                 "style": [
                   "standalone"
@@ -30925,31 +31432,18 @@
       "components": {
         "link": {
           "keys": [
-            "size.x-small.type.emphasis.inline.selected.focus-visible",
-            "size.x-small.type.emphasis.inline.selected.hover",
-            "size.x-small.type.emphasis.inline.selected.pressed",
-            "size.x-small.type.emphasis.inline.selected.rest",
-            "size.x-small.type.emphasis.inline.unselected.focus-visible",
-            "size.x-small.type.emphasis.inline.unselected.hover",
-            "size.x-small.type.emphasis.inline.unselected.pressed",
-            "size.x-small.type.emphasis.inline.unselected.rest",
-            "size.x-small.type.emphasis.standalone.unselected.focus-visible",
-            "size.x-small.type.emphasis.standalone.unselected.hover",
-            "size.x-small.type.emphasis.standalone.unselected.pressed"
-          ],
-          "keysNotDrawn": [
-            "size.x-small.type.emphasis.inline.selected.focus-visible",
-            "size.x-small.type.emphasis.inline.selected.hover",
-            "size.x-small.type.emphasis.inline.selected.pressed",
-            "size.x-small.type.emphasis.inline.selected.rest"
+            "size.x-small.type.emphasis.inline.focus-visible",
+            "size.x-small.type.emphasis.inline.hover",
+            "size.x-small.type.emphasis.inline.pressed",
+            "size.x-small.type.emphasis.inline.rest",
+            "size.x-small.type.emphasis.standalone.focus-visible",
+            "size.x-small.type.emphasis.standalone.hover",
+            "size.x-small.type.emphasis.standalone.pressed"
           ],
           "parts": {
             "label": {
-              "members": 14,
+              "members": 28,
               "where": {
-                "selection": [
-                  "unselected"
-                ],
                 "size": [
                   "x-small"
                 ],
@@ -31607,6 +32101,21 @@
             }
           }
         },
+        "nav-item": {
+          "keys": [
+            "type.unselected"
+          ],
+          "parts": {
+            "label": {
+              "members": 16,
+              "where": {
+                "selection": [
+                  "unselected"
+                ]
+              }
+            }
+          }
+        },
         "pagination": {
           "keys": [
             "size.medium.type"
@@ -31837,6 +32346,25 @@
                   "medium"
                 ]
               }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "type.selected"
+          ],
+          "parts": {
+            "label": {
+              "members": 16,
+              "where": {
+                "selection": [
+                  "selected"
+                ]
+              }
+            },
+            "labelReserve": {
+              "members": 32,
+              "where": {}
             }
           }
         },
@@ -34622,12 +35150,8 @@
       "drawnNotDeclared": []
     },
     "link": {
-      "members": 192,
+      "members": 256,
       "axes": {
-        "selection": [
-          "selected",
-          "unselected"
-        ],
         "size": [
           "large",
           "medium",
@@ -34648,21 +35172,36 @@
           "default",
           "inverse"
         ],
+        "tone": [
+          "interactive",
+          "neutral"
+        ],
         "weight": [
           "default",
           "emphasis"
         ]
       },
       "tokens": [
-        "border-width.thick",
         "color.icon.link.default",
         "color.icon.link.focused",
         "color.icon.link.hover",
         "color.icon.link.pressed",
+        "color.interactive.neutral.icon.hover",
+        "color.interactive.neutral.icon.pressed",
+        "color.interactive.neutral.icon.rest",
+        "color.interactive.neutral.text.hover",
+        "color.interactive.neutral.text.pressed",
+        "color.interactive.neutral.text.rest",
         "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
         "color.inverse.icon.link.hover",
         "color.inverse.icon.link.pressed",
+        "color.inverse.interactive.neutral.icon.hover",
+        "color.inverse.interactive.neutral.icon.pressed",
+        "color.inverse.interactive.neutral.icon.rest",
+        "color.inverse.interactive.neutral.text.hover",
+        "color.inverse.interactive.neutral.text.pressed",
+        "color.inverse.interactive.neutral.text.rest",
         "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.inverse.text.link.hover",
@@ -34700,6 +35239,12 @@
         "color.inverse.icon.link.focused",
         "color.inverse.icon.link.hover",
         "color.inverse.icon.link.pressed",
+        "color.inverse.interactive.neutral.icon.hover",
+        "color.inverse.interactive.neutral.icon.pressed",
+        "color.inverse.interactive.neutral.icon.rest",
+        "color.inverse.interactive.neutral.text.hover",
+        "color.inverse.interactive.neutral.text.pressed",
+        "color.inverse.interactive.neutral.text.rest",
         "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.inverse.text.link.hover",
@@ -34863,31 +35408,59 @@
       ],
       "drawnNotDeclared": []
     },
-    "page-nav": {
-      "members": 2,
+    "nav-item": {
+      "members": 32,
       "axes": {
-        "size": [
-          "medium",
-          "small"
-        ]
-      },
-      "tokens": [
-        "space.200",
-        "space.300"
-      ],
-      "declaredNotDrawn": [],
-      "drawnNotDeclared": []
-    },
-    "page-nav-item": {
-      "members": 4,
-      "axes": {
+        "expansion": [
+          "collapsed",
+          "expanded",
+          "none"
+        ],
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ],
         "selection": [
           "selected",
           "unselected"
         ],
-        "size": [
-          "medium",
-          "small"
+        "state": [
+          "focus-visible",
+          "hover",
+          "pressed",
+          "rest"
+        ]
+      },
+      "tokens": [
+        "border-width.none",
+        "border-width.thick",
+        "color.interactive.neutral.icon.hover",
+        "color.interactive.neutral.icon.pressed",
+        "color.interactive.neutral.icon.rest",
+        "color.interactive.neutral.text.hover",
+        "color.interactive.neutral.text.pressed",
+        "color.interactive.neutral.text.rest",
+        "color.interactive.primary.indicator.hover",
+        "color.interactive.primary.indicator.pressed",
+        "color.interactive.primary.indicator.rest",
+        "focus.ring.offset-field",
+        "icon.size.sm",
+        "size.md.min-height",
+        "space.0",
+        "space.100",
+        "space.150",
+        "space.200",
+        "type.label.md.default",
+        "type.label.md.emphasis"
+      ],
+      "declaredNotDrawn": [],
+      "drawnNotDeclared": []
+    },
+    "page-nav": {
+      "members": 1,
+      "axes": {
+        "orientation": [
+          "horizontal"
         ]
       },
       "tokens": [

@@ -4587,8 +4587,8 @@ export const CANVAS_FURNITURE: ReadonlySet<string> = new Set([
   'wallet-button',
   // #2343 PR 5: SignInButton, the same.
   'sign-in-button',
-  // #3345: Page navigation and its item, Breadcrumbs' shape.
-  'page-nav-item', 'page-nav',
+  // #3345: Page navigation's item; #4981: NavItem, a set with state columns. PageNav left with #4981: one member, no grid.
+  'nav-item',
   // #4112: ToggleButton and ToggleIconButton, sets with headers like Button's and IconButton's.
   'toggle-button', 'toggle-icon-button',
   // #3055: Steps and its step, Breadcrumbs' shape.

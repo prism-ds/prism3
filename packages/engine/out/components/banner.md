@@ -380,7 +380,7 @@ Keyed by `tone`, `edge`.
 ### Nesting and properties
 
 - `container/infoGlyph` nests `icon/info-circle`
-- `container/content/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest`
+- `container/content/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
 - `container/content/richBody` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`

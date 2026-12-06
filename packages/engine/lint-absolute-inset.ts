@@ -232,6 +232,7 @@ const MUST_COVER = [
   'counter.focusRing', '_slider-thumb.focusRing', 'menu-item.focusRing',
   'counter.focusRing',
   'pagination-item.focusRing',
+  'nav-item.focusRing',
 ];
 
 /**
@@ -272,7 +273,7 @@ const NOT_STROKE_CLEARED: Record<string, string> = {};
  * in every brand: a part offset outward while declaring itself inside is neither. Typed here, not read off the defs,
  * so a def that drops the declaration fails by name below rather than shrinking the list.
  */
-const MUST_DRAW_INSIDE = ['accordion.focusRing'];
+const MUST_DRAW_INSIDE = ['accordion.focusRing', 'nav-item.focusRing'];
 
 /** The naming convention, restated rather than imported from the projector — shortcut 1 above. */
 const nameOf = (ref: string): string => ref.replace(/\./g, '/');

@@ -293,7 +293,8 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
 // template is preceded by one of the report's heads, or by `write failed: ` (cut by its own rule). The two calls
 // outside a template are named: prune's stopped line (`PRUNE_COPY.stopped`, its own rule since #3865, held in 13; its thrown-prune line, `Clean up failed: ${failureDetail(e)}`, is a template since #4184)
 // and its version note (`PRUNE_COPY.noVersion`, whose head is checked in `prune-figma.ts`), and since #4205 the four
-// Update file catches (`const why = failureDetail(e)`: the check or apply, Record, Adopt, Draw specs), held in 11.
+// Update file catches (`const why = failureDetail(e)`: the check or apply, Record, Adopt, Draw specs), held in 11, and since
+// #4994 `update-file`'s (the agent's Update file), held in 11a too.
 {
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
@@ -303,7 +304,7 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   const outside = [...src.matchAll(/failureDetail\(/g)].length - sites.length;
   const prune = fs.readFileSync(new URL('./src/prune-figma.ts', import.meta.url), 'utf8');
   // #4253 adds two outside a template, held in 12: Override's `threw` (`write failed: ${threw}`) and the restore error.
-  ok(sites.length >= 12 && unheaded.length === 0 && outside === 8 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
+  ok(sites.length >= 12 && unheaded.length === 0 && outside === 9 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
     `#3702 review: every head main.ts posts a failureDetail after is one the report cuts at (${sites.length} sites; unheaded ${JSON.stringify(unheaded.map((b) => b.slice(-40)))}; ${outside} outside a template)`);
 }
 
@@ -342,6 +343,8 @@ const HELD_4253 = ['apply-summary.ts: marking the leftovers also failed (${f.mar
   const proto = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(root), 'children');
   const runs: [string, (sink: unknown) => Promise<void>][] = [
     ['Update check', (sink) => A.updateComponents(undefined, null, undefined, undefined, sink)],
+    // #4994 PR A: the agent's `update-file`, whose read of the file throws as the panel's would.
+    ['update-file check', (sink) => (A as unknown as { updateFile: (h: null, c: undefined, s: unknown) => Promise<void> }).updateFile(null, undefined, sink)],
   ];
   // The four catches post `why` bare, with no head in front, so only `DETAIL`'s class rule cuts them: thrown as an
   // `…Error` and as a host's `DOMException`, which `DETAIL` admitted only as `…Error` before the #4257 review.

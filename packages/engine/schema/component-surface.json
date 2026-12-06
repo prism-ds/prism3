@@ -721,24 +721,24 @@
       ]
     },
     "link": {
-      "members": 192,
-      "sha256": "16e0073c231e814b5caf1bd67a98b1d88077f5c3b80389e53330431184e18069",
+      "members": 256,
+      "sha256": "eb76c37fb33f330f14ebe3333ce1bdbca762cde095469430b4b442c56fee0ce1",
       "properties": [
         "label:TEXT",
         "trailing icon:BOOLEAN"
       ]
     },
     "link@body-emphasis": {
-      "members": 192,
-      "sha256": "ab7f1a7e59cfad55c61f662598bf18f02ad14738720410945bfc6feee22d7cfa",
+      "members": 256,
+      "sha256": "f59081fbcc7cfa607101ef78327ad90d41bd2f223a72070852acde5be2eb1b84",
       "properties": [
         "label:TEXT",
         "trailing icon:BOOLEAN"
       ]
     },
     "link@body-single": {
-      "members": 96,
-      "sha256": "ecb43650436f4586e713190576b245a2bef582f45d8cb75b4a098847048f5411",
+      "members": 128,
+      "sha256": "267ce54fd50802408f7cfceba77deb74b2b773dcb08bdc5fedf4dd1a7501964f",
       "properties": [
         "label:TEXT",
         "trailing icon:BOOLEAN"
@@ -791,14 +791,14 @@
     },
     "breadcrumb-item": {
       "members": 10,
-      "sha256": "3673e9babe01ef5f50443456baa7cc76c2bae9b9386f8c41a41049298e63b678",
+      "sha256": "c8853351f0d8e035fae499f1d80c95736d03c4c572a627cd237cb5e2c983ef4b",
       "properties": [
         "label:TEXT"
       ]
     },
     "breadcrumbs": {
       "members": 6,
-      "sha256": "4a971cb0c9c6dc3698fc0773ee6fed033e8d80f2fd1a6caac521c89a31123203",
+      "sha256": "3ad8747c850fb31d3a2a0ad3b77ae0af1980c49fdf71df8a0fbfe361d7031a09",
       "properties": [
         "items:SLOT"
       ]
@@ -887,7 +887,7 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "fec7198bf9b9c44302ecef6304add4eee7b18de0d5ae70db3c11003537a6c4f8",
+      "sha256": "f930578fc830e39a8a11f7bf7ed55c1185f8f02a3a616bfc0e5d44e0169f0870",
       "properties": [
         "actions:BOOLEAN",
         "body text:TEXT",
@@ -937,14 +937,27 @@
         "message:BOOLEAN"
       ]
     },
-    "page-nav-item": {
-      "members": 4,
-      "sha256": "9f08e7f9ebb880c46a1cfc15f7cc22a4dcd2d23c4de7e22433ee2ab5b11e56d5",
-      "properties": []
+    "nav-item": {
+      "members": 32,
+      "sha256": "398acd45a390360b8ac5f0d084f8b02eadffb2cdeccab488b65f9c9cede64da8",
+      "properties": [
+        "count:BOOLEAN",
+        "label:TEXT",
+        "leading icon:BOOLEAN"
+      ]
+    },
+    "nav-item@outline-none": {
+      "members": 32,
+      "sha256": "1821ec26b36fc22ccf9edfc83b13c0be10f39847e9562ad1c791aba4bf73daa3",
+      "properties": [
+        "count:BOOLEAN",
+        "label:TEXT",
+        "leading icon:BOOLEAN"
+      ]
     },
     "page-nav": {
-      "members": 2,
-      "sha256": "d8a5d12737425abaf5b2cbc8e2645d4d575ed561da5559242c9b7576cff6091e",
+      "members": 1,
+      "sha256": "1174e69d8e13a22ce096917c5804220bf3a16ca53cc6c883f750ea63465a10fd",
       "properties": [
         "items:SLOT"
       ]
@@ -968,7 +981,7 @@
     },
     "step-item": {
       "members": 16,
-      "sha256": "0c6cccef476068a300f7df880d5def225ae37b0392fa5c9a2be4e8d9c901e78b",
+      "sha256": "ab40cc61e6b21a306f0aacde6a6c2852f224dd522ddfdac32ee8f38ce0627c50",
       "properties": [
         "connector:BOOLEAN",
         "label:TEXT",
