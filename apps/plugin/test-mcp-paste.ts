@@ -51,7 +51,8 @@
  *     each set is placed once, by its own script, before its first chunk
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { figmaAnatomySet, planSetChunks, componentDefs } from '@prism3/engine/components';
+import { figmaAnatomySet, componentDefs } from '@prism3/engine/components';
+import { planSetChunks } from '@prism3/engine/paste';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import type { BrandInput } from '@prism3/engine';
