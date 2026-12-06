@@ -20,7 +20,7 @@ A modal panel over the page for a short task or a decision the user makes before
 Shown on the default member: placement `center`, footer `inline`.
 
 1. **Panel** — The panel: the surface, its shadow and its corners. It pads the top and bottom; the header, body and footer pad their own sides, so a divider runs edge to edge.
-2. **Header** — The header: the title and description, then the close button at the end edge.
+2. **Header** (optional) — The header: the title and description, then the close button at the end edge. Shown by default.
 3. **Title box** — The title and the description under it. It fills the header beside the close button.
 4. **Title** (optional) — The title: the dialog's accessible name. It wraps onto more lines rather than truncating. Shown by default; when hidden, it keeps its text and style and still names the dialog.
 5. **Description** (optional) — The optional description under the title, in secondary text. Hidden by default.
@@ -38,12 +38,12 @@ Shown on the default member: placement `center`, footer `inline`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `placement` | `center`, `bottom`, `full`, `end` | once, when authored | Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text. Set per breakpoint; nothing switches automatically. |
+| `placement` | `center`, `bottom`, `full`, `end` | once, when authored | Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text, 480px wide and at most the viewport width less 48px. Set per breakpoint; nothing switches automatically. |
 | `footer` | `inline`, `stacked`, `fill`, `none` | once, when authored | How the actions are laid out. inline is a row at the end edge; stacked is full-width buttons, the main action on top; fill is a row whose buttons share the width equally, the main action last; none is for a dialog whose body holds its own actions. |
 
 ## Usage guidelines
 
-Use a Dialog when the user must make a decision or finish a short task before going on, and needs the page behind for context: a confirmation, a short form, a choice. Center it on every screen by default; on a small screen, open it as a bottom sheet for a short choice within thumb reach, or full screen for a form that needs the whole screen. On a wide screen, open a panel the user works in beside the page, such as sign-in or filters, at the end edge; below 768px, switch it to full for a form or bottom for a short list. Use role alertdialog for a confirmation that interrupts, such as deleting something. Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet; the title still names the dialog for assistive technology.
+Use a Dialog when the user must make a decision or finish a short task before going on, and needs the page behind for context: a confirmation, a short form, a choice. Center it on every screen by default; on a small screen, open it as a bottom sheet for a short choice within thumb reach, or full screen for a form that needs the whole screen. On a wide screen, open a panel the user works in beside the page, such as sign-in or filters, at the end edge; below 768px, prefer full for a form and bottom for a short list. In a design file, which has no viewport unit, resize an end panel on a small frame to the frame width less 48px, for example 327px on a 375px frame. Use role alertdialog for a confirmation that interrupts, such as deleting something. Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet; the title still names the dialog for assistive technology.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
@@ -54,6 +54,7 @@ Use a Dialog when the user must make a decision or finish a short task before go
 - Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked
 - Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels
 - Let only the body scroll, and keep the footer in view
+- Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.
 
 ### Don't
 
@@ -126,8 +127,8 @@ Titles are specific and in sentence case. Body text is short and states the cons
 | `children` | node | — | yes | The body content. The body is the only part that scrolls; the header and footer stay in place. |
 | `actions` | slot of `button` or `button-destructive` or `button-neutral`, 1 to 3 | — | no | The footer buttons, one to three Button elements, laid out by a Button group. Inline and fill, the main action last (Cancel, then Save); stacked, the main action first. Fill suits two. Name each by what it does. |
 | `role` | enum: 'dialog' \| 'alertdialog' | `dialog` | no | dialog for a task or form. alertdialog for a confirmation that interrupts and needs an answer: it hides the close button, a backdrop click does not close it, and focus starts on the least destructive action. |
-| `placement` | enum: 'center' \| 'bottom' \| 'full' \| 'end' | `center` | no | Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text. Set per breakpoint; nothing switches automatically. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The width of a centered panel. The recommended widths are 400px (small), 560px (medium, the default) and 720px (large); in a design file the designer sets the width. On a small screen a centered panel is as wide as the screen less its margins. Bottom and full panels are full width, and an end panel is 480px wide, so all three ignore it. |
+| `placement` | enum: 'center' \| 'bottom' \| 'full' \| 'end' | `center` | no | Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text, 480px wide and at most the viewport width less 48px. Set per breakpoint; nothing switches automatically. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The width of a centered panel. The recommended widths are 400px (small), 560px (medium, the default) and 720px (large); in a design file the designer sets the width. On a small screen a centered panel is as wide as the screen less its margins. Bottom and full panels are full width, and an end panel is 480px wide, at most the viewport width less 48px, so all three ignore it. |
 | `footer` | enum: 'inline' \| 'stacked' \| 'fill' \| 'none' | `inline` | no | How the actions are laid out. inline is a row at the end edge; stacked is full-width buttons, the main action on top; fill is a row whose buttons share the width equally, the main action last; none is for a dialog whose body holds its own actions. |
 
 ## Specs
@@ -371,6 +372,7 @@ Keyed by `placement`, `footer`.
 | --- | --- | --- |
 | `title` | text | `Dialog title` |
 | `description text` | text | `Supporting text` |
+| `header` | boolean | `true` |
 | `show title` | boolean | `true` |
 | `description` | boolean | `false` |
 | `close` | boolean | `true` |
