@@ -61,7 +61,7 @@ import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type Furnitu
 import { docPanelReaches, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { DEPRECATED_PREFIX, RETAINED_KEY, REACTIONS, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepCarry, readCarry, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
@@ -80,7 +80,7 @@ type MergeInstance = { width?: unknown; height?: unknown; swapComponent?: (c: un
 type MergeNode = { name?: string; remove?: () => void; getInstancesAsync?: () => Promise<MergeInstance[]> };
 /** The set's record of the members an update kept and marked deprecated (Q2), and their description's prefix (Q104 A):
  *  held in `update-plan.ts` since #4929, where the dry run reads them, and named here as before. */
-export { DEPRECATED_PREFIX, RETAINED_KEY } from './update-plan';
+export { DEPRECATED_PREFIX, DEPRECATED_MARK, RETAINED_KEY } from './update-plan';
 
 const fnv = (s: string): string => {
   let h = 0x811c9dc5;
@@ -799,7 +799,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   for (const d of dropNames) {
     const n = kidsOf(live).find((c) => coordOf(String(c.name ?? '')) === d) as { description?: string } | undefined;
     if (!n) continue;
-    if (!String(n.description ?? '').startsWith(DEPRECATED_PREFIX)) n.description = DEPRECATED_PREFIX + String(n.description ?? '');
+    // #5010: written so the host keeps it as written (no trailing space on an empty own text), any doubled prefix
+    // collapsed to one, and left alone when it already reads so.
+    const was = String(n.description ?? ''), want = deprecatedDescription(was);
+    if (want !== was) n.description = want;
     if (!retained.includes(d)) retained.push(d);
     out.deprecated.push(d);
   }
