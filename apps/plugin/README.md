@@ -420,8 +420,12 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   and publishes its own state to the `link` key. Commands queued before the link was switched on are
   answered `stale`, not run. The agent side is `agent-snippets.ts`, printed by
   `tools/figma-mcp/agent-link.ts` (runbook: `tools/figma-mcp/README.md` §5).
-- ✅ **Off by default, never persisted**; the panel shows whether it is listening and the last command's
-  headline. Commands are data mapped to handlers by name — nothing in a command is evaluated, in a release build.
+- ✅ **Off by default, never persisted in a release build**; the panel shows whether it is listening and the last
+  command's headline. A **dev build** (`dist/`) remembers the owner's switch across launches, per person and per machine
+  (#4994, pre-release); closing the plugin turns the link off without forgetting it. When a launch switches it back on
+  by itself, a one-line canvas notice says so (`AGENT_KEPT_ON_LINE`, owner decision C on #4998); a manual switch-on shows
+  none. The release builds carry none of that, and `lint-release-bundle.ts` checks it (`[dev-agent-link-kept]`,
+  `[dev-agent-link-kept-notice]`). Commands are data mapped to handlers by name — nothing in a command is evaluated, in a release build.
   A **dev build** (`dist/`, `PRISM3_DEV` true) answers one more, `run-code {code, timeoutMs?}`, which runs `code` in
   the main thread as the body of an async function and returns its value in `result.data.value` and its console
   lines in `result.logs` (#2530, owner Q239 A). A timeout stops the waiting, not the code: the run may still be going,
