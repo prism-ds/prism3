@@ -70,7 +70,7 @@ import { rtlNote, withMirrors } from './rtl-mirror';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
-import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
 // One of the two imports this suite makes ACROSS the engine/plugin boundary, and the parity gate (#487 step 5)
@@ -87,6 +87,7 @@ import { FileShim } from '../../apps/plugin/file-shim';
 import { readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
 import { fillStamps, STAMP_FILES } from '../../fold-stamps';
 import type { AnatomyPlan, ButtonLayout } from './anatomy-figma';
+import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES } from './anatomy-paste';
 // The component registry (#742, `docs/38` Arc 3). `componentDefs` is the set — the per-def loop below
 // iterates it instead of restating its members, so a sixth def is covered by that loop the moment it
 // is registered. The named bindings come from the same module and are for the assertions that are
@@ -25572,7 +25573,8 @@ arm: {
     // rewritten to drop its explanations, would satisfy it just as well. So the source is read off disk
     // and asserted to still be heavily commented. What is being gated is the SPLIT: prose in the
     // source, none in the transport.
-    const figmaSrc = readFileSync(resolve(HERE, 'anatomy-figma.ts'), 'utf8');
+    // The payload templates' own file since #5000 (`anatomy-paste.ts`), so the prose counted is the prose the strip removes.
+    const pasteSrc = readFileSync(resolve(HERE, 'anatomy-paste.ts'), 'utf8');
     const chunkJs = planSetChunks(grid, 26_000)[0].js;
     // `.trimEnd()` before splitting: every payload ends in a newline, so the final split entry is the
     // empty string and a naive blank-line count is off by one on a correct payload.
@@ -25584,8 +25586,8 @@ arm: {
     // Counting `*`-led JSDoc lines as well as `//`, because most of this file's prose is JSDoc and a
     // `//`-only count reads 243 where the real figure is four times that — the threshold would then be
     // measuring the wrong thing, tuned to pass rather than to detect.
-    ok(proseLines(figmaSrc) > 500,
-      `anatomy/payload: the SOURCE still carries its comments — the strip is an emit-time pass, not a deletion (${proseLines(figmaSrc)} comment lines)`);
+    ok(proseLines(pasteSrc) > 500,
+      `anatomy/payload: the SOURCE still carries its comments — the strip is an emit-time pass, not a deletion (${proseLines(pasteSrc)} comment lines)`);
 
     // THE STRIPPER'S OWN PRECONDITION. It removes a line whose first non-space characters are `//`,
     // which is safe for exactly one reason: such a line cannot be inside a string, a regex or a

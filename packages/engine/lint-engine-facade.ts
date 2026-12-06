@@ -5,9 +5,9 @@
  *
  * The studio and the plugin imported 42 deep paths (`@prism3/engine/theme`, `…/anatomy-figma`, a relative
  * `../../packages/engine/file-facts`), so any file move or split inside the engine broke both bundles. They now import
- * four entries, declared in `packages/engine/package.json` `exports` and mapped in `index.ts`:
+ * five entries, declared in `packages/engine/package.json` `exports` and mapped in `index.ts`:
  *
- *   `@prism3/engine`  `@prism3/engine/components`  `@prism3/engine/figma`  `@prism3/engine/harness`
+ *   `@prism3/engine`  `@prism3/engine/components`  `@prism3/engine/figma`  `@prism3/engine/harness`  `@prism3/engine/paste`
  *
  * WHAT IT ASSERTS, each failure prefixed by the name a mutation must produce:
  *   DEEP IMPORT   a source file under `apps/studio/` or `apps/plugin/` (tracked, or untracked and not ignored, #3787)
@@ -18,6 +18,11 @@
  *                 resolves. Reported by file and line.
  *   BUNDLED       a file under a bundled source root (`apps/studio/src`, `apps/studio/chrome`, `apps/plugin/src`)
  *                 imports `@prism3/engine/harness`, whose modules read the disk or run git.
+ *   PASTE ONLY    a file under a bundled source root imports `@prism3/engine/paste`, or an entry other than that one
+ *                 re-exports from `anatomy-paste.ts` (#5000). The paste shell's templates are the CLI and MCP paste's
+ *                 plugin JS; the plugin runs its own executor, so a bundle that reached them would ship tens of KB of
+ *                 text it never runs (#4995 measured 54 KB of `release/main.js`). `apps/plugin/lint-release-bundle.ts`
+ *                 (`PASTE IN BUNDLE`) checks the same promise on the built bytes; this one names the import.
  *   DECLARED      an entry is missing from `exports`, points at a file that does not exist, or that file holds
  *                 anything but named re-exports (`export { … } from './…'`, `export type { … } from './…'`): no
  *                 `export *`, so the entry's list is the seam, and no code, so a bundle is the same modules.
@@ -28,7 +33,7 @@
  *   SELF-CHECK    the detector, run on planted source typed below, does not find exactly the deep imports planted
  *                 there (and none of the decoys). A pattern that stopped matching would otherwise read as clean.
  *
- * INDEPENDENCE (docs/34). The SUBJECT is the surfaces' source text. The REFERENCE is the four entry names and the
+ * INDEPENDENCE (docs/34). The SUBJECT is the surfaces' source text. The REFERENCE is the five entry names and the
  * bundled roots, typed here and never read from `exports` (which also lists the deep subpaths the engine's own tools
  * use); `exports` is only checked to DECLARE each typed entry.
  *
@@ -53,8 +58,13 @@ const ENTRIES: Record<string, string> = {
   '@prism3/engine/components': 'index-components.ts',
   '@prism3/engine/figma': 'index-figma.ts',
   '@prism3/engine/harness': 'index-harness.ts',
+  '@prism3/engine/paste': 'index-paste.ts',
 };
 const NODE_ONLY = '@prism3/engine/harness';
+/** The paste shell (#5000): an entry for `apps/plugin/mcp-paste.ts` and its tests, never for a bundled root. Its module
+ *  is typed here too, so an entry that re-exports it under another name is caught, not only the specifier. */
+const PASTE_ONLY = '@prism3/engine/paste';
+const PASTE_MODULE = './anatomy-paste';
 const SURFACES = ['apps/studio', 'apps/plugin'];
 const BUNDLED_ROOTS = ['apps/studio/src/', 'apps/studio/chrome/', 'apps/plugin/src/'];
 /** The roots that must each import an entry: the two surfaces and the two bundled roots that use the engine today
@@ -133,6 +143,9 @@ for (const [entry, file] of Object.entries(ENTRIES)) {
   const body = stripComments(readFileSync(resolve(here, file), 'utf8'));
   const stray = body.replace(/\bexport\s+(?:type\s+)?\{[^}]*\}\s*from\s*'\.\/[^'\n]+'\s*;/g, '').trim();
   if (stray) fail('DECLARED', `packages/engine/${file} holds more than named re-exports from engine modules: "${stray.split('\n')[0].slice(0, 100)}"`);
+  const fromPaste = new RegExp(`\\bfrom\\s*'${PASTE_MODULE.replace(/[.]/g, '\\.')}(?:\\.ts)?'`).test(body);
+  if (entry === PASTE_ONLY && !fromPaste) fail('PASTE ONLY', `packages/engine/${file} re-exports nothing from ${PASTE_MODULE}.ts — the paste entry lost its module`);
+  if (entry !== PASTE_ONLY && fromPaste) fail('PASTE ONLY', `packages/engine/${file} (${entry}) re-exports from ${PASTE_MODULE}.ts — the paste shell is ${PASTE_ONLY}'s alone, so no bundled root reaches it through another entry`);
 }
 
 // ── INWARD: no engine module imports an entry ───────────────────────────────────────────────────────────────────────
@@ -166,6 +179,7 @@ for (const surface of SURFACES) {
     if (used.size) for (const k of Object.keys(using)) if (f.startsWith(k)) using[k]++;
     const root = BUNDLED_ROOTS.find((r) => f.startsWith(r));
     if (root && used.has(NODE_ONLY)) fail('BUNDLED', `${f} imports ${NODE_ONLY}, which is node-only; a file under ${root} is bundled`);
+    if (root && used.has(PASTE_ONLY)) fail('PASTE ONLY', `${f} imports ${PASTE_ONLY}, the CLI and MCP paste shell; a file under ${root} is bundled, and the plugin runs its own executor, not the paste templates (#5000)`);
   }
 }
 
@@ -179,4 +193,4 @@ if (failures.length) {
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`  ✓ every engine import is one of ${Object.keys(ENTRIES).length} entries; no bundled file imports ${NODE_ONLY}; each entry is named re-exports only; no engine module imports an entry`);
+console.log(`  ✓ every engine import is one of ${Object.keys(ENTRIES).length} entries; no bundled file imports ${NODE_ONLY} or ${PASTE_ONLY}; each entry is named re-exports only; no engine module imports an entry`);
