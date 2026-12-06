@@ -361,6 +361,9 @@ for (const [name, cmd, args, writes] of [
   ['prune-confirm-no-hash', 'prune', { input: {}, confirm: true }, false],
   ['prune-preview', 'prune', { input: {}, confirm: false }, false],
   ['update-confirm-no-hash', 'update-components', { confirm: true }, false],
+  ['update-file-confirm-hashed', 'update-file', { confirm: true, previewHash: 'abcdef01' }, true],
+  ['update-file-confirm-no-hash', 'update-file', { confirm: true }, false],
+  ['update-file-check', 'update-file', {}, false],
   ['panels-clean-confirm', 'panels-clean', { confirm: true }, true],
 ] as const) {
   const r = fresh();

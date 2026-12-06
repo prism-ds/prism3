@@ -125,7 +125,7 @@ const mcp = () => [
       tasks: `Offered only to a session that negotiated ${BRIDGE_TASKS_SINCE}. An older session gets no tasks capability, no execution field on figma_run, and no tasks/* methods, and a figma_run sent with task runs as a plain call.`,
     },
     // #4646 step 3: elicitation is the client's capability, so it is not in `capabilities`; when the bridge uses it.
-    elicitation: `Before an update-components confirm that overwrites hand edits, or a prune confirm, the bridge asks the person with a form elicitation naming what it discards, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated ${BRIDGE_ELICITATION_SINCE} or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.`,
+    elicitation: `Before an update-components or update-file confirm that overwrites hand edits, or a prune confirm, the bridge asks the person with a form elicitation naming what it discards, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated ${BRIDGE_ELICITATION_SINCE} or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.`,
     // #4646 step 2: the skills served over MCP, each with the checkout file it is read from.
     skills: BRIDGE_SKILLS.map((name) => ({ uri: `${SKILL_BASE}${name}/SKILL.md`, source: `skills/${name}/SKILL.md` })),
     source: at('tools/figma-bridge/server.ts', /^const isMain/, 'isMain'),
