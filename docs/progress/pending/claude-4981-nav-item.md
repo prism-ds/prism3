@@ -18,21 +18,26 @@
   `tone` [interactive, neutral], interactive first, so an update gives every placed member its look today. Neutral is
   `interactive.neutral.text.*` / `.icon.*`. The underline rule is unchanged by tone, so a neutral inline link is
   underlined at rest. 192 → 256 members. The quiet look is neutral + standalone (confirmation 4).
-- **PageNav** is a row of horizontal Nav items, gap 0 (each item carries its 16px inset). Its `size` keeps only
-  `medium`: the engine projects no set without an axis (Menu.Group's one-value `type` is the precedent).
+- **PageNav** is a row of horizontal Nav items, gap 0 (each item carries its 16px inset, so labels sit 32px apart;
+  Q8 A drafted 24px / 16px). Its `size` axis is gone (the small member merges into medium); it projects a one-value
+  `orientation` [horizontal] instead, since the engine projects no set without an axis (Menu.Group's one-value `type`
+  is the precedent).
 - **`page-nav-item` re-points to `nav-item`** in `COMPONENT_RENAMES` (a `def` rename, its `size` merged into medium),
   so a placed PageNav.Item becomes a horizontal Nav item in place, keeping whether it is current. Link's `selection`
-  is a `drop`: an update keeps a placed current link as a deprecated member until it is replaced.
+  is a `merge` into `unselected`: an update swaps a placed current link onto its plain interactive twin and removes
+  the 64 current members. (A `drop` refused the whole set: with the axis gone, each current member lands on its plain
+  twin's name. Caught in review; the plugin arm `link selection` now runs main's real 192-member shape.)
 - **`currentIndicator`** now reaches NavItem's horizontal bar, and its default is `full` (Q3 replaces Q10 B's
-  Partial default). The lever is kept, not retired: Partial still draws half the item's width, and retiring it would
+  Partial default). No committed brand input pins it, so the reference brand's bar moves from Partial to Full. The lever is kept, not retired: Partial still draws half the item's width, and retiring it would
   have broken saved brand inputs and Studio's Page navigation block for a setting the owner did not ask to remove.
 - `COMPONENT_CONTRACT_VERSION` 3.0.0 → 4.0.0 (MAJOR: a removed def, Link's axis and prop, PageNav's `small`).
   `CONTRACT_VERSION` does not move: every binding reuses an existing role.
 
 ### Migration (the Navigation pilot frames, #4871)
 
-Every Link at `selection=selected` in the Blocks file becomes a deprecated member on update. Replace each with a
-NavItem: horizontal in the desktop header rows, vertical in the drawer, `current` on the page's own item. Replace the
+On update, every Link at `selection=selected` in the Blocks file is swapped onto its plain interactive twin, so it
+reads as a plain link (no bar, regular weight) until it is replaced. Replacing them with Nav items before updating
+Link keeps the frames correct throughout. Replace each with a NavItem: horizontal in the desktop header rows, vertical in the drawer, `current` on the page's own item. Replace the
 drawer's Accordion headers with vertical Nav items at `expansion=collapsed` / `expanded`, which retires the #4975
 stopgap (wrapping plain rows to Accordion's padding). PageNav.Items already placed update in place.
 
@@ -52,4 +57,5 @@ stopgap (wrapping plain rows to Accordion's padding). PageNav.Items already plac
 
 Level-two indentation (no `level` axis; the host indents), a horizontal header item with a dropdown (not built),
 the vertical item's built width, the 3px sole-cue form (no member: no setting drops the bold), PageNav's one-value
-size, NavItem's generation priority (2), and the DRAFT strings listed in the PR.
+`orientation`, PageNav's item gap of 0 (labels 32px apart), the reference brand's bar moving from Partial to Full,
+NavItem's generation priority (2), and the DRAFT strings listed in the PR.
