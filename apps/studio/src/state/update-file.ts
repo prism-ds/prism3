@@ -238,6 +238,9 @@ export type RowRunState = 'done' | 'running' | 'waiting';
  *  far it has got; the run's clock; and "Still working on …", or the throttling note, when the strip says one. */
 export type RunNow = {
   readonly built: readonly string[];
+  /** #4992 S2 (owner call 12): the build queue's sets whose result failed, and those built with problems. */
+  readonly failed: readonly string[];
+  readonly issues: readonly string[];
   readonly building: string | null;
   readonly line: string | null;
   readonly fill: { readonly done: number; readonly total: number } | null;
@@ -314,7 +317,7 @@ export type CleanKind = typeof CLEAN_KINDS[number];
 
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
-  /** #4992 S1 (DRAFT for the owner): the top bar's button that opens the Updates drawer, its count, the drawer's title,
+  /** #4992 S1 (approved by the owner as built, 2026-12-06): the top bar's button that opens the Updates drawer, its count, the drawer's title,
    *  its collapse control's name and its two tabs, each tab's count after a middle dot. */
   button: 'Updates',
   busy: 'Updating',
@@ -324,7 +327,7 @@ export const UPDATE_COPY = {
   tabQueue: 'Queue',
   tabClean: 'Clean up',
   tabCount: (label: string, n: number | null): string => (n ? `${label} · ${n}` : label),
-  /** #4992 S1 (DRAFT): the Queue tab's groups, its rows and their Remove (✕) names, the left-out group and its Add. */
+  /** #4992 S1 (approved, 2026-12-06): the Queue tab's groups, its rows and their Remove (✕) names, the left-out group and its Add. */
   groupFile: 'File',
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
@@ -338,14 +341,14 @@ export const UPDATE_COPY = {
   leftOut: 'Not in this update',
   addBack: 'Add',
   addBackName: (name: string): string => `Add ${name}`,
-  /** #4992 S1 (DRAFT, board B6): the empty Queue, then the last check's result and Check again. */
+  /** #4992 S1 (approved, 2026-12-06; board B6): the empty Queue, then the last check's result and Check again. */
   empty: 'Nothing queued',
   emptyLead: 'Sets chosen on Components, and usage panels or style guides added in Docs, are listed here.',
   lastCheck: 'Last check',
   setsUpToDate: (n: number): string => `${plural(n)} up to date`,
   setsOutOfDate: (n: number): string => `${plural(n)} out of date`,
   checkAgain: 'Check again',
-  /** #4992 S1 (DRAFT): the foot's Update file, with the number of items it writes. */
+  /** #4992 S1 (approved, 2026-12-06): the foot's Update file, with the number of items it writes. */
   goItems: (label: string, n: number): string => (n ? `${label} · ${n} item${n === 1 ? '' : 's'}` : label),
   checking: 'Checking the file…',
   readError: 'Couldn’t read this file’s component sets. Close this and try again.',
@@ -420,7 +423,7 @@ export const UPDATE_COPY = {
   checkUnrecorded: (n: number): string => `Check ${n} set${n === 1 ? '' : 's'}`,
   saves: 'Saves a version first. If Figma refuses the save, nothing is written.',
   status: { queued: 'To add', needed: 'Needed', new: 'Not in file', due: 'Due', kept: 'Kept edits', off: 'Updates off', hand: 'Hand-edited', unchecked: 'Not checked yet', checking: 'Checking…', current: 'Up to date' } as Record<SetStatus, string>,
-  /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, DRAFT: the button's own name first), with ", theme" when the Theme item counts, and
+  /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, approved 2026-12-06: the button's own name first), with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
   badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : '',
     // #4762 (approved, comment 7351965380): the Style guides row's part, as the Usage panels group's.
@@ -447,13 +450,16 @@ export const UPDATE_COPY = {
   stop: 'Stop after this step',
   /** #3170 Q3170.2 A: a due set's state while the run updates it. DRAFT. */
   runState: { updating: 'Updating', updated: 'Updated' } as Record<'updating' | 'updated', string>,
-  /** #4992 S2 (DRAFT for the owner): while a run goes, the top bar's button counts the Queue's items done after
+  /** #4992 S2 (approved by the owner as built, 2026-12-06, on #5018): while a run goes, the top bar's button counts the Queue's items done after
    *  "Updating", and its name says so; the drawer's head counts them, then the run's clock; a row's state, where it is not
    *  a set the update reaches (Q3170.2 A's words); and the polite line as a row starts. */
   runCount: (done: number, of: number): string => `· ${done} of ${of}`,
   runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
   runDone: (done: number, of: number): string => `${done} of ${of} done`,
   rowState: { done: 'Done', running: 'Running', waiting: 'Waiting' } as Record<RowRunState, string>,
+  /** #4992 S2 (owner call 12, 2026-12-06: a set that failed, or was built with problems, gets its own mark, never the ok
+   *  check, and still counts as finished). DRAFT for the owner: its word in place of "Done". */
+  rowTone: { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>,
   runSay: (name: string, at: number, of: number): string => `${name}, ${at} of ${of}`,
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',

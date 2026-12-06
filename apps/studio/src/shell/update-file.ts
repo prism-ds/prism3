@@ -137,8 +137,10 @@ export const openUpdateFile = (): void => { opener?.(); };
 
 /** #4992 S2: a row Update file checked out: its key, its name, the step that writes it and the sets it covers. */
 type PlanRow = { readonly key: string; readonly name: string; readonly step: StepKey; readonly ids: readonly string[] };
+/** #4992 S2 (owner call 12): how a finished row went: ok, with problems, or failed. */
+type RowTone = 'ok' | 'warn' | 'bad';
 /** #4992 S2: the run's rows as they stand now, in their groups, how many are done, and the row running, if one is. */
-type RunRows = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly state: RowRunState }[] }[]; readonly done: number; readonly total: number; readonly running: PlanRow | null };
+type RunRows = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly state: RowRunState; readonly tone: RowTone }[] }[]; readonly done: number; readonly total: number; readonly running: PlanRow | null };
 
 /** #4992 S1: the window width below which the drawer lies over the page rather than beside it: the plugin's rail, the
  *  drawer (`calc(var(--p3-dlg-unit) * 2.5)`, 320) and the narrowest page the narrow tier is drawn for (480). */
@@ -380,7 +382,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       if (x.step === 'update') { const st = x.ids.map((id) => r.rowState(id)); return st.length && st.every((v) => v === 'updated') ? 'done' : st.includes('updating') ? 'running' : 'waiting'; }
       return 'running';
     };
-    const drawn = groups.map((g) => ({ title: g.title, rows: g.rows.map((row) => ({ row, state: stateOf(row) })) }));
+    // Owner call 12 (2026-12-06): a finished row that failed, or was built with problems, says so; it still counts as finished.
+    // An added set reads its own build's result; a row that is its step reads the step's; a set the update reaches reads ok
+    // (the update's failure ends the run, and its rows go).
+    const toneOf = (x: PlanRow): RowTone => {
+      if (x.step === 'sets') return x.ids.some((id) => now?.failed.includes(id)) ? 'bad' : x.ids.some((id) => now?.issues.includes(id)) ? 'warn' : 'ok';
+      if (x.step === 'update') return 'ok';
+      const res = run.results[run.steps.indexOf(x.step)];
+      return !res || res.ok ? 'ok' : res.warn ? 'warn' : 'bad';
+    };
+    const drawn = groups.map((g) => ({ title: g.title, rows: g.rows.map((row) => { const state = stateOf(row); return { row, state, tone: state === 'done' ? toneOf(row) : 'ok' as RowTone }; }) }));
     const all = drawn.flatMap((g) => g.rows);
     return { groups: drawn, done: all.filter((x) => x.state === 'done').length, total: all.length, running: all.find((x) => x.state === 'running')?.row ?? null };
   };
@@ -406,16 +417,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const body: HTMLElement[] = [head];
     for (const g of rr.groups) {
       const { grp, list } = group('update-run-group', g.title);
-      for (const { row: x, state } of g.rows) {
+      for (const { row: x, state, tone } of g.rows) {
         const el = hook(h('div', 'p3-upd-qrow p3-upd-runrow'), 'update-run-row');
         el.dataset.id = x.ids.length === 1 ? x.ids[0] : x.key;
         el.dataset.state = state;
+        el.dataset.tone = tone;
         // The chrome's spinner without its "…" (the arc alone: a repaint mid-run would restart the dots' fade).
-        const mark = state === 'done' ? glyph('check') : h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait p3-upd-runmark');
+        // A finished row's mark is Activity's for its kind: the check, the warning, the error (owner call 12).
+        const mark = state === 'done' ? glyph(tone === 'bad' ? 'error' : tone === 'warn' ? 'warn' : 'check') : h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait p3-upd-runmark');
         mark.setAttribute('aria-hidden', 'true');
         // A set the update reaches says Due, Updating, Updated (Q3170.2 A); every other row says its state.
         const set = x.step === 'update' && x.ids.length === 1 && x.key.startsWith('due=');
-        const word = set ? (state === 'done' ? UPDATE_COPY.runState.updated : state === 'running' ? UPDATE_COPY.runState.updating : UPDATE_COPY.status.due) : UPDATE_COPY.rowState[state];
+        const word = state === 'done' && tone !== 'ok' ? UPDATE_COPY.rowTone[tone] : set ? (state === 'done' ? UPDATE_COPY.runState.updated : state === 'running' ? UPDATE_COPY.runState.updating : UPDATE_COPY.status.due) : UPDATE_COPY.rowState[state];
         const tag = hook(h('span', 'p3-sg-tag', word), 'update-run-state');
         tag.dataset.state = state;
         const text = h('div', 'p3-upd-qtext');
@@ -1067,6 +1080,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     if (n) button.setAttribute('aria-label', UPDATE_COPY.badgeName(parts)); else button.removeAttribute('aria-label');
     // #4992 S2 (board B2): while a run goes the button is its compact status, "Updating · 3 of 7", on every page.
     runBadge.textContent = rows ? UPDATE_COPY.runCount(rows.done, rows.total) : '';
+    // Owner call 8 (2026-12-06): the count's width is reserved for the widest it can read in this run ("· 3 of 3"), in
+    // tabular digits (`chrome.css`), so the button keeps one width from the press to the run's end.
+    runBadge.dataset.max = rows ? UPDATE_COPY.runCount(rows.total, rows.total) : '';
     if (rows) button.setAttribute('aria-label', UPDATE_COPY.runName(rows.done, rows.total));
     if (open && r.run) { if (clock === null) clock = setInterval(tick, TICK_MS); }
     else if (clock !== null) { clearInterval(clock); clock = null; }

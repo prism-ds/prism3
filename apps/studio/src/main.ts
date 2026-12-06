@@ -2492,7 +2492,10 @@ const runNowOf = (): RunNow | null => {
   else if (step === 'guides' && host.styleGuideState === 'pending') { line = styleGuidePendingText(); fill = host.styleGuideProgress ? { done: host.styleGuideProgress.done, total: host.styleGuideProgress.total } : null; }
   else if (step === 'setup') line = PENDING_TEXT.filesetup;
   else if (step === 'theme' && reading?.run === 'apply-theme' && reading.phase === 'work') fill = { done: reading.done, total: reading.total };
+  // The build queue's results, while it builds, and once the sets step has ended (`lastRun`, this run's queue by then).
+  const results = (run ?? lastRun?.run)?.results ?? [];
   return { built: run ? run.ids.slice(0, run.results.length) : [], building: run ? currentOf(run) : null, line, fill,
+    failed: results.filter((x) => x.result === 'failed').map((x) => x.id), issues: results.filter((x) => x.result === 'issues').map((x) => x.id),
     clock: elapsed(Date.now() - stripRun.startedAt), still: v.kind === 'running' ? v.still : null };
 };
 

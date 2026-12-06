@@ -3803,9 +3803,14 @@ for (const host of ['web', 'figma']) {
         const updBtn = () => page.evaluate((shownSrc) => { const shown = eval(shownSrc); const b = document.querySelector('[data-p3="top-bar"] [data-p3="update-file"]');
           // #4992 S2: the run's count ("· 0 of 1") rides after the busy words; the label's own width is read without it, so
           // owner decision #4's held width still holds for the label, and the count is read on its own.
-          const c = b?.querySelector('[data-p3="update-run-count"]'); const count = c?.textContent ?? null; if (c) c.textContent = '';
-          const out = { text: shown(b), count, disabled: b?.disabled ?? null, busy: !!b && b.getAttribute('aria-busy') === 'true',
-            width: b ? Math.round(b.getBoundingClientRect().width * 10) / 10 : null };
+          // Owner call 8 (2026-12-06): the whole button keeps one width through the run, read at the count as drawn and as
+          // it reads once its last row finishes ("· 1 of 1", typed here).
+          const wid = () => (b ? Math.round(b.getBoundingClientRect().width * 10) / 10 : null);
+          const c = b?.querySelector('[data-p3="update-run-count"]'); const count = c?.textContent ?? null;
+          const whole = wid(); let wholeEnd = whole;
+          if (c && count) { c.textContent = '\u00b7 1 of 1'; wholeEnd = wid(); }
+          if (c) c.textContent = '';
+          const out = { text: shown(b), count, whole, wholeEnd, disabled: b?.disabled ?? null, busy: !!b && b.getAttribute('aria-busy') === 'true', width: wid() };
           if (c) c.textContent = count;
           return out; }, SHOWN);
         const items = () => queueItems(page);
@@ -3891,6 +3896,9 @@ for (const host of ['web', 'figma']) {
         ok(busyU.text === UPDATE_RUNNING && busyU.count === '· 0 of 1' && busyU.busy && busyU.disabled === false,
           `${where}: while the run is out, Update file reads "${UPDATE_RUNNING}", then its run's count "· 0 of 1" (#4992 S2), busy and not natively disabled (owner decision #4; read ${JSON.stringify(busyU)})`);
         ok(busyU.width === idleU.width, `${where}: Update file keeps its width while busy (${idleU.width} idle, ${busyU.width} busy)`);
+        // MUTATION: the count's reserve dropped (`chrome.css`: tabular digits and `data-max`) → this arm, by name.
+        ok(busyU.whole !== null && busyU.whole === busyU.wholeEnd,
+          `${where}: owner call 8: the whole button keeps one width through the run, its count at "· 0 of 1" and at "· 1 of 1" (${busyU.whole} and ${busyU.wholeEnd})`);
         const ovU = await page.evaluate(BUSY_OVERLAP, '[data-p3="top-bar"] [data-p3="update-file"]');
         ok(!!ovU && ovU.visible && ovU.words === 'Updating' && ovU.area <= BUSY_OVERLAP_MAX && ovU.arcFits && ovU.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Updating", not over it (shared area ${ovU?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovU?.arc?.w}×${ovU?.arc?.h} in a ${ovU ? Math.round((ovU.cell.r - ovU.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovU?.position}; ${JSON.stringify(ovU)})`);
@@ -28022,6 +28030,8 @@ const runRead = (page) => page.evaluate(() => {
     open: !!d, busy: b?.getAttribute('aria-busy') ?? null,
     btnBusy: b?.querySelector('[data-p3="label-busy"]')?.checkVisibility() ? txt(b.querySelector('[data-p3="label-busy"]')).replace(/^…\s*/, '').replace(/\s+/g, ' ').trim() : null,
     runCount: txt(b?.querySelector('[data-p3="update-run-count"]')), btnName: b?.getAttribute('aria-label') ?? null,
+    btnW: b ? Math.round(b.getBoundingClientRect().width * 10) / 10 : null,
+    marks: [...(d?.querySelectorAll('[data-p3="update-run-row"]') ?? [])].map((r) => [r.dataset.id, r.dataset.tone, r.querySelector(':scope > svg')?.dataset.glyph ?? null]),
     head: txt(d?.querySelector('[data-p3="update-run-done"]')), headBar: bar(d?.querySelector('[data-p3="update-run-bar"]')),
     headLines: [...(d?.querySelectorAll('[data-p3="update-run-line"]') ?? [])].map(txt),
     groups: [...(d?.querySelectorAll('[data-p3="update-run-group"] [data-p3="update-group-title"]') ?? [])].map(txt),
@@ -28041,7 +28051,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
   let step = 'the Queue';
   try {
-    await page.evaluate(() => { window.__s2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request'].includes(m.type)) window.__s2.push(m.type === 'file-sets-request' && m.input != null ? 'file-sets-request+brand' : m.type); }); });
+    await page.evaluate(() => { window.__s2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request', 'apply-theme'].includes(m.type)) window.__s2.push(m.type === 'file-sets-request' && m.input != null ? 'file-sets-request+brand' : m.type === 'build-components' ? `build:${m.def}` : m.type); }); });
     const sent = () => page.evaluate(() => window.__s2.splice(0));
     await postMsg(page, S2_FILE);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -28125,16 +28135,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     step = 'Badge runs';
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 36 in place', summary: 'done', lines: ['done'] });
-    await page.waitForFunction(() => window.__s2.includes('build-components'), null, WAIT).catch(() => {});
+    await page.waitForFunction(() => window.__s2.includes('build:badge'), null, WAIT).catch(() => {});
     await postMsg(page, { type: 'component-progress', phase: 'build', done: 3, total: 12, chunkMs: 40 });
     await settle(page);
     const a0 = await runRead(page);
-    ok(JSON.stringify(await sent()) === '["build-components"]', `${where}: premise: the update's end starts the sets step`);
+    ok(JSON.stringify(await sent()) === '["build:badge"]', `${where}: premise: the update's end starts the sets step`);
     // MUTATION: the row's own bar given the head's rows (`p.value = rr.done`) → this arm, by name.
     ok(JSON.stringify(a0.rows) === JSON.stringify([['badge', 'running', 'Badge', 'Running'], ['button', 'done', 'Button', 'Updated'], ['tag', 'done', 'Tag', 'Updated']])
       && JSON.stringify(a0.running) === JSON.stringify([['badge', [3, 12], 'Building variants…']]) && new RegExp(`^2 of 3 done · ${CLOCK}$`).test(a0.head ?? '')
       && a0.live === 'Badge, 3 of 3' && a0.btnBusy === 'Updating· 2 of 3' && a0.stop?.[0] === 'Stop after Badge',
       `${where}: Badge runs in the sets step: its own bar at 3 of 12 variants, "Building variants…"; the head and button at 2 of 3; Stop "Stop after Badge" (${JSON.stringify([a0.rows, a0.running, a0.head, a0.live, a0.btnBusy, a0.stop])})`);
+    // Owner call 8 (2026-12-06): the count is reserved for the run's widest ("· 3 of 3") in tabular digits.
+    // MUTATION: the reserve dropped (`chrome.css`) → this arm, by name.
+    ok(b0.btnW !== null && b0.btnW === t0.btnW && t0.btnW === a0.btnW, `${where}: owner call 8: the button keeps one width through the run, at 0, 1 and 2 of 3 (${JSON.stringify([b0.btnW, t0.btnW, a0.btnW])})`);
     step = 'Stop';
     await page.locator('[data-p3="update-stop"]').focus();
     await page.keyboard.press('Enter');
@@ -28204,6 +28217,39 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"]'), null, WAIT).catch(() => {});
     const w4 = await runRead(page);
     ok(w3.checking && !w4.checking, `${where}: the Queue waits for its own read, not the run's (${JSON.stringify([w3.checking, w4.checking])})`);
+    // ── owner call 12: a set that failed, and one built with problems ──
+    step = 'a third run: added sets that fail';
+    const S2_ADD = { type: 'file-sets', present: ['button', 'icon', 'focus-ring'], setUp: true, queued: ['badge', 'divider', 'tag'],
+      due: { button: { state: 'current' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' } } };
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, S2_ADD);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await sent();
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__s2.includes('apply-theme'), null, WAIT).catch(() => {});
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+    await page.waitForFunction(() => window.__s2.filter((x) => x.startsWith('build:')).length >= 1, null, WAIT).catch(() => {});
+    await postMsg(page, { type: 'component-result', ok: false, completed: false, headline: '✗ write failed', summary: 'write failed', lines: ['write failed'] });
+    await page.waitForFunction(() => window.__s2.filter((x) => x.startsWith('build:')).length >= 2, null, WAIT).catch(() => {});
+    await postMsg(page, { type: 'component-result', ok: false, completed: true, headline: '⚠ 2 misses', summary: 'built', lines: ['built'] });
+    await page.waitForFunction(() => window.__s2.filter((x) => x.startsWith('build:')).length >= 3, null, WAIT).catch(() => {});
+    await settle(page);
+    const builds = (await sent()).filter((x) => x.startsWith('build:')).map((x) => x.slice(6));
+    const f0 = await runRead(page);
+    ok(builds.length === 3 && JSON.stringify([...builds].sort()) === '["badge","divider","tag"]', `${where}: premise: the sets step builds the three queued sets, one after another (${JSON.stringify(builds)})`);
+    const markOf = (id) => JSON.stringify(f0.marks.find((m) => m[0] === id) ?? null);
+    const rowOf = (id) => f0.rows.find((r) => r[0] === id) ?? null;
+    // MUTATION: a finished set's row back to the ok check whatever its result (`toneOf` → 'ok') → this arm, by name.
+    ok(markOf(builds[0]) === JSON.stringify([builds[0], 'bad', 'error']) && rowOf(builds[0])?.[1] === 'done' && rowOf(builds[0])?.[3] === 'Failed'
+      && markOf(builds[1]) === JSON.stringify([builds[1], 'warn', 'warn']) && rowOf(builds[1])?.[1] === 'done' && rowOf(builds[1])?.[3] === 'With problems'
+      && rowOf(builds[2])?.[1] === 'running' && markOf('theme') === JSON.stringify(['theme', 'ok', 'check'])
+      && f0.marks.filter((m) => m[2] === 'check').length === 1 && new RegExp(`^3 of 4 done · ${CLOCK}$`).test(f0.head ?? ''),
+      `${where}: owner call 12: the set that failed reads "Failed" with the error mark, the one built with problems "With problems" with the warning mark, neither the ok check; both count as finished, "3 of 4 done" (${JSON.stringify([f0.marks, f0.rows, f0.head])})`);
+    await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'set' });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-run-head"]'), null, WAIT).catch(() => {});
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
