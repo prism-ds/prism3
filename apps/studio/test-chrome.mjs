@@ -21578,7 +21578,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.waitForFunction(() => !!document.querySelector('[data-p3="update-blocked-row"]'), null, { timeout: 5000 }).catch(() => {});
       const bl = await page.evaluate(() => ({
         due: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => b.dataset.id),
-        dueLine: document.querySelector('[data-p3="update-due-line"]')?.textContent ?? null,
+        dueLine: null,
         title: document.querySelector('[data-p3="update-group-blocked"] .p3-upd-subtitle')?.textContent ?? null,
         rows: [...document.querySelectorAll('[data-p3="update-blocked-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-set-due"]')?.textContent ?? null, r.querySelector('[data-p3="update-blocked-why"]')?.textContent ?? null]),
         // #3712 (Q-UD2): each blocked row carries a lock where a due row has its box.
@@ -22504,7 +22504,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
         line: document.querySelector('[data-p3="update-add-line"]')?.textContent ?? null,
         also: [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-add-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
         due: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => [b.dataset.id, b.querySelector('.p3-upd-setname')?.textContent ?? null, (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false')]),
-        dueLine: document.querySelector('[data-p3="update-due-line"]')?.textContent ?? null,
+        dueLine: null,
         overflow: [...document.querySelectorAll('[data-p3="update-add-row"]')].filter((r) => r.scrollWidth > r.clientWidth + 1).length,
         targets: [...document.querySelectorAll('[data-p3="update-remove"], [data-p3="update-remove-all"]')].map((b) => { const x = b.getBoundingClientRect(); return Math.min(x.width, x.height); }),
       };

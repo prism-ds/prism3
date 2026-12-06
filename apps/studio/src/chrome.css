@@ -2251,6 +2251,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    chrome draws an open control); its count, " · N", is text in the button's own ink, kept with the label. */
 .p3-btn.p3-upd-btn[aria-expanded="true"] { border-color: var(--p3-ctl-edge); }
 .p3-upd-badge { white-space: pre; }
+/* At the narrow tier the bar's row is tight (the brand name is the first to give way, #2262), so Updates drops its glyph
+   and keeps its words and count, the width Update file took before it. */
+.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-ico { display: none; }
 .p3-upd-badge[hidden] { display: none; }
 /* #4992 S1: the Updates drawer, fixed to the window's right edge, beside the page: while it is open the frame gives up
    its width, so the page reflows under it rather than behind it. Below a window wide enough for that (`COVER_BELOW`) it
