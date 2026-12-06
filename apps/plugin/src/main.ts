@@ -30,7 +30,7 @@ import { restorePlacement, stripPlacement } from './window-place';
 import type { Point, WindowAt } from './window-place';
 import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
-import { announces, agentStartLine, agentDoneNotice } from './agent-run-notice';
+import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_DONE_MS } from './agent-run-notice';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
@@ -2895,12 +2895,17 @@ onUiMessage((msg: UiToMain) => {
       // UI's listener is attached — rehydrate the knobs, then run the boot read-back (seed summary).
       restoreToUi();
       // The link is off on every launch of a release build; the panel's control starts from this. A development build
-      // then switches it on if the owner left it on (#4994, `AGENT_LINK_KEY`).
+      // then switches it on if the owner left it on (#4994, `AGENT_LINK_KEY`), and says so in one notice (owner decision C,
+      // 2026-12-06): the link now listens in every file a dev build opens, so it doesn't come on silently.
       postToUi({ type: 'agent-link-state', state: agentLink.state() });
       if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) {
         agentLinkSwitched = false;
         void Promise.resolve().then(() => figma.clientStorage.getAsync(AGENT_LINK_KEY))
-          .then((v: unknown) => { if (v === true && !agentLinkSwitched) agentLink.setOn(true); }).catch(() => {/* storage unavailable: off */});
+          .then((v: unknown) => {
+            if (v !== true || agentLinkSwitched) return;
+            agentLink.setOn(true);
+            try { figma.notify(AGENT_KEPT_ON_LINE, { timeout: AGENT_DONE_MS }); } catch { /* a notice; the switch shows it on */ }
+          }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
       void sendActivityHeight();

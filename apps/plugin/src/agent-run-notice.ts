@@ -47,6 +47,12 @@ const words = (cmd: string): string => AGENT_RUN_WORDS[cmd] ?? cmd;
 /** How long the finish notice stays up, in ms: the run notice's (#533). The start notice stays until the finish. */
 export const AGENT_DONE_MS = 6000;
 
+/** The notice when a DEVELOPMENT build switches the link on by itself at launch, because the owner left it on (#4994,
+ *  owner decision C, 2026-12-06). A manual switch-on shows nothing: the owner just did it. Shown only from `main.ts`'s
+ *  dev-only restore, so a release build drops it (`lint-release-bundle.ts` `[dev-agent-link-kept-notice]`). Wording is a
+ *  DRAFT for the owner, not covered by the 2026-11-18 approval above. */
+export const AGENT_KEPT_ON_LINE = 'Agent link on — left on last time.';
+
 /** The start notice and the busy mark's description. */
 export const agentStartLine = (cmd: string): string => `Agent running ${words(cmd)} — closing Prism3 now stops it partway.`;
 

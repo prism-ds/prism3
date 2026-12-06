@@ -845,14 +845,16 @@ for (const doc of READER_DOCS) {
 }
 if (!areaMentions) fail('AREA', 'no guide names a rail area as the rail draws it, so the guides were not read for this arm');
 
-// GROUPS (#4194 A row 2) — every group the Update file dialog draws is named in its guide. The label check above
+// GROUPS (#4194 A row 2) — every group the Update file dialog (since #4992 S1, the Updates drawer's Queue) draws is named in its guide. The label check above
 // holds each BOLD label to a string in the source; it cannot see a group the guide leaves out, which is how three of
 // them went missing. ORACLE: the groups `apps/studio/src/shell/update-file.ts` draws (`inset('update-group-…',
 // UPDATE_COPY.<key>)`), each titled by its `UPDATE_COPY` string in `apps/studio/src/state/update-file.ts`, both read
 // as text. SUBJECT: `update-a-file-safely.md`, where each title must stand bold or as a heading.
 const ufShell = readFileSync(join(ROOT, 'apps/studio/src/shell/update-file.ts'), 'utf8');
 const ufState = readFileSync(join(ROOT, 'apps/studio/src/state/update-file.ts'), 'utf8');
-const groupKeys = [...new Set([...ufShell.matchAll(/inset\('update-group-[a-z-]+',\s*UPDATE_COPY\.([A-Za-z]+)\)/g)].map((m) => m[1]))];
+// #4992 S1: the Updates drawer's Queue draws its groups with `group('update-group-…' | 'update-item-…', UPDATE_COPY.<key>)`,
+// and Components · out of date's insets with `inset(…)` as before; both are read, in source order.
+const groupKeys = [...new Set([...ufShell.matchAll(/(?:inset|group)\('update-(?:group|item)-[a-z-]+',\s*UPDATE_COPY\.([A-Za-z]+)\)/g)].map((m) => m[1]))];
 const groupTitle = (k: string): string | null => new RegExp(`^\\s+${k}: '([^']+)',`, 'm').exec(ufState)?.[1] ?? null;
 const ufGuide = guideFiles.includes('update-a-file-safely.md') ? readFileSync(join(guideDir, 'update-a-file-safely.md'), 'utf8') : '';
 if (groupKeys.length < 5) fail('GROUPS', `read ${groupKeys.length} groups from apps/studio/src/shell/update-file.ts, so this arm checked almost nothing`);

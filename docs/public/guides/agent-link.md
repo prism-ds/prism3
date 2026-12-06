@@ -2,7 +2,7 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the Agent switch, Update file and the desktop bridge for #3264). -->
 
-The agent link lets an AI agent drive the Prism3 plugin you have open in Figma. The agent asks for an action, such as writing the theme or building a component set, and the plugin runs the same write Update file runs, then hands back the same result you would see in Activity. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#276c615d --> <!-- src: tools/figma-mcp/README.md@"Sections 1–4 run the".."the result carries the"#26342fd0 -->
+The agent link lets an AI agent drive the Prism3 plugin you have open in Figma. The agent asks for an action, such as writing the theme or building a component set, and the plugin runs the same write Update file runs, then hands back the same result you would see in Activity. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS" --> <!-- src: tools/figma-mcp/README.md@"Sections 1–4 run the".."the result carries the"#26342fd0 -->
 Two things differ: an agent's theme write uses the brand settings the agent supplies, and an agent's clean-up preview appears in Activity only.
 
 It is off every time the plugin opens, and only you can turn it on. <!-- src: apps/plugin/src/agent-link.ts@"* OFF BY DEFAULT, NOT".."* someone with that "#e3a1fc8c -->

@@ -23,10 +23,19 @@
  *   release/off    with `PRISM3_DEV` false, a kept `true` (left by a dev build) does not switch the link on.
  *   release/none   with `PRISM3_DEV` false, the owner's switch writes nothing to clientStorage.
  *
+ * The launch notice (owner decision C on #4998, 2026-12-06): when a dev build switches the link on by itself it says so in
+ * one `figma.notify` line. ACTUAL is every message the host was asked to show; EXPECTED is the DRAFT line, typed by hand.
+ *   dev/notice         the relaunch that switches the link on shows the line exactly once.
+ *   dev/manual-quiet   the owner's own switch-on shows no such line (on a first launch, and on the launch after an off).
+ *   dev/race-quiet     a launch whose read loses to the owner's switch shows no such line.
+ *   release/quiet      a release build, with a kept `true`, shows no such line.
+ *
  * BY-NAME MUTATIONS (each proven red, then restored; listed in the PR): the `PRISM3_DEV` guard on the `ui-ready` read
  * replaced with `true` → `release/off`; the guard on the switch's write replaced with `true` → `release/none`; the
  * `ui-ready` read removed → `dev/relaunch`; the close handler made to write `false` → `dev/close`; the
- * `!agentLinkSwitched` check removed → `dev/race`.
+ * `!agentLinkSwitched` check removed → `dev/race`. The notice's (#4998 fix): the restore's `figma.notify` removed →
+ * `dev/notice`; the same notify added to the `agent-link` switch → `dev/manual-quiet`; the `ui-ready` guard replaced with
+ * `true` → `release/quiet` (with `release/off`).
  */
 import { pathToFileURL } from 'node:url';
 import { resolve, dirname } from 'node:path';
@@ -44,6 +53,8 @@ const section = (s: string) => console.log(`\n${s}`);
 
 /** Typed by hand: the key the dev build keeps the switch under. */
 const KEY = 'prism3:agent-link-on';
+/** Typed by hand: the DRAFT launch notice (#4998, owner decision C). */
+const NOTICE = 'Agent link on — left on last time.';
 
 /** Figma's clientStorage: per person and per machine, so it outlives every launch below. */
 const kept = new Map<string, unknown>();
@@ -60,12 +71,13 @@ g.PRISM3_BUILD = '2026-12-06T00:00:00Z tree-test0000';
 g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) setImmediate(fn); return 1; }) as unknown as typeof setTimeout;
 g.clearTimeout = (() => undefined) as unknown as typeof clearTimeout;
 
-type Launch = { posted: any[]; send: (m: unknown) => Promise<void>; close: () => void; shared: Map<string, string>; linkOn: () => boolean | undefined };
+type Launch = { notes: string[]; posted: any[]; send: (m: unknown) => Promise<void>; close: () => void; shared: Map<string, string>; linkOn: () => boolean | undefined };
 let launches = 0;
 /** One plugin launch: a fresh host and a fresh `main.ts`, the kept clientStorage carried over. */
 const launch = async (dev: boolean, shared = new Map<string, string>()): Promise<Launch> => {
   g.PRISM3_DEV = dev;
   const posted: any[] = [];
+  const notes: string[] = [];
   const handlers: Record<string, () => void> = {};
   const root = {
     name: 'kept-link test file', type: 'DOCUMENT', children: [] as unknown[], findAllWithCriteria: () => [],
@@ -85,7 +97,7 @@ const launch = async (dev: boolean, shared = new Map<string, string>()): Promise
       deleteAsync: async (k: string) => { kept.delete(k); },
     },
     on: (ev: string, fn: () => void) => { handlers[ev] = fn; },
-    notify: () => ({ cancel: () => undefined }),
+    notify: (m: string) => { notes.push(m); return { cancel: () => undefined }; },
     root,
     currentPage: { name: 'Page 1', children: [] },
     variables: { getLocalVariableCollectionsAsync: empty, getLocalVariablesAsync: empty },
@@ -97,7 +109,7 @@ const launch = async (dev: boolean, shared = new Map<string, string>()): Promise
   await import(`${MAIN}?launch=${++launches}`);
   const send = async (m: unknown) => { host.ui.onmessage!(m); for (let i = 0; i < 40; i++) await settle(); };
   const linkOn = () => (posted.filter((m) => m.type === 'agent-link-state').pop()?.state as { on: boolean } | undefined)?.on;
-  return { posted, send, close: () => handlers.close?.(), shared, linkOn };
+  return { notes, posted, send, close: () => handlers.close?.(), shared, linkOn };
 };
 
 section('dev — the development build remembers the switch');
@@ -107,6 +119,7 @@ section('dev — the development build remembers the switch');
   ok(a.linkOn() === false && !kept.has(KEY), `dev/first: a first launch has nothing kept, so the link is off (on: ${a.linkOn()}, kept: ${JSON.stringify([...kept])})`);
   await a.send({ type: 'agent-link', on: true });
   ok(a.linkOn() === true && kept.get(KEY) === true, `dev/kept: the owner's switch-on is kept as true under ${KEY} (on: ${a.linkOn()}, kept: ${JSON.stringify(kept.get(KEY))})`);
+  ok(!a.notes.includes(NOTICE), `dev/manual-quiet: the owner's own switch-on shows no launch notice (notices: ${JSON.stringify(a.notes)})`);
   a.close();
   for (let i = 0; i < 40; i++) await settle();
   ok(kept.get(KEY) === true && !a.shared.has(`${MAILBOX.ns} ${MAILBOX.link}`),
@@ -121,10 +134,16 @@ section('dev — the development build remembers the switch');
   ok(b.linkOn() === true && /"code":"stale"/.test(waiting),
     `dev/relaunch: the next launch switches the link on by itself, and a waiting inbox entry is answered stale (on: ${b.linkOn()}, result: ${waiting.slice(0, 120) || 'none'})`);
 
+  const shown = b.notes.filter((m) => m === NOTICE).length;
+  ok(shown === 1, `dev/notice: the launch that switches the link on by itself says so once, "${NOTICE}" (shown: ${shown}; notices: ${JSON.stringify(b.notes)})`);
+
   await b.send({ type: 'agent-link', on: false });
   const c = await launch(true);
   await c.send({ type: 'ui-ready' });
   ok(kept.get(KEY) === false && c.linkOn() === false, `dev/off: switching off is kept as false, and the next launch stays off (kept: ${JSON.stringify(kept.get(KEY))}, on: ${c.linkOn()})`);
+  await c.send({ type: 'agent-link', on: true });
+  ok(!c.notes.includes(NOTICE), `dev/manual-quiet: after an off, the launch and the owner's switch-on show no launch notice (notices: ${JSON.stringify(c.notes)})`);
+  await c.send({ type: 'agent-link', on: false });
 
   // The kept value says on, but the owner switches off before the launch's read answers: their switch wins.
   kept.set(KEY, true);
@@ -138,6 +157,7 @@ section('dev — the development build remembers the switch');
   readGate = null;
   await ready;
   for (let i = 0; i < 40; i++) await settle();
+  ok(!d.notes.includes(NOTICE), `dev/race-quiet: a launch whose read loses to the owner's switch shows no launch notice (notices: ${JSON.stringify(d.notes)})`);
   ok(d.linkOn() === false, `dev/race: a switch made while the launch's read waits wins over the kept value (on: ${d.linkOn()})`);
 }
 
@@ -148,6 +168,7 @@ section('release — the release builds start off and keep nothing');
   const e = await launch(false);
   await e.send({ type: 'ui-ready' });
   ok(e.linkOn() === false, `release/off: a kept true does not switch the link on in a release build (on: ${e.linkOn()})`);
+  ok(!e.notes.includes(NOTICE), `release/quiet: a release build with a kept true shows no launch notice (notices: ${JSON.stringify(e.notes)})`);
   kept.clear();
   await e.send({ type: 'agent-link', on: true });
   await e.send({ type: 'agent-link', on: false });

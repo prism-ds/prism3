@@ -2,14 +2,14 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; retitled and rewritten around Update file for #3264). -->
 
-To write the brand you set in Studio into the open Figma file, choose **Update file** in the plugin's top bar, make sure **Theme** is ticked, and choose **Update file** in the dialog. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Update file".."themeSub: 'The brand" -->
-The item reads "The brand's variables and styles. Layers bound to them restyle at once." <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme',".."themeSub: 'The brand" -->
-It is ticked when the dialog opens only if the file's variables differ from the brand. <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#250de328 -->
-When they already match, it is unticked and reads "Up to date"; tick it to write the brand again. <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" -->
+To write the brand you set in Studio into the open Figma file, choose **Updates** in the plugin's top bar, make sure **Theme** is in the Queue, and choose **Update file** at the foot of the drawer. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
+Its row reads "Variables and styles". <!-- src: apps/studio/src/state/update-file.ts@"themeRow: 'Variables and styles'," -->
+It is in the Queue when the drawer opens only if the file's variables differ from the brand. <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};" -->
+When they already match, it waits under **Not in this update** and reads "Up to date"; choose its **Add** to write the brand again. <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" --> <!-- src: apps/studio/src/state/update-file.ts@"leftOut: 'Not in this update',".."addBack: 'Add'," -->
 It is in the Figma plugin only: the web Studio has no file to write to. <!-- src: apps/studio/src/shell/bar.ts@"/** Update file, the"#1bd757c2 -->
 
 Each run checks the file first and writes only once nothing conflicts, or once you have chosen what happens to each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#68cece4a --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
-The rest of the checklist, and how a run works, is in [Update a Figma file](update-a-file-safely.md).
+The rest of the Queue, and how a run works, is in [Update a Figma file](update-a-file-safely.md).
 
 ## What gets written
 
@@ -31,8 +31,8 @@ The variables the plugin writes match the ones the engine emits for the same bra
 ## Run it
 
 1. Set the brand in Studio. See [Theme a brand](theme-a-brand.md).
-2. Choose **Update file** in the top bar. The dialog opens with **Theme** ticked, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Update file".."theme: 'Theme'," -->
-3. Untick anything else that should wait, then choose **Update file**. The top bar's button reads **Updating** while it runs. <!-- src: apps/studio/src/state/update-file.ts@"busy: 'Updating'," -->
+2. Choose **Updates** in the top bar. The drawer opens with **Theme** in its Queue, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," -->
+3. Remove anything else that should wait with its ✕, then choose **Update file**. The top bar's button reads **Updating** while it runs. <!-- src: apps/studio/src/state/update-file.ts@"busy: 'Updating'," -->
 4. When the theme is written, the Activity row at the foot of the panel says "Theme applied". The full result is in the Activity drawer. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
 
 | Result | Meaning |
@@ -71,7 +71,7 @@ Three more cases stop the theme before it starts:
 
 ## Writing it again
 
-Run Update file with **Theme** ticked after any change. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," -->
+Run Update file with **Theme** in the Queue after any change. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," -->
 Content Prism3 wrote is updated in place, and a renamed token moves to its new name rather than being written twice. <!-- src: apps/plugin/src/apply-theme.ts@"stampEmission(host.root, '".."const mig = await beginMigration"#772526b2 -->
 
 A font weight variable the brand no longer uses is removed, and the result names each weight it removed. A weight variable that another variable points at is kept. <!-- src: apps/plugin/src/retire-weights.ts@"/**\n * A FONT WEIGHT VARIABLE THE BRAND NO LONGER WRITES IS REMOVED ON RE-APPLY (#4474).".."* and reported, since removing it would break that alias.\n *"#a940ae64 -->

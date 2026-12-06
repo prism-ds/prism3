@@ -610,17 +610,17 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   const up = Number(await page.locator(SLIDER).first().evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight';
   const back = up === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
   const v1 = await nudge(up);
-  // Apply, through Update file's Theme step: the file read answered, Theme ticked, Update, and the write's verdict.
+  // Apply, through Update file's Theme step: the file read answered, Theme in the Queue, Update file, and the write's verdict.
   let asked = await sets();
   await hooks.click(page.locator('[data-p3="update-file"]'));
-  await hooks.need(page, '[data-p3="update-dialog"]');
+  await hooks.need(page, '[data-p3="update-drawer"]');
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', present: [], setUp: true });
   await hooks.need(page, '[data-p3="update-go"]');
-  const tick = page.locator('[data-p3="update-check-theme"]');
-  if ((await tick.getAttribute('aria-checked')) !== 'true') {
+  // #4992 S1: Theme is in the Queue when its row is drawn; left out, its Add puts it back.
+  if (!(await page.locator('[data-p3="update-row-theme"]').count())) {
     asked = await sets();
-    await hooks.click(tick);
+    await hooks.click(page.locator('[data-key="add-item=theme"]'));
     await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
     await post(page, { type: 'file-sets', present: [], setUp: true });
     await hooks.need(page, '[data-p3="update-go"]');
@@ -630,7 +630,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   const stored = await page.evaluate(() => window.__applied);
   await post(page, { type: 'apply-result', ok: true, headline: '✓ 42 roles written', summary: '42 roles written' });
   await page.waitForTimeout(200);
-  if (await page.locator('[data-p3="update-close"]').count()) await hooks.click(page.locator('[data-p3="update-close"]'));
+  if (await page.locator('[data-p3="update-collapse"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
   const afterApply = await resetOn();
   ok(stored !== null && v1 !== v0 && !afterApply,
     `#4808 plugin: right after an Apply nothing differs from the last save, so Reset is off (applied at slider ${v1}, opened at ${v0}; posted ${stored !== null}; tile on ${afterApply})`);
@@ -726,14 +726,14 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   const v1 = await nudge(up);
   let asked = await sets();
   await hooks.click(page.locator('[data-p3="update-file"]'));
-  await hooks.need(page, '[data-p3="update-dialog"]');
+  await hooks.need(page, '[data-p3="update-drawer"]');
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', present: [], setUp: true });
   await hooks.need(page, '[data-p3="update-go"]');
-  const tick = page.locator('[data-p3="update-check-theme"]');
-  if ((await tick.getAttribute('aria-checked')) !== 'true') {
+  // #4992 S1: Theme is in the Queue when its row is drawn; left out, its Add puts it back.
+  if (!(await page.locator('[data-p3="update-row-theme"]').count())) {
     asked = await sets();
-    await hooks.click(tick);
+    await hooks.click(page.locator('[data-key="add-item=theme"]'));
     await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
     await post(page, { type: 'file-sets', present: [], setUp: true });
     await hooks.need(page, '[data-p3="update-go"]');
@@ -743,7 +743,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   const posted = await page.evaluate(() => window.__applied !== null);
   await post(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'write failed' });
   await page.waitForTimeout(200);
-  if (await page.locator('[data-p3="update-close"]').count()) await hooks.click(page.locator('[data-p3="update-close"]'));
+  if (await page.locator('[data-p3="update-collapse"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await page.keyboard.press('Escape');
   const afterFail = await resetOn();
   ok(posted && v1 !== v0 && afterFail,
