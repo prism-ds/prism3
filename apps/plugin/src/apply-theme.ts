@@ -184,7 +184,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // TYPOGRAPHY (#237): core/font + type-sets variables first (bound targets must exist), then Text
       // Styles.
       await pace?.stage('type-vars', 4);
-      const tv = await applyVarCollectionPlan(cutPlan.plans, host.variables, mig, pace?.tick);
+      const tv = await applyVarCollectionPlan(cutPlan.plans, host.variables, mig, pace?.tick, bindIn);
       // THE WEIGHT VARIABLES THE BRAND NO LONGER USES (#4474, owner decision A), after the weight roles alias their new
       // weights. Narrow: only `…/font/weight/<n>` in the font plan's own collection (`retire-weights.ts`).
       const rw = await retireUnusedWeights(host.variables, cutPlan.plans);
@@ -195,7 +195,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // MOTION (#2412): TIMING durations + EASING curves, roles and springs, through the same mixed-type
       // executor. AFTER the FLOAT axes (#4589): a `motion/distance/*` aliases the `space/*` variable they wrote.
       await pace?.stage('motion', 6);
-      const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, pace?.tick);
+      const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, pace?.tick, bindIn);
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, pace?.tick, bindIn);
