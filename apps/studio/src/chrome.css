@@ -2290,6 +2290,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-foot .p3-upd-btns { flex: 1 1 auto; }
 .p3-upd-btns > .p3-btn.p3-upd-go { flex: 1 1 auto; }
 .p3-upd-summaryline { margin: 0; }
+/* #3083's hand-edits choice takes its own row above Update file: the drawer is 320 wide at every window width. */
+.p3-upd-drawer .p3-upd-handsel { flex-basis: 100%; }
 .p3-upd-setrow { display: grid; gap: 0; }
 .p3-upd-setline { padding-left: var(--p3-space-400); color: var(--p3-text-2); }
 /* The hand-edits choice (#3083, the owner's Q3083.3 A, 2026-10-28): a compact select in the foot, just before Cancel and

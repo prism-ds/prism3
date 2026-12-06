@@ -362,23 +362,24 @@ const runGuides = async (page, catalog = CAT) => {
   await posted(page, 'file-sets-request', 1);
   await post(page, { type: 'style-guide-catalog', catalog });
   await post(page, { type: 'file-sets', present: [], setUp: true });
-  await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-check-guides"]'));
-  const ticks = await page.evaluate(() => ({ theme: document.querySelector('[data-p3="update-check-theme"]')?.getAttribute('aria-checked'), guides: document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked'),
-    count: document.querySelector('[data-p3="update-item-guides"] [data-p3="update-guides-count"]')?.textContent ?? null }));
+  // #4992 S1: a row in the Queue reads as ticked ('true'), one under Not in this update as unticked ('false').
+  await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-row-guides"], [data-p3="update-left-row"][data-id="guides"]'));
+  const ticks = await page.evaluate(() => ({ theme: document.querySelector('[data-p3="update-row-theme"]') ? 'true' : 'false', guides: document.querySelector('[data-p3="update-row-guides"]') ? 'true' : 'false',
+    count: document.querySelector('[data-p3="update-row-guides"] [data-p3="update-guides-count"]')?.textContent ?? null }));
   // The checklist is drawn after the panel heard the answers to this opening's posts, so every post it made is caught.
   ticks.asked = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length - before;
   // #3023 Q701 B: unticking Theme checks the file again; it is answered as the first read was. Since #3422 (Q44 A) Theme
   // opens unticked on a file that matches the brand, so there may be nothing to untick.
   if (ticks.theme === 'true') {
-    await hooks.click(page.locator('[data-p3="update-check-theme"]'));
+    await hooks.click(page.locator('[data-key="remove-item=theme"]'));
     await posted(page, 'file-sets-request', 2);
     await post(page, { type: 'file-sets', present: [], setUp: true });
-    await until(page, 'the checklist drawn again', () => !!document.querySelector('[data-p3="update-check-guides"]'));
+    await until(page, 'the checklist drawn again', () => !!document.querySelector('[data-p3="update-row-guides"], [data-p3="update-left-row"][data-id="guides"]'));
   }
   // #4762: Style guides open ticked while listed, so nothing is ticked by hand here. Re-review nit 1: the row is read as
   // ticked right before Update file's action, so a shell that lists it unticked fails here by name, not by a timeout on
   // a disabled button. (mutation: the shell's tick-follow line forcing `guides: false` → `#4762 ticked before the run`)
-  const tick = await page.evaluate(() => document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked') ?? null);
+  const tick = await page.evaluate(() => (document.querySelector('[data-p3="update-row-guides"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="guides"]') ? 'false' : null));
   ok(tick === 'true', `#4762 ticked before the run: Update file's Style guides row is ticked as Update file is chosen (${JSON.stringify(tick)})`);
   // The step asks for the file's tables afresh as it starts: one more request than before Update file's action.
   const asked = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
@@ -597,8 +598,8 @@ console.log('\nStyle guides in Update file: queued by the add, then when stale (
     await posted(page, 'file-sets-request', n + 1);
     await post(page, { type: 'style-guide-catalog', catalog });
     await post(page, { type: 'file-sets', present: [], setUp });
-    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-go"]') && !!document.querySelector('[data-p3="update-check-theme"]'));
-    const row = await page.evaluate(() => ({ listed: !!document.querySelector('[data-p3="update-item-guides"]'), tick: document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked') ?? null }));
+    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-go"]') && !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'));
+    const row = await page.evaluate(() => ({ listed: !!document.querySelector('[data-p3="update-row-guides"], [data-p3="update-left-row"][data-id="guides"]'), tick: document.querySelector('[data-p3="update-row-guides"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="guides"]') ? 'false' : null }));
     await page.keyboard.press('Escape');
     await until(page, 'the checklist closed', () => !document.querySelector('[data-p3="update-go"]'));
     return row;

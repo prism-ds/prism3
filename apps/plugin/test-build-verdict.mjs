@@ -326,7 +326,7 @@ const idleAgain = (page) => page.waitForFunction(() => document.querySelector('[
 const openUpdate = async (page, answer = { present: [], setUp: true }) => {
   const asked = await page.evaluate(() => window.__sets);
   await hooks.click(page.locator('[data-p3="update-file"]'));
-  await hooks.need(page, '[data-p3="update-dialog"]');
+  await hooks.need(page, '[data-p3="update-drawer"]');
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
   await hooks.need(page, '[data-p3="update-go"]');
@@ -336,18 +336,23 @@ const openUpdate = async (page, answer = { present: [], setUp: true }) => {
  *  click stays forced so this arm reads the overlay, not Playwright's actionability rules. */
 const reopen = async (page) => {
   await hooks.click(page.locator('[data-p3="update-file"]'), { force: true });
-  await hooks.need(page, '[data-p3="update-dialog"]');
+  await hooks.need(page, '[data-p3="update-drawer"]');
 };
-/** On the open checklist: set a box to `on`. */
-const setBox = async (page, locator, on) => {
-  if ((await locator.getAttribute('aria-checked')) !== String(on)) await hooks.click(locator);
+/** #4992 S1: an item's place in the open Queue: 'true' while its row is in the Queue, 'false' while it is under Not in
+ *  this update, null while it is not drawn. */
+const itemIn = (page, kind) => page.evaluate((k) => (document.querySelector(`[data-p3="update-row-${k}"]`) ? 'true'
+  : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? 'false' : null), kind);
+/** On the open Queue: put an item in (`on`, its Add) or leave it out (its Remove). */
+const setItem = async (page, kind, on) => {
+  const st = await itemIn(page, kind);
+  if (st !== null && st !== String(on)) await hooks.click(page.locator(`[data-key="${on ? 'add' : 'remove'}-item=${kind}"]`));
 };
 /** #3422 Q44 A: on the demo brand no recount says the file differs, so Theme opens unticked; tick it by hand, as a
  *  designer forcing a re-apply does. The tick checks the file again (#3023 Q701 B), answered as the first read was. */
 const tickTheme = async (page, answer = { present: [], setUp: true }) => {
-  if ((await page.locator('[data-p3="update-check-theme"]').getAttribute('aria-checked').catch(() => null)) !== 'false') return;
+  if ((await itemIn(page, 'theme')) !== 'false') return;
   const asked = await page.evaluate(() => window.__sets);
-  await setBox(page, page.locator('[data-p3="update-check-theme"]'), true);
+  await setItem(page, 'theme', true);
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
   await hooks.need(page, '[data-p3="update-go"]');
@@ -359,10 +364,9 @@ const runSets = async (page, ids, label = 'build') => {
     await openUpdate(page, { present: [], setUp: true, queued: ids });
     // #3023 Q701 B: unticking Theme checks the file again, against the stored brand; it is answered as the first read was.
     // Since #3422 (Q44 A) Theme opens unticked on a file that matches the brand, so there may be nothing to untick.
-    const theme = page.locator('[data-p3="update-check-theme"]');
-    if ((await theme.getAttribute('aria-checked')) === 'true') {
+    if ((await itemIn(page, 'theme')) === 'true') {
       const asked = await page.evaluate(() => window.__sets);
-      await setBox(page, theme, false);
+      await setItem(page, 'theme', false);
       await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
       await post(page, { type: 'file-sets', present: [], setUp: true, queued: ids });
       await hooks.need(page, '[data-p3="update-go"]');
@@ -505,13 +509,14 @@ console.log(`\nComponent-build verdict suite (#870) — ${CONDITIONS.length} ter
   const list = await page.evaluate(() => ({
     rows: document.querySelectorAll('[data-p3="update-add-row"]').length,
     group: !!document.querySelector('[data-p3="update-group-add"], [data-p3="update-add-line"]'),
-    theme: document.querySelector('[data-p3="update-check-theme"]')?.getAttribute('aria-checked') ?? null,
+    theme: document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null,
   }));
-  // #3422 Q44 A: no recount has said the file differs from the brand, so Theme is shown, unticked.
+  // #3422 Q44 A: no recount has said the file differs from the brand, so Theme is shown, left out (#4992 S1: under Not in
+  // this update, with Add).
   ok(list.theme === 'false', `Q2909.2 A, #3422 Q44 A: the checklist always shows the theme, unticked while the file matches the brand — read ${list.theme}`);
   hooks.absent(ok, { seen: list.theme !== null, state: 'the checklist drawn, its Theme item shown' }, list.rows === 0 && !list.group,
     `#3129 Q832 A, R7: on a set-up file with nothing queued there is no To add at all; no set is listed to tick — ${JSON.stringify(list)}`);
-  await hooks.click(page.locator('[data-p3="update-cancel"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await startBuild(page, undefined, 'the fresh panel\'s proving build');
   const during = await readSurfaces(page);
   const queuesBefore = (await page.evaluate(() => window.__queues)).length;
@@ -715,7 +720,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const PRUNE_SUMMARY = 'Would remove 4 items: 2 layout modes, 2 grid styles.';
   const preview = { type: 'prune-result', ok: true, applied: false, count: 4, summary: PRUNE_SUMMARY };
   const readPrune = (page) => page.evaluate(() => ({
-    overlay: !!document.querySelector('[data-p3="update-dialog"]'),
+    overlay: !!document.querySelector('[data-p3="update-drawer"]'),
     summary: document.querySelector('[data-p3="clean-prune-summary"]')?.textContent ?? null,
     deleteCta: [...document.querySelectorAll('[data-p3="clean-prune-confirm"]')].map((n) => n.textContent),
     pills: [...document.querySelectorAll('[data-p3="activity-op"][data-op="prune"] [data-p3="op-verdict"]')].map((n) => n.textContent),
@@ -748,19 +753,16 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     ok(s.summary === PRUNE_SUMMARY, `#1663 control: the panel's preview shows in Clean up, in the host's words — read ${JSON.stringify(s.summary)}`);
     ok(s.deleteCta.includes('Remove 4 items'), `#1663 control: Clean up's Delete reads "Remove 4 items" (#4193) — read ${JSON.stringify(s.deleteCta)}`);
     control = s;
-    // #2124 review (findings 1 and 2), re-hosted: the overlay is modal. Focus is inside it, Tab and Shift+Tab stay
-    // inside, and Close returns focus to its opener, Update file.
+    // #2124 review (findings 1 and 2), re-hosted twice: since #4992 S1 the drawer sits beside the page and is not modal, so
+    // Tab may leave it; focus is inside it while Clean up shows, and its collapse control returns focus to its opener,
+    // the Updates button.
     const at = () => page.evaluate(() => ({ hook: document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName ?? null,
-      inside: !!document.activeElement?.closest('[data-p3="update-dialog"]') }));
+      inside: !!document.activeElement?.closest('[data-p3="update-drawer"]') }));
     const f0 = await at();
-    ok(f0.inside, `#2124 Clean up: focus is inside the overlay (on ${f0.hook})`);
-    const walk = [];
-    for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); walk.push(await at()); }
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('Shift+Tab'); walk.push(await at()); }
-    ok(walk.every((x) => x.inside), `#2124 Clean up: Tab and Shift+Tab stay inside the overlay (${walk.map((x) => `${x.hook}${x.inside ? '' : ' OUTSIDE'}`).join(', ')})`);
-    await hooks.click(page.locator('[data-p3="update-cancel"]'), { timeout: 4000 });
+    ok(f0.inside, `#2124 Clean up: focus is inside the drawer (on ${f0.hook})`);
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), { timeout: 4000 });
     const f1 = await at();
-    ok(f1.hook === 'update-file', `#2124 Clean up: Close returns focus to Update file, its opener (on ${f1.hook})`);
+    ok(f1.hook === 'update-file', `#2124 Clean up: the collapse control returns focus to the Updates button, its opener (on ${f1.hook})`);
     ok(errors.length === 0, `#1663 control: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -834,23 +836,17 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   });
   // #3129 Q3129.10 A: the queue is the file's, so one set queued (Button) is what the sets step builds.
   await openUpdate(page, { present: [], setUp: false, queued: ['button'] });
-  // #3712 (Q-UD3 A, 2026-11-14): Components opens by itself only for a blocked or due set, so with To add alone it is
-  // folded, its chip "1 to add" (Q-UD2 A, approved as written); its chevron opens it for the reads below.
-  // MUTATION: `compsOpensOf` back to always-open → `#3712 Q-UD3 A: To add alone`, by name.
-  const foldTo = await page.evaluate(() => ({ open: document.querySelector('[data-p3="update-components-fold"]')?.getAttribute('aria-expanded') ?? null,
-    chip: document.querySelector('[data-p3="update-components-chip"]')?.textContent ?? null }));
-  ok(foldTo.open === 'false' && foldTo.chip === '1 to add', `#3712 Q-UD3 A: To add alone: on a file not set up, Components holding To add alone stays folded, its chip "1 to add" — read ${JSON.stringify(foldTo)}`);
-  await hooks.click(page.locator('[data-p3="update-components-fold"]'));
+  // #4992 S1: the Queue's groups never fold (#3712's fold and chip went with the dialog): the queued set is drawn at once.
   await hooks.need(page, '[data-p3="update-add-row"]');
   const first = await page.evaluate(() => ({
-    setup: document.querySelector('[data-p3="update-check-setup"]')?.getAttribute('aria-checked') ?? null,
-    theme: document.querySelector('[data-p3="update-check-theme"]')?.getAttribute('aria-checked') ?? null,
+    setup: document.querySelector('[data-p3="update-row-setup"]') ? 'true' : null,
+    theme: document.querySelector('[data-p3="update-row-theme"]') ? 'true' : null,
     sets: [...document.querySelectorAll('[data-p3="update-add-row"]')].map((b) => b.dataset.id),
     go: document.querySelector('[data-p3="update-go"]')?.textContent ?? null,
   }));
   // #4762 (owner decision B): Style guides are not offered on a fresh file (`test-style-guides-page.mjs` measures that).
-  ok(first.setup === 'true' && first.theme === 'true' && JSON.stringify(first.sets) === '["button"]' && first.go === 'Set up and update',
-    `Q668 A, Q3129.10 A: on a file not set up the first checklist is the setup, its items ticked, the queued set under To add, its action "Set up and update" — read ${JSON.stringify(first)}`);
+  ok(first.setup === 'true' && first.theme === 'true' && JSON.stringify(first.sets) === '["button"]' && first.go === 'Set up and update · 3 items',
+    `Q668 A, Q3129.10 A: on a file not set up the first Queue is the setup, its items in, the queued set under Components · added, its action "Set up and update · 3 items" (#4992 S1) — read ${JSON.stringify(first)}`);
   // #4480 (Q2 A): opening the checklist asks for the file's style-guide tables, to count them on the Style guides row.
   // These arms read the run's own posts, so the log starts at Update file's action.
   await page.evaluate(() => { window.__posts = []; });
@@ -863,7 +859,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const line = await page.locator('[data-p3="update-running"]').textContent().catch(() => null);
   // #3308 (Q3308.4 A): Set up file, Theme, To add, then the cover (#4762: no Style guides on a fresh file).
   ok(line === 'Step 1 of 4 · Set up file', `#2909 reopened while it runs, Update file says the step it is on — read ${JSON.stringify(line)}`);
-  await hooks.click(page.locator('[data-p3="update-close"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await post(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: '6 pages added, 2 template assets built' });
   await page.waitForFunction(() => window.__posts.includes('apply-theme'), null, { timeout: 4000 }).catch(() => {});
   const done = await readFs();
@@ -876,7 +872,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   // Stop, in the sets step: the set being built finishes, and nothing is posted after it.
   await reopen(page);
   await hooks.click(page.locator('[data-p3="update-stop"]'));
-  await hooks.click(page.locator('[data-p3="update-close"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await post(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'set' });
   await idleAgain(page);
   await page.waitForTimeout(200);
@@ -1244,7 +1240,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await waitPosts(before + 1);
   await reopen(page);
   await hooks.click(page.locator('[data-p3="update-stop"]'));
-  await hooks.click(page.locator('[data-p3="update-close"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await result(ORDER[0]);
   await idleAgain(page);
   await page.waitForTimeout(150);
@@ -1766,7 +1762,7 @@ const readGo = async (page) => {
     const go = document.querySelector('[data-p3="update-go"]');
     return { disabled: go ? go.disabled : null, title: go?.title ?? null };
   });
-  await hooks.click(page.locator('[data-p3="update-cancel"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   return r;
 };
 const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.";
@@ -1812,12 +1808,12 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   const del = await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.disabled ?? null);
   ok(del === true, `#1989 a host prune preview shows in Clean up after a refused restore, and its Delete is off — disabled ${del}`);
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'), { force: true, timeout: 4000 }).catch(() => {});
-  await hooks.click(page.locator('[data-p3="update-cancel"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   // Update file's action, forced past its disabled state.
   await openUpdate(page);
   await tickTheme(page);
   await hooks.click(page.locator('[data-p3="update-go"]'), { force: true, timeout: 4000 }).catch(() => {});
-  await hooks.click(page.locator('[data-p3="update-cancel"]')).catch(() => {});
+  await hooks.click(page.locator('[data-p3="update-collapse"]')).catch(() => {});
   await page.waitForTimeout(500);
   const none = (await writes()).filter((w) => !(w.type === 'prune' && asked.length));
   ok(none.length === 0, `#1989 after a refused restore, Update file and Clean up post nothing to the plugin, Delete included — posted ${JSON.stringify(none)}`);
@@ -1953,9 +1949,9 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await hooks.need(page, '[data-p3="clean-prune-confirm"]', { timeout: 5000 }).catch(() => {});
     const deleteOff = await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.disabled ?? null);
     await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'), { force: true, timeout: 4000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="update-tab-update"]'));
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
     await hooks.click(page.locator('[data-p3="update-go"]'), { force: true, timeout: 4000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="update-cancel"]')).catch(() => {});
+    await hooks.click(page.locator('[data-p3="update-collapse"]')).catch(() => {});
     await page.waitForTimeout(500);
     return { deleteOff, posted: await writes(page) };
   };

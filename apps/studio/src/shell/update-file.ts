@@ -23,7 +23,7 @@
  * from two rows up). Every rule the checklist had holds (`state/update-file.ts`): the first read and the scoped check as
  * the drawer opens, a Theme removal or Add reading the file again in place (#3023 Q701 B, #3713), the blocked sets
  * (#3713), Kept edits (#3421), Updates off (#2956), the hand-edit choice (#3083) and the library callout (#3711, #4481).
- * The foot is sticky: Update file with the number of items it writes, over the check's one-line summary.
+ * The foot is sticky: the check's one-line summary, then Update file with the number of items it writes.
  *
  * EMPTY (board B6): "Nothing queued", where items come from, then the last check: Theme's state, the sets up to date or
  * out of date, anything left out, and Check again, which reads the file again. Update file is disabled; the button keeps
@@ -136,7 +136,7 @@ export const COVER_BELOW = 60 + 320 + 480;
 /** Mount the button and the drawer. The bar places `button`; the frame places `layer`, whose drawer is fixed to the
  *  window's right edge and takes its width from the frame while open (`chrome.css`). */
 export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]): { readonly button: HTMLButtonElement; readonly layer: HTMLElement } => {
-  const button = hook(h('button', 'p3-btn p3-btn-page p3-upd-btn'), 'update-file');
+  const button = hook(h('button', 'p3-btn p3-upd-btn'), 'update-file');
   button.type = 'button';
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', 'p3-upd-drawer');
@@ -249,22 +249,23 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     b.onclick = onClick;
     return b;
   };
-  /** #4992 S1: where focus goes after a Remove (✕) drops its own row: the next row's Remove, else the one before, else
-   *  Update file. Read from the drawer as drawn, so every group's rows count as one list. */
+  /** #4992 S1: where focus goes after a Remove (✕) takes its row out of the drawer (an added set's): the next row's
+   *  Remove, else the one before, else Update file. Read from the drawer as drawn, so every group's rows count as one list. */
   const afterRemove = (key: string): string => {
     const keys = [...layer.querySelectorAll<HTMLElement>('[data-remove]')].map((n) => n.dataset.key!);
     const i = keys.indexOf(key);
     return keys[i + 1] ?? keys[i - 1] ?? 'go';
   };
-  /** #4992 S1: a row's Remove (✕), named for what it removes ("Remove Breadcrumbs"). */
-  const removeX = (role: string, key: string, name: string, onRemove: () => void): HTMLButtonElement => {
+  /** #4992 S1: a row's Remove (✕), named for what it removes ("Remove Breadcrumbs"). `to`: the control focus follows to,
+   *  for a row that moves to Not in this update rather than leaving (its Add, so the removal can be undone there). */
+  const removeX = (role: string, key: string, name: string, onRemove: () => void, to: string | null = null): HTMLButtonElement => {
     const x = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-upd-remove'), role);
     x.type = 'button';
     x.dataset.key = key;
     x.dataset.remove = 'true';
     x.setAttribute('aria-label', UPDATE_COPY.removeName(name));
     x.append(glyph('x'));
-    x.onclick = () => { refocus = afterRemove(key); onRemove(); paint(); };
+    x.onclick = () => { refocus = to ?? afterRemove(key); onRemove(); paint(); };
     return x;
   };
   /** #4992 S1: a Queue row: its name, an optional tag after it, its lines under it, and its Remove. */
@@ -293,15 +294,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
 
   /** #3712 (the owner's Q-UD2 change to the foot): the foot looks the same in every state. Each message (why the action
    *  is off, the library changes) takes a full-width row above the buttons, and the buttons keep one row, never stacked. `lead` is a control that sits before the buttons (the hand-edits choice). */
-  const footOf = (messages: readonly HTMLElement[], buttons: readonly HTMLElement[], lead: HTMLElement | null = null, after: readonly HTMLElement[] = []): HTMLElement[] => {
-    const rowOf = (m: HTMLElement): HTMLElement => { const row = hook(h('div', 'p3-upd-msg'), 'update-foot-msg'); row.append(m); return row; };
+  const footOf = (messages: readonly HTMLElement[], buttons: readonly HTMLElement[], lead: HTMLElement | null = null): HTMLElement[] => {
+    const rows = messages.map((m) => { const row = hook(h('div', 'p3-upd-msg'), 'update-foot-msg'); row.append(m); return row; });
     const actions = hook(h('div', 'p3-upd-actions'), 'update-foot-actions');
     const btns = hook(h('div', 'p3-upd-btns'), 'update-foot-buttons');
     btns.append(...buttons);
     if (lead) actions.append(lead);
     actions.append(btns);
-    // #4992 S1: the check's one-line summary (`after`) sits under Update file; every other message above it.
-    return [...messages.map(rowOf), actions, ...after.map(rowOf)];
+    return [...rows, actions];
   };
   /** #3712: a group inside Components · out of date, an inset on the fill gray with Palettes' small-capital title. */
   const inset = (role: string, title: string): { readonly grp: HTMLElement; readonly head: HTMLElement } => {
@@ -432,7 +432,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       const sub = line('update-setup-line', fresh ? UPDATE_COPY.setupSub : UPDATE_COPY.setupMissing(f.setupIncomplete ?? []));
       if (t.setup) {
         const { grp, list } = group('update-item-setup', UPDATE_COPY.groupFile);
-        list.append(qrow('update-row-setup', 'setup', UPDATE_COPY.setup, [sub], removeX('update-remove-item', 'remove-item=setup', UPDATE_COPY.setup, () => { ticks = { ...t, setup: false }; })));
+        list.append(qrow('update-row-setup', 'setup', UPDATE_COPY.setup, [sub], removeX('update-remove-item', 'remove-item=setup', UPDATE_COPY.setup, () => { ticks = { ...t, setup: false }; }, 'add-item=setup')));
         body.push(grp);
       } else left.push(qrow('update-left-row', 'setup', UPDATE_COPY.setup, [sub], back('add-item=setup', UPDATE_COPY.setup, () => { ticks = { ...t, setup: true }; }, 'remove-item=setup')));
     }
@@ -442,7 +442,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const themeTag = (): HTMLElement | null => (themeState ? hook(h('span', 'p3-sg-tag', themeState), themeState === UPDATE_COPY.themeCurrent ? 'update-theme-current' : 'update-theme-state') : null);
     if (t.theme) {
       const { grp, list } = group('update-item-theme', UPDATE_COPY.groupTheme);
-      list.append(qrow('update-row-theme', 'theme', UPDATE_COPY.themeRow, [], removeX('update-remove-item', 'remove-item=theme', UPDATE_COPY.groupTheme, toggleTheme), themeTag()));
+      list.append(qrow('update-row-theme', 'theme', UPDATE_COPY.themeRow, [], removeX('update-remove-item', 'remove-item=theme', UPDATE_COPY.groupTheme, toggleTheme, 'add-item=theme'), themeTag()));
       body.push(grp);
     } else left.push(qrow('update-left-row', 'theme', UPDATE_COPY.groupTheme, [], back('add-item=theme', UPDATE_COPY.groupTheme, toggleTheme, 'remove-item=theme'), themeTag()));
 
@@ -509,7 +509,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
         const next = new Set(t.update);
         next.delete(id);
         ticks = { ...t, update: next };
-      })));
+      }, `add-due=${id}`)));
     }
     pendingLines = pending;
     if (chk && chk !== 'pending' && chk.error && updating.length) comps.grp.append(hook(h('p', 'p3-sg-error', UPDATE_COPY.checkError), 'update-check-error'));
@@ -657,14 +657,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       if (panelsAlso.length) lines.push(hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.alsoAdds(panelsAlso)), 'update-panels-also'));
       // The scoped check reads the panel sets only while they are in, so a removal or Add asks it again over the new scope.
       const flip = (): void => { ticks = { ...t, panels: !t.panels }; checkedFor = null; };
-      if (t.panels) docs.list.append(qrow('update-row-panels', 'panels', UPDATE_COPY.panels, lines, removeX('update-remove-item', 'remove-item=panels', UPDATE_COPY.panels, flip)));
+      if (t.panels) docs.list.append(qrow('update-row-panels', 'panels', UPDATE_COPY.panels, lines, removeX('update-remove-item', 'remove-item=panels', UPDATE_COPY.panels, flip, 'add-item=panels')));
       else left.push(qrow('update-left-row', 'panels', UPDATE_COPY.panels, [lines[0]], back('add-item=panels', UPDATE_COPY.panels, flip, 'remove-item=panels')));
     }
     const guides = r.guides;
     if (guidesTickedOf(guides)) {
       const count = guides === null ? [] : [line('update-guides-count', UPDATE_COPY.guidesCount(guides))];
       const flip = (): void => { guidesOwn = true; ticks = { ...t, guides: !t.guides }; };
-      if (t.guides) docs.list.append(qrow('update-row-guides', 'guides', UPDATE_COPY.guides, [...count, line('update-guides-line', UPDATE_COPY.guidesSub)], removeX('update-remove-item', 'remove-item=guides', UPDATE_COPY.guides, flip)));
+      if (t.guides) docs.list.append(qrow('update-row-guides', 'guides', UPDATE_COPY.guides, [...count, line('update-guides-line', UPDATE_COPY.guidesSub)], removeX('update-remove-item', 'remove-item=guides', UPDATE_COPY.guides, flip, 'add-item=guides')));
       else left.push(qrow('update-left-row', 'guides', UPDATE_COPY.guides, count, back('add-item=guides', UPDATE_COPY.guides, flip, 'remove-item=guides')));
     }
     if (docs.list.children.length) body.push(docs.grp);
@@ -739,7 +739,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     }
     // #3713 (4 of 4): a Theme removal's re-read of the file shows here too, as "Reading this file…", before the check.
     if (rereading || (chk === 'pending' && checkedFor !== null && updating.length)) {
-      // #3302 Q3302.1 A, Q3302.3 A: the check's progress under Update file: "Reading this file…" with the bar empty until
+      // #3302 Q3302.1 A, Q3302.3 A: the check's progress above Update file: "Reading this file…" with the bar empty until
       // every set is found, then "Checked n of N sets", the chrome's own bar filled by sets. It moves only as a set is
       // checked, never by time (#3150).
       const text = prog && !rereading ? UPDATE_COPY.checkedOf(prog.done, prog.total) : UPDATE_COPY.checkReading;
@@ -803,7 +803,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       call.append(glyph('warn'), text);
       messages.push(call);
     }
-    return { body, foot: footOf(messages, [go], handRow, after) };
+    // The check's progress, or its one-line summary, heads the foot, above every other message and Update file.
+    return { body, foot: footOf([...after, ...messages], [go], handRow) };
   };
   /** #4878: Clean up's rows as the host last answered. */
   const cleanRowsNow = (): CleanRow[] => {
@@ -894,7 +895,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       if (r.off) del.title = r.off;
       foot.push(del);
     }
-    return { body, foot: footOf([], foot) };
+    // #4992 S1: with nothing to remove there is no foot: the drawer's collapse control replaced Close.
+    return { body, foot: foot.length ? footOf([], foot) : [] };
   };
 
   /** #4878: start the next of Remove's removals, once the one out has answered. */

@@ -1,0 +1,4 @@
+---
+engine: patch
+---
+Plugin: Update file's dialog becomes the Updates drawer (#4992 S1). The top bar's Updates button, with " · N" while N items are counted, opens a drawer on the window's right edge, beside the page, which keeps working: a Queue tab and a Clean up tab. The Queue lists what Update file writes in groups (File, Theme, Components · added, Components · out of date, Docs · added), each row with a Remove (✕) in place of the checklist's untick; a removed item moves to "Not in this update", where Add returns it. An added set's Remove still writes the file's queue. The foot holds the check's one-line summary over Update file, which carries the number of items it writes. An empty Queue says "Nothing queued", then the last check, with Check again. The add notice's View updates opens the drawer. The run, its checks and what it writes are unchanged. No committed artifact moves.
