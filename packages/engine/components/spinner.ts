@@ -246,7 +246,7 @@ export const spinner: ComponentDef = {
 
   motion: {
     enter: 'A quick fade in on mount: opacity on the `motion.preset.pop` preset. The host mounts it after `motion.delay.show`, so a quick response never flashes one.',
-    exit: 'none',
+    exit: 'Once shown, the host keeps it at least `motion.delay.min-show`, so a fast result doesn\'t flash it, then unmounts it at once.',
     reduceMotion: 'The turn runs `motion.duration.spin` per turn, linear and infinite. Under prefers-reduced-motion it runs `motion.duration-reduced.spin` per turn instead — slower, never stopped. The enter fade stays, on `motion.preset.pop.duration-reduced` — a change of opacity is not vestibular motion.',
   },
 
