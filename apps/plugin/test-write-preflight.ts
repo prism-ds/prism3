@@ -843,6 +843,29 @@ for (const c of ['skip', 'rename'] as const) {
   ok(washIds.length > 0 && into(washIds) === 0, `#1904 wash opacity: ${into(washIds)} of ${washIds.length} opacity aliases landed in the stranded collection`);
 }
 
+// ── A DISTANCE BINDS IN THE COLLECTIONS APPLY WRITES (#4948) ──
+// `motion/distance/*` aliases a `space/*` variable another plan wrote (#4589), found by name outside the motion plan. A
+// Prism3 file, then a stranded collection holding a same-named, same-typed copy of only those targets (the `space/100`
+// shape), re-applied through `runApplyTheme`. Looked up in the whole file, each target is held twice, so the distance
+// stays unbound and the run reports "the file holds two" on every Apply. Looked up in `bindIn`, it binds the written one.
+{
+  const f = new FileShim();
+  const first = await apply(f);
+  const distances = f.vars.filter((v) => v.name.includes('/motion/distance/'));
+  const idsOf = (v: any): string[] => Object.values(v.valuesByMode).map((x: any) => x?.id).filter(Boolean);
+  const targets = [...new Set(distances.flatMap(idsOf))].map((id) => f.vars.find((v) => v.id === id));
+  const written = new Set(targets.map((t) => t?.id));
+  const stranded = f.addCollection('stranded-4948', 'stamp');
+  for (const t of targets) f.addVar(t.name, stranded, t.resolvedType);
+  const again = await apply(f);
+  const missed = again.ok ? again.result.mv.misses.filter((m: string) => m.includes('/motion/distance/')) : ['refused'];
+  const off = distances.flatMap(idsOf).filter((id) => !written.has(id));
+  ok(first.ok && distances.length > 0 && targets.length > 0 && targets.every((t) => t && /\/space\//.test(t.name)),
+    `#4948 premise: a fresh apply aliases ${distances.length} motion distances to ${targets.length} space variables (${targets.map((t) => t?.name).join(', ')})`);
+  ok(again.ok && missed.length === 0 && off.length === 0,
+    `#4948 a stranded collection holding the distances' space targets leaves every distance bound to the written one (misses ${JSON.stringify(missed.slice(0, 2))}; ${off.length} aliases elsewhere)`);
+}
+
 // ── THE MODE CAPACITY (#4157) ──
 // `modesNeeded` is what the file's collections will hold once the apply has run, for each collection it adds a mode to;
 // `modeLimitOf` asks the host's probe only when there is one. Expected values are literals typed here: a fresh file's

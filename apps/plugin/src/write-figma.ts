@@ -934,6 +934,7 @@ export const applyVarCollectionPlan = async (
   vars: VariablesApi,
   mig?: Migration,
   tick?: Tick,
+  bindIn?: readonly string[],
 ): Promise<VarCollectionApplyResult> => {
   const collections: VarCollectionApplyResult['collections'] = [];
   const modeIdsByCollection = new Map<string, Record<string, string>>();
@@ -987,10 +988,20 @@ export const applyVarCollectionPlan = async (
 
   // ---- pass B: bind the per-row aliases PER MODE against the global name map ----
   // A TARGET THESE PLANS DID NOT WRITE (#4589): `motion/distance/*` aliases `space/*`, which `applyFloatPlan` wrote. It is
-  // looked up once in the whole file, by name. A name the file holds twice binds neither: a miss, never a guess.
+  // looked up once, by name, in the collections this apply writes (#4948, `bindIn`; `binding-targets.ts`), so a stranded
+  // collection's `space/*` is not a second candidate. A name those collections hold twice binds neither: a miss, never a guess.
   const elsewhere = new Set(plans.flatMap((p) => p.rows.flatMap((r) => r.aliasByMode)).filter((t): t is string => !!t && !byNameGlobal.has(t)));
   const inFile = new Map<string, Variable | null>();
-  if (elsewhere.size) for (const v of await vars.getLocalVariablesAsync()) if (elsewhere.has(v.name)) inFile.set(v.name, inFile.has(v.name) ? null : v);
+  if (elsewhere.size) {
+    // Each `bindIn` name resolves as `bindingTargets` resolves it: the FIRST collection carrying it. Read as a list, not
+    // through that index, which keeps the last of a name held twice and so could not refuse it.
+    const cols = bindIn && await vars.getLocalVariableCollectionsAsync();
+    const ids = cols && new Set(bindIn!.map((n) => cols.find((c) => c.name === n)?.id).filter(Boolean));
+    for (const v of await vars.getLocalVariablesAsync()) {
+      if (ids && !ids.has(v.variableCollectionId)) continue;
+      if (elsewhere.has(v.name)) inFile.set(v.name, inFile.has(v.name) ? null : v);
+    }
+  }
   let bound = 0;
   for (const p of plans) {
     const modeIds = modeIdsByCollection.get(p.name)!;
