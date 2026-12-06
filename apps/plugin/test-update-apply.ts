@@ -7112,8 +7112,8 @@ section('published — on a set in a team library, what breaks consumer files is
   // member `tone=interactive` in place (§2: an added axis lands on the first plan's value) and adds the neutral members;
   // it lists NOTHING as breaking library consumers (#2839's `breakingOf`): no member dropped or replaced, no property
   // removed or retyped. Applied, each existing member keeps its node id and key, so consumer instances stay linked. With
-  // `neutral` first, every placed link would turn neutral, and this arm fails. (The other half of #4981, the dropped
-  // `selection` members, is the ledger's `drop`: an update keeps them deprecated, as every `drop` entry is.) Counts typed.
+  // `neutral` first, every placed link would turn neutral, and this arm fails. (The other half of #4981, the retired
+  // `selection` members, is the ledger's `merge` into `unselected`, run from main's real shape in `link selection` below.) Counts typed.
   {
     // The x-small size (#3179) has its own arm below, so both shapes here are the three-size Link.
     const next = plansOf('link').filter((p) => String(p.size) !== 'x-small');
@@ -7937,6 +7937,123 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   ok(!props.size && !!props.placement && !!props.footer, `dialog size/properties: the set offers placement and footer and no size (${Object.keys(props).filter((k) => props[k].type === 'VARIANT').join(', ')})`);
   const post = (await previewUpdate(w.host, [{ def: 'dialog', plans: plansOf('dialog') }])).sets[0];
   ok(post?.counts.current === 16 && !post.merges, `dialog size/current: every member reads current after, nothing left to merge (${JSON.stringify(post?.counts)})`);
+}
+
+/* ── link selection merged (#4981) ──────────────────────────────────────────────────────────────────────── */
+// #4981 (owner decisions D1–D3): Link's current-page `selection` axis retires. A file built since #2872 holds Link as
+// main shipped it: 192 members, the 64 standalone members twice (`selection=unselected | selected`) and the 64 inline
+// ones at `selection=unselected` only. Taking the axis off lands each selected member on its plain twin's coordinate,
+// and two members cannot share one name, so an axis-level `drop` refuses the WHOLE set (the #5004 review's blocking
+// finding: Link would never gain `tone`, and Breadcrumbs, Banner and Step item would nest a member the file lacks). The
+// ledger's `merge` into `unselected` updates it in place: the 128 unselected members take `tone=interactive` and keep
+// their ids and keys, the 64 selected members merge into their plain twins (a placed current link is swapped onto its
+// plain interactive twin, then the member is removed), and the 128 neutral members are added. The old set is today's
+// interactive plans with `tone` swapped for the `selection` coordinate main named; the counts are literals from main's
+// `component-surface.json` (link: 192 members). Mutation: the entry back to `{ kind: 'drop', axis: 'selection' }` →
+// `link selection/dry run` (the set is refused: the selected members collapse).
+section('link selection — a Link built with the current-page axis updates in place, its 64 selected members merged into their plain twins (#4981)');
+{
+  const next = plansOf('link');
+  const before = next.filter((p) => p.coord.tone === 'interactive').flatMap((p) => {
+    const at = (selection: string): AnatomyPlan => {
+      const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+      const c = q.coord as Record<string, string>;
+      delete c.tone;
+      c.selection = selection;
+      q.gridAxisOrder = q.gridAxisOrder.map((a) => (a === 'tone' ? 'selection' : a));
+      return q;
+    };
+    return p.coord.style === 'standalone' ? [at('unselected'), at('selected')] : [at('unselected')];
+  });
+  const w = await world('link', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))] });
+  (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
+  const set = w.set();
+  const names = membersOf(set).map((m) => String(m.name));
+  ok(names.length === 192 && names.filter((n) => n.includes('selection=selected')).length === 64 && names.filter((n) => n.includes('selection=unselected')).length === 128 && next.length === 256,
+    `premise: a published Link of 192 members, 64 on selection=selected, and a plan of 256 (${names.length}; ${names.filter((n) => n.includes('selection=selected')).length} selected → ${next.length})`);
+  const SEL = names.find((n) => n.includes('selection=selected') && n.includes('state=rest') && n.includes('size=medium') && n.includes('surface=default') && n.includes('weight=emphasis'))!;
+  const PLAIN = SEL.replace('selection=selected', 'selection=unselected');
+  const member = (n: string) => membersOf(set).find((m) => m.name === n)!;
+  const placedOf = new Map<Node, Node[]>();
+  const place = (n: string): Node => {
+    const m = member(n);
+    const i = { type: 'INSTANCE', name: 'Link', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
+      resize(x: number, y: number) { this.width = x; this.height = y; },
+      swapComponent(c: Node) { this.mainComponent = c; this.width = Number(c.width); this.height = Number(c.height); this._swaps++; } } as unknown as Node;
+    placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
+    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+    return i;
+  };
+  const cur = place(SEL), plain = place(PLAIN);
+  const plainNode = member(PLAIN), plainId = String(plainNode.id), plainKey = String(plainNode.key);
+  const was = identityOf(set);
+  const { pre, res } = await confirm(w, [{ def: 'link', plans: next }]);
+  const p = pre.sets[0];
+  ok(!!p && !p.blockers.length && p.counts.drop === 0 && p.counts.rename === 128 && p.counts.add === 128 && (p.merges?.length ?? 0) === 64
+    && p.merges!.every((x) => x.member.includes('selection=selected') && x.into === x.member.replace('selection=selected', 'selection=unselected')),
+    `link selection/dry run: 128 renamed in place, 64 merged into their plain twins, 128 added, none dropped or blocked (${p ? `${p.counts.rename} renamed, ${p.merges?.length ?? 0} merged, ${p.counts.add} added, ${p.counts.drop} dropped; ${p.blockers.join('; ') || 'no blockers'}` : 'no set'})`);
+  const br = breakingOf({ ...p!, publish: 'CURRENT' });
+  ok(br.filter((b) => b.kind === 'merge').length === 64 && br.filter((b) => b.kind !== 'merge').length === 0,
+    `link selection/breaking: published, the 64 merges are the only changes listed as breaking files that use the library (${br.length}; ${breakingSummary(br, 'link').slice(0, 140)})`);
+  const o = res.outcomes[0];
+  ok(applyVerdict(res).ok && !res.refusedAll && o?.merged?.length === 64 && o.deprecated.length === 0,
+    `link selection/apply: ${applyVerdict(res).headline} (${o?.renamed} renamed, ${o?.merged?.length ?? 0} merged, ${o?.deprecated.length} deprecated${o?.refused ? `; ${o.refused}` : ''})`);
+  const after = identityOf(w.set());
+  const afterNames = [...after.members.keys()];
+  const inter = (name: string): string | undefined => afterNames.find((n) => n.includes('tone=interactive')
+    && n.split(', ').filter((seg) => seg !== 'tone=interactive').sort().join(', ') === name.split(', ').filter((seg) => seg !== 'selection=unselected').sort().join(', '));
+  const lost = [...was.members].filter(([name]) => name.includes('selection=unselected')).filter(([name, m]) => { const to = inter(name); return !to || after.members.get(to)!.id !== m.id || after.members.get(to)!.key !== m.key; }).map(([n]) => n);
+  ok(after.members.size === 256 && !afterNames.some((n) => n.includes('selection=')) && afterNames.filter((n) => n.includes('tone=neutral')).length === 128 && new Set(afterNames.map((n) => coordKey(n))).size === 256 && lost.length === 0,
+    `link selection/members: 256, none on selection, 128 neutral, no two on one coordinate, and the 128 unselected members kept their id and key as tone=interactive (${after.members.size}; ${lost.length} not kept — ${lost.slice(0, 2).join('; ') || 'none'})`);
+  const mainId = (i: Node): string => String(((i as { mainComponent?: { id?: unknown } }).mainComponent)?.id ?? '');
+  ok(mainId(cur) === plainId && String(plainNode.key) === plainKey && mainId(plain) === plainId && !(plain as { _swaps?: number })._swaps,
+    `link selection/placed: a placed current link now points at its plain interactive twin, which kept its id and key; a placed plain link was not swapped (${mainId(cur) === plainId}, ${mainId(plain) === plainId})`);
+  const post = (await previewUpdate(w.host, [{ def: 'link', plans: next }])).sets[0];
+  ok(post?.counts.current === 256 && !post.merges, `link selection/current: every member reads current after, nothing left to merge (${JSON.stringify(post?.counts)})`);
+}
+
+/* ── PageNav.Item re-pointed to NavItem (#4981) ───────────────────────────────────────────────────────────── */
+// #4981: PageNav.Item re-points to NavItem. A file built before holds PageNav.Item as main shipped it: 4 members,
+// `selection` × `size` [medium, small], no state axis. The ledger renames the set in place (`kind: 'def'`), so the
+// medium members take NavItem's first `orientation`, `expansion` and `state` values (horizontal, none, rest) keeping
+// their ids, a placed current item stays current, the small members merge into the medium ones (`merge` on `size`), and
+// the other 30 NavItem members are added. The old set is today's horizontal, expansion-none, rest plans with those axes
+// taken off and the old `size` put back; the counts are literals. Mutation: the `def` entry dropped → `page-nav-item/dry
+// run` (no set re-points); the `size` merge dropped → `page-nav-item/dry run` (the small members collapse).
+section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, keeping current, its small members merged into medium (#4981)');
+{
+  const next = plansOf('nav-item');
+  const before = next.filter((p) => p.coord.orientation === 'horizontal' && p.coord.expansion === 'none' && p.coord.state === 'rest').flatMap((p) =>
+    ['medium', 'small'].map((size) => {
+      const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+      const c = q.coord as Record<string, string>;
+      delete c.orientation; delete c.expansion; delete c.state;
+      q.gridAxisOrder = q.gridAxisOrder.filter((a) => !['orientation', 'expansion', 'state'].includes(a));
+      q.component = 'page-nav-item';
+      q.size = size;
+      return q;
+    }));
+  const w = await world('page-nav-item', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraComps: [...new Set(next.flatMap((p) => planComps(p.root)))] });
+  const set = w.set();
+  const names = membersOf(set).map((m) => String(m.name)).sort();
+  const CUR = 'selection=selected, size=medium';
+  ok(JSON.stringify(names) === JSON.stringify(['selection=selected, size=medium', 'selection=selected, size=small', 'selection=unselected, size=medium', 'selection=unselected, size=small']) && next.length === 32,
+    `premise: a PageNav.Item set of 4 members on selection × size, and a NavItem plan of 32 (${JSON.stringify(names)} → ${next.length})`);
+  const curNode = membersOf(set).find((m) => m.name === CUR)!, curId = String(curNode.id), curKey = String(curNode.key);
+  const { pre, res } = await confirm(w, [{ def: 'nav-item', plans: next }]);
+  const p = pre.sets[0];
+  ok(!!p && p.setRename?.from !== undefined && !p.blockers.length && p.counts.rename === 2 && p.counts.add === 30 && p.counts.drop === 0 && (p.merges?.length ?? 0) === 2
+    && p.merges!.every((x) => x.member.includes('size=small') && x.into === x.member.replace('size=small', 'size=medium')),
+    `page-nav-item/dry run: the set is renamed (${JSON.stringify(p?.setRename)}), 2 renamed in place, 2 small merged into medium, 30 added, none dropped or blocked (${p ? `${p.counts.rename} renamed, ${p.merges?.length ?? 0} merged, ${p.counts.add} added, ${p.counts.drop} dropped; ${p.blockers.join('; ') || 'no blockers'}` : 'no set'})`);
+  const o = res.outcomes[0];
+  ok(applyVerdict(res).ok && !res.refusedAll && o?.merged?.length === 2 && o.deprecated.length === 0,
+    `page-nav-item/apply: ${applyVerdict(res).headline} (${o?.renamed} renamed, ${o?.merged?.length ?? 0} merged, ${o?.deprecated.length} deprecated${o?.refused ? `; ${o.refused}` : ''})`);
+  const after = membersOf(w.set());
+  const curNow = after.find((m) => String(m.id) === curId);
+  ok(after.length === 32 && !!curNow && curNow === curNode && String(curNow.key) === curKey && String(curNow.name) === 'orientation=horizontal, selection=selected, expansion=none, state=rest',
+    `page-nav-item/current kept: 32 members, and the current item is the same node, id and key kept, now ${curNow ? String(curNow.name) : 'gone'} (${after.length})`);
+  const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
+  ok(post?.counts.current === 32 && !post.merges && !post.setRename, `page-nav-item/current: every member reads current after, nothing left to rename or merge (${JSON.stringify(post?.counts)})`);
 }
 
 void STYLE_FONT; void BASELINE_KEY;
