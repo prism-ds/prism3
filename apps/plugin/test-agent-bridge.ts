@@ -1975,7 +1975,7 @@ section('elicitation — the person is asked before update-components overwrites
     `elicit/task: an accepted one runs as a task (${JSON.stringify(taskAccepted.r.result?.task)})`);
 
   // #4994 PR A: update-file hands its choices to the same update, so its overwrite confirm is asked about too, with the
-  // counts its own check carries (`updateFile.sets[]`). The command's name in the sentence is DRAFT (#5002, option A).
+  // counts its own check carries (`updateFile.sets[]`). The command's name in the sentence is approved (#5002, 2026-12-06).
   const ufChecked = await confirm({}, null, false, 'update-file');
   ok(ufChecked.question.length === 0 && ufChecked.value?.result?.data?.updateFile?.previewHash === UF_HASH,
     `elicit/update-file-check: an update-file check is sent unasked and returns its previewHash (${ufChecked.question.length} asked)`);
