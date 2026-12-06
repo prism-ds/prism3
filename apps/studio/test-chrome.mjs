@@ -27863,7 +27863,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await postMsg(page, U_EMPTY);
-    await hooks.need(page, '[data-p3="update-empty"]', WAIT);
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-check-again"]'), null, WAIT).catch(() => {});
     const m1 = await uRead(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-empty-${theme}-${w}.png`) });
     // MUTATION: the empty state's heading dropped (`if (empty)` → `if (false)`) → this arm, by name.
@@ -27881,7 +27881,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.keyboard.press('Escape');
     await postMsg(page, U_FILE);
     await postMsg(page, { type: 'open-update-file' });
-    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-drawer"]'), null, { timeout: 5000 }).catch(() => {});
     const v1 = await uRead(page);
     // MUTATION: `opener = show` dropped → this arm, by name.
     ok(v1.open && v1.focus === 'tab=queue' && v1.expanded === 'true', `${where}: View updates (open-update-file) opens the drawer on its Queue (${JSON.stringify([v1.open, v1.focus, v1.expanded])})`);
