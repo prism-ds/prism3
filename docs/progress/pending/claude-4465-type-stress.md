@@ -27,6 +27,15 @@ The sections are 20, 20b (S6.3 Type edits), 21 (QA-B9), 30b (#2192), 3117, 35 (#
 repetition takes about 6 minutes of suite time (CI's records, 2026-12-06), so a night runs about 30 repetitions.
 That is about 30 times the Type-page exposure of one gates run.
 
+- **`stopped()` keeps the kernel reading whole** (the #5067 review). A case that catches a stall reports it through
+  `stopped(e)`, which caps each line at 200 characters. The reading comes after a stall prefix about that long, so it
+  was always cut: 16 of the 17 catch sites in the looped sections lost it, and only #2183's catch, which reads the page
+  again, kept one. `stopped()` now takes the `; the kernel, over …` part off its line and keeps it whole and last, as it
+  keeps #4679's `why`. A section 21 arm holds it: the held stall's own error, thrown through a case's catch, keeps
+  `the kernel, over 1s` in its reported line.
+- **The `minutes` input is capped at 60.** With the 25-minute repetition limit, a lane ends by 85 minutes, inside the
+  loop step's 90.
+
 ### Traps
 
 - **A section watchdog line carries no kernel reading.** The watchdog fires after 600 s and stops the process without

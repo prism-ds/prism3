@@ -37,6 +37,8 @@ const RECORD = join(STUDIO, 'chrome-record/sections.json');
 const SECTIONS = ['20', '20b', '21', '30b', '3117', '35', '43'];
 /** A repetition still running after this long is killed and counted as a hit: a stall the suite's own watchdog missed. */
 const REP_LIMIT_MS = 25 * 60 * 1000;
+/** The longest budget a run takes: 60 + 25 minutes stays inside the loop step's `timeout-minutes: 90`. */
+const MAX_MINUTES = 60;
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -48,7 +50,8 @@ const stamp = () => new Date().toISOString().slice(11, 19) + 'Z';
 const run = async () => {
   const sections = (arg('sections', process.env.STALL_SECTIONS || '') || SECTIONS.join(',')).trim();
   if (!/^[\w-]+(,[\w-]+)*$/.test(sections)) { console.error(`✗ --sections "${sections}" is not a comma-separated list of section ids`); process.exit(2); }
-  const minutes = Number(arg('minutes', process.env.STALL_MINUTES || '60'));
+  // At most MAX_MINUTES, so the budget plus one repetition killed at REP_LIMIT_MS ends inside the workflow step's limit.
+  const minutes = Math.min(MAX_MINUTES, Number(arg('minutes', process.env.STALL_MINUTES || '60')));
   const reps = Number(arg('reps', process.env.STALL_REPS || 'Infinity'));
   if (!(minutes > 0) || !(reps > 0)) { console.error('✗ --minutes and --reps must be positive numbers'); process.exit(2); }
   rmSync(OUT, { recursive: true, force: true });

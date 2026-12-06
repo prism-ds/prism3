@@ -3412,6 +3412,7 @@ const rowOf = (page, op) => page.evaluate((k) => {
  *  that, and a flake read from it cannot be told apart from a stuck control. Each part is capped, since an
  *  intercepting element's line carries its markup. */
 const ACTIONABILITY = /intercepts pointer events|element is not (visible|stable|enabled|editable|attached)|not attached to the DOM|detached from the DOM|receive pointer|outside of the viewport/;
+const KERNEL = '; the kernel, over ';
 const stopped = (e) => {
   const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
   const at = lines.findIndex((l) => /^Call log:?$/.test(l));
@@ -3422,8 +3423,13 @@ const stopped = (e) => {
   const steps = log.filter((l) => !l.startsWith(WHY));
   const reason = [...steps].reverse().find((l) => ACTIONABILITY.test(l))
     ?? [...steps].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
+  // #4465: the kernel reading `nativeReading` appends to a stall's message comes after a prefix of about 200
+  // characters, so a line cap would always cut it. It is taken off its line and kept whole, last.
+  const ki = lines.findIndex((l) => l.includes(KERNEL));
+  const kernel = ki < 0 ? null : lines[ki].slice(lines[ki].indexOf(KERNEL) + 2);
+  if (ki >= 0) lines[ki] = lines[ki].slice(0, lines[ki].indexOf(KERNEL));
   const cap = (s, n = 200) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600)].filter(Boolean).join(' · ');
+  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600), kernel && cap(kernel, 4000)].filter(Boolean).join(' · ');
 };
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 /** #3712's fold went with the dialog (#4992 S1): the Queue's groups are always open. A case that opened Components with
@@ -10080,14 +10086,22 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
             spinning();
           };
         }));
+        let heldErr = null;
         const said = await within(hp, 'held self-check', hp.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 200))), 3000)
-          .then(() => 'returned', (e) => String(e?.message ?? e));
+          .then(() => 'returned', (e) => { heldErr = e; return String(e?.message ?? e); });
         const k = said.slice(said.indexOf('; the kernel, over '));
         ok(said.startsWith('held self-check did not settle within 3s; the page renders no frame; the main thread runs no script, so it is busy; no frame in 3s more; the debugger could not pause it within 5s: it was not running JavaScript')
           && /^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms/.test(k) && !/\brenderer \d+: main [^;,]*? running/.test(k),
           `#4465: a main thread blocked in a synchronous wait reads as CI's stall, and the kernel says it is asleep, using no CPU, and no renderer is running (${said.slice(0, 120)} … ${k.slice(0, 400)})`);
         ok(/\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms, busiest DedicatedWorker running \+[1-9]\d*ms/.test(k),
           `#4465: while the main thread waits, the kernel names the renderer's busiest thread, its spinning worker, running and using CPU (${k.slice(0, 400)})`);
+        // #4465 (the stress run, #5067 review): a case reports a stall from its `catch` through `stopped`, which caps each
+        // line at 200 characters, and the kernel reading comes after a prefix about that long. So `stopped` keeps the
+        // reading whole and last, as it keeps #4679's `why`. Mutation this fails by name: `stopped` caps the reading again.
+        let caught = '';
+        try { if (heldErr) throw heldErr; } catch (e) { caught = `the case stopped at a step that threw — ${stopped(e)}`; }
+        ok(/ · the kernel, over 1s: .*\brenderer \d+: main .*; host load [\d.?]+, pressure \(some, 10s\) .* MB free$/.test(caught),
+          `#4465: a stall thrown through a case's catch keeps its whole kernel reading in the reported line (${caught.slice(0, 120)} … ${caught.slice(-200)})`);
       } finally {
         for (const r of held) await r.abort().catch(() => {});
         if (hp) await within(hp, 'held self-check release', hp.evaluate(() => { window.__p3Spin?.terminate(); return true; }), 10000).catch(() => {});

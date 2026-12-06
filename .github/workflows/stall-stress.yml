@@ -31,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: Minutes of repetitions per lane
+        description: Minutes of repetitions per lane (at most 60; more is cut to 60)
         default: '60'
       sections:
         description: Comma-separated section ids (empty for the Type-page set in stall-stress.mjs)
@@ -47,7 +47,7 @@ concurrency:
 jobs:
   stress:
     runs-on: ubuntu-latest
-    timeout-minutes: 95
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
@@ -92,10 +92,10 @@ jobs:
         timeout-minutes: 15
         run: bash .github/scripts/install-chromium.sh
 
-      # The repetitions. The script stops starting new ones when the next would overrun STALL_MINUTES, and kills one
-      # still running after 25 minutes; this step's limit is the outer bound. It exits 0 on a hit: the summary reports.
+      # The repetitions. The script stops starting new ones when the next would overrun STALL_MINUTES (at most 60), and kills
+      # one still running after 25 minutes, so it ends by 85 minutes, inside this step's limit. It exits 0 on a hit: the summary reports.
       - name: Loop the Type-page sections (#4465)
-        timeout-minutes: 80
+        timeout-minutes: 90
         env:
           STALL_MINUTES: ${{ inputs.minutes || '60' }}
           STALL_SECTIONS: ${{ inputs.sections || '' }}
