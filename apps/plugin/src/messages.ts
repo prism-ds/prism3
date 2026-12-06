@@ -122,7 +122,7 @@ export type UiToMain =
    *  is missing or no longer matches a fresh read, or whose `input` the file does not hold. */
   | { type: 'prune'; input: BrandInput; confirm: false } | { type: 'prune'; input: BrandInput; confirm: true; previewHash: string }
   /** The owner's AGENT LINK switch (`agent-link.ts`). The ONLY way the link turns on: an agent cannot send
-   *  this, because only the panel posts to the main thread. Not persisted — the link is off at every launch. */
+   *  this, because only the panel posts to the main thread. Not persisted in a release build — the link is off at every launch; a development build remembers it (#4994, `main.ts`). */
   | { type: 'agent-link'; on: boolean }
   /** A command the desktop bridge delivered (transport B), relayed by the panel's socket. Unvalidated here —
    *  the main thread's dispatcher parses it exactly as it parses a mailbox entry, and answers `agent-result`.

@@ -46,7 +46,8 @@
  * Since #3218 the main thread's side of it is network-only too: the pairing token's clientStorage key and its readers sit
  * behind `PRISM3_NETWORK` in `main.ts`, so `[bridge-token]` checks `main.js` the same way.
  *
- * BY-NAME MUTATIONS (each proven red, then restored; #3147's are in its PR's table): `main.ts`'s three
+ * BY-NAME MUTATIONS (each proven red, then restored; #3147's are in its PR's table): `main.ts`'s `PRISM3_DEV` guard on
+ * the `ui-ready` read of the kept Agent link switch replaced with `true` → `[dev-agent-link-kept]` and `[dev-agent-link-kept-notice]` fail on both releases (#4994); `main.ts`'s three
  * `PRISM3_NETWORK` guards on the token replaced with `true` → `[bridge-token]` fails on `release-offline/main.js` (#3218);
  * `PRISM3_NETWORK` dropped from `build.mjs`'s main-entry define → the same (the harness fallback reads it as the network
  * build); the relay's `if (PRISM3_NETWORK)`
@@ -133,6 +134,27 @@ const DEV_ONLY: readonly Marker[] = [
     positive: 'var FILE_FACTS_FORMAT = "prism3-file-facts/0.2";',
     negative: 'var FILE_FACTS_FORMAT = "prism3-file-fact/0.2";',
     what: 'the file facts scan the dev-only `scan-facts` runs (`file-facts.ts` through `file-facts-run.ts`): no scan ships in a release',
+  },
+  {
+    // #4994 (owner decision, 2026-12-06): a dev build remembers the Agent link's switch across launches; a release build
+    // keeps it off at every launch, so it carries neither the clientStorage key nor its reader and writer (`main.ts`).
+    name: 'dev-agent-link-kept',
+    re: /prism3:agent-link-on/,
+    in: ['main.js'],
+    positive: 'AGENT_LINK_KEY = "prism3:agent-link-on"',
+    negative: 'THEME_PREF_KEY = "prism3:agent-link"',
+    what: "the dev build's remembered Agent link switch (`main.ts` `AGENT_LINK_KEY`): a release starts with the link off",
+  },
+  {
+    // #4994 (owner decision C, 2026-12-06): the notice a dev build shows when it switches the link on by itself at launch
+    // (`agent-run-notice.ts` `AGENT_KEPT_ON_LINE`). Only the dev-only restore uses it, so a release carries none of it.
+    // Authored from the DRAFT wording: when the owner rewords it, this marker moves with it (the dist/ check says so).
+    name: 'dev-agent-link-kept-notice',
+    re: /left on last time/,
+    in: ['main.js'],
+    positive: 'AGENT_KEPT_ON_LINE = "Agent link on \u2014 left on last time."',
+    negative: 'AGENT_KEPT_ON_LINE = "Agent link on \u2014 left off last time."',
+    what: "the dev build's notice that the Agent link came on by itself (`agent-run-notice.ts` `AGENT_KEPT_ON_LINE`)",
   },
 ];
 
