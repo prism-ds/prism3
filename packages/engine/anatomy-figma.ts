@@ -4639,7 +4639,7 @@ export const stripPayloadComments = (js: string): string =>
  * assertions, so a second copy is exactly where a divergence would rot unnoticed — the SET path would
  * pass every offline check while pasting subtly different JS. One string, one set of gates.
  */
-const PAYLOAD_PREAMBLE = `const vars=await figma.variables.getLocalVariablesAsync();
+const PAYLOAD_PREAMBLE = /* @__PURE__ */ (() => `const vars=await figma.variables.getLocalVariablesAsync();
 // KEYED BY TAIL, NOT BY NAME (#1097). A plan's bound names are root-relative (see \`figmaVarName\`), and
 // every variable in the file is \`<root>/<tail>\`, so the map has to meet the plan in tail space. The split
 // is POSITIONAL — it drops the first segment whatever that brand called it — because a reader that spelled
@@ -4701,7 +4701,7 @@ const resolveNestMember=${resolveNestMemberSrc()};
 // of subtree searches and the happy path must not pay for a diagnosis it never prints.
 const swapAdvice=(name)=>{const other=figma.root.findAll(x=>x.name===name)[0];return (one.get(name)===0?AMB:!other?${JSON.stringify(swapMissAdvice('ABSENT'))}:other.type==='COMPONENT_SET'?${JSON.stringify(swapMissAdvice('COMPONENT_SET'))}:other.type==='INSTANCE'?${JSON.stringify(swapMissAdvice('INSTANCE'))}:${JSON.stringify(swapMissAdvice('OTHER'))}).split(${JSON.stringify(SWAP_TARGET_SLOT)}).join(name);};
 const misses=[];
-for(const [t,names] of seenTail) if(names.length>1) misses.push('AMBIGUOUS variable tail '+t+' — the file carries it under '+names.length+' brand roots ('+names.join(', ')+'), so a plan binding it cannot say which; remove or relink one of the sets');`;
+for(const [t,names] of seenTail) if(names.length>1) misses.push('AMBIGUOUS variable tail '+t+' — the file carries it under '+names.length+' brand roots ('+names.join(', ')+'), so a plan binding it cannot say which; remove or relink one of the sets');`)();
 
 /**
  * The recursive node builder, also shared. Every hard-won detail lives in here — the unlock before
@@ -5047,7 +5047,7 @@ const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
     .replace(NEST_ITEM_PREFER_DEF_SLOT, () => (roots.some(hasNestItemPrefer) ? 'const applyNestItemPrefers=' + applyNestItemPrefersSrc() + ';' : ''))
     .replace(NEST_ITEM_PREFER_SLOT, () => (roots.some(hasNestItemPrefer) ? PAYLOAD_NEST_ITEM_PREFER : ''));
 
-const PAYLOAD_BUILD = `const __expose=[];
+const PAYLOAD_BUILD = /* @__PURE__ */ (() => `const __expose=[];
 /*__NEST_OVERRIDES_DEF__*/
 /*__NEST_ITEM_PREFER_DEF__*/
 // #2417 — NATIVE SLOTS, queued during the build like the exposures and made by \`__slotsNow\` after each conversion.
@@ -5531,7 +5531,7 @@ ${PIN_SLOT}${NEXT_SLOT}${INSET_SLOT}
   // in 'imported' mode (fills, strokes and constraints there are the glyph's own).
   if(n.type==='GLYPH'&&node.findAll){const ops=(n.glyphSvg||'').match(/<path\\b[^>]*>/g)||[];let vi=0;for(const d of node.findAll(()=>true)){let op;if(d.type==='VECTOR'){const e=ops[vi++];const mm=e&&/\\sopacity="([0-9.]+)"/.exec(e);op=mm?Number(mm[1]):1;}claimDefaults(d,n,'imported',op);}}
   return node;
-};`;
+};`)();
 
 /**
  * DECLARE the component properties on a live set. Expects `set`, `PROPS`, `one` (#1796) and `misses`
@@ -5553,7 +5553,7 @@ ${PIN_SLOT}${NEXT_SLOT}${INSET_SLOT}
  * when a handle was read: the completeness read-back no longer gates on `propIds` (see
  * `PAYLOAD_PROP_READBACK`) and the UNREADABLE miss now names its own consequence.
  */
-const PAYLOAD_DECLARE_PROPS = `// COMPONENT PROPERTIES (#487 step 6). On the SET, and only after combining — measured, not read:
+const PAYLOAD_DECLARE_PROPS = /* @__PURE__ */ (() => `// COMPONENT PROPERTIES (#487 step 6). On the SET, and only after combining — measured, not read:
 // \`addComponentProperty\` on a member throws "Can only set component property definitions on a product
 // component", so there is no per-variant path to fall back to. Declaring before the combine works via
 // the standalone-component route and the ids are then REWRITTEN by \`combineAsVariants\` (\`children#103:19\`
@@ -5593,7 +5593,7 @@ for(const p of PROPS){
   }else def=p.default;
   try{propIds.set(p.name,set.addComponentProperty(p.name,p.type,def));}
   catch(err){misses.push('property '+p.name+' -> '+p.type+' REFUSED ('+err.message+')');}
-}`;
+}`)();
 
 /**
  * NATIVE SLOT CONSTRAINTS (#2646), the paste twin of the plugin executor's pass of the same name: each SLOT property
@@ -5617,7 +5617,7 @@ let b;try{b=(set.componentPropertyDefinitions||{})[key];}catch(e){b=undefined;}c
 const g={minChildren:bs.minChildren!=null?bs.minChildren:null,maxChildren:bs.maxChildren!=null?bs.maxChildren:null,allowPreferredValuesOnly:bs.allowPreferredValuesOnly===true,displayEmptyByDefault:bs.displayEmptyByDefault===true};const gk=((b&&b.preferredValues)||[]).map(v=>String(v.key));
 if(JSON.stringify(g)!==JSON.stringify(w)||JSON.stringify(gk)!==JSON.stringify(pv.map(v=>v.key)))misses.push('property '+p.name+'.slotSettings -> NOT KEPT (wrote '+JSON.stringify(w)+' with '+pv.length+' preferred; the set holds '+JSON.stringify(g)+' with '+gk.length+')');}`;
 // #4164 (owner decision A) — the plugin executor's twin is the ICON SWAPS pass in `apps/plugin/src/write-components.ts`.
-const PAYLOAD_ICON_SWAPS = `// #4164 — ICON SWAPS: every icon component the file holds but the placeholder is a swap's preferred value, offered first; none is a named miss.
+const PAYLOAD_ICON_SWAPS = /* @__PURE__ */ (() => `// #4164 — ICON SWAPS: every icon component the file holds but the placeholder is a swap's preferred value, offered first; none is a named miss.
 {const isw=PROPS.filter(p=>p.type==='INSTANCE_SWAP'&&p.preferIcons===true);if(isw.length){const all=figma.root.findAllWithCriteria({types:['COMPONENT']});
 for(const p of isw){const key=propIds.get(p.name);if(!key)continue;const prefix=p.swapTarget.slice(0,p.swapTarget.indexOf('/')+1);const by=new Map();
 for(const c of all)if(c.name.startsWith(prefix))by.set(c.name,(by.get(c.name)||[]).concat([c]));const names=[...by.keys()].filter(n=>n!==${JSON.stringify(ICON_PLACEHOLDER)}).sort();const twice=names.filter(n=>by.get(n).length>1);
@@ -5626,7 +5626,7 @@ if(twice.length)misses.push('property '+p.name+'.preferred -> '+twice.length+' i
 if(!pv.length){if(!by.size)misses.push('property '+p.name+'.preferred -> no '+prefix+'* component in this file (build the icons first, then rebuild this one; until then the swap lists no icons first)');continue;}
 try{set.editComponentProperty(key,{preferredValues:pv});}catch(err){misses.push('property '+p.name+'.preferred -> REFUSED ('+(err&&err.message?err.message:String(err))+')');continue;}
 let b;try{b=(set.componentPropertyDefinitions||{})[key];}catch(e){b=undefined;}const gk=((b&&b.preferredValues)||[]).map(v=>String(v.key));
-if(JSON.stringify(gk)!==JSON.stringify(pv.map(v=>v.key)))misses.push('property '+p.name+'.preferred -> NOT KEPT (wrote '+pv.length+' icons; the set holds '+gk.length+')');}}}`;
+if(JSON.stringify(gk)!==JSON.stringify(pv.map(v=>v.key)))misses.push('property '+p.name+'.preferred -> NOT KEPT (wrote '+pv.length+' icons; the set holds '+gk.length+')');}}}`)();
 /** Does any INSTANCE_SWAP in a set prefer the core icons (#4164)? Gates `PAYLOAD_ICON_SWAPS` into a payload. */
 export const hasIconSwaps = (props: readonly FigmaPropertyPlan[]): boolean => props.some((p) => p.type === 'INSTANCE_SWAP' && p.preferIcons === true);
 /** Does any SLOT property in a set declare constraints (#2646)? Gates `PAYLOAD_SLOT_SETTINGS` into a payload. */
