@@ -81,7 +81,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Decide the docs-only exemption (#3698 R4)
@@ -110,11 +110,11 @@ jobs:
       # `0` rather than `2`: depth-2 gives HEAD~1, which is the base only when the branch is exactly one
       # commit long. A merge base against `origin/main` needs the branch point, and that is an unbounded
       # number of commits back — `docs/44` §6.6 proposed `2` before that was measured.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -1080,11 +1080,11 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -1148,12 +1148,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1241,11 +1241,11 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -1314,12 +1314,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1463,11 +1463,11 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -1489,12 +1489,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1523,7 +1523,7 @@ jobs:
           CHROME_SHARD: ${{ matrix.shard }}
         run: npm run -w @prism3/studio test:chrome
       - name: Hand the shard's record to chrome-shards (#2898)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chrome-record-${{ matrix.shard }}
           path: apps/studio/chrome-record/
@@ -1540,11 +1540,11 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -1553,7 +1553,7 @@ jobs:
         run: npm ci
 
       - name: Collect every shard's record (#2898)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: chrome-record-*
           path: apps/studio/chrome-record
@@ -1570,11 +1570,11 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -1596,12 +1596,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1717,7 +1717,7 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Every gate job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
