@@ -405,7 +405,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
         const el = hook(h('div', 'p3-upd-qrow p3-upd-runrow'), 'update-run-row');
         el.dataset.id = x.ids.length === 1 ? x.ids[0] : x.key;
         el.dataset.state = state;
-        const mark = state === 'done' ? glyph('check') : h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait p3-upd-runmark', state === 'running' ? '…' : undefined);
+        // The chrome's spinner without its "…" (the arc alone: a repaint mid-run would restart the dots' fade).
+        const mark = state === 'done' ? glyph('check') : h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait p3-upd-runmark');
         mark.setAttribute('aria-hidden', 'true');
         // A set the update reaches says Due, Updating, Updated (Q3170.2 A); every other row says its state.
         const set = x.step === 'update' && x.ids.length === 1 && x.key.startsWith('due=');
