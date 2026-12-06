@@ -34,11 +34,12 @@
  *   apply/runs        a confirm with the check's hash is announced and runs the update over skeleton alone, in its words.
  *   apply/after       a fresh read: skeleton current; tooltip still due; focus-ring off; spinner not checked; tag queued.
  *
- * BY-NAME MUTATIONS (each proven red, then restored; listed in the PR): `updateFile` scoping its check to every present set
- * (`present` for `scope`) → `agent/scope`; `updateFile` acting on the due sets unfiltered (`due` for `updates`) →
- * `agent/updates`, `apply/runs`; the hash comparison dropped → `apply/stale`; `'update-file'` dropped from
- * `agent-run-notice.ts`'s PREVIEWS → `agent/preview`; `dueSetsOf` in `update-scope.ts` reading `kept` as due → `panel/groups`
- * and `agent/groups` together (the shared rule).
+ * BY-NAME MUTATIONS (each proven red, then restored; listed in the PR): `updateFile`'s scope as every present set
+ * (`[...f.present]`) → `agent/scope`; its updates as the Due sets unfiltered (`due`) → `agent/updates`, `apply/runs`; its
+ * Theme and Set up file left ticked as `defaultTicks` opens them on a file not set up (a Theme-blocked set then counts as
+ * updatable) → `agent/updates`, `apply/runs`; the hash comparison dropped → `apply/stale`; `'update-file'` dropped from
+ * `agent-run-notice.ts`'s PREVIEWS → `agent/preview`; the shared `dueSetsOf` (`update-scope.ts`) also reading Updates off
+ * sets as due → `panel/groups` and `agent/groups` together, the one rule both paths run.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
