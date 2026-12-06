@@ -45,6 +45,8 @@ stopgap (wrapping plain rows to Accordion's padding). PageNav.Items already plac
   anchored on the closing line lands in the first one. A `drawnInside` ring belongs in `MUST_DRAW_INSIDE`, not
   `MUST_CLEAR_STROKE`.
 - The `#2872` executor arms (the foot pin on both legs) moved from Link to NavItem's bar, the only foot pin left.
+- `apps/plugin/suites.json`: test-canvas-furniture's floor goes 751 → 742. PageNav builds one member now, so it takes
+  no furniture (it joins `ONE_MEMBER`), and its per-set furniture assertions go with it. Deliberate, not a collapse.
 
 ### Held for the owner (see the PR's Owner calls)
 
