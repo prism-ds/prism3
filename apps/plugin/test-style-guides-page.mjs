@@ -383,6 +383,8 @@ const runGuides = async (page, catalog = CAT) => {
   ok(tick === 'true', `#4762 ticked before the run: Update file's Style guides row is ticked as Update file is chosen (${JSON.stringify(tick)})`);
   // The step asks for the file's tables afresh as it starts: one more request than before Update file's action.
   const asked = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
+  // The badge's name as Update file is chosen: while the run goes the button names the run instead (#4992 S2).
+  ticks.badge = await page.evaluate(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? null);
   await hooks.click(page.locator('[data-p3="update-go"]'));
   await posted(page, 'style-guide-catalog-request', asked + 1);
   await post(page, { type: 'style-guide-catalog', catalog });
@@ -565,7 +567,7 @@ const runGuides = async (page, catalog = CAT) => {
   await until(page, 'Docs closed', () => !document.querySelector('[data-p3="style-guides"]'));
   const badge = () => page.evaluate(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? null);
   const ticks = await runGuides(page, ALL_CHANGED);
-  const before = await badge();
+  const before = ticks.badge;
   ok(ticks.guides === 'true' && /, style guides$/.test(before ?? ''), `#4762 badge before the run: with every table stale the badge's name ends ", style guides" (${JSON.stringify(before)})`);
   const n = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
   await post(page, { type: 'style-guide-tables', tables: CAT.tables.map((t) => ({ key: t.key, title: t.title, page: `↳ ${t.page}` })) });
