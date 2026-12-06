@@ -1966,6 +1966,11 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await hooks.need(page, '[data-p3="export-page"]', { timeout: 4000 }).catch(() => {});
     // Anchored (callers pass `/^…$/`), so the match is the artifact's own button and no other that merely contains its name.
     await hooks.click(page.locator('[data-p3="export-page"] button', { hasText: artifact }), { timeout: 4000 }).catch(() => {});
+    // #4950: the rail click is a section change, so it closes an open Activity drawer (#4888), and the drawer's body keeps
+    // its room until its hide (a `display` transition, `motion-fast`) ends, when the Download button drops 151px. A forced
+    // click skips Playwright's stability wait, so a press aimed before that end lands where the button was, and downloads
+    // nothing: the control arm failed that way under the live-css sweep's load. The layout is final once motion settles.
+    await settleMotion(page, `#2007 Export › ${artifact.source.replace(/[\^$]/g, '')}`);
     return page.evaluate(() => ({
       off: document.querySelector('[data-p3="export-page"] [data-p3="dialog-confirm"]')?.disabled ?? null,
       note: document.querySelector('[data-p3="export-restore-note"]')?.textContent ?? null,
