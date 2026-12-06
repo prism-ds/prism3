@@ -46,7 +46,8 @@
  * Since #3218 the main thread's side of it is network-only too: the pairing token's clientStorage key and its readers sit
  * behind `PRISM3_NETWORK` in `main.ts`, so `[bridge-token]` checks `main.js` the same way.
  *
- * BY-NAME MUTATIONS (each proven red, then restored; #3147's are in its PR's table): `main.ts`'s three
+ * BY-NAME MUTATIONS (each proven red, then restored; #3147's are in its PR's table): `main.ts`'s `PRISM3_DEV` guard on
+ * the `ui-ready` read of the kept Agent link switch replaced with `true` → `[dev-agent-link-kept]` fails on both releases (#4994); `main.ts`'s three
  * `PRISM3_NETWORK` guards on the token replaced with `true` → `[bridge-token]` fails on `release-offline/main.js` (#3218);
  * `PRISM3_NETWORK` dropped from `build.mjs`'s main-entry define → the same (the harness fallback reads it as the network
  * build); the relay's `if (PRISM3_NETWORK)`
