@@ -33,13 +33,22 @@
  *   apply/stale       a confirm with a hash the file does not match is refused in `update-components`' words, nothing written.
  *   apply/runs        a confirm with the check's hash is announced and runs the update over skeleton alone, in its words.
  *   apply/after       a fresh read: skeleton current; tooltip still due; focus-ring off; spinner not checked; tag queued.
+ *   hold/panel        while the confirm writes, the panel's own Update file run (`update-sets`) is refused by the write's hold.
+ *   kept/groups       then spinner is recorded with kept changes (Kept edits) and usage panels are added: with no choice,
+ *                     spinner is listed and left out, and the Usage panels group (focus-ring, skeleton) is checked and runs.
+ *   kept/choice       spinner's own overwrite (`choices.sets`) brings it into the check and the update, as the panel's
+ *                     checklist does with that choice, under the panel's hash.
+ *   kept/runs         the confirm with that choice runs over the panels group and spinner.
+ *   kept/after        a fresh read finds spinner current.
  *
  * BY-NAME MUTATIONS (each proven red, then restored; listed in the PR): `updateFile`'s scope as every present set
  * (`[...f.present]`) → `agent/scope`; its updates as the Due sets unfiltered (`due`) → `agent/updates`, `apply/runs`; its
  * Theme and Set up file left ticked as `defaultTicks` opens them on a file not set up (a Theme-blocked set then counts as
  * updatable) → `agent/updates`, `apply/runs`; the hash comparison dropped → `apply/stale`; `'update-file'` dropped from
  * `agent-run-notice.ts`'s PREVIEWS → `agent/preview`; the shared `dueSetsOf` (`update-scope.ts`) also reading Updates off
- * sets as due → `panel/groups` and `agent/groups` together, the one rule both paths run.
+ * sets as due → `panel/groups` and `agent/groups` together, the one rule both paths run; `ACTIONS.updateFile` left
+ * unguarded (the bare `updateFile`) → `hold/panel`; the per-set choices ignored (`kept: new Map()` in `updateFile`) →
+ * `kept/choice`, `kept/runs`, `kept/after`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -182,11 +191,13 @@ const send = async (msg: unknown, kinds: readonly string[]): Promise<any> => {
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage(msg);
   return wait(() => posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type)));
 };
-/** One `update-file` over the desktop bridge's path: its result, and whether its start was announced busy. */
-const agent = async (args: Record<string, unknown>): Promise<{ result: any; busy: boolean }> => {
+/** One `update-file` over the desktop bridge's path: its result, and whether its start was announced busy. `during`, if
+ *  given, runs once the command has been announced as started, while it runs. */
+const agent = async (args: Record<string, unknown>, during?: () => void): Promise<{ result: any; busy: boolean }> => {
   const c = envelope('update-file', args);
   posted.length = 0;
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-command', command: c });
+  if (during) { await wait(() => posted.some((m) => m?.type === 'agent-started' && m.id === c.id)); during(); }
   const r = await wait(() => posted.find((m) => m?.type === 'agent-result' && m.result?.id === c.id));
   return { result: r?.result, busy: posted.some((m) => m?.type === 'agent-started' && m.id === c.id && m.busy === true) };
 };
@@ -233,7 +244,15 @@ const fStale = await send({ type: 'file-sets-request' }, ['file-sets']);
 const sv = stale.result?.result?.verdict;
 ok(sv?.headline === '✗ update refused' && String(sv?.summary).startsWith(`${REFUSED_LINE} Built from `) && stateOf(fStale).skeleton === 'due',
   `apply/stale: a confirm with a hash the file does not match is refused in update-components' words, nothing updated (${JSON.stringify({ headline: sv?.headline, summary: sv?.summary, skeleton: stateOf(fStale).skeleton })})`);
-const run = await agent({ confirm: true, previewHash: u?.previewHash });
+// While the confirm writes, the panel's own Update file run (`update-sets`) is sent: the write's hold (`guarded`) refuses
+// it in the guard's words, as it would a second click. The panel's message carries a hash no check gave, so if it were
+// let through it would answer as a stale update (`component-update-result`), not as a refusal.
+const run = await agent({ confirm: true, previewHash: u?.previewHash }, () => {
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-sets', defs: ['tooltip'], previewHash: 'panel-mid-run', handEdits: 'keep' });
+});
+const midRun = posted.filter((m) => m?.type === 'refused' || (m?.type === 'component-update-result' && m?.headline === '✗ update refused'));
+ok(midRun.length === 1 && midRun[0].type === 'refused' && midRun[0].code === 'busy' && midRun[0].agent === false && midRun[0].held === 'build-components' && midRun[0].cmd === 'build-components',
+  `hold/panel: a panel Update file run sent while update-file's confirm writes is refused by the write's hold, in the guard's words (${JSON.stringify(midRun.map((m) => ({ type: m.type, code: m.code, agent: m.agent, held: m.held, cmd: m.cmd, headline: m.headline })))})`);
 const rv = run.result?.result?.verdict;
 const outcomes: any[] = run.result?.result?.data?.update?.outcomes ?? [];
 // skeleton's drawing already matches today's plan (only its ledger entry names an earlier def), so the update finds it
@@ -243,6 +262,47 @@ ok(run.busy && rv?.headline === '✓ already up to date' && same(outcomes.map((o
 const fAfter = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(same(stateOf(fAfter), { skeleton: 'current', tooltip: 'due', 'focus-ring': 'off', spinner: 'unrecorded' }) && same(fAfter?.queued, ['tag']),
   `apply/after: a fresh read finds skeleton current, tooltip still due, focus-ring off, spinner not checked, tag queued (${JSON.stringify({ state: stateOf(fAfter), queued: fAfter?.queued })})`);
+
+/* ── KEPT EDITS AND USAGE PANELS ─────────────────────────────────────────────────────────────────────────────── */
+// The world moves on: spinner's entry is recorded as today's def builds it, with changes its last update held back for
+// kept hand edits (Kept edits, #3421); and Documentation adds usage panels, so the sets with none are the Usage panels
+// group (#3137). The held change is a literal.
+const spinnerDef = materializeForBrand(componentDefs.find((d) => d.id === 'spinner')!, null);
+recordSets(root as never, { spinner: { ...entryFor(spinnerDef, figmaAnatomySet(spinnerDef, { swapTarget: SWAP_TARGET })), held: { members: 1, changes: ['a change kept back'] } } });
+writeDocSettings(root as never, { panels: true, cover: true, styleGuide: null });
+// Hand-typed: spinner under Kept edits; the Usage panels group is the sets with no panel, less the Due sets and the queue
+// (focus-ring and skeleton; tooltip is due); tooltip still blocked. The panels group is ticked by default, so its sets
+// are checked and run; spinner joins only with a choice other than Keep.
+const KEPT_GROUPS = { toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: ['spinner'], off: ['focus-ring'], notChecked: ['icon'], panels: ['focus-ring', 'skeleton'] };
+const KEPT_SCOPE = ['focus-ring', 'skeleton', 'tooltip'];
+const KEPT_UPDATES = ['focus-ring', 'skeleton'];
+const CHOSEN_SCOPE = ['focus-ring', 'spinner', 'skeleton', 'tooltip'];
+const CHOSEN_UPDATES = ['focus-ring', 'skeleton', 'spinner'];
+// The panel's rule lists its scope Due first, then the panels group, then the Kept edits sets run; the check reads them in
+// catalog order (above).
+const CHOSEN_PANEL_SCOPE = ['tooltip', 'focus-ring', 'skeleton', 'spinner'];
+const CHOICE = { sets: { spinner: { handEdits: 'overwrite' } } };
+const keptDry = await agent({});
+const k0 = keptDry.result?.result?.data?.updateFile;
+ok(same(k0?.groups, KEPT_GROUPS) && same(k0?.sets?.map((x: any) => x.def), KEPT_SCOPE) && same(k0?.updates, KEPT_UPDATES),
+  `kept/groups: with no choice, spinner is listed under Kept edits and left out; the Usage panels group is checked and runs (${JSON.stringify({ groups: k0?.groups, sets: k0?.sets?.map((x: any) => x.def), updates: k0?.updates, error: keptDry.result?.error })})`);
+const keptChosen = await agent({ choices: CHOICE });
+const k1 = keptChosen.result?.result?.data?.updateFile;
+// The panel's own rules, with spinner's choice in the checklist (`ticks.kept`), over the same read: the same scope and hash.
+const fk = await send({ type: 'file-sets-request' }, ['file-sets']) as FileSets & { queued: string[] };
+const fkf = { ...fk, error: fk?.error ?? null } as FileSets;
+const kTicks = { ...defaultTicks(catalog, fkf, fk?.queued ?? null), setup: false, theme: false, kept: new Map([['spinner', 'overwrite' as const]]) };
+const kScope = checkScopeOf(dueSetsOf(catalog, fkf), kTicks, panelSetsOf(catalog, fkf, fk?.queued ?? null), keptSetsOf(catalog, fkf));
+const kc = await send({ type: 'update-check-request', defs: kScope }, ['update-check']);
+ok(same(k1?.sets?.map((x: any) => x.def), CHOSEN_SCOPE) && same(k1?.updates, CHOSEN_UPDATES) && same(kScope, CHOSEN_PANEL_SCOPE) && k1?.previewHash === kc?.previewHash,
+  `kept/choice: spinner's own overwrite brings it into the check and the update, as the panel's checklist does with that choice, under the panel's hash (${JSON.stringify({ sets: k1?.sets?.map((x: any) => x.def), updates: k1?.updates, panelScope: kScope, hash: [k1?.previewHash, kc?.previewHash] })})`);
+const keptRun = await agent({ confirm: true, previewHash: k1?.previewHash, choices: CHOICE });
+const kOutcomes: any[] = keptRun.result?.result?.data?.update?.outcomes ?? [];
+ok(keptRun.busy && same(kOutcomes.map((o) => o.def), ['focus-ring', 'spinner', 'skeleton']),
+  `kept/runs: the confirm with that choice runs the update over the panels group and spinner (${JSON.stringify({ busy: keptRun.busy, outcomes: kOutcomes.map((o) => o.def), headline: keptRun.result?.result?.verdict?.headline, error: keptRun.result?.error })})`);
+const fKept = await send({ type: 'file-sets-request' }, ['file-sets']);
+ok(same(stateOf(fKept), { skeleton: 'current', tooltip: 'due', 'focus-ring': 'off', spinner: 'current' }),
+  `kept/after: a fresh read finds spinner current, its kept changes written (${JSON.stringify(stateOf(fKept))})`);
 
 console.log = log;
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

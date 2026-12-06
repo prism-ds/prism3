@@ -60,7 +60,8 @@
  * elicit/update-file-check · elicit/update-file · elicit/update-file-decline · elicit/update-file-per-set · elicit/update-file-no-check ·
  * elicit/update-file-keep (#4994 PR A: update-file's overwrite is asked about as update-components' is. MUTATIONS, each failing by
  * name: `overwritesHandEdits` matching update-components alone → `elicit/update-file`, `elicit/update-file-per-set`;
- * `checkFor` not matching an update-file check, or `handEditsOverwritten` not reading `updateFile.sets` → `elicit/update-file`)
+ * `checkFor` not matching an update-file check, or `handEditsOverwritten` not reading `updateFile.sets` → `elicit/update-file`,
+ * `elicit/update-file-per-set`)
  * elicit/plugin · elicit/check · handshake/<asked>-elicitation · elicit/ask · elicit/counts · elicit/decline · elicit/cancel · elicit/accept ·
  * elicit/per-set · elicit/no-check · elicit/keep · elicit/nothing-lost · elicit/bad-answer · elicit/task · elicit/no-capability · elicit/url-only ·
  * arm/0-elicit · skills/request-id · elicit/file-name · elicit/file-name-clean · elicit/file-name-long · elicit/file-older-plugin ·
