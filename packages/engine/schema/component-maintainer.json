@@ -4843,7 +4843,7 @@
       "notes": {
         "contested": [
           "HELD FOR THE OWNER (#2609): the bottom and full members' build size (360 wide, and 640 tall for full), the title-to-description gap (space.100) and the title-to-close gap (space.200), the body placeholder copy, and the description text property's Figma name (\"description text\").",
-          "HELD FOR THE OWNER'S VISUAL QA (#2877): the end member's build size (480 wide, 800 tall), its cap at 100vw − 48px in code, and the 768px width below which the docs recommend full or bottom instead.",
+          "HELD FOR THE OWNER'S VISUAL QA (#2877): the end member's build size (480 wide, 800 tall).",
           "The close button sits at the header's top edge, beside the first line of the title, without an offset that centers it on that line: whether the title moves down to center on the 44px button is held for the owner's visual QA."
         ],
         "unverified": [
@@ -4862,9 +4862,12 @@
           "Owner decision Q-M5 A (2026-11-07, #3413; #3488), amending Q491 A: under reduced motion every placement and the backdrop fade only, on `motion.duration-reduced.normal`, instead of opening and closing at once. A fade is not vestibular motion, and an instant swap of a full-screen layer loses the cue that a new layer opened. The movement is substituted, not deleted (`prism3-motion` R7), as Toast already does.",
           "Owner decision Q721 A (2026-10-27, #3049; Q3049.1 C, Q3049.2 A, Q3049.3 A, Q3049.4): the panel fills with its own role, `color.foreground.raised`, not the card surface. It holds the card surface unless the brand sets `raisedSurface` to `page` or `white`, which acts in light and hc-light only, so every dialog keeps its lift in dark.",
           "Owner decision Q492 B (2026-10-20, on #2877), built on #2880 with every recommendation accepted (2026-10-21): a fourth footer, `fill`, in the order inline, stacked, fill, none, that nests the Button group at `layout=fill` on every placement. The halves stay equal at every width and a long label wraps inside its button; nothing switches to stacked by itself, and the docs say to pick stacked for long labels. One to three buttons, as the `actions` slot allows, two being the case it is for. The defaults are Cancel then Save, with Cancel a Button.Neutral where the file has it.",
+          "Owner decision A (2026-12-06, #4976): no API change for an end panel on a phone. The end panel stays 480px wide, at most `100vw − 48px`, now stated in the `size` and `placement` prop text as well as under 1.4.10 Reflow; below 768px the docs prefer full for a form and bottom for a short list; and the usage tells a design file to resize an end panel on a small frame to the frame width less 48 (327 on a 375 frame). The 48px gutter and the 768px width are the owner's numbers, no longer held for the visual QA on #2877. A start-edge navigation drawer (Q488) is left for the navigation drawer work.",
           "Owner decision #3392 A (2026-11-18), superseding Q303/Q489 for the axis: `size` is not a variant. It changed only the centered panel's built width, so Dialog is one set of 16 members, the designer or the container sets the width, and 400, 560 and 720px are the recommended sizes. The code prop stays. An Update file moves each existing `size=medium` member off the axis in place and removes the `size=small` and `size=large` members."
         ],
-        "projection": []
+        "projection": [
+          "An end panel's cap, `100vw − 48px`, has no form in Figma, which has no viewport unit: the end members are built 480 wide, and on a small frame the designer resizes the instance to the frame width less 48 (327 on a 375 frame). A `maxWidth` of 480 would cap only an instance that fills a wider auto-layout frame, and a side sheet sits at the frame edge, so the shell carries no cap (#4976)."
+        ]
       },
       "docGaps": [
         {

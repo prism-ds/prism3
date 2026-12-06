@@ -34,8 +34,10 @@
  * member's size comes from `builtSize`: a center member is built at 560, the recommended medium width; a bottom or full member at 360, a
  * small phone's width and the narrowest common one above the 320px reflow floor; a full member at 640 tall too; an end
  * member at 480 wide (Q489 A) and 800 tall. Full and end grow the body to take the height, so the footer sits at the
- * bottom. The phone numbers are this build's and are held for the owner on #2609; the end member's 800 height, its cap
- * at `100vw − 48px` and the 768px recommendation below are held for the owner's visual QA on #2877.
+ * bottom. The phone numbers are this build's and are held for the owner on #2609; the end member's 800 height is held
+ * for the owner's visual QA on #2877. Its cap at `100vw − 48px` and the 768px width below which the docs prefer full or
+ * bottom are the owner's numbers (#4976, owner decision A, 2026-12-06), and a design file, which has no viewport unit,
+ * resizes an end panel on a small frame to the frame width less 48.
  *
  * ── PARTS ─────────────────────────────────────────────────────────────────────────────────────────────────
  *
@@ -77,8 +79,8 @@ export const dialog: ComponentDef = {
     { name: 'children', type: 'node', required: true, description: 'The body content. The body is the only part that scrolls; the header and footer stay in place.' },
     { name: 'actions', type: 'slot', anyOf: ['button', 'button-destructive', 'button-neutral'], minItems: 1, maxItems: 3, required: false, description: 'The footer buttons, one to three Button elements, laid out by a Button group. Inline and fill, the main action last (Cancel, then Save); stacked, the main action first. Fill suits two. Name each by what it does.' },
     { name: 'role', type: "enum: 'dialog' | 'alertdialog'", values: ['dialog', 'alertdialog'], default: 'dialog', required: false, description: 'dialog for a task or form. alertdialog for a confirmation that interrupts and needs an answer: it hides the close button, a backdrop click does not close it, and focus starts on the least destructive action.' },
-    { name: 'placement', type: "enum: 'center' | 'bottom' | 'full' | 'end'", values: ['center', 'bottom', 'full', 'end'], default: 'center', required: false, description: 'Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text. Set per breakpoint; nothing switches automatically.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The width of a centered panel. The recommended widths are 400px (small), 560px (medium, the default) and 720px (large); in a design file the designer sets the width. On a small screen a centered panel is as wide as the screen less its margins. Bottom and full panels are full width, and an end panel is 480px wide, so all three ignore it.' },
+    { name: 'placement', type: "enum: 'center' | 'bottom' | 'full' | 'end'", values: ['center', 'bottom', 'full', 'end'], default: 'center', required: false, description: 'Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text, 480px wide and at most the viewport width less 48px. Set per breakpoint; nothing switches automatically.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The width of a centered panel. The recommended widths are 400px (small), 560px (medium, the default) and 720px (large); in a design file the designer sets the width. On a small screen a centered panel is as wide as the screen less its margins. Bottom and full panels are full width, and an end panel is 480px wide, at most the viewport width less 48px, so all three ignore it.' },
     { name: 'footer', type: "enum: 'inline' | 'stacked' | 'fill' | 'none'", values: ['inline', 'stacked', 'fill', 'none'], default: 'inline', required: false, description: 'How the actions are laid out. inline is a row at the end edge; stacked is full-width buttons, the main action on top; fill is a row whose buttons share the width equally, the main action last; none is for a dialog whose body holds its own actions.' },
   ],
 
@@ -463,7 +465,7 @@ export const dialog: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a Dialog when the user must make a decision or finish a short task before going on, and needs the page behind for context: a confirmation, a short form, a choice. Center it on every screen by default; on a small screen, open it as a bottom sheet for a short choice within thumb reach, or full screen for a form that needs the whole screen. On a wide screen, open a panel the user works in beside the page, such as sign-in or filters, at the end edge; below 768px, switch it to full for a form or bottom for a short list. Use role alertdialog for a confirmation that interrupts, such as deleting something. Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet; the title still names the dialog for assistive technology.',
+    usage: 'Use a Dialog when the user must make a decision or finish a short task before going on, and needs the page behind for context: a confirmation, a short form, a choice. Center it on every screen by default; on a small screen, open it as a bottom sheet for a short choice within thumb reach, or full screen for a form that needs the whole screen. On a wide screen, open a panel the user works in beside the page, such as sign-in or filters, at the end edge; below 768px, prefer full for a form and bottom for a short list. In a design file, which has no viewport unit, resize an end panel on a small frame to the frame width less 48px, for example 327px on a 375px frame. Use role alertdialog for a confirmation that interrupts, such as deleting something. Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet; the title still names the dialog for assistive technology.',
     do: [
       'Name the task in the title, and the action in the main button',
       'Keep the close button on a standard dialog',
@@ -508,9 +510,12 @@ export const dialog: ComponentDef = {
   motion: motionOf(['dialog/enter', 'dialog/exit', 'dialog/bottom/enter', 'dialog/bottom/exit', 'dialog/end/enter', 'dialog/end/exit'], { reduceMotion: 'A fade is not movement, and it keeps the cue that a layer opened or closed.' }),
 
   notes: {
+    projection: [
+      'An end panel\'s cap, `100vw − 48px`, has no form in Figma, which has no viewport unit: the end members are built 480 wide, and on a small frame the designer resizes the instance to the frame width less 48 (327 on a 375 frame). A `maxWidth` of 480 would cap only an instance that fills a wider auto-layout frame, and a side sheet sits at the frame edge, so the shell carries no cap (#4976).',
+    ],
     contested: [
       'HELD FOR THE OWNER (#2609): the bottom and full members\' build size (360 wide, and 640 tall for full), the title-to-description gap (space.100) and the title-to-close gap (space.200), the body placeholder copy, and the description text property\'s Figma name ("description text").',
-      'HELD FOR THE OWNER\'S VISUAL QA (#2877): the end member\'s build size (480 wide, 800 tall), its cap at 100vw − 48px in code, and the 768px width below which the docs recommend full or bottom instead.',
+      'HELD FOR THE OWNER\'S VISUAL QA (#2877): the end member\'s build size (480 wide, 800 tall).',
       'The close button sits at the header\'s top edge, beside the first line of the title, without an offset that centers it on that line: whether the title moves down to center on the 44px button is held for the owner\'s visual QA.',
     ],
     unverified: [
@@ -529,6 +534,7 @@ export const dialog: ComponentDef = {
       'Owner decision Q-M5 A (2026-11-07, #3413; #3488), amending Q491 A: under reduced motion every placement and the backdrop fade only, on `motion.duration-reduced.normal`, instead of opening and closing at once. A fade is not vestibular motion, and an instant swap of a full-screen layer loses the cue that a new layer opened. The movement is substituted, not deleted (`prism3-motion` R7), as Toast already does.',
       'Owner decision Q721 A (2026-10-27, #3049; Q3049.1 C, Q3049.2 A, Q3049.3 A, Q3049.4): the panel fills with its own role, `color.foreground.raised`, not the card surface. It holds the card surface unless the brand sets `raisedSurface` to `page` or `white`, which acts in light and hc-light only, so every dialog keeps its lift in dark.',
       'Owner decision Q492 B (2026-10-20, on #2877), built on #2880 with every recommendation accepted (2026-10-21): a fourth footer, `fill`, in the order inline, stacked, fill, none, that nests the Button group at `layout=fill` on every placement. The halves stay equal at every width and a long label wraps inside its button; nothing switches to stacked by itself, and the docs say to pick stacked for long labels. One to three buttons, as the `actions` slot allows, two being the case it is for. The defaults are Cancel then Save, with Cancel a Button.Neutral where the file has it.',
+      'Owner decision A (2026-12-06, #4976): no API change for an end panel on a phone. The end panel stays 480px wide, at most `100vw − 48px`, now stated in the `size` and `placement` prop text as well as under 1.4.10 Reflow; below 768px the docs prefer full for a form and bottom for a short list; and the usage tells a design file to resize an end panel on a small frame to the frame width less 48 (327 on a 375 frame). The 48px gutter and the 768px width are the owner\'s numbers, no longer held for the visual QA on #2877. A start-edge navigation drawer (Q488) is left for the navigation drawer work.',
       'Owner decision #3392 A (2026-11-18), superseding Q303/Q489 for the axis: `size` is not a variant. It changed only the centered panel\'s built width, so Dialog is one set of 16 members, the designer or the container sets the width, and 400, 560 and 720px are the recommended sizes. The code prop stays. An Update file moves each existing `size=medium` member off the axis in place and removes the `size=small` and `size=large` members.',
     ],
   },
