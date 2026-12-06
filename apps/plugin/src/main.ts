@@ -143,6 +143,18 @@ const sendBridgeToken = async (): Promise<void> => {
   }
   postToUi({ type: 'agent-bridge-token', token });
 };
+/** #4994 (owner decision, 2026-12-06; pre-release): a DEVELOPMENT build (`dist/`) remembers the Agent link's switch
+ *  across launches, per person and per machine like the Theme choice. Written only by the owner's switch (`agent-link`),
+ *  never by closing the plugin, which turns the link off without forgetting the choice. Read on `ui-ready`, and a stored
+ *  `true` switches the link on as the switch would (inbox entries already waiting are answered `stale`, `agent-link.ts`).
+ *  Every use sits behind `(typeof PRISM3_DEV === 'boolean' && PRISM3_DEV)`, written out at the site as the bridge token's
+ *  guards are: the define folds it to `false` in a release build (`release/`, `release-offline/`), which carries none of
+ *  it and keeps the link off at every launch (`lint-release-bundle.ts` holds `[dev-agent-link-kept]`), and a harness that
+ *  imports this file without setting `globalThis.PRISM3_DEV` gets the release build's answer, not a ReferenceError. */
+const AGENT_LINK_KEY = 'prism3:agent-link-on';
+/** Whether the owner's switch was used since this session's `ui-ready` read began: a switch made while the read was
+ *  still waiting wins over the stored choice. Dev builds only, like the key. */
+let agentLinkSwitched = false;
 /** The open Activity drawer's height, as the person dragged it (#2176, the owner's AD1): kept like the Theme choice. */
 const ACTIVITY_HEIGHT_KEY = 'prism3:activity-height';
 /** Where the bar's Docs opens (#2637, owner decision Q384 A): the docs landing page on the studio's web address, which
@@ -2726,7 +2738,8 @@ export const ACTIONS: AgentActions = {
 };
 
 /**
- * THE AGENT LINK (off until the owner switches it on in the panel; never persisted). Commands arrive as
+ * THE AGENT LINK (off until the owner switches it on in the panel; a release build never persists it, a development
+ * build remembers the owner's switch across launches, #4994). Commands arrive as
  * data and are routed by name into `ACTIONS` — see `agent-link.ts` for the mailbox and `agent-dispatch.ts`
  * for the routing. `status` reads the file's themed state the way `restoreToUi` and `seedFromFile` do,
  * without posting anything.
@@ -2875,8 +2888,14 @@ onUiMessage((msg: UiToMain) => {
     case 'ui-ready':
       // UI's listener is attached — rehydrate the knobs, then run the boot read-back (seed summary).
       restoreToUi();
-      // The link is off on every launch; the panel's control starts from this.
+      // The link is off on every launch of a release build; the panel's control starts from this. A development build
+      // then switches it on if the owner left it on (#4994, `AGENT_LINK_KEY`).
       postToUi({ type: 'agent-link-state', state: agentLink.state() });
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) {
+        agentLinkSwitched = false;
+        void Promise.resolve().then(() => figma.clientStorage.getAsync(AGENT_LINK_KEY))
+          .then((v: unknown) => { if (v === true && !agentLinkSwitched) agentLink.setOn(true); }).catch(() => {/* storage unavailable: off */});
+      }
       void sendThemePref();
       void sendActivityHeight();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
@@ -3043,6 +3062,11 @@ onUiMessage((msg: UiToMain) => {
     case 'agent-link':
       // The owner's switch — the only way the link turns on. See `agent-link.ts`.
       agentLink.setOn(msg.on);
+      // #4994: a development build remembers the switch for the next launch; a release build keeps nothing.
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) {
+        agentLinkSwitched = true;
+        void Promise.resolve().then(() => figma.clientStorage.setAsync(AGENT_LINK_KEY, msg.on === true)).catch(() => {/* best-effort */});
+      }
       // #2949: the strip's Turn off also restores the full window (and so does any switch-off while minimized).
       if (!msg.on) setMinimized(false);
       return;
