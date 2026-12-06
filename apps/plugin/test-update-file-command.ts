@@ -1,0 +1,248 @@
+/**
+ * #4994 PR A — THE AGENT'S `update-file` PLANS AND RUNS UPDATE FILE AS THE PANEL DOES, THROUGH THE REAL `main.ts`.
+ *
+ *   npx tsx apps/plugin/test-update-file-command.ts
+ *
+ * WHY. JOB 129's panel listed nothing to update while the bridge's `update-components` listed 74: the panel scopes its
+ * check to the as-built ledger's due list (`state/update-file.ts`), the bridge dry-runs every set. `update-file` runs the
+ * panel's own rules (`state/update-scope.ts`) over the panel's own read (`readFileSets`) and check (`checkScoped`), then
+ * the panel's own apply (`updateComponents`, the `update-sets` action).
+ *
+ * THE WORLD, in the shared component shim (the host of `test-update-renamed-main.ts`), five sets with no nested set:
+ *   · skeleton    built from an earlier def (its ledger entry's `def` hash moved): Due, and the update can act on it;
+ *   · tooltip     the same, and a variable it binds is gone from the file: Due, but blocked (Can't update yet);
+ *   · focus-ring  the same, with its updates turned off by the designer: Updates off, never due;
+ *   · spinner     built, with no ledger entry: Not checked yet;
+ *   · tag         not in the file, in the add queue: To add.
+ * (and the icon the sets swap to, a stand-in component named `icon/…`, reads as the Icon set with no entry: Not checked yet.)
+ *
+ * THE TWO PATHS over that one state:
+ *   PANEL   the messages Update file's checklist posts (`file-sets-request`, then `update-check-request` over the scope its
+ *           rules give, with the panel's own catalog `catalogOf(componentDefs, …)`), read with the rules the shell reads;
+ *   AGENT   `update-file` as a desktop-bridge command (`agent-command`), its result's `updateFile` data.
+ * INDEPENDENCE (docs/34): neither path is the other's oracle. Each is held to the hand-typed groups, scope and update list
+ * below; then the agent's check is compared with the panel's (hash and every set). What the apply did is read off the
+ * file afterwards (`file-sets`, a fresh read), never from the apply's report.
+ *
+ * Arms, each failing by name:
+ *   panel/groups      the panel's rules read the groups below from `main.ts`'s `file-sets`.
+ *   agent/groups      `update-file`'s dry run lists the same groups, literally.
+ *   agent/scope       its check covers exactly the panel's scope (skeleton, tooltip), with the panel's hash and sets.
+ *   agent/updates     the sets the update would act on: skeleton (tooltip is blocked).
+ *   agent/preview     the dry run writes nothing and is not announced (no busy mark, `agent-run-notice.ts`).
+ *   apply/stale       a confirm with a hash the file does not match is refused in `update-components`' words, nothing written.
+ *   apply/runs        a confirm with the check's hash is announced and runs the update over skeleton alone, in its words.
+ *   apply/after       a fresh read: skeleton current; tooltip still due; focus-ring off; spinner not checked; tag queued.
+ *
+ * BY-NAME MUTATIONS (each proven red, then restored; listed in the PR): `updateFile` scoping its check to every present set
+ * (`present` for `scope`) → `agent/scope`; `updateFile` acting on the due sets unfiltered (`due` for `updates`) →
+ * `agent/updates`, `apply/runs`; the hash comparison dropped → `apply/stale`; `'update-file'` dropped from
+ * `agent-run-notice.ts`'s PREVIEWS → `agent/preview`; `dueSetsOf` in `update-scope.ts` reading `kept` as due → `panel/groups`
+ * and `agent/groups` together (the shared rule).
+ */
+import { makeShim } from './component-shim';
+import type { Node } from './component-shim';
+import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
+import { SWAP_TARGET } from './src/build-deps';
+import { materializeForBrand } from './src/brand-def';
+import { applyComponentPlan } from './src/write-components';
+import { entryFor, recordSets } from './src/as-built-ledger';
+import { writeUpdatesOff } from './src/updates-off';
+import { setQueued } from './src/add-queue';
+import { writeDocSettings } from './src/doc-settings';
+import { envelope } from './agent-snippets';
+import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
+import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, unrecordedOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
+import { leafForDef } from './src/file-taxonomy';
+
+let failed = 0;
+let executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+console.log('update-file plans and runs Update file as the panel does, through the real main.ts (#4994 PR A)');
+
+/* ── hand-typed expectations ─────────────────────────────────────────────────────────────────────────────── */
+// `icon` is Not checked yet too: the icon the sets swap to stands in the file as a component named `icon/…` (Dependencies,
+// below), which reads as the Icon set present with no ledger entry, as it would in a real file.
+const GROUPS = { toAdd: ['tag'], due: ['skeleton'], blocked: ['tooltip'], kept: [], off: ['focus-ring'], notChecked: ['icon', 'spinner'], panels: [] };
+const SCOPE = ['skeleton', 'tooltip'];
+const UPDATES = ['skeleton'];
+const REFUSED_LINE = 'Nothing was updated: the file changed since the check. Run the check again, then confirm the new one.';
+
+/* ── the world ───────────────────────────────────────────────────────────────────────────────────────────── */
+const BUILT = ['skeleton', 'tooltip', 'focus-ring', 'spinner'] as const;
+const plansOf = (id: string): AnatomyPlan[] => figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === id)!, null), { swapTarget: SWAP_TARGET });
+const plans = new Map(BUILT.map((id) => [id, plansOf(id)] as const));
+const all = [...plans.values()].flat();
+const varsOf = (id: string): string[] => [...new Set(plans.get(id)!.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))];
+const liveVars = new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']);
+// The variable tooltip loses: one it binds that no other set here binds, so only tooltip is blocked.
+const others = new Set(BUILT.filter((id) => id !== 'tooltip').flatMap(varsOf));
+const GONE = varsOf('tooltip').find((v) => !others.has(v));
+if (!GONE) throw new Error('fixture: tooltip binds no variable of its own');
+
+type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
+type ShimPage = { id: string; name: string; type: 'PAGE'; isPageDivider: boolean; parent: unknown; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown; findAllWithCriteria(c: Criteria): Node[] };
+const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
+const pages: ShimPage[] = [];
+const detach = (c: Node): void => { const p = c.parent as { children?: Node[] } | null | undefined; const i = p?.children?.indexOf(c) ?? -1; if (i >= 0) p!.children!.splice(i, 1); };
+const mkPage = (name: string): ShimPage => {
+  const p: ShimPage = {
+    id: `PAGE:${pages.length + 1}`, name, type: 'PAGE', isPageDivider: false, parent: null, children: [],
+    appendChild(c) { detach(c); this.children.push(c); c.parent = this as unknown as Node; },
+    insertChild(at, c) { detach(c); c.parent = this as unknown as Node; this.children.splice(Math.max(0, Math.min(at, this.children.length)), 0, c); },
+    findOne(pred) { return this.children.find(pred) ?? null; },
+    findAllWithCriteria(c) {
+      if (c.types?.includes('COMPONENT')) shim.root.findAllWithCriteria({ types: ['COMPONENT'] });
+      return below(this).filter((n) => (!c.types || c.types.includes(String(n.type)))
+        && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as any).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+    },
+  };
+  pages.push(p);
+  return p;
+};
+const page = mkPage('Components');
+const shim = makeShim({
+  liveVars,
+  styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
+  effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
+  page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
+}) as Record<string, any>;
+const root = shim.root as Record<string, unknown>;
+const pluginData = new Map<string, string>();
+const sharedData = new Map<string, string>();
+Object.defineProperty(root, 'children', { get: () => pages });
+Object.assign(root, {
+  name: 'update-file test file', type: 'DOCUMENT',
+  insertChild: (index: number, child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.splice(Math.max(0, Math.min(index, pages.length)), 0, child); child.parent = root; },
+  appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); child.parent = root; },
+  getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
+  setSharedPluginData: (ns: string, k: string, v: string) => { if (v === '') sharedData.delete(`${ns}:${k}`); else sharedData.set(`${ns}:${k}`, v); },
+  getSharedPluginDataKeys: (ns: string) => [...sharedData.keys()].filter((x) => x.startsWith(`${ns}:`)).map((x) => x.slice(ns.length + 1)),
+  getPluginData: (k: string) => pluginData.get(k) ?? '',
+  setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
+});
+for (const p of pages) p.parent = root;
+const posted: any[] = [];
+const empty = async () => [];
+Object.assign(shim, {
+  showUI: () => undefined,
+  ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
+  on: () => undefined,
+  notify: () => ({ cancel: () => undefined }),
+  createPage: () => { const p = mkPage(''); p.parent = root; return p; },
+  setCurrentPageAsync: async () => undefined,
+  listAvailableFontsAsync: empty,
+  getLocalPaintStylesAsync: empty,
+  getLocalGridStylesAsync: empty,
+});
+// What the sets swap to (the icon swap target, the focus ring's own name), as live components on a page of their own.
+const deps = mkPage('Dependencies');
+deps.parent = root;
+for (const name of [SWAP_TARGET]) {
+  const c = shim.createComponentFromNode(shim.createFrame());
+  c.name = name;
+  deps.appendChild(c);
+}
+for (const id of BUILT) {
+  const r = await applyComponentPlan(plans.get(id)!, shim as never, id === 'spinner' && componentDefs.find((d) => d.id === id)?.figmaProperties?.emitAsComponents ? { emitAsComponents: true } : undefined);
+  if (r.misses.length) throw new Error(`premise: ${id} built with ${r.misses.length} miss(es): ${r.misses[0]}`);
+}
+const setOf = (id: string): Node | undefined => pages.flatMap((p) => below(p)).find((n) => n.type === 'COMPONENT_SET' && n.name === id);
+// The ledger: three sets built from a def that has moved since; spinner has no entry.
+const moved = (id: string) => ({ ...entryFor(materializeForBrand(componentDefs.find((d) => d.id === id)!, null)), def: 'built-before-4994' });
+recordSets(root as never, { skeleton: moved('skeleton'), tooltip: moved('tooltip'), 'focus-ring': moved('focus-ring') });
+writeUpdatesOff(setOf('focus-ring'), 'designer');
+setQueued(root as never, ['tag'], true);
+writeDocSettings(root as never, { panels: false, cover: true, styleGuide: null });
+liveVars.delete(GONE);
+ok(!!setOf('skeleton') && !!setOf('tooltip') && !!setOf('focus-ring') && !setOf('tag'), `fixture: skeleton, tooltip and focus-ring are sets in the file, tag is not (tooltip loses ${GONE})`);
+
+const g = globalThis as Record<string, unknown>;
+g.figma = shim; g.__html__ = ''; g.PRISM3_DEV = false; g.PRISM3_BUILD = '2026-12-06T00:00:00Z tree-test0000';
+const log = console.log;
+console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
+await import('./src/main');
+
+const realTimeout = globalThis.setTimeout;
+const wait = async (pred: () => any, ms = 180_000): Promise<any> => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { const r = pred(); if (r) return r; await new Promise((res) => realTimeout(res, 2)); }
+  return null;
+};
+const send = async (msg: unknown, kinds: readonly string[]): Promise<any> => {
+  posted.length = 0;
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage(msg);
+  return wait(() => posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type)));
+};
+/** One `update-file` over the desktop bridge's path: its result, and whether its start was announced busy. */
+const agent = async (args: Record<string, unknown>): Promise<{ result: any; busy: boolean }> => {
+  const c = envelope('update-file', args);
+  posted.length = 0;
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-command', command: c });
+  const r = await wait(() => posted.find((m) => m?.type === 'agent-result' && m.result?.id === c.id));
+  return { result: r?.result, busy: posted.some((m) => m?.type === 'agent-started' && m.id === c.id && m.busy === true) };
+};
+const stateOf = (f: any) => Object.fromEntries(BUILT.map((id) => [id, f?.due?.[id]?.state ?? 'unrecorded']));
+
+// The open's own reads, waited out whole.
+posted.length = 0;
+(shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'ui-ready' });
+await wait(() => posted.some((m) => m?.type === 'hand-edits' && m.done === true));
+(shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-link', on: true });
+
+/* ── PANEL ───────────────────────────────────────────────────────────────────────────────────────────────── */
+const placeOf = (id: string) => { const at = leafForDef(id); return at ? { page: at.leaf.page, section: at.section.header } : null; };
+const catalog = catalogOf(componentDefs, (d) => figmaAnatomySet(d, { swapTarget: CATALOG_SWAP_TARGET }), placeOf);
+const f0 = await send({ type: 'file-sets-request' }, ['file-sets']) as FileSets & { queued: string[] };
+const f = { ...f0, error: f0?.error ?? null } as FileSets;
+// Theme and Set up file unticked: the run `update-file` stands for has neither step (an agent sends `apply-theme` and
+// `file-setup`), and this file is not set up, where the checklist would open with both ticked.
+const ticks = { ...defaultTicks(catalog, f, f0?.queued ?? null), setup: false, theme: false };
+const pDue = dueSetsOf(catalog, f), pKept = keptSetsOf(catalog, f), pPanels = panelSetsOf(catalog, f, f0?.queued ?? null);
+const pScope = checkScopeOf(pDue, ticks, pPanels, pKept);
+const pc = await send({ type: 'update-check-request', defs: pScope }, ['update-check']);
+const pBlocked = blockedDueOf(pDue, pc, false);
+const panelGroups = { toAdd: f0?.queued, due: pDue.filter((id) => !pBlocked.includes(id)), blocked: pBlocked, kept: pKept, off: offSetsOf(catalog, f), notChecked: unrecordedOf(catalog, f), panels: pPanels };
+ok(same(panelGroups, GROUPS) && same(pScope, SCOPE), `panel/groups: the panel's rules over main.ts's read give the groups and scope typed here (${JSON.stringify({ panelGroups, pScope })})`);
+
+/* ── AGENT ───────────────────────────────────────────────────────────────────────────────────────────────── */
+// The file's data less the agent link's own records (`prism3agent`: the link record names each command it ran).
+const fileData = (): string => JSON.stringify([[...sharedData].filter(([k]) => !k.startsWith('prism3agent:')), [...pluginData]]);
+const fileBefore = fileData();
+const dry = await agent({});
+const u = dry.result?.result?.data?.updateFile;
+ok(!!u && same(u?.groups, GROUPS), `agent/groups: update-file's dry run lists the groups typed here (${JSON.stringify(u?.groups ?? dry.result?.error)})`);
+ok(same(u?.sets?.map((s: any) => s.def), SCOPE) && u?.previewHash === pc?.previewHash && same(u?.sets, pc?.sets),
+  `agent/scope: its check covers the panel's scope, with the panel's previewHash and every set as the panel's check reads it (${JSON.stringify({ sets: u?.sets?.map((s: any) => s.def), hash: [u?.previewHash, pc?.previewHash] })})`);
+ok(same(u?.updates, UPDATES) && same(updateDefsOf(ticks, pc, pPanels, pKept), UPDATES) && u?.sets?.find((s: any) => s.def === 'tooltip')?.blocked === true,
+  `agent/updates: the update would act on skeleton alone, as the panel's rule says; tooltip reads blocked (${JSON.stringify({ updates: u?.updates, tooltip: u?.sets?.find((s: any) => s.def === 'tooltip')?.reasons })})`);
+ok(!dry.busy && fileData() === fileBefore,
+  `agent/preview: the dry run writes nothing to the file's data and is not announced as a write (busy: ${dry.busy})`);
+
+/* ── APPLY ───────────────────────────────────────────────────────────────────────────────────────────────── */
+const stale = await agent({ confirm: true, previewHash: 'not-the-check' });
+const fStale = await send({ type: 'file-sets-request' }, ['file-sets']);
+const sv = stale.result?.result?.verdict;
+ok(sv?.headline === '✗ update refused' && String(sv?.summary).startsWith(`${REFUSED_LINE} Built from `) && stateOf(fStale).skeleton === 'due',
+  `apply/stale: a confirm with a hash the file does not match is refused in update-components' words, nothing updated (${JSON.stringify({ headline: sv?.headline, summary: sv?.summary, skeleton: stateOf(fStale).skeleton })})`);
+const run = await agent({ confirm: true, previewHash: u?.previewHash });
+const rv = run.result?.result?.verdict;
+const outcomes: any[] = run.result?.result?.data?.update?.outcomes ?? [];
+// skeleton's drawing already matches today's plan (only its ledger entry names an earlier def), so the update finds it
+// up to date and records it so: the verdict says that, in the update's own words.
+ok(run.busy && rv?.headline === '✓ already up to date' && same(outcomes.map((o) => o.def), UPDATES) && String(rv?.summary ?? '').startsWith('skeleton: already up to date.\n'),
+  `apply/runs: a confirm with the check's hash is announced and runs the update over skeleton alone (${JSON.stringify({ busy: run.busy, headline: rv?.headline, outcomes: outcomes.map((o) => o.def), summary: String(rv?.summary ?? '').slice(0, 200), error: run.result?.error })})`);
+const fAfter = await send({ type: 'file-sets-request' }, ['file-sets']);
+ok(same(stateOf(fAfter), { skeleton: 'current', tooltip: 'due', 'focus-ring': 'off', spinner: 'unrecorded' }) && same(fAfter?.queued, ['tag']),
+  `apply/after: a fresh read finds skeleton current, tooltip still due, focus-ring off, spinner not checked, tag queued (${JSON.stringify({ state: stateOf(fAfter), queued: fAfter?.queued })})`);
+
+console.log = log;
+console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
+process.exit(failed ? 1 : 0);

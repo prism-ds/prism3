@@ -40,7 +40,7 @@ export const AGENT_PROTOCOL_VERSION = 1;
 
 /** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
  *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override'] as const;
+export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override'] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
@@ -75,6 +75,15 @@ export type AgentArgs = {
    *  (PR 2). The plugin reads the file again and refuses when it no longer hashes the same. No `def` means every
    *  def that projects a set. */
   'update-components': { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs };
+  /** #4994: Update file's Update step, planned by the panel's own rules: the sets its checklist lists as due (plus the
+   *  Usage panels group, and each Kept edits set left kept), checked as the checklist checks them, against the file's stored
+   *  brand. `confirm: false` (or absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash,
+   *  updates, groups { toAdd, due, blocked, kept, off, notChecked, panels }, due: { <set>: why }, sets: each set as the
+   *  check reads it, missing, refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the
+   *  file moved, then updates the `updates` sets as Update file does, with `handEdits` (default keep) for every set. It
+   *  runs no other step: Set up file, Theme, To add and Style guides are `file-setup`, `apply-theme`, `build-components`
+   *  and `style-guide`. */
+  'update-file': { confirm: false; handEdits?: 'keep' | 'overwrite' | 'accept' } | { confirm: true; previewHash: string; handEdits?: 'keep' | 'overwrite' | 'accept' };
   /** #2265: record the as-built baseline on members built before it existed. No `def` means every set. */
   'capture-baseline': { def?: string };
   /** #2283: the one-time Adopt (§10 Q4). Records and stamps members Prism3 did not build, so an update can
@@ -360,6 +369,20 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
         return { ok: true, command: { ...base, cmd: 'update-components', args: { ...(args.def === undefined ? {} : { def: args.def as string }), confirm: true, previewHash: args.previewHash, ...(choices ? { choices } : {}) } } };
       }
       return { ok: true, command: { ...base, cmd: 'update-components', args: args.def === undefined ? { confirm: false } : { def: args.def, confirm: false } } };
+    case 'update-file': {
+      if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
+        return fail('bad-args', 'update-file takes args.confirm: false (or none) to check, true to apply');
+      }
+      if (args.handEdits !== undefined && !(HAND_EDIT_CHOICES as readonly unknown[]).includes(args.handEdits)) {
+        return fail('bad-args', `update-file takes args.handEdits: ${HAND_EDIT_CHOICES.join(' | ')}, or none to keep them`);
+      }
+      const handEdits = args.handEdits === undefined ? {} : { handEdits: args.handEdits as (typeof HAND_EDIT_CHOICES)[number] };
+      if (args.confirm !== true) return { ok: true, command: { ...base, cmd: 'update-file', args: { confirm: false, ...handEdits } } };
+      if (typeof args.previewHash !== 'string' || !args.previewHash) {
+        return fail('bad-args', 'update-file with confirm: true needs args.previewHash: the previewHash its check returned');
+      }
+      return { ok: true, command: { ...base, cmd: 'update-file', args: { confirm: true, previewHash: args.previewHash, ...handEdits } } };
+    }
     case 'capture-baseline':
       if (args.def !== undefined && (typeof args.def !== 'string' || !args.def)) {
         return fail('bad-args', 'capture-baseline takes args.def: a component def id, or no def for every set');

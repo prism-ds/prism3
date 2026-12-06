@@ -150,6 +150,7 @@ export const WRITES: Record<string, string> = {
   prune: 'With confirm: false, nothing: a preview of what would go, whose result carries a previewHash. With confirm: true and that previewHash, saves a named version, then deletes the variables and styles the brand no longer emits, recomputed from a fresh read; refused when the file does not hold the brand sent, or no longer hashes the same.',
   readback: 'Nothing. Reads the file\'s themed state and a census of every component page.',
   'update-components': 'With confirm: false (or none), nothing: a check whose result carries a previewHash. With confirm: true and that previewHash, updates the sets in place; refused when the file no longer hashes the same.',
+  'update-file': 'With confirm: false (or none), nothing: the check of the sets Update file lists as due, whose result carries a previewHash. With confirm: true and that previewHash, updates those sets in place as Update file does, and saves a named version first; refused when the file no longer hashes the same.',
   'capture-baseline': 'Plugin data only: the as-built record on members built before it existed.',
   'adopt-members': 'Plugin data only: records and stamps members Prism3 did not build, so an update can bring them to the plan.',
   'draw-specs': 'Canvas frames only: a spec panel beside each family\'s usage panel, replacing its earlier unedited one and keeping an edited one aside as "(edited)". Never a component set, a variable or a style.',
