@@ -1461,7 +1461,7 @@ return {set:set.name,id:set.id,variants:built.length,size:[set.width,set.height]
  */
 const PAYLOAD_PLACE_FIRST = `const __prior=()=>figma.currentPage.children.map(n=>({t:n.type,x:n.x||0,y:n.y||0,w:n.width||0,h:n.height||0,hd:/^(INSTANCE|FRAME)$/.test(n.type)&&/^_section-header$/i.test(n.name)}));
 const __place=(set,prior)=>{const S=prior.filter(b=>b.t==='COMPONENT_SET'&&!b.hd),H=prior.find(b=>b.hd),y=H&&!S.length?H.y+H.h+80:Math.min(...(S.length?S:prior).map(b=>b.y)),B=prior.filter(b=>b.y<y+set.height&&b.y+b.h>y);let x=H?H.x:Math.max(...(B.length?B:prior).map(b=>b.x+b.w))+160;if(H)for(let p=1;p;){p=0;for(const b of B)if(b.x<x+set.width+160&&b.x+b.w+160>x){x=b.x+b.w+160;p=1;}}set.x=x;set.y=y;},__over=()=>{};`;
-const PAYLOAD_PLACE_LATER = `const __prior=()=>[],__place=()=>{},__over=s=>{const X=s.x||0,Y=s.y||0;for(const n of figma.currentPage.children){const x=n.x||0,y=n.y||0;if(n!==s&&x<X+s.width&&x+(n.width||0)>X&&y<Y+s.height&&y+(n.height||0)>Y)misses.push("set -> OVERLAPS '"+n.name+"' (the grown set covers it; nothing was moved, so move one of them clear)");}};`;
+const PAYLOAD_PLACE_LATER = `const __prior=()=>[],__place=()=>{},__over=s=>{if(s.parent.type!=='PAGE')return;const X=s.x||0,Y=s.y||0;for(const n of figma.currentPage.children){const x=n.x||0,y=n.y||0;if(n!==s&&x<X+s.width&&x+(n.width||0)>X&&y<Y+s.height&&y+(n.height||0)>Y)misses.push("set -> OVERLAPS '"+n.name+"' (the grown set covers it; nothing was moved, so move one of them clear)");}};`;
 const PAYLOAD_CHUNK_BODY = `// FIND OR CREATE. Append mode is chosen by what is in the FILE, not by the chunk index: a re-run of
 // chunk 0 against a set that already exists must append (and then skip everything by name) rather than
 // combine a second set beside the first.
@@ -1595,6 +1595,9 @@ if(created&&prior.length)__place(set,prior);
 // #1856 (owner, 2026-11-20, option 2) — SO EVERY LATER CHUNK REPORTS AN OVERLAP AS A MISS, after the resize, and
 // moves nothing: the designer may have moved the set on purpose. \`__over\` checks the grown set's box against every
 // other top-level node on the page, hidden ones too, as \`__prior\` counts them; edges that only touch do not overlap.
+// A TOP-LEVEL SET ONLY: \`findOne\` above searches descendants, so a set a designer moved into a section or frame is
+// found too, and its x/y are relative to that parent while the page's children are in page coordinates. Comparing the
+// two would name the set's own section, or a node nowhere near it, so a nested set is not checked at all.
 // Chunk 1 ships a no-op (it placed the set clear of everything a moment ago), every later chunk the check
 // (PAYLOAD_PLACE_LATER), so the bytes land where chunk 1's placement helpers no longer do. Miss wording DRAFT.
 __over(set);

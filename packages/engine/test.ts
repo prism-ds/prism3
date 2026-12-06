@@ -25799,7 +25799,7 @@ arm: {
      *  Both exist because they answer different questions: `insetValue` is how the not-a-number case is
      *  reached (one bad value, whichever name asks), and `varOverrides` is how the two halves of the ring's
      *  coordinate are given DIFFERENT values, which is the only way to tell a sum from a doubling (#801). */
-    type StubOpts = { vars?: string[]; styles?: string[]; comps?: string[]; page?: StubPage; insetValue?: unknown; varOverrides?: Record<string, unknown>; varValues?: Record<string, number>; fileNodes?: StubFileNode[]; nestedInstanceParts?: string[]; nestedItems?: Record<string, { name: string; set: string; member: string }[]>; compTexts?: Record<string, Record<string, string>>; effectStyles?: string[]; gradientDiscard?: 'paint' | 'bindings'; textMetrics?: { fontSize: number; lineHeight: { unit: string; value: number } }; setStrokes?: Record<string, unknown>[]; noSlots?: boolean; colors?: Record<string, { r: number; g: number; b: number; a: number }>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; unavailableFonts?: string[]; fontRefusal?: 'error' | 'string'; discardLiteralFills?: string[]; compKeys?: boolean };
+    type StubOpts = { vars?: string[]; styles?: string[]; comps?: string[]; page?: StubPage; insetValue?: unknown; varOverrides?: Record<string, unknown>; varValues?: Record<string, number>; fileNodes?: StubFileNode[]; nestedInstanceParts?: string[]; nestedItems?: Record<string, { name: string; set: string; member: string }[]>; compTexts?: Record<string, Record<string, string>>; effectStyles?: string[]; gradientDiscard?: 'paint' | 'bindings'; textMetrics?: { fontSize: number; lineHeight: { unit: string; value: number } }; setStrokes?: Record<string, unknown>[]; noSlots?: boolean; colors?: Record<string, { r: number; g: number; b: number; a: number }>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; unavailableFonts?: string[]; fontRefusal?: 'error' | 'string'; discardLiteralFills?: string[]; compKeys?: boolean; deepFind?: boolean };
     /** The two halves of a focus ring's coordinate, the real Ref Legacy values (`focus.ring.offset` /
      *  `focus.ring.width` — both 2 in every emitted brand). NAMED, and named HERE, because they are the
      *  stub's INPUT and the geometry assertions' EXPECTED at once, and #801 is what that costs when the
@@ -26709,6 +26709,9 @@ arm: {
           guardRefs(set, (id) => defs[id]);
           // Into the PAGE, so a later chunk's `findOne` can find it — and only when a page was supplied,
           // which keeps every pre-existing caller on exactly the stub it had.
+          // #1856 — a set made on the page has the PAGE as its parent, as on the host: the paste's overlap check reads
+          // `set.parent.type` and checks only a top-level set.
+          if (page) set.parent = figmaStub.currentPage;
           page?.children.push(set);
           return set;
         },
@@ -26730,9 +26733,16 @@ arm: {
         // and type, so `findOne` has to be real; a stub returning `null` would send every chunk down the
         // combine branch and build N separate sets while every assertion below still passed.
         currentPage: {
+          type: 'PAGE',
           appendChild: (c: Record<string, unknown>) => { page?.children.push(c); },
           get children() { return page?.children ?? []; },
-          findOne: (pred: (n: unknown) => boolean) => (page?.children ?? []).find(pred) ?? null,
+          // `deepFind` (#1856): the host's `findOne`, which searches DESCENDANTS, so a later chunk finds a set a designer
+          // moved into a section. Off by default, so every other caller keeps the flat search it was written against.
+          findOne: (pred: (n: unknown) => boolean) => {
+            if (!opts.deepFind) return (page?.children ?? []).find(pred) ?? null;
+            const walk = (ns: Record<string, unknown>[]): unknown => { for (const n of ns) { if (pred(n)) return n; const f = walk((n.children as Record<string, unknown>[] | undefined) ?? []); if (f) return f; } return null; };
+            return walk(page?.children ?? []);
+          },
         },
       };
       // A reference naming a property that does not exist THROWS in real Figma, and that is the one
@@ -29910,30 +29920,62 @@ arm: {
         // (l) #1856 (owner, 2026-11-20, option 2) — A LATER CHUNK THAT GROWS THE SET OVER A NEIGHBOR REPORTS IT BY NAME, AND
         // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 132 high (pinned
         // below as the input this arm rests on). An `intro` frame at x -560..-160, y 0..40 anchors the row at y 0 and puts
-        // the set 160 right of it, at 0,0. A `caption` at x 100..300, y 250..290 is below chunk 1's 132 rows, so chunk 1
-        // does not count it, and inside the finished set's 496x348, so a later chunk grows the set over it. The plugin
-        // places once, at the finished height, so it counts the caption and pushes the set past it: 300 + 160 = 460,0.
-        const OVER = "set -> OVERLAPS 'caption' (the grown set covers it; nothing was moved, so move one of them clear)";
+        // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 132 rows, so chunk 1 does not count it,
+        // against the finished set's 0..496 x 0..348:
+        //   `caption`    x 100..300, y 250..290 — well inside, so a later chunk grows the set over it: REPORTED;
+        //   `one-px-in`  x 495..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
+        //   `edge-right` x 496..600, y 200..240 — touches the right edge only: NOT reported;
+        //   `edge-below` x 100..200, y 348..400 — touches the bottom edge only: NOT reported.
+        // The plugin places once, at the finished height, so it counts every node whose top is above 348 and pushes the
+        // set past the rightmost of them: 600 + 160 = 760,0.
+        const OVER = (name: string) => `set -> OVERLAPS '${name}' (the grown set covers it; nothing was moved, so move one of them clear)`;
+        const WANT = [OVER('caption'), OVER('one-px-in')];
         const band = () => [
           { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
           { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
+          { type: 'FRAME', name: 'edge-right', x: 496, y: 200, width: 104, height: 40 },
+          { type: 'FRAME', name: 'edge-below', x: 100, y: 348, width: 100, height: 52 },
+          { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
         ];
         const oneChunkPage: StubPage = { children: band() };
         await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: oneChunkPage });
         ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x132',
-          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above the caption at y 250 (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
+          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
         const overRuns = await paste(btn, overPage);
         const overOf = (r: PayloadResult) => r.misses.filter((m) => m.startsWith('set -> OVERLAPS'));
-        ok(overRuns.length === 4 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[3]!)) === JSON.stringify([OVER]),
+        ok(overRuns.length === 4 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[3]!)) === JSON.stringify(WANT),
           `#1856 a later chunk that grows the set over its neighbor reports the miss by name; chunk 1, which placed it clear, does not (${overRuns.length} chunks; per chunk ${JSON.stringify(overRuns.map(overOf))})`);
+        ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
+          `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         const caption = overPage.children.find((n) => n.name === 'caption');
-        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x348' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m === OVER)),
+        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x348' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => WANT.includes(m))),
           `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x348, the caption at 100,250, and no other node is named (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
+        // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
+        // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
+        const rerun1 = await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: overPage });
+        ok(rerun1.set === 'button' && rerun1.added === 0 && overOf(rerun1).length === 0,
+          `#1856 chunk 1 re-run over a set that already overlaps the caption reports no overlap: only later chunks check (set ${String(rerun1.set)}, added ${String(rerun1.added)}, ${JSON.stringify(overOf(rerun1))})`);
+        // A NESTED SET IS NOT CHECKED. The designer moved the finished set into a section at 5000,5000; its x/y, 100,100, are
+        // now relative to the section. A top-level `note` at page 200,200 is nowhere near the set's page box (5100..5596), but
+        // compared in the wrong frame it would read as covered, and so would the section itself. With the host's
+        // descendant-searching `findOne`, every chunk finds the set (so the run is not vacuous) and names nothing.
+        const nestPage: StubPage = { children: [] };
+        await paste(btn, nestPage);
+        const nested = setOf(nestPage)!;
+        const section: Record<string, unknown> = { type: 'SECTION', name: 'Components', x: 5000, y: 5000, width: 3000, height: 3000, children: [nested] };
+        nested.parent = section;
+        nested.x = 100;
+        nested.y = 100;
+        nestPage.children.splice(0, nestPage.children.length, section, { type: 'FRAME', name: 'note', x: 200, y: 200, width: 100, height: 40 });
+        const nestRuns: PayloadResult[] = [];
+        for (const c of planSetChunks(btn)) nestRuns.push(await runPayload(c.js, { ...optsOf(btn), page: nestPage, deepFind: true }));
+        ok(nestRuns.length === 4 && nestRuns.every((r) => r.set === 'button' && r.added === 0) && nestRuns.every((r) => overOf(r).length === 0),
+          `#1856 a set nested in a section is not checked against the page's nodes: no chunk names the section or the note (sets ${JSON.stringify(nestRuns.map((r) => r.set))}, per chunk ${JSON.stringify(nestRuns.map(overOf))})`);
         const overPlug: StubPage = { children: band() };
         await plug(btn, overPlug);
-        ok(at(setOf(overPlug)) === '460,0',
-          `#1856 contrast: the plugin, placing at the finished height, pushes the set past the caption to 460,0 (got ${at(setOf(overPlug))})`);
+        ok(at(setOf(overPlug)) === '760,0',
+          `#1856 contrast: the plugin, placing at the finished height, pushes the set past every node in its rows to 760,0 (got ${at(setOf(overPlug))})`);
       }
 
       // ---- #1377 / #1392: THE PAYLOAD EXECUTOR'S EXPOSURE WRITE, over EVERY nest-exposed def -------
