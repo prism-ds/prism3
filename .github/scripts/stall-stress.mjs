@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+/**
+ * #4465 — THE TYPE-PAGE STALL, LOOPED. TEMPORARY: a diagnostic, not a gate.
+ *
+ *   node .github/scripts/stall-stress.mjs run [--minutes 60] [--reps <n>] [--sections 20,35] [--out apps/studio/chrome-record/stall-stress]
+ *   node .github/scripts/stall-stress.mjs summary [--out apps/studio/chrome-record/stall-stress]
+ *
+ * Added 2026-12-06 (owner, option B on #4465). DELETE this file and `.github/workflows/stall-stress.yml` once the
+ * stall's cause is fixed; the `CHROME_SECTIONS` selector in `apps/studio/test-chrome.mjs` can stay or go with them.
+ *
+ * WHY. About 1% of chrome shard runs stall: a page draws no frame for a minute or more, and 53 of the 76 hits in three
+ * weeks (2026-11-15 to 2026-12-06) were on the Type page. #5017 made every located stall carry `nativeReading`, what
+ * the kernel saw each browser process doing. At CI's rate, a reading would take weeks to come by itself, so the
+ * scheduled workflow runs only the sections that stalled, over and over, on CI's runner image, browser and flags.
+ *
+ * `run` starts `apps/studio/test-chrome.mjs` once per repetition, with `CHROME_SECTIONS`, the way a CI shard starts
+ * it: a fresh Node process and a fresh browser each time, each case in its own context. It writes each repetition's
+ * output, every line stamped with the UTC time, to `<out>/rep-<n>.log`, and copies a failed repetition's log and
+ * record to `<out>/hits/rep-<n>/`, the artifact the workflow uploads. It stops at `--reps` or when the next repetition
+ * would not finish inside `--minutes`, and always exits 0: a hit is data here.
+ *
+ * `summary` reads `<out>` and writes one row per failure line in a failed repetition to `$GITHUB_STEP_SUMMARY` (or
+ * stdout): the section, the time, each renderer's main-thread state and the busiest thread from the kernel reading,
+ * or "no kernel reading" when the line carries none. It exits 1 when a repetition failed, so a run with a hit reads
+ * red in the run list. The workflow is never required and nothing reads its result.
+ */
+import { spawn } from 'node:child_process';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const STUDIO = join(REPO, 'apps/studio');
+const RECORD = join(STUDIO, 'chrome-record/sections.json');
+/** The sections whose arms stalled on the Type page, 2026-11-15 to 2026-12-06 (#4465, comment 7459170120): #2183
+ *  type-fluid (35), QA-B9 (21), §43 (43), #3117 (3117), #2192 (30b), section 20 (20) and S6.3 Type edits (20b). */
+const SECTIONS = ['20', '20b', '21', '30b', '3117', '35', '43'];
+/** A repetition still running after this long is killed and counted as a hit: a stall the suite's own watchdog missed. */
+const REP_LIMIT_MS = 25 * 60 * 1000;
+
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
+};
+const OUT = resolve(REPO, arg('out', 'apps/studio/chrome-record/stall-stress'));   // ignored with the records
+const stamp = () => new Date().toISOString().slice(11, 19) + 'Z';
+
+const run = async () => {
+  const sections = (arg('sections', process.env.STALL_SECTIONS || '') || SECTIONS.join(',')).trim();
+  if (!/^[\w-]+(,[\w-]+)*$/.test(sections)) { console.error(`✗ --sections "${sections}" is not a comma-separated list of section ids`); process.exit(2); }
+  const minutes = Number(arg('minutes', process.env.STALL_MINUTES || '60'));
+  const reps = Number(arg('reps', process.env.STALL_REPS || 'Infinity'));
+  if (!(minutes > 0) || !(reps > 0)) { console.error('✗ --minutes and --reps must be positive numbers'); process.exit(2); }
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(OUT, { recursive: true });
+  const deadline = Date.now() + minutes * 60000;
+  const runs = [];
+  console.log(`stall stress (#4465): sections ${sections}, for ${minutes} min${Number.isFinite(reps) ? ` or ${reps} repetitions` : ''}`);
+  for (let rep = 1; rep <= reps; rep++) {
+    // The next repetition starts only if one as long as the slowest so far would end inside the budget.
+    const slowest = Math.max(0, ...runs.map((r) => r.ms));
+    if (rep > 1 && Date.now() + slowest > deadline) break;
+    const name = `rep-${String(rep).padStart(2, '0')}`;
+    const log = join(OUT, `${name}.log`);
+    rmSync(RECORD, { force: true });
+    const started = Date.now();
+    const code = await new Promise((done) => {
+      const child = spawn(process.execPath, ['test-chrome.mjs'], { cwd: STUDIO, env: { ...process.env, CHROME_SHARD: '', CHROME_SECTIONS: sections }, stdio: ['ignore', 'pipe', 'pipe'] });
+      const killer = setTimeout(() => { appendFileSync(log, `[${stamp()}]   ✗ stall stress: the repetition ran past ${REP_LIMIT_MS / 60000} min, so it was killed\n`); child.kill('SIGKILL'); }, REP_LIMIT_MS);
+      const tail = { out: '', err: '' };
+      const take = (k) => (buf) => {
+        const lines = (tail[k] + buf.toString()).split('\n');
+        tail[k] = lines.pop();
+        for (const l of lines) { appendFileSync(log, `[${stamp()}] ${l}\n`); (k === 'err' ? process.stderr : process.stdout).write(`${name} ${l}\n`); }
+      };
+      child.stdout.on('data', take('out'));
+      child.stderr.on('data', take('err'));
+      child.on('close', (c, sig) => {
+        clearTimeout(killer);
+        for (const k of ['out', 'err']) if (tail[k]) appendFileSync(log, `[${stamp()}] ${tail[k]}\n`);
+        done(c ?? (sig ? 128 : 1));
+      });
+    });
+    const ms = Date.now() - started;
+    runs.push({ rep, name, started: new Date(started).toISOString(), ms, code });
+    console.log(`${name}: exit ${code} after ${(ms / 60000).toFixed(1)} min`);
+    if (code !== 0) {
+      const dir = join(OUT, 'hits', name);
+      mkdirSync(dir, { recursive: true });
+      copyFileSync(log, join(dir, `${name}.log`));
+      if (existsSync(RECORD)) copyFileSync(RECORD, join(dir, 'sections.json'));
+    }
+    writeFileSync(join(OUT, 'runs.json'), `${JSON.stringify({ sections, minutes, runs }, null, 1)}\n`);
+  }
+};
+
+/** A failure line that reads as the stall, not as an ordinary assertion. */
+const STALL = /render(?:s|ed) no frame|no progress for \d+s|Timeout [\d.]+ms exceeded|did not return within|did not settle within|not running JavaScript|ran past \d+ min|the kernel, over/;
+/** What the kernel reading says, from one failure line: each renderer's main thread, and the busiest thread anywhere. */
+export const readingOf = (line) => {
+  const m = /the kernel, over [\d.]+s: (.*?); host load ([\d.?]+), pressure \(some, 10s\) ([^,]*), (\S+ MB) free/.exec(line);
+  if (!m) return null;
+  const procs = m[1].split('; ').map((p) => /^(\S+) (\d+): main (.*?)(?:, busiest (.*?))?(?:, (.*))?$/.exec(p)).filter(Boolean);
+  const main = procs.filter((p) => p[1] === 'renderer').map((p) => `renderer ${p[2]}: ${p[3]}`);
+  const ms = (s) => Number(/\+(\d+)ms$/.exec(s ?? '')?.[1] ?? -1);
+  const busy = procs.filter((p) => p[4]).sort((a, b) => ms(b[4]) - ms(a[4]))[0];
+  return { main: main.length ? main.join('; ') : 'no renderer read', busiest: busy ? `${busy[1]} ${busy[2]}: ${busy[4]}` : 'none used CPU', host: `load ${m[2]}, pressure ${m[3]}, ${m[4]} free` };
+};
+
+/** The section a line of the suite is in: the last guard above it. */
+const sectionAt = (n) => {
+  const src = readFileSync(join(STUDIO, 'test-chrome.mjs'), 'utf8').split('\n').slice(0, n);
+  for (let i = src.length - 1; i >= 0; i--) { const m = /^if \(runs\('([^']+)'\)\)/.exec(src[i]); if (m) return m[1]; }
+  return '?';
+};
+
+const summary = () => {
+  const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 300);
+  let meta = { sections: '?', runs: [] };
+  try { meta = JSON.parse(readFileSync(join(OUT, 'runs.json'), 'utf8')); } catch { /* no repetition finished */ }
+  const hits = meta.runs.filter((r) => r.code !== 0);
+  const total = meta.runs.reduce((a, r) => a + r.ms, 0);
+  const md = [`## Stall stress (#4465): ${hits.length} hit(s) in ${meta.runs.length} repetition(s)`, '',
+    `Sections ${meta.sections}; ${(total / 60000).toFixed(0)} min of suite time. Each hit's full log is in the \`stall-report-*\` artifact.`, ''];
+  if (!meta.runs.length) md.push('No repetition finished: read the job log.');
+  if (hits.length) md.push('| repetition | section | time (UTC) | main thread | busiest thread | host | line |', '|---|---|---|---|---|---|---|');
+  for (const r of hits) {
+    const dir = join(OUT, 'hits', r.name);
+    const lines = readFileSync(join(dir, `${r.name}.log`), 'utf8').split('\n');
+    let record = null;
+    try { record = JSON.parse(readFileSync(join(dir, 'sections.json'), 'utf8')); } catch { /* the run stopped before it wrote one */ }
+    const fails = lines.map((l) => /^\[(\S+)\]\s+✗ (.*)$/.exec(l)).filter(Boolean);
+    // An error thrown out of the suite prints no ✗ line: take its message, and its section from the stack's line.
+    if (!fails.length) {
+      const err = lines.map((l) => /^\[(\S+)\] (\w*Error\b.*|\w+\.\w+: .*)$/.exec(l)).find(Boolean);
+      const at = lines.map((l) => /test-chrome\.mjs:(\d+):\d+/.exec(l)).filter(Boolean).pop();   // the outermost frame
+      if (err) fails.push([null, err[1], `${at ? `section ${sectionAt(Number(at[1]))}: ` : ''}uncaught: ${err[2]}`]);
+    }
+    const stalls = fails.filter((f) => STALL.test(f[2]));
+    for (const [, time, text] of stalls.length ? stalls : fails.slice(0, 3)) {
+      const section = /^section (\S+): (?:no progress|uncaught)/.exec(text)?.[1]
+        ?? record?.sections.find((s) => s.assertions.includes(text))?.id
+        ?? `? (${text.split(':')[0].slice(0, 40)})`;
+      const k = readingOf(text);
+      md.push(`| ${r.name} | ${cell(section)} | ${time} | ${cell(k ? k.main : 'no kernel reading')} | ${cell(k ? k.busiest : '—')} | ${cell(k ? k.host : '—')} | ${cell(text.slice(0, 160))} |`);
+    }
+    if (!fails.length) md.push(`| ${r.name} | ? | ${r.started.slice(11, 19)}Z | exit ${r.code}, no failure line | — | — | — |`);
+  }
+  const text = `${md.join('\n')}\n`;
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+  process.stdout.write(text);
+  if (hits.length) process.exit(1);
+};
+
+const mode = process.argv[2];
+if (import.meta.url === `file://${process.argv[1]}`) {
+  if (mode === 'run') await run();
+  else if (mode === 'summary') summary();
+  else { console.error('usage: stall-stress.mjs run|summary [--minutes n] [--reps n] [--sections a,b] [--out dir]'); process.exit(2); }
+}
