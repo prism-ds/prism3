@@ -27,11 +27,24 @@
  *   guides/unknown     a table key the file does not list is refused by name, nothing saved.
  *   off/route          updates-off and the panel's message reach `ACTIONS.updatesOff` with the same arguments.
  *   apply/collisions   apply-theme with collisions reaches `ACTIONS.applyTheme` with them, as the panel's message does.
+ *   queue/unknown      an id that is not a set Prism3 builds is refused by name, the command fails, nothing is written.
+ *   off/real           updates-off, unstubbed: off, then back on, read back off the set's own mark.
+ *   off/held by the panel   an agent's updates-off while the panel's holds the file is refused busy, writing nothing;
+ *                      the panel's second click is refused too.
+ *   off/announced      the agent's updates-off is announced: agent-started's busy, and the run notice's words.
+ *   off/held by the agent   the panel's updates-off while the agent's holds the file is refused busy.
+ *   apply/keys         the real Apply Theme into the file shim: a refusal gives each conflict its `key` in data.
+ *   apply/chosen       a Rename onto a taken name is refused again, with `data.chosen`, nothing written.
+ *   apply/applies      sent back with `data.chosen` and the new key, the apply writes, the person's items left alone.
  *
  * BY-NAME MUTATIONS (each proven red, then restored; listed in the PR): `addQueue` posting to the panel directly instead
  * of through its sink → `queue/agent`; `panelsAdd` saving `panels: false` → `panels/agent`; `styleGuideSelect` ignoring
  * `add` → `guides/add`; its unknown-key refusal dropped → `guides/unknown`; the `apply-theme` route passing no collisions →
- * `apply/collisions`; the `updates-off` route swapping `off` → `off/route`.
+ * `apply/collisions`; the `updates-off` route swapping `off` → `off/route`. From the review of #5005: `ACTIONS.updatesOff`
+ * unguarded (M1) → `off/held by the panel`, `off/held by the agent`; `updates-off` dropped from `guardFor` (M2) →
+ * `off/announced`; `setUpdatesOff` writing `designer` on back on (M7) → `off/real`; the agent's conflicts without `key` →
+ * `apply/keys`; `chosen` left out of the agent's data → `apply/chosen`; `renamedOf` dropping the suffix → `apply/chosen`;
+ * the unknown-id refusal dropped → `queue/unknown`; `style-guide-select`'s refusal without `ok: false` → `guides/unknown`.
  */
 import { envelope } from './agent-snippets';
 import { readDocSettings } from './src/doc-settings';
