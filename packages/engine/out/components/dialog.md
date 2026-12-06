@@ -20,7 +20,7 @@ A modal panel over the page for a short task or a decision the user makes before
 Shown on the default member: placement `center`, footer `inline`.
 
 1. **Panel** — The panel: the surface, its shadow and its corners. It pads the top and bottom; the header, body and footer pad their own sides, so a divider runs edge to edge.
-2. **Header** — The header: the title and description, then the close button at the end edge.
+2. **Header** (optional) — The header: the title and description, then the close button at the end edge. Shown by default.
 3. **Title box** — The title and the description under it. It fills the header beside the close button.
 4. **Title** (optional) — The title: the dialog's accessible name. It wraps onto more lines rather than truncating. Shown by default; when hidden, it keeps its text and style and still names the dialog.
 5. **Description** (optional) — The optional description under the title, in secondary text. Hidden by default.
@@ -54,6 +54,7 @@ Use a Dialog when the user must make a decision or finish a short task before go
 - Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked
 - Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels
 - Let only the body scroll, and keep the footer in view
+- Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.
 
 ### Don't
 
@@ -371,6 +372,7 @@ Keyed by `placement`, `footer`.
 | --- | --- | --- |
 | `title` | text | `Dialog title` |
 | `description text` | text | `Supporting text` |
+| `header` | boolean | `true` |
 | `show title` | boolean | `true` |
 | `description` | boolean | `false` |
 | `close` | boolean | `true` |

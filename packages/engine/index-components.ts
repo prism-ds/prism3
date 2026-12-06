@@ -17,8 +17,8 @@ export {
   applyMinWidthRatio, applyNestItemPrefers, applyNestOverrides, applyOutlineInteraction, applySpacingDensity,
   applyTagStyle, applyWeightIntent, checkAnatomySet, fieldStyleFor, figmaAnatomyMembers, figmaAnatomyPlan,
   figmaAnatomySet, figmaTextStyleName, figmaVarName, glyphLayerOpacities, nestMissAdvice, nestVariantMatch,
-  nestVariantMissAdvice, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetChunks,
-  planSetLayout, planSetProperties, planStamp, planTextStyles, planToPluginJs, resolveNestMember, swapMissAdvice,
+  nestVariantMissAdvice, planBoundVars, planComponentName, planEffectStyles, planPaintVars,
+  planSetLayout, planSetProperties, planStamp, planTextStyles, resolveNestMember, swapMissAdvice,
 } from './anatomy-figma';
 export type { AnatomyPlan, ButtonLayout, FigmaNodePlan, SwapFound, WeightAvailability } from './anatomy-figma';
 export { applyIconMap, brandIconNames, iconMapErrors, mappedIcon } from './icon-map';

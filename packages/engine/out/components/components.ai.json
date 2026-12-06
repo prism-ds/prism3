@@ -11313,7 +11313,8 @@
           "Keep the close button on a standard dialog",
           "Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked",
           "Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels",
-          "Let only the body scroll, and keep the footer in view"
+          "Let only the body scroll, and keep the footer in view",
+          "Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space."
         ],
         "dont": [
           "Use a dialog for a passing message. Use a toast or a banner.",
@@ -11423,6 +11424,10 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED"
         },
         {
           "class": "responsive-layout",
@@ -16456,7 +16461,8 @@
           "Keep it short: a few lines, a few controls",
           "Give it a title, or a label when it has none",
           "Leave focus on the trigger when it only shows information",
-          "Return focus to the trigger when Escape closes it"
+          "Return focus to the trigger when Escape closes it",
+          "Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space."
         ],
         "dont": [
           "Open a popover on hover. Use a tooltip for a hint.",
@@ -16542,6 +16548,10 @@
         {
           "class": "keyboard-and-focus",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED"
         },
         {
           "class": "responsive-layout",

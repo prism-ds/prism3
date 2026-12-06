@@ -546,6 +546,7 @@
       "description": "BOOLEAN",
       "description text": "TEXT",
       "dividers": "BOOLEAN",
+      "header": "BOOLEAN",
       "show title": "BOOLEAN",
       "title": "TEXT"
     }
@@ -1170,6 +1171,7 @@
       "body": "SLOT",
       "close": "BOOLEAN",
       "footer": "BOOLEAN",
+      "header": "BOOLEAN",
       "title": "BOOLEAN",
       "title text": "TEXT"
     }

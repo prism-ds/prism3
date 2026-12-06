@@ -2798,6 +2798,10 @@
             "type": "TEXT"
           },
           {
+            "name": "header",
+            "type": "BOOLEAN"
+          },
+          {
             "name": "show title",
             "type": "BOOLEAN"
           },
@@ -3808,6 +3812,10 @@
           {
             "name": "title text",
             "type": "TEXT"
+          },
+          {
+            "name": "header",
+            "type": "BOOLEAN"
           },
           {
             "name": "title",

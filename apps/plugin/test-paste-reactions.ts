@@ -18,7 +18,8 @@
  * numbers `test-reactions.ts` pins for the plugin), and named reactions for named members, spelled out by hand.
  * Neither path's output is the other's reference.
  */
-import { figmaAnatomySet, planComponentName, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planSetChunks, type AnatomyPlan, componentDefs } from '@prism3/engine/components';
+import { figmaAnatomySet, planComponentName, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, componentDefs } from '@prism3/engine/components';
+import { planSetChunks } from '@prism3/engine/paste';
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { makeShim, fixHostMethods, type Node, type Page } from './component-shim';
