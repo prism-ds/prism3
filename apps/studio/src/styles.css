@@ -818,3 +818,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .cv-on{font-size:11px;color:var(--muted)}
 .cv-tr-detail td{padding:0}
 :is(.cv-tile,.cv-link,.cv-tab,.cv-rowbtn):focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
+/* A tile sits on the brand ground it is measured on, so its ring is backed by a halo of the card's panel, reaching past it:
+   the ring holds 3:1 on any ground (#2144). */
+.cv-tile:focus-visible{box-shadow:0 0 0 calc(var(--p3-focus-offset) + var(--p3-focus-width) + 2px) var(--panel)}

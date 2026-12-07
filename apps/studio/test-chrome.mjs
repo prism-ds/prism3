@@ -1706,7 +1706,12 @@ const FOCUS_RING_READ = ([all, skipIn, pinned]) => {
   const hex = c ? `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}${c.a < 1 ? Math.round(c.a * 255).toString(16).padStart(2, '0') : ''}` : null;
   // A ring drawn inside the control's box (a negative outline offset: the two scrolling panes, S2) is seen
   // against the control's own ground; every other ring against what is outside it.
-  const g = groundOf(width && kind === 'outline' && offset < 0 ? el : el.parentElement);
+  let g = groundOf(width && kind === 'outline' && offset < 0 ? el : el.parentElement);
+  // A ring outside the control backed by a halo (one opaque box-shadow, no blur, spread past the ring: #5120, a By ground
+  // tile on its brand ground) is seen against the halo, which is what is drawn outside it.
+  const halo = width && kind === 'outline' && offset >= 0 ? /^rgba?\(([^)]+)\)\s+0px\s+0px\s+0px\s+([\d.]+)px$/.exec(cs.boxShadow) : null;
+  const hc = halo ? parse(`rgba(${halo[1]})`) : null;
+  if (hc && hc.a >= 0.999 && parseFloat(halo[2]) > offset + width) g = { ...hc, a: 1 };
   const box = el.getBoundingClientRect();
   return { hook: el.getAttribute('data-p3') ?? `${el.tagName.toLowerCase()}.${el.className}`, inFrame: !!el.closest('[data-p3="frame"]'),
     pinnedLight: !!el.closest(pinned.join(', ')), width, hex, kind, offset, box: { x: box.x, y: box.y, w: box.width, h: box.height }, r: c ? Math.floor(ratio(over(c, g), g) * 100) / 100 : 0 };
