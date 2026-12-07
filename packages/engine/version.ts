@@ -815,8 +815,11 @@ export const CONTRACT_VERSION = '17.0.0';
  *   #4344's batch). `nav-item` added; `page-nav-item` removed (the rename register re-points a built set to `nav-item`
  *   in place); Link's `selection` axis and `current` prop removed and its `tone` axis and prop added; PageNav's items
  *   take `nav-item`, and its `size` axis and prop are replaced by a one-value `orientation` axis.
+ * 1.9.0 (the schema, MINOR): #822's `prism3-component-defs/1.9`, the optional `contentModel` added (owner decision
+ *   2026-12-06, shape C). The contract is unchanged: its keys are prop names, already guaranteed, and kind, budget and
+ *   overflow are values.
  */
-export const COMPONENT_SCHEMA_VERSION = '1.8.0';
+export const COMPONENT_SCHEMA_VERSION = '1.9.0';
 export const COMPONENT_CONTRACT_VERSION = '4.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */

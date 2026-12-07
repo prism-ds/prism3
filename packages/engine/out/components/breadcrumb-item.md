@@ -82,6 +82,15 @@ Page titles, sentence case, as each page titles itself.
 
 - **Labels:** Each page's own title, short and in sentence case, matching the page heading. No "Back to" and no trailing punctuation.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `truncate`: stays on one line and ends in an ellipsis |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `_breadcrumb-separator`, `link`, `flush-icon-button-neutral`

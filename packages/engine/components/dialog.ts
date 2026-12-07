@@ -477,6 +477,15 @@ export const dialog: ComponentDef = {
     dialogPattern: 'A confirmation asks about the action in its title ("Delete this address?"). The body states what is lost and whether it can be undone. The destructive button repeats the verb ("Delete address") beside Cancel or a named way out ("Keep address"), and focus starts on that way out. Leave the close button off an alertdialog, so the user answers it.',
   },
 
+  // #822 (shape C). The description's 2-sentence budget is its prop's own "one or two sentences"; the title states no
+  // number, so it has no budget. The body is the native slot box, the one region that scrolls.
+  contentModel: {
+    title: { kind: 'text', overflow: 'wrap' },
+    description: { kind: 'text', budget: { unit: 'sentences', target: 2 }, overflow: 'wrap' },
+    children: { kind: 'region', part: 'body', overflow: 'scroll' },
+    actions: { kind: 'items' },
+  },
+
   docs: {
     usage: 'Use a Dialog when the user must make a decision or finish a short task before going on, and needs the page behind for context: a confirmation, a short form, a choice. Center it on every screen by default; on a small screen, open it as a bottom sheet for a short choice within thumb reach, or full screen for a form that needs the whole screen. On a wide screen, open a panel the user works in beside the page, such as sign-in or filters, at the end edge; below 768px, prefer full for a form and bottom for a short list. In a design file, which has no viewport unit, resize an end panel on a small frame to the frame width less 48px, for example 327px on a 375px frame. Use role alertdialog for a confirmation that interrupts, such as deleting something. Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet; the title still names the dialog for assistive technology.',
     do: [
