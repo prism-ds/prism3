@@ -18,11 +18,16 @@
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves it: no
  * scroll, no focus, no lever (V1).
  *
- * THE VIEW SWITCH (#5095 S1, the owner's decisions of 2026-12-07: option A, rows link only, DRAFT labels). Above the
- * sections, a switch of three views: the sections above (the preview #4868 approved, which the levers' sections pair
- * with, Q23), **By ground** (the wireframe's P1) and **All pairs** (P2), both drawn by `preview/contrast-views.ts` from
- * `state/contrast-pairs.ts`. The sections stay the view the page opens on, so the edit-reveal and every pair Q23 holds
- * keep their home; which view opens first is the owner's call (flagged on the PR). The choice is kept for the session.
+ * THE VIEW SWITCH (#5095 S1, the owner's decisions of 2026-12-07: option A, rows link only; its words owner-approved
+ * 2026-12-07). Above the sections, a switch of three views: the sections above (the preview #4868 approved, which the
+ * levers' sections pair with, Q23), **By ground** (the wireframe's P1) and **All pairs** (P2), both drawn by
+ * `preview/contrast-views.ts` from `state/contrast-pairs.ts`. **By ground is the view the page opens on** (the owner,
+ * 2026-12-07 on #5120); the choice is kept for the session.
+ *
+ * THE EDIT-REVEAL IN THE OTHER TWO VIEWS degrades: it moves nothing. The Q23 pairs live in Sections, and a reveal
+ * never changes a view (`preview/follow-edit.ts`: "never a tab, a page or a view"), so an edit made while By ground or
+ * All pairs is showing repaints that view in place, its numbers moved, and `revealEdit` finds no section and returns
+ * false. Chosen, Sections reveals as it always did.
  */
 import { currentMode, rp, setCurrentMode, setPage, subscribe, theme } from '../state/store';
 import { resolvedModes, verdictOf } from '../state/verdict';
@@ -31,7 +36,7 @@ import { FOREGROUND_FILLS_DESC, pageOf, placeOfPage } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import type { PageLends } from './brand';
 import { choice } from '../ui/lever-kit';
-import { CONTRAST_VIEW_COPY, groundHexer, rolePairs, type PairMode } from '../state/contrast-pairs';
+import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs, type PairMode } from '../state/contrast-pairs';
 import { paintGrounds, paintPairs, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
 import { SG_SURFACES, el, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
@@ -41,7 +46,7 @@ import { FLOOR_GROUND_LABEL } from './surfaces';
 
 /** Mount the Contrast preview into `host`. Subscriptions are released through `cleanups`. */
 export type ContrastView = 'sections' | 'grounds' | 'pairs';
-let view: ContrastView = 'sections';
+let view: ContrastView = 'grounds';
 
 export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[], lend?: PageLends): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'contrast-preview');
@@ -98,8 +103,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
     const modes = rp.modes.filter((m) => all.some((x) => x.mode === m));
     const cur: string = modes.includes(currentMode) ? currentMode : modes[0];
     const hexOf = groundHexer((p, st) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === st)?.hex ?? null);
-    const floors = modes.filter((m) => m === 'light' || m === 'dark')
-      .map((m) => [modeLabel(m), all.find((x) => x.mode === m)?.roles['foreground.brand']?.against ?? ''] as const).filter(([, f]) => f);
+    const floors = floorSteps(all, modes).map(([m, f]) => [modeLabel(m), f] as const);
     const d = { all, modes, cur, pairs: rolePairs(all, modes, hexOf), hexOf, verdict: verdictOf(theme, rp.modes), contracts: rp.contracts, modeLabel, floors };
     (view === 'grounds' ? paintGrounds : paintPairs)(body, d, nav, paintView);
   };

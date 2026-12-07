@@ -1,6 +1,6 @@
 /**
- * Color › Contrast's contrast views, as data (#5095 S1; the owner's decisions of 2026-12-07: option A, rows link only,
- * DRAFT labels). DOM-free, so `test-contrast-pairs.ts` imports it in Node.
+ * Color › Contrast's contrast views, as data (#5095 S1; the owner's decisions of 2026-12-07: option A, rows link only;
+ * the words owner-approved 2026-12-07). DOM-free, so `test-contrast-pairs.ts` imports it in Node.
  *
  * WHAT IT READS. Only what the engine already gives (no engine change): each mode's resolved roles (`ratio`, `min`,
  * `against`, `model`, `legibleFor`, `alsoAgainst`), its `tierChecks` and `warnings`, and `resolvePreview().contracts`.
@@ -30,9 +30,9 @@ export type PairMode = {
   readonly warnings?: readonly { readonly role: string; readonly ratio: number; readonly min: number; readonly against?: string; readonly unresolved?: string }[];
 };
 
-/** Within this much above its floor, a pair is "near floor". DRAFT: the owner's call (the wireframe's "within a
- *  threshold"); a ratio, as the floors are. */
-export const NEAR_FLOOR_MARGIN = 0.5;
+/** Within this much above its floor, a pair is "near floor" (the wireframe's "within a threshold"); a ratio, as the
+ *  floors are. The owner's call, 2026-12-07 on #5120: 0.25 (it was 0.5). */
+export const NEAR_FLOOR_MARGIN = 0.25;
 
 export type Verdict3 = 'below' | 'near' | 'pass';
 /** The verdict's own test, and the near band above it. */
@@ -74,6 +74,13 @@ export const groundHexer = (paletteHex: (palette: string, step: string) => strin
   const i = g.lastIndexOf('.');
   return i > 0 ? paletteHex(g.slice(0, i), g.slice(i + 1)) : null;
 };
+
+/** The contrast floor in each standard mode the brand ships: `[mode, step]`, the ground `foreground.brand` is measured
+ *  against there. Read by the Floor setting tile here and by the Contrast card's floor line (`shell/preview.ts`). */
+export const floorSteps = (all: readonly { readonly mode: string; readonly roles: Readonly<Record<string, { readonly against?: string } | undefined>> }[],
+  modes: readonly string[]): (readonly [string, string])[] =>
+  modes.filter((m) => m === 'light' || m === 'dark')
+    .map((m) => [m, all.find((x) => x.mode === m)?.roles['foreground.brand']?.against ?? ''] as const).filter(([, f]) => f);
 
 /** Is this role counted (the verdict's own filter)? */
 export const counted = (r: PairRole | undefined): r is PairRole => !!r && r.min > 0 && r.against !== 'self';
@@ -168,8 +175,8 @@ export const alsoOf = (role: string, m: PairMode, ratioOf: (a: string, b: string
   return out;
 };
 
-/** The words, every one a DRAFT placeholder for the owner (decision 3, 2026-12-07: the build lands with placeholder
- *  words, and the owner approves them on the real screen). */
+/** The words, owner-approved 2026-12-07 (on #5120, as written; decision 3 of 2026-12-07 had the build land them for
+ *  approval on the real screen). */
 export const CONTRAST_VIEW_COPY = {
   /** The view switch. */
   switchLabel: 'Contrast view',

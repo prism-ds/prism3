@@ -772,7 +772,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .cv-ground{padding:12px}
 .cv-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .cv-tile{display:grid;gap:6px;min-width:0;min-height:24px;padding:6px;border:1px solid transparent;border-radius:var(--r-sm);background:none;font:inherit;text-align:start;cursor:pointer}
-.cv-tile[aria-pressed="true"]{border:2px dashed var(--ink);padding:5px}
+.cv-tile[aria-expanded="true"]{border:2px dashed var(--ink);padding:5px}
 .cv-sw{display:flex;align-items:center;min-height:30px;padding-inline:4px;font-size:22px;font-weight:600;line-height:1}
 .cv-blk{display:block;width:22px;height:22px;border-radius:4px}
 .cv-meta{display:grid;gap:4px;padding:6px 8px;border-radius:var(--r-xs);background:var(--panel);color:var(--ink);min-width:0}

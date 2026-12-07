@@ -96,7 +96,16 @@ for (const [name, input, wantFail] of [['default theme', base, 0], ['text second
 ok(judge(4.5 - 1e-10, 4.5) === 'near', '#5095 judge: a ratio 1e-10 under its floor is the verdict\'s pass, near floor');
 ok(judge(4.49, 4.5) === 'below', '#5095 judge: 4.49 on 4.5 is below floor');
 ok(judge(4.5 + NEAR_FLOOR_MARGIN - 0.01, 4.5) === 'near' && judge(4.5 + NEAR_FLOOR_MARGIN, 4.5) === 'pass', '#5095 judge: the near band is under the margin above the floor');
-ok(NEAR_FLOOR_MARGIN === 0.5, '#5095 the near band is 0.5 (DRAFT, the owner\'s call)');
+ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the owner's call of 2026-12-07 (${NEAR_FLOOR_MARGIN})`);
+{
+  // The near band, counted by hand: the default theme's counted roles, each its ratio less its floor under 0.25 (typed
+  // here, not the module's constant), at or above the floor; 180 of 1115, measured when the owner set it (238 at 0.5).
+  const { all, modes, pairs } = build(base);
+  let near = 0;
+  for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
+  const t = tallyOf(pairs, modes);
+  ok(near === 180 && t.near === 180 && t.total === 1115, `#5095 near floor on the default theme is 180 of 1115, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+}
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
   ['disabled.text', true, 'contrast'], ['inverse.disabled.fill', true, 'contrast'], ['neutral.050', false, 'contrast'], ['background.primary', true, 'fills']] as const)

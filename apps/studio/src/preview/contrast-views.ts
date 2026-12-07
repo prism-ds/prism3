@@ -12,7 +12,8 @@
  * `cv-` rules. The chips and the view switch are the chrome's own controls (`chipChoice`, `choice`), as Inspect's token
  * list uses them in the same kind of host.
  *
- * ACCESSIBILITY. Every tile and row is a button (Tab, Enter, Space). Each state is a mark of its own shape (a check, a
+ * ACCESSIBILITY. Every tile and row is a button (Tab, Enter, Space), and a disclosure: `aria-expanded`, and
+ * `aria-controls` naming its detail while open. Each state is a mark of its own shape (a check, a
  * cross, a dash) and a word in the button's name, so color is never the only signal. All pairs is a real table: a
  * caption, column headers, a row header per pair, and the detail in a row of its own, named by the row's button
  * (`aria-controls`, `aria-expanded`). Ratios and token paths are isolated left to right (`dir="ltr"`) so a right-to-left
@@ -103,11 +104,15 @@ const roleDetail = (p: RolePair, d: ViewData, nav: ContrastNav, id: string): HTM
   // Per mode.
   box.append(el('p', 'cv-detail-h', C.perMode));
   const list = hook(el('ul', 'cv-permode'), 'contrast-permode');
+  // A role whose ground moves by mode names each mode's ground beside it (#5120 review N1): the ratio is measured there.
+  const grounds = groundsOf(p, d);
   for (const m of d.modes) {
     const c = p.byMode[m];
     const li = el('li', 'cv-permode-row');
     li.dataset.mode = m;
-    li.append(el('span', 'cv-permode-m', d.modeLabel(m)));
+    const ml = el('span', 'cv-permode-m', d.modeLabel(m));
+    if (c && grounds.length > 1) { const g = ltr(el('span', 'mono cv-tok', c.against)); g.dataset.ground = c.against; ml.append(' ', g); }
+    li.append(ml);
     if (c) { li.dataset.state = c.state; li.append(ltr(el('span', 'cv-ratio mono', ratioText(c))), mark(c.state), el('span', 'cv-word', C.state[c.state])); }
     else li.append(el('span', 'cv-word', C.noFloor));
     list.append(li);
@@ -137,17 +142,22 @@ const roleDetail = (p: RolePair, d: ViewData, nav: ContrastNav, id: string): HTM
   }
   if (cur.model === 'ink-on-composite') say(C.whyWash(cur.against, cur.legibleFor ?? ''));
   box.append(why);
-  box.append(links(p.role, cur.against, d, nav));
+  box.append(links(p.role, grounds, d, nav));
   return box;
 };
 
-/** The detail's links: the pages that set the pair, then its two tokens. Links only, never an edit (decision 2). */
-const links = (ink: string, ground: string, d: ViewData, nav: ContrastNav): HTMLElement => {
+/** The grounds a role is measured against, in `modes`' order, each once: the shown mode's first. */
+const groundsOf = (p: RolePair, d: ViewData): string[] =>
+  [...new Set([p.byMode[d.cur]?.against, ...d.modes.map((m) => p.byMode[m]?.against)].filter((g): g is string => !!g))];
+
+/** The detail's links: the pages that set the pair, then its tokens (the ink, then each ground). Links only, never an
+ *  edit (decision 2). */
+const links = (ink: string, grounds: readonly string[], d: ViewData, nav: ContrastNav): HTMLElement => {
   const row = hook(el('div', 'cv-links'), 'contrast-links');
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', C.links);
   const isRole = (k: string): boolean => d.all.some((m) => !!m.roles[k]);
-  const pages = [...new Set([homeOfRole(ink, true), homeOfRole(ground, isRole(ground))])];
+  const pages = [...new Set([homeOfRole(ink, true), ...grounds.map((g) => homeOfRole(g, isRole(g)))])];
   for (const pg of pages) {
     const b = hook(el('button', 'cv-link'), 'contrast-link-page') as HTMLButtonElement;
     b.type = 'button';
@@ -156,7 +166,7 @@ const links = (ink: string, ground: string, d: ViewData, nav: ContrastNav): HTML
     b.onclick = () => nav.goPage(pg);
     row.append(b);
   }
-  for (const t of [ink, ground]) {
+  for (const t of [ink, ...grounds]) {
     const b = hook(el('button', 'cv-link'), 'contrast-link-token') as HTMLButtonElement;
     b.type = 'button';
     b.dataset.token = t;
@@ -215,7 +225,9 @@ export const paintGrounds = (host: HTMLElement, d: ViewData, nav: ContrastNav, r
       b.dataset.role = p.role;
       b.dataset.state = c.state;
       b.dataset.kind = p.kind;
-      b.setAttribute('aria-pressed', String(picked === p.role));
+      // A disclosure, as All pairs' row heads are: it says it opened something, and which (#5120 review S1).
+      b.setAttribute('aria-expanded', String(picked === p.role));
+      if (picked === p.role) b.setAttribute('aria-controls', 'cv-detail-p1');
       b.setAttribute('aria-label', `${p.role}, ${fmt(c.ratio)} of ${fmt(c.min)}, ${C.state[c.state]}`);
       const meta = el('span', 'cv-meta');
       meta.append(ltr(el('span', 'cv-role mono', p.role)));
@@ -417,6 +429,6 @@ const componentDetail = (r: ContractRow, d: ViewData, nav: ContrastNav): HTMLEle
   }
   if (near.length) why.append(el('li', undefined, C.whyNear(near.join(', '), fmt(NEAR_FLOOR_MARGIN))));
   if (r.min > 0 && !below.length && !near.length) why.append(el('li', undefined, C.whyPass));
-  box.append(why, links(fg, bg, d, nav));
+  box.append(why, links(fg, [bg], d, nav));
   return box;
 };

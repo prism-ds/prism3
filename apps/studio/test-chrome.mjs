@@ -7810,6 +7810,7 @@ if (runs('19')) {
     }
     const tabs = await page.evaluate(() => [...document.querySelectorAll('[data-p3="color-sub-row"] [role="tab"]')].map((t) => t.textContent));
     ok(JSON.stringify(tabs) === JSON.stringify(['Palettes', 'Surfaces & fills', 'Interactive', 'Contrast']), `#4804: Color's sub-row is Palettes, Surfaces & fills, Interactive, Contrast (read ${JSON.stringify(tabs)})`);
+    await hooks.click(page.locator('[data-p3="contrast-view-sections"]'));   // #5120: the page opens on By ground
     const con = await page.evaluate(() => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
       const prev = (t) => [...document.querySelectorAll('[data-p3="contrast-style-guide"] .psec')].find((s) => s.querySelector('.psec-t')?.textContent === t)?.querySelector('.psec-d')?.textContent ?? null;
@@ -8389,6 +8390,7 @@ if (runs('19')) {
   const PANE = '[data-p3="levers-pane"]';
   try {
     await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="contrast-view-sections"]'));   // #5120: the page opens on By ground; Q23's pairs are Sections'
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const where = (t) => page.evaluate((title) => {
       const body = document.querySelector('[data-p3="preview-body"]');
@@ -8425,6 +8427,15 @@ if (runs('19')) {
       ok(s.found && s.inView && s.place === 'color-contrast', `#4804: editing ${what} on Contrast brings the preview's ${want} section into view, on the same page (${JSON.stringify(s)})`);
       await page.keyboard.press('Escape');
     }
+    // #5120: in By ground the reveal degrades: an edit repaints the view in place and moves nothing, never a view
+    // (follow-edit's rule). Mutation: the reveal switching to Sections → this arm.
+    await hooks.click(page.locator('[data-p3="contrast-view-grounds"]'));
+    await hooks.need(page, '[data-p3="contrast-grounds"]');
+    const g0 = await page.evaluate(() => { const b = document.querySelector('[data-p3="preview-body"]'); b.scrollTop = 120; return b.scrollTop; });
+    await acts['Strict interactive contrast']();
+    await page.waitForTimeout(120);
+    const g1 = await page.evaluate(() => ({ view: document.querySelector('[data-p3="contrast-view-body"]')?.dataset.view, top: document.querySelector('[data-p3="preview-body"]')?.scrollTop, grounds: !!document.querySelector('[data-p3="contrast-grounds"]') }));
+    ok(g1.view === 'grounds' && g1.grounds && g1.top === g0, `#5095: editing on Contrast while By ground shows repaints it in place: no view change, no scroll (${JSON.stringify({ ...g1, was: g0 })})`);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     for (const [from, hk, label, to] of CONTRAST_CONTINUES) {
       await goPlace(page, from);
@@ -28693,14 +28704,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 if (runs('5095')) {
 console.log(`\n#5095 S1 — Color › Contrast's contrast views: by ground and every pair, held to the verdict\n${'='.repeat(78)}`);
 // The owner's decisions of 2026-12-07 (on #5095): option A, the preview gains a view switch; rows link only, never edit;
-// every new word a DRAFT. What is typed here, not read from the code: the three views' order, the one pair worked by
+// and on #5120 the same day: the words approved as written, By ground the view the page opens on, near floor within
+// 0.25 of the floor. What is typed here, not read from the code: the three views' order, the view chosen on opening,
+// the near band's 0.25, the one pair worked by
 // hand (foreground.brand #1e1eff on the floor neutral.050 #e9e9e9 in Light, the default theme, its WCAG ratio computed
 // below by this section's own formula), and the seeded miss (text secondary at neutral 300 in Light, which the engine
 // moves icon secondary with: two roles below floor). The counts are held to the verdict ON THE BAR, the line it draws.
 // MUTATIONS (each committed `wip:` first): the Roles rows sorted highest margin first → `#5095 … the Roles rows run
 // lowest margin first`; the tiles counted from the component pairs → `#5095 … below floor is the bar's count` and
 // `… the tiles add up to the bar's total`; a row's button writing the brand (an override reset) → `#5095 … no control
-// in the views writes the brand`.
+// in the views writes the brand`; (#5120) the tile without `aria-expanded` → `#5095 … a By ground tile is a disclosure`;
+// the page opening on Sections → `#5095 … the preview's view switch …, By ground chosen`; the near band back at 0.5 →
+// `#5095 … near floor is within 0.25 of the floor`.
+const CV_NEAR = 0.25;
 const CV_VIEWS = [['sections', 'Sections'], ['grounds', 'By ground'], ['pairs', 'All pairs']];
 const lumOf = (hex) => {
   const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -28724,11 +28740,15 @@ for (const w of [1280, 380]) {
       const g = document.querySelector('[data-p3="contrast-view"]');
       return { role: g?.getAttribute('role'), inCard: !!g?.closest('[data-p3="contrast-style-guide"]'),
         opts: [...(g?.querySelectorAll('[role="radio"]') ?? [])].map((b) => [b.dataset.value, b.textContent, b.getAttribute('aria-checked')]),
-        sections: [...document.querySelectorAll('[data-p3="contrast-style-guide"] .psec-t')].map((n) => n.textContent) };
+        grounds: !!document.querySelector('[data-p3="contrast-style-guide"] [data-p3="contrast-grounds"]'),
+        sections: document.querySelectorAll('[data-p3="contrast-style-guide"] .psec-t').length };
     });
-    ok(sw.role === 'radiogroup' && sw.inCard && JSON.stringify(sw.opts.map(([v, l]) => [v, l])) === JSON.stringify(CV_VIEWS) && sw.opts[0][2] === 'true',
-      `#5095 ${where}: the preview's view switch is a radio group of Sections, By ground and All pairs, Sections chosen (${JSON.stringify(sw.opts)})`);
-    ok(JSON.stringify(sw.sections) === JSON.stringify(['Foreground', 'Interactive', 'Disabled']), `#5095 ${where}: Sections is the approved preview of #4804 (${JSON.stringify(sw.sections)})`);
+    ok(sw.role === 'radiogroup' && sw.inCard && JSON.stringify(sw.opts.map(([v, l]) => [v, l])) === JSON.stringify(CV_VIEWS)
+      && JSON.stringify(sw.opts.map(([, , c]) => c)) === '["false","true","false"]' && sw.grounds && sw.sections === 0,
+      `#5095 ${where}: the preview's view switch is a radio group of Sections, By ground and All pairs, By ground chosen and drawn on opening (${JSON.stringify(sw)})`);
+    await hooks.click(page.locator('[data-p3="contrast-view-sections"]'));
+    const secs = await page.evaluate(() => [...document.querySelectorAll('[data-p3="contrast-style-guide"] .psec-t')].map((n) => n.textContent));
+    ok(JSON.stringify(secs) === JSON.stringify(['Foreground', 'Interactive', 'Disabled']), `#5095 ${where}: Sections is the approved preview of #4804 (${JSON.stringify(secs)})`);
     if (w === 380) {
       // Narrow: neither view scrolls the page sideways (the table scrolls in its own box).
       for (const [v, sel] of [['grounds', '[data-p3="contrast-view-grounds"]'], ['pairs', '[data-p3="contrast-view-pairs"]']]) {
@@ -28781,31 +28801,41 @@ for (const w of [1280, 380]) {
     ok(below.length === bar.fail && below.every(([, s]) => s === 'below') && JSON.stringify(below.map(([r]) => r).sort()) === '["icon.secondary","text.secondary"]',
       `#5095 ${where}: Below floor shows the bar's ${bar.fail}, the two the seeded miss moves (${JSON.stringify(below)})`);
     step = 'a tile by keyboard';
+    const shut = await page.evaluate(() => { const t = document.querySelector('[data-p3="contrast-tile"][data-role="text.secondary"]'); return [t?.getAttribute('aria-expanded'), t?.getAttribute('aria-controls'), t?.hasAttribute('aria-pressed')]; });
     await page.locator('[data-p3="contrast-tile"][data-role="text.secondary"]').focus();
     await page.keyboard.press('Enter');
     await hooks.need(page, '[data-p3="contrast-detail"]');
     const det = await page.evaluate(() => {
       const d = document.querySelector('[data-p3="contrast-detail"]');
+      const t = document.querySelector('[data-p3="contrast-tile"][data-role="text.secondary"]');
       return {
-        pressed: document.querySelector('[data-p3="contrast-tile"][data-role="text.secondary"]')?.getAttribute('aria-pressed'),
+        exp: t?.getAttribute('aria-expanded'),
+        controls: t?.getAttribute('aria-controls') ?? null,
+        controlled: !!t?.getAttribute('aria-controls') && document.getElementById(t.getAttribute('aria-controls')) === d,
         focus: document.activeElement?.dataset.role ?? null,
+        grounds: [...(d?.querySelectorAll('[data-p3="contrast-permode"] li') ?? [])].map((li) => [li.dataset.mode, li.querySelector('[data-ground]')?.textContent ?? null]),
         modes: [...(d?.querySelectorAll('[data-p3="contrast-permode"] li') ?? [])].map((li) => [li.dataset.mode, li.dataset.state]),
         why: [...(d?.querySelectorAll('[data-p3="contrast-why"] li') ?? [])].map((li) => li.textContent),
         pages: [...(d?.querySelectorAll('[data-p3="contrast-link-page"]') ?? [])].map((b) => b.dataset.page),
         tokens: [...(d?.querySelectorAll('[data-p3="contrast-link-token"]') ?? [])].map((b) => b.dataset.token),
       };
     });
-    ok(det.pressed === 'true' && det.focus === 'text.secondary', `#5095 ${where}: Enter on a tile opens its detail and keeps focus on the tile (${JSON.stringify([det.pressed, det.focus])})`);
+    ok(JSON.stringify(shut) === '["false",null,false]' && det.exp === 'true' && det.controls === 'cv-detail-p1' && det.controlled,
+      `#5095 ${where}: a By ground tile is a disclosure: aria-expanded false and no aria-controls shut, then true and naming the detail it opened (${JSON.stringify({ shut, exp: det.exp, controls: det.controls, controlled: det.controlled })})`);
+    ok(det.focus === 'text.secondary', `#5095 ${where}: Enter on a tile opens its detail and keeps focus on the tile (${det.focus})`);
+    // text.secondary is measured on the floor, neutral.050 in Light and neutral.900 in Dark: the detail names each mode's.
+    ok(det.grounds.find(([m]) => m === 'light')?.[1] === 'neutral.050' && det.grounds.find(([m]) => m === 'dark')?.[1] === 'neutral.900',
+      `#5095 ${where}: a role whose ground moves by mode names each mode's ground (${JSON.stringify(det.grounds)})`);
     ok(det.modes.length === g.chips.length && det.modes.find(([m]) => m === 'light')?.[1] === 'below',
       `#5095 ${where}: the detail gives every mode, Light below floor (${JSON.stringify(det.modes)})`);
     ok(det.why.some((t) => /^Below its floor in Light/.test(t)) && det.why.some((t) => /picked by hand/.test(t)),
       `#5095 ${where}: the detail says why: below in Light, a step picked by hand (${JSON.stringify(det.why)})`);
-    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050"]',
-      `#5095 ${where}: the detail links to Surfaces & fills and Contrast, and to its two tokens (${JSON.stringify([det.pages, det.tokens])})`);
+    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.900"]',
+      `#5095 ${where}: the detail links to Surfaces & fills and Contrast, and to its tokens, each mode's ground among them (${JSON.stringify([det.pages, det.tokens])})`);
     await page.keyboard.press('Escape');
     await settle(page);
-    const esc = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="contrast-detail"]'), focus: document.activeElement?.dataset.role ?? null }));
-    ok(!esc.open && esc.focus === 'text.secondary', `#5095 ${where}: Escape closes the detail, focus back on its tile (${JSON.stringify(esc)})`);
+    const esc = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="contrast-detail"]'), focus: document.activeElement?.dataset.role ?? null, exp: document.activeElement?.getAttribute('aria-expanded') ?? null }));
+    ok(!esc.open && esc.focus === 'text.secondary' && esc.exp === 'false', `#5095 ${where}: Escape closes the detail, focus back on its tile, no longer expanded (${JSON.stringify(esc)})`);
     await hooks.click(page.locator('[data-p3="contrast-mode-chip-dark"]'));
     await hooks.click(page.locator('[data-p3="contrast-mode-chip-light"]'));
     await hooks.click(page.locator('[data-p3="contrast-filter-all"]'));
@@ -28826,6 +28856,8 @@ for (const w of [1280, 380]) {
         colHeads: [...(tb?.querySelectorAll('thead th') ?? [])].map((th) => th.getAttribute('scope')),
         rowHeads: rows.every((r) => r.firstElementChild?.tagName === 'TH' && r.firstElementChild.getAttribute('scope') === 'row' && !!r.querySelector('th button[aria-expanded]')),
         // Each row's lowest margin, from the ratios and floors it draws (two decimals, floored).
+        // Each drawn cell's state and margin (ratio less floor, as drawn).
+        stated: rows.flatMap((r) => [...r.querySelectorAll('td[data-state]:not([data-state="none"])')].map((c) => [c.dataset.state, Number(c.querySelector('.cv-ratio')?.textContent) - Number(/Floor ([\d.]+)/.exec(c.textContent)?.[1])])),
         margins: rows.map((r) => {
           const ms = [...r.querySelectorAll('td[data-state]:not([data-state="none"])')].map((c) => Number(c.querySelector('.cv-ratio')?.textContent) - Number(/Floor ([\d.]+)/.exec(c.textContent)?.[1]));
           return [r.dataset.role ?? r.dataset.key, Math.min(...ms)];
@@ -28839,6 +28871,10 @@ for (const w of [1280, 380]) {
       `#5095 ${where}: the Roles table draws what the tiles count, cell for cell (${JSON.stringify(p2.cells)})`);
     ok(p2.caption && p2.colHeads.length === g.chips.length + 2 && p2.colHeads.every((x) => x === 'col') && p2.rowHeads,
       `#5095 ${where}: All pairs is a real table: a caption, column headers, a row header and an expanding button per row (${JSON.stringify(p2.colHeads)})`);
+    // Near floor by the drawn numbers: a near cell under 0.25 above its floor, a pass cell not (floored readings: 0.01).
+    const nearOut = p2.stated.filter(([st, m]) => (st === 'near' && !(m >= -0.011 && m < CV_NEAR)) || (st === 'pass' && !(m > CV_NEAR - 0.011)));
+    ok(p2.tiles.near > 0 && nearOut.length === 0,
+      `#5095 ${where}: near floor is within 0.25 of the floor, by the ratios drawn (${p2.tiles.near} near${nearOut.length ? `; off: ${JSON.stringify(nearOut.slice(0, 4))}` : ''})`);
     // Floored two-decimal readings can tie or cross by 0.01; a flipped order crosses by far more.
     const crossed = p2.margins.filter(([, m], i) => i > 0 && m < p2.margins[i - 1][1] - 0.011);
     ok(JSON.stringify(p2.margins.slice(0, 2).map(([r]) => r).sort()) === '["icon.secondary","text.secondary"]' && crossed.length === 0,
@@ -28850,7 +28886,7 @@ for (const w of [1280, 380]) {
       const d = document.getElementById(b?.getAttribute('aria-controls') ?? '');
       return { exp: b?.getAttribute('aria-expanded'), inRow: !!d?.closest('[data-p3="contrast-detail-row"]'), links: [...(d?.querySelectorAll('[data-p3="contrast-links"] button') ?? [])].map((x) => x.textContent) };
     });
-    ok(row.exp === 'true' && row.inRow && row.links.length === 4, `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
+    ok(row.exp === 'true' && row.inRow && row.links.length === 5, `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
     await hooks.click(page.locator('[data-p3="contrast-tab-components"]'));
     const comp = await page.evaluate(() => ({ sel: document.querySelector('[data-p3="contrast-tab-components"]')?.getAttribute('aria-selected'), rows: document.querySelectorAll('[data-p3="contrast-component-row"]').length }));
     ok(comp.sel === 'true' && comp.rows > 0, `#5095 ${where}: Component pairs lists the component pairs (${JSON.stringify(comp)})`);
