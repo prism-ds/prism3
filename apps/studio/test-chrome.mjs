@@ -1534,7 +1534,9 @@ const PROBE = (opt) => {
   // shadows, on every chrome element and its pseudo-elements, drawn or not. T5's sanctioned use (#3113, the owner,
   // 2026-10-28), typed here and nowhere read from the stylesheet: the Activity drawer's own box-shadow, while it overlays the
   // preview (open, or at the narrow tier as the strip and the sheet). Held below to its edge and its ink (DRAWER_SHADOW).
-  const dr = document.querySelector('[data-p3="activity-drawer"]');
+  // #4992 S4: RETIRED with the Activity drawer at the frame's foot. Its rows are History's now (the `activity-drawer` hook
+  // marks them, inside the Updates drawer), and they cast no shadow of their own: the general arm above holds them to none.
+  const dr = null;
   const drNarrow = frame?.dataset.w === 'narrow';
   const drawerShadow = dr ? { drawn: shown(dr), open: dr.dataset.open === 'true', narrow: drNarrow, box: getComputedStyle(dr).boxShadow } : null;
   const excepted = (el, pseudo, cs) => el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
@@ -2208,7 +2210,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
           `rail ${where}: Appearance draws the current choice's glyph by name, its name and tooltip the choice (Q2995.3 B): ${Q2995_3_B.map(([, n, g], k) => `${n} wants ${g}, drew ${looks[k]?.icon} ("${looks[k]?.name}")`).join('; ')}`);
         // #3083 (the owner, 2026-10-28): the foot's Minimize, Help and Appearance show no label, so the labeled tiles are the
         // areas alone. Literal, from the decision: the foot's tiles by hook, never read from `dom.ts`'s bare class.
-        const BARE = web ? ['docs-open', 'report-open', 'theme-toggle'] : ['agent-minimize', 'docs-open', 'theme-toggle'];
+        // #4992 S4: the plugin's Report a problem joins the foot, bare as on the web.
+        const BARE = web ? ['docs-open', 'report-open', 'theme-toggle'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
         const labeled = rl.order.map((o, i) => [o, i]).filter(([o]) => !BARE.includes(o)).map(([, i]) => i);
         ok(labeled.length === ORDER.length - BARE.length && labeled.every((i) => rl.labels[i]), `rail ${where}: every area tile shows its label, at this width too (Q2909.16 A) (${JSON.stringify(labeled.map((i) => [rl.order[i], rl.labels[i]]))})`);
         // Q732 A (the owner, 2026-10-26): no manual hyphen in a rail label; "Components" reads whole ("Appearance" shows no
@@ -3223,8 +3226,8 @@ for (const theme of ['light', 'dark']) {
       ok(new URL(tab.url()).pathname === LANDING && page.url() === before,
         `web: Docs opens ${LANDING} in a new tab and leaves the studio where it was (opened ${tab.url()}; studio ${page.url() === before ? 'unchanged' : page.url()})`);
     } else {
-      ok(tileOf?.tag === 'button' && tileOf.href === null && tileOf.name === 'Help' && tileOf.beforeExport && tileOf.shown,
-        `figma: the rail's Help (the old Docs, #2909) is a button in the rail's foot, just before Appearance — read ${JSON.stringify(tileOf)}`);
+      ok(tileOf?.tag === 'button' && tileOf.href === null && tileOf.name === 'Help' && tileOf.beforeReport && tileOf.shown,
+        `figma: the rail's Help (the old Docs, #2909) is a button in the rail's foot, just before Report a problem (#4992 S4, as on the web) — read ${JSON.stringify(tileOf)}`);
       const before = page.url();
       const opened = [];
       ctx.on('page', (pg) => opened.push(pg.url()));
@@ -3963,7 +3966,8 @@ for (const host of ['web', 'figma']) {
         }
         // F2's timed collapse, the 380 strip and the bar row's focus ring: RETIRED by #4992 S4 with the Activity drawer.
         const idleU2 = await updBtn();
-        ok(!idleU2.busy && idleU2.text === idleU.text, `${where}: the run over, the Updates button reads "${idleU.text}" again, as before the run (${JSON.stringify(idleU2)})`);
+        // #4992 S4 (B12): the run ended with the drawer shut, so the button says so until the receipt is seen, in place of the count.
+        ok(!idleU2.busy && idleU2.text === 'Updates · Done' && idleU2.count === '', `#4992 S4 ${where}: the run over, unseen, the Updates button reads "Updates · Done", no count (${JSON.stringify(idleU2)})`);
         // Clean up: Prune stale's dry run as the tab opens, then the confirmed prune from its Delete (Q668 A).
         await openUpdate(null);
         await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
