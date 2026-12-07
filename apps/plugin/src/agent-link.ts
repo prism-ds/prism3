@@ -19,8 +19,10 @@
  *
  *   1. reads `inbox` (the agent's queue) and `claimed` (its own record of what it has taken);
  *   2. takes the FIRST inbox entry not yet claimed — inbox order is send order, so commands run in order;
- *   3. writes the id into `claimed` BEFORE running it, so a re-poll (or a second plugin session with the
- *      link on) never runs it twice;
+ *   3. writes the id into `claimed` BEFORE running it, so a re-poll of this session never runs it twice. A second
+ *      plugin session with the link on in the same file is NOT held off: the claim is a read, then a write, of shared
+ *      plugin data with no compare-and-swap, so two sessions polling within multiplayer latency could both take one
+ *      id (#4539, unconfirmed live; the fix is a protocol choice held there);
  *   4. runs it through the dispatcher — at most one command per poll, and never while one is running;
  *   5. writes the result under `result:<id>` (chunked when it is past `MAILBOX.chunkBytes`), records it
  *      in `results`, and clears results older than the last `MAILBOX.keep`;

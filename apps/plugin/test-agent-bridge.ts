@@ -57,6 +57,22 @@
  * reports is not timed out, and its wait starts when the one ahead lands. MUTATIONS: a log line no longer restarting the
  * wait → `hung/log-restarts`; the hello no longer restarting it → `hung/reconnect`; the drop no longer pausing it →
  * `hung/away`; a line restarting only its own run's wait (`heard`) → `queue/behind-long`)
+ * unrecorded/check · unrecorded/ask · unrecorded/decline · unrecorded/cancel · unrecorded/accept · unrecorded/skip · unrecorded/per-set ·
+ * unrecorded/with-hand-edits · unrecorded/nothing-lost · unrecorded/only · unrecorded/no-check · unrecorded/no-check-skip ·
+ * unrecorded/no-check-hand-edits · unrecorded/task · unrecorded/update-file · unrecorded/old-revision · unrecorded/no-capability ·
+ * unrecorded/timeout · arm/0-unrecorded (#4688, the owner's Q-A1 A on #4683: an update confirm that brings variants with no
+ * as-built record to the plan, or marks variants deprecated, is asked about through #4677's question. MUTATIONS, each failing
+ * by name: `askBeforeWrite` gated on `overwritesHandEdits` alone → `unrecorded/ask`, `/decline`, `/cancel`, `/accept`, `/skip`,
+ * `/per-set`, `/only`, `/no-check`, `/no-check-skip`, `/task`, `/update-file`, `/timeout`, `arm/0-unrecorded`, `record/calls`;
+ * the `noBaseline` choice ignored → `unrecorded/skip`, `/per-set`, `/nothing-lost`; drops not counted → `unrecorded/ask`,
+ * `/skip`, `/per-set`, `/with-hand-edits`, `/update-file`; `updateFile.sets` counts not read → `unrecorded/update-file`; a
+ * confirm with no readable check and no overwrite sent unasked → `unrecorded/no-check`, `/no-check-skip`, `arm/0-unrecorded`,
+ * `record/calls`)
+ * unrecorded/no-check-per-set · unrecorded/update-file-per-set-skip · unrecorded/update-file-per-set-update ·
+ * unrecorded/update-file-skip (#5110 review: update-file's check names sets by def id and the apply resolves per-set
+ * choices by set name, so its unrecorded count fails safe toward asking. MUTATIONS, each failing by name: the update-file
+ * lookup keyed by def id again → `unrecorded/update-file-per-set-skip`, `/update-file-per-set-update`; `mayUpdateUnrecorded`'s
+ * per-set clause removed → `unrecorded/no-check-per-set`, `/update-file-per-set-update`)
  * elicit/update-file-check · elicit/update-file · elicit/update-file-decline · elicit/update-file-per-set · elicit/update-file-no-check ·
  * elicit/update-file-keep (#4994 PR A: update-file's overwrite is asked about as update-components' is. MUTATIONS, each failing by
  * name: `overwritesHandEdits` matching update-components alone → `elicit/update-file`, `elicit/update-file-per-set`;
@@ -1892,6 +1908,29 @@ section('elicitation — the person is asked before update-components overwrites
   const UF_CHECK = { updateFile: { mode: 'check', previewHash: UF_HASH, updates: ['button', 'card'], sets: [
     { def: 'button', handEdited: 2 }, { def: 'card', handEdited: 0 }, { def: 'avatar', handEdited: 4 },
   ] } };
+  // #4688: checks whose sets hold members with no as-built record (`noBaseline`) and members the plan no longer has
+  // (`drop`), each under its own hash, written here. An update-components check whose args carry `input.unrecorded` gets
+  // UR_CHECK; `input.unrecordedOnly` gets UR_ONLY (unrecorded members and nothing else); an update-file check whose
+  // args carry `input.unrecorded` gets UF_UR_CHECK, its sets as `checkedSetOf` writes them.
+  const UR_HASH = 'h-unrecorded-1';
+  const UR_CHECK = { update: { mode: 'preview', previewHash: UR_HASH, missing: [], refused: [], sets: [
+    { set: 'Button', counts: { handEdited: 3, noBaseline: 4, drop: 0 } }, { set: 'Card', counts: { handEdited: 0, noBaseline: 1, drop: 0 } },
+    { set: 'Wallet', counts: { handEdited: 0, noBaseline: 0, drop: 2 } }, { set: 'Badge', counts: { handEdited: 0, noBaseline: 0, drop: 0 } },
+  ] } };
+  const UR_ONLY_HASH = 'h-unrecorded-only';
+  const UR_ONLY = { update: { mode: 'preview', previewHash: UR_ONLY_HASH, missing: [], refused: [], sets: [
+    { set: 'Card', counts: { handEdited: 0, noBaseline: 1, drop: 0 } },
+  ] } };
+  const UF_UR_HASH = 'h-update-file-unrecorded';
+  const UF_UR_CHECK = { updateFile: { mode: 'check', previewHash: UF_UR_HASH, updates: ['button', 'wallet-button'], sets: [
+    { def: 'button', handEdited: 0, noBaseline: 1, drop: 0 }, { def: 'wallet-button', handEdited: 0, noBaseline: 0, drop: 2 },
+  ] } };
+  // #5110 review, should-fix 1: an update-file check (`input.textField`) whose one set's def id, `text-field`, differs from
+  // its Figma set name, `TextField`, which is the key the plugin's apply resolves `choices.sets` by (`noRecordFor`).
+  const UF_TF_HASH = 'h-update-file-text-field';
+  const UF_TF_CHECK = { updateFile: { mode: 'check', previewHash: UF_TF_HASH, updates: ['text-field'], sets: [
+    { def: 'text-field', handEdited: 0, noBaseline: 2, drop: 0 },
+  ] } };
   const answered = new Set<string>();
   const responder = setInterval(() => {
     for (const m of p.texts()) {
@@ -1899,7 +1938,9 @@ section('elicitation — the person is asked before update-components overwrites
       answered.add(m.command.id);
       const data = m.command.cmd === 'prune'
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
-        : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } } : m.command.cmd === 'update-file' ? UF_CHECK : CHECK;
+        : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
+          : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : UF_CHECK)
+            : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : CHECK;
       p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
     }
   }, 20);
@@ -1994,6 +2035,102 @@ section('elicitation — the person is asked before update-components overwrites
     `elicit/update-file-no-check: an update-file confirm whose check this bridge did not run is still asked about (${JSON.stringify(ufElsewhere.question[0]?.params?.message)})`);
   const ufKeep = await confirm({ confirm: true, previewHash: UF_HASH, choices: { handEdits: 'keep', sets: { avatar: { handEdits: 'accept' } } } }, { action: 'decline' }, false, 'update-file');
   ok(ufKeep.question.length === 0 && ufKeep.reached, `elicit/update-file-keep: an update-file confirm that overwrites nothing is sent unasked (${ufKeep.question.length} asked)`);
+
+  // #4688 (the owner's Q-A1 A on #4683): an update confirm that brings members with no as-built record to the plan, or
+  // marks members deprecated, is asked about through the same question, whatever its hand-edit choice. The strings are
+  // owner-approved 2026-12-07 (option A on #5110), typed here in full so a change to them is a change to this file.
+  const UR_TAIL = 'The plugin saves a named version first. Decline, and nothing is written.';
+  const UR_LINE = 'update-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 2 sets: Button (4 variants), Card (1 variant).';
+  const DROP_LINE = 'update-components will mark variants the plan no longer has as deprecated, and keep them, in 1 set: Wallet (2 variants).';
+  const urChecked = await confirm({ input: { unrecorded: true }, confirm: false }, null);
+  ok(urChecked.question.length === 0 && urChecked.value?.result?.data?.update?.previewHash === UR_HASH,
+    `unrecorded/check (#4688): the check is sent unasked and returns its previewHash (${urChecked.question.length} asked)`);
+  const UR = { input: { unrecorded: true }, confirm: true, previewHash: UR_HASH };
+  const urDeclined = await confirm(UR, { action: 'decline' });
+  const urq = urDeclined.question[0]?.params;
+  ok(urDeclined.question.length === 1 && urq?.mode === 'form' && JSON.stringify(urq?.requestedSchema) === '{"type":"object","properties":{}}'
+    && urq?.message === `Update components in this Figma file?\n${UR_LINE}\n${DROP_LINE}\n${UR_TAIL}` && !urDeclined.reached,
+    `unrecorded/ask (#4688): a confirm with no hand-edit overwrite is asked about when its check found unrecorded members (Button, Card) and members to mark deprecated (Wallet), and not Badge (${JSON.stringify(urq?.message)})`);
+  ok(urDeclined.isError && urDeclined.value?.error === "The person declined, so update-components wasn't sent and nothing was written. Don't send it again unless they ask.",
+    `unrecorded/decline (#4688): a decline sends the plugin nothing, and figma_run says why (${JSON.stringify(urDeclined.value)})`);
+  const urCancelled = await confirm(UR, { action: 'cancel' });
+  ok(urCancelled.isError && !urCancelled.reached && /dismissed the question/.test(urCancelled.value?.error ?? ''), `unrecorded/cancel (#4688): a dismissed question sends nothing (${JSON.stringify(urCancelled.value)})`);
+  const urAccepted = await confirm(UR, { action: 'accept', content: {} });
+  ok(!urAccepted.isError && urAccepted.reached && urAccepted.question.length === 1 && urAccepted.value?.result?.data?.update?.applied === true,
+    `unrecorded/accept (#4688): an accept sends the confirm, once (${JSON.stringify(urAccepted.value).slice(0, 160)})`);
+  const urSkip = await confirm({ ...UR, choices: { noBaseline: 'skip' } }, { action: 'decline' });
+  ok(urSkip.question[0]?.params?.message === `Update components in this Figma file?\n${DROP_LINE}\n${UR_TAIL}` && !urSkip.reached,
+    `unrecorded/skip (#4688): with noBaseline "skip" the unrecorded members are left as they are, so only the members marked deprecated are named (${JSON.stringify(urSkip.question[0]?.params?.message)})`);
+  const urPerSet = await confirm({ ...UR, choices: { noBaseline: 'skip', sets: { Card: { noBaseline: 'update' } } } }, { action: 'decline' });
+  ok(urPerSet.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Card (1 variant).\n${DROP_LINE}\n${UR_TAIL}` && !urPerSet.reached,
+    `unrecorded/per-set (#4688): one set's own noBaseline choice counts as the plugin counts it, so Card alone is named (${JSON.stringify(urPerSet.question[0]?.params?.message)})`);
+  const urHand = await confirm({ ...UR, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
+  ok(urHand.question.length === 1 && urHand.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: Button (3 variants).\n${UR_LINE}\n${DROP_LINE}\n${UR_TAIL}` && !urHand.reached,
+    `unrecorded/with-hand-edits (#4688): with a hand-edit overwrite too, one question: the approved overwrite lines first, then the unrecorded and deprecated lines (${JSON.stringify(urHand.question[0]?.params?.message)})`);
+  await confirm({ input: { unrecordedOnly: true }, confirm: false }, null);
+  const urNone = await confirm({ input: { unrecordedOnly: true }, confirm: true, previewHash: UR_ONLY_HASH, choices: { noBaseline: 'skip' } }, { action: 'decline' });
+  ok(urNone.question.length === 0 && urNone.reached, `unrecorded/nothing-lost (#4688): a confirm that skips the only unrecorded members and marks nothing deprecated is sent unasked (${urNone.question.length} asked)`);
+  const urOnly = await confirm({ input: { unrecordedOnly: true }, confirm: true, previewHash: UR_ONLY_HASH }, { action: 'decline' });
+  ok(urOnly.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Card (1 variant).\n${UR_TAIL}` && !urOnly.reached,
+    `unrecorded/only (#4688): unrecorded members alone are asked about, with no deprecated line (${JSON.stringify(urOnly.question[0]?.params?.message)})`);
+  // What the bridge cannot read is said, not guessed (Q3 A): a check it did not run.
+  const urElsewhere = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere' }, { action: 'decline' });
+  ok(urElsewhere.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components may bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewhere.reached,
+    `unrecorded/no-check (#4688): a confirm whose check this bridge did not run is asked about, and says it can't list them (${JSON.stringify(urElsewhere.question[0]?.params?.message)})`);
+  const urElsewhereSkip = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere', choices: { noBaseline: 'skip' } }, { action: 'decline' });
+  ok(urElsewhereSkip.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components may mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewhereSkip.reached,
+    `unrecorded/no-check-skip (#4688): with noBaseline "skip" and no check, only the deprecated members are mentioned (${JSON.stringify(urElsewhereSkip.question[0]?.params?.message)})`);
+  const urElsewherePerSet = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere', choices: { noBaseline: 'skip', sets: { Card: { noBaseline: 'update' } } } }, { action: 'decline' });
+  ok(urElsewherePerSet.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components may bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewherePerSet.reached,
+    `unrecorded/no-check-per-set (#5110 review): with noBaseline "skip", one set's own "update" and no check, both writes are mentioned (${JSON.stringify(urElsewherePerSet.question[0]?.params?.message)})`);
+  const urElsewhereHand = await confirm({ ...OVERWRITE, previewHash: 'h-unrecorded-elsewhere' }, { action: 'decline' });
+  ok(urElsewhereHand.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here.\nIt may also bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated.\n${UR_TAIL}` && !urElsewhereHand.reached,
+    `unrecorded/no-check-hand-edits (#4688): an overwrite with no check keeps its approved lines and adds what else it may do (${JSON.stringify(urElsewhereHand.question[0]?.params?.message)})`);
+  const urTask = await confirm(UR, { action: 'decline' }, true);
+  ok(urTask.question.length === 1 && urTask.r.result?.task === undefined && urTask.isError && !urTask.reached,
+    `unrecorded/task (#4688): a task-augmented confirm is asked about first, and a decline makes no task (${JSON.stringify(urTask.r.result).slice(0, 160)})`);
+  // update-file hands its choices to the same update, so the same writes are asked about, from its own check's sets.
+  await confirm({ input: { unrecorded: true } }, null, false, 'update-file');
+  const ufUr = await confirm({ input: { unrecorded: true }, confirm: true, previewHash: UF_UR_HASH }, { action: 'decline' }, false, 'update-file');
+  ok(ufUr.question[0]?.params?.message === `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: button (1 variant).\nupdate-file will mark variants the plan no longer has as deprecated, and keep them, in 1 set: wallet-button (2 variants).\n${UR_TAIL}` && !ufUr.reached
+    && ufUr.value?.error === "The person declined, so update-file wasn't sent and nothing was written. Don't send it again unless they ask.",
+    `unrecorded/update-file (#4688): an update-file confirm is asked about the same way, from updateFile.sets (${JSON.stringify(ufUr.question[0]?.params?.message)})`);
+  // #5110 review, should-fix 1: update-file's check names a set by def id, the apply resolves a per-set choice by set
+  // name, so a per-set choice can't be matched and the question errs toward asking: a per-set `skip` leaves no set out,
+  // and a per-set `update` (under any key) counts for every set.
+  const UF_TF_LINE = `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}`;
+  await confirm({ input: { textField: true } }, null, false, 'update-file');
+  const ufTfSkip = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { sets: { 'text-field': { noBaseline: 'skip' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfSkip.question[0]?.params?.message === UF_TF_LINE && !ufTfSkip.reached,
+    `unrecorded/update-file-per-set-skip (#5110 review): a per-set "skip" keyed by def id leaves no set out, since the apply keys by set name (TextField) (${ufTfSkip.question.length} asked; ${JSON.stringify(ufTfSkip.question[0]?.params?.message)})`);
+  const ufTfUpdate = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { noBaseline: 'skip', sets: { TextField: { noBaseline: 'update' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfUpdate.question[0]?.params?.message === UF_TF_LINE && !ufTfUpdate.reached,
+    `unrecorded/update-file-per-set-update (#5110 review): with noBaseline "skip", a per-set "update" keyed by set name (TextField) counts for the def-id set text-field (${ufTfUpdate.question.length} asked; ${JSON.stringify(ufTfUpdate.question[0]?.params?.message)})`);
+  const ufTfNone = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { noBaseline: 'skip' } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfNone.question.length === 0 && ufTfNone.reached,
+    `unrecorded/update-file-skip (#5110 review): with noBaseline "skip" and no per-set "update", an update-file confirm that marks nothing deprecated is sent unasked (${ufTfNone.question.length} asked)`);
+  // The same per-revision rule as an overwrite. Literals, not the bridge's lists.
+  for (const asked of ['2024-11-05', '2025-03-26']) {
+    await session(asked, { elicitation: {} });
+    const old = await confirm(UR, { action: 'decline' });
+    ok(old.question.length === 0 && old.reached && !old.isError,
+      `unrecorded/old-revision (#4688): at ${asked}, a client that declares elicitation is sent the confirm unasked, as before (${old.question.length} asked; ${old.reached ? 'sent' : 'not sent'})`);
+  }
+  await session('2025-11-25', {});
+  const urNoCap = await confirm(UR, { action: 'decline' });
+  ok(urNoCap.question.length === 0 && urNoCap.reached && !urNoCap.isError, `unrecorded/no-capability (#4688): a client that declares no elicitation is sent the confirm as before (${urNoCap.question.length} asked)`);
+  await session('2025-11-25', { elicitation: { form: {} } });
+  // A question nobody answers times out, and nothing is sent.
+  {
+    const sent = confirms();
+    const t0 = Date.now();
+    const r = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args: UR } }, ELICIT_MS + 10000).catch((e: Error) => ({ thrown: e.message }));
+    const waited = Date.now() - t0;
+    const reached = await until(() => confirms() > sent, 1500);
+    const error = (r as { result?: { structuredContent?: { error?: string } } }).result?.structuredContent?.error ?? '';
+    ok(waited >= ELICIT_MS - 250 && !reached && /^The person couldn't be asked \(.*timed out.*\), so update-components wasn't sent and nothing was written\.$/.test(error),
+      `unrecorded/timeout (#4688): a question about unrecorded members nobody answers times out, and nothing is sent (${waited} ms; ${reached ? 'sent' : 'not sent'}; ${JSON.stringify(r).slice(0, 200)})`);
+  }
 
   // #4646, the owner's Q1 A on #4677: a prune confirm asks too, with its preview's counts, by the same mechanism.
   const INPUT = { brand: 'literal' };
@@ -2441,6 +2578,12 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
       const ow = await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args: { confirm: true, previewHash: 'h-arm0', choices: { handEdits: 'overwrite' } }, timeoutMs: 1000 } });
       ok(s.asked.some((m) => m.method === 'elicitation/create') && ow.result?.isError === true && /declined/.test(ow.result?.structuredContent?.error ?? '') && pl.texts().filter((m) => m.type === 'command').length === before,
         `arm/0-elicit: arm 0 asks before an overwrite, and a decline sends the plugin nothing (${JSON.stringify(ow.result?.structuredContent)})`);
+      // #4688: and before an update confirm with no hand-edit overwrite, whose check it can't read (unrecorded members and
+      // members marked deprecated may be written), recorded as refused by the bridge too.
+      const asked0 = s.asked.filter((m) => m.method === 'elicitation/create').length;
+      const plain = await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args: { confirm: true, previewHash: 'h-arm0-plain' }, timeoutMs: 1000 } });
+      ok(s.asked.filter((m) => m.method === 'elicitation/create').length === asked0 + 1 && plain.result?.isError === true && /declined/.test(plain.result?.structuredContent?.error ?? '') && pl.texts().filter((m) => m.type === 'command').length === before,
+        `arm/0-unrecorded (#4688): arm 0 asks before an update confirm that may write unrecorded members, and a decline sends the plugin nothing (${JSON.stringify(plain.result?.structuredContent)})`);
       pl.sock.destroy();
     }
     await s.stop();
@@ -2450,8 +2593,8 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
   const lines = (() => { try { return readFileSync(REC, 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } })();
   const attempts = lines.filter((l) => l.kind === 'attempt');
   const outcomeOf = (seq: number) => lines.find((l) => l.kind === 'outcome' && l.seq === seq)?.outcome;
-  const want = [['context', 'refused-by-bridge'], ['status', 'tool-error'], ['run-code', 'tool-error'], ['readback', 'tool-error'], ['inspect', 'tool-error'], ['update-components', 'refused-by-bridge']];
-  ok(attempts.length === 6 && want.every(([cmd, outcome], i) => attempts[i]?.cmd === cmd && attempts[i]?.arm === 0 && outcomeOf(attempts[i].seq) === outcome),
+  const want = [['context', 'refused-by-bridge'], ['status', 'tool-error'], ['run-code', 'tool-error'], ['readback', 'tool-error'], ['inspect', 'tool-error'], ['update-components', 'refused-by-bridge'], ['update-components', 'refused-by-bridge']];
+  ok(attempts.length === 7 && want.every(([cmd, outcome], i) => attempts[i]?.cmd === cmd && attempts[i]?.arm === 0 && outcomeOf(attempts[i].seq) === outcome),
     `record/calls: the log holds each figma_run with its outcome, the refused context first (${attempts.map((a) => `${a.cmd}→${outcomeOf(a.seq)}`).join(', ')})`);
   ok(attempts[2]?.args?.code === 'return 1', `record/args: run-code's code is kept whole (${JSON.stringify(attempts[2]?.args)})`);
   // #4656 item 2: the timed-out call keeps its `tool-error` outcome, and how its run ended follows as one `late` line,
