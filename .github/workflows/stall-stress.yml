@@ -15,9 +15,12 @@ name: stall-stress
 # repetition (a fresh process and browser; each case in its own context). Only the section list differs:
 # `CHROME_SECTIONS` in place of `CHROME_SHARD`.
 #
-# COST. Three lanes side by side, each about 5 minutes of setup and `STALL_MINUTES` (60) of repetitions: about 70
-# minutes of wall clock and 200 runner minutes a night, on a public repository's standard runners. At 02:17 UTC, away
+# COST. Six lanes side by side, each about 5 minutes of setup and `STALL_MINUTES` (60) of repetitions: about 70
+# minutes of wall clock and 400 runner minutes a night, on a public repository's standard runners. At 02:17 UTC, away
 # from the 13:00–16:00 UTC working peak.
+#
+# SIX LANES, FOR NOW. Raised from 3 to 6 on 2026-12-07 on the owner's word (#4465): about 400 runner minutes a night in
+# place of 200. Back to 3 after a fingerprinted hit names the cause, or after 2026-12-14, whichever is first.
 #
 # READING A HIT. The run goes red, its summary has one row per stall (section, time, each renderer's main-thread state,
 # the busiest thread, host load), and the `stall-report-<lane>` artifact holds the repetition's full log. The
@@ -51,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [1, 2, 3]
+        lane: [1, 2, 3, 4, 5, 6]
     steps:
       # From here to the Chromium install, the same steps as ci.yml's `chrome` job, in the same order.
       - uses: actions/checkout@v7

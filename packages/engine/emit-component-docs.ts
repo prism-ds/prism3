@@ -67,7 +67,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ComponentDef } from './component-schema';
 import type { DocField } from './component-doc-sections';
-import { docSections } from './component-doc-sections';
+import { docSections, type DocHolds } from './component-doc-sections';
 import { componentDefs } from './components/index';
 import { componentSpec, projectComponentSpecs, renderSpecsMarkdown } from './component-specs';
 import { ENGINE_VERSION } from './version';
@@ -78,7 +78,8 @@ import { isEntry } from './entry-point';
 
 /** The sidecar's schema id. `schema/component-docs.schema.json` carries the same `$id`; both move together. */
 // 1.3 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
-export const COMPONENT_DOCS_SCHEMA = 'prism3-component-docs/1.3';
+// 1.4 (#822): `contentModel`, what each content-bearing prop holds, joined with what the def already states.
+export const COMPONENT_DOCS_SCHEMA = 'prism3-component-docs/1.4';
 
 // `projectDef` moved to its own I/O-free module (#3425) so a surface can bundle it; re-exported for existing readers.
 export { projectDef };
@@ -92,7 +93,8 @@ export const projectComponentDocs = (defs: readonly ComponentDef[]) => ({
     'design-file component and a coded component are built from. Brand-independent: a definition binds token ' +
     'names, and each brand\'s `<brand>.ai.json` resolves them. Field names mirror the definition schema. ' +
     '`ai` is the decision surface for choosing a component; the other fields are usage guidance and the ' +
-    'code API. `syncBoundary` lists what the design file does not fully carry, each item a class and a ' +
+    'code API. `contentModel` says what each content-bearing prop holds: its kind, length budget and what happens ' +
+    'when it does not fit. `syncBoundary` lists what the design file does not fully carry, each item a class and a ' +
     'disposition.',
   components: Object.fromEntries(defs.map((d) => [d.id, projectDef(d)])),
 });
@@ -137,6 +139,23 @@ export const mdEscape = (s: string): string =>
 
 const code = (s: string) => `\`${s}\``;
 const list = (xs: readonly string[]) => xs.map(code).join(', ');
+
+/** What each overflow word does, as the page's "What it holds" table says it (#822; the table approved, owner approval 2026-12-07). */
+const OVERFLOW_WORDS: Partial<Record<DocHolds['kind'], Record<string, string>>> = {
+  text: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis', truncate: 'stays on one line and ends in an ellipsis', grow: 'stays on one line, and the component widens' },
+  richText: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis' },
+  items: { wrap: 'the items wrap onto more rows', scroll: 'the list scrolls', collapse: 'the middle items collapse behind one button', stack: 'the items stack in a column' },
+  region: { grow: 'the component grows taller', scroll: 'the region scrolls' },
+};
+/** The "Holds" cell: the kind, and for a list or a region, what goes in and where. */
+const holdsCell = (h: DocHolds): string =>
+  h.kind === 'items' ? `${code('items')}: ${(h.accepts ?? []).map(code).join(' or ')}, ${h.max !== undefined ? `${h.min ?? 0} to ${h.max}` : `${h.min ?? 0} or more`}`
+  : h.kind === 'region' ? `${code('region')}, in the ${code(h.part ?? '')} part`
+  : h.kind === 'media' ? `${code('media')}, its text alternative in ${code(h.alt ?? '')}`
+  : code(h.kind);
+/** The "Length" cell: the budget, or a dash. */
+const lengthCell = (h: DocHolds): string =>
+  h.budget ? `${h.budget.target} ${h.budget.unit === 'chars' ? 'characters' : h.budget.unit}${h.budget.max !== undefined ? `, at most ${h.budget.max}` : ''}` : '—';
 
 /** The page: the lede and the identity lines, then the section model's sections, in its order, and nothing
  *  else. Every `##` heading is a model section's title, so the page cannot carry a section the model
@@ -200,6 +219,14 @@ export const renderMarkdown = (def: ComponentDef): string => {
       case 'content':
         para(s.guidelines);
         fields(s.patterns);
+        // What it holds (#822): one row per modeled prop. Heading and columns approved (owner approval 2026-12-07, comment 7470870997).
+        if (s.holds.length) {
+          out.push('### What it holds', '');
+          out.push('Write to the length given; past it, the last column says what the component does.', '');
+          out.push('| Prop | Holds | Length | When it doesn\'t fit |', '| --- | --- | --- | --- |');
+          for (const h of s.holds) out.push(`| ${code(h.prop)} | ${holdsCell(h)} | ${lengthCell(h)} | ${h.overflow ? `${code(h.overflow)}: ${OVERFLOW_WORDS[h.kind]?.[h.overflow] ?? h.overflow}` : '—'} |`);
+          out.push('');
+        }
         break;
       case 'theming':
         out.push(`Modes: ${list(s.modes)}.`, '');

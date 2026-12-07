@@ -12,11 +12,14 @@
  *   - `typography.links: []` is dropped, so the default link list applies.
  *   - a `modeAnchors` column the brand has no interactive column for is dropped (the engine ignored it before #3873).
  *   - an anchor step off its column's ramp moves to the nearest step on it, the step the engine's own refusal names.
+ *   - #5068: a `typography.links` that leaves out `body` or `caption`, or narrows either to a size (`body.lg`), gets both
+ *     back as bare entries, first, with every other entry kept in its stored order. The Studio let those cells be
+ *     unticked until #5069 locked them, and the engine refuses that list since #4040 (option 1, 2026-12-06).
  * Anything else the engine refuses is left exactly as stored, so it is still refused, by the engine's own words.
  *
  * Pure, no DOM: `test-legacy-input.ts` runs it in Node against the real engine.
  */
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { brandTheme, TYPE_LINK_REQUIRED, type BrandInput } from '@prism3/engine';
 
 export type Migrated = { readonly input: unknown; readonly notes: readonly string[] };
 
@@ -35,7 +38,11 @@ const columnsOf = (b: Loose): Set<string> => {
 /** An off-ramp anchor, as the engine refuses it (`theme-brand.ts`, #3873): where it is, and the nearest step it names. */
 const OFF_RAMP = /^(modeAnchors\.([^.\s:]+)\.([^.\s:]+)|actionAnchorStep|destructiveAnchorStep|interactivePalettes\[(\d+)\]\.anchorStep): .* is not on the \S+ ramp; the nearest step is (\d+)\./;
 
-/** The stored brand `raw` in the shape the engine takes now, and one DRAFT line per change (none for a current brand). */
+/** #5068's note, approved by the owner on 2026-12-07 (#5087). It follows the #4040 sentence the owner approved. */
+export const LINKS_NOTE = 'Body and caption link styles now cover every size, because inline links use them.';
+
+/** The stored brand `raw` in the shape the engine takes now, and one line per change (none for a current brand).
+ *  #4206's anchor and empty-list notes are still DRAFT; #5068's links note is approved. */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   if (!isObj(raw)) return { input: raw, notes: [] };
   const b = structuredClone(raw) as Loose;
@@ -45,6 +52,16 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
   if (isObj(t) && Array.isArray(t.links) && t.links.length === 0) {
     delete t.links;
     notes.push('Link styles use the default text types again.');
+  }
+  // #5068: body and caption bare, first; a sized body or caption entry goes, since the bare one covers its size.
+  if (isObj(t) && Array.isArray(t.links) && t.links.length > 0) {
+    const req: readonly string[] = TYPE_LINK_REQUIRED;
+    const sizedReq = (e: unknown): boolean => typeof e === 'string' && req.some((g) => e.startsWith(`${g}.`));
+    const ok = req.every((g) => (t.links as unknown[]).includes(g)) && !t.links.some(sizedReq);
+    if (!ok) {
+      t.links = [...req, ...t.links.filter((e) => !req.includes(e as string) && !sizedReq(e))];
+      notes.push(LINKS_NOTE);
+    }
   }
 
   if (isObj(b.modeAnchors)) {
@@ -82,6 +99,11 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
   return { input: notes.length ? b : raw, notes };
 };
 
-/** The strip's line for a migrated restore. DRAFT for the owner (#4206), to `docs/voice-standard.md`. */
+/** The strip's line for a migrated restore (#4206). Approved by the owner on 2026-12-07 (#5087). */
 export const migratedLine = (notes: readonly string[]): string =>
   `This file's saved brand was updated to load in this version: ${notes.join(' ')} Update file saves the change to the file.`;
+
+/** #5068: the web's line for a brand migrated from the browser's storage. The web saves the migrated brand back at once
+ *  (`entry.ts`), so it names no save step, and the next reload loads it with no note. Approved by the owner on 2026-12-07 (#5087). */
+export const migratedWebLine = (notes: readonly string[]): string =>
+  `The saved brand was updated to load in this version: ${notes.join(' ')}`;

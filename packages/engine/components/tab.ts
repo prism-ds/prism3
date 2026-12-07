@@ -303,6 +303,12 @@ export const tab: ComponentDef = {
     labelPattern: 'A short noun, one or two words, parallel with the other tabs ("Overview", "Reviews", "Shipping"). Not a verb phrase.',
   },
 
+  // #822 (shape C). The 2-word budget is the label's own "one or two words"; one line, never wrapped or truncated.
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'grow' },
+    count: { kind: 'number' },
+  },
+
   docs: {
     usage: 'Use inside Tabs only. A tab names one panel of related content; selecting it shows that panel in place.',
     do: ['Keep labels short, parallel nouns', 'Use nouns, not verbs ("Activity", not "View activity")'],

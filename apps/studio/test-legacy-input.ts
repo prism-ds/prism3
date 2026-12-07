@@ -11,10 +11,15 @@
  * Mutations that fail here by name: drop the `links` fix → `#4206 links: …`; drop the unknown-column fix → `#4206
  * modeAnchors column: …`; drop the off-ramp loop → `#4206 off-ramp …`; let the loop move a step the refusal does not name
  * (a different regex group) → `#4206 off-ramp …: … moves to`.
+ *
+ * #5068 (section 6): a stored `typography.links` without bare body or caption. The expected lists are typed here, never
+ * read off `TYPE_LINK_REQUIRED`. Mutations that fail here by name: drop the caption restore → `#5068 [title] …` and
+ * `#5068 [body.lg, caption] …`; always add the note → `#5068 compliant …: … no note`; return a copy of a compliant brand
+ * (`input: b`) → `#5068 compliant …: returned as given` and `#4206 current: …`.
  */
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { migrateStoredInput, migratedLine } from './src/state/legacy-input';
+import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
 
 let failed = 0;
@@ -105,6 +110,64 @@ console.log('\n5. #4206: every legacy shape at once, and the strip line');
   const line = migratedLine(m.notes);
   ok(line.startsWith("This file's saved brand was updated to load") && m.notes.every((n) => line.includes(n)) && /Update file/.test(line),
     `#4206 all: the strip line carries every note and names Update file ("${line}")`);
+}
+
+console.log('\n6. #5068: typography.links without bare body or caption (written by the Studio before #5069)');
+{
+  const typo = (aurora as { typography?: Record<string, unknown> }).typography ?? {};
+  const withLinks = (links: unknown): Record<string, unknown> => plant({ typography: { ...structuredClone(typo), links } });
+  const linksOf = (b: unknown): unknown => (b as { typography?: { links?: unknown } }).typography?.links;
+  const LINKS = 'Body and caption link styles now cover every size, because inline links use them.';
+  const cases: [string, unknown[], unknown[]][] = [
+    ['[title]', ['title'], ['body', 'caption', 'title']],
+    ['[body.lg, caption]', ['body.lg', 'caption'], ['body', 'caption']],
+    ['[caption]', ['caption'], ['body', 'caption']],
+    ['[title.xs, caption.md, code]', ['title.xs', 'caption.md', 'code'], ['body', 'caption', 'title.xs', 'code']],
+  ];
+  for (const [name, stored, want] of cases) {
+    const b = withLinks(stored);
+    const before = JSON.stringify(b);
+    ok(/Body and caption link styles always cover every size/.test(refusal(b) ?? '') && !restores(b),
+      `#5068 ${name} premise: the engine refuses it as #4040 made it, and so does the restore (${refusal(b)})`);
+    const m = migrateStoredInput(b);
+    ok(JSON.stringify(linksOf(m.input)) === JSON.stringify(want), `#5068 ${name}: links become ${JSON.stringify(want)} (${JSON.stringify(linksOf(m.input))})`);
+    ok(refusal(m.input) === null && restores(m.input), `#5068 ${name}: the migrated brand loads (${refusal(m.input)})`);
+    ok(JSON.stringify(m.notes) === JSON.stringify([LINKS]), `#5068 ${name}: one note, the links note (${JSON.stringify(m.notes)})`);
+    const { typography: tb, ...restB } = b as { typography: Record<string, unknown> };
+    const { typography: tm, ...restM } = m.input as { typography: Record<string, unknown> };
+    const { links: _lb, ...otherB } = tb; const { links: _lm, ...otherM } = tm;
+    ok(JSON.stringify(restB) === JSON.stringify(restM) && JSON.stringify(otherB) === JSON.stringify(otherM),
+      `#5068 ${name}: everything but typography.links is kept as stored`);
+    ok(JSON.stringify(b) === before, `#5068 ${name}: the stored blob itself is not changed`);
+    // The notice shows once: the migrated brand, stored back and read again, is current, so it comes through untouched.
+    const again = migrateStoredInput(m.input);
+    ok(again.input === m.input && again.notes.length === 0, `#5068 ${name}: migrating again changes nothing and adds no note (${JSON.stringify(again.notes)})`);
+  }
+  // An unset brand: no typography.links at all.
+  const unset = plant({});
+  ok(linksOf(unset) === undefined, '#5068 unset premise: the aurora example sets no typography.links');
+  const u = migrateStoredInput(unset);
+  ok(u.input === unset && u.notes.length === 0 && linksOf(u.input) === undefined, `#5068 unset: a brand with no links list is returned as given, with no note (${JSON.stringify(u.notes)})`);
+  // Compliant brands, the default pair and a sized title among them, stored as bytes and read back: the same object, no
+  // note, and the same bytes.
+  for (const links of [['body', 'caption'], ['caption', 'body'], ['body', 'caption', 'title.xs'], ['title', 'body', 'caption', 'label']]) {
+    const b = withLinks(links);
+    const bytes = JSON.stringify(b);
+    ok(refusal(b) === null, `#5068 compliant ${JSON.stringify(links)} premise: the engine accepts it (${refusal(b)})`);
+    const m = migrateStoredInput(b);
+    ok(m.input === b, `#5068 compliant ${JSON.stringify(links)}: returned as given`);
+    ok(m.notes.length === 0, `#5068 compliant ${JSON.stringify(links)}: no note (${JSON.stringify(m.notes)})`);
+    ok(JSON.stringify(m.input) === bytes, `#5068 compliant ${JSON.stringify(links)}: byte-identical, so storage has nothing to rewrite`);
+  }
+  // #4206's empty list still takes #4206's path, with #4206's note alone.
+  const e = migrateStoredInput(withLinks([]));
+  ok(linksOf(e.input) === undefined && e.notes.length === 1 && /default text types/.test(e.notes[0]), `#5068 []: the empty list is #4206's, dropped with its own note only (${JSON.stringify(e.notes)})`);
+  // The strip lines carry the note: the file's names Update file, the web's names no save step.
+  const m = migrateStoredInput(withLinks(['title']));
+  ok(migratedLine(m.notes) === `This file's saved brand was updated to load in this version: ${LINKS} Update file saves the change to the file.`,
+    `#5068 the file's strip line carries the links note ("${migratedLine(m.notes)}")`);
+  ok(migratedWebLine(m.notes) === `The saved brand was updated to load in this version: ${LINKS}`,
+    `#5068 the web's strip line carries the links note and no save step ("${migratedWebLine(m.notes)}")`);
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);

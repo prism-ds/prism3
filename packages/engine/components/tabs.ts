@@ -194,6 +194,11 @@ export const tabs: ComponentDef = {
     labelPattern: 'Short, parallel nouns, one or two words each. Past six or seven tabs, rethink the grouping.',
   },
 
+  // #822 (shape C): a horizontal list never wraps; it scrolls when the tabs do not fit.
+  contentModel: {
+    items: { kind: 'items', overflow: 'scroll' },
+  },
+
   docs: {
     usage: 'Use tabs to switch between peer sections of related content in one place, one at a time, such as a product\'s description, specifications and reviews. Don\'t use tabs to go to another page (use PageNav), to change a setting or filter the current view (use SegmentedControl or Select), or for content people need to compare side by side.',
     do: [

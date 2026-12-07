@@ -4,7 +4,7 @@
  * bundles the engine (the Studio's Export component specs) can import it; `emit-component-docs.ts` re-exports it.
  */
 import type { ComponentDef } from './component-schema';
-import { axisKindOf } from './component-schema';
+import { axisKindOf, joinContentModel } from './component-schema';
 import { DISPOSITION_NAMES } from './code-only-register';
 
 /** Drop `undefined` keys so an absent optional field is absent, not `null`. */
@@ -41,6 +41,9 @@ export const projectDef = (def: ComponentDef) =>
     }])),
     accessibility: compact({ ...def.accessibility, wcag: def.accessibility.wcag ? [...def.accessibility.wcag] : undefined }),
     content: def.content ? compact({ ...def.content }) : undefined,
+    // #822 (shape C): what each content-bearing prop holds, its authored kind, budget and overflow joined with the
+    // facts the def already states (required, accepted items and their count, the text part). Absent with no model.
+    contentModel: joinContentModel(def),
     docs: compact({ usage: def.docs.usage, do: def.docs.do ?? [], dont: def.docs.dont ?? [], implementation: def.docs.implementation ?? [], contentGuidelines: def.docs.contentGuidelines }),
     ai: compact({ ...def.ai, commonPartners: def.ai.commonPartners ?? [], triggerKeywords: def.ai.triggerKeywords ?? [] }),
     // #2857 phase 2: `patterns`, the motion patterns a def plays, by name, beside the prose generated from them.

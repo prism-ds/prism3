@@ -83,6 +83,14 @@ One or two words per tab, nouns, sentence case.
 
 - **Labels:** Short, parallel nouns, one or two words each. Past six or seven tabs, rethink the grouping.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `tab-item`, 1 to 6 | — | `scroll`: the list scrolls |
+
 ## Related components
 
 - **Built from:** `tab-item`

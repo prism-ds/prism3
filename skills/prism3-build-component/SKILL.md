@@ -87,7 +87,7 @@ The brief's sections follow one locked spine, so each lands in a known place:
 | §4 States and variants | `states`, `variants`, `axisKinds`. A brief state or axis the def omits is a `contested` entry in `notes` that says so. A component with no interaction states of its own, including a container whose states live on its children, declares `states: []`, never `['rest']` (the validator refuses it) |
 | §5 Usage guidance | `docs` (`usage`, `do`, `dont`; the build rules go in its `implementation` list, below) |
 | §6 Accessibility | `accessibility` (`role`, `wcag`, `keyboard`, `focus`, `aria`) |
-| §7 Content guidelines | `content` (`labelPattern`, `errorPattern`, `emptyPattern`, `dialogPattern`, `metaphorRules` — a closed key list) and `docs.contentGuidelines` |
+| §7 Content guidelines | `content` (`labelPattern`, `errorPattern`, `emptyPattern`, `dialogPattern`, `metaphorRules` — a closed key list) and `docs.contentGuidelines` for the prose; `contentModel` for what each content prop holds (below) |
 | §8 Motion and transition | `motion` (`enter`, `exit`, `reduceMotion`) |
 | §9 Internationalization | `accessibility` `aria` (translatable names, what mirrors) and `anatomy.codeOnly` entries led by `RTL —` or `text expansion —` (the schema has no i18n field) |
 | §10 Naming | `aliases` (kebab-case ids) and `ai.triggerKeywords` (phrases) |
@@ -127,7 +127,7 @@ the PR.
 Write the fields in the order the corpus uses, so a reader finds each one where the other defs keep it:
 identity (`id`, `name`, `aliases`, `category`, `status`), `inherits` where the def has one, `summary`,
 `description`, then `props`, `states`, `variants`, `axisKinds`, `weightIntent`, the paint declarations
-(`paintKeys`, `densitySpacing`, `visibleGaps`), `tokens`, `anatomy`, `figmaProperties`, `accessibility`, `content`, `docs`, `ai`,
+(`paintKeys`, `densitySpacing`, `visibleGaps`), `tokens`, `anatomy`, `figmaProperties`, `accessibility`, `content`, `contentModel`, `docs`, `ai`,
 `composition`, `motion` and `notes`. `summary` comes before `description`. Button's factory and the Icon
 button factory write them the other way round; do not copy that (#2712). Which keys to write empty is still open there; the one empty
 value that is already a statement is `figmaProperties.booleans` (§6). Never write `brandGlyphs`: `applyIconMap`
@@ -670,6 +670,27 @@ per child (`Option 3`, `Tab 4`). Those are Figma-only booleans with no code prop
 slot replaced them. A Figma-only toggle that does not stand for a child is still fine where the
 component needs one (the Segmented control's label toggle): mark it `figmaOnly: true` and give it a
 `figmaName`, since it has no prop to take its panel name from.
+
+### What a content prop holds: `contentModel` (#822, owner decision 2026-12-06, shape C)
+
+`content` is prose for a writer. `contentModel` is the same facts as data, for a block, an agent or a CMS asking
+"can this hold a 60-character heading, and what happens at 200?". It is keyed by prop name and carries only what the
+def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`, `items`, `region`), a `budget`
+(`{ unit: 'words' | 'chars' | 'sentences', target, max? }`, text kinds only) and `overflow` (text: `wrap`, `clamp`,
+`truncate`, `grow`; items: `wrap`, `scroll`, `collapse`, `stack`; region: `grow`, `scroll`). Never restate `required`,
+`anyOf`, `minItems`/`maxItems` or the text part: the emitter joins them from `props` and `figmaProperties.texts`
+(`joinContentModel`). A `region` names its native slot box in `part`, since nothing else links `children` to it.
+
+- **A budget comes from the brief or the def's own prose, never a guess.** "≤3 words" is `{ unit: 'words', target: 3 }`.
+  No number stated, no budget: the number is the owner's.
+- **Overflow is held against the anatomy.** `wrap` needs the text part to wrap, `truncate` and `grow` need it not to,
+  `clamp` needs `lines`, a scrolling region needs `scroll: 'vertical'` and `clipsContent`. A label that wraps in code
+  while the file holds one line (Button) is an admission in `packages/engine/test.ts`, with its reason.
+- **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
+- **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model**, or a line in
+  `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
+- Every name in the model was approved as drafted (owner, 2026-12-07, on #5078): `max` stays advisory, checked only
+  against the Figma placeholder, and a single icon slot is not content.
 
 ### The `figmaProperties` fields beyond the basics
 

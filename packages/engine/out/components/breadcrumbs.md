@@ -89,6 +89,14 @@ Page titles in sentence case, matching each page heading. "Home" for the root.
 
 - **Labels:** Each step is its page's own title, short and in sentence case. The root is "Home". No "You are here" prefix and no separators typed as text.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `breadcrumb-item`, 2 or more | — | `collapse`: the middle items collapse behind one button |
+
 ## Related components
 
 - **Built from:** `breadcrumb-item`, `link`

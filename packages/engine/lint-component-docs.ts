@@ -127,7 +127,7 @@ const PRISM2 = /prism\s*2/i;
 /** The def's documentation fields — everything a Figma builder or code author reads. Paint and Figma-plan
  *  fields (`tokens`, `paintKeys`, `anatomy.parts`, `figmaProperties`, `weightIntent`) are not docs. */
 const DOC_FIELDS = ['id', 'name', 'aliases', 'category', 'status', 'summary', 'description', 'inherits', 'props', 'states',
-  'variants', 'accessibility', 'content', 'docs', 'ai', 'motion', 'composition'] as const;
+  'variants', 'accessibility', 'content', 'contentModel', 'docs', 'ai', 'motion', 'composition'] as const;
 
 /** The maintainer-only fields (#1623): in the maintainer record, and in neither payload form. */
 /** `projection` joined in #2411 (owner Q167 call 3): how a consumer-facing fact is projected into the design file. */
@@ -186,6 +186,13 @@ const SECTION = (path: Path): Place | undefined => {
         : undefined;
     case 'content':
       return { kind: 'text', heading: '## Content guidelines' };
+    // #822: each authored content fact is a cell in the "What it holds" table, on its prop's row. The kind, a region's
+    // part and a media's alt prop in Holds; the budget's unit and numbers in Length (a `chars` unit is spelled out, so
+    // the gate reads it through UNIT_ON_PAGE); the overflow word in "When it doesn't fit".
+    case 'contentModel': {
+      const column = b === 'kind' || b === 'part' || b === 'alt' ? 'Holds' : b === 'budget' ? 'Length' : b === 'overflow' ? "When it doesn't fit" : undefined;
+      return column ? { kind: 'cell', heading: '### What it holds', row: String(a), column } : undefined;
+    }
     case 'ai':
       // Agent-only metadata stays in the JSON (owner decision, 2026-09-27); the page is written for people.
       if (a === 'triggerKeywords' || a === 'generationPriority') return { kind: 'none' };
@@ -223,6 +230,8 @@ const KIND = (def: ComponentDef, axis: string): 'runtime' | 'authoring' => {
   return ((def as unknown as { axisKinds?: Record<string, 'runtime' | 'authoring'> }).axisKinds?.[axis]) ?? 'runtime';
 };
 const KIND_ON_PAGE = { runtime: 'at runtime', authoring: 'once, when authored' } as const;
+/** A content budget's unit as the "What it holds" table spells it (#822). Written here, not read from the emitter. */
+const UNIT_ON_PAGE: Record<string, string> = { words: 'words', chars: 'characters', sentences: 'sentences' };
 
 const fail: string[] = [];
 const note = (m: string) => { fail.push(m); };
@@ -412,7 +421,9 @@ for (const def of componentDefs) {
     if (col < 0) { note(`TABLE: out/components/${def.id}.md's \`${place.heading}\` table has no \`${place.column}\` column (header: ${table.header.join(' | ')})`); return; }
     if (!r) { note(`TABLE: out/components/${def.id}.md's \`${place.heading}\` table has no row for \`${row}\``); return; }
     cellChecked++;
-    const expected = path[2] === 'required' ? (v ? 'yes' : 'no') : path[2] === 'deprecated' ? (v ? '(deprecated)' : '') : want;
+    const expected = path[0] === 'contentModel' && path[3] === 'unit' ? UNIT_ON_PAGE[String(v)] ?? want
+      : path[0] === 'contentModel' ? (typeof v === 'string' ? `\`${want}\`` : want)
+      : path[2] === 'required' ? (v ? 'yes' : 'no') : path[2] === 'deprecated' ? (v ? '(deprecated)' : '') : want;
     const cellHas = place.tokens ? spans(r[col]).includes(String(v)) : r[col].includes(expected);
     if (expected && !cellHas) note(`ROUND-TRIP (page cell): ${where(path)} = ${JSON.stringify(v).slice(0, 80)} is not in the \`${place.column}\` cell of the \`${row}\` row under \`${place.heading}\` in out/components/${def.id}.md (the cell reads ${JSON.stringify(r[col].slice(0, 60))})`);
   };
@@ -551,8 +562,8 @@ const RULE: { id: string; title: string; sources: Src[]; strip: (d: any) => void
     sources: [src('accessibility', (d) => d.accessibility), src('motion', (d) => d.motion)],
     strip: (d) => { d.accessibility = {}; d.motion = undefined; } },
   { id: 'content', title: 'Content guidelines',
-    sources: [src('docs.contentGuidelines', (d) => d.docs.contentGuidelines), src('content', (d) => d.content)],
-    strip: (d) => { d.docs = { ...d.docs, contentGuidelines: undefined }; d.content = undefined; } },
+    sources: [src('docs.contentGuidelines', (d) => d.docs.contentGuidelines), src('content', (d) => d.content), src('contentModel', (d) => d.contentModel)],
+    strip: (d) => { d.docs = { ...d.docs, contentGuidelines: undefined }; d.content = undefined; d.contentModel = undefined; } },
   { id: 'theming', title: 'Theming', sources: [], strip: () => {}, brand: true },
   { id: 'related', title: 'Related components',
     sources: [
