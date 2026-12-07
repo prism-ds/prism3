@@ -17161,9 +17161,9 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) {
     await postMsg(page, { type: 'component-result', ok: false, completed: true, headline: '⚠ built 20, 1 missed', summary: 'Badge: 1 member missed.', lines: ['Badge: 1 member missed.'],
       causes: [{ kind: 'warn', subject: 'badge', what: 'built with problems', reasons: ['A member was missed.'] }] });
     await postMsg(page, { type: 'agent-finished', id: 'm3119', cmd: 'build-components' });
-    await hooks.need(page, `${ROW_3119} [data-p3="op-next"]`, WAIT);
     // #4992 S4: the row is History's, shown in the Updates drawer's History tab.
     await historyOpen(page);
+    await hooks.need(page, `${ROW_3119} [data-p3="op-next"]`, WAIT);
     const before = await read3119(page);
     ok(before.next && before.show === null, `${where}: before the main thread says the set is in the file, no button (${JSON.stringify(before)})`);
     step = 'set-in-file true';
@@ -17366,8 +17366,11 @@ console.log('\n#2909 Q2995.2 A. The rail at the plugin\'s least height');
 // with its logo, so the hide is held at 360 (measured: the rail first runs short of room just under 378 since #3083 moved `ctl-h` to 36; 400 with #3120 alone). The fit is
 // measured, not a breakpoint, so it holds at any height. EXPECTED is the window's own edge and the labels this suite
 // authors for the rail; MUTATION: the logo kept at every height (`rail.ts` `fit` removed) → the `inside the window` arm
-// at 360, by name, at both widths.
-for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [420, 360]) {
+// at 380 (360 before #4992 S4), by name, at both widths.
+// #4992 S4: Report a problem joined the plugin's foot, one tile more, so the rail now runs short of room between 410 and
+// 420 (measured at 420, 410, 400, 390 and 380: the logo hides below 420 and the rest fits down to 380; at 360 it no longer
+// fits even without the logo). The hide is held at 380. 420, the plugin's least, still fits with the logo.
+for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [420, 380]) {
   const where = `figma ${theme} ${w}×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: vh });
   try {
@@ -17381,8 +17384,8 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
         labels: tiles.map((t) => { const l = t.querySelector('.p3-tile-label'); return l && l.getClientRects().length ? l.textContent : null; }),
         logo: !!mark && mark.getClientRects().length > 0 };
     });
-    ok(r.n === 7 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
-    ok(JSON.stringify(r.labels) === JSON.stringify(['Theme', 'Components', 'Docs', 'Export', null, null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's three draw none (#3083) (${JSON.stringify(r.labels)})`);
+    ok(r.n === 8 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
+    ok(JSON.stringify(r.labels) === JSON.stringify(['Theme', 'Components', 'Docs', 'Export', null, null, null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's four draw none (#3083; Report a problem joined the foot in #4992 S4) (${JSON.stringify(r.labels)})`);
     ok(r.logo === (vh >= 420), vh >= 420 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
     ok(errors.length === 0, `#2909 Q2995.2 A ${where}: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } finally { await ctx.close(); }
