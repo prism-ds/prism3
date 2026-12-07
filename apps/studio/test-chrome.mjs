@@ -510,7 +510,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { hookGuard, WHY } from './test-hooks.mjs';
-import { BOUND_MS, boundEvaluates, DISARM, INPUT_METHODS, INPUT_MS, makeBounded, rendersFrame, stallMessage, stallWhere, watchStalls } from './test-bounded.mjs';
+import { BOUND_MS, boundEvaluates, DISARM, INPUT_METHODS, INPUT_MS, kernelReading, makeBounded, rendersFrame, stallMessage, stallWhere, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { SHARDS } from './chrome-shards.mjs';
@@ -569,7 +569,14 @@ let currentAt = performance.now();
 // self-check (section 3044) uses to prove the watchdog fires; CI's step `timeout-minutes` is the outer bound.
 // Not `unref`'d: a section awaiting a promise that never settles has nothing else keeping the process alive, and an
 // unref'd timer would let Node exit 13 ("unsettled top-level await") without the named failure.
+// #5066: before it stops the run, the watchdog takes the kernel reading (`kernelReading`, test-bounded.mjs: what each
+// browser process under this one is doing, from `/proc`) and ends its line with it, as every located stall's line ends
+// (#5017). 22 of #4465's 53 Type-page hits ended on this line with no reading, because nothing bounded was waiting when
+// the page stopped. The reading needs no page or debugger, and is read before anything is killed. It is held to
+// `WATCHDOG_READ_MS`, so a reading that does not come back still lets the run stop, saying so. It stays on the one line,
+// after the last check, where #4465's stress summary (`.github/scripts/stall-stress.mjs`) reads it.
 const SECTION_LIMIT_MS = Number(process.env.CHROME_SECTION_LIMIT_S ?? 600) * 1000;
+const WATCHDOG_READ_MS = 5000;
 const STALL_SELF_CHECK = process.argv.includes('--stall-self-check');
 let lastCheck = '';
 let watchdog = null;
@@ -583,8 +590,15 @@ const enter = (id) => {
   watchdog = null;
   lastCheck = '';
   if (id && MODE === 'run') {
-    watchdog = setTimeout(() => {
-      console.error(`  ✗ section ${id}: no progress for ${SECTION_LIMIT_MS / 1000}s, so the run stops here (#3044); the last check it reached: ${lastCheck ? `"${lastCheck.slice(0, 160)}"` : 'none yet'}`);
+    watchdog = setTimeout(async () => {
+      const last = lastCheck;
+      let timer;
+      const kernel = await Promise.race([
+        kernelReading().catch((e) => `the kernel reading failed (${String(e?.message ?? e).slice(0, 80)})`),
+        new Promise((r) => { timer = setTimeout(() => r(`the kernel reading did not come back within ${WATCHDOG_READ_MS / 1000}s`), WATCHDOG_READ_MS); }),
+      ]);
+      clearTimeout(timer);
+      console.error(`  ✗ section ${id}: no progress for ${SECTION_LIMIT_MS / 1000}s, so the run stops here (#3044); the last check it reached: ${last ? `"${last.slice(0, 160)}"` : 'none yet'}${kernel ? `; ${kernel}` : ''}`);
       process.exit(1);
     }, SECTION_LIMIT_MS);
   }
@@ -611,8 +625,10 @@ const ok = (cond, label) => {
 // does not count it twice, and the case's `finally` closes its context, which retires the page and cancels the input.
 const { bounded } = makeBounded({ ok, requireWatched: true, onDead: async (_page, label, why) => { const message = why ? `${label}: ${why}` : label; ok(false, message); const e = new Error(message); e.reported = true; throw e; } });
 // The stall self-check's child (#3044, section 3044 spawns it): one section that never returns, through the real
-// `runs`/`enter`, so only the watchdog can end it. No browser, no server: it stops here.
+// `runs`/`enter`, so only the watchdog can end it. No server and no page: it stops here. A browser is launched first
+// (#5066), so the watchdog's kernel reading has browser processes to read, as on a real stall.
 if (STALL_SELF_CHECK) {
+  await launchWithoutWebFonts(chromium);
   if (runs('stall-self-check')) {
     ok(true, 'stall self-check: the section began');
     await new Promise(() => {});
@@ -1188,7 +1204,11 @@ if (browser) {
  *  Plugin: Figma's theme stubbed, then the start screen the host asks for, then the same example. Named
  *  options, so `brand` (#2194) and `query` (#2124) can't be passed in each other's place. */
 // `scale` (#3911): the device scale factor, for a section whose screenshots a person reads (2); measurements leave it at 1.
-const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, scale = 1 }) => {
+// `watch` (#5064): the page is given `watchStalls` as soon as it has loaded, before the app boots, so a stall anywhere
+// on it is located and carries the kernel reading, whichever section opened it. Before, only the sections that called
+// `watchStalls` themselves were, and #4465's stress run found 30b, 3117 and 43 unwatched. `false` only for a section
+// that watches the page itself later, on purpose (section 21: its #4127 self-check holds the page's frames first).
+const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, scale = 1, watch = true }) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, liveMotion, deviceScaleFactor: scale });
   const page = await ctx.newPage();
   // `prep` (#3138): runs on the page before it loads, for a section that must see every request from boot on.
@@ -1200,9 +1220,11 @@ const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', pr
   if (store) await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, store);
   if (host === 'web') {
     await page.goto(`${ORIGIN}/index.html${query}`, { waitUntil: 'networkidle' });
+    if (watch) await watchStalls(page);
     await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
   } else {
     await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    if (watch) await watchStalls(page);
     await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
     await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
   }
@@ -10070,7 +10092,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
   /** `motion.transition.default` of the default theme: `motion.duration.normal` and `motion.easing.standard`. */
   const MOTION = { dur: '200ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' };
   const MOTION_MS = 200;
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, watch: false });   // watched below, after #4127's held frames
   try {
     /** The preview section headed `title`: its box against the body's, and where the body is. */
     const sec = (title) => page.evaluate((t) => {
@@ -16917,9 +16939,60 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
       `${where}: KB1 A, Enter on "label"'s both chip presses it and keeps focus on it — pressed ${JSON.stringify(pEnter.find(([x]) => x === 'label')?.[1])}, focus on ${JSON.stringify(atEnter)}`);
     ok(canon(sEnter) === canon(wantEnter), `${where}: KB1 A, Enter on "label"'s both chip saves italics ["body","label"] and no italicDefault — saved italics ${JSON.stringify(sEnter?.typography?.italics)}, italicDefault ${JSON.stringify(sEnter?.typography?.italicDefault)}; ${wireDiff({ input: sEnter }, { input: wantEnter })}`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    // #5064: this section never called `watchStalls`, and #4465's stress run loops it. `open` now watches every page it
+    // opens, so a stall on this section's own page is located and carries the kernel reading. Held on the first case's
+    // page, once its checks are done: a JavaScript loop is planted, and a 3s wait on the page must fail saying the main
+    // thread is busy, the function it was running, and the renderer's main thread running in the kernel's reading. The
+    // case's `finally` closes the context, which ends the loop. The expected words are typed here. Mutation this fails by
+    // name: this section's `open` given `watch: false` (or `watchStalls` dropped from `open`) → `#5064: #2192 web light
+    // 1280: a stall on this section's own page …` (the message ends at "renders no frame").
+    if (host === 'web' && theme === 'light' && w === 1280) {
+      await page.evaluate(() => { setTimeout(function italicsStallSelfCheck() { for (;;) { /* held until the context closes */ } }, 50); });
+      const said = await within(page, '30b stall self-check', page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 200))), 3000)
+        .then(() => 'returned', (e) => String(e?.message ?? e));
+      const k = said.indexOf('; the kernel, over ');
+      ok(said.startsWith('30b stall self-check did not settle within 3s; the page renders no frame; the main thread runs no script, so it is busy; no frame in 3s more; it was running JavaScript: italicsStallSelfCheck')
+        && /^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? running \+[1-9]\d*ms/.test(said.slice(k)),
+        `#5064: ${where}: a stall on this section's own page says where it stopped and what the kernel saw (${said.slice(0, 200)} … ${k < 0 ? 'no kernel reading' : said.slice(k, k + 300)})`);
+    }
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}${e.applyState ? ` · Apply as it stood (#2486): ${e.applyState}` : ''}`);
   } finally { await ctx.close(); }
+}
+// #5064, at boot: `open` watches the page before the app boots, not after, because a debugger turned on once the page is
+// already stuck never lands (test-bounded.mjs's header): a stall in the boot click, or the first render after it, would
+// otherwise go unlocated. Held by a page whose boot click itself starts a named JavaScript loop (`prep` adds a one-shot
+// capture-phase listener, which tells this side through a binding before it starts the loop). `open` then never returns,
+// so its page is taken from `prep`, and a 3s wait on it must fail saying the main thread is busy, naming the loop, with
+// the renderer's main thread running in the kernel's reading. Closing the context ends the loop and `open`. The expected
+// words are typed here. Mutation this fails by name: `watchStalls` moved below the `start-example` click in `open` →
+// `#5064: a stall started by the boot click …` (the message ends at "renders no frame").
+{
+  let bootPage = null;
+  let begun;
+  const started = new Promise((r) => { begun = r; });
+  const opening = open({ host: 'web', theme: 'light', w: 1280, h: 900, prep: async (p) => {
+    bootPage = p;
+    await p.exposeFunction('__p3BootStall', () => begun(true));
+    await p.addInitScript(() => document.addEventListener('click', () => {
+      window.__p3BootStall();
+      setTimeout(function bootStallSelfCheck() { for (;;) { /* held until the context closes */ } }, 0);
+    }, { capture: true, once: true }));
+  } }).then(() => 'open returned', (e) => String(e?.message ?? e));
+  let said = '';
+  try {
+    const go = await Promise.race([started, new Promise((r) => setTimeout(() => r(false), 60000))]);
+    said = !go ? 'the boot click never came within 60s'
+      : await within(bootPage, 'boot stall self-check', bootPage.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 200))), 3000)
+        .then(() => 'returned', (e) => String(e?.message ?? e));
+  } finally {
+    await bootPage?.context().close().catch(() => {});
+    await Promise.race([opening, new Promise((r) => setTimeout(r, 30000))]);
+  }
+  const k = said.indexOf('; the kernel, over ');
+  ok(said.startsWith('boot stall self-check did not settle within 3s; the page renders no frame; the main thread runs no script, so it is busy; no frame in 3s more; it was running JavaScript: bootStallSelfCheck')
+    && /^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? running \+[1-9]\d*ms/.test(said.slice(k)),
+    `#5064: a stall started by the boot click is located on the page \`open\` watched before the app booted, and read from the kernel (${said.slice(0, 200)} … ${k < 0 ? 'no kernel reading' : said.slice(k, k + 300)})`);
 }
 } // 30b
 
@@ -24788,7 +24861,8 @@ for (const host of ['figma', 'web']) {
 //     watchdog dropped from `enter`, or one that never exits, fails here: docs/34 corollary 1, the call site mutated.
 //     The expected words are typed here, not imported.
 //     Mutations this fails by name: the watchdog's `setTimeout` dropped from `enter` → `3044: a section that never
-//     returns fails by name …` (the child killed at 30 s); its `process.exit(1)` dropped → the same arm.
+//     returns fails by name …` (the child killed at 30 s); its `process.exit(1)` dropped → the same arm; its
+//     `kernelReading` dropped → `#5066: the watchdog's line ends with the kernel reading …`.
 if (runs('3044')) {
   console.log(`\nSection watchdog (#3044)\n${'='.repeat(78)}`);
   const t0 = Date.now();
@@ -24799,6 +24873,12 @@ if (runs('3044')) {
   const named = /✗ section stall-self-check: no progress for 1s, so the run stops here \(#3044\); the last check it reached: "stall self-check: the section began"/.test(child.stderr ?? '');
   ok(child.status === 1 && named && took < 30000,
     `3044: a section that never returns fails by name at its limit, with the last check it reached (exit ${child.status}, signal ${child.signal}, ${took}ms; stderr ${JSON.stringify(String(child.stderr ?? '').trim().slice(-220))})`);
+  // #5066: the same line ends with the kernel reading, taken before the run stops: every browser process under the child
+  // (it launches one), then the host's load, pressure and free memory, on the watchdog's own line, where the stress
+  // summary reads it. Typed here. Mutation this fails by name: the watchdog's `kernelReading` dropped from `enter`.
+  const line = String(child.stderr ?? '').split('\n').find((l) => l.includes('✗ section stall-self-check: no progress for 1s')) ?? '';
+  ok(/the last check it reached: "stall self-check: the section began"; the kernel, over 1s: (?:[\w-]+ \d+: main [^;]+; )+(?:\d+ more using less CPU, not listed; )?host load [\d.]+, pressure \(some, 10s\) cpu [\d.?]+% io [\d.?]+% memory [\d.?]+%, \d+ MB free$/.test(line),
+    `#5066: the watchdog's line ends with the kernel reading, taken before the run stops (${JSON.stringify(line.slice(-400))})`);
 } // 3044
 // 3298. THE INSPECT MENU STAYS INSIDE THE WINDOW (#3298, owner decision Q3298.1 A). Sized to its longest unwrapped line
 //     and hung from Inspect's right edge, the open menu ran off the window's left edge at 380 on both hosts (the privacy

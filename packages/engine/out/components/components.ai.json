@@ -1,8 +1,8 @@
 {
-  "$schema": "prism3-component-docs/1.3",
+  "$schema": "prism3-component-docs/1.4",
   "generated": true,
   "engineVersion": "0.240.0",
-  "note": "Documentation for every registered component, projected from its definition — the same source the design-file component and a coded component are built from. Brand-independent: a definition binds token names, and each brand's `<brand>.ai.json` resolves them. Field names mirror the definition schema. `ai` is the decision surface for choosing a component; the other fields are usage guidance and the code API. `syncBoundary` lists what the design file does not fully carry, each item a class and a disposition.",
+  "note": "Documentation for every registered component, projected from its definition — the same source the design-file component and a coded component are built from. Brand-independent: a definition binds token names, and each brand's `<brand>.ai.json` resolves them. Field names mirror the definition schema. `ai` is the decision surface for choosing a component; the other fields are usage guidance and the code API. `contentModel` says what each content-bearing prop holds: its kind, length budget and what happens when it does not fit. `syncBoundary` lists what the design file does not fully carry, each item a class and a disposition.",
   "components": {
     "icon": {
       "id": "icon",
@@ -971,6 +971,22 @@
         "errorPattern": "Button has no error state — surface failures in an adjacent FieldMessage or Banner (errors belong to the form/field).",
         "dialogPattern": "Match the destructive verb to the consequence (\"Delete\", not \"Confirm\"). Cancel = abort+revert; Close/Dismiss = dismiss info; never \"OK\" on an error."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 3
+          },
+          "overflow": "wrap"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use for an immediate action in the current context — submit/save/reset a form, trigger a UI state change (open modal, toggle drawer), or fire async work. Color is the component (Button / Button.Destructive / Button.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > text), with exactly one filled button per view or region.",
         "do": [
@@ -1301,6 +1317,22 @@
         "errorPattern": "Button has no error state — surface failures in an adjacent FieldMessage or Banner (errors belong to the form/field).",
         "dialogPattern": "Match the destructive verb to the consequence (\"Delete\", not \"Confirm\"). Cancel = abort+revert; Close/Dismiss = dismiss info; never \"OK\" on an error."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 3
+          },
+          "overflow": "wrap"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use for an immediate action in the current context — submit/save/reset a form, trigger a UI state change (open modal, toggle drawer), or fire async work. Color is the component (Button / Button.Destructive / Button.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > text), with exactly one filled button per view or region.",
         "do": [
@@ -1629,6 +1661,22 @@
         "labelPattern": "Verb-first, action-specific, sentence case, ≤3 words. \"Save changes\" / \"Delete file\" — never \"OK\", \"Submit\", or \"Click here\".",
         "errorPattern": "Button has no error state — surface failures in an adjacent FieldMessage or Banner (errors belong to the form/field).",
         "dialogPattern": "Match the destructive verb to the consequence (\"Delete\", not \"Confirm\"). Cancel = abort+revert; Close/Dismiss = dismiss info; never \"OK\" on an error."
+      },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 3
+          },
+          "overflow": "wrap"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
       },
       "docs": {
         "usage": "Use for an immediate action in the current context — submit/save/reset a form, trigger a UI state change (open modal, toggle drawer), or fire async work. Color is the component (Button / Button.Destructive / Button.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > text), with exactly one filled button per view or region.",
@@ -9016,6 +9064,22 @@
       "content": {
         "labelPattern": "A short noun, one or two words, parallel with the other tabs (\"Overview\", \"Reviews\", \"Shipping\"). Not a verb phrase."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 2
+          },
+          "overflow": "grow"
+        },
+        "count": {
+          "kind": "number",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use inside Tabs only. A tab names one panel of related content; selecting it shows that panel in place.",
         "do": [
@@ -9223,6 +9287,18 @@
       },
       "content": {
         "labelPattern": "Short, parallel nouns, one or two words each. Past six or seven tabs, rethink the grouping."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "tab-item"
+          ],
+          "min": 1,
+          "max": 6,
+          "overflow": "scroll"
+        }
       },
       "docs": {
         "usage": "Use tabs to switch between peer sections of related content in one place, one at a time, such as a product's description, specifications and reviews. Don't use tabs to go to another page (use PageNav), to change a setting or filter the current view (use SegmentedControl or Select), or for content people need to compare side by side.",
@@ -11306,6 +11382,41 @@
         "labelPattern": "The title names the task or asks the question (\"Delete this address?\"), never \"Warning\" or \"Are you sure?\". The main action echoes the title's verb (\"Delete address\"), not \"OK\" or \"Yes\". Sentence case.",
         "dialogPattern": "A confirmation asks about the action in its title (\"Delete this address?\"). The body states what is lost and whether it can be undone. The destructive button repeats the verb (\"Delete address\") beside Cancel or a named way out (\"Keep address\"), and focus starts on that way out. Leave the close button off an alertdialog, so the user answers it."
       },
+      "contentModel": {
+        "title": {
+          "kind": "text",
+          "required": true,
+          "part": "title",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "budget": {
+            "unit": "sentences",
+            "target": 2
+          },
+          "overflow": "wrap"
+        },
+        "children": {
+          "kind": "region",
+          "required": true,
+          "part": "body",
+          "overflow": "scroll"
+        },
+        "actions": {
+          "kind": "items",
+          "required": false,
+          "accepts": [
+            "button",
+            "button-destructive",
+            "button-neutral"
+          ],
+          "min": 1,
+          "max": 3
+        }
+      },
       "docs": {
         "usage": "Use a Dialog when the user must make a decision or finish a short task before going on, and needs the page behind for context: a confirmation, a short form, a choice. Center it on every screen by default; on a small screen, open it as a bottom sheet for a short choice within thumb reach, or full screen for a form that needs the whole screen. On a wide screen, open a panel the user works in beside the page, such as sign-in or filters, at the end edge; below 768px, prefer full for a form and bottom for a short list. In a design file, which has no viewport unit, resize an end panel on a small frame to the frame width less 48px, for example 327px on a 375px frame. Use role alertdialog for a confirmation that interrupts, such as deleting something. Turn the title off only when tabs or a heading in the body already name the content, most often in a full-screen dialog or a bottom sheet; the title still names the dialog for assistive technology.",
         "do": [
@@ -12217,6 +12328,18 @@
       "content": {
         "labelPattern": "Each page's own title, short and in sentence case, matching the page heading. No \"Back to\" and no trailing punctuation."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "truncate"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Items make up a Breadcrumbs trail and are set inside it: ancestors first, the current page last, and an overflow item where a long trail collapses. Change an item's kind in the trail; never place an item on its own.",
         "do": [
@@ -12444,6 +12567,17 @@
       },
       "content": {
         "labelPattern": "Each step is its page's own title, short and in sentence case. The root is \"Home\". No \"You are here\" prefix and no separators typed as text."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "breadcrumb-item"
+          ],
+          "min": 2,
+          "overflow": "collapse"
+        }
       },
       "docs": {
         "usage": "Use breadcrumbs on a site three or more levels deep, to show where a page sits and to climb back up. They follow the site's structure, not the visitor's history, and supplement the main navigation. For a one or two level site, use a single link back, or nothing. To go back in history, use the browser's Back or a Link. To switch between peers at one level, use Tabs. A trail of six steps collapses to four: Home, the overflow button, the parent and the current page. Pressing the button shows all six in place, and focus moves to the first step it revealed.",

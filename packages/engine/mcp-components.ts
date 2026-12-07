@@ -17,6 +17,9 @@
  *
  * MOTION: the def's prose, its `motion.*` bindings, and its patterns (#4601): each pattern it names, with the tracks
  * that move and the preset each plays on, a brand's track overrides applied.
+ *
+ * CONTENT (#822): the def's content model as the export joins it (kind, budget and overflow per prop, with required,
+ * the accepted items and the text part), and its `content` copy guidance. Before #822 the view carried neither.
  */
 import type { BrandInput, Theme } from './theme';
 import type { ComponentDef } from './component-schema';
@@ -82,7 +85,7 @@ export type ComponentView = Record<string, unknown>;
 
 /**
  * One def's contract, condensed for an agent: its code API (props, variants, states), its parts with the tokens each
- * may bind, when to use it and when not, its partners, and its motion. `brand` adds the brand's names and values.
+ * may bind, what its props hold and how to write them, when to use it and when not, its partners, and its motion. `brand` adds the brand's names and values.
  * `undefined` when no registered def has the id.
  */
 export const getComponent = (defs: readonly ComponentDef[], id: string, brand?: { input: BrandInput; theme: Theme; tree: unknown }): ComponentView | undefined => {
@@ -123,6 +126,10 @@ export const getComponent = (defs: readonly ComponentDef[], id: string, brand?: 
     states: def.states ?? [],
     parts,
     ...(values ? { values } : {}),
+    // #822: what each content-bearing prop holds (the joined content model), and the copy guidance beside it. Each is
+    // absent when the def carries none.
+    ...(def.contentModel ? { contentModel: def.contentModel } : {}),
+    ...(def.content ? { content: def.content } : {}),
     whenToUse: def.ai?.whenToUse,
     avoidWhen: def.ai?.avoidWhen,
     partners: {
