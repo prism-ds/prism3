@@ -132,6 +132,8 @@ export const contentModelErrors = (def: ComponentDef): string[] => {
   const cm = (def as { contentModel?: unknown }).contentModel;
   if (cm === undefined) return [];
   const where = (k: string) => `contentModel.${k} (${def.id})`;
+  // The article for a kind name, as read aloud: "an 'items' entry", "a 'url' entry" (you-are-ell).
+  const an = (w: string) => (w === 'items' ? `an '${w}'` : `a '${w}'`);
   if (!cm || typeof cm !== 'object' || Array.isArray(cm)) return [`contentModel (${def.id}) is not an object keyed by prop name`];
   const errors: string[] = [];
   const props = new Map((def.props ?? []).map((p) => [p.name, p]));
@@ -143,7 +145,7 @@ export const contentModelErrors = (def: ComponentDef): string[] => {
     if (!f || typeof f !== 'object' || Array.isArray(f)) { errors.push(`${where(k)} is not an object with a kind`); continue; }
     const kind = f.kind as ContentKind;
     if (!(CONTENT_KINDS as readonly string[]).includes(kind)) { errors.push(`${where(k)}: kind '${String(f.kind)}' is not one of ${CONTENT_KINDS.join(' | ')}`); continue; }
-    for (const key of Object.keys(f)) if (!CONTENT_KEYS[kind].includes(key)) errors.push(`${where(k)}: a '${kind}' entry takes ${CONTENT_KEYS[kind].join(', ')}, not '${key}'`);
+    for (const key of Object.keys(f)) if (!CONTENT_KEYS[kind].includes(key)) errors.push(`${where(k)}: ${an(kind)} entry takes ${CONTENT_KEYS[kind].join(', ')}, not '${key}'`);
     // The kind against the prop's type.
     const type = prop.type ?? '';
     const fits =
@@ -160,9 +162,9 @@ export const contentModelErrors = (def: ComponentDef): string[] => {
     // Overflow: required or optional by kind, and from the kind's own set.
     const words = (CONTENT_OVERFLOWS as Record<string, readonly string[] | undefined>)[kind];
     if (f.overflow === undefined) {
-      if (OVERFLOW_REQUIRED.includes(kind)) errors.push(`${where(k)}: a '${kind}' entry states its overflow (${words!.join(' | ')})`);
-    } else if (!words) errors.push(`${where(k)}: a '${kind}' entry takes no overflow`);
-    else if (!words.includes(f.overflow as string)) errors.push(`${where(k)}: overflow '${String(f.overflow)}' is not one of ${words.join(' | ')} for a '${kind}' entry`);
+      if (OVERFLOW_REQUIRED.includes(kind)) errors.push(`${where(k)}: ${an(kind)} entry states its overflow (${words!.join(' | ')})`);
+    } else if (!words) errors.push(`${where(k)}: ${an(kind)} entry takes no overflow`);
+    else if (!words.includes(f.overflow as string)) errors.push(`${where(k)}: overflow '${String(f.overflow)}' is not one of ${words.join(' | ')} for ${an(kind)} entry`);
     // Budget: text kinds only, `{ unit, target, max? }`.
     if (f.budget !== undefined && (kind === 'text' || kind === 'richText')) {
       const b = f.budget as Record<string, unknown> | null;

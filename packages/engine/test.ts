@@ -49368,6 +49368,23 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(errs.some((e) => re.test(e)), `#822 content model: validateComponentDef refuses ${what}, by name (got: ${errs.join('; ') || 'no error'})`);
   }
   const dlg = byId('dialog');
+  const tabsDef = byId('tabs');
+  // The branches each kind adds, and the two shape guards (review S2): every row hand-typed, each matched by name.
+  const kindRefusals: [string, ComponentDef, unknown, RegExp][] = [
+    ['a media alt naming a prop the def does not have', btn, { label: { kind: 'media', alt: 'nope' } }, /contentModel\.label \(button\): alt 'nope' is not a 'string' prop of button/],
+    ['a media alt naming a non-string prop', btn, { label: { kind: 'media', alt: 'fullWidth' } }, /contentModel\.label \(button\): alt 'fullWidth' is not a 'string' prop of button/],
+    ['a richText overflow outside its narrower set', dlg, { title: { kind: 'richText', overflow: 'truncate' } }, /contentModel\.title \(dialog\): overflow 'truncate' is not one of wrap \| clamp for a 'richText' entry/],
+    ['a region with no overflow', dlg, { children: { kind: 'region', part: 'body' } }, /contentModel\.children \(dialog\): a 'region' entry states its overflow \(grow \| scroll\)/],
+    ['a region overflow outside its set', dlg, { children: { kind: 'region', part: 'body', overflow: 'wrap' } }, /contentModel\.children \(dialog\): overflow 'wrap' is not one of grow \| scroll for a 'region' entry/],
+    ['an items overflow outside its set', tabsDef, { items: { kind: 'items', overflow: 'grow' } }, /contentModel\.items \(tabs\): overflow 'grow' is not one of wrap \| scroll \| collapse \| stack for an 'items' entry/],
+    ['a model that is not an object', btn, 'label', /^contentModel \(button\) is not an object keyed by prop name$/],
+    ['a model that is an array', btn, [{ kind: 'text' }], /^contentModel \(button\) is not an object keyed by prop name$/],
+    ['an entry that is not an object', btn, { label: 'text' }, /^contentModel\.label \(button\) is not an object with a kind$/],
+  ];
+  for (const [what, d, cm, re] of kindRefusals) {
+    const errs = errsWith(d, cm);
+    ok(errs.some((e) => re.test(e)), `#822 content model: validateComponentDef refuses ${what}, by name (got: ${errs.join('; ') || 'no error'})`);
+  }
   ok(errsWith(dlg, { ...cmOf(dlg), children: { kind: 'region', part: 'panel', overflow: 'scroll' } }).some((e) => /contentModel\.children \(dialog\): part 'panel' is not a native slot box/.test(e)),
     '#822 content model: a region naming a part that is not a native slot box is refused, by name');
   ok(errsWith(dlg, { ...cmOf(dlg), title: { kind: 'region', part: 'body', overflow: 'scroll' } }).length === 0 && errsWith(dlg, { ...cmOf(dlg), hideTitle: { kind: 'text', overflow: 'wrap' } }).some((e) => /kind 'text' does not fit prop 'hideTitle' of type 'boolean'/.test(e)),
@@ -49434,6 +49451,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     unit === 'words' ? s.trim().split(/\s+/).filter(Boolean).length
     : unit === 'chars' ? [...s].length
     : (s.match(/[.!?](\s|$)/g)?.length ?? 0) || (s.trim() ? 1 : 0);
+  /** The limit rule: a copy is over when it measures past `max`, or past `target` when there is no `max`. Returns the
+   *  reason, or '' when it fits. */
+  const overLimit = (c: string, b: { unit: string; target: number; max?: number }): string => {
+    const limit = b.max ?? b.target;
+    const n = measure(c, b.unit);
+    return n > limit ? `is ${n} ${b.unit}, over the ${b.max !== undefined ? 'max' : 'target'} of ${limit}` : '';
+  };
+  // Its own self-check, hand-typed: no pilot sets `max`, so the corpus alone cannot tell the target rule from the max rule.
+  const limitSelf = [
+    overLimit('Supporting text', { unit: 'chars', target: 5 }) === 'is 15 chars, over the target of 5' ? '' : 'a 15-character copy against a 5-character target is not reported over',
+    overLimit('Supporting text', { unit: 'chars', target: 5, max: 20 }) === '' ? '' : 'a 15-character copy within a max of 20 is reported over its target',
+    overLimit('Supporting text', { unit: 'chars', target: 20, max: 30 }) === '' ? '' : 'a copy within both target and max is reported over',
+    overLimit('One two three four', { unit: 'words', target: 2, max: 3 }) === 'is 4 words, over the max of 3' ? '' : 'a 4-word copy past a max of 3 is not reported over the max',
+  ].filter(Boolean);
+  ok(limitSelf.length === 0, `#822 content model: the placeholder arm's limit rule is max when stated, else target (self-check: ${limitSelf.join('; ') || 'all four cases hold'})`);
   const overBudget: string[] = [];
   let budgetChecked = 0;
   for (const d of componentDefs) {
@@ -49443,12 +49475,11 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       const b = f.budget as { unit: string; target: number; max?: number } | undefined;
       const t = d.figmaProperties?.texts?.[prop];
       if (!b || !t) continue;
-      const limit = b.max ?? b.target;
       const copies = [t.default, ...Object.values(t.byVariant ?? {}).flatMap((m) => Object.values(m))];
       for (const c of copies) {
         budgetChecked++;
-        const n = measure(c, b.unit);
-        if (n > limit) overBudget.push(`${d.id}.${prop}: the placeholder "${c}" in ${d.name} is ${n} ${b.unit}, over the ${b.max !== undefined ? 'max' : 'target'} of ${limit}`);
+        const over = overLimit(c, b);
+        if (over) overBudget.push(`${d.id}.${prop}: the placeholder "${c}" in ${d.name} ${over}`);
       }
     }
   }
