@@ -343,6 +343,10 @@ const openUpdate = async (page, answer = { present: [], setUp: true }) => {
   if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.need(page, '[data-p3="update-drawer"]');
+  // #4992 S4: an opening shows the last run's receipt, or History while it holds a result not yet seen; this opener is
+  // for the Queue, so it takes the receipt away (Done) and selects the Queue.
+  if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
+  if ((await page.locator('[data-p3="update-tab-queue"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
   await hooks.need(page, '[data-p3="update-go"]');
@@ -2350,6 +2354,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       await page.waitForFunction(([op, h]) => document.querySelector(`[data-p3="activity-op"][data-op="${op}"] [data-p3="op-verdict"]`)?.textContent?.includes(h), [k.op, r.headline], { timeout: 5000 }).catch(() => {});
     }
     const row = `[data-p3="activity-op"][data-op="${k.op}"]`;
+    // #4992 S4: the rows are History's, shown in the Updates drawer.
+    await historyOpen(page);
     await hooks.click(page.locator(`${row} [data-p3="op-history"] > summary`));
     // #3113 (Q3113.6 A): each earlier result is one line that opens its own lines.
     for (const e of await page.locator(`${row} [data-p3="op-history-entry"] summary`).all()) await hooks.click(e);
