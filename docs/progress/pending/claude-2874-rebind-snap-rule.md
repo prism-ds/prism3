@@ -11,3 +11,5 @@
 **Elsewhere.** No other shipped skill (`prism3-build-ui`, `prism3-theme`, `prism3-motion`, `prism3-bridge`, `prism3-build-screens`, `prism3-build-component`) restates the old rule. `prism3-theme`'s "never rounded to a step" for `layout.marginOverrides` is the engine's own grid input (#3052), not a rebind, and stays.
 
 **Held by.** `lint-skills.ts` check 8 holds five new owner rules, one per placement: ask once, the 4px default by the delta, every shift reported, raw means raw (section 2), and the audit line (section 7). Check 8 held no rule for the old wording. Mutations: "4px" → "6px" fails `#2874 with no answer, 4px decides (section 2)`; dropping the ask-once bullet fails `#2874 ask once, at the start of a rebind (section 2)`.
+
+**Correction (review should-fix).** The 4px rule's "listed as a shift" pattern spanned bullets (`[\s\S]*?`), so moving "and list it as a shift" onto the "More than 4px" bullet passed. It is now bounded to its sentence (`[^.]*?`), and that mutation fails `#2874 with no answer, 4px decides (section 2)`. The other four `#2874` rules had no unbounded span.

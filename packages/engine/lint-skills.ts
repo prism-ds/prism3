@@ -1251,6 +1251,7 @@ const OWNER_RULES: OwnerRule[] = [
   // raw, flagged and proposed as a token; every shift is reported with its before and after values; and a raw value is
   // never left bound to another library's variable or style, which the rogue-binding audit counts. It replaces "apply the
   // raw value, never snap it". One rule per bullet, held to its section, so dropping any one fails by its own id.
+  // The 4px pattern is bounded to its sentence ([^.]*?), so it cannot borrow "list it as a shift" from the next bullet.
   {
     id: '#2874 ask once, at the start of a rebind (section 2)',
     skills: ['prism3-rebind'],
@@ -1264,7 +1265,7 @@ const OWNER_RULES: OwnerRule[] = [
     skills: ['prism3-rebind'],
     section: '## 2.',
     roles: [],
-    must: [/decide by the delta/i, /threshold is 4px, the starting\s+default/i, /\*\*4px or less:\*\* snap to the nearest token[\s\S]*?list it as a\s+shift/, /\*\*More than 4px:\*\* keep the raw value, flag it, and propose it as a token/],
+    must: [/decide by the delta/i, /threshold is 4px, the starting\s+default/i, /\*\*4px or less:\*\* snap to the nearest token[^.]*?list it as a\s+shift/, /\*\*More than 4px:\*\* keep the raw value, flag it, and propose it as a token/],
     resolve: [],
   },
   {
