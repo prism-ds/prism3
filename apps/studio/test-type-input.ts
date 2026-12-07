@@ -465,6 +465,10 @@ ok(JSON.stringify(T.rowsOf(store.theme, 'display').map((r) => r.variant)) === '[
   T.setLinkSizes('display', ['xl'], T.linkEntries());
   check('#5081 harbor, display md set and display.xl linked: the larger names the reason, the link', 'xl', 'link');
   reset('harbor');
+  T.setLinkSizes('display', ['3xl'], T.linkEntries());
+  T.setSizePin(null, 'display', '3xl', 144); // harbor's own 3xl px
+  check('#5081 harbor, display.3xl linked and display 3xl set: the reason is the pin', '3xl', 'pinned');
+  reset('harbor');
   T.setLinkSizes('display', 'all', T.linkEntries());
   check('#5081 harbor, display linked at every size (bare): it follows the ceiling, nothing is refused', null);
   T.setLinkSizes('display', ['sm'], T.linkEntries());
