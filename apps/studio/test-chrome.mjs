@@ -28061,6 +28061,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
     const q = await page.evaluate(() => document.querySelector('[data-p3="update-go"]')?.textContent ?? null);
     ok(q === 'Update file · 3 items', `${where}: premise: Update file checks out 3 items (${JSON.stringify(q)})`);
+    // The recount now finds the file's variables differ from the brand. The Queue was read before it, so Theme stays left
+    // out and this run skips a due Theme: its end reads the Queue again with the panel's brand.
+    await postMsg(page, { type: 'file-due', seq: 1e6, present: S2_FILE.present, theme: true, due: {}, queued: ['badge'] });
     step = 'Update file';
     await sent();
     await page.locator('[data-p3="update-go"]').focus();
@@ -28164,13 +28167,30 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const e0 = await runRead(page);
     const asked = await sent();
     ok(e0.open && e0.rows.length === 0 && e0.head === null && e0.checking && e0.focus === 'tab=queue' && e0.busy !== 'true' && e0.runCount === '' && e0.live === ''
-      && JSON.stringify(asked) === '["file-sets-request"]',
-      `${where}: the run's end: the rows go, the Queue is read afresh (one read), focus waits on the Queue tab, the button is Updates again (${JSON.stringify([e0.open, e0.rows.length, e0.checking, e0.focus, e0.busy, e0.runCount, e0.live, asked])})`);
+      && JSON.stringify(asked) === '["file-sets-request","file-sets-request+brand"]',
+      `${where}: the run's end: the rows go, the Queue is read afresh (the run's read, then the Queue's with the panel's brand), focus waits on the Queue tab, the button is Updates again (${JSON.stringify([e0.open, e0.rows.length, e0.checking, e0.focus, e0.busy, e0.runCount, e0.live, asked])})`);
+    step = 'both answers while Clean up is shown';
+    // Review of 46af631, should-fix 1: the run's answer is passed over on any repaint, not only the Queue's, so both answers
+    // landing while Clean up is open leave the Queue loaded when it comes back.
+    // MUTATION: the run's answer consumed only where the Queue is drawn (`updateBody`) → this arm, by name.
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
+    await postMsg(page, S2_FILE);
+    await postMsg(page, S2_FILE);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"]'), null, { timeout: 1500 }).catch(() => {});
+    const c1 = await runRead(page);
+    ok(!c1.checking && !!(await page.evaluate(() => document.querySelector('[data-p3="update-go"]'))),
+      `${where}: both answers land while Clean up is shown; back on the Queue it is loaded, not still checking (${JSON.stringify([c1.checking])})`);
+    // Theme's default is now ticked (it is due); this run leaves it out, as the first did.
+    await page.waitForFunction(() => !!document.querySelector('[data-key="remove-item=theme"]'), null, WAIT).catch(() => {});
+    if (await page.locator('[data-key="remove-item=theme"]').count()) {
+      await hooks.click(page.locator('[data-key="remove-item=theme"]'), WAIT);
+      await postMsg(page, S2_FILE);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"]'), null, WAIT).catch(() => {});
+    }
     // ── a second run, stopped while rows still wait; Theme due and left out ──
     step = 'a second run';
-    // The recount now finds the file's variables differ from the brand. The Queue was read before it, so Theme stays left
-    // out and this run skips a due Theme.
-    await postMsg(page, { type: 'file-due', seq: 1e6, present: S2_FILE.present, theme: true, due: {}, queued: ['badge'] });
     await postMsg(page, S2_FILE);
     await page.waitForFunction(() => window.__s2.length > 0 || !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
     await postMsg(page, S2_CHECK);
@@ -28248,7 +28268,43 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       && rowOf(builds[2])?.[1] === 'running' && markOf('theme') === JSON.stringify(['theme', 'ok', 'check'])
       && f0.marks.filter((m) => m[2] === 'check').length === 1 && new RegExp(`^3 of 4 done · ${CLOCK}$`).test(f0.head ?? ''),
       `${where}: owner call 12: the set that failed reads "Failed" with the error mark, the one built with problems "With problems" with the warning mark, neither the ok check; both count as finished, "3 of 4 done" (${JSON.stringify([f0.marks, f0.rows, f0.head])})`);
+    await sent();
     await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'set' });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-run-head"]'), null, WAIT).catch(() => {});
+    await settle(page);
+    const asked3 = (await sent()).filter((x) => x.startsWith('file-sets-request'));
+    // A run that wrote Theme already reads the file with the panel's brand, so the Queue asks nothing more.
+    // MUTATION: `&& !runTheme` dropped from the run's end → this arm, by name.
+    ok(JSON.stringify(asked3) === '["file-sets-request+brand"]', `${where}: after a run that wrote Theme, the run's own read is the Queue's, no second read (${JSON.stringify(asked3)})`);
+    // ── owner call 8: a run whose count crosses a digit boundary ──
+    step = 'a fourth run of 13 rows';
+    const TWELVE = ['button', 'tag', 'badge', 'avatar', 'divider', 'link', 'spinner', 'skeleton', 'counter', 'progress', 'tooltip', 'veil'];
+    const S2_MANY = { type: 'file-sets', present: [...TWELVE, 'icon', 'focus-ring'], setUp: true, queued: [],
+      due: Object.fromEntries([...TWELVE.map((id) => [id, { state: 'due', reason: 'definition' }]), ['icon', { state: 'current' }], ['focus-ring', { state: 'current' }]]) };
+    const S2_MANY_CHECK = { type: 'update-check', previewHash: 'H-4992-S2-12', missing: [], refused: [],
+      sets: TWELVE.map((id) => ({ def: id, hash: id, members: 10, update: 2, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) };
+    await postMsg(page, S2_MANY);
+    await page.waitForFunction(() => window.__s2.length >= 0 && !document.querySelector('[data-p3="update-checking"]'), null, WAIT).catch(() => {});
+    await postMsg(page, S2_MANY_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    const q4 = await page.evaluate(() => document.querySelector('[data-p3="update-go"]')?.textContent ?? null);
+    ok(q4 === 'Update file · 13 items', `${where}: premise: the fourth run checks out Theme and 12 out-of-date sets (${JSON.stringify(q4)})`);
+    await sent();
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__s2.includes('apply-theme'), null, WAIT).catch(() => {});
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+    await page.waitForFunction(() => window.__s2.includes('update-sets'), null, WAIT).catch(() => {});
+    for (let i = 0; i < 9; i++) await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: TWELVE[i], done: i, total: 12 });
+    await settle(page);
+    const n9 = await runRead(page);
+    for (let i = 9; i < 12; i++) await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: TWELVE[i], done: i, total: 12 });
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 12, total: 12 });
+    await settle(page);
+    const n13 = await runRead(page);
+    // MUTATION: the reserve for the current count (`runCount(rows.done, rows.total)` as `data-max`) → this arm, by name.
+    ok(n9.runCount === '· 9 of 13' && n13.runCount === '· 13 of 13' && n9.btnW !== null && n9.btnW === n13.btnW,
+      `${where}: owner call 8: the whole button keeps one width across a digit boundary, at "· 9 of 13" and "· 13 of 13" (${JSON.stringify([n9.runCount, n9.btnW, n13.runCount, n13.btnW])})`);
+    await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 24 in place', summary: 'done', lines: ['done'] });
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-run-head"]'), null, WAIT).catch(() => {});
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {

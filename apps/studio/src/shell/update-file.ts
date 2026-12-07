@@ -383,14 +383,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
       return 'running';
     };
     // Owner call 12 (2026-12-06): a finished row that failed, or was built with problems, says so; it still counts as finished.
-    // An added set reads its own build's result; a row that is its step reads the step's; a set the update reaches reads ok
-    // (the update's failure ends the run, and its rows go).
-    const toneOf = (x: PlanRow): RowTone => {
-      if (x.step === 'sets') return x.ids.some((id) => now?.failed.includes(id)) ? 'bad' : x.ids.some((id) => now?.issues.includes(id)) ? 'warn' : 'ok';
-      if (x.step === 'update') return 'ok';
-      const res = run.results[run.steps.indexOf(x.step)];
-      return !res || res.ok ? 'ok' : res.warn ? 'warn' : 'bad';
-    };
+    // Only an added set can read so while the run goes: it reads its own build's result, and the queue goes on past it. Every
+    // other row is ok once done: Set up file, Theme and Style guides end their step with no "with problems" (`endStep`'s
+    // `warn` is false for them), and any step's failure ends the run, so its rows go.
+    const toneOf = (x: PlanRow): RowTone =>
+      x.step !== 'sets' ? 'ok' : x.ids.some((id) => now?.failed.includes(id)) ? 'bad' : x.ids.some((id) => now?.issues.includes(id)) ? 'warn' : 'ok';
     const drawn = groups.map((g) => ({ title: g.title, rows: g.rows.map((row) => { const state = stateOf(row); return { row, state, tone: state === 'done' ? toneOf(row) : 'ok' as RowTone }; }) }));
     const all = drawn.flatMap((g) => g.rows);
     return { groups: drawn, done: all.filter((x) => x.state === 'done').length, total: all.length, running: all.find((x) => x.state === 'running')?.row ?? null };
@@ -466,8 +463,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     }
     // #3713 (4 of 4): a Theme removal's re-read keeps the Queue as last drawn, its rows as the person left them, and says
     // in the foot that it is reading; only the first read of an opening shows "Checking the file…".
-    // #4992 S2: the run's own answer passes; the Queue's read is the next.
-    if (skipRead && asked !== undefined && r.fileSets && r.fileSets !== asked && !r.fileSets.partial) { skipRead = false; asked = r.fileSets; }
     const rereading = awaitingRead(r.fileSets, asked) && rechecking && !!ticks && !!shownFile;
     const f = rereading ? shownFile : r.fileSets;
     if (!rereading && awaitingRead(f, asked)) { queueN = 0; return { body: [hook(h('p', 'p3-upd-line', UPDATE_COPY.checking), 'update-checking')], foot: [] }; }
@@ -1072,6 +1067,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     }
     runWas = !!r.run;
     if (r.run) runTheme = r.run.steps.includes('theme');
+    // The run's own answer passes; the Queue's read is the next. Consumed here, on every repaint whichever tab is shown, so
+    // both answers landing while Clean up is open still leave the Queue on the second. It takes the first answer as the
+    // run's: the run asks first, and its read is the quicker (it just wrote those sets). The answers carry no tag to tell
+    // them apart (#5083).
+    if (skipRead && asked !== undefined && r.fileSets && r.fileSets !== asked && !r.fileSets.partial) { skipRead = false; asked = r.fileSets; }
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const parts = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
     const n = parts.add + parts.due + (parts.theme ? 1 : 0) + (parts.panels ? 1 : 0) + (parts.guides ? 1 : 0);
