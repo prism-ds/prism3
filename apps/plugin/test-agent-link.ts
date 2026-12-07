@@ -131,6 +131,23 @@
  *     plugin with the link on removes the record. (mutations: `setOn(false)` writing `on: false` instead of removing
  *     the record → switch-off/no-link, bridge-read-only/no-residue, /late-result and /close; `publish` writing while
  *     off → bridge-read-only/late-result, each by name)
+ *   · holder/<arm> (#4539, the owner's option A, 2026-12-07): two sessions of the real `createAgentLink` over one file,
+ *     each on its own clock: /one, /standby-writes-nothing, /no-claim (a command polled by both runs once, in the
+ *     holder), /alive (a beating holder is never taken over), /takeover (at exactly 30 000 ms after the standby first read
+ *     the holder's last record, not 1 ms before, and what waited is answered stale), /takeover-runs, /step-down,
+ *     /standby-off, /switch-off, /released, /legacy-record, /orphan-stale (a holder that dies mid-command leaves a claimed
+ *     id with no result, which the window that takes over answers stale), /orphan-drained, /orphan-cycles (25 cycles after
+ *     it leave nothing behind). (mutations, each failing by name: no orphan answered at takeover → /orphan-stale,
+ *     /orphan-drained, /orphan-cycles; no standby at switch-on →
+ *     /one, /standby-writes-nothing, /no-claim and five more; the lease never expiring → /takeover, /takeover-runs and
+ *     three more; the lease timed from the first sight, not the last change → /alive, /takeover, /takeover-runs, /step-down)
+ *   · ack/<arm> (#4747, the owner's option A, 2026-12-07): /send, /unread, /read, /cleared (a full read, then one poll,
+ *     leaves only `link`), /legacy-unstamped, /legacy-kept (an older script's entry dropped from the inbox unread keeps
+ *     its result), /legacy-readable, /unread-kept (a reader that never acks loses nothing), /send-keeps, /path,
+ *     /done-pending, /done, /off, /switch-on, /retention-unread (in the holder block: a result never read and dropped by
+ *     retention leaves `unread`, and the next send drops its entry). (mutations, each failing by name: the sweep disabled → /cleared, /done,
+ *     /switch-on; every entry treated as acking → /legacy-unstamped, /legacy-kept, /legacy-readable; the send script
+ *     dropping unread entries → /send-keeps, /path, /done; retention not pruning `unread` → /retention-unread)
  *   · state: the panel receives the link state and the last command's headline
  *   · snippets: every agent-side script is short
  *   · #4656 update/progress, update/not-verdicts, update/streamed: an agent's update readings stream through the
@@ -147,8 +164,8 @@ import { MAILBOX, AGENT_COMMANDS, READ_COMMANDS, AGENT_PROTOCOL_VERSION, resultK
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected } from './agent-read-fixture';
 import { ACTIVITY_KEEP } from './src/activity-log';
 import type { AgentResult, AgentLinkState } from './src/agent-protocol';
-import { storeResult } from './src/agent-link';
-import { envelope, sendSnippet, readSnippet, linkSnippet } from './agent-snippets';
+import { storeResult, createAgentLink } from './src/agent-link';
+import { envelope, sendSnippet, readSnippet, doneSnippet, linkSnippet } from './agent-snippets';
 import { agentLinkShortStatus, agentLinkStatusText, agentLinkWord, agentStripText, agentAge, AGENT_CMD_WORDS } from './src/agent-link-ui';
 import { AGENT_RUN_WORDS, nextAgentBusy } from './src/agent-run-notice';
 import type { AgentBusy } from './src/agent-run-notice';
@@ -228,8 +245,11 @@ let timerSeq = 0;
 const main = await import('./src/main');
 // A 0 ms timer is the plugin handing back the thread (`breathe`; #3170's `ui-ready` starts its reads that way), not a
 // poll: it runs on a turn of its own, so only the poll loop's timers are held here.
-g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; } const id = ++timerSeq; timers.set(id, fn); return id; }) as unknown as typeof setTimeout;
-g.clearTimeout = ((id: number) => { timers.delete(id); }) as unknown as typeof clearTimeout;
+// #4539: the holder's heartbeat (`MAILBOX.beatMs`) is held apart, in `beats`, so `tick` stays one poll and every count of
+// `timers` below stays the poll loop's. The `holder` section fires a beat by hand where it needs one.
+const beats = new Map<number, () => void>();
+g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; } const id = ++timerSeq; (ms === MAILBOX.beatMs ? beats : timers).set(id, fn); return id; }) as unknown as typeof setTimeout;
+g.clearTimeout = ((id: number) => { timers.delete(id); beats.delete(id); }) as unknown as typeof clearTimeout;
 const settle = () => new Promise<void>((r) => setImmediate(r));
 
 /** One poller tick: fire what is scheduled, then wait until the loop has re-armed (the poll finished). */
@@ -1147,7 +1167,8 @@ section('failures — answered, never silent');
   }
 
   // An entry with no usable id cannot be answered by id — it is reported on the link record instead.
-  const q = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox));
+  // #4747: a full read removes the inbox key once the inbox is empty, so a missing key reads as an empty inbox here.
+  const q = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox) || '[]');
   agentSide = true;
   root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, JSON.stringify([...q, { v: 1, cmd: 'status' }]));
   agentSide = false;
@@ -1188,6 +1209,209 @@ section('retention');
   ok(kept.length === MAILBOX.keep && kept[kept.length - 1] === ids[ids.length - 1], `only the last ${MAILBOX.keep} results are indexed (${kept.length})`);
   ok(!root.getSharedPluginData(MAILBOX.ns, resultKey(ids[0])), 'an evicted result is cleared');
   ok(!kept.includes('big-1') && !mailboxKeys().some((x) => x.startsWith(resultKey('big-1'))), 'an evicted chunked result leaves no manifest and no chunk behind');
+}
+
+/* ── holder (#4539, the owner's option A, 2026-12-07) ────────────────────────────────────────────────── */
+section('holder — one plugin session holds the file\'s mailbox, and a second one claims nothing (#4539)');
+{
+  // Two sessions of the REAL `createAgentLink` over one file of their own, each with its own clock and timers, as two
+  // windows on two computers would be. Every expected value is typed here: the session ids, the times in ms, the keys.
+  const store2 = new Map<string, string>();
+  const writes2: string[] = [];
+  const T0 = Date.parse('2026-12-07T12:00:00.000Z');
+  const port = (who: string) => ({
+    getSharedPluginData: (ns: string, key: string) => store2.get(k(ns, key)) ?? '',
+    setSharedPluginData: (ns: string, key: string, v: string) => { writes2.push(`${who} ${key}`); if (v === '') store2.delete(k(ns, key)); else store2.set(k(ns, key), v); },
+  });
+  const fileRoot = { getSharedPluginData: port('agent').getSharedPluginData, setSharedPluginData: port('agent').setSharedPluginData };
+  const window = (session: string, hang = false) => {
+    let t = T0;
+    const ran: string[] = [];
+    const beats: Array<() => void> = [];
+    const link = createAgentLink({
+      root: port(session), session, engineVersion: ENGINE_VERSION, build: 'holder test', now: () => new Date(t),
+      // `hang`: a window that dies mid-command — the dispatcher never answers, as when the plugin is closed or crashes.
+      dispatch: async (raw) => { const e = raw as { id: string; cmd: string }; ran.push(e.id); if (hang) await new Promise<never>(() => undefined); const at = new Date(t).toISOString(); return { v: 1, id: e.id, cmd: e.cmd, ok: true, startedAt: at, finishedAt: at, engineVersion: ENGINE_VERSION, transport: 'mailbox', result: { verdict: null, data: { by: session }, logs: [] } }; },
+      schedule: (fn, ms) => { if (ms === MAILBOX.beatMs) beats.push(fn); return 1; },
+      cancel: () => undefined,
+    });
+    return { link, ran, at: (ms: number) => { t = T0 + ms; }, beat: () => { const fn = beats.pop(); fn?.(); } };
+  };
+  const agent2 = (js: string): Promise<any> => new AsyncFn('figma', js)({ root: fileRoot });
+  const send2 = async (id: string) => { await agent2(sendSnippet(envelope('status', {}, id))); return id; };
+  const holderNow = () => { try { return JSON.parse(store2.get(k(MAILBOX.ns, MAILBOX.link)) ?? 'null')?.session ?? null; } catch { return null; } };
+  const a = window('win-a');
+  const b = window('win-b');
+
+  a.link.setOn(true);
+  b.link.setOn(true);
+  ok(a.link.state().standby === false && a.link.state().transports.mailbox === true && b.link.state().standby === true && b.link.state().transports.mailbox === false
+    && b.link.state().on === true && holderNow() === 'win-a',
+    `holder/one (#4539): the first window to switch on holds the mailbox and the second stands by (a standby ${a.link.state().standby}, b standby ${b.link.state().standby}, record names ${holderNow()})`);
+  ok(!writes2.some((w) => w.startsWith('win-b ')), `holder/standby-writes-nothing (#4539): the standby window wrote nothing to the file (${writes2.filter((w) => w.startsWith('win-b ')).join(', ') || 'nothing'})`);
+
+  const c1 = await send2('hold-1');
+  for (let i = 0; i < 3; i++) { await b.link.poll(); await a.link.poll(); }
+  ok(a.ran.join() === c1 && b.ran.length === 0,
+    `holder/no-claim (#4539): a command sent while both windows poll runs once, in the holder (a ran [${a.ran.join()}], b ran [${b.ran.join()}])`);
+
+  // The holder beats: its record changes every beat, so the standby never sees it still for 30 s, however long it waits.
+  a.at(10_000); a.beat(); b.at(10_000); await b.link.poll();
+  a.at(20_000); a.beat(); b.at(29_000); await b.link.poll();
+  a.at(30_000); a.beat(); b.at(39_999); await b.link.poll();
+  b.at(45_000); await b.link.poll();
+  ok(b.link.state().standby === true && holderNow() === 'win-a',
+    `holder/alive (#4539): while the holder beats, the standby window stays on standby past 30 s on its own clock (b standby ${b.link.state().standby}, record names ${holderNow()})`);
+
+  // The holder's window dies: no more beats, no more polls. Its last record is the 30 000 ms beat, which b first read at
+  // 39 999 on its own clock, so b takes over at 39 999 + 30 000 = 69 999, and not a millisecond before.
+  const c2 = await send2('hold-2');
+  b.at(69_998); await b.link.poll();
+  const before = b.link.state().standby;
+  b.at(69_999); await b.link.poll();
+  const stale2 = JSON.parse(store2.get(k(MAILBOX.ns, resultKey(c2))) ?? 'null') as AgentResult | null;
+  ok(before === true && b.link.state().standby === false && holderNow() === 'win-b' && stale2?.error?.code === 'stale' && b.ran.length === 0,
+    `holder/takeover (#4539): 30 000 ms after it first read the holder's last record, the standby window takes the mailbox over, and what waited meanwhile is answered stale (at 69 998 standby ${before}; at 69 999 standby ${b.link.state().standby}, record names ${holderNow()}, ${c2}: ${stale2?.error?.code})`);
+  const c3 = await send2('hold-3');
+  await b.link.poll();
+  ok(b.ran.join() === c3 && a.ran.join() === c1, `holder/takeover-runs (#4539): the window that took over runs the next command (b ran [${b.ran.join()}])`);
+
+  // The old holder comes back (its window was only frozen): it finds the record naming b and steps down before claiming.
+  const c4 = await send2('hold-4');
+  a.at(70_000); await a.link.poll();
+  await b.link.poll();
+  ok(a.link.state().standby === true && a.ran.join() === c1 && b.ran.join() === [c3, c4].join(),
+    `holder/step-down (#4539): a holder that finds another window's record stands by before it claims, so the next command runs once (a standby ${a.link.state().standby}, a ran [${a.ran.join()}], b ran [${b.ran.join()}])`);
+
+  // A standby window switching off leaves the holder's record alone; the holder switching off removes it, and the
+  // standby one takes over at its next poll, with no wait.
+  a.link.setOn(false);
+  ok(holderNow() === 'win-b', `holder/standby-off (#4539): a standby window switching off leaves the holder's record (record names ${holderNow()})`);
+  a.link.setOn(true);
+  b.link.setOn(false);
+  ok(store2.get(k(MAILBOX.ns, MAILBOX.link)) === undefined, 'holder/switch-off (#4539): the holder switching off removes its record');
+  await a.link.poll();
+  ok(a.link.state().standby === false && holderNow() === 'win-a', `holder/released (#4539): the standby window takes the released mailbox at its next poll (record names ${holderNow()})`);
+
+  // A record from a build before #4539 names no session, so it is no lease: a new window takes the mailbox, as before.
+  a.link.setOn(false);
+  store2.set(k(MAILBOX.ns, MAILBOX.link), JSON.stringify({ v: 1, on: true, since: '2026-12-07T11:00:00.000Z', pollMs: 1000 }));
+  const c = window('win-c');
+  c.link.setOn(true);
+  ok(c.link.state().standby === false && holderNow() === 'win-c', `holder/legacy-record (#4539): a record with no session is not a lease (record names ${holderNow()})`);
+  c.link.setOn(false);
+
+  // The holder's window dies MID-COMMAND (review of #5122): the id is claimed and listed in unread, and no result is ever
+  // written. The window that takes over answers it stale, so it drains like any other result, and nothing is left behind.
+  store2.clear();
+  const keys2 = () => [...store2.keys()].filter((x) => x.startsWith(`${MAILBOX.ns}\u0000`)).map((x) => x.slice(MAILBOX.ns.length + 1)).sort();
+  const list2 = (key: string): string[] => { try { return (JSON.parse(store2.get(k(MAILBOX.ns, key)) ?? '[]') as unknown[]).map((e) => (typeof e === 'string' ? e : (e as { id: string }).id)); } catch { return []; } };
+  const d = window('win-d', true);
+  const e = window('win-e');
+  d.link.setOn(true);
+  e.link.setOn(true);
+  const o1 = await send2('orphan-1');
+  void d.link.poll();   // claims orphan-1 and never comes back: the window is gone
+  await settle();
+  const claimedBefore = list2(MAILBOX.claimed).join();
+  e.at(MAILBOX.leaseMs); await e.link.poll();
+  const orphanR = JSON.parse(store2.get(k(MAILBOX.ns, resultKey(o1))) ?? 'null') as AgentResult | null;
+  ok(claimedBefore === o1 && d.ran.join() === o1 && e.link.state().standby === false && orphanR?.error?.code === 'stale'
+    && orphanR.error.message === 'The Prism3 window that took this command stopped before answering, so it may not have finished. Check the file, then send it again if needed.' && orphanR.mailbox === MAILBOX.version && e.ran.length === 0,
+    `holder/orphan-stale (#4539): a command its holder claimed and never answered is answered stale by the window that takes over, and is not run again (claimed before [${claimedBefore}], ${o1}: ${orphanR?.error?.code} "${orphanR?.error?.message}", e ran [${e.ran.join()}])`);
+  const orphanRead = (await agent2(readSnippet(o1))) as AgentResult;
+  await e.link.poll();
+  ok(orphanRead.error?.code === 'stale' && keys2().join() === 'link',
+    `holder/orphan-drained (#4539): once the agent reads it, claimed, unread, inbox and its result are all gone at the next poll (keys left: ${keys2().join()})`);
+  for (let i = 1; i <= 25; i++) {
+    const id = await send2(`cycle-${i}`);
+    await e.link.poll();
+    await agent2(readSnippet(id));
+    await e.link.poll();
+  }
+  ok(e.ran.length === 25 && keys2().join() === 'link',
+    `holder/orphan-cycles (#4539): 25 send-and-read cycles after the takeover leave no entry, claim or unread id behind (e ran ${e.ran.length}, keys left: ${keys2().join()})`);
+
+  // Retention prunes unread (review of #5122): a stamped result never read is dropped after MAILBOX.keep newer ones, and
+  // its id leaves unread with it, so the next send drops its entry from the inbox and nothing holds it forever.
+  const never = await send2('never-read');
+  await e.link.poll();
+  const unreadAt0 = list2(MAILBOX.unread).includes(never);
+  for (let i = 1; i <= MAILBOX.keep; i++) { await send2(`newer-${i}`); await e.link.poll(); }
+  const unreadAfter = list2(MAILBOX.unread).includes(never);
+  const resultAfter = store2.has(k(MAILBOX.ns, resultKey(never)));
+  await send2('after-retention');
+  ok(unreadAt0 && !unreadAfter && !resultAfter && !list2(MAILBOX.results).includes(never) && !list2(MAILBOX.inbox).includes(never),
+    `ack/retention-unread (#4747): a revision-2 result never read and dropped by retention leaves unread, and the next send drops its entry from the inbox (unread before ${unreadAt0}, after ${unreadAfter}; result kept ${resultAfter}; inbox [${list2(MAILBOX.inbox).slice(0, 2).join()}, …])`);
+  e.link.setOn(false);
+}
+
+/* ── read-ack (#4747, the owner's option A, 2026-12-07) ──────────────────────────────────────────────── */
+section('read-ack — a full read clears a result at the next poll; a result an older script has not read stays (#4747)');
+{
+  // A clean mailbox for this section: every key but the link record, cleared. The link is on and held by this session.
+  for (const key of mailboxKeys()) if (key !== MAILBOX.link) store.delete(k(MAILBOX.ns, key));
+  const listed = (key: string): string[] => { try { return JSON.parse(root.getSharedPluginData(MAILBOX.ns, key) || '[]'); } catch { return []; } };
+  const inbox = () => listed(MAILBOX.inbox).map((e) => (e as unknown as { id: string }).id);
+
+  // Revision 2, read whole: the result says so, the read removes its entry, and the next poll clears the rest.
+  const { id } = await send('status', {}, 'ack-1');
+  ok(JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox))[0].mailbox === 2, 'ack/send (#4747): the send script stamps its entry mailbox: 2');
+  await tick();
+  ok(listed(MAILBOX.unread).join() === 'ack-1' && inbox().join() === 'ack-1', `ack/unread (#4747): a claimed revision-2 entry is listed in unread and stays in the inbox until it is read (unread ${listed(MAILBOX.unread).join()}, inbox ${inbox().join()})`);
+  const r = (await read(id)) as AgentResult;
+  ok(r.ok === true && r.mailbox === 2 && !root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox),
+    `ack/read (#4747): the result carries mailbox: 2, and reading it whole removes its entry, and the inbox key once empty (mailbox ${r.mailbox}, inbox "${root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox)}")`);
+  await tick();
+  ok(mailboxKeys().sort().join() === 'link',
+    `ack/cleared (#4747): at the next poll the read result, its id in results, claimed and unread, and each emptied key are gone (keys left: ${mailboxKeys().sort().join()})`);
+
+  // An older send script: no `mailbox` stamp, and it drops claimed entries before anything reads them. Its result stays.
+  agentSide = true;
+  root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, JSON.stringify([{ v: 1, id: 'old-1', cmd: 'status', args: {}, issuedAt: '2026-12-07T12:00:00.000Z' }]));
+  agentSide = false;
+  await tick();
+  const oldR = JSON.parse(root.getSharedPluginData(MAILBOX.ns, resultKey('old-1')) || 'null') as AgentResult | null;
+  ok(oldR?.ok === true && oldR.mailbox === undefined && listed(MAILBOX.unread).length === 0,
+    `ack/legacy-unstamped (#4747): an older script's entry is run, and its result carries no mailbox stamp and is not listed in unread (${JSON.stringify(oldR?.mailbox)}, unread [${listed(MAILBOX.unread).join()}])`);
+  agentSide = true;
+  root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, '[]');   // the older send script dropping the claimed entry, unread
+  agentSide = false;
+  await tick(); await tick();
+  ok(!!root.getSharedPluginData(MAILBOX.ns, resultKey('old-1')) && listed(MAILBOX.results).includes('old-1'),
+    `ack/legacy-kept (#4747): an older script's result whose entry left the inbox unread is still stored and listed (results [${listed(MAILBOX.results).join()}])`);
+  const oldRead = (await read('old-1')) as AgentResult;
+  ok(oldRead.ok === true && oldRead.id === 'old-1', 'ack/legacy-readable (#4747): and it still reads back whole');
+
+  // A reader that never acks (a read script from before #4747) leaves a revision-2 result where it is, poll after poll.
+  const never = (await send('status', {}, 'ack-2')).id;
+  for (let i = 0; i < 3; i++) await tick();
+  ok(!!root.getSharedPluginData(MAILBOX.ns, resultKey(never)) && listed(MAILBOX.unread).includes(never) && inbox().includes(never),
+    `ack/unread-kept (#4747): a revision-2 result nobody has acked stays stored, in unread and in the inbox, three polls on (unread [${listed(MAILBOX.unread).join()}])`);
+  const next = await send('status', {}, 'ack-3');
+  ok(inbox().join() === [never, 'ack-3'].join() && next.sent.waiting === 1,
+    `ack/send-keeps (#4747): the next send keeps the unread entry and counts only what waits to run (inbox ${inbox().join()}, waiting ${next.sent.waiting})`);
+  await tick();
+
+  // A --path read is partial and acks nothing; `done` acks it.
+  const part = (await read(never, ['ok'])) as boolean;
+  await tick();
+  ok(part === true && !!root.getSharedPluginData(MAILBOX.ns, resultKey(never)), 'ack/path (#4747): a --path read acks nothing, so the result stays');
+  const notYet = await agent(doneSnippet('ack-none'));
+  ok(notYet.done === false && notYet.pending === true, 'ack/done-pending (#4747): done refuses an id with no result yet, which would stop it from running');
+  const done = await agent(doneSnippet(never));
+  await tick();
+  ok(done.done === true && !root.getSharedPluginData(MAILBOX.ns, resultKey(never)) && !listed(MAILBOX.unread).includes(never),
+    `ack/done (#4747): done acks it, and the next poll clears it (unread [${listed(MAILBOX.unread).join()}])`);
+
+  // Read while the link is off: nothing is cleared until the next switch-on, which clears it before anything else.
+  await toUi({ type: 'agent-link', on: false });
+  pluginWrites = [];
+  await read('ack-3');
+  ok(!!root.getSharedPluginData(MAILBOX.ns, resultKey('ack-3')) && pluginWrites.length === 0, 'ack/off (#4747): a result read while the link is off stays until the link is on again, and the plugin writes nothing');
+  await toUi({ type: 'agent-link', on: true });
+  ok(!root.getSharedPluginData(MAILBOX.ns, resultKey('ack-3')), 'ack/switch-on (#4747): switching on clears it');
+  await read('old-1');
 }
 
 /* ── state ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -1641,7 +1865,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
   h.variables.getVariableByIdAsync = (id: string) => fx.getVariableByIdAsync(id);
   /** Every plugin-data and shared-plugin-data value on the root outside the mailbox's own namespace. */
   const otherData = () => JSON.stringify([...store.entries()].filter(([key]) => !key.startsWith(`${MAILBOX.ns}\u0000`)).sort());
-  const MAILBOX_OWN = (key: string) => key === MAILBOX.claimed || key === MAILBOX.results || key === MAILBOX.link || key.startsWith(MAILBOX.resultPrefix);
+  const MAILBOX_OWN = (key: string) => key === MAILBOX.claimed || key === MAILBOX.unread || key === MAILBOX.results || key === MAILBOX.link || key.startsWith(MAILBOX.resultPrefix);
   const run = async (cmd: string, args: unknown) => {
     const before = otherData();
     const w0 = fx.writes.length;
@@ -2123,8 +2347,9 @@ section('snippets — short enough to paste');
   const s = sendSnippet(envelope('status', {}));
   const r = readSnippet('a0000000-0000', ['result', 'verdict']);
   const l = linkSnippet();
-  ok(s.length < 1000 && r.length < 1000 && l.length < 600, `send ${s.length}, read ${r.length}, link ${l.length} characters (plus a command's own args)`);
-  ok(![s, r, l].some((x) => /setPluginData\(|eval\(|Function\(/.test(x)), 'none uses setPluginData (refused under use_figma) or evaluates anything');
+  const d = doneSnippet('a0000000-0000');
+  ok(s.length < 1000 && r.length < 1000 && l.length < 600 && d.length < 600, `send ${s.length}, read ${r.length}, link ${l.length}, done ${d.length} characters (plus a command's own args)`);
+  ok(![s, r, l, d].some((x) => /setPluginData\(|eval\(|Function\(/.test(x)), 'none uses setPluginData (refused under use_figma) or evaluates anything');
 }
 
 g.setTimeout = realSetTimeout;

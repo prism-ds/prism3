@@ -5169,6 +5169,9 @@ const main = async (): Promise<void> => {
     // pattern list, never read off the engine or the planner. A folder holds `default` and, where reduced motion keeps a
     // movement, `reduced`. The accordion's indicators, the tabs' underline, the switch's thumb and the segmented pill have
     // no reduced style. Hover, pressed and pressed/release have no style at all: they are style-guide only (Q-PT18 A).
+    // The file is one an earlier build themed: it still holds the three travel styles (the tabs' underline, the switch's
+    // thumb, the segmented pill), which Apply Theme leaves in place but no longer writes (Q-MF3 A, 2026-12-07). Their rows
+    // are style-guide only too, drawn in those styles' place.
     const PAIRED = [
       ...['Dialog/enter', 'Dialog/exit', 'Dialog/bottom/enter', 'Dialog/bottom/exit'].flatMap((p) => ['scrim', 'panel', 'content'].map((e) => `${p}/${e}`)),
       ...['Dialog/end/enter', 'Dialog/end/exit'].flatMap((p) => ['scrim', 'panel'].map((e) => `${p}/${e}`)),
@@ -5176,7 +5179,10 @@ const main = async (): Promise<void> => {
       'Accordion/expand/panel', 'Accordion/collapse/panel', 'Tabs/select/panel',
     ];
     const DEFAULT_ONLY = ['Accordion/expand/indicator', 'Accordion/collapse/indicator', 'Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
-    const GUIDE_ONLY = ['State/hover', 'State/pressed', 'State/pressed/release'];
+    const TRAVEL = ['Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
+    const GUIDE_ONLY = ['State/hover', 'State/pressed', 'State/pressed/release', ...TRAVEL];
+    /** The 29 folders whose row plays a style. */
+    const STYLED = [...PAIRED, ...DEFAULT_ONLY].filter((f) => !TRAVEL.includes(f));
     // Each entry as a real host reads it back (the JOB 134 Mac probe on #4956): a node id for its styleId, a localization
     // key for its name, and its kind in props.type. The Plays cell prints each animation's plain name (#4717, owner A).
     const PLAYS = 'Opacity · Position';
@@ -5189,8 +5195,9 @@ const main = async (): Promise<void> => {
       ] });
     for (const folder of PAIRED) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`), style(`${folder}/reduced`, `R:${folder}`));
     for (const folder of DEFAULT_ONLY) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
-    // 59 styles, 32 folders with a default style, 3 style-guide-only rows: 35 rows, 36 grid rows with the header.
-    ok(af.animationStyles.length === 59 && PAIRED.length + DEFAULT_ONLY.length === 32,
+    // 59 styles, 32 folders with a default style, 3 of them travels: 29 rows with a style and 6 style-guide-only rows, 35
+    // rows, 36 grid rows with the header.
+    ok(af.animationStyles.length === 59 && PAIRED.length + DEFAULT_ONLY.length === 32 && STYLED.length === 29 && GUIDE_ONLY.length === 6,
       `45: the fixture holds 59 animation styles in 32 folders (${af.animationStyles.length}; ${PAIRED.length + DEFAULT_ONLY.length})`);
     const idOf = (folder: string): string | undefined => af.animationStyles.find((s) => s.name === `${folder}/default`)?.id;
 
@@ -5215,54 +5222,55 @@ const main = async (): Promise<void> => {
     // style-guide-only row draws the card alone.
     const g45 = gridOf(tableFrame(af.sem, 'Animation styles'));
     const card = (folder: string): N | undefined => cellAt(g45, rowOf(g45, folder), 1)?.findOne((k) => k.type === 'INSTANCE') ?? undefined;
-    const notPlaying = [...PAIRED, ...DEFAULT_ONLY].filter((f) => !idOf(f) || card(f)?.animationStyleId !== idOf(f) || card(f)?.mainComponent?.name !== 'type=default');
-    ok(notPlaying.length === 0, `45 #4814 plays: each of the 32 pattern rows' card plays its default style (not: ${notPlaying.map((f) => `${f}→${String(card(f)?.animationStyleId)}`).join(', ') || 'none'})`);
+    const notPlaying = STYLED.filter((f) => !idOf(f) || card(f)?.animationStyleId !== idOf(f) || card(f)?.mainComponent?.name !== 'type=default');
+    ok(notPlaying.length === 0, `45 #4814 plays: each of the 29 pattern rows' card plays its default style (not: ${notPlaying.map((f) => `${f}→${String(card(f)?.animationStyleId)}`).join(', ') || 'none'})`);
     const guideOff = GUIDE_ONLY.filter((f) => !card(f) || card(f)!.animationStyleId !== '');
-    ok(guideOff.length === 0, `45 #4814 plays: the 3 style-guide-only rows draw a card with no style (off: ${guideOff.join(', ') || 'none'})`);
+    ok(guideOff.length === 0, `45 #4814 plays: the 6 style-guide-only rows, the three travels among them (Q-MF3 A), draw a card with no style (off: ${guideOff.join(', ') || 'none'})`);
     // THE CARD SHOWS ON ITS WHITE CELL (#4865, owner 2026-12-03): the style guide's own light gray, #F7F7F7, with a 1px
     // #E0E0E0 border inside, on every row, a pattern's or a style-guide-only one. Typed by hand, never read off the drawer.
     const paintOf = (paints: unknown): string => JSON.stringify((Array.isArray(paints) ? paints : []).map((p: { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number } }) =>
       `${p.type}:${p.visible !== false}:${p.opacity ?? 1}:${p.color ? [p.color.r, p.color.g, p.color.b].map((x) => Math.round(x * 255)).join(',') : '-'}`));
-    const cardOff = [...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].flatMap((f) => {
+    const cardOff = [...STYLED, ...GUIDE_ONLY].flatMap((f) => {
       const k = card(f);
       const got = k ? `fill ${paintOf(k.fills)}; stroke ${paintOf(k.strokes)} ${String(k.strokeWeight)} ${String(k.strokeAlign)}` : 'no card';
       return got === `fill ["SOLID:true:1:247,247,247"]; stroke ["SOLID:true:1:224,224,224"] 1 INSIDE` ? [] : [`${f}: ${got}`];
     });
     ok(cardOff.length === 0, `45 #4865 card: each of the 35 rows' card is light gray #F7F7F7 with a 1px #E0E0E0 border inside (off: ${cardOff.slice(0, 3).join(' | ') || 'none'}${cardOff.length > 3 ? ` … ${cardOff.length} rows` : ''})`);
     // EACH CARD PLAYS ONLY ITS OWN STYLE (#4943, item 2): the style goes on the card, never on the shared type=default
-    // main, so no card plays a style through its main; and the 32 pattern cards hold 32 different styles, one each.
+    // main, so no card plays a style through its main; and the 29 pattern cards hold 29 different styles, one each.
     // Playing one card in Figma still plays them all, because a Motion timeline belongs to the top-level frame, and every
     // card sits in the one table frame: host behavior, not ours (the PR's evidence and Mac check).
     const main45 = card('Toast/enter')?.mainComponent;
-    const cardIds = [...PAIRED, ...DEFAULT_ONLY].map((f) => card(f)?.animationStyleId ?? '');
-    const cardNodes = new Set([...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].map((f) => card(f)));
-    ok(!!main45 && main45.animationStyleId === '' && new Set(cardIds).size === 32 && !cardIds.includes('') && cardNodes.size === 35 && !cardNodes.has(undefined),
-      `45 #4943 own style: the type=default main carries no animation style, the 35 cards are 35 nodes, and the 32 pattern cards hold 32 different styles (main ${JSON.stringify(main45?.animationStyleId)}; ${cardNodes.size} nodes; ${new Set(cardIds).size} styles)`);
-    // THE HEADER COUNTS BOTH KINDS OF ROW (#4943, item 1; owner decision A, 2026-12-05): 32 pattern rows carry a style and
-    // 3 are style guide only, so the header says both over the table's 35 rows, typed by hand. Read off the plan and off
+    const cardIds = STYLED.map((f) => card(f)?.animationStyleId ?? '');
+    const cardNodes = new Set([...STYLED, ...GUIDE_ONLY].map((f) => card(f)));
+    ok(!!main45 && main45.animationStyleId === '' && new Set(cardIds).size === 29 && !cardIds.includes('') && cardNodes.size === 35 && !cardNodes.has(undefined),
+      `45 #4943 own style: the type=default main carries no animation style, the 35 cards are 35 nodes, and the 29 pattern cards hold 29 different styles (main ${JSON.stringify(main45?.animationStyleId)}; ${cardNodes.size} nodes; ${new Set(cardIds).size} styles)`);
+    // THE HEADER COUNTS BOTH KINDS OF ROW (#4943, item 1; owner decision A, 2026-12-05): 29 pattern rows carry a style and
+    // 6 are style guide only (Q-MF3 A: the travels), so the header says both over the table's 35 rows, typed by hand. Read off the plan and off
     // the drawn table's header, which records the words it wrote.
     const plan45 = planStyleGuide({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] });
     const an45 = plan45.tables.find((t) => t.title === 'Animation styles');
     const drawnDesc = tableFrame(af.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
-    ok(an45?.rows.length === 35 && an45.description === '32 animation styles in this file, 3 style guide only' && drawnDesc === '32 animation styles in this file, 3 style guide only',
-      `45 #4943 count: the Animation styles header says "32 animation styles in this file, 3 style guide only" over its 35 rows, planned and drawn (${an45?.rows.length} rows; plan "${an45?.description}"; drawn "${String(drawnDesc)}")`);
-    // WITH NO STYLE-GUIDE-ONLY ROW, THE PLAIN SENTENCE (owner decision A): a file whose hover and press patterns each hold a
-    // style draws no style-guide-only row, so the header is the first clause alone. 4 styles, 4 rows, typed by hand.
+    ok(an45?.rows.length === 35 && an45.description === '29 animation styles in this file, 6 style guide only' && drawnDesc === '29 animation styles in this file, 6 style guide only',
+      `45 #4943 count: the Animation styles header says "29 animation styles in this file, 6 style guide only" over its 35 rows, planned and drawn (${an45?.rows.length} rows; plan "${an45?.description}"; drawn "${String(drawnDesc)}")`);
+    // A STYLE UNDER A STATE ROW'S NAME IS DRAWN AS A STYLE (owner decision A): a file whose hover and press patterns each
+    // hold a style draws them as styles. The three travel rows are style guide only in every file (Q-MF3 A), so the header
+    // keeps its second clause: 4 styles and 3 travels, 7 rows, typed by hand.
     const nf = await phase2File();
     for (const folder of ['Toast/enter', ...GUIDE_ONLY]) nf.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
     await draw(nf.api, contract, { types: ['animation'] });
     const nfPlan = planStyleGuide({ collections: nf.cols, variables: nf.vars, textStyles: nf.styles, animationStyles: nf.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] })
       .tables.find((t) => t.title === 'Animation styles');
     const nfDrawn = tableFrame(nf.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
-    ok(nfPlan?.rows.length === 4 && nfPlan.description === '4 animation styles in this file' && nfDrawn === '4 animation styles in this file',
-      `45 #4943 count, none style guide only: the header is "4 animation styles in this file" alone over its 4 rows, planned and drawn (${nfPlan?.rows.length} rows; plan "${nfPlan?.description}"; drawn "${String(nfDrawn)}")`);
+    ok(nfPlan?.rows.length === 7 && nfPlan.description === '4 animation styles in this file, 3 style guide only' && nfDrawn === '4 animation styles in this file, 3 style guide only',
+      `45 #4943 count, state rows styled: the header is "4 animation styles in this file, 3 style guide only" over its 7 rows, planned and drawn (${nfPlan?.rows.length} rows; plan "${nfPlan?.description}"; drawn "${String(nfDrawn)}")`);
 
     // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
     // Each style's entries as `readCatalog` gives them, by plain name (#4717), typed.
     const cat45 = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: PLAYS.split(' · ') })) }, contract, true);
     const anCol = cat45.collections.find((c) => c.name === 'Animation styles');
     const anTable = cat45.tables.findIndex((t) => t.title === 'Animation styles');
-    const ROWS = [...PAIRED, ...DEFAULT_ONLY, ...GUIDE_ONLY].sort();
+    const ROWS = [...STYLED, ...GUIDE_ONLY].sort();
     ok(!!anCol && anCol.animationStyles === true && anCol.items.length === 35 && anTable >= 0 && cat45.tables[anTable].kind === 'animation' && cat45.tables[anTable].rows === 35
       && anCol.items.every((it) => it.table === anTable) && JSON.stringify(anCol.items.map((it) => it.name).sort()) === JSON.stringify(ROWS),
       `45 #4815 catalog: an Animation styles entry with 35 items, one per row, each under the Animation styles table of kind animation (${anCol ? `${anCol.items.length} items → ${[...new Set(anCol.items.map((it) => cat45.tables[it.table]?.title))].join(', ')}` : 'no entry'}; table ${anTable >= 0 ? `${cat45.tables[anTable].kind}, ${cat45.tables[anTable].rows} rows` : 'none'})`);
@@ -5334,8 +5342,9 @@ const main = async (): Promise<void> => {
     ok(playsOf('Toast/enter') === 'Position', `45 #4956 real host, Position: a read-back Position entry reads "Position" (${playsOf('Toast/enter')})`);
     ok(playsOf('Toast/exit') === 'Scale', `45 #4956 real host, Scale: a read-back Scale entry reads "Scale" (${playsOf('Toast/exit')})`);
     ok(playsOf('Tooltip/show') === 'Opacity', `45 #4956 real host, Opacity: a read-back Opacity entry reads "Opacity" (${playsOf('Tooltip/show')})`);
-    ok(playsOf('Tabs/select/underline') === 'Position (not carried yet: where it travels from and to)',
-      `45 #4956 real host, travel: a travel row reads "Position (not carried yet: where it travels from and to)" (${playsOf('Tabs/select/underline')})`);
+    // Q-MF3 A (2026-12-07): a travel style an earlier build wrote, still in the file, is drawn as its style-guide row.
+    ok(playsOf('Tabs/select/underline') === 'Style guide only' && cellAt(gr, rowOf(gr, 'Tabs/select/underline'), 1)?.findOne((k) => k.type === 'INSTANCE')?.animationStyleId === '',
+      `45 Q-MF3 real host, travel: a travel style still in the file is drawn as a style-guide-only row, its card playing nothing (${playsOf('Tabs/select/underline')})`);
     const unresolved = playsOf('Popover/open');
     ok(unresolved === 'Unknown · Unknown' && !unresolved.includes('CodeComponentId') && !unresolved.includes('motion.') && !unresolved.includes('Rebote'),
       `45 #4956 real host, unresolved: an entry no read names prints the neutral word, never "CodeComponentId", a key or its name (${unresolved})`);
