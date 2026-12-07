@@ -47377,8 +47377,9 @@ arm: {
   const PATTERNS = ['dialog/enter', 'dialog/exit', 'dialog/bottom/enter', 'dialog/bottom/exit', 'dialog/end/enter', 'dialog/end/exit', 'toast/enter', 'toast/exit',
     'tooltip/show', 'tooltip/hide', 'popover/open', 'popover/close', 'accordion/expand', 'accordion/collapse', 'fade/in', 'fade/out', 'hover', 'pressed',
     'pressed/release', 'tabs/select', 'switch/toggle', 'segmented/select'];
-  const GUIDE_ONLY = ['hover', 'pressed', 'pressed/release'];
-  const off: string[] = [], unstyled: string[] = [];
+  // Q-MF3 A (2026-12-07): the switch and the segmented control move only by a travel, which has no style, and color.
+  const GUIDE_ONLY = ['hover', 'pressed', 'pressed/release', 'switch/toggle', 'segmented/select'];
+  const off: string[] = [], unstyled: string[] = [], travels: string[] = [];
   let entries = 0;
   for (const id of EXAMPLE_IDS) {
     const theme = brandTheme(exampleBrands()[id] as BrandInput);
@@ -47390,10 +47391,13 @@ arm: {
       for (const name of [e.duration, e.easing, e.delay]) if (!published.has(name)) off.push(`${id} ${s.name}: ${name}`);
     }
     for (const p of PATTERNS) if (!GUIDE_ONLY.includes(p) && !plan.styles.some((s) => s.pattern === p && !s.reduced)) unstyled.push(`${id} ${p}`);
+    for (const s of plan.styles) if (s.entries.some((e) => e.kind === 'travel')) travels.push(`${id} ${s.name}`);
+    for (const t of ['tabs/select underline', 'switch/toggle thumb', 'segmented/select pill']) if (!plan.guideOnly.some((g) => `${g.pattern} ${g.element}` === t && !g.reduced)) travels.push(`${id} no row: ${t}`);
   }
   ok(entries > 0 && off.length === 0,
     `#2857 phase 3: every animation style entry, in every example brand, binds a preset variable its Figma motion collection publishes (${entries} entries; off: ${off.slice(0, 4).join('; ') || 'none'})`);
-  ok(unstyled.length === 0, `#2857 phase 3: every pattern but hover and press has an animation style in every example brand (unstyled: ${unstyled.slice(0, 4).join('; ') || 'none'})`);
+  ok(unstyled.length === 0, `#2857 phase 3: every pattern but hover, press, the switch and the segmented control has an animation style in every example brand (unstyled: ${unstyled.slice(0, 4).join('; ') || 'none'})`);
+  ok(travels.length === 0, `Q-MF3: in every example brand no animation style holds a travel, and each of the three travels is a style-guide row (off: ${travels.slice(0, 4).join('; ') || 'none'})`);
   const plan = buildAnimationStylesPlan(brandTheme({ id: 'styles2857', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput));
   const said = (n: string) => plan.styles.find((s) => s.name === n)?.description;
   ok(said('Dialog/enter/panel/default') === 'The panel fades in and scales up from 96%.' && said('Toast/enter/reduced') === 'The toast fades in quickly, with no slide.'
