@@ -23227,10 +23227,11 @@ for (const host of ['figma', 'web']) {
             lines: ['Button was hand-edited.', 'button: 24 variants checked', 'tag: up to date'], publish: 'Button: 24 variants updated.',
             causes: [{ kind: 'bad', subject: 'button', what: 'not updated', reasons: ['Button was hand-edited.'] }] });
           await postMsg(page, { type: 'agent-finished', id: 'm3305', cmd: 'update-components' });
+          // #4992 S4: the rows are History's; they show once the drawer is open on it.
+          await historyOpen(page);
           await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="op-body"] > [data-p3="op-summary"]', WAIT);
           await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="op-publish-text"]', WAIT);
           await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="op-cause-reasons"]', WAIT);
-          await historyOpen(page);
           await settle(page);
           holds3305(where, await FACE_3305(page), { mono: ROW_MONO_3305, ui: ROW_UI_3305 });
         } else {
@@ -23427,8 +23428,9 @@ for (const theme of ['light', 'dark']) {
       await postMsg(page, { type: 'agent-started', id: 'm3326', cmd: 'build-components' });
       await postMsg(page, RUN_3326);
       await postMsg(page, { type: 'agent-finished', id: 'm3326', cmd: 'build-components' });
-      await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="components"] [data-p3="op-causes"]', WAIT);
+      // #4992 S4: the rows are History's; they show once the drawer is open on it.
       await historyOpen(page);
+      await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="components"] [data-p3="op-causes"]', WAIT);
       await page.waitForFunction(() => document.querySelector('[data-p3="activity-op"][data-op="components"] [data-p3="op-causes"]')?.checkVisibility() === true, null, { timeout: 5000 }).catch(() => {});
       const r = await READ_3326(page);
       const c0 = r.causes[0];
@@ -23738,7 +23740,8 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       await settleAll(page, cdp);
       step = 'the Updates drawer closes';
       await page.keyboard.press('Escape');
-      const gone = await page.evaluate(() => ({ drawn: document.querySelector('[data-p3="update-layer"]')?.children.length ?? -1, focus: document.activeElement?.getAttribute('data-p3') ?? null }));
+      // #4992 S4: the layer keeps History's rows parked in it, hidden, so what is drawn is the drawer and what shows.
+      const gone = await page.evaluate(() => ({ drawn: [...(document.querySelector('[data-p3="update-layer"]')?.children ?? [])].filter((n) => n.matches('[data-p3="update-drawer"]') || n.getClientRects().length > 0).length, focus: document.activeElement?.getAttribute('data-p3') ?? null }));
       ok(gone.drawn === 0 && gone.focus === 'update-file', `${where}: the Updates drawer, closed by Escape, leaves at once and focus returns to its button (read ${fmt(gone)})`);
 
       // Fold-out content: Expand, gated on its toggle; a page change that draws it again does not replay it; collapse at once.

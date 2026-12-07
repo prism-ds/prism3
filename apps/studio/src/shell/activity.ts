@@ -883,7 +883,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     history: body, live,
     state: () => ({ running: runningNow(last), unseen: unseenNow() }),
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
-    shown: (on) => { showing = on; body.hidden = !on; body.dataset.open = String(on); if (on && unseenBy.size) { unseenBy.clear(); queueMicrotask(tell); } },
+    // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
+    // the mark goes as the tab shows (#3150: a redraw does not replay an expand).
+    shown: (on) => { if (on && !showing) for (const n of body.querySelectorAll<HTMLElement>('[data-enter]')) delete n.dataset.enter; showing = on; body.hidden = !on; body.dataset.open = String(on); if (on && unseenBy.size) { unseenBy.clear(); queueMicrotask(tell); } },
     expand: (k) => { if (!recs.has(k) || expanded.has(k)) return; expanded.add(k); paint(); },
   };
 };

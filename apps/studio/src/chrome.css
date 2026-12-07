@@ -2107,7 +2107,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-disclose[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
 .p3-upd-sets[hidden] { display: none; }
 .p3-upd-line, .p3-upd-summary { color: var(--p3-text); }
-.p3-btn.p3-upd-btn { flex: none; }
+.p3-btn.p3-upd-btn { flex: none; position: relative; }
 /* #4992 S1: the top bar's Updates button, drawn pressed while its drawer is open (the expanded picker's edge, as the
    chrome draws an open control); its count, " · N", is text in the button's own ink, kept with the label. */
 .p3-btn.p3-upd-btn[aria-expanded="true"] { border-color: var(--p3-ctl-edge); }
@@ -2124,6 +2124,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* At the narrow tier the bar's row is tight (the brand name is the first to give way, #2262), so Updates drops its glyph
    and keeps its words and count, the width Update file took before it. */
 .p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-ico { display: none; }
+/* With its glyph hidden the wrapper takes no gap: the dot then sits at the button's own top end corner. */
+.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph { display: contents; }
+.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-dot { inset-block-start: var(--p3-space-025); inset-inline-end: var(--p3-space-025); }
 .p3-upd-badge[hidden] { display: none; }
 /* #4992 S1: the Updates drawer, fixed to the window's right edge, beside the page: while it is open the frame gives up
    its width, so the page reflows under it rather than behind it. Below a window wide enough for that (`COVER_BELOW`) it
