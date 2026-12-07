@@ -1,0 +1,192 @@
+/**
+ * A NESTED INSTANCE'S TEXT, CARRIED ONTO THE SET'S OWN TEXT PROPERTY ACROSS AN UPDATE (#5094).
+ *
+ * PageNav.Item re-points to NavItem (#4981, `COMPONENT_RENAMES`' `def` entry): the set is renamed in place and every
+ * placed item keeps its node and its current state. But PageNav.Item held its label as an override on a NESTED Link
+ * instance (the `link` layer, Link's `label` TEXT property), and NavItem holds it as its own `label` TEXT property. The
+ * update rebuilds each member without the nested Link, and Figma carries nothing from a removed layer's override to a new
+ * property, so every placed item read the default "Nav item" after the first real update (JOB 134). The ledger's
+ * `nest-text` entry names the pairing, and this module carries each placed instance across, in two steps around the
+ * set's update, as `slot-text-migration.ts` does for Banner's body:
+ *
+ *   capture  BEFORE the set is touched, every instance of one of its members in the file is read: the nested instance
+ *            (the entry's `nest`, by layer name) and each of its component properties that differs from the same nested
+ *            instance in the instance's own member. A differing entry's `from` is a value to carry into `to`; any other
+ *            differing property has no successor on the new set and is `lost`, named. An instance with neither is left
+ *            out: it shows the new set's default after the update, as it showed the old default before.
+ *   fill     AFTER the set is updated, each captured instance gets its values written with `setProperties`, then read back.
+ *
+ * NOTHING IS SILENT. A `lost` value is listed by the dry run before the update and by the apply after it. An instance
+ * inside a main component follows that component's own update and is named, not written; an instance inside a placed
+ * instance (an item in a placed PageNav) is written, as an override on that sublayer. A value the host refuses or does
+ * not keep is a miss naming the instance.
+ *
+ * MEASURED ON THE SHIM, NOT ON A REAL HOST: the read of a nested instance's `componentProperties`, and `setProperties`
+ * on a placed instance after its set changed. JOB 134's step 3, re-run on a fresh copy, is that probe.
+ */
+import type { ComponentRename } from '@prism3/engine'; import { failureDetail } from './host-detail';
+
+type NestTextEntry = Extract<ComponentRename, { kind: 'nest-text' }>;
+type Prop = { type?: string; value?: unknown };
+/** The structural reads this module makes on the host. `figma`'s own nodes satisfy it. */
+export type NestNode = {
+  id?: string; name?: string; type?: string; parent?: NestNode | null; children?: readonly NestNode[];
+  componentProperties?: Record<string, Prop>;
+  getMainComponentAsync?(): Promise<NestNode | null>;
+  getInstancesAsync?(): Promise<readonly NestNode[]>;
+  setProperties?(p: Record<string, string>): void;
+};
+
+/** One placed instance: the values it carries (by the set's property name), and what it set that has nowhere to go. */
+export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; owned?: true };
+export type NestTextCarry = { nests: string[]; instances: NestTextCapture[] };
+
+const bare = (k: string): string => k.split('#')[0];
+const pageOf = (n: NestNode): string => {
+  let p = n.parent;
+  try { while (p && p.type !== 'PAGE') p = p.parent; } catch { return ''; }
+  return String(p?.name ?? '');
+};
+/** Inside a main component (or a set): the library's own build writes it, so the carry leaves it to that update. */
+const insideComponent = (n: NestNode): boolean => {
+  let p = n.parent;
+  try { while (p) { if (p.type === 'COMPONENT' || p.type === 'COMPONENT_SET') return true; p = p.parent; } } catch { return false; }
+  return false;
+};
+/** The first INSTANCE layer named `name` under `n`, not looking inside nested instances. */
+const nestOf = (n: NestNode, name: string): NestNode | undefined => {
+  for (const k of n.children ?? []) {
+    if (k.type === 'INSTANCE' && k.name === name) return k;
+    if (k.type === 'INSTANCE') continue;
+    const f = nestOf(k, name);
+    if (f) return f;
+  }
+  return undefined;
+};
+/** A property's value as a designer reads it in the panel. DRAFT. */
+const shown = (p: Prop): string => typeof p.value === 'boolean' ? (p.value ? 'on' : 'off') : p.type === 'INSTANCE_SWAP' ? 'swapped' : JSON.stringify(p.value);
+
+const instancesOf = async (set: NestNode, breathe?: () => Promise<void>): Promise<NestNode[]> => {
+  const out: NestNode[] = [];
+  const seen = new Set<string>();
+  let k = 0;
+  for (const m of set.children ?? []) {
+    if (breathe && ++k % 24 === 0) await breathe();
+    const list = m.getInstancesAsync ? await m.getInstancesAsync() : [];
+    for (const i of list) { const id = String(i.id); if (!seen.has(id)) { seen.add(id); out.push(i); } }
+  }
+  return out;
+};
+
+/** Whether `set` still holds the old shape: a member that nests one of the entries' layers. */
+export const holdsNest = (set: NestNode, entries: readonly NestTextEntry[]): boolean =>
+  (set.children ?? []).some((m) => entries.some((e) => !!nestOf(m, e.nest)));
+
+/**
+ * Every placed instance of `set` whose nested instance a designer changed, read as it stands, before the set changes.
+ * The defaults are the instance's own MEMBER's nested instance, read off the main component as it stands.
+ */
+export const captureNestText = async (set: NestNode, entries: readonly NestTextEntry[], breathe?: () => Promise<void>): Promise<{ carry: NestTextCarry; live: Map<string, NestNode> }> => {
+  const nests = [...new Set(entries.map((e) => e.nest))];
+  const instances: NestTextCapture[] = [];
+  const live = new Map<string, NestNode>();
+  for (const inst of await instancesOf(set, breathe)) {
+    const member = await inst.getMainComponentAsync?.();
+    const cap: NestTextCapture = { id: String(inst.id), name: String(inst.name ?? ''), page: pageOf(inst), member: String(member?.name ?? ''), values: {}, lost: [] };
+    for (const nest of nests) {
+      const placed = nestOf(inst, nest);
+      if (!placed) continue;
+      const main = member ? nestOf(member, nest) : undefined;
+      const was = main?.componentProperties ?? {};
+      for (const [key, p] of Object.entries(placed.componentProperties ?? {})) {
+        const name = bare(key);
+        const def = Object.entries(was).find(([k]) => bare(k) === name)?.[1];
+        if (def && def.value === p.value) continue;
+        const e = entries.find((x) => x.nest === nest && x.from === name);
+        if (e && p.type === 'TEXT' && typeof p.value === 'string') cap.values[e.to] = p.value;
+        else cap.lost.push(`its ${nest}'s "${name}" (${shown(p)})`);
+      }
+    }
+    if (!Object.keys(cap.values).length && !cap.lost.length) continue;
+    if (insideComponent(inst)) cap.owned = true;
+    instances.push(cap);
+    if (!cap.owned) live.set(cap.id, inst);
+  }
+  return { carry: { nests, instances }, live };
+};
+
+/** The instances read back from a capture kept on the set (`slot-carry.ts`, #3761's rule), found among the set's by id. */
+export const keptNestLive = async (set: NestNode, kept: readonly NestTextCapture[], breathe?: () => Promise<void>): Promise<Map<string, NestNode>> => {
+  const out = new Map<string, NestNode>();
+  const want = new Set(kept.filter((c) => !c.owned).map((c) => c.id));
+  if (!want.size) return out;
+  for (const inst of await instancesOf(set, breathe)) if (want.has(String(inst.id))) out.set(String(inst.id), inst);
+  return out;
+};
+
+// ---- the words (DRAFT, for the owner: #5094) -------------------------------------------------------------------
+
+/** Which instance, as a designer finds it: its layer name, the text it shows (placed items share one layer name, as
+ *  every item of a header row is "PageNav.Item"), and its page. DRAFT. */
+const who = (set: string, c: NestTextCapture): string => {
+  const shows = Object.values(c.values)[0];
+  return `${set} instance "${c.name}"${shows !== undefined ? ` (${JSON.stringify(shows)})` : ''}${c.page ? ` on ${c.page}` : ''}`;
+};
+
+/** One instance's line: what the update carries, and what it can't. DRAFT. */
+export const nestTextLine = (set: string, c: NestTextCapture): string => {
+  const where = who(set, c);
+  if (c.owned) return `${where}: inside a component, so it follows that component's own update and is not changed here.`;
+  const moves = Object.entries(c.values).map(([to, v]) => `"${to}" keeps ${JSON.stringify(v)}`);
+  const lost = c.lost.length ? ` Can't carry over: ${c.lost.join('; ')}, which the new component has no place for.` : '';
+  return `${where}: ${moves.length ? moves.join(', ') : 'nothing to carry'}.${lost}`;
+};
+
+/** The apply's line for what one instance could not carry, after the update. DRAFT. */
+export const nestLostLine = (set: string, c: NestTextCapture): string =>
+  `${who(set, c)}: not carried over: ${c.lost.join('; ')}, which the new component has no place for.`;
+
+/** The set's summary line, then one line per instance, every one listed. DRAFT. */
+export const nestTextLines = (set: string, m: NestTextCarry): string[] => {
+  const head = `${set}: what was set on the nested ${m.nests.join(', ')} moves onto the component's own properties.`;
+  const lossy = m.instances.filter((c) => c.lost.length).length;
+  return [`${head} ${m.instances.length} instance${m.instances.length === 1 ? '' : 's'} in this file ${m.instances.length === 1 ? 'is' : 'are'} carried across${lossy ? `, ${lossy} with something that can't carry over` : ''}.`, ...m.instances.map((c) => nestTextLine(set, c))];
+};
+
+// ---- the fill -------------------------------------------------------------------------------------------------
+
+/** `lost` repeats each instance's line that names what could not carry, so the apply lists it after the update too.
+ *  `pending`: the instances the fill could not write yet (the set's property not there), kept on the set for the next run. */
+export type NestTextOutcome = { instances: number; /** values written and read back */ carried: number; lost: string[]; misses: string[]; pending: string[] };
+
+/** Write each captured instance's values, after the set was updated, and read each back; a difference is a miss naming it. */
+export const fillNestText = async (setName: string, live: Map<string, NestNode>, captured: NestTextCarry, breathe?: () => Promise<void>): Promise<NestTextOutcome> => {
+  const out: NestTextOutcome = { instances: 0, carried: 0, lost: [], misses: [], pending: [] };
+  let k = 0;
+  for (const c of captured.instances) {
+    if (c.owned) continue;
+    if (breathe && ++k % 24 === 0) await breathe();
+    if (c.lost.length) out.lost.push(nestLostLine(setName, c));
+    if (!Object.keys(c.values).length) continue;
+    const inst = live.get(c.id);
+    const where = `${setName} instance "${c.name}"`;
+    if (!inst) { out.misses.push(`${where}: no longer in the file`); continue; }
+    const keys = Object.keys(inst.componentProperties ?? {});
+    const want: Record<string, string> = {};
+    for (const [to, v] of Object.entries(c.values)) {
+      const key = keys.find((x) => bare(x) === to);
+      if (key) want[key] = v;
+      else { out.misses.push(`${where}: has no "${to}" property after the update`); if (!out.pending.includes(c.id)) out.pending.push(c.id); }
+    }
+    if (!Object.keys(want).length) continue;
+    try { inst.setProperties?.(want); } catch (err) { out.misses.push(`${where}: values -> REFUSED (${failureDetail(err)})`); continue; }
+    // READ BACK every value written.
+    for (const [key, v] of Object.entries(want)) {
+      const got = inst.componentProperties?.[key]?.value;
+      if (got !== v) out.misses.push(`${where}: ${bare(key)} reads ${JSON.stringify(got)}, expected ${JSON.stringify(v)}`);
+      else out.carried++;
+    }
+    out.instances++;
+  }
+  return out;
+};
