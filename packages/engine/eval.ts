@@ -52,10 +52,12 @@ export type ConsumptionScore = {
   inventedRate: number;       // invented.length / total  (0 when total is 0)
   primitiveLeaks: string[];   // valid refs that point into a primitive tier — sorted, unique
   primitiveLeakRate: number;  // primitiveLeaks.length / valid  (0 when valid is 0)
-  /** #4129: each CSS custom property ref that resolved, keyed as written, with the tree path it names. */
+  /** #4129: each CSS custom property ref that resolved, keyed as `--name` (the spelling `invented` and `suggestions`
+   *  use, with any `var()` wrapper dropped), with the tree path it names. */
   canonical: Record<string, string>;
   /** #4129: each invented ref, keyed as it is listed in `invented`, with the nearest real name in the same spelling
-   *  (a CSS name for a CSS ref, a dotted path otherwise), by edit distance. */
+   *  (a CSS name for a CSS ref, a dotted path otherwise), by edit distance. A ref with no real name within
+   *  `suggestionBound` has no key. */
   suggestions: Record<string, string>;
 };
 
@@ -64,31 +66,65 @@ export type ConsumptionScore = {
  *  `--<root>-…` does. Literal on purpose: the ship build is the house brand's, and the prefix is a published name. */
 export const SHIPPED_CSS_PREFIX = 'pds3';
 
-/** #4129: the custom property a ref names, without its `--`, when the ref is written as CSS (`--a-b` or
- *  `var(--a-b)`, a fallback after the comma ignored); undefined for any other spelling. */
+/** #4129: the custom property a ref names, without its `--`, when the ref is written as CSS (`--a-b` or `var(--a-b)`).
+ *  A fallback after the first comma is ignored, a nested `var(…)` among them, since the match runs to the closing `)`.
+ *  Undefined for any other spelling. */
 export const cssRefName = (ref: string): string | undefined =>
-  ref.trim().match(/^(?:var\(\s*--([A-Za-z0-9_-]+)\s*(?:,[^)]*)?\)|--([A-Za-z0-9_-]+))$/)?.slice(1).find((x) => x !== undefined);
+  ref.trim().match(/^(?:var\(\s*--([A-Za-z0-9_-]+)\s*(?:,.*)?\)|--([A-Za-z0-9_-]+))$/s)?.slice(1).find((x) => x !== undefined);
 
-/** Levenshtein distance, two rows. */
-const editDistance = (a: string, b: string): number => {
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+/** #4129 review: the furthest a suggestion may be from the invented name, in edits: a quarter of the name's length, and
+ *  at least 2. A quarter covers a misspelled segment in a long path (`color.text.brand-strong` → `color.text.brand-subtle`,
+ *  5 edits in 23 characters) and keeps a short or unrelated name from landing on a real but wrong one (`banana`,
+ *  `type.title.md` → `icon.size.md` is 7 edits in 13). Past it there is no suggestion, because an agent that applied a
+ *  far one would swap one wrong name for another and then score clean. */
+export const suggestionBound = (length: number): number => Math.max(2, Math.floor(length / 4));
+
+/** Levenshtein distance between `a` and `b` when it is at most `max`, else `max + 1`. Only the diagonal band `max` wide is
+ *  computed, and a row whose every cell is past `max` stops the walk, so an unrelated pair costs a few rows. */
+const boundedDistance = (a: string, b: string, max: number, rows: { prev: Int32Array; cur: Int32Array }): number => {
+  const over = max + 1;
+  if (Math.abs(a.length - b.length) > max) return over;
+  let prev = rows.prev, cur = rows.cur;
+  for (let j = 0; j <= b.length; j++) prev[j] = j < over ? j : over;
   for (let i = 1; i <= a.length; i++) {
-    const cur = [i];
-    for (let j = 1; j <= b.length; j++) cur[j] = Math.min((prev[j] ?? 0) + 1, (cur[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = cur;
+    const lo = i - max > 1 ? i - max : 1, hi = i + max < b.length ? i + max : b.length, ai = a.charCodeAt(i - 1);
+    cur[lo - 1] = lo === 1 ? (i < over ? i : over) : over;
+    let rowMin = cur[lo - 1] ?? over;
+    for (let j = lo; j <= hi; j++) {
+      let v = (prev[j - 1] ?? over) + (ai === b.charCodeAt(j - 1) ? 0 : 1);
+      const up = (prev[j] ?? over) + 1, left = (cur[j - 1] ?? over) + 1;
+      if (up < v) v = up;
+      if (left < v) v = left;
+      if (v > over) v = over;
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (hi < b.length) cur[hi + 1] = over;
+    if (rowMin > max) return over;
+    const t = prev; prev = cur; cur = t;
   }
-  return prev[b.length] ?? 0;
+  const d = prev[b.length] ?? over;
+  return d < over ? d : over;
 };
 
-/** The candidate nearest to `name` by edit distance, the alphabetically first on a tie. */
-const nearest = (name: string, candidates: Iterable<string>): string | undefined => {
-  let best: string | undefined, bestD = Infinity;
+/** The candidate nearest to `name` within `suggestionBound`, the alphabetically first on a tie; undefined when none is
+ *  that close. `candidates` is built once per call and sorted by length, so a candidate too long or too short to be within
+ *  the bound is never compared, and a ref longer than every candidate by more than the bound costs nothing. */
+const nearest = (name: string, candidates: readonly string[]): string | undefined => {
+  const max = suggestionBound(name.length);
+  let best: string | undefined, bestD = max + 1;
+  const rows = { prev: new Int32Array(name.length + max + 2), cur: new Int32Array(name.length + max + 2) };
   for (const c of candidates) {
-    const d = editDistance(name, c);
+    if (c.length < name.length - max) continue;
+    if (c.length > name.length + max) break;
+    const d = boundedDistance(name, c, Math.min(max, bestD), rows);
     if (d < bestD || (d === bestD && best !== undefined && c < best)) { best = c; bestD = d; }
   }
-  return best;
+  return bestD <= max ? best : undefined;
 };
+
+/** Candidates sorted by length, then alphabetically, for `nearest`. */
+const byLength = (names: Iterable<string>): string[] => [...names].sort((x, y) => x.length - y.length || (x < y ? -1 : x > y ? 1 : 0));
 
 /** Normalise a token ref to a root-relative dotted path. Accepts brace syntax (`{...}`),
  *  a root-qualified path (`prism.color.interactive.primary.fill.rest`), or an already-relative path;
@@ -135,23 +171,32 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
   }
   const inventedSet = new Set<string>(), leakSet = new Set<string>();
   const canonical: Record<string, string> = {}, suggestions: Record<string, string> = {};
+  // Suggestion candidates, built at most once per call (#4129 review): the dotted paths, and the same paths with `.` as
+  // `-`, which a CSS ref is compared against once its prefix is set aside.
+  let dotted: string[] | undefined, folded: string[] | undefined;
   let validCount = 0, inventedCount = 0, leakCount = 0;    // occurrence counts drive the rates
   for (const raw of refs) {
     const cssName = cssRefName(raw);
     const ref = cssName === undefined ? normalizeRef(raw, root) : css.get(cssName);
     if (ref !== undefined && valid.has(ref)) {
       validCount++;
-      if (cssName !== undefined) canonical[raw.trim()] = ref;
+      if (cssName !== undefined) canonical[`--${cssName}`] = ref;
       if (isPrimitiveRef(ref)) { leakCount++; leakSet.add(ref); }
     } else {
       const listed = cssName === undefined ? normalizeRef(raw, root) : `--${cssName}`;
       inventedCount++;
       if (!inventedSet.has(listed)) {
         inventedSet.add(listed);
-        // A CSS ref is matched against the names that share its prefix, so the suggestion is in the spelling written.
-        const prefix = cssName?.startsWith(`${SHIPPED_CSS_PREFIX}-`) ? SHIPPED_CSS_PREFIX : root;
-        const hit = cssName === undefined ? nearest(listed, valid) : nearest(cssName, [...valid].map((p) => `${prefix}-${p.replace(/\./g, '-')}`));
-        if (hit !== undefined) suggestions[listed] = cssName === undefined ? hit : `--${hit}`;
+        if (cssName === undefined) {
+          const hit = nearest(listed, dotted ??= byLength(valid));
+          if (hit !== undefined) suggestions[listed] = hit;
+        } else {
+          // Matched without its prefix, and answered with it, so the suggestion is in the spelling written. A name with
+          // neither prefix is read as a missing one, and answered with the brand's.
+          const prefix = [SHIPPED_CSS_PREFIX, root].find((x) => cssName.startsWith(`${x}-`));
+          const hit = nearest(prefix ? cssName.slice(prefix.length + 1) : cssName, folded ??= byLength([...valid].map((x) => x.replace(/\./g, '-'))));
+          if (hit !== undefined) suggestions[listed] = `--${prefix ?? root}-${hit}`;
+        }
       }
     }
   }

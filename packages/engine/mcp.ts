@@ -654,7 +654,7 @@ const shapeOf = (v: unknown): string =>
  *  fixes all of them in one round. A `pairs` that is not an array is still ignored, as an absent one is. */
 const scoreInputErrors = (refs: unknown[], pairs: unknown): string[] => {
   const errors: string[] = [];
-  refs.forEach((r, i) => { if (typeof r !== 'string') errors.push(`refs[${i}] is ${shapeOf(r)}; each ref is a token path, such as "color.text.primary"`); });
+  refs.forEach((r, i) => { if (typeof r !== 'string') errors.push(`refs[${i}] is ${shapeOf(r)}; each ref is a token path or a CSS custom property, such as "color.text.primary" or "--pds3-color-text-primary"`); });
   if (!Array.isArray(pairs)) return errors;
   pairs.forEach((p, i) => {
     if (!p || typeof p !== 'object' || Array.isArray(p)) {
