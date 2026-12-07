@@ -265,7 +265,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Token refs the output used. Brace syntax, root-qualified or root-relative all accepted."
+                "description": "Token refs the output used. It accepts brace syntax, root-qualified or root-relative paths, and CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var()."
               },
               "pairs": {
                 "type": "array",
@@ -308,7 +308,7 @@
               "properties": {
                 "consumption": {
                   "type": "object",
-                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate."
+                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for each invented ref, in the spelling it was written in."
                 },
                 "contracts": {
                   "type": "object",
@@ -634,7 +634,7 @@
         {
           "name": "get_component",
           "title": "Get one component's contract",
-          "description": "One component's contract: its props with their allowed values and defaults, its variants and states, each part with the tokens it may bind (grouped by the property it binds), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion: the motion.* tokens it binds and its motion patterns, each track naming the preset it plays on. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand's settings bind, and `values`, each named token's value (a color as a hex per mode). Without `brand` the answer is brand-neutral: token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most 25,000 characters.",
+          "description": "One component's contract: its props with their allowed values and defaults, its variants and states, each part with the tokens it may bind (grouped by the property it binds), what its props hold (contentModel: each content prop's kind, length budget and what happens when it does not fit, where the component has one) and how to write them (content), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion: the motion.* tokens it binds and its motion patterns, each track naming the preset it plays on. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand's settings bind, and `values`, each named token's value (a color as a hex per mode). Without `brand` the answer is brand-neutral: token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most 25,000 characters.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -692,6 +692,14 @@
                 "values": {
                   "type": "object",
                   "description": "With brand: each named token's value for the brand."
+                },
+                "contentModel": {
+                  "type": "object",
+                  "description": "Where the component has one: each content prop, by name, with its kind, whether it is required, its length budget and what happens when it does not fit (overflow); a list adds the components it accepts and their count, a text or region the part it lands in."
+                },
+                "content": {
+                  "type": "object",
+                  "description": "Copy guidance for a writer, per pattern (labelPattern, errorPattern and the like), where the component has any."
                 },
                 "whenToUse": {
                   "type": "string"

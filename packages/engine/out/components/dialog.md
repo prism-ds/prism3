@@ -102,6 +102,17 @@ Titles are specific and in sentence case. Body text is short and states the cons
 - **Labels:** The title names the task or asks the question ("Delete this address?"), never "Warning" or "Are you sure?". The main action echoes the title's verb ("Delete address"), not "OK" or "Yes". Sentence case.
 - **Dialogs:** A confirmation asks about the action in its title ("Delete this address?"). The body states what is lost and whether it can be undone. The destructive button repeats the verb ("Delete address") beside Cancel or a named way out ("Keep address"), and focus starts on that way out. Leave the close button off an alertdialog, so the user answers it.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `title` | `text` | — | `wrap`: wraps onto more lines |
+| `description` | `text` | 2 sentences | `wrap`: wraps onto more lines |
+| `children` | `region`, in the `body` part | — | `scroll`: the region scrolls |
+| `actions` | `items`: `button` or `button-destructive` or `button-neutral`, 1 to 3 | — | — |
+
 ## Related components
 
 - **Built from:** `flush-icon-button-neutral`, `divider`, `button-group`

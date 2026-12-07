@@ -768,6 +768,13 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     dialogPattern: 'Match the destructive verb to the consequence ("Delete", not "Confirm"). Cancel = abort+revert; Close/Dismiss = dismiss info; never "OK" on an error.',
   },
 
+  // #822 (shape C): what the label holds. The 3-word budget is the label pattern's own "≤3 words"; it wraps rather than
+  // truncating (codeOnly, label overflow). Single icon slots are not modeled (owner approval 2026-12-07).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' },
+    href: { kind: 'url' },
+  },
+
   // SHARED across the three components (#1223) — the universal rules. Color is the component, so the
   // "which intent" guidance lives in each component's own `description`; what stays here is the appearance
   // hierarchy, labels, states and surface, which apply the same to Button / Destructive / Neutral.

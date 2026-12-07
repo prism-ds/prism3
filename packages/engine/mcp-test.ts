@@ -538,7 +538,7 @@ await new Promise((r) => setTimeout(r, 3000));
     ['a pair whose kind is outside the enum', { brand: B, refs: [], pairs: [{ ...GOOD, kind: 'heading' }] },
       ['pairs[0].kind is "heading"; it takes text, large-text or ui']],
     ['refs: [null]', { brand: B, refs: ['color.text.primary', null] },
-      ['refs[1] is null; each ref is a token path, such as "color.text.primary"']],
+      ['refs[1] is null; each ref is a token path or a CSS custom property, such as "color.text.primary" or "--pds3-color-text-primary"']],
   ] as const) {
     const r = await call(args);
     const okShape = !r.res.error && r.res.result?.isError === true && JSON.stringify(r.payload?.errors) === JSON.stringify(want);
@@ -577,6 +577,45 @@ await new Promise((r) => setTimeout(r, 3000));
   const none = (await server.callJson('score_consumption', { brand: B, refs: [], pairs: [INVENTED] })).payload?.contracts;
   ok(none?.coverage === 0 && none.vacuous === true && none.checked === 0,
     `#4125 an all-unresolved run reports coverage 0, and vacuous (got ${JSON.stringify(none)})`);
+}
+
+// ------------------------------- #4129: score_consumption reads CSS custom properties, and suggests a name for an invented ref
+// A consumer's CSS names tokens as `--pds3-…` (the shipped build) or `--<root>-…`, usually inside `var()`. Before #4129
+// every one of them scored as invented, and an invented ref came back with no nearest name. EXPECTED is typed by hand
+// from the token names, never read from eval.ts or the tree. The brand sets no `root`, so its root is `prism`.
+// The #4129 review: a suggestion is given only within a bound (a far one would swap one wrong name for another), and its
+// cost is bounded, because the server is single-threaded.
+// BY-NAME MUTATIONS: the CSS lookup dropped in eval.ts (every ref through `normalizeRef`) → CSS NAMES; `suggestions` left
+// empty → SUGGESTIONS; the bound dropped (always the nearest name) → NO FAR SUGGESTION.
+{
+  const B = { id: 'x', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const c = (await server.callJson('score_consumption', { brand: B, refs: [
+    '--pds3-color-text-primary', 'var(--prism-color-background-primary)', 'var(--pds3-color-text-on-brand, var(--pds3-color-text-primary))',
+    '--pds3-color-text-primray', 'color.text.primray',
+  ] })).payload?.consumption;
+  const seen = JSON.stringify(c).slice(0, 600);
+  ok(c?.total === 5 && c.valid === 3 && JSON.stringify(c.canonical) === JSON.stringify({
+    '--pds3-color-text-primary': 'color.text.primary',
+    '--prism-color-background-primary': 'color.background.primary',
+    '--pds3-color-text-on-brand': 'color.text.on-brand',
+  }), `#4129 CSS NAMES: a shipped --pds3- property, a --<root>- property in var() and a hyphenated segment with a nested var() fallback each score as used, keyed as --name with the token path each names (got ${seen})`);
+  ok(JSON.stringify(c?.invented) === JSON.stringify(['--pds3-color-text-primray', 'color.text.primray'])
+    && JSON.stringify(c.suggestions) === JSON.stringify({ '--pds3-color-text-primray': '--pds3-color-text-primary', 'color.text.primray': 'color.text.primary' }),
+    `#4129 SUGGESTIONS: a one-letter typo of a property and of a path each score as invented, with the real name in the spelling written (got ${seen})`);
+  const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'type.title.md'] })).payload?.consumption;
+  ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'type.title.md']) && JSON.stringify(far.suggestions) === '{}',
+    `#4129 NO FAR SUGGESTION: banana, --pds3-banana and type.title.md score as invented with no suggestion, since no real name is close (got ${JSON.stringify(far).slice(0, 400)})`);
+  // Cost: 2,000 distinct invented refs, each near no real name, against the same call with none. The difference is the
+  // scoring alone; 2 s is generous (about 0.6 s measured on a loaded container), so a quadratic walk fails it.
+  const many = Array.from({ length: 2000 }, (_, i) => `color.${(i * 7919).toString(36)}.x${i}.probe`);
+  let t = Date.now();
+  await server.callJson('score_consumption', { brand: B, refs: [] });
+  const baseMs = Date.now() - t;
+  t = Date.now();
+  const big = (await server.callJson('score_consumption', { brand: B, refs: many })).payload?.consumption;
+  const ms = Date.now() - t - baseMs;
+  ok(big?.invented?.length === 2000 && ms < 2000,
+    `#4129 COST: 2,000 invented refs score within 2 s of an empty call (${ms} ms over ${baseMs} ms, ${big?.invented?.length} invented)`);
 }
 
 // ------------------------------- #3109: every MCP server in the repo is driven with the handshake probes
@@ -871,6 +910,24 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(catNames.length > 0 && JSON.stringify(dlgNames) === JSON.stringify(catNames) && (dlg.motion?.patterns ?? []).every((p: { tracks?: unknown[] }) => Array.isArray(p.tracks) && p.tracks.length > 0)
     && trackPreset(dlg) === 'surface' && trackPreset(dlgB) === 'fade',
     `#4467: get_component returns the motion patterns the catalog names for a def, with their tracks, and a brand's track override (dialog/enter panel.opacity: neutral ${trackPreset(dlg)}, brand ${trackPreset(dlgB)}; names ${dlgNames.join(', ') || 'none'})`);
+
+  // content (#822): get_component carries what each content prop holds and the copy guidance. Before #822 it carried
+  // neither. The oracle is literals typed here from Dialog's own prose (a required title that wraps, one or two
+  // sentences of description, one to three buttons), and the committed catalog's `content` prose.
+  const dlgCm = dlg.contentModel ?? {};
+  const catContent = (catalog as Record<string, { content?: Record<string, string> }>).dialog?.content;
+  const iconView = (await server.call('get_component', { id: 'icon' })).structuredContent ?? {};
+  const contentOff = [
+    JSON.stringify(dlgCm.title) === JSON.stringify({ kind: 'text', required: true, part: 'title', overflow: 'wrap' }) ? '' : `title ${JSON.stringify(dlgCm.title)}`,
+    dlgCm.description?.budget?.unit === 'sentences' && dlgCm.description?.budget?.target === 2 ? '' : `description ${JSON.stringify(dlgCm.description)}`,
+    dlgCm.children?.kind === 'region' && dlgCm.children?.part === 'body' && dlgCm.children?.overflow === 'scroll' ? '' : `children ${JSON.stringify(dlgCm.children)}`,
+    JSON.stringify(dlgCm.actions?.accepts) === JSON.stringify(['button', 'button-destructive', 'button-neutral']) && dlgCm.actions?.min === 1 && dlgCm.actions?.max === 3 ? '' : `actions ${JSON.stringify(dlgCm.actions)}`,
+    !!catContent?.labelPattern && JSON.stringify(dlg.content) === JSON.stringify(catContent) ? '' : `content ${JSON.stringify(dlg.content)?.slice(0, 60)}`,
+    !('contentModel' in iconView) ? '' : 'icon carries a content model it does not have',
+    JSON.stringify(dlgB.contentModel) === JSON.stringify(dlg.contentModel) ? '' : 'the brand view differs',
+  ].filter(Boolean);
+  ok(contentOff.length === 0,
+    `#822: get_component carries the joined content model and the content prose, brand-neutral and for a brand, and no model for a component without one (off: ${contentOff.join('; ') || 'none'})`);
 
   // the ceiling: every component, brand-neutral and for the brand, at or under the figure its description states
   const ceiling = Number((desc('get_component').match(/At most ([\d,]+) characters/)?.[1] ?? 'NaN').replace(/,/g, ''));
