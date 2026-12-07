@@ -153,8 +153,9 @@ reloaded loses the run. A release build answers it `unknown-command`, like `run-
 
 **What a bridge session leaves in the file** (#4735). Results come back over the socket and are never stored in the
 file. The plugin's one record is the agent link's `link` key in the root's shared plugin data (namespace
-`prism3agent`). It is written when the link is switched on, when the bridge connects or drops, and after each
-command. Switching the link off, or closing the plugin, removes it. A command still running at that moment does
+`prism3agent`). It is written when the link is switched on, when the bridge connects or drops, after each
+command, and every 10 s while this window holds the file's mailbox (the heartbeat, `MAILBOX.beatMs`, #4539). A
+window on standby, because another one holds the mailbox, writes nothing. Switching the link off, or closing the plugin, removes it. A command still running at that moment does
 not write it back. So once the link is off, a session of read-only commands, such as a `scan-facts` capture,
 leaves no Agent-link key behind (`apps/plugin/test-agent-link.ts`, `bridge-read-only`). Each write while the link
 is on is still a change to the file. One exception: if the file's mailbox inbox already holds commands when the
