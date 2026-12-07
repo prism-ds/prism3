@@ -56,7 +56,7 @@ import {
   TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices, modeFamilyChoices,
   setTypeScale, shapeBlocked, releasePinnedSizes, pinnedSizeCount, rowsOf, widestRowsOf, brandSizePin, modeSizePin, viewportPin,
   setSizePin, setMobileSize, setFluid, setResponsiveViewport, viewportRefusal, setDisplayCeiling, ceilingPx, ceilingBlocked, titleFloorBlocked, fluidBlocked, setTitleFloor, setCaptionFloor, setSizeFloor,
-  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, setItalicStyle, italicStyleOf, setFacePin,
+  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, setFacePin,
   setCustomUnderline, setUnderlinePct,
   setRungBinding, setRepoint, type ItalicStyle, type RungField,
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
@@ -239,6 +239,14 @@ export const TYPE_VIEW_COPY = {
   addExtra: (g: string, v: string, px: number): string => `Add ${g} ${v}, ${px}px`,
   captionSmRefused: 'Caption md is already 10px. Sizes stay in order.',
   xsNote: 'Also adds 8px to the font sizes.',
+} as const;
+/** #112 (owner decision 2026-12-06): under each checked type that can narrow, whether its link styles cover every size
+ *  or the sizes picked, and one chip per size it ships. Every string here is APPROVED (2026-12-06, the model proposal's
+ *  words). */
+export const LINK_SIZE_COPY = {
+  all: 'All sizes',
+  some: 'Some sizes',
+  chip: (size: string, px: number): string => `${size} · ${px}px`,
 } as const;
 /** The italic chips (owner decision Q6, APPROVED). */
 const ITALIC_CHIPS: readonly { v: ItalicStyle; l: string }[] = [{ v: 'upright', l: 'Upright' }, { v: 'both', l: 'Upright + italic' }, { v: 'only', l: 'Italic only' }];
@@ -1172,10 +1180,14 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
 
   // ── Every text type (#3079: brand-wide, advanced only) ───────────────────────────────────────────────────────
-  /** Underlined link styles (Q3079.7 A): a check per text type, brand-wide, with #2942's underline beneath it. */
+  /** Underlined link styles (Q3079.7 A): a check per text type, brand-wide, with #2942's underline beneath it. Under each
+   *  checked type that can narrow (#112: not label, body or caption, whose cells are locked), an "All sizes" / "Some
+   *  sizes" switch, and with Some sizes one chip per size the type ships. Some sizes starts at the smallest size. */
   const linksBlock = (): Item => {
     const ty = theme.typography;
     const linkG = new Set(ty.composites.filter((c) => c.link).map((c) => c.group));
+    // #831: every write below reads the item list as this block drew it.
+    const entries = linkEntries();
     const b = leverBlock('typography.links', { group: true });
     const cells = hook(h('div', 'p3-tships'), 'links-row');
     for (const g of TYPE_GROUP_ORDER) {
@@ -1189,11 +1201,47 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       c.setAttribute('aria-label', `${S63.groupName(g)}, ${S63.link}`);
       c.append(glyph('check'), h('span', 'p3-btn-label', S63.groupName(g)));
       if (lock) { c.setAttribute('aria-disabled', 'true'); c.title = lock; c.setAttribute('aria-description', lock); }
-      c.onclick = () => { if (c.getAttribute('aria-disabled') !== 'true') edit('typography.links', () => setLink(g, !linkG.has(g), linkG)); };
+      c.onclick = () => { if (c.getAttribute('aria-disabled') !== 'true') edit('typography.links', () => setLink(g, !linkG.has(g), entries)); };
       cells.append(c);
     }
     b.ctl.append(cells);
-    return { el: b.el, said: b.said, key: 'typography.links', block: b };
+    for (const g of TYPE_GROUP_ORDER) {
+      if (!linkG.has(g) || linkLock(g)) continue;
+      // The sizes the type ships, smallest first (the order the engine builds them), each with its desktop px.
+      const rungs = ty.composites.filter((c) => c.group === g && !c.link && !c.italic)
+        .reduce((acc: { v: string; px: number }[], c) => (acc.some((r) => r.v === c.variant) ? acc : [...acc, { v: c.variant, px: c.sizePx }]), []);
+      if (!rungs.length) continue;
+      const now = linkSizesOf(g, entries);
+      const row = hook(h('div', 'p3-titalic'), 'link-size-row');
+      row.dataset.group = g;
+      const sw = chipChoice(`${S63.groupName(g)}, ${S63.link}`, 'link-size-choice', [{ v: 'all', l: LINK_SIZE_COPY.all }, { v: 'some', l: LINK_SIZE_COPY.some }] as const,
+        (v) => edit('typography.links', () => setLinkSizes(g, v === 'all' ? 'all' : [rungs[0].v], entries)));
+      sw.el.dataset.group = g;
+      sw.set(now === 'all' ? 'all' : 'some');
+      row.append(tokenLabel(`type.${g}`, S63.groupName(g), undefined, { onLine: true }), sw.el);
+      if (now !== 'all') {
+        const chips = hook(h('div', 'p3-tships'), 'link-size-chips');
+        chips.dataset.group = g;
+        for (const r of rungs) {
+          const on = now.includes(r.v);
+          const chip = hook(h('button', 'p3-btn p3-mcheck p3-tship'), 'link-size-cell');
+          chip.type = 'button';
+          chip.dataset.group = g;
+          chip.dataset.size = r.v;
+          chip.setAttribute('role', 'checkbox');
+          chip.setAttribute('aria-checked', String(on));
+          chip.setAttribute('aria-label', `${S63.groupName(g)}, ${S63.link}, ${LINK_SIZE_COPY.chip(r.v, r.px)}`);
+          chip.append(glyph('check'), h('span', 'p3-btn-label', LINK_SIZE_COPY.chip(r.v, r.px)));
+          // The sizes are written in the order the type ships them, whichever chip was clicked last.
+          chip.onclick = () => edit('typography.links', () => setLinkSizes(g, rungs.map((x) => x.v).filter((v) => (v === r.v ? !on : now.includes(v))), entries));
+          chips.append(chip);
+        }
+        row.append(chips);
+      }
+      b.ctl.append(row);
+    }
+    // #3093: a search by the switch's words finds this block.
+    return { el: b.el, said: `${b.said} ${LINK_SIZE_COPY.all} ${LINK_SIZE_COPY.some}`.toLowerCase(), key: 'typography.links', block: b };
   };
   // ── Weights and styles ─────────────────────────────────────────────────────────────────────────
   /** One row per weight name (Q65 option A: the value picker, every weight with a live sample, order-breaking

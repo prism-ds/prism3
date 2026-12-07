@@ -1,0 +1,115 @@
+name: stall-stress
+
+# #4465 — TEMPORARY. DELETE THIS FILE, AND `.github/scripts/stall-stress.mjs`, ONCE THE TYPE-PAGE STALL'S CAUSE IS FIXED.
+# Added 2026-12-06 on the owner's option B (#4465). A diagnostic, not a merge gate: it runs on a schedule and by hand,
+# never on a pull request or in the merge queue, nothing is required to read it, and `gates` (ci.yml) does not need it.
+#
+# WHY. About 1% of chrome shard runs stall: a page draws no frame for a minute or more. 53 of the 76 hits from
+# 2026-11-15 to 2026-12-06 were on the Type page (#2183 type-fluid 19, QA-B9 12, §43 8, #3117 8, #2192 3, section 20 2,
+# S6.3 1). #5017 made every located stall carry `nativeReading`: what the kernel saw each browser process doing, which
+# tells a main thread spinning in native code from one asleep waiting on another process. At CI's rate a reading takes
+# weeks to come by itself, so this runs only those sections, over and over, until one stalls.
+#
+# LIKE FOR LIKE. Each lane sets up exactly as ci.yml's `chrome` job does: the same runner image, Node, `npm ci`, both
+# builds, the same cached Playwright Chromium installed by the same script, and the suite started the same way, once per
+# repetition (a fresh process and browser; each case in its own context). Only the section list differs:
+# `CHROME_SECTIONS` in place of `CHROME_SHARD`.
+#
+# COST. Three lanes side by side, each about 5 minutes of setup and `STALL_MINUTES` (60) of repetitions: about 70
+# minutes of wall clock and 200 runner minutes a night, on a public repository's standard runners. At 02:17 UTC, away
+# from the 13:00–16:00 UTC working peak.
+#
+# READING A HIT. The run goes red, its summary has one row per stall (section, time, each renderer's main-thread state,
+# the busiest thread, host load), and the `stall-report-<lane>` artifact holds the repetition's full log. The
+# `the kernel, over 1s:` part of the line is the evidence: `main … running +900ms` is native work on the main thread,
+# `main … asleep in futex… +0ms` is a wait whose `busiest` thread elsewhere names who it waits on, and `in disk wait` or
+# high io pressure is I/O.
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes of repetitions per lane (at most 60; more is cut to 60)
+        default: '60'
+      sections:
+        description: Comma-separated section ids (empty for the Type-page set in stall-stress.mjs)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stall-stress
+  cancel-in-progress: false
+
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [1, 2, 3]
+    steps:
+      # From here to the Chromium install, the same steps as ci.yml's `chrome` job, in the same order.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install workspace deps
+        run: npm ci
+
+      - name: Build web
+        run: npm run -w @prism3/studio build
+      - name: Build plugin
+        run: npm run -w @prism3/plugin build
+
+      - name: Resolve the Playwright version (#2323)
+        id: playwright
+        run: |
+          echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browser (#2323)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Cache Chromium's system packages (#2951)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/prism3-apt/*.deb
+          key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
+          restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
+      - name: "Install Chromium for the browser gates (#2323)"
+        timeout-minutes: 15
+        run: bash .github/scripts/install-chromium.sh
+
+      # The repetitions. The script stops starting new ones when the next would overrun STALL_MINUTES (at most 60), and kills
+      # one still running after 25 minutes, so it ends by 85 minutes, inside this step's limit. It exits 0 on a hit: the summary reports.
+      - name: Loop the Type-page sections (#4465)
+        timeout-minutes: 90
+        env:
+          STALL_MINUTES: ${{ inputs.minutes || '60' }}
+          STALL_SECTIONS: ${{ inputs.sections || '' }}
+        run: node .github/scripts/stall-stress.mjs run
+
+      - name: Upload the stall report
+        if: ${{ !cancelled() && hashFiles('apps/studio/chrome-record/stall-stress/hits/**') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: stall-report-${{ matrix.lane }}
+          path: apps/studio/chrome-record/stall-stress/hits/
+          retention-days: 30
+
+      # Red when a repetition failed, so a hit shows in the run list. Nothing reads this result.
+      - name: Summarize the hits (#4465)
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/stall-stress.mjs summary

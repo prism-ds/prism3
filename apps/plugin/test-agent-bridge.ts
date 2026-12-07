@@ -395,7 +395,7 @@ const state = (on = true): AgentLinkState => ({
  *  `run-code` and `scan-facts` after them. Moving a command means editing this list, which is the point. */
 const RELEASE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
   'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-  'context', 'set-override'];
+  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
 const DEV_BUILD_COMMANDS = [...RELEASE_COMMANDS, 'run-code', 'scan-facts'];
 
 /* ── mcp ────────────────────────────────────────────────────────────────────────────────────────────── */

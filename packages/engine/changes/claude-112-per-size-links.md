@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+`typography.links` takes one size of a type as well as a whole type (#112): an item is a type name, which covers every size, or `<type>.<size>`, which covers that size only. `['body', 'caption', 'title.xs']` adds the `type.title.xs.<weight>-link` styles (and `-italic-link` with title in `italics`) and no other title size, in the DTCG tree, the Figma text styles and the shipped CSS. Body and caption must stay in the list, bare, so a list without either is refused, as a one-item list like `['title']` now is (#4040). Four refusals, each in its own sentence: a size the brand doesn't ship, a type listed both bare and sized, a sized label, and a list missing or narrowing body or caption. A brand that leaves the key unset, or lists body and caption, builds byte-identical. `CONTRACT_VERSION` is unchanged.

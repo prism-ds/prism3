@@ -42,7 +42,10 @@ adjudicated cross-system anatomy — `28` §2 describes the shape and used `butt
 almost everything we would pick, which is why the selection question is *which briefs to author
 against*, not *what a component is*.
 
-Three of the 45 have defs today: `icon`, `button`, `text-field`. `icon-button` derives from
+When this plan was written, three of the 45 had defs: `icon`, `button`, `text-field`. Many more
+have shipped since, so this file no longer states a count: the current set is `componentDefs` in
+`packages/engine/components/index.ts`, and the MCP's `list_components` prints it. The tranche
+table in §3 is still the August plan and has not been marked against it (#1696). `icon-button` derives from
 `button.md`; `focus-ring`, `field-label` and `field-message` have no brief of their own — they were
 extracted from `button.md` and `text-field.md` while authoring those.
 

@@ -1451,7 +1451,8 @@ return {set:set.name,id:set.id,variants:built.length,size:[set.width,set.height]
  * NOT FOUND before the build), so `__prior` and `__place` are dead code everywhere else, and every byte of the shell ships in
  * every chunk: main's indivisible unit sat 26 bytes under the #1798 ceiling when the header rule needed about 240. So chunk
  * 1 defines them and every later chunk ships the two no-op stubs below, and `planSetChunks` measures chunk 1's shell on its
- * own. `__prior` reads the page's top-level boxes before the build loop appends members; `__place` is the plugin's
+ * own. (The trade runs the other way for `__over`, #1856: every later chunk carries the overlap check, chunk 1 a no-op.)
+ * `__prior` reads the page's top-level boxes before the build loop appends members; `__place` is the plugin's
  * `placeNewSet`: under a `_section-header` (found by name, in any case, as an instance or a frame) the row's top is the sets'
  * top, else the header's bottom + 80 (PAGE_HEADER_GAP), and the set takes the first free slot scanning right from the header's
  * left edge, a slot being free when the set's box widened 160 (SET_GAP) on each side meets no node in the row (#2405, #2598).
@@ -1459,8 +1460,8 @@ return {set:set.name,id:set.id,variants:built.length,size:[set.width,set.height]
  * paste draws no labels.
  */
 const PAYLOAD_PLACE_FIRST = `const __prior=()=>figma.currentPage.children.map(n=>({t:n.type,x:n.x||0,y:n.y||0,w:n.width||0,h:n.height||0,hd:/^(INSTANCE|FRAME)$/.test(n.type)&&/^_section-header$/i.test(n.name)}));
-const __place=(set,prior)=>{const S=prior.filter(b=>b.t==='COMPONENT_SET'&&!b.hd),H=prior.find(b=>b.hd),y=H&&!S.length?H.y+H.h+80:Math.min(...(S.length?S:prior).map(b=>b.y)),B=prior.filter(b=>b.y<y+set.height&&b.y+b.h>y);let x=H?H.x:Math.max(...(B.length?B:prior).map(b=>b.x+b.w))+160;if(H)for(let p=1;p;){p=0;for(const b of B)if(b.x<x+set.width+160&&b.x+b.w+160>x){x=b.x+b.w+160;p=1;}}set.x=x;set.y=y;};`;
-const PAYLOAD_PLACE_LATER = 'const __prior=()=>[],__place=()=>{};';
+const __place=(set,prior)=>{const S=prior.filter(b=>b.t==='COMPONENT_SET'&&!b.hd),H=prior.find(b=>b.hd),y=H&&!S.length?H.y+H.h+80:Math.min(...(S.length?S:prior).map(b=>b.y)),B=prior.filter(b=>b.y<y+set.height&&b.y+b.h>y);let x=H?H.x:Math.max(...(B.length?B:prior).map(b=>b.x+b.w))+160;if(H)for(let p=1;p;){p=0;for(const b of B)if(b.x<x+set.width+160&&b.x+b.w+160>x){x=b.x+b.w+160;p=1;}}set.x=x;set.y=y;},__over=()=>{};`;
+const PAYLOAD_PLACE_LATER = `const __prior=()=>[],__place=()=>{},__over=s=>{if(s.parent.type!=='PAGE')return;const R=Math.round,X=s.x||0,Y=s.y||0,b=R(X)+','+R(Y)+'–'+R(s.width)+'x'+R(s.height);for(const n of figma.currentPage.children){const x=n.x||0,y=n.y||0;if(n!==s&&x<X+s.width&&x+(n.width||0)>X&&y<Y+s.height&&y+(n.height||0)>Y)misses.push(s.name+" -> OVERLAPS '"+n.name+"' at "+R(x)+','+R(y)+' ('+s.name+' now spans '+b+'; nothing was moved: move one of them clear)');}};`;
 const PAYLOAD_CHUNK_BODY = `// FIND OR CREATE. Append mode is chosen by what is in the FILE, not by the chunk index: a re-run of
 // chunk 0 against a set that already exists must append (and then skip everything by name) rather than
 // combine a second set beside the first.
@@ -1587,10 +1588,20 @@ if(colW.length&&rowH.length&&(Math.round(set.width)<Math.round(wantW)||Math.roun
 // test.ts compares the two placements. The code is \`__place\`, shipped in chunk 1 only (#2610, PAYLOAD_PLACE_FIRST).
 // THE ROW IS CHUNK 1'S HEIGHT. Later chunks grow the set down and right from where this put it, and do not
 // move it; the plugin places once, at the finished height. So a node below chunk 1's rows but inside the
-// finished set's can be covered here where the plugin would have pushed the set past it (#1856).
+// finished set's can be covered by a later chunk where the plugin would have pushed the set past it.
 // NO POSITION READ-BACK, unlike the plugin: the stub stores x/y as plain fields, so the read-back could not
 // fail in any gate, and it would cost bytes in every chunk.
 if(created&&prior.length)__place(set,prior);
+// #1856 (owner, 2026-11-20, option 2) — SO EVERY LATER CHUNK REPORTS AN OVERLAP AS A MISS, after the resize, and
+// moves nothing: the designer may have moved the set on purpose. \`__over\` checks the grown set's box against every
+// other top-level node on the page, hidden ones too, as \`__prior\` counts them; edges that only touch do not overlap.
+// A TOP-LEVEL SET ONLY: \`findOne\` above searches descendants, so a set a designer moved into a section or frame is
+// found too, and its x/y are relative to that parent while the page's children are in page coordinates. Comparing the
+// two would name the set's own section, or a node nowhere near it, so a nested set is not checked at all.
+// Chunk 1 ships a no-op (it placed the set clear of everything a moment ago), every later chunk the check
+// (PAYLOAD_PLACE_LATER), so the bytes land where chunk 1's placement helpers no longer do. The miss names the set, the node
+// and its position, and the set's box, rounded to whole pixels (owner decision B on #5063, 2026-12-07).
+__over(set);
 // READ BACK the definitions, GUARDED. A duplicate member name poisons this getter (see above), so an
 // unguarded read throws with no indication of which member caused it — and takes the whole paste's
 // report with it, including the misses already collected.

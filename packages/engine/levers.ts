@@ -289,8 +289,9 @@ export const leverManifest: Lever[] = [
     tip: 'Which weights each text type ships. Each weight is a text style at every size.',
     description: 'Which weights each text type ships. Each weight is a text style at every size. Every text type keeps at least one; label keeps Emphasis, and body and caption keep Default, because buttons and form controls use them.' },
   { key: 'typography.links', group: 'type', kind: 'value', label: 'Underlined link styles', control: 'list', advanced: true, itemLabel: 'type role',
-    tip: 'Which text types get an underlined link style. Labels are always included.',
-    description: 'Which text types get an underlined link style. The default is body and caption. Labels are always included: a text button’s label is underlined.' },
+    // #112 (owner decisions 2026-12-06): the tip is the owner's words, option A on #5069, inside #4193's 90 characters.
+    tip: 'Which text types and sizes get an underlined link style. Labels are always included.',
+    description: 'Which text types get an underlined link style, at every size or at the sizes you pick: `title` covers every title size, and `title.xs` covers that one size. Body and caption are always listed at every size, because inline links use them. Labels are always included at every size: a text button’s label is underlined.' },
   // #2942 (owner Q1–Q6 A, Q800 A, Q801 A) — label and description are DRAFT placeholders (Q2 A: the owner replaces the
   // wording before merge). One object lever (Q4 A), drawn as a "Custom underline" switch and two whole-percent fields
   // (Q800 A); the bounds are `UNDERLINE_BOUNDS` (theme.ts), which the clamp and the fields both read. Its home in

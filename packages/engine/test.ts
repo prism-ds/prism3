@@ -5519,7 +5519,7 @@ arm: {
   ok(tbad.length === 0, 'font-plan: every text-style row names its bound cut var + a primary face + a resolved cut + baked lineHeight' + (tbad.length ? ` — ${tbad.slice(0, 3).join('; ')}` : ''));
 
   // Italic axis: an italics-opted brand carries italic style-names on the italic composites.
-  const italicPlan = buildTextStylePlan(brandTheme({ id: 'ts-it', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: { italics: ['body'], links: ['body'] } }));
+  const italicPlan = buildTextStylePlan(brandTheme({ id: 'ts-it', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: { italics: ['body'], links: ['body', 'caption'] } }));
   const italicRows = italicPlan.filter((r) => r.name.includes('-italic'));
   ok(italicRows.length > 0 && italicRows.every((r) => /Italic/.test(r.fontStyle)), 'font-plan: italic composites carry an Italic style-name');
   ok(buildTextStylePlan(nb).every((r) => !/Italic/.test(r.fontStyle)), 'font-plan: a no-italics brand carries no Italic style-names');
@@ -10804,10 +10804,11 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(at('display.lg.strong') && at('title.md.strong'), 'single-weight roles carry the weight in the name');
   ok(!d.some((c) => c.group === 'display' && c.link), 'display has no link variants (not a link role)');
   // weights lever: add emphasis to body, multi-weight display
-  const lev = tBrand('wl', { weights: { body: ['default', 'emphasis', 'strong'], display: ['default', 'strong'] }, links: ['body'] }).typography.composites;
+  const lev = tBrand('wl', { weights: { body: ['default', 'emphasis', 'strong'], display: ['default', 'strong'] }, links: ['body', 'caption'] }).typography.composites;
   ok(lev.some((c) => c.path === 'body.md.emphasis'), 'weights lever → body gains emphasis');
   ok(lev.some((c) => c.path === 'display.lg.default') && lev.some((c) => c.path === 'display.lg.strong'), 'weights lever → multi-weight display ramp');
-  ok(!lev.some((c) => c.group === 'caption' && c.link), 'links lever → caption link variants removed when not listed');
+  // #4040 (owner option 1): body and caption can't leave the list now, so an unlisted type is shown with title.
+  ok(!lev.some((c) => c.group === 'title' && c.link), 'links lever → an unlisted type (title) ships no link variants');
 }
 
 // ---- body/xs (#2266 PR 1, owner Q78 A and Q101 A) ----
@@ -10930,7 +10931,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(!tBrand('it-none', {}).typography.composites.some((c) => c.italic), 'no italic composites by default (italics opt-in)');
   ok(!tBrand('it-none', {}).typography.composites.some((c) => c.path.includes('-italic')), 'no `-italic` in any path by default');
 
-  const it = tBrand('it', { italics: ['body'], links: ['body'] }).typography.composites;
+  const it = tBrand('it', { italics: ['body'], links: ['body', 'caption'] }).typography.composites;
   const at = (path: string) => it.find((c) => c.path === path);
   // italic is a per-weight sibling: body ships default+strong → each gains an italic sibling.
   ok(at('body.md.default-italic')?.italic === true && at('body.md.strong-italic')?.italic === true, 'italics lever → an -italic sibling per weight');
@@ -25808,7 +25809,7 @@ arm: {
      *  Both exist because they answer different questions: `insetValue` is how the not-a-number case is
      *  reached (one bad value, whichever name asks), and `varOverrides` is how the two halves of the ring's
      *  coordinate are given DIFFERENT values, which is the only way to tell a sum from a doubling (#801). */
-    type StubOpts = { vars?: string[]; styles?: string[]; comps?: string[]; page?: StubPage; insetValue?: unknown; varOverrides?: Record<string, unknown>; varValues?: Record<string, number>; fileNodes?: StubFileNode[]; nestedInstanceParts?: string[]; nestedItems?: Record<string, { name: string; set: string; member: string }[]>; compTexts?: Record<string, Record<string, string>>; effectStyles?: string[]; gradientDiscard?: 'paint' | 'bindings'; textMetrics?: { fontSize: number; lineHeight: { unit: string; value: number } }; setStrokes?: Record<string, unknown>[]; noSlots?: boolean; colors?: Record<string, { r: number; g: number; b: number; a: number }>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; unavailableFonts?: string[]; fontRefusal?: 'error' | 'string'; discardLiteralFills?: string[]; compKeys?: boolean };
+    type StubOpts = { vars?: string[]; styles?: string[]; comps?: string[]; page?: StubPage; insetValue?: unknown; varOverrides?: Record<string, unknown>; varValues?: Record<string, number>; fileNodes?: StubFileNode[]; nestedInstanceParts?: string[]; nestedItems?: Record<string, { name: string; set: string; member: string }[]>; compTexts?: Record<string, Record<string, string>>; effectStyles?: string[]; gradientDiscard?: 'paint' | 'bindings'; textMetrics?: { fontSize: number; lineHeight: { unit: string; value: number } }; setStrokes?: Record<string, unknown>[]; noSlots?: boolean; colors?: Record<string, { r: number; g: number; b: number; a: number }>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; unavailableFonts?: string[]; fontRefusal?: 'error' | 'string'; discardLiteralFills?: string[]; compKeys?: boolean; deepFind?: boolean };
     /** The two halves of a focus ring's coordinate, the real Ref Legacy values (`focus.ring.offset` /
      *  `focus.ring.width` — both 2 in every emitted brand). NAMED, and named HERE, because they are the
      *  stub's INPUT and the geometry assertions' EXPECTED at once, and #801 is what that costs when the
@@ -26718,6 +26719,9 @@ arm: {
           guardRefs(set, (id) => defs[id]);
           // Into the PAGE, so a later chunk's `findOne` can find it — and only when a page was supplied,
           // which keeps every pre-existing caller on exactly the stub it had.
+          // #1856 — a set made on the page has the PAGE as its parent, as on the host: the paste's overlap check reads
+          // `set.parent.type` and checks only a top-level set.
+          if (page) set.parent = figmaStub.currentPage;
           page?.children.push(set);
           return set;
         },
@@ -26739,9 +26743,16 @@ arm: {
         // and type, so `findOne` has to be real; a stub returning `null` would send every chunk down the
         // combine branch and build N separate sets while every assertion below still passed.
         currentPage: {
+          type: 'PAGE',
           appendChild: (c: Record<string, unknown>) => { page?.children.push(c); },
           get children() { return page?.children ?? []; },
-          findOne: (pred: (n: unknown) => boolean) => (page?.children ?? []).find(pred) ?? null,
+          // `deepFind` (#1856): the host's `findOne`, which searches DESCENDANTS, so a later chunk finds a set a designer
+          // moved into a section. Off by default, so every other caller keeps the flat search it was written against.
+          findOne: (pred: (n: unknown) => boolean) => {
+            if (!opts.deepFind) return (page?.children ?? []).find(pred) ?? null;
+            const walk = (ns: Record<string, unknown>[]): unknown => { for (const n of ns) { if (pred(n)) return n; const f = walk((n.children as Record<string, unknown>[] | undefined) ?? []); if (f) return f; } return null; };
+            return walk(page?.children ?? []);
+          },
         },
       };
       // A reference naming a property that does not exist THROWS in real Figma, and that is the one
@@ -30095,6 +30106,70 @@ arm: {
           `#2610 on a page with a header and a kept set on its left edge, the pasted set is pushed right of the kept set: 664,200 (got ${at(setOf(pushPage))})`);
         ok(at(setOf(pushPlug)) === at(setOf(pushPage)),
           `#2610 parity: the plugin pushes the set to the same slot (plugin ${at(setOf(pushPlug))}, paste ${at(setOf(pushPage))})`);
+
+        // (l) #1856 (owner, 2026-11-20, option 2) — A LATER CHUNK THAT GROWS THE SET OVER A NEIGHBOR REPORTS IT BY NAME, AND
+        // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 132 high (pinned
+        // below as the input this arm rests on). An `intro` frame at x -560..-160, y 0..40 anchors the row at y 0 and puts
+        // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 132 rows, so chunk 1 does not count it,
+        // against the finished set's 0..496 x 0..348:
+        //   `caption`    x 100..300, y 250..290 — well inside, so a later chunk grows the set over it: REPORTED;
+        //   `one-px-in`  x 495..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
+        //   `edge-right` x 496..600, y 200..240 — touches the right edge only: NOT reported;
+        //   `edge-below` x 100..200, y 348..400 — touches the bottom edge only: NOT reported.
+        // The plugin places once, at the finished height, so it counts every node whose top is above 348 and pushes the
+        // set past the rightmost of them: 600 + 160 = 760,0.
+        // The miss wording is the owner's (decision B on #5063, 2026-12-07), typed here in full: the set, the node and its
+        // position, and the set's finished box.
+        const WANT = [
+          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x348; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x348; nothing was moved: move one of them clear)",
+        ];
+        const band = () => [
+          { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
+          { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
+          { type: 'FRAME', name: 'edge-right', x: 496, y: 200, width: 104, height: 40 },
+          { type: 'FRAME', name: 'edge-below', x: 100, y: 348, width: 100, height: 52 },
+          { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
+        ];
+        const oneChunkPage: StubPage = { children: band() };
+        await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: oneChunkPage });
+        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x132',
+          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
+        const overPage: StubPage = { children: band() };
+        const overRuns = await paste(btn, overPage);
+        const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
+        ok(overRuns.length === 4 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[3]!)) === JSON.stringify(WANT),
+          `#1856 a later chunk that grows the set over its neighbor reports the miss by name; chunk 1, which placed it clear, does not (${overRuns.length} chunks; per chunk ${JSON.stringify(overRuns.map(overOf))})`);
+        ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
+          `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
+        const caption = overPage.children.find((n) => n.name === 'caption');
+        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x348' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 495,300 ("))),
+          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x348, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
+        // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
+        // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
+        const rerun1 = await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: overPage });
+        ok(rerun1.set === 'button' && rerun1.added === 0 && overOf(rerun1).length === 0,
+          `#1856 chunk 1 re-run over a set that already overlaps the caption reports no overlap: only later chunks check (set ${String(rerun1.set)}, added ${String(rerun1.added)}, ${JSON.stringify(overOf(rerun1))})`);
+        // A NESTED SET IS NOT CHECKED. The designer moved the finished set into a section at 5000,5000; its x/y, 100,100, are
+        // now relative to the section. A top-level `note` at page 200,200 is nowhere near the set's page box (5100..5596), but
+        // compared in the wrong frame it would read as covered, and so would the section itself. With the host's
+        // descendant-searching `findOne`, every chunk finds the set (so the run is not vacuous) and names nothing.
+        const nestPage: StubPage = { children: [] };
+        await paste(btn, nestPage);
+        const nested = setOf(nestPage)!;
+        const section: Record<string, unknown> = { type: 'SECTION', name: 'Components', x: 5000, y: 5000, width: 3000, height: 3000, children: [nested] };
+        nested.parent = section;
+        nested.x = 100;
+        nested.y = 100;
+        nestPage.children.splice(0, nestPage.children.length, section, { type: 'FRAME', name: 'note', x: 200, y: 200, width: 100, height: 40 });
+        const nestRuns: PayloadResult[] = [];
+        for (const c of planSetChunks(btn)) nestRuns.push(await runPayload(c.js, { ...optsOf(btn), page: nestPage, deepFind: true }));
+        ok(nestRuns.length === 4 && nestRuns.every((r) => r.set === 'button' && r.added === 0) && nestRuns.every((r) => overOf(r).length === 0),
+          `#1856 a set nested in a section is not checked against the page's nodes: no chunk names the section or the note (sets ${JSON.stringify(nestRuns.map((r) => r.set))}, per chunk ${JSON.stringify(nestRuns.map(overOf))})`);
+        const overPlug: StubPage = { children: band() };
+        await plug(btn, overPlug);
+        ok(at(setOf(overPlug)) === '760,0',
+          `#1856 contrast: the plugin, placing at the finished height, pushes the set past every node in its rows to 760,0 (got ${at(setOf(overPlug))})`);
       }
 
       // ---- #1377 / #1392: THE PAYLOAD EXECUTOR'S EXPOSURE WRITE, over EVERY nest-exposed def -------
@@ -41964,16 +42039,17 @@ arm: {
     `#2324 Neutral's interactive text, icon and border inks step on hover and pressed in every corpus mode, on the page and on the inverse band (${modesLooked} modes${flat.length ? `; flat: ${flat.slice(0, 3).join(' | ')}` : ''})`);
   // 5. THE EMISSION: every corpus brand's tree carries the three underlined label styles, whatever its
   //    `typography.links` says, each underlined and otherwise its plain twin; and so does a brand whose list leaves label
-  //    out. (It was `links: []` until #3707 refused an empty list; `['body']` still names no label.)
+  //    out. (It was `links: []` until #3707 refused an empty list, then `['body']` until #4040 refused that; the default
+  //    pair still names no label.)
   const labelLinks = (t: Theme) => t.typography.composites.filter((c) => c.group === 'label' && c.link).map((c) => c.path).sort();
   const WANT_PATHS = ['label.lg.emphasis-link', 'label.md.emphasis-link', 'label.sm.emphasis-link'];
   const missingLinks = corpus().filter(({ theme }) => !WANT_PATHS.every((x) => labelLinks(theme).includes(x))).map(({ id }) => id);
   ok(corpus().length >= 8 && missingLinks.length === 0, `#2324 every corpus brand mints the three underlined label styles (${missingLinks.join(', ') || 'all'})`);
-  const noLinks = brandTheme({ ...MINIMAL_BRAND, typography: { links: ['body'] } } as BrandInput);
+  const noLinks = brandTheme({ ...MINIMAL_BRAND, typography: { links: ['body', 'caption'] } } as BrandInput);
   // Six since Q226 A (2026-10-10): every brand also ships the default label weight, and its underlined twin with it.
   const WANT_WITH_DEFAULT = ['label.lg.default-link', 'label.lg.emphasis-link', 'label.md.default-link', 'label.md.emphasis-link', 'label.sm.default-link', 'label.sm.emphasis-link'];
   ok(JSON.stringify(labelLinks(noLinks)) === JSON.stringify(WANT_WITH_DEFAULT),
-    `#2324 the underline is fixed: a brand with typography.links: ['body'] still mints them (${labelLinks(noLinks).join(', ') || 'none'})`);
+    `#2324 the underline is fixed: a brand with typography.links: ['body', 'caption'] still mints them (${labelLinks(noLinks).join(', ') || 'none'})`);
 }
 
 // ------------------------------------------------------------------- #2350: flush text buttons
@@ -48278,8 +48354,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 
 // #3707 (owner decision A, 2026-11-18) — `typography.links: []` validated and built, dropping the six guaranteed body
 // and caption link styles and leaving Link binding text styles nothing emitted. The schema now says `minItems: 1` and
-// brandTheme refuses an in-memory empty list in a sentence of its own (DRAFT wording, Q-RF1 A's pattern). A
-// one-item list still builds.
+// brandTheme refuses an in-memory empty list in a sentence of its own (DRAFT wording, Q-RF1 A's pattern). Since #4040
+// (owner option 1) a one-item list is refused too, by its own sentence (the #112 arm below); the default pair builds.
 {
   const base = { id: 'links3707', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.15, h: 260 }, neutral: { hue: 260, chroma: 0.01 } };
   const withLinks = (links: string[]) => ({ ...base, typography: { links } }) as unknown as BrandInput;
@@ -48290,9 +48366,9 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const msg = refusal(() => brandTheme(withLinks([])));
   ok(msg === 'Link styles must name at least one text type: typography.links is empty.',
     `#3707 brandTheme refuses an empty typography.links in its own sentence (got ${JSON.stringify(msg)})`);
-  const one = refusal(() => brandTheme(withLinks(['body'])));
-  ok(one === '' && validateBrandInput(withLinks(['body']) as never).length === 0,
-    `#3707 a one-item typography.links still validates and builds (threw ${JSON.stringify(one)})`);
+  const pair = refusal(() => brandTheme(withLinks(['body', 'caption'])));
+  ok(pair === '' && validateBrandInput(withLinks(['body', 'caption']) as never).length === 0,
+    `#3707 the default pair, written out, validates and builds (threw ${JSON.stringify(pair)})`);
 }
 
 // #3551 — the code input cell's radius ladder (sm, sm, sm, lg) is intended (owner decision A, 2026-11-18): the three
@@ -49538,6 +49614,96 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     && JSON.stringify(dlgJoined?.title) === JSON.stringify({ kind: 'text', required: true, part: 'title', overflow: 'wrap' })
     && crumbsJoined?.items?.min === 2 && !('max' in (crumbsJoined?.items ?? {})) && projectDefForTest(byId('icon')).contentModel === undefined,
     `#822 content model: the emitted model joins required, accepts, min, max and the text part from the def (tabs.items ${JSON.stringify(tabsJoined?.items)}, dialog.title ${JSON.stringify(dlgJoined?.title)})`);
+}
+
+// #112 (owner decision 2026-12-06, option A) — per-size link styles. A `typography.links` item is a type name (every
+// size) or `<type>.<size>` (that size only), so `title.xs` adds the 18px title's link styles and no other title size.
+// #4040 (option 1, same day): body and caption must be listed, bare. Label stays at every size. Each refusal is its own
+// sentence, typed here as a literal (all four approved 2026-12-06), so an engine that drifts from the
+// words, or drops a rule, fails here by name. The pair ladder below is typed here too, NOT read from the engine or the
+// schema: it is the second statement the schema's enum and the built rungs are each held against.
+// MUTATIONS VERIFIED (recorded in the PR): `linkOn` per type only → `#112 title.xs adds exactly`; each refusal deleted →
+// its own `#112 refused:` arm.
+{
+  const base = { id: 'links112', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.15, h: 260 }, neutral: { hue: 260, chroma: 0.01 } };
+  const withTy = (typography: object): BrandInput => ({ ...base, typography }) as unknown as BrandInput;
+  const refusal = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+  const linkPaths = (t: Theme): string[] => t.typography.composites.filter((c) => c.link).map((c) => c.path).sort();
+  // 1. Unset and the default pair written out build byte-identical, tree and Figma text styles alike.
+  const unset = brandTheme(withTy({})), pair = brandTheme(withTy({ links: ['body', 'caption'] }));
+  ok(JSON.stringify(buildTree(unset).tree) === JSON.stringify(buildTree(pair).tree)
+    && JSON.stringify(buildTextStylePlan(unset)) === JSON.stringify(buildTextStylePlan(pair)),
+    '#112 an unset typography.links and [body, caption] build byte-identical (tree and text styles)');
+  // 2. title.xs adds exactly title.xs's link styles: one per title weight, plus -italic-link with title in italics.
+  const titleWeights = unset.typography.composites.filter((c) => c.group === 'title' && c.variant === 'xs' && !c.link && !c.italic).map((c) => c.weightRole);
+  for (const italics of [[], ['title']]) {
+    const before = linkPaths(brandTheme(withTy({ italics })));
+    const after = brandTheme(withTy({ italics, links: ['body', 'caption', 'title.xs'] }));
+    const added = linkPaths(after).filter((p) => !before.includes(p));
+    const lost = before.filter((p) => !linkPaths(after).includes(p));
+    const want = titleWeights.flatMap((w) => [`title.xs.${w}-link`, ...(italics.length ? [`title.xs.${w}-italic-link`] : [])]).sort();
+    ok(titleWeights.length > 0 && JSON.stringify(added) === JSON.stringify(want) && lost.length === 0,
+      `#112 title.xs adds exactly title.xs's link styles${italics.length ? ', italic ones too' : ''} (added ${JSON.stringify(added)}, want ${JSON.stringify(want)}, lost ${lost.length})`);
+    const tree = buildTree(after).tree as any;
+    const root = Object.keys(tree).find((k) => tree[k]?.type);
+    const styles = buildTextStylePlan(after).map((r) => r.name);
+    ok(!!root && want.every((p) => at(tree[root!].type, p) !== undefined) && want.every((p) => styles.includes(p.replace(/\./g, '/'))),
+      `#112 the title.xs link styles reach the DTCG tree and the Figma text styles${italics.length ? ' (italic)' : ''}`);
+  }
+  // 3. The refusals, each its own sentence. The schema accepts every one of these lists, so the engine's sentence is
+  //    the one the author meets.
+  const NOT_SHIPPED = (g: string, v: string) => `Link styles can't use ${g}.${v}: this brand doesn't ship that ${g} size.`;
+  const TWICE = 'Link styles list body twice: as every size and as body.lg. Keep one.';
+  const LABEL = 'Label link styles always cover every size, because a text button underlines its label.';
+  const KEEP = 'Body and caption link styles always cover every size, because inline links use them.';
+  const cases: [string, object, string][] = [
+    ['an unshipped title.2xs (no titleFloor 16)', { links: ['body', 'caption', 'title.2xs'] }, NOT_SHIPPED('title', '2xs')],
+    ['a display.3xl trimmed by displayCeiling', { displayCeiling: '2xl', links: ['body', 'caption', 'display.3xl'] }, NOT_SHIPPED('display', '3xl')],
+    ['body listed bare and sized', { links: ['body', 'body.lg', 'caption'] }, TWICE],
+    ['a sized label', { links: ['body', 'caption', 'label.sm'] }, LABEL],
+    ['#4040 title alone', { links: ['title'] }, KEEP],
+    ['#4040 body alone', { links: ['body'] }, KEEP],
+    ['#4040 caption alone', { links: ['caption'] }, KEEP],
+    ['#4040 body narrowed to a size', { links: ['body.lg', 'caption'] }, KEEP],
+    ['#4040 caption narrowed to a size', { links: ['body', 'caption.md'] }, KEEP],
+  ];
+  for (const [what, ty, want] of cases) {
+    const got = refusal(() => brandTheme(withTy(ty)));
+    const schemaErrs = validateBrandInput(withTy(ty) as never);
+    ok(got === want && schemaErrs.length === 0, `#112 refused: ${what}, in its own sentence (got ${JSON.stringify(got)}; schema ${JSON.stringify(schemaErrs)})`);
+  }
+  // 4. The pair ladder, typed here: every <type>.<size> any brand can ship. The schema's enum holds exactly the seven
+  //    types and these pairs, and a brand that turns every opt-in rung on builds exactly these rungs, so neither the
+  //    enum nor the engine can gain or lose a size without this arm naming it.
+  const LADDER: Record<string, string[]> = {
+    display: ['sm', 'md', 'lg', 'xl', '2xl', '3xl'], title: ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl'], body: ['xs', 'sm', 'md', 'lg'],
+    label: ['sm', 'md', 'lg'], caption: ['xs', 'sm', 'md', 'lg'], eyebrow: ['sm', 'md', 'lg'], code: ['inline'],
+  };
+  const PAIRS = Object.entries(LADDER).flatMap(([g, vs]) => vs.map((v) => `${g}.${v}`));
+  const schema = JSON.parse(readFileSync(join(import.meta.dirname, 'schema/theme-schema.json'), 'utf8'));
+  const enumNow: string[] = schema.properties.typography.properties.links.items.enum;
+  ok(PAIRS.length === 28 && JSON.stringify([...enumNow].sort()) === JSON.stringify([...Object.keys(LADDER), ...PAIRS].sort()),
+    `#112 the schema's links enum is the seven types plus the 28 shippable pairs (extra ${JSON.stringify(enumNow.filter((x) => !PAIRS.includes(x) && !(x in LADDER)))}, missing ${JSON.stringify(PAIRS.filter((x) => !enumNow.includes(x)))})`);
+  // A code face too: code ships only for a brand that names one (#4806).
+  const allOn = { titleFloor: 16, sizeFloor: 8, captionFloor: 10, families: { code: 'JetBrains Mono' } };
+  const built = [...new Set(brandTheme(withTy(allOn)).typography.composites.map((c) => `${c.group}.${c.variant}`))].sort();
+  ok(JSON.stringify(built) === JSON.stringify([...PAIRS].sort()), `#112 a brand with every opt-in rung on builds exactly the 28 pairs (got ${JSON.stringify(built)})`);
+  // Every sized entry for a type that can narrow builds on that brand and adds only its own rung's link styles.
+  const allBefore = linkPaths(brandTheme(withTy(allOn)));
+  const narrowBad = PAIRS.filter((p) => !/^(body|caption|label)\./.test(p)).filter((p) => {
+    const r = refusal(() => brandTheme(withTy({ ...allOn, links: ['body', 'caption', p] })));
+    if (r) return true;
+    const added = linkPaths(brandTheme(withTy({ ...allOn, links: ['body', 'caption', p] }))).filter((x) => !allBefore.includes(x));
+    return added.length === 0 || added.some((x) => !x.startsWith(`${p}.`));
+  });
+  ok(narrowBad.length === 0, `#112 each display, title, eyebrow and code size builds alone and adds only its own link styles (bad: ${JSON.stringify(narrowBad)})`);
+  // titleFloor 16 makes title.2xs a rung, so the same entry the first refusal named now builds.
+  ok(refusal(() => brandTheme(withTy({ titleFloor: 16, links: ['body', 'caption', 'title.2xs'] }))) === '',
+    '#112 title.2xs builds once titleFloor 16 ships that rung');
+  // 5. design.md carries a sized entry both ways.
+  const round = parseDesignMd(toDesignMd(withTy({ links: ['body', 'caption', 'title.xs'] }) as never)).input as any;
+  ok(JSON.stringify(round.typography?.links) === JSON.stringify(['body', 'caption', 'title.xs']),
+    `#112 design.md round-trips typography.links [body, caption, title.xs] (got ${JSON.stringify(round.typography?.links)})`);
 }
 
 // ------------------------------------------------------------------- report

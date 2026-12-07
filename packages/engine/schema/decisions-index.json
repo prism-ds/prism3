@@ -495,6 +495,13 @@
       "title": "no jargon in labels or descriptions",
       "doc": "docs/29-tone-of-voice.md",
       "section": "6."
+    },
+    {
+      "date": "2026-08-12",
+      "issue": 739,
+      "title": "`anatomy` nests inside `ComponentDef`",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.6"
     }
   ]
 }
