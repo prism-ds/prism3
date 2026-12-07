@@ -22,7 +22,10 @@
  * mcp/args (#2639; mutation: the hand-typed args line back → `mcp/args`) · mcp/build-claim (#4690; mutation: the old timeoutMs text back → `mcp/build-claim`) ·
  * status/commands-none · status/commands-dev · status/commands-release · status/accepted-dev · status/accepted-release (#4690; mutation: run-code dropped
  * from the dev build's list → `status/commands-dev`) · status/commands-after-disconnect (#4690 review; mutation: the `plugin ? pluginState : null` guard
- * dropped → `status/commands-after-disconnect`) · e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
+ * dropped → `status/commands-after-disconnect`) · standby/steps-down · standby/words · standby/bridge-runs · standby/no-mailbox-write ·
+ * standby/status · standby/takes-over (#4539: with another window's record in the file, this one stands by, writes nothing
+ * to the mailbox and keeps its bridge; mutation: `publish` writing `link` on standby → `standby/no-mailbox-write`) ·
+ * e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
  * arm/0-starts · arm/1-starts · arm/<n>-context · arm/<n>-resources · arm/no-leak · arm/1-note · record/calls · record/args · arm/bad-value (#3440;
  * mutation: one sentence of the note leaked into arm 0's figma_status description → `arm/no-leak: arm 0's tools/list …`;
  * one appended to the context refusal's message → `arm/no-leak: arm 0's context refusal …`)
@@ -204,7 +207,7 @@ import { FileShim } from './file-shim';
 import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { createBridgeRelay, BRIDGE_PORT, BRIDGE_URL } from './src/agent-bridge-relay';
 import type { WsLike } from './src/agent-bridge-relay';
-import { pairPromptText } from './src/agent-link-ui';
+import { pairPromptText, agentLinkWord, agentLinkStatusText } from './src/agent-link-ui';
 import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult } from '../../tools/figma-bridge/server';
 import { HANDSHAKE_PROBES, SERVER_INFO as ENGINE_SERVER } from '@prism3/engine/harness';
 import { READ_COMMANDS, AGENT_COMMANDS } from './src/agent-protocol';
@@ -403,7 +406,7 @@ const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) =>
 
 const state = (on = true): AgentLinkState => ({
   v: 1, on, since: new Date().toISOString(), engineVersion: ENGINE_VERSION, build: 'test', pollMs: 1000,
-  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null, commands: [],
+  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null, commands: [], session: 'test', beat: null, standby: false,
 });
 
 /** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
@@ -1479,6 +1482,35 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
         `context/engine-mcp: names the engine server by its serverInfo name (${ENGINE_SERVER.name}) and only tools it serves (${cx.engineMcp.tools.join(', ')})`);
     }
     root.children = savedChildren;
+  }
+
+  // #4539 (the owner's option A, 2026-12-07): ANOTHER WINDOW HOLDS THE FILE'S MAILBOX. The file's `link` record now names
+  // another plugin session, as a second window with the link on in this file would write it. This window steps down at
+  // its next poll: it claims no mailbox command and writes nothing to the mailbox, while its own desktop bridge keeps
+  // running commands. EXPECTED is typed here: the words, the transports, and the keys written.
+  {
+    const other = JSON.stringify({ v: 1, on: true, since: '2026-12-07T12:00:00.000Z', session: 'win-other', beat: '2026-12-07T12:00:00.000Z', transports: { mailbox: true, bridge: false } });
+    const quiet = root.getSharedPluginData;
+    (root as { getSharedPluginData: (ns: string, k: string) => string }).getSharedPluginData = (ns, k) => (ns === 'prism3agent' && k === 'link' ? other : '');
+    ok(await until(() => lastState()?.standby === true, 4000),
+      `standby/steps-down (#4539): with another window's record in the file, this window stands by at its next poll (standby ${lastState()?.standby})`);
+    const s = lastState();
+    ok(s.on === true && s.transports.mailbox === false && s.transports.bridge === true && agentLinkWord(s)?.text === 'Listening · bridge'
+      && agentLinkStatusText(s, Date.now()).startsWith('Listening for agent commands (desktop bridge). Another Prism3 window has the agent link on in this file and takes the commands sent through it. This one takes over if that one stops.'),
+      `standby/words (#4539): the panel says the bridge listens and another window holds the mailbox (${agentLinkWord(s)?.text}: ${agentLinkStatusText(s, Date.now()).slice(0, 120)})`);
+    const w0 = fileWrites.length;
+    calls.length = 0;
+    const sr = await call('figma_run', { cmd: 'readback', timeoutMs: 8000 });
+    await sleep(1500);   // a poll or more, on standby
+    const mailboxWrites = fileWrites.slice(w0).filter((w) => w.startsWith('prism3agent/'));
+    ok(!sr.isError && (sr.value as AgentResult).ok !== undefined && calls.includes('seedFromFile') && lastState()?.lastCommand?.cmd === 'readback',
+      'standby/bridge-runs (#4539): a standby window still runs a bridge command through the UI\'s handler, and the panel shows it');
+    ok(mailboxWrites.length === 0, `standby/no-mailbox-write (#4539): on standby the window writes nothing to the mailbox, not even after a bridge command (${mailboxWrites.map((w) => w.split('=')[0]).join(', ') || 'nothing'})`);
+    ok((await call('figma_status')).value?.plugin?.standby === true, 'standby/status (#4539): figma_status reports the plugin on standby');
+    (root as { getSharedPluginData: typeof quiet }).getSharedPluginData = quiet;
+    ok(await until(() => lastState()?.standby === false && lastState()?.transports.mailbox === true, 4000)
+      && fileWrites.slice(w0).some((w) => w.startsWith('prism3agent/link=') && w.includes('"session"')),
+      `standby/takes-over (#4539): once the record is gone, this window takes the mailbox at its next poll and writes its own record (standby ${lastState()?.standby})`);
   }
 
   toMain({ type: 'agent-link', on: false });
