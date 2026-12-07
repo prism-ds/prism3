@@ -195,7 +195,7 @@ export const CONTRAST_VIEW_COPY = {
   colPair: 'Ink on ground',
   colComponent: 'Component pair',
   colFloor: 'Floor',
-  rolesCaption: 'Every role with a floor, in every mode, lowest margin first. These are the checks the verdict counts.',
+  rolesCaption: 'Every role with a floor, in every mode, lowest margin first. These are the checks the Contrast count on the top bar adds up.',
   componentsCaption: 'Every component pair, in every mode, lowest margin first.',
   open: (name: string): string => `Why: ${name}`,
   /** The detail. */
