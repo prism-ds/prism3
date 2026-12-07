@@ -164,8 +164,11 @@ const noteKinds = () => {
   for (const p of browserPids()) { const k = keyOf(p); if (!KINDS.has(k)) KINDS.set(k, kindFromCmdline(p)); }
 };
 const kindOf = (pid) => KINDS.get(keyOf(pid)) ?? 'process';
-export const nativeReading = async (page, ms = NATIVE_MS) => {
-  if (process.platform !== 'linux' || !page) return '';
+export const nativeReading = async (page, ms = NATIVE_MS) => (page ? kernelReading(ms) : '');
+/** The same reading with no page (#5066): it reads every browser process under this one, so a caller that has no page
+ *  to hand, test-chrome's section watchdog, takes it too. '' off Linux or with no browser process. */
+export const kernelReading = async (ms = NATIVE_MS) => {
+  if (process.platform !== 'linux') return '';
   const tick = 1000 / 100;   // USER_HZ, 100 on every Linux the suites run on
   const pids = browserPids().filter((p) => kindOf(p) !== 'zygote');
   if (!pids.length) return '';
