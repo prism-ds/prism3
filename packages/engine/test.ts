@@ -25361,9 +25361,18 @@ arm: {
     // safe iff it PRECEDES the bind loop (resize-then-bind is fine; bind-then-resize clears the binding,
     // which is #500's prescribed fix reintroduced). The aspect-lock resize runs before the loop; nothing
     // may resize `node` after it.
-    const bindLoopAt = js.indexOf('Object.entries(n.bound)');
-    const nodeResizeAfterBind = [...js.matchAll(/\bnode\.resize\(/g)].some((m) => m.index! > bindLoopAt);
-    ok(bindLoopAt >= 0 && !nodeResizeAfterBind,
+    // #2884: the absolutes and centered loops ship only in a payload whose plan needs them, so ORDER runs over
+    // the rest member, the focus-visible member (absolutes) and a bare pending member (centered), and asserts
+    // the set carries BOTH loops, else a resize placed in either loop goes unread (as it did at #5130's head).
+    const pendingJs = planToPluginJs(figmaAnatomyPlan(button, 'medium', { state: 'pending' }));
+    const orderPayloads = [js, ringJs, pendingJs];
+    ok(orderPayloads.some((p) => p.includes('for(const [c,kid] of absolutes)')) && orderPayloads.some((p) => p.includes('for(const [c,kid] of centered)')),
+      'anatomy: the ORDER check below reads payloads carrying both the absolutes loop and the centered loop (#2884)');
+    const nodeResizeAfterBind = orderPayloads.some((p) => {
+      const bindLoopAt = p.indexOf('Object.entries(n.bound)');
+      return bindLoopAt < 0 || [...p.matchAll(/\bnode\.resize\(/g)].some((m) => m.index! > bindLoopAt);
+    });
+    ok(!nodeResizeAfterBind,
       'anatomy: the binding-carrying node is never resized AFTER its bind loop — resize() clears bindings (#500), while the aspect-lock resize (#1316) runs before it and is safe');
     const ringPlan = figmaAnatomyPlan(button, 'medium', { leading: true, state: 'focus-visible' })
       .root.children.find((c) => c.name === 'focusRing');
