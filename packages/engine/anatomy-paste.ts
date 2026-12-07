@@ -1461,7 +1461,7 @@ return {set:set.name,id:set.id,variants:built.length,size:[set.width,set.height]
  */
 const PAYLOAD_PLACE_FIRST = `const __prior=()=>figma.currentPage.children.map(n=>({t:n.type,x:n.x||0,y:n.y||0,w:n.width||0,h:n.height||0,hd:/^(INSTANCE|FRAME)$/.test(n.type)&&/^_section-header$/i.test(n.name)}));
 const __place=(set,prior)=>{const S=prior.filter(b=>b.t==='COMPONENT_SET'&&!b.hd),H=prior.find(b=>b.hd),y=H&&!S.length?H.y+H.h+80:Math.min(...(S.length?S:prior).map(b=>b.y)),B=prior.filter(b=>b.y<y+set.height&&b.y+b.h>y);let x=H?H.x:Math.max(...(B.length?B:prior).map(b=>b.x+b.w))+160;if(H)for(let p=1;p;){p=0;for(const b of B)if(b.x<x+set.width+160&&b.x+b.w+160>x){x=b.x+b.w+160;p=1;}}set.x=x;set.y=y;},__over=()=>{};`;
-const PAYLOAD_PLACE_LATER = `const __prior=()=>[],__place=()=>{},__over=s=>{if(s.parent.type!=='PAGE')return;const X=s.x||0,Y=s.y||0;for(const n of figma.currentPage.children){const x=n.x||0,y=n.y||0;if(n!==s&&x<X+s.width&&x+(n.width||0)>X&&y<Y+s.height&&y+(n.height||0)>Y)misses.push("set -> OVERLAPS '"+n.name+"' (the grown set covers it; nothing was moved, so move one of them clear)");}};`;
+const PAYLOAD_PLACE_LATER = `const __prior=()=>[],__place=()=>{},__over=s=>{if(s.parent.type!=='PAGE')return;const R=Math.round,X=s.x||0,Y=s.y||0,b=R(X)+','+R(Y)+'–'+R(s.width)+'x'+R(s.height);for(const n of figma.currentPage.children){const x=n.x||0,y=n.y||0;if(n!==s&&x<X+s.width&&x+(n.width||0)>X&&y<Y+s.height&&y+(n.height||0)>Y)misses.push(s.name+" -> OVERLAPS '"+n.name+"' at "+R(x)+','+R(y)+' ('+s.name+' now spans '+b+'; nothing was moved: move one of them clear)');}};`;
 const PAYLOAD_CHUNK_BODY = `// FIND OR CREATE. Append mode is chosen by what is in the FILE, not by the chunk index: a re-run of
 // chunk 0 against a set that already exists must append (and then skip everything by name) rather than
 // combine a second set beside the first.
@@ -1599,7 +1599,8 @@ if(created&&prior.length)__place(set,prior);
 // found too, and its x/y are relative to that parent while the page's children are in page coordinates. Comparing the
 // two would name the set's own section, or a node nowhere near it, so a nested set is not checked at all.
 // Chunk 1 ships a no-op (it placed the set clear of everything a moment ago), every later chunk the check
-// (PAYLOAD_PLACE_LATER), so the bytes land where chunk 1's placement helpers no longer do. Miss wording DRAFT.
+// (PAYLOAD_PLACE_LATER), so the bytes land where chunk 1's placement helpers no longer do. The miss names the set, the node
+// and its position, and the set's box, rounded to whole pixels (owner decision B on #5063, 2026-12-07).
 __over(set);
 // READ BACK the definitions, GUARDED. A duplicate member name poisons this getter (see above), so an
 // unguarded read throws with no indication of which member caused it — and takes the whole paste's

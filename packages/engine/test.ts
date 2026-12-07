@@ -29928,8 +29928,12 @@ arm: {
         //   `edge-below` x 100..200, y 348..400 — touches the bottom edge only: NOT reported.
         // The plugin places once, at the finished height, so it counts every node whose top is above 348 and pushes the
         // set past the rightmost of them: 600 + 160 = 760,0.
-        const OVER = (name: string) => `set -> OVERLAPS '${name}' (the grown set covers it; nothing was moved, so move one of them clear)`;
-        const WANT = [OVER('caption'), OVER('one-px-in')];
+        // The miss wording is the owner's (decision B on #5063, 2026-12-07), typed here in full: the set, the node and its
+        // position, and the set's finished box.
+        const WANT = [
+          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x348; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x348; nothing was moved: move one of them clear)",
+        ];
         const band = () => [
           { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
           { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
@@ -29943,7 +29947,7 @@ arm: {
           `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
         const overRuns = await paste(btn, overPage);
-        const overOf = (r: PayloadResult) => r.misses.filter((m) => m.startsWith('set -> OVERLAPS'));
+        const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
         ok(overRuns.length === 4 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[3]!)) === JSON.stringify(WANT),
           `#1856 a later chunk that grows the set over its neighbor reports the miss by name; chunk 1, which placed it clear, does not (${overRuns.length} chunks; per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
