@@ -136,7 +136,7 @@ export type HostMessage =
   | { kind: 'hand-edits-done' }
   // #2909 Q2909.8 A — the full check scoped to the flagged sets: each set's counts and the hash its update must echo.
   // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
-  | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused: readonly { readonly def: string; readonly reason: string }[]; error: string | null }
+  | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null }
   // #3302 Q3302.1–.3 A — how far that check has got: `done` of `total` sets, the one being checked now, and the one just checked.
   | { kind: 'update-check-progress'; done: number; total: number; next: string | null; set: CheckedSetView | null };
 
@@ -723,7 +723,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   },
   'update-check': (m) => ({ kind: 'update-check', previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
     sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
-    refused: Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) ? [{ def: r.def, reason: r.reason }] : []; }) : [] }),
+    // #5011: only when the check refused a set, so a check that refused none reads as it did before.
+    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []) }),
   // #3302: a reading with a count of the wrong type is dropped; a set that does not read as one is left out of it.
   'update-check-progress': (m) => {
     const done = count(m.done), total = count(m.total);
