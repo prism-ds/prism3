@@ -184,7 +184,7 @@
  *                  outcome's misses (#2373). Mutation: the stamp written before the record → `recordfail/unstamped`,
  *                  `recordfail/out of date`, `recordfail/set member`. The verdict reading no misses (#2477) →
  *                  `recordfail/verdict`, `recordfail/set verdict`, `misses/other`. A skip on a member whose name is a
- *                  prefix of a refused one's (`name=check` / `name=status-success`) hiding that refusal → `recordfail/prefix`.
+ *                  prefix of a refused one's (`name=status-success` / `name=status-success-solid`) hiding that refusal → `recordfail/prefix`.
  *   unrecorded single/…  the icons with no as-built record: updated and named by default, recorded after; under
  *                  `noBaseline: 'skip'`, left exactly and named (#2373). Mutations: the default skipping →
  *                  `unrecorded single/updated`; the choice ignored → `unrecorded single/skip`.
@@ -2643,7 +2643,7 @@ const singleWorld = async (plans: AnatomyPlan[], extraVars: string[] = [], o: { 
     `#3076 duplicate art/not blocked: the set is checked with no blocker and all 50 icons to update (${v.headline}; ${JSON.stringify(pre.sets[0]?.blockers)}; ${JSON.stringify(pre.sets[0]?.counts)})`);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const av = applyVerdictOf(res);
-  ok(av.ok && av.headline === '✓ updated 50 in place', `#3076 duplicate art/applied: the apply the dry run hashed goes through (${av.headline}; ${av.lines.slice(0, 2).join(" | ")})`);
+  ok(av.ok && av.headline === '✓ updated 44 in place', `#3076 duplicate art/applied: the apply the dry run hashed goes through (${av.headline}; ${av.lines.slice(0, 2).join(" | ")})`);
   const plain = await previewUpdate((await singleWorld(plansOf('icon'))).host, [{ def: 'icon', plans: plansOf('icon'), single: true }]);
   ok(plain.iconDuplicates === undefined && !previewVerdict(plain).lines.some((l) => l.startsWith('Icons:')),
     `#3076 duplicate art/none: Prism3's own set reports no duplicate art (got ${JSON.stringify(plain.iconDuplicates)})`);
@@ -2814,15 +2814,16 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
 }
 {
   // A SKIPPED MEMBER WHOSE NAME IS A PREFIX OF AN UPDATED ONE'S (#2477 review). The shipped icons hold such pairs
-  // (`name=check` / `name=status-success`), and a miss names a member by its whole name, so the skip on `name=check` (a
-  // layer added by hand) must not swallow the record refused on `name=status-success`. Mutation: the skipped-member
+  // (`name=status-success` / `name=status-success-solid` since #5123, which made `check` / `check-circle` no pair), and a
+  // miss names a member by its whole name, so the skip on `name=status-success` (a layer added by hand) must not swallow
+  // the record refused on `name=status-success-solid`. Mutation: the skipped-member
   // filter matching by substring again → `recordfail/prefix`.
   const plans = plansOf('icon');
   const w = await singleWorld(plans, ['color/icon/secondary']);
   const t = { def: 'icon', plans: reinked(plans), single: true };
   const glyphOf = (c: Node): string => String(c.name).split('/').pop()!;
-  const skip = w.comps().find((c) => glyphOf(c) === 'check')!;
-  const hit = w.comps().find((c) => glyphOf(c) === 'status-success')!;
+  const skip = w.comps().find((c) => glyphOf(c) === 'status-success')!;
+  const hit = w.comps().find((c) => glyphOf(c) === 'status-success-solid')!;
   const extra = (w.api.createFrame as () => Node)();
   extra.name = 'designer note';
   (skip.appendChild as (c: Node) => void)(extra);
@@ -2836,10 +2837,10 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   hit.setSharedPluginData = real;
   const o = res.outcomes[0];
   const v = applyVerdict(res);
-  ok(o?.skipped.some((x) => x.member === 'name=check') && o.misses.some((x) => x.startsWith('name=status-success.asBuilt -> NOT RECORDED'))
-    && !v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines[0] === 'icon: 46 updated in place, 1 left as it is.'
-    && v.lines.includes('icon: 1 variant not finished — name=status-success (its as-built record could not be written). It still reads as out of date; run Update file again to finish it.'),
-    `recordfail/prefix: a skip on name=check leaves the refused record on name=status-success in the misses and the verdict (skipped ${JSON.stringify(o?.skipped)}; misses ${JSON.stringify(o?.misses)}; ${JSON.stringify(v)})`);
+  ok(o?.skipped.some((x) => x.member === 'name=status-success') && o.misses.some((x) => x.startsWith('name=status-success-solid.asBuilt -> NOT RECORDED'))
+    && !v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines[0] === 'icon: 40 updated in place, 1 left as it is.'
+    && v.lines.includes('icon: 1 variant not finished — name=status-success-solid (its as-built record could not be written). It still reads as out of date; run Update file again to finish it.'),
+    `recordfail/prefix: a skip on name=status-success leaves the refused record on name=status-success-solid in the misses and the verdict (skipped ${JSON.stringify(o?.skipped)}; misses ${JSON.stringify(o?.misses)}; ${JSON.stringify(v)})`);
 }
 {
   // WHICH MEMBER A MISS NAMES, as whole names (#2477 review), on misses written out by hand in the build's own forms.

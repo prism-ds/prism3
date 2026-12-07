@@ -20,7 +20,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "section": "Foundations",
     "buildable": true,
     "reason": null,
-    "members": 48,
+    "members": 42,
     "nests": []
   },
   {
@@ -982,7 +982,6 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 28,
     "nests": [
-      "icon",
       "skeleton"
     ]
   },

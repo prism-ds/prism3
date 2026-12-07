@@ -2553,10 +2553,10 @@ ok(fmArtCounts === '0,1,1,1',
   `#1010 #2380 the default member is caption-only and each validation member carries exactly one icon instance (${fmArtCounts})`);
 
 // (2) EACH GLYPH IS AN INSTANCE OF ITS ICON COMPONENT (#2380, owner decision Q137 A), and a DIFFERENT one per
-// status. EXPECTED is typed out from the def's own reading of the reference (error is the triangle, warning the
-// circle — see `field-message.ts`), never read back off the plan: a projection that drew the glyph inline again
+// status. EXPECTED is typed out from the owner's decision (#5123, Q-N3 B: error is the circle, `status-danger`, and
+// warning the triangle, `status-warning` — see `field-message.ts`), never read back off the plan: a projection that drew the glyph inline again
 // builds no INSTANCE and fails here by name, and one that named the wrong icon fails on the list.
-const FM_ICONS = 'icon/status-warning | icon/status-danger | icon/status-success';
+const FM_ICONS = 'icon/status-danger | icon/status-warning | icon/status-success';
 const fmMain = (n: Node | undefined): string => String((n as { mainComponent?: { name?: string } } | undefined)?.mainComponent?.name ?? 'not an instance');
 const fmIcons = fmMembers.slice(1).map((m) => fmMain(fmArt(m)[0])).join(' | ');
 ok(fmIcons === FM_ICONS,
@@ -2617,8 +2617,8 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
 {
   type IconRow = { def: string; part: string; icon: string; size?: string; px?: number; inset?: number };
   const ICON_ROWS: IconRow[] = [
-    { def: 'field-message', part: 'errorGlyph', icon: 'icon/status-warning', size: 'icon/size/xs' },
-    { def: 'field-message', part: 'warningGlyph', icon: 'icon/status-danger', size: 'icon/size/xs' },
+    { def: 'field-message', part: 'errorGlyph', icon: 'icon/status-danger', size: 'icon/size/xs' },
+    { def: 'field-message', part: 'warningGlyph', icon: 'icon/status-warning', size: 'icon/size/xs' },
     { def: 'field-message', part: 'successGlyph', icon: 'icon/status-success', size: 'icon/size/xs' },
     { def: 'checkbox-control', part: 'checkGlyph', icon: 'icon/check', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'checkbox-control', part: 'dashGlyph', icon: 'icon/minus', size: 'control/size/{size}/height', inset: 0.8 },
@@ -2628,7 +2628,8 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
     { def: 'tag', part: 'closeGlyph', icon: 'icon/close', size: 'icon/size/{size-1}' },
     { def: 'select', part: 'chevronGlyph', icon: 'icon/chevron-down', size: 'icon/size/sm' },
     { def: 'textarea', part: 'gripGlyph', icon: 'icon/resize-grip', size: 'icon/size/xs' },
-    { def: 'image', part: 'markerGlyph', icon: 'icon/image', px: 180 },
+    // Image's empty marker is not here since #5123 (owner decision 6): at 180px it is above the icon cap, so it is a
+    // glyph Image owns, drawn inline (`image-empty`), not an instance of `icon/image`.
   ];
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   const RUNG_BELOW: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
