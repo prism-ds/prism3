@@ -4,9 +4,12 @@
  *
  *   npx tsx tools/figma-mcp/agent-link.ts send <cmd> [<args.json> | '<json>'] [--brand <id|path>] [--id <id>]
  *   npx tsx tools/figma-mcp/agent-link.ts read <id> [--path result.data.apply.misses]
+ *   npx tsx tools/figma-mcp/agent-link.ts done <id>
  *   npx tsx tools/figma-mcp/agent-link.ts link
  *
  * `send` prints the script on stdout and the command id on stderr (`id: …`) — keep the id, `read` needs it.
+ * A full `read` collects the result: the plugin clears it at its next poll (#4747), so keep what it returns. After
+ * reading a result in parts with `--path`, run `done` to let the plugin clear it.
  * `--brand` fills `args.input` for `apply-theme` / `prune` from an example id (`aurora`, `harbor`,
  * `ref-legacy-redesign`, `ref-standard`) or a `.design.md` path, the same resolution `plan.ts` uses.
  *
@@ -17,7 +20,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { envelope, sendSnippet, readSnippet, linkSnippet } from '../../apps/plugin/agent-snippets';
+import { envelope, sendSnippet, readSnippet, doneSnippet, linkSnippet } from '../../apps/plugin/agent-snippets';
 import { AGENT_COMMANDS } from '../../apps/plugin/src/agent-protocol';
 import { brandFromDesignMd } from '../../apps/plugin/mcp-paste';
 import exampleBrands from '@prism3/engine/schema/example-brands.json';
@@ -71,8 +74,12 @@ if (verb === 'send') {
   if (!id) fail('read needs the command id `send` printed');
   const path = opt('path');
   process.stdout.write(readSnippet(id, path ? path.split('.').filter(Boolean) : []) + '\n');
+} else if (verb === 'done') {
+  const [id] = rest;
+  if (!id) fail('done needs the command id `send` printed');
+  process.stdout.write(doneSnippet(id) + '\n');
 } else if (verb === 'link') {
   process.stdout.write(linkSnippet() + '\n');
 } else {
-  fail(`unknown verb '${verb}' — send, read or link`);
+  fail(`unknown verb '${verb}' — send, read, done or link`);
 }
