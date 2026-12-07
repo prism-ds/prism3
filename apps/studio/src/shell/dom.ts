@@ -146,7 +146,7 @@ const GLYPHS = {
   // #4992 S1 (DRAFT, the owner's call): the top bar's Updates button, and its drawer's collapse control.
   updates: 'refresh',
   sidebar: 'layout-sidebar-right-collapse',
-  // #4992 S3 (DRAFT, the owner's call): the run's right rail, its Expand (the collapse control's mirror) and its Stop.
+  // #4992 S3 (owner-approved 2026-12-07): the run's right rail, its Expand (the collapse control's mirror) and its Stop.
   expand: 'layout-sidebar-right-expand',
   stop: 'player-stop',
 } as const satisfies Record<string, TablerIcon>;

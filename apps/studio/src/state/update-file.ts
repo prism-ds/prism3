@@ -461,7 +461,7 @@ export const UPDATE_COPY = {
    *  check, and still counts as finished). DRAFT for the owner: its word in place of "Done". */
   rowTone: { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>,
   runSay: (name: string, at: number, of: number): string => `${name}, ${at} of ${of}`,
-  /** #4992 S3 (boards B2, B3, B11). DRAFT for the owner: the foot's Collapse beside Stop while a run goes (B2's word),
+  /** #4992 S3 (boards B2, B3, B11). Owner-approved 2026-12-07: the foot's Collapse beside Stop while a run goes (B2's word),
    *  which leaves the run in the right rail; the rail's Expand; the rail's line, the row running now (or what the step is
    *  doing) and the run's clock; and the minimized strip's line, the button's words and the row running now. */
   collapseRun: 'Collapse',
