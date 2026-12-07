@@ -41826,6 +41826,12 @@ arm: {
     const off = renamesDangling(pa, [{ def: 'chip', kind: 'property-rename', from: 'Check icon', to: 'check-icon', issue: 2759 }]);
     ok(off.length === 1 && off[0].includes("ends at 'check-icon'"), `#2759 renames lint: a property entry whose target the set does not declare is dangling (${off.join('; ')})`);
     ok(renamesUnaccounted({ chip: { axes: pb.chip.axes, members: 1 } }, pa, []).length === 0, '#2759 renames lint: a base written before properties were recorded demands nothing of them');
+    // #5094 — a nest-text entry writes the set's own TEXT property, so its `to` must be one the set declares as TEXT.
+    // Mutation: the `nest-text` branch of `danglingTargets` removed → `#5094 renames lint: a nest-text entry`.
+    const nt = (to: string): ComponentRename[] => [{ def: 'chip', kind: 'nest-text', nest: 'link', from: 'label', to, issue: 5094 }];
+    const ntOff = renamesDangling(pa, nt('check icon'));
+    ok(renamesDangling(pa, nt('label')).length === 0 && ntOff.length === 1 && ntOff[0].includes("writes 'check icon', which the set does not declare as TEXT") && renamesDangling(pa, [{ def: 'gone', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 }]).some((b) => b.includes('projects no set')),
+      `#5094 renames lint: a nest-text entry writing a TEXT property on the set passes; one writing a BOOLEAN, or naming no set, is refused (${ntOff.join('; ')})`);
     ok(renameProperty('chip', 'A', [{ def: 'chip', kind: 'property-rename', from: 'A', to: 'B', issue: 1 }, { def: 'chip', kind: 'property-rename', from: 'B', to: 'c', issue: 2 }]) === 'c' && renameProperty('chip', 'label', PL) === null,
       '#2759 renameProperty: a chain resolves to its end, and an unrenamed name to null');
     let threw = false;
