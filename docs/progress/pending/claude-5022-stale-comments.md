@@ -16,4 +16,6 @@ Six code comments said something the code no longer does. Each was checked again
 
 ### Checked
 
+Four guide citations fingerprint blocks that hold two of these comments: Tag's in `components/index.ts` and the `dtcg` description's in `export-settings.ts`. `lint-guide-claims` failed them as FINGERPRINT. Each claim was reread against its block: 74 component sets, a base file plus one overlay per mode, and DTCG or brand brief exports. All three still hold, so the four citations were stamped again (`build-components.md`, `features.md`, `index.md`).
+
 Nothing gates a code comment's claims. Comments in `apps/studio/src` ship in the unminified bundles, so `lint-us-english` and `lint-voice` scan them. Mutation: "colour" was written into the changed `pages.ts` comment and both bundles were rebuilt. `lint-us-english` then failed by name on the built bundles. The mutation was reverted.

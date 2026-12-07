@@ -43,7 +43,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 
 | Feature | Web studio | Figma plugin | Agent link | MCP server |
 |---|---|---|---|---|
-| [Download DTCG token files](export-tokens.md): a base file and one overlay per mode | ✓ <!-- src: apps/studio/src/export-settings.ts@"export const ARTIFACTS".."},"#531be286 --> | ✓ | – | ✓ `export_theme` writes them to a folder |
+| [Download DTCG token files](export-tokens.md): a base file and one overlay per mode | ✓ <!-- src: apps/studio/src/export-settings.ts@"export const ARTIFACTS".."},"#60977f04 --> | ✓ | – | ✓ `export_theme` writes them to a folder |
 | Write the token files, the agent metadata and the Figma variable files to a folder | – | – | – | ✓ `export_theme` <!-- src: packages/engine/README.md@"\u007c `export_theme` \u007c Writes" --> |
 | Download the shadcn/ui theme and the Tailwind theme (Design tokens › Format) | ✓ <!-- src: apps/studio/src/export-settings.ts@"export const FORMAT_OPTION".."def: 'dtcg',"#91f3ff25 --> | ✓ | – | ✓ `export_theme`, the `shadcn` and `tailwind` sections |
 | Score how generated UI used the tokens | – | – | – | ✓ `score_consumption` |
