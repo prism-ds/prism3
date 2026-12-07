@@ -48,8 +48,9 @@ import { tailOf } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
 import { captureSlotMigration, keptLive, migrationLines, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
+import { captureNestText, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
 import { captureSlotText, holdsSlotText, keptTextLive, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
-import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
+import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
@@ -323,6 +324,10 @@ export type SetPreview = {
    *  placed instance whose body needs carrying, and what the update does with it (`slot-text-migration.ts`). In the
    *  set's `previewHash`, as `slotMigration` is. Absent otherwise. */
   slotTextMigration?: SlotTextMigration;
+  /** #5094 — the set's members still nest an instance whose text the plan holds as the set's own TEXT property (the
+   *  ledger's `nest-text`): every placed instance whose nested value needs carrying, and what can't carry over
+   *  (`nest-text-carry.ts`). In the set's `previewHash`, as `slotMigration` is. Absent otherwise. */
+  nestTextCarry?: NestTextCarry;
   /** #3796 review B2 — a slot carry kept on the set that this version can't read (`slot-carry.ts`): ignored, named, and
    *  cleared by the set's next write. Absent when none. */
   carryUnreadable?: CarryKind[];
@@ -1723,6 +1728,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       // #3225: a slot whose plain text moves out to a TEXT property lists every placed instance it carries.
       const tmig = await slotTextMigrationFor(t, v.set as TextMigNode, ledger, breathe);
       if (tmig) { preview.slotTextMigration = tmig.migration; preview.previewHash = fnv(JSON.stringify([preview.previewHash, tmig.migration])); }
+      // #5094: a nested instance's text that moves onto the set's own TEXT property lists every placed instance it carries.
+      const nmig = await nestTextCarryFor(t, v.set as NestNode, ledger, breathe);
+      if (nmig) { preview.nestTextCarry = nmig.carry; preview.previewHash = fnv(JSON.stringify([preview.previewHash, nmig.carry])); }
       const unreadable = carryUnreadable(v.set);
       if (unreadable.length) preview.carryUnreadable = unreadable;
     }
@@ -1832,6 +1840,24 @@ export const slotTextMigrationFor = async (t: UpdateTarget, set: TextMigNode, le
   const live = new Map(fresh?.live ?? []);
   for (const [id, n] of await keptTextLive(set, added, breathe)) live.set(id, n);
   return { migration: capture, live };
+};
+
+/**
+ * #5094 — the placed instances whose nested text a set's update carries onto its own TEXT property, read with
+ * `captureNestText`, or `null` when the def has no nest-text entry or nothing to carry. Shared by the dry run and the
+ * apply, so both read the instances the one way. A capture an earlier run kept on the set is read back too (#3761's rule):
+ * a stop inside the member pass leaves members that no longer nest the old instance, so only the kept capture has it.
+ */
+export const nestTextCarryFor = async (t: UpdateTarget, set: NestNode, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, breathe?: () => Promise<void>): Promise<{ carry: NestTextCarry; live: Map<string, NestNode> } | null> => {
+  const entries = nestTextCarriesOf(t.def, ledger);
+  if (!entries.length) return null;
+  const kept = keptCarry(set, 'nest');
+  const fresh = holdsNest(set, entries) ? await captureNestText(set, entries, breathe) : null;
+  const { capture, added } = withKept(fresh && fresh.carry.instances.length ? fresh.carry : null, kept);
+  if (!capture) return null;
+  const live = new Map(fresh?.live ?? []);
+  for (const [id, n] of await keptNestLive(set, added, breathe)) live.set(id, n);
+  return { carry: capture, live };
 };
 
 /** The components the plans nest that no COMPONENT or COMPONENT_SET in the file is named (#2380). */
@@ -2012,8 +2038,9 @@ export const descriptionLines = (p: Pick<SetPreview, 'set' | 'description' | 'de
 ];
 /** #3762: placed instances whose slot carry is still to fill, from a capture an earlier run kept on the set. A set with
  *  only that left (the plugin closed after the set's write, before its fill) is not up to date: its content is carried. */
-export const carryDue = (p: Pick<SetPreview, 'slotMigration' | 'slotTextMigration'>): boolean =>
-  !!p.slotMigration?.instances.some((c) => !c.nested) || !!p.slotTextMigration?.instances.some((c) => !c.nested);
+export const carryDue = (p: Pick<SetPreview, 'slotMigration' | 'slotTextMigration' | 'nestTextCarry'>): boolean =>
+  !!p.slotMigration?.instances.some((c) => !c.nested) || !!p.slotTextMigration?.instances.some((c) => !c.nested)
+  || !!p.nestTextCarry?.instances.some((c) => !c.owned && Object.keys(c.values).length > 0);
 /** No changes, and every member current. A member not built by Prism3 that sits on a PLANNED coordinate is one Adopt
  *  could claim (`adoptable`, #2283), so a set holding one reads "no changes", never up to date (owner decision Q191
  *  2B). Off the plan (the owner's own icons, #2464), it doesn't stop a set reading up to date. */
@@ -2277,6 +2304,8 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
       ...(p.slotMigration && !p.blockers.length ? migrationLines(p.set, p.slotMigration) : []),
       // #3225: the slot text moving into its property, every carried instance named.
       ...(p.slotTextMigration && !p.blockers.length ? slotTextLines(p.set, p.slotTextMigration) : []),
+      // #5094: a nested instance's text moving onto the set's own property, every carried instance named.
+      ...(p.nestTextCarry && !p.blockers.length ? nestTextLines(p.nestTextCarry) : []),
       // #3796 review B2: a kept carry this version can't read, named once per set.
       ...(p.carryUnreadable?.length ? [unreadableLine(p.set)] : []),
       // #2865: the description's change, named, and one a designer changed, kept.

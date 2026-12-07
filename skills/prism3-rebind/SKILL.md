@@ -62,7 +62,7 @@ decision for the owner (section 6), and most become component work.
    instance in scope, along with what each is bound to. Map every distinct value to a Prism3 role once, in
    one shared table (against library keys on the section 8 path), with a confidence: exact, close (give the ΔE or the px), judgment, or gap. Every
    judgment row becomes an owner question **before** any write. Rows are referenced by ID from each
-   screen, so a value is decided once.
+   screen, so a value is decided once. A px value between two tokens follows the snap rule below.
 2. **Fonts.** Call `figma.listAvailableFontsAsync()` in the runtime that will write, and check every family
    and style in scope against it. Figma refuses to edit a text node's characters unless all its fonts load,
    and refuses to place a component whose text uses an unloaded font. A cloud runtime may lack fonts a
@@ -124,6 +124,29 @@ decision for the owner (section 6), and most become component work.
     Fixing them in the build is a copy decision, not a technical one.
 19. **Plugin widgets inside a design frame** (a research-tool card, a third-party embed) are designer
     artifacts. Leave them out of the inventory and the build, and report them.
+
+### A value between two tokens: ask once, then snap or keep
+
+A design value can sit between two tokens: a 14px gap on a scale with 12 and 16, a 6px radius between 4
+and 8. Search every FLOAT variable first, aliases resolved; a value that matches one is bound to it and
+is not a question. This rule covers px values (spacing, padding, gap, radius, size, stroke width).
+Colors go through the mapping pass, by role and ΔE.
+
+- **Ask once, at the start of a rebind.** Before the first write, ask the person running the rebind:
+  should a value that sits between two tokens snap to the nearest token, or stay exactly as designed?
+  Their answer sets the default for the whole run, so don't ask again per value or per screen.
+- **With no answer, decide by the delta** to the nearest token. The threshold is 4px, the starting
+  default.
+  - **4px or less:** snap to the nearest token (a tie goes to the larger), bind it, and list it as a
+    shift.
+  - **More than 4px:** keep the raw value, flag it, and propose it as a token. Never add a token to the
+    library yourself.
+- **Report every shift with its before and after values:** the node, the property, the design value,
+  and the token with its value (`14 → space/200 (16)`). A shift missing from the report is a change no
+  one approved.
+- **Raw means raw.** A value that isn't bound to a Prism3 variable is never left bound to another
+  library's variable or style. Unbind it and write the value back as a plain number. The rogue-binding
+  audit counts one still bound as rogue (section 7).
 
 ### Read the component manifest before searching the library
 
@@ -195,7 +218,7 @@ before you search the file's whole library listing: one call answers what a sear
   Activity or a result, run `activity` instead of asking them to paste it. It returns what the Activity drawer
   shows: each run's verdict, lines and causes (why, what stays, what to do), Update file's steps, and what is
   running now with its phase.
-- **Log per screen:** what was placed, every snap (value → step), every override, every gray or color snapped
+- **Log per screen:** what was placed, every shift (value before → token and value after), every override, every gray or color snapped
   to a role (for owner review), and everything left unbound. The left list is a to-do list with expected false
   positives (paints the run itself has bound).
 - **Screenshot after every component swap and compare with the original.** Some faults never show in the
@@ -224,8 +247,8 @@ before you search the file's whole library listing: one call answers what a sear
 ### Spacing
 
 - **The default rule, until the owner sets another:** for each row role, per breakpoint, take the value
-  most frames use and give it to every frame. Snap it to the nearest space step (a tie goes to the larger
-  step) and bind it. Remove spacers of 150px or more, and give that row the role's majority value. If a
+  most frames use and give it to every frame. Bind it to the space step it matches; a value between two
+  steps follows the snap rule (section 2). Remove spacers of 150px or more, and give that row the role's majority value. If a
   spacer is the only value a role has, borrow the other breakpoint's value and flag it. A value already
   bound in an earlier, decided step isn't unified again.
 - **Spacers take two forms:** large padding, and fixed-height frames with no children and no fill. Scan
@@ -235,8 +258,9 @@ before you search the file's whole library listing: one call answers what a sear
 - **After removing a spacer, screenshot the bottom of the frame** before changing a band. If the space
   below is gone, that is an owner question.
 - **An owner's value can be off the token scale.** Search every FLOAT variable first, aliases resolved.
-  If none matches, apply the raw value, flag it and propose a token. Never snap it, and never add a token
-  to the library yourself.
+  If none matches, the snap rule decides (section 2): the person's answer at the start of the run, or
+  the 4px threshold without one. A value kept raw is flagged and proposed as a token, and never left
+  bound to the legacy library.
 
 ### Building a local component: a variant only when layout or structure changes
 
@@ -388,6 +412,8 @@ gradient styles first), hidden leftovers the owner deferred. Finish by recheckin
   listed too (section 8, step 5).
 - **Exempt the placeholder (FPO) fill and deliberate component states** from consistency checks.
 - **An instance's own padding isn't a raw value.** Leave instance nodes out of the unbound-spacing scan.
+- **Raw means raw.** A value the snap rule kept raw (section 2) is a plain number. One still bound to
+  the legacy library's variable or style is rogue: unbind it, write the value back, and count it here.
 - **Count the `GAP / ` layers by name:** every layer whose name starts with the prefix (section 1). They are
   built by hand on purpose, so they are not rogue; report the count, and each one's name and screen, beside
   "left on purpose".
@@ -466,7 +492,8 @@ Log the library's name, every key imported, every import that failed and its rea
 
 ## 9. What to hand back
 
-- Per screen: placed components, overrides, snaps, grays for review, and what was left on purpose.
+- Per screen: placed components, overrides, every shift with its before and after values, every raw
+  value kept with the token it proposes, grays for review, and what was left on purpose.
 - **The end-of-job note:** the Prism3 instances you placed, by component and count; the `GAP / ` layers you
   built by hand, each with what it stands for; and the components worth suggesting, starting with the gaps
   that more than one screen needed.
