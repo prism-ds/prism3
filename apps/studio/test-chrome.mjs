@@ -13883,11 +13883,46 @@ for (const { w, h } of WIDTHS) {
           await hooks.need(page, '[data-p3="frame"]');
           const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
           ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
-          await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), blob0);
+          // A compliant brand, stored in a form the serializer would not write (two-space indented), so any write at boot
+          // changes its bytes (review of #5087: the Studio's own bytes read back the same whether rewritten or not).
+          const spaced = JSON.stringify(JSON.parse(blob0), null, 2);
+          await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), spaced);
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
           const w3 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, blob: localStorage.getItem('prism3:brandInput') }; });
-          ok(!w3.shown && w3.blob === blob0, `${where}: #5068 a compliant saved web brand loads with no note and is not rewritten (shown ${w3.shown}, bytes kept ${w3.blob === blob0})`);
+          ok(spaced !== blob0 && !w3.shown && w3.blob === spaced, `${where}: #5068 a compliant saved web brand loads with no note and is not rewritten (shown ${w3.shown}, bytes kept ${w3.blob === spaced}, differs from the serializer's ${spaced !== blob0})`);
+          // #3880 beside #5068 (review of #5087, case B): a compliant brand with unsaved edits, whose saved baseline is
+          // old-style (links ['title']). The origin entry stays paired with the brand (its fingerprint covers the brand, not
+          // the baseline), so the baseline is read, migrated on its own, and kept: after the reload the edits still count
+          // as unsaved, and leaving asks first. With the baseline left unmigrated, the engine refuses it, the brand becomes
+          // its own baseline, and nothing is unsaved.
+          await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), blob0);
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const origin0 = await page.evaluate(() => localStorage.getItem('prism3:origin'));
+          await page.evaluate(() => window.__prism3TestEdit('name', 'edited-5068'));
+          await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name === 'edited-5068' && !!localStorage.getItem('prism3:origin'); } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+          const planted = await page.evaluate(() => {
+            const o = JSON.parse(localStorage.getItem('prism3:origin'));
+            const base = JSON.parse(o.baseline);
+            base.input.typography = { ...(base.input.typography ?? {}), links: ['title'] };
+            o.baseline = JSON.stringify(base);
+            localStorage.setItem('prism3:origin', JSON.stringify(o));
+            return o.origin;
+          });
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const wb = await page.evaluate(() => {
+            const e = document.querySelector('[data-p3="error-bar"]');
+            const ev = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(ev);
+            let name = null; try { name = JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name ?? null; } catch { /* unreadable */ }
+            return { shown: !!e && !e.hidden, leaveAsks: ev.defaultPrevented, name };
+          });
+          ok(!!planted && wb.name === 'edited-5068' && !wb.shown && wb.leaveAsks === true,
+            `${where}: #5068 a compliant brand beside an old-style baseline keeps its baseline, so its edits still count as unsaved after a reload (#3880) (${JSON.stringify({ origin: planted, ...wb })})`);
+          await page.evaluate(([v, o]) => { localStorage.setItem('prism3:brandInput', v); if (o) localStorage.setItem('prism3:origin', o); else localStorage.removeItem('prism3:origin'); }, [blob0, origin0]);
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
         }
 
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);

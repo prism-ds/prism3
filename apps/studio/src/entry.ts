@@ -63,11 +63,13 @@ const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput
     if (stored) {
       // #5068: a brand saved before a validation tightened is migrated the way a Figma file's is (#4206,
       // `legacy-input.ts`), before it is checked. A current brand comes through as the same object, untouched. The
-      // baseline is migrated with it, silently: it is only measured against, never shown.
+      // baseline is migrated on every boot, on its own and silently: it is only measured against, never shown. A
+      // compliant brand beside an old-style baseline would otherwise lose its baseline to the refusal below, its origin
+      // would drop to `file`, and edits made before the reload would stop counting (#3880; review of #5087, case B).
       const mg = migrateStoredInput(stored.input);
       const input = mg.input as BrandInput;
-      const restored = mg.notes.length === 0 ? stored
-        : { ...stored, input, baseline: stored.baseline === stored.input ? input : migrateStoredInput(stored.baseline).input as BrandInput };
+      const baseline = stored.baseline === stored.input ? input : migrateStoredInput(stored.baseline).input as BrandInput;
+      const restored = input === stored.input && baseline === stored.baseline ? stored : { ...stored, input, baseline };
       if (mg.notes.length) bootMigrated = mg.notes;
       // #3880 (owner decision A): the persisted web brand comes back with the origin and baseline it was persisted
       // beside, so a reload changes nothing about what is dirty: edits made before it still ask before a load replaces

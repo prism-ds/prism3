@@ -38,10 +38,11 @@ const columnsOf = (b: Loose): Set<string> => {
 /** An off-ramp anchor, as the engine refuses it (`theme-brand.ts`, #3873): where it is, and the nearest step it names. */
 const OFF_RAMP = /^(modeAnchors\.([^.\s:]+)\.([^.\s:]+)|actionAnchorStep|destructiveAnchorStep|interactivePalettes\[(\d+)\]\.anchorStep): .* is not on the \S+ ramp; the nearest step is (\d+)\./;
 
-/** #5068's note. DRAFT for the owner, to `docs/voice-standard.md`: it follows the #4040 sentence the owner approved. */
+/** #5068's note, approved by the owner on 2026-12-07 (#5087). It follows the #4040 sentence the owner approved. */
 export const LINKS_NOTE = 'Body and caption link styles now cover every size, because inline links use them.';
 
-/** The stored brand `raw` in the shape the engine takes now, and one DRAFT line per change (none for a current brand). */
+/** The stored brand `raw` in the shape the engine takes now, and one line per change (none for a current brand).
+ *  #4206's anchor and empty-list notes are still DRAFT; #5068's links note is approved. */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   if (!isObj(raw)) return { input: raw, notes: [] };
   const b = structuredClone(raw) as Loose;
@@ -98,11 +99,11 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
   return { input: notes.length ? b : raw, notes };
 };
 
-/** The strip's line for a migrated restore. DRAFT for the owner (#4206), to `docs/voice-standard.md`. */
+/** The strip's line for a migrated restore (#4206). Approved by the owner on 2026-12-07 (#5087). */
 export const migratedLine = (notes: readonly string[]): string =>
   `This file's saved brand was updated to load in this version: ${notes.join(' ')} Update file saves the change to the file.`;
 
 /** #5068: the web's line for a brand migrated from the browser's storage. The web saves the migrated brand back at once
- *  (`entry.ts`), so it names no save step, and the next reload loads it with no note. DRAFT for the owner. */
+ *  (`entry.ts`), so it names no save step, and the next reload loads it with no note. Approved by the owner on 2026-12-07 (#5087). */
 export const migratedWebLine = (notes: readonly string[]): string =>
   `The saved brand was updated to load in this version: ${notes.join(' ')}`;
