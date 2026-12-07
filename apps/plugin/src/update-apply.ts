@@ -1557,8 +1557,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     if (isIdle(o)) causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, o.skipped.map((x) => `${x.member}: ${x.reason}`)));
     // DRAFT wording for the owner (#2649): the placed instances whose rows became slot items.
     if (o.carriedText) lines.push(`${o.set}: ${n(o.carriedText.instances, 'instance')} carried: ${n(o.carriedText.moved, 'body', 'bodies')} moved into the text property, ${o.carriedText.rich} kept in the slot, ${o.carriedText.emptied} left empty.`);
-    // #5094 (DRAFT wording for the owner): the nested text carried onto the set's own property, then each instance's value
-    // that had nowhere to go, by name. What could not carry is a warning ("updated with problems"), never silent.
+    // #5094: the nested text carried onto the set's own property (DRAFT wording for the owner), then each instance's
+    // value that had nowhere to go, by name: the menu arrow in the owner's words (`ARROW_LINE`), anything else DRAFT. What could not carry is a warning ("updated with problems"), never silent.
     if (o.carriedNest) {
       lines.push(`${o.set}: ${n(o.carriedNest.instances, 'instance')} carried: ${n(o.carriedNest.carried, 'value')} moved onto the component's own properties.`);
       lines.push(...o.carriedNest.lost);

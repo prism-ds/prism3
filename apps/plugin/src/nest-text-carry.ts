@@ -37,11 +37,21 @@ export type NestNode = {
   setProperties?(p: Record<string, string>): void;
 };
 
-/** One placed instance: the values it carries (by the set's property name), and what it set that has nowhere to go. */
-export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; owned?: true };
+/** One placed instance: the values it carries (by the set's property name), and what it set that has nowhere to go.
+ *  `arrow`: the nested Link showed its trailing icon, the item's menu arrow (`ARROW`), kept apart from `lost` because
+ *  it has its own approved line. */
+export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; arrow?: true; owned?: true };
 export type NestTextCarry = { nests: string[]; instances: NestTextCapture[] };
 
 const bare = (k: string): string => k.split('#')[0];
+/** THE MENU ARROW (#5094, owner decision C, 2026-12-07): on PageNav.Item, an item with children showed a chevron as its
+ *  nested Link's trailing icon, swapped to a chevron glyph. A horizontal Nav item has no chevron (`expansion` is a
+ *  vertical item's only, #5004 owner call 3), so the item keeps its label, stays horizontal with `expansion=none`, and
+ *  the update says so in the owner's words (`ARROW_LINE`). The nested layer, and its two properties, by name. */
+const ARROW = { nest: 'link', props: ['trailing icon', '↳ swap trailing icon'] } as const;
+const isArrow = (nest: string, name: string): boolean => nest === ARROW.nest && (ARROW.props as readonly string[]).includes(name);
+/** A capture with something the new set can't hold: a named `lost` value, or the menu arrow. */
+export const nestLossy = (c: NestTextCapture): boolean => c.lost.length > 0 || c.arrow === true;
 const pageOf = (n: NestNode): string => {
   let p = n.parent;
   try { while (p && p.type !== 'PAGE') p = p.parent; } catch { return ''; }
@@ -104,10 +114,11 @@ export const captureNestText = async (set: NestNode, entries: readonly NestTextE
         if (def && def.value === p.value) continue;
         const e = entries.find((x) => x.nest === nest && x.from === name);
         if (e && p.type === 'TEXT' && typeof p.value === 'string') cap.values[e.to] = p.value;
+        else if (isArrow(nest, name)) cap.arrow = true;
         else cap.lost.push(`its ${nest}'s "${name}" (${shown(p)})`);
       }
     }
-    if (!Object.keys(cap.values).length && !cap.lost.length) continue;
+    if (!Object.keys(cap.values).length && !nestLossy(cap)) continue;
     if (insideComponent(inst)) cap.owned = true;
     instances.push(cap);
     if (!cap.owned) live.set(cap.id, inst);
@@ -124,7 +135,10 @@ export const keptNestLive = async (set: NestNode, kept: readonly NestTextCapture
   return out;
 };
 
-// ---- the words (DRAFT, for the owner: #5094) -------------------------------------------------------------------
+// ---- the words (#5094: the menu arrow's line is the owner's, 2026-12-07; every other line DRAFT, for the owner) ----
+
+/** The menu arrow's line, the owner's wording (#5094, 2026-12-07). Not DRAFT. */
+export const ARROW_LINE = "Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.";
 
 /** Which instance, as a designer finds it: its layer name, the text it shows (placed items share one layer name, as
  *  every item of a header row is "PageNav.Item"), and its page. DRAFT. */
@@ -138,18 +152,23 @@ export const nestTextLine = (set: string, c: NestTextCapture): string => {
   const where = who(set, c);
   if (c.owned) return `${where}: inside a component, so it follows that component's own update and is not changed here.`;
   const moves = Object.entries(c.values).map(([to, v]) => `"${to}" keeps ${JSON.stringify(v)}`);
+  const arrow = c.arrow ? ` ${ARROW_LINE}` : '';
+  // DRAFT, for the owner: any other value the new set has no place for.
   const lost = c.lost.length ? ` Can't carry over: ${c.lost.join('; ')}, which the new component has no place for.` : '';
-  return `${where}: ${moves.length ? moves.join(', ') : 'nothing to carry'}.${lost}`;
+  return `${where}: ${moves.length ? moves.join(', ') : 'nothing to carry'}.${arrow}${lost}`;
 };
 
-/** The apply's line for what one instance could not carry, after the update. DRAFT. */
-export const nestLostLine = (set: string, c: NestTextCapture): string =>
-  `${who(set, c)}: not carried over: ${c.lost.join('; ')}, which the new component has no place for.`;
+/** The apply's line for what one instance could not carry, after the update: the menu arrow in the owner's words, and
+ *  any other value in the DRAFT line, for the owner. */
+export const nestLostLine = (set: string, c: NestTextCapture): string => {
+  const parts = [...(c.arrow ? [ARROW_LINE] : []), ...(c.lost.length ? [`${c.arrow ? 'Not' : 'not'} carried over: ${c.lost.join('; ')}, which the new component has no place for.`] : [])];
+  return `${who(set, c)}: ${parts.join(' ')}`;
+};
 
 /** The set's summary line, then one line per instance, every one listed. DRAFT. */
 export const nestTextLines = (set: string, m: NestTextCarry): string[] => {
   const head = `${set}: what was set on the nested ${m.nests.join(', ')} moves onto the component's own properties.`;
-  const lossy = m.instances.filter((c) => c.lost.length).length;
+  const lossy = m.instances.filter(nestLossy).length;
   return [`${head} ${m.instances.length} instance${m.instances.length === 1 ? '' : 's'} in this file ${m.instances.length === 1 ? 'is' : 'are'} carried across${lossy ? `, ${lossy} with something that can't carry over` : ''}.`, ...m.instances.map((c) => nestTextLine(set, c))];
 };
 
@@ -166,7 +185,7 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
   for (const c of captured.instances) {
     if (c.owned) continue;
     if (breathe && ++k % 24 === 0) await breathe();
-    if (c.lost.length) out.lost.push(nestLostLine(setName, c));
+    if (nestLossy(c)) out.lost.push(nestLostLine(setName, c));
     if (!Object.keys(c.values).length) continue;
     const inst = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;

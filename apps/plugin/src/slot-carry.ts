@@ -65,7 +65,7 @@ const VALID: { [K in CarryKind]: (v: unknown) => v is CaptureOf[K] } = {
     && v.instances.every((c) => head(c) && textCase(c.case)),
   // #5094: a nested instance's text carried onto the set's own property.
   nest: (v): v is NestTextCarry => obj(v) && strs(v.nests) && Array.isArray(v.instances)
-    && v.instances.every((c) => obj(c) && str(c.id) && str(c.name) && str(c.page) && str(c.member) && obj(c.values) && Object.values(c.values).every(str) && strs(c.lost) && (c.owned === undefined || c.owned === true)),
+    && v.instances.every((c) => obj(c) && str(c.id) && str(c.name) && str(c.page) && str(c.member) && obj(c.values) && Object.values(c.values).every(str) && strs(c.lost) && (c.arrow === undefined || c.arrow === true) && (c.owned === undefined || c.owned === true)),
 };
 
 /** The entry on `set` for `kind`: its capture when it is one this version can read, and whether an entry is there that

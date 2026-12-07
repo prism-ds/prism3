@@ -8145,9 +8145,11 @@ section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, ke
 // placed instance reads its set's definitions live, holds a value by the property's `#id`, and refuses an unknown key.
 // What NavItem has: its own TEXT property `label` (default "Nav item"), and, horizontal, no chevron: `expansion` is a
 // vertical item's only (#5004 owner call 3), so a horizontal item that opens a panel is not built. The chevron can't
-// carry, so the update names it, before and after, and never moves the item to vertical to show one.
+// carry, so the update names it, before and after, and never moves the item to vertical to show one, in the owner's
+// words (decision C, 2026-12-07), typed here as a literal.
 // Mutations, each on a `wip:` commit: the fill's `setProperties` dropped → `nav-item label carry/products` and
-// `/section 2`; the capture's `lost` list dropped → `nav-item label carry/chevron named`.
+// `/section 2`; the capture's `lost` list dropped → `nav-item label carry/chevron named`; the arrow's line reverted to
+// the old "Can't carry over: its link's …" wording → `/chevron named` and `/dry run lines`.
 section('nav-item label carry — a placed PageNav.Item keeps its label across the re-point to NavItem, and its chevron is named (#5094)');
 {
   const next = plansOf('nav-item');
@@ -8215,7 +8217,9 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
   ok(!!p && !!p.setRename && !p.blockers.length && carry?.instances.length === 2 && capOf(products)?.values.label === 'Products' && capOf(section2)?.values.label === 'Section 2' && !capOf(untouched),
     `nav-item label carry/dry run: the set is renamed, and the check lists the 2 placed items whose label it carries, the untouched one left out (${p ? p.blockers.join('; ') || 'no blockers' : 'no set'}; ${JSON.stringify(carry?.instances.map((c) => [c.name, c.values, c.lost]))})`);
   const lines = previewVerdict(pre).lines;
-  ok(lines.some((l) => l.includes('"label" keeps "Products"')) && lines.some((l) => l.includes('"label" keeps "Section 2"') && l.includes('"trailing icon" (on)') && l.includes("Can't carry over")),
+  // The owner's wording for the menu arrow (#5094, decision C, 2026-12-07), typed.
+  const ARROW_WORDS = "Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.";
+  ok(lines.some((l) => l.includes('"label" keeps "Products"')) && lines.some((l) => l.endsWith(`"label" keeps "Section 2". ${ARROW_WORDS}`) && !l.includes('trailing icon') && !l.includes("Can't carry over")),
     `nav-item label carry/dry run lines: the check names each carried label, and the chevron that can't carry, before anything is written (${lines.filter((l) => l.includes('PageNav.Item instance') || l.includes('nav-item instance')).join(' | ').slice(0, 400)})`);
   const o = res.outcomes[0];
   // The chevron that can't carry makes the set one to check (⚠), never a bare ✓; nothing else is wrong with it.
@@ -8230,9 +8234,9 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
   ok(labelOf(untouched) === 'Nav item' && !(untouched as { _swaps?: number })._swaps,
     `nav-item label carry/default kept: an item nobody typed into keeps the default, "Nav item", unswapped (${JSON.stringify(labelOf(untouched))})`);
   const v = applyVerdict(res);
-  const named = v.lines.find((l) => l.includes('not carried over') && l.includes('("Section 2")')) ?? '';
-  ok(named.includes('"trailing icon" (on)') && named.includes('"↳ swap trailing icon" (swapped)') && o?.carriedNest?.lost.length === 1 && mainName(section2).includes('expansion=none')
-    && v.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.includes('trailing icon'))),
+  const named = v.lines.find((l) => l.includes('("Section 2")') && l.includes(ARROW_WORDS)) ?? '';
+  ok(named.endsWith(`: ${ARROW_WORDS}`) && !named.includes('carried over') && o?.carriedNest?.lost.length === 1 && mainName(section2).includes('expansion=none')
+    && v.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${ARROW_WORDS}`))),
     `nav-item label carry/chevron named: the chevron a horizontal Nav item has no place for is named after the update and warned, and the item stays horizontal with expansion none, never moved to vertical (${named}; ${JSON.stringify(v.causes.map((c) => c.kind))})`);
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
   ok(post?.counts.current === 32 && !post.nestTextCarry && !post.setRename && !post.merges,
