@@ -1805,7 +1805,7 @@
       "notes": {
         "contested": [
           "Whether warning is a distinct status — many systems fold it into helper/error; kept here as an optional soft caution (brief §4).",
-          "THREE PARTS WHERE ONE TEMPLATE WOULD DO, and whether the grammar should gain a value→glyph map (#1010). `PartDef.glyph` is templatable on a variant axis today, but `resolveGlyph` substitutes the axis VALUE verbatim — so `glyph: '{status}'` asks for glyphs literally named `error` / `warning` / `success` and throws. A map (`glyphByValue: { status: { error: 'warning-triangle', … } }`) would collapse these three near-identical parts to one and would generalize: any def whose axis selects a glyph hits this, and `checkbox`'s `mark`/`dash` pair is the same shape from before the glyph set existed. What it would COST is the reason it is contested rather than proposed: the map is a second place a glyph name can be written, so `lint-glyph-geometry.ts` (which ranges over parts) and the nearest-name error (which fires at resolve time) would both need to learn it, and a def could then name a glyph for an axis value that no longer exists with nothing failing. Three explicit parts are verbose and each one is independently checkable by the gates that already exist. Revisit when a THIRD def needs it — two is not yet a pattern."
+          "THREE PARTS WHERE ONE TEMPLATE WOULD DO, and whether the grammar should gain a value→glyph map (#1010). `PartDef.glyph` is templatable on a variant axis today, but `resolveGlyph` substitutes the axis VALUE verbatim — so `glyph: '{status}'` asks for glyphs literally named `error` / `warning` / `success` and throws. A map (`glyphByValue: { status: { error: 'status-danger', … } }`) would collapse these three near-identical parts to one and would generalize: any def whose axis selects a glyph hits this, and `checkbox`'s `mark`/`dash` pair is the same shape from before the glyph set existed. What it would COST is the reason it is contested rather than proposed: the map is a second place a glyph name can be written, so `lint-glyph-geometry.ts` (which ranges over parts) and the nearest-name error (which fires at resolve time) would both need to learn it, and a def could then name a glyph for an axis value that no longer exists with nothing failing. Three explicit parts are verbose and each one is independently checkable by the gates that already exist. Revisit when a THIRD def needs it — two is not yet a pattern."
         ],
         "unverified": [
           "The 16px glyph beside an 11px caption, optically. `icon.size.xs` is the only 16px rung and is 16 in every brand (it aliases `dimension.16` on the fixed grid), while `type.caption.md` resolves `font.size.11` — so the ARTBOARD is 45% larger than the caption's type size. That is expected rather than wrong (an icon artboard is ink plus its surrounding air, and this set's ink fills roughly 58-71% of it), and the reference asks for a glyph \"at the same optical weight as the text\", which is a judgment no gate here makes. Check it in Figma against a real caption before treating the size as settled.",
@@ -3067,7 +3067,7 @@
         {
           "class": "deferred",
           "disposition": "REFUSED",
-          "description": "scrim/veil and play-circle overlays — DEFERRED to a follow-up (#1316 residue, owner-held). A wash for text over the image nests the `veil` component, and a video affordance nests the `play-circle` glyph; both are compositions this frame does not carry. Named here so the absence reads as a deferral rather than a gap."
+          "description": "scrim/veil and play overlays — DEFERRED to a follow-up (#1316 residue, owner-held). A wash for text over the image nests the `veil` component, and a video affordance nests the `play` glyph; both are compositions this frame does not carry. Named here so the absence reads as a deferral rather than a gap."
         },
         {
           "class": "live-geometry",
@@ -6135,7 +6135,7 @@
       "notes": {
         "contested": [
           "REDUCED MOTION SLOWS THE SWEEP rather than substituting an opacity pulse (owner call 7 A, matching the Spinner). Brief §6 and §8 name a slow pulse (40% to 100% over about 1.5s) or a static \"Loading…\" as the substitute. Both agree on the rule that matters: never remove the only busy cue.",
-          "THE END STATES ARE A NESTED FieldMessage, not a message drawn here. The brief (§4) gives complete a checkmark replacing the percentage; the proposal and this def keep the value and add the message row below, so the end state carries a glyph and text the way a field's validation does (owner Q352/Q354: one way to show an error). The cost: the error glyph is FieldMessage's exclamation in a triangle, where the proposal named `error-circle`.",
+          "THE END STATES ARE A NESTED FieldMessage, not a message drawn here. The brief (§4) gives complete a checkmark replacing the percentage; the proposal and this def keep the value and add the message row below, so the end state carries a glyph and text the way a field's validation does (owner Q352/Q354: one way to show an error). The error glyph is FieldMessage's, the exclamation in a circle (`status-danger`), which is the one the proposal named.",
           "UNIFIED Progress with a `shape` prop (brief §10's practice default) rather than distinct LinearProgress and CircularProgress (MUI, Fluent). The bundle-size argument for the split is answered by tree-shaking.",
           "THE DETERMINATE THRESHOLD (brief §15): when the work can honestly be measured. This def's answer is the `type` prop: determinate by default (owner item 7), indeterminate when the work cannot be measured, and the docs say never to fake a value.",
           "THE GLOBAL ROUTE-CHANGE BAR (brief §4, §11) is out of scope: a product-shell placement whose visual eases while the value stays indeterminate. It can follow as a placement once a shell exists.",
@@ -6276,7 +6276,7 @@
           "Four statuses kept (Q?6 A), rather than Prism 2's set with no status axis (B), so the field stays one factory call."
         ],
         "unverified": [
-          "The leading glyph is built shown and starts at `search`, the clear glyph hidden at `close-filled` (`swapDefault`). That a live host keeps the swap defaults when a designer swaps a placed field's variant is the standing nesting caveat."
+          "The leading glyph is built shown and starts at `search`, the clear glyph hidden at `clear` (`swapDefault`). That a live host keeps the swap defaults when a designer swaps a placed field's variant is the standing nesting caveat."
         ],
         "evolution": [
           "Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899)."
@@ -6517,7 +6517,7 @@
       ],
       "notes": {
         "contested": [
-          "HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (danger: the exclamation in a triangle; warning: in a circle), where the proposal listed the glyph names in tone order; the title text property reads \"title text\" beside the \"title\" toggle, as Dialog's description does; the action row offset (space.150); the page under Components rather than a new feedback section.",
+          "HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads \"title text\" beside the \"title\" toggle, as Dialog's description does; the action row offset (space.150); the page under Components rather than a new feedback section.",
           "HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal's own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.",
           "The brief's bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.",
           "HELD FOR THE OWNER (#3225, DRAFT): the slot part is renamed `richBody`, so its SLOT property reads richBody in the panel, because a set holds one property per name and the approved `body` boolean needs `body`; the link gap is space.050, about one word space; the link text is the nested Link's own label, set on the instance as the action's \"Action\" is, because a host property cannot reach a nested instance's layer."

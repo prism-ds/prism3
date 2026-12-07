@@ -928,7 +928,7 @@ const buildSingle = async (id: string) => {
     vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
     styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-    // No component seeded: the icons' own `icon/FPO-default-icon` is one of the glyphs this build makes.
+    // No component seeded: the icons' own `icon/placeholder` is one of the glyphs this build makes.
     // #2379: SCALE children follow their frame, as on the host, so a built glyph fits its frame.
     comps: [], page, liveRoot: true, identities: true, liveComponents: true, scaleConstrained: true,
   }) as any;

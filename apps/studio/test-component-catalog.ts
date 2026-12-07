@@ -82,8 +82,8 @@ for (const d of componentDefs) {
   ok(JSON.stringify(e.nests) === JSON.stringify(want), `${d.id}: nests ${want.join(', ') || 'nothing'}, as the plugin's dependency pre-build reads the plans — the catalog says ${e.nests.join(', ') || 'nothing'}`);
 }
 ok(projected >= 20, `the projector built ${projected} definitions here (floor 20)`);
-// Legacy's projection used `FPO-default-icon` with no prefix; the swap name does not change a count.
-const legacyButton = figmaAnatomySet(componentDefs.find((d) => d.id === 'button')!, { swapTarget: 'FPO-default-icon' }).length;
+// Legacy's projection used `placeholder` with no prefix; the swap name does not change a count.
+const legacyButton = figmaAnatomySet(componentDefs.find((d) => d.id === 'button')!, { swapTarget: 'placeholder' }).length;
 ok(committed.find((e) => e.id === 'button')?.members === legacyButton, `Button's count is the one the legacy picker showed (${legacyButton})`);
 
 console.log('\n3. Literal arms, from the definitions\' documented shape');

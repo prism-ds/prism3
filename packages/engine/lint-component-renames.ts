@@ -67,7 +67,7 @@ const FLOOR_DEFS = 20;
 
 /** The swap target the real caller nominates (`apps/plugin/src/main.ts`). The coordinates do not
  *  depend on it, but a def that refuses to project without one would drop out of the baseline. */
-const SWAP_TARGET = 'FPO-default-icon';
+const SWAP_TARGET = 'placeholder';
 
 const git = (...args: string[]): { ok: boolean; out: string; err: string } => {
   const r = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });

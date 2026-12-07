@@ -184,7 +184,7 @@
  *                  outcome's misses (#2373). Mutation: the stamp written before the record → `recordfail/unstamped`,
  *                  `recordfail/out of date`, `recordfail/set member`. The verdict reading no misses (#2477) →
  *                  `recordfail/verdict`, `recordfail/set verdict`, `misses/other`. A skip on a member whose name is a
- *                  prefix of a refused one's (`name=check` / `name=check-circle`) hiding that refusal → `recordfail/prefix`.
+ *                  prefix of a refused one's (`name=check` / `name=status-success`) hiding that refusal → `recordfail/prefix`.
  *   unrecorded single/…  the icons with no as-built record: updated and named by default, recorded after; under
  *                  `noBaseline: 'skip'`, left exactly and named (#2373). Mutations: the default skipping →
  *                  `unrecorded single/updated`; the choice ignored → `unrecorded single/skip`.
@@ -2584,25 +2584,25 @@ const singleWorld = async (plans: AnatomyPlan[], extraVars: string[] = [], o: { 
   const next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as Record<string, unknown>).descendantFills = 'color/icon/secondary'; return q; });
   const t = { def: 'icon', plans: next, single: true };
   const pre = await previewUpdate(w.host, [t]);
-  ok(pre.sets[0]?.counts.update === 48, `premise: the dry run reads all 48 icons out of date (${JSON.stringify(pre.sets[0]?.counts)})`);
+  ok(pre.sets[0]?.counts.update === 42, `premise: the dry run reads all 42 icons out of date (${JSON.stringify(pre.sets[0]?.counts)})`);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const v = applyVerdict(res);
-  ok(v.ok && v.headline === '✓ updated 48 in place', `single/update: ${v.headline} (${v.lines.slice(0, 2).join(' | ').slice(0, 220)})`);
+  ok(v.ok && v.headline === '✓ updated 42 in place', `single/update: ${v.headline} (${v.lines.slice(0, 2).join(' | ').slice(0, 220)})`);
   const after = new Map(w.comps().map((c) => [String(c.name), { key: String(c.key), id: String(c.id) }] as const));
-  ok(after.size === 48 && [...before].every(([n, b]) => after.get(n)?.key === b.key && after.get(n)?.id === b.id), 'single/keys: every icon keeps its key and id');
+  ok(after.size === 42 && [...before].every(([n, b]) => after.get(n)?.key === b.key && after.get(n)?.id === b.id), 'single/keys: every icon keeps its key and id');
   const sec = (await w.api.variables.getLocalVariablesAsync()).find((x: { name: string }) => x.name.endsWith('/color/icon/secondary')).id;
   const inked = w.comps().filter((c) => ((c.children as Node[]) ?? []).filter((k) => k.type === 'VECTOR').every((k) => (k.fills as { boundVariables?: { color?: { id: string } } }[])[0]?.boundVariables?.color?.id === sec)).length;
-  ok(inked === 48, `single/written: every icon's ink is the plan's new color (${inked})`);
+  ok(inked === 42, `single/written: every icon's ink is the plan's new color (${inked})`);
   const post = (await previewUpdate(w.host, [t])).sets[0];
   const markers = w.comps().filter((c) => (c.getSharedPluginData as (a: string, b: string) => string)(NS, 'memberUpdating') !== '').length;
-  ok(post.counts.current === 48 && markers === 0, `single/finished: each icon is finished as a set member is, current with its marker off (${JSON.stringify(post.counts)}, ${markers} markers left)`);
+  ok(post.counts.current === 42 && markers === 0, `single/finished: each icon is finished as a set member is, current with its marker off (${JSON.stringify(post.counts)}, ${markers} markers left)`);
 }
 {
   const plans = plansOf('icon');
   const w = await singleWorld(plans.filter((_, i) => i !== 5));
   const res = await applyUpdate(w.host, w.api as any, [{ def: 'icon', plans, single: true }], previewHashOf(await previewUpdate(w.host, [{ def: 'icon', plans, single: true }])));
   const at = w.comps().map((c) => `${c.x},${c.y}`);
-  ok(res.outcomes[0]?.added === 1 && w.comps().length === 48 && new Set(at).size === at.length,
+  ok(res.outcomes[0]?.added === 1 && w.comps().length === 42 && new Set(at).size === at.length,
     `single/add: the glyph the plan gained is built, in a slot no other icon holds (${res.outcomes[0]?.added}, ${w.comps().length} icons, ${new Set(at).size} distinct places)`);
 }
 {
@@ -2621,7 +2621,7 @@ const singleWorld = async (plans: AnatomyPlan[], extraVars: string[] = [], o: { 
     `single/owner: the owner's hand-made icon is left exactly as it is, and named (${JSON.stringify(res.outcomes[0]?.skipped)})`);
 }
 // #3076, owner decision 2026-11-20 A: BRAND ART THAT DUPLICATES AN ICON IS REPORTED, NEVER BLOCKED. The brand's set is
-// built, then updated to a new ink. Its `dash` is core `minus` (and so `minus-filled`) drawn the other way round, its
+// built, then updated to a new ink. Its `dash` is core `minus` drawn the other way round, its
 // `oblique` is core `slash` from another start vertex; its `checkmark` is core `check`'s art, and `check` is mapped away,
 // so no duplicate. Absolute `L` only: the shim reads a path's numbers as x,y pairs (see the provider logos below), and
 // `test.ts` holds the relative spellings.
@@ -2634,12 +2634,12 @@ const singleWorld = async (plans: AnatomyPlan[], extraVars: string[] = [], o: { 
   const next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as Record<string, unknown>).descendantFills = 'color/icon/secondary'; return q; });
   const t = { def: 'icon', plans: next, single: true };
   const pre = await previewUpdate(w.host, [t]);
-  ok(JSON.stringify(pre.iconDuplicates) === JSON.stringify([['dash', 'minus', 'minus-filled'], ['oblique', 'slash']]),
+  ok(JSON.stringify(pre.iconDuplicates) === JSON.stringify([['dash', 'minus'], ['oblique', 'slash']]),
     `#3076 duplicate art/reported: the dry run names each brand glyph that draws an icon's shape, with it (got ${JSON.stringify(pre.iconDuplicates)})`);
   const v = previewVerdict(pre);
-  ok(v.lines.includes('Icons: 2 groups draw the same shape (dash, minus and minus-filled; oblique and slash). Each is built as its own icon.'),
+  ok(v.lines.includes('Icons: 2 groups draw the same shape (dash and minus; oblique and slash). Each is built as its own icon.'),
     `#3076 duplicate art/summary: the dry run summary carries the line (${JSON.stringify(v.lines.filter((l) => l.startsWith('Icons')))})`);
-  ok(v.ok && !pre.refused.length && !pre.missing.length && pre.sets.length === 1 && !pre.sets[0].blockers.length && pre.sets[0].counts.update === 50,
+  ok(v.ok && !pre.refused.length && !pre.missing.length && pre.sets.length === 1 && !pre.sets[0].blockers.length && pre.sets[0].counts.update === 44,
     `#3076 duplicate art/not blocked: the set is checked with no blocker and all 50 icons to update (${v.headline}; ${JSON.stringify(pre.sets[0]?.blockers)}; ${JSON.stringify(pre.sets[0]?.counts)})`);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const av = applyVerdictOf(res);
@@ -2749,8 +2749,8 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   ok(JSON.stringify(nowVec?.vectorPaths) === JSON.stringify(REDRAWN) && applyVerdict(res).ok,
     `redraw/kept: the update keeps the designer's drawing rather than laying a fresh import over it (${JSON.stringify(nowVec?.vectorPaths)?.slice(0, 80)}; ${applyVerdict(res).headline})`);
   const post = (await previewUpdate(w.host, [t])).sets[0];
-  ok(post.handEdits.some((h) => h.member === member && h.path === '.') && post.counts.current === 47,
-    `redraw/still listed: the next dry run still reports the redraw, and the other 47 read current (${JSON.stringify(post.handEdits.filter((h) => h.member === member))}; ${JSON.stringify(post.counts)})`);
+  ok(post.handEdits.some((h) => h.member === member && h.path === '.') && post.counts.current === 41,
+    `redraw/still listed: the next dry run still reports the redraw, and the other 41 read current (${JSON.stringify(post.handEdits.filter((h) => h.member === member))}; ${JSON.stringify(post.counts)})`);
   // CONTROL: an untouched glyph's artwork reads the same across a rebuild, so the arm cannot fire on every glyph.
   ok(!pre.sets[0].handEdits.some((h) => h.member !== member), `redraw/control: no other glyph reads as redrawn (${pre.sets[0].handEdits.filter((h) => h.member !== member).length})`);
 }
@@ -2782,12 +2782,12 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   const named = res.outcomes[0]?.misses.filter((x) => x.startsWith(`name=${String(hit.name).split('/').pop()}.asBuilt -> NOT RECORDED`)) ?? [];
   ok(named.length === 1, `recordfail/named: the outcome names the icon as not recorded (${JSON.stringify(named)}; ${v.headline})`);
   const post = (await previewUpdate(w.host, [t])).sets[0];
-  ok(post.counts.current === 47 && post.counts.current + (post.counts.update ?? 0) + (post.counts.noBaseline ?? 0) === 48 && !post.handEdits.some((h) => h.member.endsWith(String(hit.name).split('/').pop()!)),
-    `recordfail/out of date: the next dry run reads it out of date, never current, the other 47 current (${JSON.stringify(post.counts)})`);
+  ok(post.counts.current === 41 && post.counts.current + (post.counts.update ?? 0) + (post.counts.noBaseline ?? 0) === 42 && !post.handEdits.some((h) => h.member.endsWith(String(hit.name).split('/').pop()!)),
+    `recordfail/out of date: the next dry run reads it out of date, never current, the other 41 current (${JSON.stringify(post.counts)})`);
   const glyph = String(hit.name).split('/').pop();
-  ok(!v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines[0] === 'icon: 47 updated in place.'
+  ok(!v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines[0] === 'icon: 41 updated in place.'
     && v.lines.includes(`icon: 1 variant not finished — name=${glyph} (its as-built record could not be written). It still reads as out of date; run Update file again to finish it.`),
-    `recordfail/verdict: the verdict is not a ✓, counts 47 updated and names the icon not finished (${JSON.stringify(v)})`);
+    `recordfail/verdict: the verdict is not a ✓, counts 41 updated and names the icon not finished (${JSON.stringify(v)})`);
 }
 {
   // THE SAME FAILURE ON A SET MEMBER: `finishUpdated` is the set path's finish too, called from its own loop.
@@ -2814,15 +2814,15 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
 }
 {
   // A SKIPPED MEMBER WHOSE NAME IS A PREFIX OF AN UPDATED ONE'S (#2477 review). The shipped icons hold such pairs
-  // (`name=check` / `name=check-circle`), and a miss names a member by its whole name, so the skip on `name=check` (a
-  // layer added by hand) must not swallow the record refused on `name=check-circle`. Mutation: the skipped-member
+  // (`name=check` / `name=status-success`), and a miss names a member by its whole name, so the skip on `name=check` (a
+  // layer added by hand) must not swallow the record refused on `name=status-success`. Mutation: the skipped-member
   // filter matching by substring again → `recordfail/prefix`.
   const plans = plansOf('icon');
   const w = await singleWorld(plans, ['color/icon/secondary']);
   const t = { def: 'icon', plans: reinked(plans), single: true };
   const glyphOf = (c: Node): string => String(c.name).split('/').pop()!;
   const skip = w.comps().find((c) => glyphOf(c) === 'check')!;
-  const hit = w.comps().find((c) => glyphOf(c) === 'check-circle')!;
+  const hit = w.comps().find((c) => glyphOf(c) === 'status-success')!;
   const extra = (w.api.createFrame as () => Node)();
   extra.name = 'designer note';
   (skip.appendChild as (c: Node) => void)(extra);
@@ -2836,23 +2836,23 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   hit.setSharedPluginData = real;
   const o = res.outcomes[0];
   const v = applyVerdict(res);
-  ok(o?.skipped.some((x) => x.member === 'name=check') && o.misses.some((x) => x.startsWith('name=check-circle.asBuilt -> NOT RECORDED'))
+  ok(o?.skipped.some((x) => x.member === 'name=check') && o.misses.some((x) => x.startsWith('name=status-success.asBuilt -> NOT RECORDED'))
     && !v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines[0] === 'icon: 46 updated in place, 1 left as it is.'
-    && v.lines.includes('icon: 1 variant not finished — name=check-circle (its as-built record could not be written). It still reads as out of date; run Update file again to finish it.'),
-    `recordfail/prefix: a skip on name=check leaves the refused record on name=check-circle in the misses and the verdict (skipped ${JSON.stringify(o?.skipped)}; misses ${JSON.stringify(o?.misses)}; ${JSON.stringify(v)})`);
+    && v.lines.includes('icon: 1 variant not finished — name=status-success (its as-built record could not be written). It still reads as out of date; run Update file again to finish it.'),
+    `recordfail/prefix: a skip on name=check leaves the refused record on name=status-success in the misses and the verdict (skipped ${JSON.stringify(o?.skipped)}; misses ${JSON.stringify(o?.misses)}; ${JSON.stringify(v)})`);
 }
 {
   // WHICH MEMBER A MISS NAMES, as whole names (#2477 review), on misses written out by hand in the build's own forms.
-  // `known` leaves `name=check-circle` out, as a member this run adds is left out of it, so the prefix rows rest on the
+  // `known` leaves `name=status-success` out, as a member this run adds is left out of it, so the prefix rows rest on the
   // boundary alone. Mutations: no boundary after the name → `misses/whole name` (the prefix rows); the longer-name rule
   // dropped → the dotted row.
   const known = ['name=check', 'size=1', 'size=1.5'];
   const rows: [string, string, boolean][] = [
     ['name=check.asBuilt -> NOT RECORDED (x)', 'name=check', true],
-    ['name=check-circle.asBuilt -> NOT RECORDED (x)', 'name=check', false],
+    ['name=status-success.asBuilt -> NOT RECORDED (x)', 'name=check', false],
     ['name=check/label.slot -> NOT MADE (x)', 'name=check', true],
-    ['footprint -> name=check-circle measures 24x24 but name=check measures 20x20 (same g)', 'name=check', true],
-    ['footprint -> name=check-circle measures 24x24 but name=plus measures 20x20 (same g)', 'name=check', false],
+    ['footprint -> name=status-success measures 24x24 but name=check measures 20x20 (same g)', 'name=check', true],
+    ['footprint -> name=status-success measures 24x24 but name=plus measures 20x20 (same g)', 'name=check', false],
     ['size=1.5.asBuilt -> NOT RECORDED (x)', 'size=1', false],
     ['size=1.5.asBuilt -> NOT RECORDED (x)', 'size=1.5', true],
   ];
@@ -2936,16 +2936,16 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   for (const c of w.comps()) putPd(c, BASELINE_KEY, '');
   const t = { def: 'icon', plans: reinked(plans), single: true };
   const pre = await previewUpdate(w.host, [t]);
-  ok(pre.sets[0]?.counts.noBaseline === 48, `premise: the dry run reads all 48 icons with no record (${JSON.stringify(pre.sets[0]?.counts)})`);
+  ok(pre.sets[0]?.counts.noBaseline === 42, `premise: the dry run reads all 42 icons with no record (${JSON.stringify(pre.sets[0]?.counts)})`);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const o = res.outcomes[0];
   const v = applyVerdict(res);
-  ok(v.ok && o?.updated.length === 48 && o.unrecorded.length === 48,
+  ok(v.ok && o?.updated.length === 42 && o.unrecorded.length === 42,
     `unrecorded single/updated: by default every record-less icon is updated and named as updated without a record (${v.headline}; ${o?.updated.length} updated, ${o?.unrecorded.length} unrecorded)`);
   const sec = await varIdOf(w as unknown as World, 'color/icon/secondary');
   const inked = w.comps().filter((c) => ((c.children as Node[]) ?? []).filter((k) => k.type === 'VECTOR').every((k) => (k.fills as { boundVariables?: { color?: { id: string } } }[])[0]?.boundVariables?.color?.id === sec)).length;
   const post = (await previewUpdate(w.host, [t])).sets[0];
-  ok(inked === 48 && post.counts.current === 48 && w.comps().every((c) => !!pdOf(c, BASELINE_KEY)),
+  ok(inked === 42 && post.counts.current === 42 && w.comps().every((c) => !!pdOf(c, BASELINE_KEY)),
     `unrecorded single/recorded: each takes the plan's ink and a record, and reads current after (${inked} inked; ${JSON.stringify(post.counts)})`);
 }
 {
@@ -2960,8 +2960,8 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre), { choices: { noBaseline: 'skip' } });
   const o = res.outcomes[0];
   const post = (await previewUpdate(w.host, [t])).sets[0];
-  ok(o?.updated.length === 47 && dump() === before && JSON.stringify(o.skipped.map((x) => x.reason)) === JSON.stringify(['no as-built record']) && post.counts.noBaseline === 1,
-    `unrecorded single/skip: under noBaseline 'skip' the record-less icon is left exactly as it is and named, the other 47 updated (${o?.updated.length}, ${JSON.stringify(o?.skipped)}, ${dump() === before ? 'untouched' : 'written'}; ${JSON.stringify(post.counts)})`);
+  ok(o?.updated.length === 41 && dump() === before && JSON.stringify(o.skipped.map((x) => x.reason)) === JSON.stringify(['no as-built record']) && post.counts.noBaseline === 1,
+    `unrecorded single/skip: under noBaseline 'skip' the record-less icon is left exactly as it is and named, the other 41 updated (${o?.updated.length}, ${JSON.stringify(o?.skipped)}, ${dump() === before ? 'untouched' : 'written'}; ${JSON.stringify(post.counts)})`);
 }
 {
   // A DUPLICATE OF THE FILE, FOR THE SINGLE COMPONENTS (#2436): `format/duplicate` for the icons and the spinner. The
@@ -3280,6 +3280,37 @@ section('single, marks — a mark built under its former kind is renamed in plac
   const after2 = new Map(w2.comps().map((x) => [String(x.name), { key: String(x.key), id: String(x.id) }] as const));
   ok(applyVerdict(res2).ok && after2.size === 3 && Object.entries(OLD2).every(([now, was]) => after2.get(now)?.key === before2.get(was)?.key && after2.get(now)?.id === before2.get(was)?.id),
     `marks/two hops: apply — \`brand-mark/card/<x>\` is \`provider-logo/payment/<x>\`, each in place, keeping its key and id (${applyVerdict(res2).headline}; ${[...after2.keys()].join(', ')})`);
+}
+
+section('single, icons — a file built before the role rename has each icon renamed in place (#5123)');
+{
+  // Typed from the owner's decision (the research comment's table), never read from COMPONENT_RENAMES: each current name
+  // and the name a file built before #5123 holds it under. Three renamed, by drawing (the triangle was `warning-triangle`),
+  // the swap placeholder among them, and one retired name, built as its twin's drawing under its own name.
+  const TYPED: Record<string, string> = { 'status-warning': 'warning-triangle', placeholder: 'FPO-default-icon', show: 'eye' };
+  const RETIRED = 'plus-filled';
+  const base = plansOf('icon').filter((p) => [...Object.keys(TYPED), 'plus', 'check'].includes(String(p.coord.name)));
+  const twin = base.find((p) => p.coord.name === 'plus')!;
+  const retired = { ...JSON.parse(JSON.stringify(twin)), coord: { ...twin.coord, name: RETIRED } } as AnatomyPlan;
+  const w = await singleWorld([...base, retired]);
+  const FORMER: Record<string, string> = Object.fromEntries(Object.entries(TYPED).map(([now, was]) => [`icon/${now}`, `icon/${was}`]));
+  for (const c of w.comps()) if (FORMER[String(c.name)]) c.name = FORMER[String(c.name)];
+  const before = new Map(w.comps().map((c) => [String(c.name), { key: String(c.key), id: String(c.id) }] as const));
+  ok(Object.values(FORMER).every((n) => before.has(n)) && before.has(`icon/${RETIRED}`) && before.size === 6,
+    `premise: three icons sit under their former names and a retired one under its own (${[...before.keys()].join(', ')})`);
+  const t = { def: 'icon', plans: base, single: true };
+  const pre = await previewUpdate(w.host, [t]);
+  const c = pre.sets[0]?.counts;
+  ok(c?.rename === 3 && c.add === 0 && (c.drop ?? 0) === 1,
+    `icons/rename: dry run — the three former names read as icons to rename, the retired one as kept and marked deprecated, none to add (${JSON.stringify(c)})`);
+  const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
+  const after = new Map(w.comps().map((x) => [String(x.name), { key: String(x.key), id: String(x.id) }] as const));
+  const kept = Object.entries(FORMER).every(([now, was]) => after.get(now)?.key === before.get(was)?.key && after.get(now)?.id === before.get(was)?.id);
+  ok(applyVerdict(res).ok && Object.values(FORMER).every((n) => !after.has(n)) && kept,
+    `icons/rename: apply — each icon renamed in place to its role name, keeping its key and id, so every placed instance stays linked (${applyVerdict(res).headline}; ${[...after.keys()].join(', ')})`);
+  const gone = w.comps().find((x) => String(x.name) === `icon/${RETIRED}`);
+  ok(after.get(`icon/${RETIRED}`)?.id === before.get(`icon/${RETIRED}`)?.id && String(gone?.description ?? '').startsWith(DEPRECATED_MARK),
+    `icons/retired: icon/${RETIRED} is kept, same id, and marked deprecated, never deleted (${String(gone?.description ?? '').slice(0, 60)})`);
 }
 
 section('noop — a set already current is not written');
@@ -4955,7 +4986,7 @@ section('verify reads what the host draws — damage the HOST makes behind the e
     };
     for (const c of w.comps()) walk(c, String(c.name));
   }
-  ok(count >= 48 && over.length === 0, `drawn/glyphs: every glyph the icons and the spinner hold fits its frame after an update in place (${count} glyphs; ${over.length} overflow${over.length ? `, e.g. ${over.slice(0, 2).join(' | ')}` : ''})`);
+  ok(count >= 42 && over.length === 0, `drawn/glyphs: every glyph the icons and the spinner hold fits its frame after an update in place (${count} glyphs; ${over.length} overflow${over.length ? `, e.g. ${over.slice(0, 2).join(' | ')}` : ''})`);
 }
 
 /* ── a mixed set ──────────────────────────────────────────────────────────────────────────────────────── */
@@ -4996,14 +5027,14 @@ section('mixed — in a set the build updates, a member from an earlier plugin s
   }
   const t = { def: 'icon', plans, single: true };
   const pre = await previewUpdate(w.host, [t]);
-  ok(pre.sets[0]?.counts.revisionUnknown === 48 && previewVerdict(pre).headline === '✓ No changes found',
-    `premise: all 48 icons read "built by an earlier plugin", and nothing changes (${JSON.stringify(pre.sets[0]?.counts)}; ${previewVerdict(pre).headline})`);
+  ok(pre.sets[0]?.counts.revisionUnknown === 42 && previewVerdict(pre).headline === '✓ No changes found',
+    `premise: all 42 icons read "built by an earlier plugin", and nothing changes (${JSON.stringify(pre.sets[0]?.counts)}; ${previewVerdict(pre).headline})`);
   const logs = w.comps().map((c) => watchWrites(c));
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const other = logs.flat().filter((x) => !new RegExp(`setSharedPluginData\\(${NS}, (${STAMP_KEY}|${BASELINE_KEY})\\)$`).test(x));
   const again = (await previewUpdate(w.host, [t])).sets[0];
-  ok(res.outcomes[0]?.restamped?.length === 48 && other.length === 0 && again.counts.current === 48,
-    `single/stamped: each icon takes its stamp and nothing else, and all 48 read current (${res.outcomes[0]?.restamped?.length} stamped; ${other.length} other writes; ${JSON.stringify(again.counts)}; ${applyVerdict(res).headline})`);
+  ok(res.outcomes[0]?.restamped?.length === 42 && other.length === 0 && again.counts.current === 42,
+    `single/stamped: each icon takes its stamp and nothing else, and all 42 read current (${res.outcomes[0]?.restamped?.length} stamped; ${other.length} other writes; ${JSON.stringify(again.counts)}; ${applyVerdict(res).headline})`);
 }
 
 {
@@ -5024,14 +5055,14 @@ section('mixed — in a set the build updates, a member from an earlier plugin s
   const pre = await previewUpdate(w.host, [t]);
   const st = pre.sets[0];
   const stateOf = st?.states.find((x) => x.member === `name=${String(hit.name).replace(/^icon\//, '')}`)?.state;
-  ok(stateOf === 'update' && st?.counts.revisionUnknown === 47 && st.changes.some((c) => c.field === 'fills' && /stored #000000/.test(c.from)),
+  ok(stateOf === 'update' && st?.counts.revisionUnknown === 41 && st.changes.some((c) => c.field === 'fills' && /stored #000000/.test(c.from)),
     `single/damage: the icon drawn black under its binding reads "to update", named, though its record matches and its stamp is an earlier plugin's (${stateOf}; ${st?.counts.revisionUnknown} from an earlier plugin; ${st?.changes.map((c) => `${c.field}: ${c.from}`).join(' | ')})`);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const vars = await varsById(w.api as any);
   const left = w.comps().flatMap((c) => drawnFaults(c, vars));
   const again = (await previewUpdate(w.host, [t])).sets[0];
-  ok(applyVerdict(res).ok && res.outcomes[0]?.updated.length === 1 && res.outcomes[0]?.restamped?.length === 47 && left.length === 0 && again.counts.current === 48,
-    `single/damage repaired: the update re-applies that icon, which then draws its variable's color; the other 47 take their stamps; all 48 read current (${applyVerdict(res).headline}; ${res.outcomes[0]?.updated.length} updated, ${res.outcomes[0]?.restamped?.length} stamped; ${left.length} faults; ${again.counts.current} current)`);
+  ok(applyVerdict(res).ok && res.outcomes[0]?.updated.length === 1 && res.outcomes[0]?.restamped?.length === 41 && left.length === 0 && again.counts.current === 42,
+    `single/damage repaired: the update re-applies that icon, which then draws its variable's color; the other 41 take their stamps; all 42 read current (${applyVerdict(res).headline}; ${res.outcomes[0]?.updated.length} updated, ${res.outcomes[0]?.restamped?.length} stamped; ${left.length} faults; ${again.counts.current} current)`);
 }
 
 {
@@ -5869,14 +5900,14 @@ section('icons — a set built with inline glyphs updates to icon instances, as 
     const { pre, res } = await confirm(w, [{ def: 'field-message', plans }]);
     const named = pre.sets[0].changes.filter((c) => c.part.endsWith('errorGlyph') && (c.field === 'type' || c.field === 'nestTarget'));
     // The read-back's `nestTarget` predicate is what names it: the file holds a FRAME where the plan wants an instance.
-    ok(named.some((c) => c.field === 'nestTarget' && /^FRAME/.test(c.from) && /icon\/warning-triangle/.test(c.to)),
-      `icons/dry run: the error glyph's move is NAMED — the file's FRAME against the plan's instance of icon/warning-triangle — not a silent re-apply (${JSON.stringify(named.map((c) => [c.field, c.from, c.to]))})`);
+    ok(named.some((c) => c.field === 'nestTarget' && /^FRAME/.test(c.from) && /icon\/status-danger/.test(c.to)),
+      `icons/dry run: the error glyph's move is NAMED — the file's FRAME against the plan's instance of icon/status-danger — not a silent re-apply (${JSON.stringify(named.map((c) => [c.field, c.from, c.to]))})`);
     // The default member draws no glyph, so it is current; the three status members change.
     ok(pre.sets[0].counts.update === 3 && pre.sets[0].counts.current === 1 && !pre.sets[0].blockers.length, `icons/dry run: the 3 status members read out of date and the glyph-free default current, none blocked (${JSON.stringify(pre.sets[0].counts)})`);
     ok(applyVerdict(res).ok, `icons/apply: ${applyVerdict(res).headline} (${JSON.stringify(applyVerdict(res).lines).slice(0, 240)})`);
     const after = identityOf(w.set());
     const newErr = err();
-    ok(newErr?.type === 'INSTANCE' && mainName(newErr) === 'icon/warning-triangle', `icons/after: the error glyph is an INSTANCE of icon/warning-triangle (${String(newErr?.type)} of ${mainName(newErr)})`);
+    ok(newErr?.type === 'INSTANCE' && mainName(newErr) === 'icon/status-danger', `icons/after: the error glyph is an INSTANCE of icon/status-danger (${String(newErr?.type)} of ${mainName(newErr)})`);
     ok(!!oldErr && !!newErr && oldErr.id !== newErr.id, `icons/child id: the glyph's node is replaced, so its id CHANGES (${String(oldErr?.id)} → ${String(newErr?.id)}) — an override on the old inline glyph does not carry over`);
     const membersKept = [...before.members].every(([name, b]) => after.members.get(name)?.id === b.id && after.members.get(name)?.key === b.key);
     ok(membersKept, 'icons/members: every member keeps its key and id; only the glyph node is new');
@@ -5907,7 +5938,7 @@ section('icons — a set built with inline glyphs updates to icon instances, as 
     const stamps = membersOf(w.set()).map((m) => (m.getSharedPluginData as (a: string, b: string) => string)(NS, STAMP_KEY)).join();
     const pre = await previewUpdate(w.host, [{ def: 'field-message', plans }]);
     const b = pre.sets[0].blockers.join('; ');
-    ok(/Not in this file: icon\/check-circle, icon\/error-circle, icon\/warning-triangle\. Build icon first/.test(b), `icons/absent: the dry run refuses the set and names the icons to build first (${b})`);
+    ok(/Not in this file: icon\/status-danger, icon\/status-success, icon\/status-warning\. Build icon first/.test(b), `icons/absent: the dry run refuses the set and names the icons to build first (${b})`);
     await applyUpdate(w.host, w.api as any, [{ def: 'field-message', plans }], previewHashOf(pre));
     ok(membersOf(w.set()).map((m) => (m.getSharedPluginData as (a: string, b: string) => string)(NS, STAMP_KEY)).join() === stamps, 'icons/absent: nothing is written — every stamp is as it was');
   }

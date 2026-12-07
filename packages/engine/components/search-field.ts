@@ -15,7 +15,7 @@
  *    `fieldStyleFor` in `anatomy-figma.ts`, then drawn by the same `applyFieldStyle` every field uses. No Figma axis
  *    and no per-instance prop, so the set stays 84 members.
  *  · THE LEADING GLYPH IS `search` AND SHOWN by default (Prism 2's `leadingIcon: true`).
- *  · THE CLEAR BUTTON (Q?3 A) is TextField's trailing glyph, starting at `close-filled` and built hidden; a designer
+ *  · THE CLEAR BUTTON (Q?3 A) is TextField's trailing glyph, starting at `clear` and built hidden; a designer
  *    shows it on a filled instance. The code behavior is in `codeOnly`.
  *  · THE LABEL (Q?4 A) is visible by default. `hideLabel` hides it visually in code and keeps it in the accessibility
  *    tree; in Figma a `label` switch removes it from the member.
@@ -54,7 +54,7 @@ const built: ComponentDef = makeTextField({
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Focusable, copyable and submitted, and passes contrast. The clear button is not shown, because the value cannot change.' },
     { name: 'autoComplete', type: 'string (WHATWG token)', required: false, description: 'Usually off for a site search, so the browser does not offer earlier queries over the page. Pass a token where a saved value helps.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'The search glyph before the value, aria-hidden and never the accessible name. Shown by default; turn it off or swap it where the field\'s purpose needs a different mark.' },
-    { name: 'trailingIcon', type: 'slot', required: false, description: 'The clear button\'s glyph, close-filled by default. In code the clear button is a focusable button named "Clear search", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the 20px glyph, and adds no height to the field.' },
+    { name: 'trailingIcon', type: 'slot', required: false, description: 'The clear button\'s glyph, clear by default. In code the clear button is a focusable button named "Clear search", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the 20px glyph, and adds no height to the field.' },
     { name: 'onClear', type: 'function', required: false, description: 'Called after the clear button empties the field, with focus back on the input.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Results are loading; sets aria-busy and does not block typing.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type, the nested label and the padding scale with it. Every size keeps the 44px target. small is for fine pointers only: on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand\'s Search field style setting, not a prop.' },
@@ -65,7 +65,7 @@ const built: ComponentDef = makeTextField({
   edge: 'trailing-glyph',
   valueDefault: 'Entered text',
   leading: { glyph: 'search', shown: true },
-  trailing: { glyph: 'close-filled' },
+  trailing: { glyph: 'clear' },
   labelSwitch: true,
   codeOnly: [
     {
@@ -215,7 +215,7 @@ const built: ComponentDef = makeTextField({
       'Four statuses kept (Q?6 A), rather than Prism 2\'s set with no status axis (B), so the field stays one factory call.',
     ],
     unverified: [
-      'The leading glyph is built shown and starts at `search`, the clear glyph hidden at `close-filled` (`swapDefault`). That a live host keeps the swap defaults when a designer swaps a placed field\'s variant is the standing nesting caveat.',
+      'The leading glyph is built shown and starts at `search`, the clear glyph hidden at `clear` (`swapDefault`). That a live host keeps the swap defaults when a designer swaps a placed field\'s variant is the standing nesting caveat.',
     ],
     evolution: [
       'Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899).',

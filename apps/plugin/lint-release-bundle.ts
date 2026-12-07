@@ -257,7 +257,7 @@ for (const m of NETWORK_ONLY) {
 // The paste shell (#5000): its own output carries every marker, and no plugin build carries any.
 const controlDef = componentDefs.find((d) => d.id === PASTE_CONTROL);
 ok(!!controlDef, `PASTE IN BUNDLE: the control def '${PASTE_CONTROL}' exists`, 'pick another def whose set prefers the icons (an INSTANCE_SWAP with preferIcons) and update PASTE_CONTROL');
-const pasted = controlDef ? planSetChunks(figmaAnatomySet(controlDef, { swapTarget: 'FPO-default-icon' })).map((c) => c.js).join('\n') : '';
+const pasted = controlDef ? planSetChunks(figmaAnatomySet(controlDef, { swapTarget: 'placeholder' })).map((c) => c.js).join('\n') : '';
 const BUILDS = [['dist', dev], ...rels] as const;
 for (const m of PASTE_ONLY) {
   ok(pasted.includes(m.text), `PASTE IN BUNDLE [${m.name}] is in the paste shell's own payload for ${PASTE_CONTROL}, so its absence from a build means something`,

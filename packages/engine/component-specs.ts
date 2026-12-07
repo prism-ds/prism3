@@ -54,7 +54,7 @@ export const COMPONENT_SPECS_SCHEMA = 'prism3-component-specs/1.1';
 
 /** The swap target the plugin nominates (`apps/plugin/src/main.ts`'s `SWAP_TARGET`). A nomination, not data:
  *  the model never reports it, but projecting without one builds a different plan from the one Apply builds. */
-const SWAP_TARGET = 'FPO-default-icon';
+const SWAP_TARGET = 'placeholder';
 
 // ---- types ------------------------------------------------------------------------------------
 

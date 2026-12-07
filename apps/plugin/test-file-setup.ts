@@ -597,7 +597,7 @@ console.log('4. taxonomy coverage of componentDefs');
 // ── 5. targetPage routes placement off currentPage ───────────────────────────────────────────────
 console.log('5. applyComponentPlan targetPage routing');
 {
-  const plans = figmaAnatomySet(fieldLabel, { swapTarget: 'icon/FPO-default-icon' });
+  const plans = figmaAnatomySet(fieldLabel, { swapTarget: 'icon/placeholder' });
   const currentKids: unknown[] = [];
   const shim = makeShim({ page: { children: currentKids as never[] } }) as never;
   const targetKids: CompNode[] = [];

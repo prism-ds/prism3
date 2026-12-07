@@ -136,7 +136,9 @@ export const image: ComponentDef = {
       },
       markerGlyph: {
         kind: 'vector',
-        glyph: 'image',
+        // #5123 (owner decision 6, 2026-12-07): a component-owned glyph, the `image` outline drawn inline
+        // (`component-glyphs.ts`), not an instance of `icon/image`: at 180px it is above the icon set's 56px cap.
+        glyph: 'image-empty',
         // Present at `empty` only (OD-I2 A): the `status` axis replaced the `marker` boolean that used to hide it.
         presentWhen: { status: ['empty'] },
         // A LITERAL 180px SQUARE at the nominal width (#1340): 1/3 of the 4:3 frame's shorter side. A def-local
@@ -220,7 +222,7 @@ export const image: ComponentDef = {
         class: 'deferred',
         disposition: 'refused',
         description:
-          'scrim/veil and play-circle overlays — DEFERRED to a follow-up (#1316 residue, owner-held). A wash for text over the image nests the `veil` component, and a video affordance nests the `play-circle` glyph; both are compositions this frame does not carry. Named here so the absence reads as a deferral rather than a gap.',
+          'scrim/veil and play overlays — DEFERRED to a follow-up (#1316 residue, owner-held). A wash for text over the image nests the `veil` component, and a video affordance nests the `play` glyph; both are compositions this frame does not carry. Named here so the absence reads as a deferral rather than a gap.',
       },
       {
         class: 'live-geometry',

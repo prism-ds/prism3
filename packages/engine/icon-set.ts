@@ -22,7 +22,30 @@
  * `arrow-*-s-line`, its check-in-a-circle is `checkbox-circle-line` (it is not a checkbox), and its
  * exclamation-in-a-circle is `error-warning-line`. A consumer would not guess any of the three.
  *
- * ── THE `-filled` SUFFIX, AND A WART WE ARE KEEPING RATHER THAN HIDING ───────────────────────────
+ * ── NAMED BY ROLE (#5123, owner decision of 2026-12-07) ──────────────────────────────────────────────
+ *
+ * Prism3 is a white-label kit: a brand swaps in its own icons, so a name has to survive the drawing changing. The
+ * names follow eight rules (the research on #5123, taken whole):
+ *
+ *   1. Name the job, not the drawing: if a brand could draw it as another shape, use a role name (`status-warning`,
+ *      not `warning-triangle`).
+ *   2. Where one drawing serves several jobs, name the primitive: `plus`, `minus`, `check`, `close`.
+ *   3. Group prefixes: `status-info`, `status-success`, `status-warning`, `status-danger`, so a def can write
+ *      `status-{tone}`.
+ *   4. Directions are physical, as drawn in left-to-right text. RTL is the mirror flag's job.
+ *   5. Style is not in the name. `-solid` is the enclosed, filled form of a role glyph.
+ *   6. An enclosure is art, not name: `play`, not `play-circle`.
+ *   7. Action glyphs take their verb: `show` and `hide`.
+ *   8. Lowercase kebab-case only (`ICON_NAME_SHAPE`, which `emit-icons.ts` holds every name to).
+ *
+ * The rename took 48 names to 42: 25 kept, 17 renamed, 6 retired. Each old name is a deprecated alias for one major
+ * version (`ICON_ALIASES`), and each Figma component is renamed in place, so placed instances stay linked.
+ *
+ * ── THE `-filled` SUFFIX, AND THE WART IT WAS (history: #5123 retired the suffix) ──────────────────
+ *
+ * What follows is the record of why the old `-filled` names existed and why three of them were duplicates. The
+ * duplicates `plus-filled` and `minus-filled` are now aliases of `plus` and `minus`; `close-filled` is `clear`, still
+ * drawn as `close` in this set and declared as such in `lint-glyph-geometry.ts`'s `DUPLICATE_SHAPES`.
  *
  * Line style is NOT an axis. Measured on the current set: 43 files are 33 concepts and only 10 carry
  * both styles, so an `icon.style: line | fill` variant would be undefined for 23 of 33 — an axis whose
@@ -91,15 +114,18 @@
  * a silently unmapped glyph is invisible in exactly the way `icon.name`'s own prop description says
  * a missing glyph must never be.
  *
- * Adding a name is a MINOR contract bump; removing or renaming one is MAJOR. See
- * `docs/30-versioning-and-compatibility.md`.
+ * Adding a name is a MINOR bump of the COMPONENT contract (`COMPONENT_CONTRACT_VERSION`); removing or renaming one is
+ * MAJOR, and a rename also needs a `component-renames.ts` entry so Figma renames the component in place. The token
+ * contract holds no glyph names and does not move. See `docs/30-versioning-and-compatibility.md`.
  */
 
-/** Our glyph name → the source filename in `icons/` (without the `.svg`). */
+/** Our glyph name → the source filename in `icons/` (without the `.svg`). Named by role (#5123, owner decision of
+ *  2026-12-07): see "NAMED BY ROLE" above for the rules and `ICON_ALIASES` below for the names they replaced. */
 export const ICON_SOURCES: Record<string, string> = {
   // ── arrows and chevrons ───────────────────────────────────────────────────────────────────────
   // Remix's `-s-` forms are the chevrons; the bare forms are full arrows. The two read almost
-  // identically in the source vocabulary and do completely different jobs in a UI.
+  // identically in the source vocabulary and do completely different jobs in a UI. Directions are
+  // physical, as drawn in left-to-right text; whether one flips in RTL is `RTL_MIRRORED_GLYPHS`'s job.
   'chevron-down': 'arrow-down-s-line',
   'chevron-up': 'arrow-up-s-line',
   'chevron-left': 'arrow-left-s-line',
@@ -113,44 +139,42 @@ export const ICON_SOURCES: Record<string, string> = {
   'arrow-down-left': 'arrow-left-down-line',
   'arrow-down-right': 'arrow-right-down-line',
 
-  // ── control glyphs ────────────────────────────────────────────────────────────────────────────
-  // `check` and `minus` are the checkbox's two marks — checked and indeterminate. `minus` is
-  // Remix's `subtract`, which reads as an operation rather than a mark.
+  // ── primitives ────────────────────────────────────────────────────────────────────────────────
+  // One drawing that serves several jobs is named for the drawing (rule 2). `check` and `minus` are
+  // also the checkbox's two marks, checked and indeterminate. `minus` is Remix's `subtract`, which
+  // reads as an operation rather than a mark.
   check: 'check-line',
   minus: 'subtract-line',
-  'minus-filled': 'subtract-fill',
   plus: 'add-line',
-  'plus-filled': 'add-fill',
-  'plus-circle': 'add-circle-line',
-  'plus-circle-filled': 'add-circle-fill',
   close: 'close-line',
-  'close-filled': 'close-fill',
+  // The clear-the-field glyph (a search field's trailing button). Byte-identical to `close` in this set
+  // (#917, `DUPLICATE_SHAPES`), and a separate name because a brand may draw it differently: a circled X
+  // is the common one. It was `close-filled`.
+  clear: 'close-fill',
 
   // ── status ────────────────────────────────────────────────────────────────────────────────────
-  // The four status glyphs, and the reason both styles are kept: status is colour AND icon, never
-  // colour alone, and the filled form is the field convention for a status indicator in a banner or
-  // toast (Primer, Carbon, Material all do this). `banner` and `field-message` are both in
-  // `docs/40`'s tranche 2.
-  'info-circle': 'information-line',
-  'info-circle-filled': 'information-fill',
-  'check-circle': 'checkbox-circle-line',
-  'check-circle-filled': 'checkbox-circle-fill',
-  'warning-triangle': 'alert-line',
-  'warning-triangle-filled': 'alert-fill',
-  'error-circle': 'error-warning-line',
-  'error-circle-filled': 'error-warning-fill',
+  // Named by the tone, never by the enclosure (rules 1 and 3), so a def writes `status-{tone}` and a
+  // brand that draws its warning as a circle still fits the name. The art follows the field
+  // convention (Q-N3 B): the TRIANGLE is warning and the CIRCLED EXCLAMATION is danger. Status is color
+  // AND icon, never color alone. `-solid` is the enclosed, filled form of the same glyph (rule 5).
+  'status-info': 'information-line',
+  'status-info-solid': 'information-fill',
+  'status-success': 'checkbox-circle-line',
+  'status-success-solid': 'checkbox-circle-fill',
+  'status-warning': 'alert-line',
+  'status-warning-solid': 'alert-fill',
+  'status-danger': 'error-warning-line',
+  'status-danger-solid': 'error-warning-fill',
 
   // ── field and menu affordances ────────────────────────────────────────────────────────────────
-  // `eye` / `eye-off` is the password-reveal toggle — a `text-field` need `docs/40`'s glyph census
-  // missed entirely, and one of three glyphs that arrived beyond what was asked for.
-  eye: 'eye-line',
-  'eye-filled': 'eye-fill',
-  'eye-off': 'eye-off-line',
-  'eye-off-filled': 'eye-off-fill',
+  // An action glyph takes its verb (rule 7): `show` and `hide` reveal and conceal a value, the
+  // password-reveal pair Remix draws as an eye and a struck eye.
+  show: 'eye-line',
+  hide: 'eye-off-line',
   // Remix's `more-2` is the VERTICAL ellipsis and bare `more` is the horizontal one. Nothing in
   // either filename says so; it was confirmed by looking at them.
-  'more-horizontal-filled': 'more-fill',
-  'more-vertical-filled': 'more-2-fill',
+  'more-horizontal': 'more-fill',
+  'more-vertical': 'more-2-fill',
   home: 'home-line',
   // The hamburger (owner decision Q253 A, 2026-10-12): Remix's `menu-line`, three 2px bars. `menu`, the plain noun,
   // like `home` and `search`; the owner's file was titled `menu-fill`, which in Remix is the same glyph.
@@ -164,32 +188,29 @@ export const ICON_SOURCES: Record<string, string> = {
 
   // Landed in #841 concurrently with this file's authoring; mapped here rather than left
   // unreachable. `link-m` keeps its source filename rather than renaming to `link-line` — #841's own
-  // call, since the artwork is line-weight by every other icon's convention and a rename after
-  // `icon.name` ships is the MAJOR break this file exists to avoid.
+  // call, since the artwork is line-weight by every other icon's convention.
   search: 'search-line',
   link: 'link-m',
-  'external-link-filled': 'external-link-fill',
+  'external-link': 'external-link-fill',
 
   // ── media / content ───────────────────────────────────────────────────────────────────────────
-  // Circle-enclosed transport glyphs take the `X-circle` form, matching `check-circle` (checkbox-
-  // circle-line) and `plus-circle` (add-circle-line) — the enclosure is in the name because the
-  // consumer sees a disc, not because Remix files it under a transport folder. `image` takes the
-  // bare-name form like `home`, `search` and `link`: it is one glyph with no enclosure to name and
-  // no line/fill split we carry. All three are Remix-derived, same as the rest of the set.
-  'play-circle': 'play-circle-line',
-  'pause-circle': 'pause-circle-line',
+  // The enclosure is art, not name (rule 6): `play`, not `play-circle`. Remix draws both transport
+  // glyphs in a disc, and a brand may not. `image` is one glyph with no enclosure to name.
+  play: 'play-circle-line',
+  pause: 'pause-circle-line',
   image: 'image-line',
 
   // ── placeholder ───────────────────────────────────────────────────────────────────────────────
-  // The FPO ("for placement only") default glyph — a lettered disc shown wherever a name has not been
-  // chosen yet, so an unresolved icon reads as DELIBERATELY unset rather than as a missing asset. It is a
-  // real, nameable member of the vocabulary — `icon/FPO-default-icon` — not a fallback that
-  // lives outside the set. It is also the FIRST glyph whose source declares `fill-rule="evenodd"`: the
-  // "FPO" letters are knocked out of the disc, which nonzero winding would fill back in solid. That is a
-  // real, reusable pipeline gap the placeholder forced open (#1012) — `emit-icons.ts` now preserves the
-  // attribute and `icon-glyphs.ts` carries it in `ICON_FILL_RULES`. Not the winding story #917 warns
-  // against on the subtract pair: this glyph genuinely relies on even-odd, and the source declares it.
-  'FPO-default-icon': 'fpo-default-icon',
+  // The default glyph — a lettered disc shown wherever a name has not been chosen yet, so an unresolved
+  // icon reads as DELIBERATELY unset rather than as a missing asset. It is a real, nameable member of the
+  // vocabulary — `icon/placeholder`, every icon swap's default — not a fallback that lives outside the set.
+  // It was `FPO-default-icon` ("for placement only", owner-named in #2570), the one name outside rule 8's
+  // lowercase. It is also the FIRST glyph whose source declares `fill-rule="evenodd"`: the "FPO" letters are
+  // knocked out of the disc, which nonzero winding would fill back in solid. That is a real, reusable pipeline
+  // gap the placeholder forced open (#1012) — `emit-icons.ts` now preserves the attribute and `icon-glyphs.ts`
+  // carries it in `ICON_FILL_RULES`. Not the winding story #917 warns against on the subtract pair: this glyph
+  // genuinely relies on even-odd, and the source declares it.
+  placeholder: 'fpo-default-icon',
 
   // ── field chrome ──────────────────────────────────────────────────────────────────────────────
   // The resize grip a textarea draws at its bottom-right corner: two diagonal bars, the long one from
@@ -209,6 +230,86 @@ export const ICON_SOURCES: Record<string, string> = {
 };
 
 /**
+ * THE DEPRECATED NAMES (#5123, owner decision of 2026-12-07): every name the role rename replaced, to the name that
+ * replaced it. AUTHORED, typed from the research comment's rename table, never derived from `ICON_SOURCES`: an alias
+ * table computed from the vocabulary it points into would agree with it by construction (`docs/34` shape 1).
+ *
+ * An old name still RESOLVES for one major version, through `resolveIconName`, which warns each time a name is
+ * resolved this way; the next major removes the table. Two kinds of entry:
+ *
+ *   · RENAMED (17): the same drawing under its role name. In Figma the component `icon/<old>` is renamed in place
+ *     (`component-renames.ts`), so every placed instance stays linked and looks as it did. The status pair moves BY
+ *     DRAWING: `warning-triangle` was always the triangle, so it is `status-warning`, and `error-circle`, the circled
+ *     exclamation, is `status-danger`. A def that drew the triangle for danger (Banner, FieldMessage) is corrected in
+ *     the def, not here.
+ *   · RETIRED (6): a name with no successor of its own, aliased to its twin. `minus-filled` and `plus-filled` drew
+ *     exactly `minus` and `plus` (#917); `plus-circle` and `plus-circle-filled` had no consumer and fall back to `plus`;
+ *     `eye-filled` and `eye-off-filled` had none and fall back to `show` and `hide`. In Figma each is kept, marked
+ *     deprecated, so a placed instance stays linked until a designer swaps it.
+ *
+ * Every alias names a live glyph, and no alias is itself a live name; `test.ts` holds both, against a typed list.
+ */
+export const ICON_ALIASES: Readonly<Record<string, string>> = {
+  // renamed
+  'close-filled': 'clear',
+  'info-circle': 'status-info',
+  'info-circle-filled': 'status-info-solid',
+  'check-circle': 'status-success',
+  'check-circle-filled': 'status-success-solid',
+  'warning-triangle': 'status-warning',
+  'warning-triangle-filled': 'status-warning-solid',
+  'error-circle': 'status-danger',
+  'error-circle-filled': 'status-danger-solid',
+  eye: 'show',
+  'eye-off': 'hide',
+  'more-horizontal-filled': 'more-horizontal',
+  'more-vertical-filled': 'more-vertical',
+  'external-link-filled': 'external-link',
+  'play-circle': 'play',
+  'pause-circle': 'pause',
+  'FPO-default-icon': 'placeholder',
+  // retired, to the twin
+  'minus-filled': 'minus',
+  'plus-filled': 'plus',
+  'plus-circle': 'plus',
+  'plus-circle-filled': 'plus',
+  'eye-filled': 'show',
+  'eye-off-filled': 'hide',
+};
+
+/** An icon name, as Prism3's own are written: lowercase words joined by hyphens (rule 8). A brand's own names are held
+ *  to it too (`icon-map.ts`). */
+export const ICON_NAME_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** The issue that deprecated the names in `ICON_ALIASES`, which every warning cites. */
+export const ICON_ALIAS_ISSUE = 5123;
+
+/** What `resolveIconName` says when a deprecated name resolves: the old name, the new one, and when it goes. */
+export const deprecatedIconMessage = (from: string, to: string): string =>
+  `Prism3 icon '${from}' is deprecated: use '${to}'. The old name resolves to it until the next major version (#${ICON_ALIAS_ISSUE}).`;
+
+const hasOwn = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
+
+/** Whether `name` is a deprecated icon name (a key of `ICON_ALIASES`). An own-key test: `constructor` is no alias. */
+export const isDeprecatedIconName = (name: string): boolean => hasOwn(ICON_ALIASES, name);
+
+/**
+ * `name` as the icon set spells it now: a deprecated name (`ICON_ALIASES`) resolves to its successor and WARNS, through
+ * `warn` (by default `console.warn`, once per name per run, so a regen that projects one def a hundred times says it
+ * once). Any other name comes back unchanged, a live glyph or not: whether it exists is the caller's question, asked
+ * with its own message.
+ */
+const warned = new Set<string>();
+export const resolveIconName = (name: string, warn?: (message: string) => void): string => {
+  if (!isDeprecatedIconName(name)) return name;
+  const to = ICON_ALIASES[name];
+  const message = deprecatedIconMessage(name, to);
+  if (warn) warn(message);
+  else if (!warned.has(name)) { warned.add(name); console.warn(`⚠ ${message}`); }
+  return to;
+};
+
+/**
  * THE GLYPHS THAT MIRROR IN RIGHT-TO-LEFT TEXT (#3986, owner decision Q-RTL1 A). AUTHORED: whether a glyph points a
  * direction is a fact about its drawing, so a person writes it down, and every glyph not named here never mirrors.
  *
@@ -223,7 +324,7 @@ export const ICON_SOURCES: Record<string, string> = {
 export const RTL_MIRRORED_GLYPHS: ReadonlySet<string> = new Set([
   'chevron-left', 'chevron-right',
   'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right', 'arrow-down-left', 'arrow-down-right',
-  'external-link-filled',
+  'external-link',
 ]);
 
 /** Every glyph name this engine defines — the literal vocabulary `icon.name` is typed against. */

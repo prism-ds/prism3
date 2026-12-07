@@ -181,12 +181,13 @@ export const banner: ComponentDef = {
         children: ['infoGlyph', 'successGlyph', 'warningGlyph', 'dangerGlyph', 'content', 'close'],
         note: 'The banner: the tone\'s tinted surface (the page color when the brand\'s Banner style is Outlined) with a 1px edge in the tone\'s border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.',
       },
-      // FieldMessage's glyph per status (its header measures the artwork): the exclamation in a triangle for the most
-      // serious tone, in a circle for a warning. Held for the owner: the proposal listed the glyph names in tone order.
-      infoGlyph: toneGlyph('info', 'info-circle', 'an i in a circle'),
-      successGlyph: toneGlyph('success', 'check-circle', 'a check in a circle'),
-      warningGlyph: toneGlyph('warning', 'error-circle', 'an exclamation in a circle'),
-      dangerGlyph: toneGlyph('danger', 'warning-triangle', 'an exclamation in a triangle'),
+      // FieldMessage's glyph per status (its header measures the artwork), each named for its tone (#5123): the
+      // exclamation in a triangle for a warning and in a circle for danger, the field convention (owner decision Q-N3 B,
+      // 2026-12-07). Until #5123 the two were the other way round.
+      infoGlyph: toneGlyph('info', 'status-info', 'an i in a circle'),
+      successGlyph: toneGlyph('success', 'status-success', 'a check in a circle'),
+      warningGlyph: toneGlyph('warning', 'status-warning', 'an exclamation in a triangle'),
+      dangerGlyph: toneGlyph('danger', 'status-danger', 'an exclamation in a circle'),
       content: {
         kind: 'box',
         role: 'presentation',
@@ -482,7 +483,7 @@ export const banner: ComponentDef = {
 
   notes: {
     contested: [
-      'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (danger: the exclamation in a triangle; warning: in a circle), where the proposal listed the glyph names in tone order; the title text property reads "title text" beside the "title" toggle, as Dialog\'s description does; the action row offset (space.150); the page under Components rather than a new feedback section.',
+      'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads "title text" beside the "title" toggle, as Dialog\'s description does; the action row offset (space.150); the page under Components rather than a new feedback section.',
       'HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal\'s own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.',
       'The brief\'s bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.',
       'HELD FOR THE OWNER (#3225, DRAFT): the slot part is renamed `richBody`, so its SLOT property reads richBody in the panel, because a set holds one property per name and the approved `body` boolean needs `body`; the link gap is space.050, about one word space; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',

@@ -212,6 +212,27 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // `expansion` arrive at their first values), keeping whether it is current. Its `size` axis only sized the item, and
   // NavItem has one size, so the small members merge into the medium ones. PageNav's `size` goes the same way (its
   // small member merges into medium), and the row gains a one-value `orientation` at `horizontal`.
+  // #5123 (owner decisions of 2026-12-07) — the icons are named by role. Each glyph is a single component, `icon/<name>`,
+  // so an update renames the component in place and every placed instance keeps it, as #2343 renamed the provider
+  // logos. Typed from the research comment's table, never read from `ICON_ALIASES`, which is the engine's own copy.
+  // Each entry moves one DRAWING: `warning-triangle` was always the triangle, so it is `status-warning` (Q-N3 B puts
+  // the triangle on warning), and a def that drew it for danger is corrected in the def.
+  ...([
+    ['close-filled', 'clear'],
+    ['info-circle', 'status-info'], ['info-circle-filled', 'status-info-solid'],
+    ['check-circle', 'status-success'], ['check-circle-filled', 'status-success-solid'],
+    ['warning-triangle', 'status-warning'], ['warning-triangle-filled', 'status-warning-solid'],
+    ['error-circle', 'status-danger'], ['error-circle-filled', 'status-danger-solid'],
+    ['eye', 'show'], ['eye-off', 'hide'],
+    ['more-horizontal-filled', 'more-horizontal'], ['more-vertical-filled', 'more-vertical'], ['external-link-filled', 'external-link'],
+    ['play-circle', 'play'], ['pause-circle', 'pause'],
+    ['FPO-default-icon', 'placeholder'],
+  ] as const).map(([from, to]) => ({ def: 'icon', kind: 'value', axis: 'name', from, to, issue: 5123 }) as const),
+  // The six retired names have no successor of their own: each is an alias of its twin in code, and in Figma its
+  // component is kept, marked deprecated, so a placed instance stays linked until a designer swaps it. A rename onto
+  // the twin cannot be declared: the twin's component already holds that name.
+  ...(['minus-filled', 'plus-filled', 'plus-circle', 'plus-circle-filled', 'eye-filled', 'eye-off-filled'] as const)
+    .map((value) => ({ def: 'icon', kind: 'drop', axis: 'name', value, issue: 5123 }) as const),
   { def: 'link', kind: 'merge', axis: 'selection', into: 'unselected', issue: 4981 },
   { def: 'page-nav-item', kind: 'def', to: 'nav-item', issue: 4981 },
   { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },

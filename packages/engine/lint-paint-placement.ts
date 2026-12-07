@@ -149,7 +149,7 @@ const placements = (def: ComponentDef): { byPart: Map<string, Set<Prop>>; coords
           for (const leading of [false, true])
             for (const trailing of [false, true]) {
               try {
-                walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'FPO-default-icon' } as never).root);
+                walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root);
                 coords++;
               } catch (err) {
                 // A THROW IS NOT A NAMED FAILURE. Reported as one and the enumeration continues, because a
