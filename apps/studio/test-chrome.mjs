@@ -21441,6 +21441,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // answers (`file-due`) are planted as the main thread posts them; what is read is what the panel asks and draws.
       step = 'the live badge';
       await page.evaluate(() => { window.__due = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due.push(JSON.parse(JSON.stringify(m))); }); });
+      // #4992 S4 (B12): the run ended with the drawer shut, so the button says so in place of the count until its receipt
+      // is seen. The badge arms below read the count, so the receipt is seen first: the drawer opened on it, then closed.
+      await hooks.click(page.locator('[data-p3="update-file"]'));
+      await hooks.need(page, '[data-p3="update-receipt"]', WAIT);
+      await updatesClosed(page);
       const badgeNow = () => page.evaluate(() => { const b = document.querySelector('[data-p3="update-badge"]');
         return { text: b && !b.hidden ? b.textContent.replace(/^ · /, '') : null, name: document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? null }; });
       const nextAsk = async () => {
@@ -21560,8 +21565,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await answer(ran.at(-1)?.seq ?? 0, false, CURRENT);
       await page.waitForFunction(() => document.querySelector('[data-p3="update-badge"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
       const dropped = await badgeNow();
-      ok(ran.length >= 1 && ran.every((m) => canon(m.input) === canon(HAIRLINE)) && dropped.text === null && dropped.name === null,
-        `${where}: Q810 A: the badge drops after a run: the panel asks for the count after the run's verdicts, and the answer (the brand applied, the sets written) leaves no badge and the label alone as the name (${ran.length} asked; ${JSON.stringify(dropped)})`);
+      // #4992 S4 (B12): the run ended with the drawer shut, so the name says its result is not seen yet, in place of a count;
+      // the Apply theme result planted above lands on a row of its own in History (the run's steps here are the update's
+      // alone), a new result there.
+      ok(ran.length >= 1 && ran.every((m) => canon(m.input) === canon(HAIRLINE)) && dropped.text === null && dropped.name === 'Updates, the update finished, not seen yet, new result',
+        `${where}: Q810 A: the badge drops after a run: the panel asks for the count after the run's verdicts, and the answer (the brand applied, the sets written) leaves no badge, the name "Updates, the update finished, not seen yet, new result" as the name (${ran.length} asked; ${JSON.stringify(dropped)})`);
       // #3421 (Q39 A): A SET ONLY THEME BLOCKS RIDES THE RUN. The check reads Select blocked only by variables Theme writes
       // (`themeBlocked`), so with Theme ticked the update step takes it, checks it again after Theme, and posts under the
       // new check's hash: the set's own hash moved, because Theme wrote what it binds (`recheckHolds`). What is read is
@@ -21571,7 +21579,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const TB0 = [sets[0], { ...sets[1], hash: 'hs-0', update: 4, upToDate: false, blocked: true, themeBlocked: true }];
       const TB1 = [sets[0], { ...sets[1], hash: 'hs-1', update: 4, upToDate: false, blocked: false }];
       await page.evaluate(() => { window.__ia2.length = 0; window.__due.length = 0; });
-      await hooks.click(page.locator('[data-p3="update-file"]'));
+      // #4992 S4: the run above ended with the drawer shut, so it opens on the receipt; Done takes it to the Queue.
+      await updatesOpen(page);
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
       await postMsg(page, FILE);
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
@@ -21668,7 +21677,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         ok(tier === (vw < 560 ? 'narrow' : 'wide'), `${at}: #3082: the frame is at the ${vw < 560 ? 'narrow' : 'wide'} tier (${tier})`);
         step = `the scroll across a repaint at ${vw}`;
         await page.evaluate(() => { window.__ia2.length = 0; });
-        await hooks.click(page.locator('[data-p3="update-file"]'));
+        // #4992 S4: the runs above leave a receipt or a History result unseen; this case is the Queue's.
+        await updatesOpen(page);
         await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
         await postMsg(page, FILE_Q);
         await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
