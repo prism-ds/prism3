@@ -17781,14 +17781,27 @@ const caretOf = async (page) => {
     return { icon: c?.dataset.icon ?? null, a: Math.round(a * 100) / 100 };
   });
 };
-/** Drag the handle from its center to `y` (a viewport y), in steps, with the mouse. */
-const dragGrip = async (page, y) => {
+/** #4914: a flick's events are this far apart, in the timestamps the drawer reads (8 moves and the release, 72 ms in all,
+ *  inside the flick's 100 ms window). Literal. */
+const FLICK_STEP_MS = 8;
+/** #4859, #4914: flick the handle from its center to `y` (a viewport y): a press, 8 moves and a release, each stamped
+ *  `FLICK_STEP_MS` after the last through CDP's own event timestamp. The drawer reads a flick's speed from
+ *  `PointerEvent.timeStamp`, so the gesture is the same flick however late a loaded machine delivers each event; driven
+ *  by `page.mouse`, each move was stamped when it arrived, and under load the moves fell outside the 100 ms window and
+ *  the release read as no flick (#4914). */
+const flickGrip = async (page, y) => {
   const b = await page.locator(GRIP).boundingBox();
   const x = b.x + b.width / 2, y0 = b.y + b.height / 2;
-  await page.mouse.move(x, y0);
-  await page.mouse.down();
-  await page.mouse.move(x, y, { steps: 8 });
-  await page.mouse.up();
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const t0 = Date.now() / 1000;
+    const send = (type, at, i, buttons) =>
+      cdp.send('Input.dispatchMouseEvent', { type, x, y: at, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1, timestamp: t0 + (i * FLICK_STEP_MS) / 1000 });
+    await send('mouseMoved', y0, 0, 0);
+    await send('mousePressed', y0, 0, 1);
+    for (let i = 1; i <= 8; i++) await send('mouseMoved', y0 + ((y - y0) * i) / 8, i, 1);
+    await send('mouseReleased', y, 9, 0);
+  } finally { await cdp.detach(); }
   return y0;
 };
 const openDrawer = async (page) => {
@@ -17877,7 +17890,7 @@ for (const host of ['figma']) for (const theme of ['light', 'dark']) {
     ok(near(s2.drawer.top, s0.head.bottom, 1) && near(s2.drawer.h, most, 1) && near(s2.now, most, 1) && s2.drawer.bottom <= s2.vh + 0.5 && near(s2.head.bottom, s0.head.bottom, 0.5),
       `${where}: dragged past the preview header, the drawer stops just under it (top ${fx(s2.drawer.top)}, header bottom ${fx(s0.head.bottom)}; height ${fx(s2.drawer.h)}, max ${fx(most)}; now ${s2.now}; bottom ${fx(s2.drawer.bottom)} of ${s2.vh})`);
     // A flick down from the tallest goes on to the next height down, today's open height, not back to the nearest.
-    await dragGrip(page, (await page.locator(GRIP).boundingBox()).y + up);
+    await flickGrip(page, (await page.locator(GRIP).boundingBox()).y + up);
     const s2f = await gripState(page);
     ok(s2f.open && near(s2f.drawer.h, least, 1), `${where}: #4859 a flick down from the tallest goes to today's open height (height ${fx(s2f.drawer.h)}, want ${fx(least)})`);
     // Dragged down past today's open height, held: it follows on down to the closed drawer and no further.
