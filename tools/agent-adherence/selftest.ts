@@ -55,6 +55,8 @@
  * 103 assertions run.
  * #3595: `kindOf`'s bold threshold back to `px >= 18.66` → `R4/bold-below-14pt`; made `px >= 18.67` →
  * `R4/bold-at-14pt` (1 of 105 each). 105 assertions run.
+ * #4624: `toCss`'s 2025.10 color branch dropped → `oracle/committed-floor` (423 per mode), `oracle/committed-values`; its
+ * `{ value, unit }` branch dropped → the same two (728 per mode). 108 assertions run.
  */
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';

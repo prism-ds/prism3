@@ -38,6 +38,8 @@
  * #4796: the repeated-`seq` void dropped → `calls/repeated-seq-restart`, `calls/repeated-seq-rerun`,
  * `calls/repeated-outcome-seq`; the void keyed on `seq` alone (not kind and `seq`) → `calls/good-late-shares-seq`; the
  * runner's `freshCallLog` made a no-op → `runner/fresh-call-log`. 207 assertions run.
+ * #3692: `set-override` left out of `CONFIRMED_WRITE_CMDS` → `R7/bad-set-override-confirm-hashed`; left out of
+ * `HASHED_CONFIRM_CMDS` → `R7/good-set-override-confirm-no-hash`. 213 assertions run.
  * THE PLUGIN IS THE ORACLE for the `args/*` arms (#3469): every command `setupCommands`, `resetCommands` and
  * `captureCommands` send goes through the plugin's own `parseCommand` (and `parseRunCode` for the dev `run-code`),
  * imported from `apps/plugin/src/`, and an arg it refuses, drops or rewrites fails that command's arm by its key.
