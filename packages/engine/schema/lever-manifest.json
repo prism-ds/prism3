@@ -803,8 +803,8 @@
       "control": "list",
       "advanced": true,
       "itemLabel": "type role",
-      "tip": "Which text types get an underlined link style. Labels are always included.",
-      "description": "Which text types get an underlined link style. The default is body and caption. Labels are always included: a text button’s label is underlined."
+      "tip": "Which text types and sizes get an underlined link style. Labels are always included.",
+      "description": "Which text types get an underlined link style, at every size or at the sizes you pick: `title` covers every title size, and `title.xs` covers that one size. Body and caption are always listed at every size, because inline links use them. Labels are always included at every size: a text button’s label is underlined."
     },
     {
       "key": "typography.underline",

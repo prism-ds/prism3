@@ -339,7 +339,10 @@ hero ramp with one line (`weights: { display: ['default','strong'] }`). **Links 
 a `-link` suffix variant** (e.g. `type.body.md.strong-link`) generated for every
 body + caption size×weight, with `textDecoration: underline` **baked** (not
 Figma-bindable — a separate text style); the link *color* stays `text.link.*` and
-pairs at apply-time. The link roles are a lever (`links: ['body','caption']`).
+pairs at apply-time. The link roles are a lever (`links: ['body','caption']`): an item is a group
+(every size) or `<group>.<size>` (that size only, #112), so `['body','caption','title.xs']` adds the
+18px title's link styles and no other title size. Body and caption always stay in, bare (#4040), and
+label is always on at every size (#2324); each rule is refused by name.
 **Fluid is size-dependent, not a
 flat factor** (the wrong model — research showed bigger shrinks more): `display`
 runs a convergent mobile curve toward a ~40–48px hero band, `title` drops ~one rung

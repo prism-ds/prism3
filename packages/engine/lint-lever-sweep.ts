@@ -145,17 +145,22 @@ const REQUIRED_KINDS = ['toggle', 'enum', 'slider', 'list'] as const;
 // so they state the bound independently of the schema (see the header). `refused` lengths must be refused;
 // `built` lengths must build. Every list lever ALSO gets the empty list.
 const SEVEN_FLOORS = [0, 360, 480, 768, 1024, 1440, 1920];
-const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; reason: string }> = {
+// `ruled` (#112): samples refused by a rule about WHICH items a list holds, not how many. They are swept like the rest,
+// each must match its REFUSALS entries by message (both directions), and they stay out of the count-floor check below.
+const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; ruled?: Value[]; reason: string }> = {
   'layout.breakpoints': {
     refused: [[0], [...SEVEN_FLOORS, 2560]],
     built: [[0, 768], SEVEN_FLOORS],
     reason: 'two to seven floors: two is the contract corpus\'s sparsest layout (`minimal-bp2`, #1479), seven is the last t-shirt name (#2198)',
   },
   // #3707 (owner decision A): at least one text type. The empty list dropped the six guaranteed body and caption link
-  // styles and left Link binding text styles nothing emitted. The built sample is the default pair, which keeps them.
+  // styles and left Link binding text styles nothing emitted. The built samples are the default pair, which keeps them,
+  // and (#112) the pair plus one sized entry, `title.xs`. The ruled samples are #112's and #4040's refusals: an unshipped
+  // size, a type listed bare and sized, a sized label, and a list without body or without caption.
   'typography.links': {
     refused: [[]],
-    built: [['body', 'caption']],
+    built: [['body', 'caption'], ['body', 'caption', 'title.xs']],
+    ruled: [['body', 'caption', 'title.2xs'], ['body', 'body.lg', 'caption'], ['body', 'caption', 'label.sm'], ['title'], ['body']],
     reason: 'at least one text type: an empty list ships no body or caption link style, which the contract guarantees and Link binds (#3707)',
   },
 };
@@ -166,7 +171,7 @@ const valuesOf = (l: Lever): Value[] => {
   if (l.control === 'slider') return l.min === undefined || l.max === undefined ? [] : [l.min, l.max];
   if (l.control === 'list') {
     const b = LIST_BOUNDARIES[l.key];
-    return [[], ...(b ? [...b.refused, ...b.built].filter((v) => !same(v, [])) : [])];
+    return [[], ...(b ? [...b.refused, ...b.built, ...(b.ruled ?? [])].filter((v) => !same(v, [])) : [])];
   }
   return [];
 };
@@ -221,6 +226,21 @@ const REFUSALS: Refusal[] = [
   // #3707 (owner decision A): the schema's `minItems: 1` refuses an empty `typography.links` before the build path runs.
   ...ALL_BRANDS.map((brand): Refusal => ({ brand, lever: 'typography.links', value: [], message: /^schema: typography\.links has 0 item\(s\); it takes at least 1$/,
     reason: 'an empty list ships no body or caption link style, which the contract guarantees and Link binds (#3707)' })),
+  // #112 and #4040 (owner decisions 2026-12-06): each rule about which items `typography.links` holds, refused by the
+  // engine in its own sentence. title.2xs ships only with titleFloor 16, so ref-legacy-redesign (which sets it) BUILDS
+  // that sample, and only the other two brands refuse it.
+  ...(['minimal', 'harbor'] as const).map((brand): Refusal => ({ brand, lever: 'typography.links', value: ['body', 'caption', 'title.2xs'],
+    message: /^Link styles can't use title\.2xs: this brand doesn't ship that title size\.$/,
+    reason: 'title.2xs is a rung only under titleFloor 16, which this brand does not set, so a link style there names nothing (#112)' })),
+  ...ALL_BRANDS.flatMap((brand): Refusal[] => [
+    { brand, lever: 'typography.links', value: ['body', 'body.lg', 'caption'], message: /^Link styles list body twice: as every size and as body\.lg\. Keep one\.$/,
+      reason: 'body is listed at every size and at one size, so one of the two would be ignored (#112)' },
+    { brand, lever: 'typography.links', value: ['body', 'caption', 'label.sm'], message: /^Label link styles always cover every size, because a text button underlines its label\.$/,
+      reason: 'label is always underlined at every size, because Button binds label sm, md and lg (#2324, #112)' },
+    ...[['title'], ['body']].map((value): Refusal => ({ brand, lever: 'typography.links', value,
+      message: /^Body and caption link styles always cover every size, because inline links use them\.$/,
+      reason: 'a list without body or caption drops guaranteed link styles that Link binds (#4040 option 1)' })),
+  ]),
 ];
 
 // ── HELPERS ─────────────────────────────────────────────────────────────────────────────────────────

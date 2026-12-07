@@ -12,7 +12,8 @@
  * INDEPENDENT OF WHAT IT CHECKS (docs/34). Every expected write is a JSON literal typed here, from the legacy
  * page's own bytes, INCLUDING ITS TRAPS (an emptied `italicDefault` is unset, a zero nudge leaves `{}`, `responsive.fluid` is written even when true, a removed
  * last library face leaves `[]`), and #2006's rule for the two lists it changed: an emptied `italics` is unset,
- * an emptied `links` is `[]` (none), and a `links` list back at the engine's default is unset. That default is
+ * and a `links` list back at the engine's default is unset (since #4040, body and caption can't be cleared, so the
+ * list is never emptied). That default is
  * typed here as a literal (body and caption), never imported from the engine. The readers' expectations are worked out by hand from the ladders
  * (`LINE_HEIGHT_KEYS` has seven rungs, body derives `normal`, the fourth), never from the module. "The engine
  * takes it" is the engine's own `brandTheme`, and "it resolves to the edit" reads the engine's composites. A
@@ -180,7 +181,7 @@ ok(T.categoryWeightLock('display', 'strong', new Set(['strong'])) === 'Every tex
 ok(T.categoryWeightLock('display', 'strong', new Set(['emphasis', 'strong'])) === undefined && T.categoryWeightLock('label', 'default', new Set(['emphasis'])) === undefined,
   'categoryWeightLock allows an untick with another weight left, and a tick');
 
-console.log('\n4. Italics and links: an emptied italics or italic default is unset; links [] is none, links at the default is unset (#2006)');
+console.log('\n4. Italics and links: an emptied italics or italic default is unset; links at the default is unset (#2006); per-size links (#112)');
 reset();
 T.setItalic('body', false, new Set(['body']));
 ok(ty() === with3({ italics: undefined }) && !('italics' in JSON.parse(ty())) && takes(), `setItalic(body, off) on the last italic category UNSETS italics (#2006) (${ty()})`);
@@ -193,15 +194,36 @@ ok(ty() === with3({ italicDefault: ['title'] }) && takes(), `setItalicDefault(di
 T.setItalicDefault('title', false, new Set(['title']));
 ok(!('italicDefault' in JSON.parse(ty())) && takes(), `setItalicDefault(title, off) on the last one UNSETS italicDefault (${ty()})`);
 reset();
-T.setLink('body', true, new Set());
-ok(ty() === with3({ links: ['body'] }) && takes() && engine().composites.some((c) => c.group === 'body' && c.link),
-  'setLink(body, on) writes links ["body"] and the engine ships body link variants');
-T.setLink('body', false, new Set(['body']));
-ok(ty() === with3({ links: [] }), `setLink(body, off) on the last one writes links [] — none, not unset (${ty()})`);
+// #4040 (owner option 1): body and caption can't leave the list, so the toggles are shown with title and display.
+T.setLink('title', true, ['body', 'caption']);
+ok(ty() === with3({ links: ['title', 'body', 'caption'] }) && takes() && engine().composites.some((c) => c.group === 'title' && c.link),
+  'setLink(title, on) writes links ["title","body","caption"] and the engine ships title link variants');
+T.setLink('title', false, ['title', 'body', 'caption']);
+ok(pristine(), `setLink(title, off) back at the default pair UNSETS links (#2006) (${ty()})`);
 reset();
-T.setLink('display', true, new Set());
-T.setLink('title', true, new Set());
-ok(ty() === with3({ links: ['title'] }), `a second link toggle reads the set the caller drew, not the first toggle's write (#831, the legacy bytes) (${ty()})`);
+T.setLink('display', true, ['body', 'caption']);
+T.setLink('title', true, ['body', 'caption']);
+ok(ty() === with3({ links: ['title', 'body', 'caption'] }), `a second link toggle reads the list the caller drew, not the first toggle's write (#831, the legacy bytes) (${ty()})`);
+// #112 (owner decision 2026-12-06): the "All sizes" / "Some sizes" switch and its chips. Every expected write is a
+// literal typed here. Unticking a type removes its sizes too; an empty size list removes the type.
+reset();
+T.setLinkSizes('title', ['xs'], ['title', 'body', 'caption']);
+ok(ty() === with3({ links: ['title.xs', 'body', 'caption'] }) && takes(),
+  `#112 Some sizes on title writes links ["title.xs","body","caption"], in category order (${ty()})`);
+ok(JSON.stringify(T.linkSizesOf('title', ['title.xs', 'body', 'caption'])) === '["xs"]' && T.linkSizesOf('title', ['title', 'body', 'caption']) === 'all'
+  && T.linkSizesOf('body', ['body', 'caption']) === 'all', '#112 linkSizesOf reads a sized entry as its sizes and a bare one as all');
+T.setLinkSizes('title', ['xs', 'md'], ['title.xs', 'body', 'caption']);
+ok(ty() === with3({ links: ['title.xs', 'title.md', 'body', 'caption'] }) && takes(), `#112 a second size chip adds title.md after title.xs (${ty()})`);
+T.setLinkSizes('title', 'all', ['title.xs', 'title.md', 'body', 'caption']);
+ok(ty() === with3({ links: ['title', 'body', 'caption'] }) && takes(), `#112 All sizes writes the bare name back (${ty()})`);
+T.setLinkSizes('title', [], ['title.xs', 'body', 'caption']);
+ok(pristine(), `#112 clearing the last size removes title, which leaves the default pair, so links is UNSET (${ty()})`);
+reset();
+T.setLink('title', false, ['title.xs', 'title.md', 'body', 'caption']);
+ok(pristine(), `#112 unticking title removes its sized entries too, back to the default, so links is UNSET (${ty()})`);
+reset();
+T.setLinkSizes('eyebrow', ['sm'], ['title.xs', 'body', 'caption']);
+ok(ty() === with3({ links: ['title.xs', 'body', 'caption', 'eyebrow.sm'] }) && takes(), `#112 a sized eyebrow keeps the sized title it was drawn with (${ty()})`);
 
 // S6.3: the italic chips (owner decision Q6) compose the two legacy writes. prism3 loads with italics ["body"] and
 // italicDefault ["display","title"], so each chip's write is a literal worked out from those two lists.
@@ -259,23 +281,30 @@ ok(ty() === with3({ links: ['title'] }), `a second link toggle reads the set the
   before = JSON.stringify(structuredClone(store.brandState));
   // #2324: label is always underlined (a text button's label), so it ships beside the default body and caption.
   ok(JSON.stringify([...linkSet()].sort()) === JSON.stringify([...LINK_DEFAULT, 'label'].sort()), `aurora as loaded ships links on body and caption, the default, and on label, which always ships them (${[...linkSet()]})`);
-  T.setLink('title', true, linkSet());
+  T.setLink('title', true, T.linkEntries());
   ok(JSON.stringify((store.brandState.typography as any).links) === '["title","body","caption"]' && takes(),
     `setLink(title, on) on a default brand writes links ["title","body","caption"] (${ty()})`);
-  T.setLink('title', false, linkSet());
+  T.setLink('title', false, T.linkEntries());
   ok(JSON.stringify(store.brandState) === before, `links tick a third category then untick it leaves aurora byte-identical to the brand as loaded (${ty()})`);
 
+  // #112: Some sizes then All sizes then untick leaves aurora byte-identical too.
   reset('aurora');
-  T.setLink('body', false, linkSet());
-  ok(JSON.stringify((store.brandState.typography as any).links) === '["caption"]', `setLink(body, off) on a default brand writes links ["caption"] (${ty()})`);
-  T.setLink('caption', false, linkSet());
-  // #2324: label's cell is locked, so it never writes it. #3707 (owner decision A): the engine refuses an empty list,
-  // so this edit no longer builds; how the Studio should stop it is #4041, held for the owner.
-  const refusal = ((): string => { try { brandTheme(structuredClone(store.brandState)); return ''; } catch (e) { return (e as Error).message; } })();
-  ok(JSON.stringify((store.brandState.typography as any).links) === '[]' && /typography\.links is empty/.test(refusal),
-    `#3707 unticking every link writes links [], which the engine refuses, naming typography.links (${ty()}; ${JSON.stringify(refusal)})`);
-  ok(T.linkLock('label') !== undefined && T.linkLock('body') === undefined && T.linkLock('caption') === undefined,
-    `label's Link cell is locked, and body's and caption's are not (#2324): ${JSON.stringify([T.linkLock('label'), T.linkLock('body')])}`);
+  T.setLink('title', true, T.linkEntries());
+  T.setLinkSizes('title', ['xs'], T.linkEntries());
+  ok(JSON.stringify((store.brandState.typography as any).links) === '["title.xs","body","caption"]' && takes(), `#112 Some sizes on aurora writes title.xs (${ty()})`);
+  T.setLinkSizes('title', 'all', T.linkEntries());
+  ok(JSON.stringify((store.brandState.typography as any).links) === '["title","body","caption"]', `#112 All sizes on aurora writes the bare title back (${ty()})`);
+  T.setLink('title', false, T.linkEntries());
+  ok(JSON.stringify(store.brandState) === before, `#112 the size switch there and back, then an untick, leaves aurora byte-identical (${ty()})`);
+
+  // #4040 (owner option 1, 2026-12-06): body and caption are locked like label, each with a reason, so the list can't
+  // lose either. The lock words are the engine's refusal sentence, typed here as a literal.
+  ok(T.linkLock('label') !== undefined
+    && T.linkLock('body') === 'Body and caption link styles always cover every size, because inline links use them.'
+    && T.linkLock('caption') === T.linkLock('body') && T.linkLock('title') === undefined && T.linkLock('display') === undefined,
+    `#2324 and #4040: label's, body's and caption's Link cells are locked, title's and display's are not: ${JSON.stringify([T.linkLock('label'), T.linkLock('body'), T.linkLock('title')])}`);
+  const refusal = ((): string => { try { brandTheme({ ...structuredClone(store.brandState), typography: { links: ['caption'] } } as never); return ''; } catch (e) { return (e as Error).message; } })();
+  ok(refusal === T.linkLock('body'), `#4040 a list without body is refused in the lock's own words (${JSON.stringify(refusal)})`);
 }
 
 console.log('\n5. Line height and letter spacing: bindings, per-mode swaps, nudges');
