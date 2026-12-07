@@ -378,15 +378,18 @@ export const animationStylesNote = (r: AnimationStylesResult): string => {
   return `${head}; ${r.misses.length} ${r.misses.length === 1 ? 'value' : 'values'} not written: ${shown}${r.misses.length > 3 ? '; …' : ''}`;
 };
 
-/** The first three names, and how many more (DRAFT copy, #2857). */
+/** The first three names, and how many more (#2857; the overflow's wording owner-approved 2026-12-07, on #5102). */
 const namedFew = (names: readonly string[]): string =>
   `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`;
-/** Q-MF4 A: the summary's lines for the styles this stage left alone, one item each (DRAFT copy, #2857): the hand-edited
- *  styles it kept, in one line, and each row a stranger's style already holds, the first three named. */
+/** Q-MF4 A: the summary's lines for the styles this stage left alone, one item each (#2857; owner-approved 2026-12-07,
+ *  on #5102): the hand-edited styles it kept, in one line, and each row a stranger's style already holds, the first three
+ *  named. */
 export const animationStylesLeftNotes = (r: AnimationStylesResult): string[] => {
   const kept = r.kept ?? [], theirs = r.theirs ?? [];
   return [
-    ...(kept.length ? [`Kept your edits to ${kept.length} animation ${kept.length === 1 ? 'style' : 'styles'}: ${namedFew(kept)}. Prism3 didn't rewrite them.`] : []),
+    // One kept style is "it", two or more "them" (owner decision 2026-12-07, on #5116). The overflow needs more than three,
+    // so it is always "them".
+    ...(kept.length ? [`Kept your edits to ${kept.length} animation ${kept.length === 1 ? 'style' : 'styles'}: ${namedFew(kept)}. Prism3 didn't rewrite ${kept.length === 1 ? 'it' : 'them'}.`] : []),
     ...theirs.slice(0, 3).map((n) => `${n}: a style of yours already has this name, so Prism3 left it alone.`),
     ...(theirs.length > 3 ? [`${theirs.length - 3} more styles of yours already have Prism3's names, so Prism3 left them alone.`] : []),
   ];
