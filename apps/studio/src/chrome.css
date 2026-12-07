@@ -677,7 +677,8 @@
 .p3-drawer-linkline[data-error="true"] .p3-drawer-link-dot { background: var(--p3-bad-icon); }
 .p3-drawer-linkline[data-error="true"] { color: var(--p3-bad-text); }
 /* #4992 S4: History, Activity's rows in the Updates drawer's third tab: one node, hidden while the tab is not shown. */
-.p3-upd-history { display: grid; gap: var(--p3-space-100); align-content: start; min-width: 0; }
+.p3-upd-history { display: grid; gap: var(--p3-space-100); align-content: start; min-width: 0;
+  color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); }
 .p3-upd-history[hidden] { display: none; }
 .p3-drawer-note { margin: 0; }
 .p3-drawer-note[hidden] { display: none; }
@@ -2119,7 +2120,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
 .p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
 .p3-upd-glyph { position: relative; display: inline-flex; }
-.p3-upd-glyph > .p3-dot { position: absolute; top: calc(-1 * var(--p3-space-025)); right: calc(-1 * var(--p3-space-050)); }
+.p3-upd-glyph > .p3-dot { position: absolute; inset-block-start: calc(-1 * var(--p3-space-025)); inset-inline-end: calc(-1 * var(--p3-space-050)); }
 /* At the narrow tier the bar's row is tight (the brand name is the first to give way, #2262), so Updates drops its glyph
    and keeps its words and count, the width Update file took before it. */
 .p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-ico { display: none; }

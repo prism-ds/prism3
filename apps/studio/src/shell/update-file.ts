@@ -162,7 +162,7 @@ export type UpdateFileLend = {
 };
 
 /** #4864: the mounted drawer's open, for the plugin's add notice (its View updates, `open-update-file`, read by the plugin's
- *  UI entry). Nothing while no Updates drawer is mounted. */
+ *  UI entry), and since #4992 S4 for History's "Update again" too. Nothing while no Updates drawer is mounted. */
 let opener: (() => void) | null = null;
 export const openUpdateFile = (): void => { opener?.(); };
 /** #4992 S3 (board B11): the minimized strip's line while a run goes, "Updating · 4 of 7 · Veil", or null with no run.
@@ -370,8 +370,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   // Busy, it still opens: the drawer then shows the step running and Stop.
   button.onclick = () => { if (open) close(); else show(); };
-  // #4864: View updates opens the drawer on its Queue, or brings an open one to it.
-  const toQueue = (): void => show('queue');
+  // #4864: View updates opens the drawer on its Queue, or brings an open one to it. #4992 S4: so does History's "Update
+  // again" (Q3390.2 A), and both ask for the Queue itself, so a receipt still showing gives way to it.
+  const toQueue = (): void => { receipt = null; show('queue'); };
   opener = toQueue;
   cleanups.push(() => { if (opener === toQueue) opener = null; });
   const onResize = (): void => { if (open) paint(); };
@@ -649,7 +650,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // in the foot that it is reading; only the first read of an opening shows "Checking the file…".
     const rereading = awaitingRead(r.fileSets, asked) && rechecking && !!ticks && !!shownFile;
     const f = rereading ? shownFile : r.fileSets;
-    if (!rereading && awaitingRead(f, asked)) { queueN = 0; return { body: [hook(h('p', 'p3-upd-line', UPDATE_COPY.checking), 'update-checking')], foot: [] }; }
+    if (!rereading && awaitingRead(f, asked)) { queueN = 0; const rd0 = readingEl(); return { body: [...(rd0 ? [rd0] : []), hook(h('p', 'p3-upd-line', UPDATE_COPY.checking), 'update-checking')], foot: [] }; }
     if (!f || f.error) { queueN = 0; return { body: [hook(h('p', 'p3-sg-error', UPDATE_COPY.readError), 'update-read-error')], foot: [] }; }
     if (!rereading) { asked = undefined; shownFile = f; }
     if (!rereading && rechecking && ticks) { rechecking = false; ticks = { ...ticks, update: new Set(dueSetsOf(r.catalog, f)) }; }

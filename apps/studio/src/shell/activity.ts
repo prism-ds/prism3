@@ -383,8 +383,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   // ── state ──────────────────────────────────────────────────────────────────────────────────────
   /** #4992 S4: the History tab shows; a result landing while it does is seen. */
   let showing = false;
-  /** #4992 S4 (B12): the worst result that landed while History was not showing. */
-  let unseen: Kind | null = null;
+  /** #4992 S4 (B12): each row's newest result that landed while History was not showing; a newer result on the row
+   *  replaces its older one, which is history by then. */
+  const unseenBy = new Map<RowKey, Kind>();
+  const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, k) => worse(a, k), null);
   const watchers = new Set<() => void>();
   let last = read();
   /** Whether the status line holds a run's words (its start, or a declined request) rather than a finish (Q194). */
@@ -736,8 +738,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   /** Compare the host's reading with the last one, and act on what moved (F2). */
   const onHost = (): void => {
     const cur = read();
-    /** #4992 S4: the worst result that landed in this reading, Update file's run aside (its receipt is the drawer's). */
-    let landed: Kind | null = null;
+    /** #4992 S4: each row's result that landed in this reading, Update file's run aside (its receipt is the drawer's). */
+    const landed = new Map<RowKey, Kind>();
     /** What this reading says on the status line when a run finishes (Q194), in the order the runs are read. */
     const said: string[] = [];
     // #3326 PR 2: the verdicts Update file's steps ended on are the run's, from now on.
@@ -776,7 +778,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         rec.result = resultOf(n, rec.t ?? now());
         // A clean result collapses its row (#483, owner decision #1 on #1956); a bad one opens it.
         if (n.state === 'bad') expanded.add(k); else expanded.delete(k);
-        landed = worse(landed, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
+        landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
         said.push(finishLine(k, n));
         if (!n.agent) pendingEnds.push({ k, kind: n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok' });
         continue;
@@ -789,7 +791,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       rec.at = ++stamp;
       rec.result = resultOf(n, rec.t ?? now());
       if (n.state === 'bad') expanded.add(k); else expanded.delete(k);
-      landed = worse(landed, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
+      landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
     }
     // #3326 PR 2 (Q3326.4 A): Update file's run, one row. It starts when a new run is lent (the last result becomes history,
     // the row opens on the run) and settles when the run is done, as an operation's run does: a clean run collapses its row,
@@ -850,10 +852,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     if (said.length) { live.textContent = said.join(' '); liveRunning = false; }
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
     // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
-    const was = unseen;
-    if (landed && !showing) unseen = worse(unseen, landed);
+    const was = unseenNow();
+    if (!showing) for (const [k, kind] of landed) unseenBy.set(k, kind);
     paint();
-    if (unseen !== was || runningNow(cur) !== ran) tell();
+    if (unseenNow() !== was || runningNow(cur) !== ran) tell();
     // The request is answered: clear it, so the same pill asks again next time. `closeDetail` tells `host`
     // and `host:detail`, so `onHost` runs inside it and finds nothing to act on.
     if (cur.detail !== null) closeDetail();
@@ -879,9 +881,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   paint();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last), unseen }),
+    state: () => ({ running: runningNow(last), unseen: unseenNow() }),
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
-    shown: (on) => { showing = on; body.hidden = !on; body.dataset.open = String(on); if (on && unseen) { unseen = null; queueMicrotask(tell); } },
+    shown: (on) => { showing = on; body.hidden = !on; body.dataset.open = String(on); if (on && unseenBy.size) { unseenBy.clear(); queueMicrotask(tell); } },
     expand: (k) => { if (!recs.has(k) || expanded.has(k)) return; expanded.add(k); paint(); },
   };
 };

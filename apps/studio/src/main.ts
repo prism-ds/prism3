@@ -31,7 +31,7 @@ import { isNewPage, pageOfTab } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
-import type { UpdateFileLend } from './shell/update-file';
+import { openUpdateFile, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
@@ -2592,7 +2592,9 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
     // #3326 PR 2 (Q3390.2 A): "Update again" runs the whole Update file again, through its one door: the checklist, which
     // reads the file afresh and checks what is due before it writes. Rerunning the last run's steps as they were would
     // echo a check the run itself made stale (its own writes move the hashes the update step compares).
-    if (k === 'update') document.querySelector<HTMLButtonElement>('[data-p3="update-file"]')?.click();
+    // #4992 S4: through the drawer's own opening, which shows its Queue: a click on the Updates button would close the
+    // drawer that History, where this button sits, is drawn in.
+    if (k === 'update') openUpdateFile();
     else if (k === 'apply') updateFileLend.run(['theme'], [], null);
     else if (k === 'filesetup') updateFileLend.run(['setup'], [], null);
     else if (k === 'styleguide') updateFileLend.run(['guides'], [], null);

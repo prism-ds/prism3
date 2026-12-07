@@ -2151,11 +2151,13 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #3524 (DRAFT): the web's foot holds Report a problem after Help. MUTATION: `reportTile` left out of the rail's
         // `foot` in `frame.ts` → this arm, by name, at every web width and theme.
         const ORDER = web ? ['rail-theme', 'rail-components', 'rail-export', 'docs-open', 'report-open', 'theme-toggle']
-          : ['rail-theme', 'rail-components', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'theme-toggle'];
-        const NAMES = web ? ['Theme', 'Components', 'Export', 'Help', 'Report a problem'] : ['Theme', 'Components', 'Docs', 'Export', 'Minimize', 'Help'];
+          : ['rail-theme', 'rail-components', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+        // #4992 S4 (DRAFT placement): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
+        // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
+        const NAMES = web ? ['Theme', 'Components', 'Export', 'Help', 'Report a problem'] : ['Theme', 'Components', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
         ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `rail ${where}: Theme, Components, Export, then Help, Report a problem (#3524) and Appearance, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
-          : `rail ${where}: Theme, Components, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help and Appearance, in that order (${rl.order.join(', ')})`);
+          : `rail ${where}: Theme, Components, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
         ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && /^Appearance: /.test(rl.names[NAMES.length] ?? ''),
           `rail ${where}: each tile is named in full (${rl.names.join(', ')})`);
         // #2995 (should-fix 1): each tile draws the icon the owner chose in Q2909.19 A, written here from the decision's own
@@ -2166,7 +2168,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // MUTATION: the fixed half-filled circle back (`glyph(cur.glyph)` → `glyph('halfmoon')` in
         // `frame.ts` `themeToggle`) → this arm and the sweep's, by name, at every width and theme.
         // #3524 (DRAFT): Report a problem draws Tabler's message-report (`report`), a speech bubble with an exclamation mark.
-        const Q2909_19_A = web ? ['swatches', 'diamonds', 'send', 'help', 'report', 'system'] : ['swatches', 'diamonds', 'page', 'send', 'collapse', 'help', 'system'];
+        const Q2909_19_A = web ? ['swatches', 'diamonds', 'send', 'help', 'report', 'system'] : ['swatches', 'diamonds', 'page', 'send', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -3263,8 +3265,6 @@ for (const { w, h } of WIDTHS) {
 // 10. S1.4: the Activity drawer (F2), the Figma menu and the Agent chip (IA-3, D6)
 // =============================================================================================
 if (runs('10')) console.log(`\nActivity, the Figma menu and the Agent chip (S1.4)\n${'='.repeat(78)}`);
-/** F2 and v5 Q9, as the owner decided them: a success collapses the drawer 4 s after it lands. Literal. */
-const COLLAPSE_MS = 4000;
 /** What each of the plugin's writes must post, observed: the write message the old control posted, typed here from
  *  `apps/plugin/src/messages.ts`'s names. Since #2909 Update file runs the theme and Set up file, and its Clean up tab
  *  the prune; the Figma menu that held them is gone. */
@@ -3342,7 +3342,19 @@ const itemToggle = (page, k) => page.locator(`[data-key="remove-item=${k}"], [da
  *  so what it reads next is read as before. Nothing to collapse, nothing pressed. */
 const updatesClosed = async (page) => { if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); };
 /** #4992 S2: the drawer open, pressing the Updates button only while it is not (a press while open would close it). */
-const updatesOpen = async (page) => { if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); };
+const updatesOpen = async (page) => {
+  if (!(await page.locator('[data-p3="update-drawer"]').count())) await updatesOpen(page);
+  // #4992 S4: an opening shows the last run's Done receipt, or History while it holds something unseen; a case written
+  // for the Queue takes the receipt away (Done) and selects the Queue. Section 4992-S4 holds both openings by name.
+  if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+  if ((await page.locator('[data-p3="update-tab-queue"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
+};
+/** #4992 S4: History shown: the Updates drawer open (pressing its button only while closed) on its History tab. */
+const historyOpen = async (page) => {
+  if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+  await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+  if ((await page.locator('[data-p3="update-tab-history"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+};
 const queueItems = (page) => page.evaluate((rows) => Object.entries(rows).flatMap(([k, row]) => (document.querySelector(row) ? [[`update-check-${k}`, 'true']]
   : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? [[`update-check-${k}`, 'false']] : [])), ITEM_ROW);
 const postMsg = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), msg);
@@ -3470,12 +3482,15 @@ if (runs('10')) {
 const drawerState = (page) => page.evaluate(() => {
   const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let x = n; x && x.nodeType === 1; x = x.parentElement) if (getComputedStyle(x).display === 'none') return false; return true; };
   const d = document.querySelector('[data-p3="activity-drawer"]');
+  // #4992 S4: History's rows live in one node, shown only in the Updates drawer's History tab; what a row holds is read
+  // as the row draws it (open bodies, open causes), up to that node, whether or not the tab shows.
+  const visIn = (n) => { if (!n) return false; for (let x = n; x && x !== d && x.nodeType === 1; x = x.parentElement) if (x.hidden || getComputedStyle(x).display === 'none') return false; return true; };
   // The bar's old Activity tile, by its name: neither host's rail shell draws one (#2909).
   const btn = document.querySelector('button[aria-label^="Activity"]');
   const bar = document.querySelector('[data-p3="top-bar"]');
   const dr = d?.getBoundingClientRect(), br = bar?.getBoundingClientRect();
   return {
-    shown: vis(d), open: d?.dataset.open === 'true', body: vis(document.querySelector('[data-p3="activity-body"]')),
+    shown: vis(d), open: d?.dataset.open === 'true', body: vis(d),
     expanded: btn?.getAttribute('aria-expanded') ?? null, name: btn?.getAttribute('aria-label') ?? null,
     dot: btn?.querySelector('[data-state]')?.dataset.state ?? null,
     // S11: every operation that has run has its row: its state, its verdict pill, its phase while running,
@@ -3487,14 +3502,14 @@ const drawerState = (page) => page.evaluate(() => {
       state: n.dataset.state, kind: n.dataset.kind, verdict: n.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
       mark: n.querySelector('[data-p3="op-head"] .p3-op-mark')?.dataset.state ?? null,
       phase: n.querySelector('[data-p3="op-progress"]')?.textContent ?? null,
-      summary: [n.querySelector('[data-p3="op-body"] > [data-p3="op-summary"]')].filter(vis).map((x) => x.textContent).join('\n') || null,
-      causes: [...n.querySelectorAll('[data-p3="op-body"] > [data-p3="op-causes"] [data-p3="op-cause"]')].filter(vis).map((c) => ({
-        subject: vis(c.querySelector('[data-p3="op-cause-subject"]')) ? c.querySelector('[data-p3="op-cause-subject"]').textContent : null,
+      summary: [n.querySelector('[data-p3="op-body"] > [data-p3="op-summary"]')].filter(visIn).map((x) => x.textContent).join('\n') || null,
+      causes: [...n.querySelectorAll('[data-p3="op-body"] > [data-p3="op-causes"] [data-p3="op-cause"]')].filter(visIn).map((c) => ({
+        subject: visIn(c.querySelector('[data-p3="op-cause-subject"]')) ? c.querySelector('[data-p3="op-cause-subject"]').textContent : null,
         what: c.querySelector('[data-p3="op-cause-what"]')?.textContent ?? null, kind: c.dataset.kind ?? null,
         mark: c.querySelector('summary > .p3-op-mark')?.dataset.state ?? null, open: c.open,
-        step: [...c.querySelectorAll('.p3-op-cause-step, .p3-op-cause-steptext')].filter(vis).map((x) => x.textContent)[0] ?? null })),
+        step: [...c.querySelectorAll('.p3-op-cause-step, .p3-op-cause-steptext')].filter(visIn).map((x) => x.textContent)[0] ?? null })),
       positional: !!n.querySelector('.p3-op-reason'),
-      next: [...n.querySelectorAll('[data-p3="op-next"] button')].filter(vis).map((b) => b.textContent),
+      next: [...n.querySelectorAll('[data-p3="op-next"] button')].filter(visIn).map((b) => b.textContent),
       // #3326 PR 2 (Q3326.4 A): Update file's run row holds its steps: each step's mark, name, words and lines (read
       // whether or not its disclosure is open).
       steps: [...n.querySelectorAll('[data-p3="op-body"] > [data-p3="op-steps"] [data-p3="op-step"]')].map((st) => ({ mark: st.querySelector('.p3-op-mark')?.dataset.state ?? null,
@@ -3502,10 +3517,8 @@ const drawerState = (page) => page.evaluate(() => {
         lines: [...st.querySelectorAll('[data-p3="op-step-line"]')].map((l) => l.textContent) })),
     }])),
     order: [...document.querySelectorAll('[data-p3="activity-drawer"] [data-p3="activity-op"]')].map((n) => n.dataset.op),
-    last: document.querySelector('[data-p3="activity-toggle"]')?.textContent ?? null,
-    barMark: document.querySelector('[data-p3="activity-toggle"] > .p3-op-mark')?.dataset.state ?? null,
-    counts: [...document.querySelectorAll('[data-p3="activity-toggle"] [data-p3="activity-count"]')].map((c) => [c.dataset.kind, c.textContent]),
-    toggleShown: vis(document.querySelector('[data-p3="activity-toggle"]')),
+    // #4992 S4: the Activity drawer's bar row, read by its class (its hook went with it): never drawn now.
+    toggleShown: vis(document.querySelector('.p3-drawer-bar')),
     // Any write status in the top bar: a page row's pending pill (by its class: this suite never renders one,
     // so its hook would be one the guard cannot see), its verdict, or a drawer row's verdict pill.
     barPills: document.querySelectorAll('[data-p3="top-bar"] :is(.bar-seed, .applystat, [data-p3="op-verdict"])').length,
@@ -3521,7 +3534,6 @@ const drawerState = (page) => page.evaluate(() => {
  *  From midday, no case reaches the next day. */
 const PAGE_DAY = new Date(2026, 10, 11, 12, 0, 0);
 const pinPageDay = (page) => page.clock.setSystemTime(PAGE_DAY);
-const sinceMs = async (page, t0, ms) => { const left = t0 + ms - Date.now(); if (left > 0) await page.waitForTimeout(left); };
 /** A write's control's label as drawn: the text of whichever label layer is visible. A control carries its idle
  *  and busy labels in one cell (owner decision #4 on #1956); both visible, or neither, reads as both, or empty. */
 const SHOWN = `(n) => n ? ([...n.querySelectorAll('[data-p3="label-idle"], [data-p3="label-busy"]')].filter((x) => getComputedStyle(x).visibility === 'visible').map((x) => x.textContent).join('') || (n.querySelector('[data-p3^="label-"]') ? '' : n.textContent)) : null`;
@@ -3564,11 +3576,10 @@ for (const host of ['web', 'figma']) {
         // hosts since Q2909.9 A, so only the drawer is read. #3113 (Q3113.9 A): the plugin draws its bar row from launch,
         // closed, reading "Activity"; at 380 the strip waits for the first run (Q3113.15, #2105's room for the levers); the
         // studio runs no write, so it mounts no drawer (#3011, Q121 A).
-        // MUTATION: `data-ever` reading `recs.size > 0` alone in `activity.ts` → the plugin arm, by name.
+        // #4992 S4: the Activity drawer and its bar row at the foot are gone; History waits, not shown, in the Updates
+        // drawer's layer (section 4992-S4 holds it).
         const idle = await drawerState(page);
-        if (host === 'web' || narrow) ok(!idle.shown && !idle.open && idle.name === null, `F2 ${where}: before anything runs the drawer is not drawn${narrow && host === 'figma' ? ' at 380 (Q3113.15)' : ''}, and ${host === 'web' ? 'the studio' : 'the plugin'} draws no Activity tile (#2909) (${JSON.stringify({ shown: idle.shown, name: idle.name })})`);
-        else ok(idle.shown && !idle.open && idle.pinned && idle.name === null && (idle.last ?? '').startsWith('Activity') && Object.keys(idle.ops).length === 0,
-          `Q3113.9 A ${where}: before anything runs the plugin draws the drawer's bar row from launch, closed and pinned to the bottom edge, reading "Activity", and no Activity tile (#2909) (${JSON.stringify({ shown: idle.shown, open: idle.open, pinned: idle.pinned, last: idle.last, name: idle.name })})`);
+        ok(!idle.shown && !idle.open && idle.name === null && !idle.toggleShown, `#4992 S4 ${where}: before anything runs no Activity drawer or bar row is drawn, and ${host === 'web' ? 'the studio' : 'the plugin'} draws no Activity tile (#2909) (${JSON.stringify({ shown: idle.shown, toggle: idle.toggleShown, name: idle.name })})`);
 
         if (host === 'web') {
           // The studio runs no write, so its drawer never draws (its old Activity tile went with the bar's, Q2909.9 A).
@@ -3859,8 +3870,7 @@ for (const host of ['web', 'figma']) {
         // (one drawn table stale), which lists the row, ticked. The panel keeps the last catalog it heard, so each opening
         // replaces it.
         const openUpdate = async (sets, catalog = SG_RING_CATALOG) => {
-          await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-          await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+          await updatesOpen(page);
           if (catalog) await postMsg(page, { type: 'style-guide-catalog', catalog });
           if (sets) {
             await postMsg(page, { type: 'file-sets', ...sets });
@@ -3918,19 +3928,14 @@ for (const host of ['web', 'figma']) {
         // #3326 PR 2 (Q3326.4 A): the theme is a step of Update file's run, so it runs on the run's row, "Update file".
         const ra = r.ops['update'];
         ok(ra?.state === 'running' && ra.phase === 'Writing to Figma…' && !r.ops['apply'], `F2 ${where}: the running write sits on the drawer's Update file row, reading "Writing to Figma…", and the theme draws no row of its own (row ${JSON.stringify(ra)}, rows ${JSON.stringify(r.order)})`);
-        ok((r.last ?? '').includes('Update file') && (r.last ?? '').includes('Writing to Figma…'), `F2 ${where}: the drawer's bar row names the running run and its phase (read "${r.last}")`);
-        // Q3113.3 A: a lone run is the lead row's, so the bar counts no "1 running"; its mark is the running ring.
-        // MUTATION: `running > 1 &&` back to `running &&` in `countEls` → this arm, by name.
-        ok(r.counts.length === 0 && r.barMark === 'run' && ra?.mark === 'run', `Q3113.3 A ${where}: a lone run draws the running ring and no "1 running" count (counts ${JSON.stringify(r.counts)}, bar mark ${r.barMark}, row mark ${ra?.mark})`);
+        // Q3113.2 A: the running row's mark is the running ring.
+        ok(ra?.mark === 'run', `Q3113.2 A ${where}: the running row draws the running ring (row mark ${ra?.mark})`);
         hooks.absent(ok, { seen: ra?.state === 'running', state: 'the running write on its drawer row' }, r.barPills === 0, `F2 ${where}: no status pill is left in the top bar (${r.barPills} found)`);
-        if (narrow) {
-          ok(!r.open && r.shown && r.pinned && !r.body, `F2 ${where}: at 380 a running write shows in the strip, pinned to the bottom edge, and the drawer stays closed (${JSON.stringify({ open: r.open, shown: r.shown, pinned: r.pinned })})`);
-        } else {
-          ok(r.open && r.body && r.pinned, `F2 ${where}: the write opens the drawer by itself while it runs, pinned to the bottom edge (${JSON.stringify({ open: r.open, body: r.body, pinned: r.pinned })})`);
-          ok(r.note === null && (await rowOf(page, 'update'))?.expanded === 'true', `F2 ${where}: the open drawer's body shows the Update file row, expanded, and not its empty note (note "${r.note}")`);
-        }
+        // #4992 S4: History opens nothing by itself; the closed drawer's button carries the run, and History holds its row
+        // expanded for whenever it is opened. MUTATION: none here; section 4992-S4 holds the opening by name.
+        ok(!r.open && !r.shown && (await rowOf(page, 'update'))?.expanded === 'true', `#4992 S4 ${where}: the write opens nothing by itself while it runs; History holds the Update file row, expanded (${JSON.stringify({ open: r.open, shown: r.shown })})`);
         const mr = await measure(page, `${where} / a write running`, host, w);
-        check(mr, `${where} / a write running`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="activity-toggle"]'] });
+        check(mr, `${where} / a write running`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
         await shot(narrow ? 'drawer-collapsed' : 'drawer-open');
         const busyU = await updBtn();
         ok(busyU.text === UPDATE_RUNNING && busyU.count === '· 0 of 1' && busyU.busy && busyU.disabled === false,
@@ -3942,9 +3947,7 @@ for (const host of ['web', 'figma']) {
         const ovU = await page.evaluate(BUSY_OVERLAP, '[data-p3="top-bar"] [data-p3="update-file"]');
         ok(!!ovU && ovU.visible && ovU.words === 'Updating' && ovU.area <= BUSY_OVERLAP_MAX && ovU.arcFits && ovU.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Updating", not over it (shared area ${ovU?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovU?.arc?.w}×${ovU?.arc?.h} in a ${ovU ? Math.round((ovU.cell.r - ovU.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovU?.position}; ${JSON.stringify(ovU)})`);
-        // A success collapses the drawer COLLAPSE_MS after it lands, and not before (timed at 1280).
         await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
-        const t0 = Date.now();
         await page.waitForFunction(() => (document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-verdict"]')?.textContent ?? '') === 'Theme applied', null, { timeout: 5000 }).catch(() => {});
         {
           // Q3113.2 A: a clean result's verdict is its words without the leading mark, after a check in the ok ink, on the
@@ -3953,34 +3956,11 @@ for (const host of ['web', 'figma']) {
           // MUTATION: `verdictWords` returning the verdict whole → this arm, by name.
           const sa = await drawerState(page);
           const su = sa.ops['update'];
-          ok(su?.verdict === 'Theme applied' && su?.mark === 'ok' && sa.barMark === 'ok' && (sa.last ?? '').includes('Theme applied') && !(sa.last ?? '').includes('\u2713') && sa.counts.length === 0
+          ok(su?.verdict === 'Theme applied' && su?.mark === 'ok' && !(su?.verdict ?? '').includes('\u2713')
             && JSON.stringify(su?.steps?.map((x) => [x.mark, x.name, x.words])) === JSON.stringify([['ok', 'Theme', 'Applied 412 variables']]),
-            `Q3113.2 A ${where}: a success reads "Theme applied" after the ok mark, on the bar row and the row, its Theme step "Applied 412 variables" without the mark, and the bar counts nothing (${JSON.stringify({ row: su, bar: sa.last, mark: sa.barMark, counts: sa.counts })})`);
+            `Q3113.2 A ${where}: a success reads "Theme applied" after the ok mark on its History row, its Theme step "Applied 412 variables" without the mark (${JSON.stringify({ row: su })})`);
         }
-        if (w === 1280) {
-          await sinceMs(page, t0, COLLAPSE_MS - 1000);
-          const early = await drawerState(page);
-          ok(early.open && early.body, `F2 ${where}: a success keeps the drawer open at ${(COLLAPSE_MS - 1000) / 1000} s (COLLAPSE_MS is ${COLLAPSE_MS / 1000} s) — open ${early.open}`);
-          await sinceMs(page, t0, COLLAPSE_MS + 1000);
-          const late = await drawerState(page);
-          ok(!late.open && !late.body && late.shown && (late.last ?? '').includes('Theme applied'),
-            `F2 ${where}: a success collapses the drawer by ${(COLLAPSE_MS + 1000) / 1000} s (COLLAPSE_MS is ${COLLAPSE_MS / 1000} s), its result still on the drawer's bar row — open ${late.open}, bar "${late.last}"`);
-          await shot('drawer-collapsed');
-        } else if (narrow) {
-          const s1 = await drawerState(page);
-          ok(!s1.open && s1.shown, `F2 ${where}: at 380 a success stays in the strip (${JSON.stringify({ open: s1.open, shown: s1.shown })})`);
-        }
-        if (w === 1280 || narrow) {
-          // #2144 on the closed bar row, which the keyboard reaches from launch (#3113): Prism3's focus color, at least 2px,
-          // drawn inside its edge (INNER_RINGS), since it spans the window's bottom edge.
-          // MUTATION: the `.p3-drawer-bar:focus-visible` rule removed from `chrome.css` → this arm, by name.
-          await page.keyboard.press('Shift');
-          await page.locator('[data-p3="activity-toggle"]').focus();
-          const tr = await page.evaluate(FOCUS_RING_READ, [true, [], INSPECT_LEGACY]);
-          const tm = tr.hook === 'activity-toggle' ? ringMisses(tr, theme) : ['not focused'];
-          ok(tm.length === 0, `#2144 #3113 ${where}: the drawer's bar row draws its focus ring inside its edge in ${FOCUS_RING_TOKEN} (${FOCUS_HEX[theme]}), at least ${FOCUS_WIDTH_MIN}px wide (${tr.hook}: ${tm.join(', ') || 'holds'})`);
-          await page.evaluate(() => document.activeElement?.blur());
-        }
+        // F2's timed collapse, the 380 strip and the bar row's focus ring: RETIRED by #4992 S4 with the Activity drawer.
         const idleU2 = await updBtn();
         ok(!idleU2.busy && idleU2.text === idleU.text, `${where}: the run over, the Updates button reads "${idleU.text}" again, as before the run (${JSON.stringify(idleU2)})`);
         // Clean up: Prune stale's dry run as the tab opens, then the confirmed prune from its Delete (Q668 A).
@@ -4050,7 +4030,6 @@ for (const host of ['web', 'figma']) {
           ? { type: 'file-setup-result', ok: false, headline: '✗ file setup failed', summary: 'file setup failed: a page named Components already exists' }
           : { type: 'file-setup-result', ok: false, headline: '⚠ 2 pages skipped', summary: '2 pages already present were skipped: Cover, Sandbox' };
         await postMsg(page, bad);
-        const t1 = Date.now();
         // #3326 PR 2 (Q3326.4 A): Set up file is a step of Update file's run, so its verdict lands on the run's row, and the
         // run stops there: "Stopped at Set up file" (the strip's words). The step keeps its own kind and words.
         const stopWords = 'Stopped at Set up file';
@@ -4066,13 +4045,13 @@ for (const host of ['web', 'figma']) {
         const ended = await page.evaluate(() => window.__runEnded.slice());
         ok(JSON.stringify(ended) === '["Update file failed."]',
           `#533 ${where}: the stopped run posts one run-ended, "Update file failed." (posted ${JSON.stringify(ended)})`);
-        if (w === 1280 || narrow) await sinceMs(page, t1, COLLAPSE_MS + 1000);
+        // #4992 S4: the result is read in History, opened by hand (the Updates button, then its History tab).
+        await historyOpen(page);
         const f = await drawerState(page);
         const fs = f.ops['update'];
         const fstep = fs?.steps?.[0];
-        ok(f.open && f.body && JSON.stringify(fstep && [fstep.mark, fstep.name, fstep.words, fstep.lines]) === JSON.stringify(stepWant),
-          `F2 ${where}: a ${kind} keeps the drawer open${w === 1280 || narrow ? ` past ${(COLLAPSE_MS + 1000) / 1000} s` : ''}, its Set up file step showing its mark, words and line — open ${f.open}, step ${JSON.stringify(fstep)}`);
-        if (narrow) ok(f.sheet, `F2 ${where}: at 380 a ${kind} opens the full-pane sheet under the top row (sheet ${f.sheet})`);
+        ok(f.open && f.shown && JSON.stringify(fstep && [fstep.mark, fstep.name, fstep.words, fstep.lines]) === JSON.stringify(stepWant),
+          `#4992 S4 ${where}: a ${kind} lands in History, its Set up file step showing its mark, words and line — shown ${f.shown}, step ${JSON.stringify(fstep)}`);
         // #3113, read on the bad result: its mark and words (Q3113.2 A), the split count (Q3113.3 A) and its next steps
         // (Q3113.4 A). #3326 (Q3326.1 A) replaces Q3113.5 A's reason line: Set up file's writer names no causes, so its one
         // line stays in its step's mono list, and nothing is set apart as the reason by its place. #3326 PR 2: the run
@@ -4081,14 +4060,15 @@ for (const host of ['web', 'figma']) {
         // positional pick back (`splitLines`, the first line drawn as `op-reason`) → the #3326 arm, by name; `AGAIN.update`
         // removed → the next-steps arm, by name.
         {
-          ok(fs?.mark === 'bad' && fs?.verdict === stopWords && JSON.stringify(f.counts) === JSON.stringify([['bad', '1 failed']]) && (narrow || f.barMark === 'bad') && fstep?.mark === stepWant[0],
-            `Q3113.2 A Q3113.3 A ${where}: a run stopped by a ${kind} draws the bad mark and "${stopWords}", its Set up file step the ${stepWant[0]} mark, and the bar counts [["bad","1 failed"]] (row ${JSON.stringify({ mark: fs?.mark, verdict: fs?.verdict })}, step ${JSON.stringify(fstep)}, bar mark ${f.barMark}, counts ${JSON.stringify(f.counts)})`);
+          ok(fs?.mark === 'bad' && fs?.verdict === stopWords && fstep?.mark === stepWant[0],
+            `Q3113.2 A ${where}: a run stopped by a ${kind} draws the bad mark and "${stopWords}", its Set up file step the ${stepWant[0]} mark (row ${JSON.stringify({ mark: fs?.mark, verdict: fs?.verdict })}, step ${JSON.stringify(fstep)})`);
           ok(!fs?.positional && (fs?.causes ?? []).length === 0 && fs?.summary === null && JSON.stringify(fstep?.lines) === JSON.stringify([bad.summary]),
             `#3326 ${where}: the ${kind}, which names no cause, keeps its line in its step's mono list and sets no line apart as the reason by its place (${JSON.stringify({ summary: fs?.summary, positional: fs?.positional, causes: fs?.causes, step: fstep })})`);
           ok(JSON.stringify(fs?.next) === JSON.stringify(['Update again', 'Copy details']),
             `Q3113.4 A ${where}: the ${kind} offers "Update again" and "Copy details" (${JSON.stringify(fs?.next)})`);
           // "Update again" opens Update file again (Q3390.2 A); its run posts exactly the message Set up file posted.
           await settleWrites(page);
+          await historyOpen(page);
           await hooks.click(page.locator(`${runRow} [data-p3="op-again"]`), WAIT);
           await postMsg(page, { type: 'file-sets', present: [], setUp: false });
           await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
@@ -4108,6 +4088,7 @@ for (const host of ['web', 'figma']) {
           const row = runRow;
           await page.evaluate((r) => { const d = document.querySelector(`${r} details.p3-op-history`); if (d) d.open = true; const e = document.querySelector(`${r} details.p3-op-entry`); if (e) e.open = true; }, row);
           await settleWrites(page);
+          await historyOpen(page);
           await hooks.click(page.locator(`${row} [data-p3="op-again"]`), WAIT);
           await postMsg(page, { type: 'file-sets', present: [], setUp: false });
           await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
@@ -4125,6 +4106,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'agent-started', id: 'ag1', cmd: 'build-components' });
           await page.waitForFunction((r) => document.querySelector(`${r} [data-p3="op-again"]`)?.getAttribute('aria-disabled') === 'true', row, { timeout: 5000 }).catch(() => {});
           const busy = await page.evaluate((r) => document.querySelector(`${r} [data-p3="op-again"]`)?.getAttribute('aria-disabled') ?? null, row);
+          await updatesClosed(page);
           await settleWrites(page);
           await page.evaluate((r) => { const n = document.querySelector(`${r} [data-p3="op-again"]`); if (n) HTMLElement.prototype.click.call(n); }, row);
           const busyW = await settleWrites(page);
@@ -4157,30 +4139,15 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, bad);
           await page.waitForFunction((r) => !!document.querySelector(`${r} [data-p3="op-again"]`), row, { timeout: 5000 }).catch(() => {});
         }
-        if (narrow) {
-          // Q3113.8 A: the sheet's header row: the 24 × 24 close icon named "Close Activity", "Activity", the count; the bar
-          // row gives way to it; every row header inside the sheet's width; the Settings/Preview toggle hidden.
-          // MUTATION: the `.p3-pane-toggle` rule under an open sheet removed from `chrome.css` → this arm, by name.
-          const sh = await page.evaluate(() => {
-            const vis = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
-            const d = document.querySelector('[data-p3="activity-drawer"]').getBoundingClientRect();
-            const c = document.querySelector('[data-p3="activity-close"]');
-            const cr = c?.getBoundingClientRect();
-            return { close: cr ? [Math.round(cr.width), Math.round(cr.height)] : null, name: c?.getAttribute('aria-label') ?? null, closeIn: !!cr && cr.left >= d.left - 0.5 && cr.right <= d.right + 0.5,
-              head: document.querySelector('[data-p3="activity-sheet-head"]')?.textContent ?? null, toggle: vis(document.querySelector('[data-p3="activity-toggle"]')),
-              paneToggle: [...document.querySelectorAll('.p3-pane-toggle')].some(vis),
-              rowsIn: [...document.querySelectorAll('[data-p3="op-head"]')].filter(vis).every((n) => { const r = n.getBoundingClientRect(); return r.left >= d.left - 0.5 && r.right <= d.right + 0.5 && n.scrollWidth <= n.clientWidth + 1; }) };
-          });
-          ok(JSON.stringify(sh.close) === '[24,24]' && sh.name === 'Close Activity' && sh.closeIn && (sh.head ?? '').startsWith('Activity') && !sh.toggle && !sh.paneToggle && sh.rowsIn,
-            `Q3113.8 A ${where}: the sheet's header row holds a 24 × 24 "Close Activity" inside the sheet and "Activity", the bar row and the Settings/Preview toggle give way, and every row header fits the sheet (${JSON.stringify(sh)})`);
-        }
+        // Q3113.8 A's 380 sheet: RETIRED by #4992 S4 with the Activity drawer; History sits in the Updates drawer, which covers
+        // the page below its cover width (#4992 S1).
+        await historyOpen(page);
         const mf = await measure(page, `${where} / a ${kind} open`, host, w);
-        check(mf, `${where} / a ${kind} open`, columnOf(host, w), narrow ? { ...INSPECT_NARROW_FLOOR, text: 4, fonts: 4, controls: 6 } : PLACE_FLOOR,
-          { state: narrow ? 'sheet' : 'page', only: narrow ? ['[data-p3="brand-switcher"]', '[data-p3="update-file"]', ...FIGMA_RAIL, '[data-p3="activity-close"]', '[data-p3="op-head"]'] : null, extra: narrow ? [] : ['[data-p3="activity-toggle"]', '[data-p3="op-head"]'] });
-        if (narrow) await shot('drawer-open');
-        await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+        check(mf, `${where} / a ${kind} open`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="op-head"]'] });
+        await shot('history-open');
+        await updatesClosed(page);
         const c = await drawerState(page);
-        ok(!c.open && c.shown, `F2 ${where}: the drawer's ${narrow ? 'sheet\'s Close' : 'toggle'} closes it (open ${c.open})`);
+        ok(!c.open && !c.shown, `#4992 S4 ${where}: Hide updates closes the drawer, and History with it (open ${c.open}, shown ${c.shown})`);
         // The areas the two option-first items used to open: Components (its list, no Build bar, Q2909.5 A) and
         // Documentation (settings only, Q2909.23 A). Neither writes.
         for (const area of ['components', 'documentation']) {
@@ -4199,7 +4166,7 @@ for (const host of ['web', 'figma']) {
         // and nothing queued, so the steps are Set up file, Theme and the cover.
         // (mutations: `stepsOf` with no `cover` step → this arm; `startStep` posting nothing for `cover` → this arm)
         {
-          if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+          await updatesClosed(page);
           // The update's two posts are reads and a write `recordPosts` does not keep, so this arm listens for them itself.
           await page.evaluate(() => { if (window.__cv3308) return; window.__cv3308 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets'].includes(m.type)) window.__cv3308.push(JSON.parse(JSON.stringify(m))); }); });
           // `n` of `type` awaited, as `takeWrites` awaits them (#4073); `n` 0 is the settle step, which only clears the record.
@@ -4257,7 +4224,7 @@ for (const host of ['web', 'figma']) {
         // own order (#3311). The theme is unticked, so the first write is the sets step's.
         // (mutations: `postCurrent` not asking → `#3308: … posts`; `runOrderOf` keeping the queue's order → the same arm)
         for (const panels of [true, false]) {
-          if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+          await updatesClosed(page);
           await postMsg(page, { type: 'doc-settings', settings: { panels, cover: true, styleGuide: null } });
           const lacks = { present: [], setUp: true, queued: ['link', 'badge'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
           await openUpdate(lacks);
@@ -4289,7 +4256,7 @@ for (const host of ['web', 'figma']) {
         // (`alsoBuilt`, as the plugin sends it), so the run posts Link next, never Badge, and ends at Link's result.
         // (mutations: `runAfterResult` not passing `m.alsoBuilt` to `record` → this arm, by name)
         {
-          if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+          await updatesClosed(page);
           await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
           const abLacks = { present: [], setUp: true, queued: ['link', 'badge', 'tag'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
           await openUpdate(abLacks);
@@ -4315,7 +4282,7 @@ for (const host of ['web', 'figma']) {
         // not ok), and Style guides ticked: the run goes on to the style guides (it asks for a fresh catalog) instead of stopping at To add,
         // and Activity reads the queue's result as a warning, not a failure. The guides step is then refused, which ends the
         // run. (mutation: `main.ts`'s sets step passing `warn` false → `#3308: … goes on`)
-        if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+        await updatesClosed(page);
         // A fresh file, so Set up file is ticked (Q2909.2 A); the theme is unticked here. Style guides open ticked, a table
         // being stale (`SG_DUE_CATALOG`, #4762).
         await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] }, SG_DUE_CATALOG);
@@ -4346,7 +4313,7 @@ for (const host of ['web', 'figma']) {
         // reads it, and Activity counts a failure. The failed set is the LAST one, so the queue has a result for every set
         // and only the "none failed" test tells this run from the one above.
         // (mutation R1: `results.every((x) => x.result !== 'failed')` → `true` in `main.ts`'s sets step → this arm, by name)
-        if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+        await updatesClosed(page);
         await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] }, SG_DUE_CATALOG);
         await hooks.click(itemToggle(page, 'theme'), WAIT);
         await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['badge', 'tag'] });
@@ -4361,14 +4328,10 @@ for (const host of ['web', 'figma']) {
         await settle(page);
         const pfU = await updBtn();
         const pfC = (await drawerState(page)).ops['update'];
-        // #4859 (option C): the run's result is the bar row's, not a strip line; the strip is gone once the run ends.
-        const pfS = await page.evaluate(() => {
-          const s = document.querySelector('[data-p3="status-strip"]');
-          const v = document.querySelector('[data-p3="activity-toggle"] [data-p3="activity-verdict"]');
-          return { strip: !!s && !s.hidden && s.checkVisibility(), tone: v?.dataset.state ?? null, what: v?.textContent ?? null };
-        });
-        ok(!pfU.busy && pfS.what === 'Stopped at To add' && pfS.tone === 'bad' && !pfS.strip && pfC?.kind === 'bad',
-          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, the bar row reads "Stopped at To add" with no strip line, and Activity reads a failure (Update file ${JSON.stringify(pfU)}, bar ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        // #4992 S4: the run ended with the drawer closed, so the Updates button says it failed until its receipt is seen.
+        const pfS = await page.evaluate(() => document.querySelector('[data-p3="update-unseen"]')?.textContent ?? null);
+        ok(!pfU.busy && pfC?.verdict === 'Stopped at To add' && pfC?.kind === 'bad' && pfS === ' · Failed',
+          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "Stopped at To add" as a failure, and the button says " · Failed" (Update file ${JSON.stringify(pfU)}, button ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
         // #4476 (#4506 review, should-fix 3): THE THROTTLE NOTE AT ITS THREE CALL SITES, read as drawn. One Update file run on a
         // fresh file, one set queued, Style guides ticked: its build and its style guide each get a reading with
         // `throttled`, as `main.ts` posts one once its hand-backs read as throttled. Read through the reducer into what is
@@ -4382,8 +4345,9 @@ for (const host of ['web', 'figma']) {
         {
           const NOTE = 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.';
           const phases = async () => Object.fromEntries(Object.entries((await drawerState(page)).ops).filter(([, o]) => o.phase).map(([k, o]) => [k, o.phase]));
-          const stripLine = () => page.evaluate(() => { const n = document.querySelector('[data-p3="status-strip"] [data-p3="status-line"]'); return n && !n.hidden && n.checkVisibility() ? n.textContent : null; });
-          if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+          // #4992 S4: the strip's line is the Updates drawer's head line now (S2), read with the drawer open.
+          const stripLine = async () => { await updatesOpen(page); return page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-line"]')].map((n) => n.textContent).join(' | ') || null); };
+          await updatesClosed(page);
           // #4762: a table stale (`SG_DUE_CATALOG`), so Style guides open ticked and this run draws them.
           await openUpdate({ present: [], setUp: false, queued: ['tag'] }, SG_DUE_CATALOG);
           await hooks.click(itemToggle(page, 'theme'), WAIT);
@@ -4400,14 +4364,15 @@ for (const host of ['web', 'figma']) {
           const b0 = await phases();
           const s0 = await stripLine();
           ok(Object.values(b0).some((x) => /^Building variants…( \d+ of \d+)?$/.test(x)) && s0 !== NOTE,
-            `${where}: #4476 premise: a build reading without throttled reads "Building variants…" and its count alone, and the strip carries no note (phases ${JSON.stringify(b0)}, strip ${JSON.stringify(s0)})`);
+            `${where}: #4476 premise: a build reading without throttled reads "Building variants…" and its count alone, and the drawer's head carries no note (phases ${JSON.stringify(b0)}, strip ${JSON.stringify(s0)})`);
           await postMsg(page, { type: 'component-progress', phase: 'build', done: 4, total: 45, chunkMs: 7, throttled: true });
           await settle(page);
           const b1 = await phases();
           ok(Object.values(b1).some((x) => x === `Building variants… · ${NOTE}` || x === `Building variants… · ${NOTE} 4 of 45`),
             `${where}: #4476 the build's phase line carries the note once a reading says throttled (phases ${JSON.stringify(b1)})`);
           const s1 = await stripLine();
-          ok(s1 === NOTE, `${where}: #4476 the strip's line is the note once a build reading says throttled (${JSON.stringify(s1)})`);
+          ok(s1 === NOTE, `${where}: #4476 the drawer's head line is the note once a build reading says throttled (the strip's line until #4992 S4) (${JSON.stringify(s1)})`);
+          await updatesClosed(page);
           await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built Tag', summary: 'built', lines: ['built'] });
           await settle(page);
           await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
@@ -4425,7 +4390,7 @@ for (const host of ['web', 'figma']) {
           await settle(page);
           ok(!(await updBtn()).busy, `${where}: #4476 premise: the run ends on the style guide's verdict, and Update file is free again`);
         }
-        if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+        await updatesClosed(page);
         await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
         // #2830 Q2830.3 A: Documentation › Specs is a real control. Draw specs posts the panel's `draw-specs` (for the
         // current page; the host picks the page) and nothing else, reads as drawing until the host answers, and then shows
@@ -4519,7 +4484,7 @@ for (const host of ['web', 'figma']) {
         const spBU = await updBtn();
         ok(spT.theme === 'false' && spT.sets === 1 && spBW.length === 0 && !spBU.busy,
           `${where}: #3034 review C3: while Draw specs is out, Update file's sets step builds nothing, and its run ends (queued ${JSON.stringify(spT)}, posted ${JSON.stringify(spBW.map(keyOf))}, Update file ${JSON.stringify(spBU)})`);
-        if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+        await updatesClosed(page);
         await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
         if (narrow) await page.locator('[data-p3="docs-select"]').selectOption('specs');
         else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
@@ -4578,7 +4543,7 @@ for (const host of ['web', 'figma']) {
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
           const urW = (await takeWrites(page)).map(keyOf);
-          if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+          await updatesClosed(page);
           await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
           if (narrow) await page.locator('[data-p3="docs-select"]').selectOption('specs');
           else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
@@ -4598,7 +4563,7 @@ for (const host of ['web', 'figma']) {
           const urEU = await updBtn();
           ok(urE === null && !urEU.busy, `${where}: #3034 review M1: once the ${step} step's verdict ends the run, Draw specs is available again (aria-disabled ${urE}, Update file busy ${urEU.busy})`);
           await settleWrites(page);
-          if ((await drawerState(page)).open) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+          await updatesClosed(page);
         }
         if (!narrow) {
           const msp = await measure(page, `${where} / Documentation › Specs`, host, w);
@@ -13944,8 +13909,7 @@ for (const { w, h } of WIDTHS) {
         // is in the drawer's tab order, and the sentence is measured as chrome. (The old dialog's focus return to the Figma menu
         // went with the menu.)
         if (w !== 640 && host === 'figma') {
-          await hooks.click(page.locator('[data-p3="update-file"]'));
-          await hooks.need(page, '[data-p3="update-drawer"]');
+          await updatesOpen(page);
           await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
           await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'prune-result', ok: true, applied: false, count: 2, summary: 'Would remove 2 items: 2 variables.' } }, '*'));
           await hooks.need(page, '[data-p3="clean-prune-confirm"]');
@@ -16541,95 +16505,12 @@ const LINK_WANT = {
   error: { short: 'Error', ink: 'color.text.danger', dot: 'color.icon.danger', full: true },
   offStale: { short: null, full: true },
 };
-/** The emission's hex for a chrome role in a chrome theme: the base tree, the dark overlay over it in dark, aliases
- *  followed here (the same walk as `FOCUS_HEX`, written again so neither leans on the other or on `tokens.mjs`). */
-const LINK_INK = (() => {
-  const out = join(REPO, 'packages', 'engine', 'out');
-  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8'));
-  const dark = JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8'));
-  const at = (tree, path) => path.split('.').reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
-  const leaf = (mode, path) => { const o = mode === 'dark' ? at(dark, path) : undefined; return o?.$value !== undefined ? o : at(base, path); };
-  const walk = (mode, path, hops = 0) => {
-    const v = leaf(mode, path)?.$value;
-    const m = typeof v === 'string' && /^\{([^}]+)\}$/.exec(v);
-    if (m && hops < 16) return walk(mode, m[1], hops + 1);
-    return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null;
-  };
-  const r = {};
-  for (const mode of ['light', 'dark']) for (const role of ['color.text.secondary', 'color.text.danger', 'color.icon.success', 'color.icon.danger']) r[`${mode} ${role}`] = walk(mode, `pds3.${role}`);
-  return r;
-})();
-ok(Object.values(LINK_INK).every((x) => /^#[0-9a-f]{6}$/.test(x ?? '')) && LINK_INK['light color.text.danger'] !== LINK_INK['light color.text.secondary'] && LINK_INK['dark color.text.danger'] !== LINK_INK['dark color.text.secondary'],
-  `#2213: the oracle resolved the quiet and the error ink, distinct, in light and dark from the emission (${JSON.stringify(LINK_INK)})`);
 // Q3113.7 A: the full line in operation words ("status" is Status), with a relative age, never a command id or a clock time.
 ok(typeof LINK_TEXT === 'function' && /^Listening for agent commands \(file mailbox, every 1 s\)\. Last: Status, done, \d+ d ago\.$/.test(LINK_TEXT(LINK_STATES.listening)) && LINK_TEXT(LINK_STATES.error).includes('Inbox error: the inbox is not a JSON array.'),
   `#2213: the formatter, called here, words each state (${typeof LINK_TEXT === 'function' ? Object.keys(LINK_STATES).map((k) => `${k}: "${LINK_TEXT(LINK_STATES[k])}"`).join('; ') : 'not loaded'})`);
-/** The gap from the short status's right edge to the caret: the row's own gap, at most. Literal. */
-const LINK_CARET_GAP_MAX = 12;
-/** Every text run in the bar row sits on one baseline, within this. Literal (the owner's review). */
-const BASELINE_TOL = 0.5;
-/** The boot read-back the plugin posts, so the drawer's bar row is drawn with a summary (the owner's screenshot:
- *  "● Read-back · Clean"). Shape from `apps/plugin/src/messages.ts`. */
+/** The boot read-back the plugin posts, so History has a run to draw the agent line above. Shape from
+ *  `apps/plugin/src/messages.ts`. */
 const LINK_SEED = { type: 'seed-info', ok: true, present: true, summary: 'Contract holds: 412 variables checked.', failed: 0 };
-
-/** The bar row, as drawn: the short status (or none), the summary, the time, the caret, the status's ink on its ground,
- *  and the baseline of every text run (a zero-size inline-block probe set after each text node, read, and removed:
- *  its bottom edge is the baseline of the line it sits on). Text inside the screen-reader-only spans is not drawn. */
-const LINK_PROBE = () => {
-  const row = document.querySelector('[data-p3="activity-toggle"]');
-  const ln = row?.querySelector('[data-p3="activity-agent-link"]') ?? null;
-  const word = ln?.querySelector('[data-p3="activity-agent-word"]') ?? null;
-  const ldot = ln?.querySelector('.p3-drawer-link-dot') ?? null;
-  const lglyph = ln?.querySelector('svg.p3-ico') ?? null;
-  const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
-  const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
-  const over = (f, g) => ({ r: f.r * f.a + g.r * (1 - f.a), g: f.g * f.a + g.g * (1 - f.a), b: f.b * f.a + g.b * (1 - f.a), a: 1 });
-  const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
-  const hex = (c) => `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-  const ground = (el) => { const stack = []; for (let x = el; x && x.nodeType === 1; x = x.parentElement) stack.push(parse(getComputedStyle(x).backgroundColor)); let g = { r: 255, g: 255, b: 255, a: 1 }; for (const c of stack.reverse()) if (c && c.a > 0) g = over(c, g); return g; };
-  // #4879: the caret is the row's last child, the ghost icon button's box (the glyph turns inside it).
-  const caret = row?.querySelector(':scope > [data-p3="activity-caret"]') ?? null;
-  const sum = row?.querySelector('.p3-drawer-last') ?? null;
-  const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let x = n; x && x.nodeType === 1; x = x.parentElement) if (getComputedStyle(x).display === 'none') return false; return true; };
-  const ownText = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join('');
-  // The baselines.
-  const runs = [];
-  if (row) {
-    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.p3-sr') && getComputedStyle(t.parentElement).clipPath === 'none') nodes.push(t);
-    for (const t of nodes) {
-      const pr = document.createElement('span');
-      pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-      t.after(pr);
-      runs.push({ text: t.textContent.trim().slice(0, 24), y: Math.round(pr.getBoundingClientRect().bottom * 100) / 100 });
-      pr.remove();
-    }
-  }
-  let ink = null;
-  if (ln) {
-    const cs = getComputedStyle(ln);
-    const g = ground(ln);
-    const c = over(parse(cs.color), g);
-    const x = lum(c), y = lum(g);
-    const dc = ldot ? parse(getComputedStyle(ldot).backgroundColor) : null;
-    ink = { hex: hex(c), ground: hex(g), ratio: Math.floor(((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)) * 100) / 100,
-      lineH: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6, dot: dc ? hex(over(dc, g)) : null };
-  }
-  return {
-    rowShown: vis(row), row: box(row), sum: box(sum), sumText: sum?.textContent ?? null,
-    sumWhole: !!sum && (() => { const rg = document.createRange(); rg.selectNodeContents(sum); return rg.getBoundingClientRect().width <= sum.getBoundingClientRect().width + 0.01; })(),
-    when: box(row?.querySelector('.p3-op-when')), caret: box(caret), line: box(ln), lineShown: vis(ln),
-    // At 380 the word is clipped away as a screen-reader-only run is (Q3113.7 A): not drawn, still in the name.
-    text: vis(word) && getComputedStyle(word).clipPath === 'none' ? word.textContent : null, wordHidden: !!word && (!vis(word) || getComputedStyle(word).clipPath !== 'none'), dotShown: vis(ldot), glyphShown: vis(lglyph) && lglyph.dataset.glyph === 'agent',
-    title: ln?.getAttribute('title') ?? null, cut: !!ln && ln.scrollWidth > ln.clientWidth + 1,
-    lastBeforeCaret: !!ln && !ln.nextElementSibling && ln.parentElement?.nextElementSibling === caret, rects: ln ? ln.getClientRects().length : 0, ink, runs,
-    // #4859: the vertical centers of the link's glyph, its dot and its words (the word's own box; none while it is clipped
-    // away at 380).
-    mids: { glyph: lglyph ? (box(lglyph).t + box(lglyph).b) / 2 : null, dot: ldot ? (box(ldot).t + box(ldot).b) / 2 : null,
-      word: vis(word) && getComputedStyle(word).clipPath === 'none' ? (box(word).t + box(word).b) / 2 : null },
-  };
-};
 /** #4859: the most two of the link's glyph, dot and words sit apart vertically, center to center, in CSS px; null when the
  *  glyph or the dot is not drawn. */
 const midMiss = (m) => { const ys = [m?.glyph, m?.dot, m?.word].filter((x) => typeof x === 'number'); return m?.glyph == null || m?.dot == null ? null : Math.round((Math.max(...ys) - Math.min(...ys)) * 100) / 100; };
@@ -16638,7 +16519,8 @@ const MID_TOL = 0.5;
 /** The open drawer's body: its agent line (or none), whether it is the body's first drawn line above the run rows (the
  *  sheet's Close control aside), and its ink on its ground. */
 const DETAIL_PROBE = () => {
-  const body = document.querySelector('[data-p3="activity-body"]');
+  // #4992 S4: History's rows, in the Updates drawer's History tab (the Activity drawer's body until then).
+  const body = document.querySelector('[data-p3="activity-drawer"]');
   const d = body?.querySelector('[data-p3="activity-agent-detail"]') ?? null;
   const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let x = n; x && x.nodeType === 1; x = x.parentElement) if (getComputedStyle(x).display === 'none') return false; return true; };
   const drawn = body ? [...body.children].filter((n) => vis(n) && n.getAttribute('data-p3') !== 'activity-sheet-head') : [];
@@ -16651,36 +16533,10 @@ const DETAIL_PROBE = () => {
     mids: { glyph: mid(kids.find((n) => n.tagName.toLowerCase() === 'svg')), dot: mid(d?.querySelector('.p3-drawer-link-dot')), word: mid(kids.find((n) => n.tagName === 'SPAN' && !n.classList.contains('p3-dot'))) },
     above: !!d && !!firstOp && d.getBoundingClientRect().bottom <= firstOp.getBoundingClientRect().top + 0.5, ops: rows?.children.length ?? 0 };
 };
-/** The short status's and the row's names as the browser computes them (CDP `Accessibility.getPartialAXTree`), never
- *  the DOM: the tree's entry for each text node inside the status, and the row's computed name. */
-const linkAx = async (page) => {
-  const cdp = await page.context().newCDPSession(page);
-  try {
-    await cdp.send('DOM.enable');
-    await cdp.send('Accessibility.enable');
-    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-    const q = async (sel) => (await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel })).nodeId;
-    const rowId = await q('[data-p3="activity-toggle"]');
-    const lnId = await q('[data-p3="activity-agent-link"]');
-    const rowAx = rowId ? (await cdp.send('Accessibility.getPartialAXTree', { nodeId: rowId, fetchRelatives: false })).nodes[0] : null;
-    let line = null;
-    if (lnId) {
-      const { node } = await cdp.send('DOM.describeNode', { nodeId: lnId, depth: -1 });
-      const textNodes = [];
-      const visit = (n) => { if (n.nodeType === 3) textNodes.push(n); for (const c of n.children ?? []) visit(c); };
-      visit(node);
-      const texts = [];
-      for (const t of textNodes) {
-        const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { backendNodeId: t.backendNodeId, fetchRelatives: false });
-        if (!nodes[0]?.ignored) texts.push(nodes[0]?.name?.value ?? '');
-      }
-      line = texts.join(' ');
-    }
-    return { row: rowAx?.name?.value ?? null, line };
-  } finally { await cdp.detach(); }
-};
-const baselineMiss = (runs) => { const ys = runs.map((r) => r.y); return ys.length ? Math.round((Math.max(...ys) - Math.min(...ys)) * 100) / 100 : null; };
-
+// #4992 S4: the bar row, and the short status at its far right (#2213 AS1 A, Q3113.7 A), are gone with the Activity
+// drawer; the full line heads History, as it headed the open drawer. RETIRED: the bar row's short status, its ink, its
+// place beside the caret, its accessible name, and the bar row's one baseline. The full line's arms are kept, read in
+// History. MUTATION: `linkDetail` left out of History's node (`activity.ts`) → `… History's first line is the full line`.
 for (const theme of ['light', 'dark']) {
   for (const { w, h } of WIDTHS.filter((x) => x.w === 1280 || x.w === 380)) {
     const where = `#2213 figma ${theme} ${w}`;
@@ -16688,92 +16544,30 @@ for (const theme of ['light', 'dark']) {
     const shoot = (name, sel) => (SHOTS ? page.locator(sel).screenshot({ path: join(SHOTS, `v2-2213-plugin-${theme}-${w}-${name}.png`) }).catch(() => {}) : null);
     try {
       await postMsg(page, LINK_SEED);
-      await page.waitForFunction(() => (document.querySelector('[data-p3="activity-toggle"]')?.textContent ?? '').includes('Read-back'), null, WAIT).catch(() => {});
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="readback"]'), null, WAIT).catch(() => {});
       for (const [k, state] of Object.entries(LINK_STATES)) {
         await postMsg(page, { type: 'agent-link-state', state });
         await page.waitForFunction((on) => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === String(on), state.on, WAIT).catch(() => {});
         await settle(page);
-        const s = await page.evaluate(LINK_PROBE);
-        // Q3113.7 A: at 380, where the rail leaves the drawer 320px, the row draws the link's glyph and dot alone; the word
-        // stays in its name, and the full line is the tooltip and the rest of the name.
         const want = LINK_WANT[k];
-        const narrow31 = w === 380;
         const full = LINK_TEXT(state);
-        if (k !== 'offStale') await shoot(`closed-${k}`, '[data-p3="activity-toggle"]');
-        // One baseline, in every state.
-        const spread = baselineMiss(s.runs);
-        ok(s.runs.length >= 3 && spread !== null && spread <= BASELINE_TOL,
-          `${where} ${k}: every text run in the drawer's bar row sits on one baseline, within ${BASELINE_TOL}px (${s.runs.length} runs, spread ${spread}px: ${s.runs.map((r) => `"${r.text}" ${r.y}`).join(', ')})`);
-        // The closed row's short status.
-        if (!want.short) {
-          hooks.absent(ok, { seen: s.rowShown && s.sumText !== null, state: 'the drawer\'s bar row, drawn with its summary' }, s.line === null,
-            `${where} ${k}: no agent status in the bar row while the link is off (read ${JSON.stringify(s.text)})`);
-        } else {
-          const carries = (t) => (t ?? '').includes(want.short);
-          if (narrow31) ok(s.lineShown && s.wordHidden && s.text === null && s.dotShown && s.glyphShown,
-            `Q3113.7 A ${where} ${k}: at 380 the bar row's agent status is the link's glyph and its dot, the word "${want.short}" not drawn (${JSON.stringify({ shown: s.lineShown, word: s.text, hidden: s.wordHidden, dot: s.dotShown, glyph: s.glyphShown })})`);
-          else ok(s.lineShown && s.text === want.short && s.dotShown && s.glyphShown,
-            `Q3113.7 A ${where} ${k}: the bar row's agent status is the link's glyph, a dot and "${want.short}" (read ${JSON.stringify(s.text)}, shown ${s.lineShown}, dot ${s.dotShown}, glyph ${s.glyphShown})`);
-          ok(s.ink?.dot === LINK_INK[`${theme} ${want.dot}`], `Q3113.7 A ${where} ${k}: the status's dot draws in the emission's ${want.dot} ${LINK_INK[`${theme} ${want.dot}`]} (read ${s.ink?.dot})`);
-          // #4859: the owner saw the dot sit low (1.7px under the glyph's center on main). Mutation: `.p3-drawer-link` back
-          // to an inline run with `vertical-align: middle` on the dot → this arm, by name.
-          const mm = midMiss(s.mids);
-          ok(mm !== null && mm <= MID_TOL && (narrow31 || s.mids.word !== null),
-            `#4859 ${where} ${k}: the bar row's agent glyph, its dot${narrow31 ? '' : ' and its word'} share one center, within ${MID_TOL}px (${mm}px apart: ${JSON.stringify(s.mids)})`);
-          if (s.line) {
-            const leftEdge = Math.max(s.sum?.r ?? 0, s.when?.r ?? 0);
-            const gap = s.caret ? s.caret.l - s.line.r : null;
-            ok(s.line.l >= leftEdge - 0.5 && s.lastBeforeCaret && gap !== null && gap >= 0 && gap <= LINK_CARET_GAP_MAX,
-              `${where} ${k}: the status sits right of the summary and its time, last before the caret, within ${LINK_CARET_GAP_MAX}px of it (status ${s.line.l.toFixed(1)}–${s.line.r.toFixed(1)}, summary and time end ${leftEdge.toFixed(1)}, caret at ${s.caret?.l.toFixed(1)}, last before the caret ${s.lastBeforeCaret})`);
-            // Q2995.1 A (#2909): at 380 the summary gives way to the status, so there it stays on the row, cut if it must be.
-            ok(s.caret && s.row && s.caret.l >= s.row.l && s.caret.r <= s.row.r + 0.5 && s.sum && s.sum.l >= s.row.l && (w === 380 || s.sumWhole),
-              `${where} ${k}: the caret and the ${w === 380 ? '' : 'whole '}summary stay on the row (row ${s.row?.l.toFixed(1)}–${s.row?.r.toFixed(1)}, caret ${s.caret?.l.toFixed(1)}–${s.caret?.r.toFixed(1)}, summary "${s.sumText}" whole ${s.sumWhole})`);
-            ok(s.rects === 1 && s.ink && s.line.h <= s.ink.lineH * 1.5 && !s.cut, `${where} ${k}: the status keeps to one line, its words whole (${s.rects} box(es), ${s.line.h.toFixed(1)}px tall, cut ${s.cut})`);
-            const inkHex = LINK_INK[`${theme} ${want.ink}`];
-            ok(s.ink?.hex === inkHex, `${where} ${k}: "${want.short}" draws in ${want.ink === 'color.text.danger' ? 'the chrome\'s error ink' : 'the quiet ink'}, the emission's ${want.ink} ${inkHex} (read ${s.ink?.hex})`);
-            ok(s.ink && s.ink.ratio >= TEXT_MIN, `${where} ${k}: the status holds ${TEXT_MIN}:1 on its ground (${s.ink?.hex} on ${s.ink?.ground}, ${s.ink?.ratio}:1)`);
-            const ax = await linkAx(page);
-            ok(s.title === full, `${where} ${k}: the status's tooltip is the full line, agentLinkStatusText(state) (want "${full}", read "${s.title}")`);
-            ok(carries(ax.line) && (ax.line ?? '').includes(full) && carries(ax.row) && (ax.row ?? '').includes(full),
-              `${where} ${k}: the status's accessible name carries its words and the full line: computed "${ax.line}", the row's name "${ax.row}"`);
-          }
-        }
-        // The open drawer's first line: the full line.
-        await hooks.click(page.locator('[data-p3="activity-toggle"]'), WAIT);
+        await historyOpen(page);
         await settle(page);
         const d = await page.evaluate(DETAIL_PROBE);
         if (want.full) {
           ok(d.shown && d.text === full && d.first && d.above,
-            `${where} ${k}: the open drawer's first line is the full line, agentLinkStatusText(state), above the runs (want "${full}", read ${JSON.stringify(d.text)}, first ${d.first}, above the runs ${d.above})`);
+            `${where} ${k}: History's first line is the full line, agentLinkStatusText(state), above the runs (want "${full}", read ${JSON.stringify(d.text)}, first ${d.first}, above the runs ${d.above})`);
           const dm = midMiss(d.mids);
           ok(dm !== null && dm <= MID_TOL && d.mids.word !== null,
-            `#4859 ${where} ${k}: the open drawer's agent line: its glyph, dot and words share one center, within ${MID_TOL}px (${dm}px apart: ${JSON.stringify(d.mids)})`);
+            `#4859 ${where} ${k}: History's agent line: its glyph, dot and words share one center, within ${MID_TOL}px (${dm}px apart: ${JSON.stringify(d.mids)})`);
           if (k !== 'offStale') await shoot(`open-${k}`, '[data-p3="activity-drawer"]');
         } else {
-          hooks.absent(ok, { seen: d.bodyShown && d.ops > 0, state: 'the open drawer, its runs drawn' }, !d.shown,
-            `${where} ${k}: the open drawer shows no agent line while the link is off with no inbox error (read ${JSON.stringify(d.text)})`);
+          hooks.absent(ok, { seen: d.bodyShown && d.ops > 0, state: 'History, its runs drawn' }, !d.shown,
+            `${where} ${k}: History shows no agent line while the link is off with no inbox error (read ${JSON.stringify(d.text)})`);
         }
-        // Q3113.8 A: at 380 the sheet's header row closes it; its bar row gives way while it is open.
-        await hooks.click(page.locator(w === 380 ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
+        await updatesClosed(page);
         await settle(page);
       }
-      // The counts are a text run too: a failed write puts "1 failed" in the row, beside the agent status (#3113,
-      // Q3113.3 A: a lone run counts nothing). #2909: the write is Update file's theme step.
-      await postMsg(page, { type: 'agent-link-state', state: LINK_STATES.listening });
-      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-      await postMsg(page, { type: 'file-sets', present: [], setUp: true });
-      await tickTheme(page, { present: [], setUp: true });
-      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-      await updatesClosed(page);
-      await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'The write failed.' });
-      // The failure opens the drawer (at 380, the sheet): close it, to read the bar row.
-      await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, WAIT).catch(() => {});
-      await hooks.click(page.locator(w === 380 ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
-      await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-toggle"] .p3-drawer-count'), null, WAIT).catch(() => {});
-      const r = await page.evaluate(LINK_PROBE);
-      const spread = baselineMiss(r.runs);
-      ok(r.runs.some((x) => /^1 failed$/.test(x.text)) && r.runs.length >= 4 && spread !== null && spread <= BASELINE_TOL,
-        `${where} a write failed: every text run in the bar row, the count too, sits on one baseline, within ${BASELINE_TOL}px (${r.runs.length} runs, spread ${spread}px: ${r.runs.map((x) => `"${x.text}" ${x.y}`).join(', ')})`);
       const bad = errors.filter((e) => !/WebSocket/.test(e));
       ok(bad.length === 0, `${where}: 0 console errors (the agent link's bridge socket aside)${bad.length ? ` — ${bad.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -16788,11 +16582,10 @@ for (const theme of ['light', 'dark']) {
     const where = `#2213 web ${theme} ${w}`;
     const { ctx, page } = await open({ host: 'web', theme, w, h });
     try {
-      const s = await page.evaluate(LINK_PROBE);
       const none = await page.evaluate(() => ({ tile: !!document.querySelector('button[aria-label^="Activity"]'), shown: !!document.querySelector('[data-p3="activity-drawer"]')?.getClientRects().length,
-        rail: !!document.querySelector('[data-p3="rail"]')?.getClientRects().length }));
-      hooks.absent(ok, { seen: none.rail, state: 'the studio\'s rail' }, !none.tile && !none.shown && s.line === null,
-        `${where}: the studio draws no Activity tile, no drawer and no agent status (Q2909.9 A) (${JSON.stringify(none)}, line ${JSON.stringify(s.line)})`);
+        line: !!document.querySelector('[data-p3="activity-agent-detail"]'), rail: !!document.querySelector('[data-p3="rail"]')?.getClientRects().length }));
+      hooks.absent(ok, { seen: none.rail, state: 'the studio\'s rail' }, !none.tile && !none.shown && !none.line,
+        `${where}: the studio draws no Activity tile, no History and no agent status (Q2909.9 A) (${JSON.stringify(none)})`);
     } catch (e) {
       ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
     } finally { await ctx.close(); }
@@ -16996,8 +16789,7 @@ console.log(`\nItalic styles chips (#2192)\n${'='.repeat(78)}`);
  *  theme alone (Q2909.2 A; ticked by hand where no recount says the file differs, #3422 Q44 A). Each step bounded, as a
  *  click is. */
 const applyViaUpdate = async (page) => {
-  await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-  await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+  await updatesOpen(page);
   await postMsg(page, { type: 'file-sets', present: [], setUp: true });
   await tickTheme(page, { present: [], setUp: true });
   await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
@@ -17365,6 +17157,8 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) {
       causes: [{ kind: 'warn', subject: 'badge', what: 'built with problems', reasons: ['A member was missed.'] }] });
     await postMsg(page, { type: 'agent-finished', id: 'm3119', cmd: 'build-components' });
     await hooks.need(page, `${ROW_3119} [data-p3="op-next"]`, WAIT);
+    // #4992 S4: the row is History's, shown in the Updates drawer's History tab.
+    await historyOpen(page);
     const before = await read3119(page);
     ok(before.next && before.show === null, `${where}: before the main thread says the set is in the file, no button (${JSON.stringify(before)})`);
     step = 'set-in-file true';
@@ -17676,351 +17470,9 @@ for (const { name, patch, keep, why } of NO_HUE_CASES) {
 }
 } // 2232
 
-// =============================================================================================
-// 32. #2176 (the owner's AD1–AD3, 2026-10-05): drag the Activity drawer's top edge to make it taller. The plugin, both
-//     themes, at 1280 (the drag) and at 380 (no handle); the studio mounts no drawer (#3011, Q121 A).
-// =============================================================================================
-// AD1: at the wide tier, while the drawer is open, a handle on its top edge. A window splitter (WAI-ARIA): `role=
-// "separator"`, `aria-orientation="horizontal"`, `aria-valuenow`/`-min`/`-max`; Arrow Up and Arrow Down step it, Home and End
-// go to the least and the most. The height runs from today's open height up to just under the preview header, clamped at
-// both ends, and is kept per person under `prism3:activity-height` (the plugin posts it to the main
-// thread, which keeps it in `figma.clientStorage` and answers `ui-ready` with it, held on that side by
-// `apps/plugin/test-activity-height.ts`). The owner's change from the mock: the pill sits INSIDE the drawer, below its
-// top border, and is wider than the mock's 32px. AD2: no handle at 380. AD3: its accessible name is "Resize Activity".
-//
-// INDEPENDENCE (docs/34). Every expected value is a literal typed here or a measurement of the rendered page, never read
-// from the drawer's own attributes: the least height is the drawer's height as it first opens, before anything is kept;
-// the most is the drawer's bottom less the PREVIEW HEADER's measured bottom (never a number); a drag's expected height is
-// the start height plus the pointer's travel; a key's step is the literal 24 below. `aria-valuenow` is then held to the
-// height the drawer is MEASURED at. The name is the browser's computed one (CDP `getPartialAXTree`), not the attribute.
-//
-// #4859 (the owner's E + F, 2026-12-03) moves part of AD1: the handle is drawn closed too (focusable only open), a drag
-// follows the pointer from the closed drawer (its bar row) to the tallest, and letting go snaps to the nearest of three
-// heights: closed, today's open height, the tallest (flush under the preview header, as #2176 approved). A flick goes on to
-// the next height its way; snapped closed, the drawer closes; a tap on the handle toggles it. The range is measured once
-// per drag: a 24-move drag flips the drawer's `data-sized` at most 3 times (the old drag flipped it twice per move). The
-// caret points up while closed and down while open. Every expected height is a measurement of the drawn page (the
-// closed drawer's height, today's open height, the room under the header) or a literal typed here; the expected snap is
-// typed per case from those, never read from `snapOf`.
-// Mutations, each after a `wip:` commit, each failing here by name:
-//   (#4859 a) `range()` back in the drag's every move → `32 … the range is measured once per drag …`
-//   (#4859 b) no snap (the drag keeps the height it let go at) → `32 … let go nearer today's open height, it snaps to it …`
-//   (#4859 c) the caret's turn back on the open drawer → `32 … the caret points up while closed …`
-//   (a) no clamp at the most (`within` caps at no max)    → `32 … dragged past the preview header, the drawer stops just under it …`
-//   (b) the height not kept (`keepNow` a no-op)           → `32 … the height is kept …` and `… after a reload …`
-//   (c) the arrow keys ignored                            → `32 … Arrow Up steps the drawer 24px taller …`
-//   (d) the handle shown at 380 (the narrow rule dropped) → `32 … 380: the open sheet draws no handle …`
-//   (e) the pill on the border, not inside it             → `32 … the pill sits inside the drawer, below its top border …`
-if (runs('32')) console.log('\n32. #2176: drag the Activity drawer taller (AD1–AD3)');
-/** AD3, approved: the handle's accessible name. Literal. */
-const GRIP_NAME = 'Resize Activity';
-/** One Arrow Up or Arrow Down, in CSS pixels. Literal. */
-const GRIP_STEP = 24;
-/** The mock's pill was 32px; the owner asked for a little wider. Literal. */
-const MOCK_PILL_W = 32;
-const GRIP = '[data-p3="activity-grip"]';
-/** The drawer, the handle, the pill and the preview header, measured as rendered. */
-const gripState = (page) => page.evaluate(() => {
-  const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, w: r.width, h: r.height }; };
-  const d = document.querySelector('[data-p3="activity-drawer"]');
-  const g = document.querySelector('[data-p3="activity-grip"]');
-  const p = g?.querySelector('.p3-drawer-pill');
-  const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const v = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
-  const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
-  const ink = p ? parse(getComputedStyle(p).backgroundColor) : null, ground = d ? parse(getComputedStyle(d).backgroundColor) : null;
-  const ratio = ink && ground && ink.a === 1 && ground.a === 1 ? (Math.max(lum(ink), lum(ground)) + 0.05) / (Math.min(lum(ink), lum(ground)) + 0.05) : null;
-  const gs = g ? getComputedStyle(g) : null;
-  return {
-    open: d?.dataset.open === 'true', drawer: box(d), border: d ? parseFloat(getComputedStyle(d).borderTopWidth) : null,
-    grip: box(g), gripShown: !!g && gs.display !== 'none' && g.getClientRects().length > 0 && !g.closest('[hidden]'),
-    pill: box(p), pillRatio: ratio, head: box(document.querySelector('[data-p3="preview-head"]')), body: box(document.querySelector('[data-p3="preview-body"]')),
-    role: g?.getAttribute('role') ?? null, orient: g?.getAttribute('aria-orientation') ?? null, tab: g?.tabIndex ?? null,
-    now: Number(g?.getAttribute('aria-valuenow')), min: Number(g?.getAttribute('aria-valuemin')), max: Number(g?.getAttribute('aria-valuemax')),
-    focus: document.activeElement?.getAttribute('data-p3') ?? null, vh: innerHeight,
-  };
-});
-/** The handle's computed accessible name and role, from the browser's accessibility tree. */
-const gripAx = async (page) => {
-  const cdp = await page.context().newCDPSession(page);
-  try {
-    await cdp.send('DOM.enable');
-    await cdp.send('Accessibility.enable');
-    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: GRIP });
-    if (!nodeId) return { name: null, role: null };
-    const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
-    const n = nodes.find((x) => !x.ignored);
-    return { name: n?.name?.value ?? null, role: n?.role?.value ?? null };
-  } finally { await cdp.detach(); }
-};
-/** #4859: no flick. The pointer rests this long before it lets go, longer than the flick's window (100 ms). Literal. */
-const REST_MS = 200;
-/** #4859: a drag's start and its 24 moves set `data-sized` at most this many times: the one measure as it starts (off and
- *  back) and the drag's own height. The old drag measured on every move, two flips each. Literal. */
-const SIZED_FLIPS_MAX = 3;
-/** #4859: drag the handle to `y` slowly: 24 moves, then a rest, so it lets go with no speed. `hold` keeps the button down
- *  and returns, to read the drawer mid-drag. */
-const slowDrag = async (page, y, { hold = false } = {}) => {
-  const b = await page.locator(GRIP).boundingBox();
-  const x = b.x + b.width / 2, y0 = b.y + b.height / 2;
-  await page.mouse.move(x, y0);
-  await page.mouse.down();
-  await page.mouse.move(x, y, { steps: 24 });
-  await page.waitForTimeout(REST_MS);
-  if (!hold) await page.mouse.up();
-  return y0;
-};
-/** #4859: the bar row's caret, settled: the Tabler icon it draws, and its turn (the computed transform's first term, -1
- *  for a half turn, 1 for none). `chevron-down` points down unturned, so -1 points up. */
-const caretOf = async (page) => {
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
-  return page.evaluate(() => {
-    const c = document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"] > svg');
-    const t = c ? getComputedStyle(c).transform : null;
-    const a = !t || t === 'none' ? 1 : Number(/^matrix\(([^,]+)/.exec(t)?.[1]);
-    return { icon: c?.dataset.icon ?? null, a: Math.round(a * 100) / 100 };
-  });
-};
-/** Drag the handle from its center to `y` (a viewport y), in steps, with the mouse. */
-const dragGrip = async (page, y) => {
-  const b = await page.locator(GRIP).boundingBox();
-  const x = b.x + b.width / 2, y0 = b.y + b.height / 2;
-  await page.mouse.move(x, y0);
-  await page.mouse.down();
-  await page.mouse.move(x, y, { steps: 8 });
-  await page.mouse.up();
-  return y0;
-};
-const openDrawer = async (page) => {
-  // #2909: the plugin draws no Activity tile; its drawer opens from its own row, with a read-back's row in it (#3113: the
-  // row is drawn from launch, so the read-back is posted while nothing has run).
-  if (await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.shell === 'rail')) {
-    if (await page.evaluate(() => !document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"]'))) {
-      await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 } }, '*'));
-    }
-    await hooks.click(page.locator('[data-p3="activity-toggle"]'));
-  } else throw new Error('openDrawer: no rail shell, so no drawer row to open');
-  await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, { timeout: 5000 });
-};
-const fx = (n) => (typeof n === 'number' ? Math.round(n * 10) / 10 : n);
-// #2909 Q2909.9 A: the studio's drawer is never drawn (no Activity tile on its rail, and it runs no write), so its kept
-// height is the plugin's alone to hold.
-if (runs('32')) {
-for (const host of ['figma']) for (const theme of ['light', 'dark']) {
-  const where = `32 ${host} ${theme} 1280`;
-  const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
-  try {
-    await page.evaluate(() => { window.__heightPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'set-activity-height') window.__heightPosts.push(m.px); }); });
-    // #4859 (F): closed, the handle is drawn, for a drag that opens the drawer, but takes no focus and is not in the tree:
-    // closed, the bar row is the toggle.
-    if (await page.evaluate(() => !document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"]'))) await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
-    await settle(page);
-    const c0 = await gripState(page);
-    const closedH = c0.drawer.h;
-    const c0x = await page.evaluate(() => document.querySelector('[data-p3="activity-grip"]')?.getAttribute('aria-hidden') ?? null);
-    ok(!c0.open && c0.gripShown && c0.tab === -1 && c0x === 'true', `${where}: #4859 with the drawer closed, the handle is drawn but takes no focus and is hidden from the tree (open ${c0.open}, handle ${c0.gripShown}, tabIndex ${c0.tab}, aria-hidden ${c0x})`);
-    const cc = await caretOf(page);
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-closed.png`) }).catch(() => {});
-    ok(cc.icon === 'chevron-down' && cc.a === -1, `${where}: #4859 the caret points up while closed (chevron-down turned a half turn: ${JSON.stringify(cc)})`);
-    // A tap on the closed handle opens the drawer, as the bar row it sits on does.
-    await hooks.click(page.locator(GRIP));
-    await settle(page);
-    ok((await gripState(page)).open, `${where}: #4859 a tap on the closed drawer's handle opens it`);
-    const co = await caretOf(page);
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-open.png`) }).catch(() => {});
-    ok(co.icon === 'chevron-down' && co.a === 1, `${where}: #4859 the caret points down while open (chevron-down unturned: ${JSON.stringify(co)})`);
-    const s0 = await gripState(page);
-    // Today's open height, measured as it first opens with nothing kept: the least the handle may set.
-    const least = s0.drawer.h;
-    // Just under the preview header: the drawer's bottom less the header's measured bottom: the most.
-    const most = s0.drawer.bottom - s0.head.bottom;
-    ok(s0.gripShown && s0.role === 'separator' && s0.orient === 'horizontal' && s0.tab === 0,
-      `${where}: the open drawer draws its handle, a focusable horizontal separator (shown ${s0.gripShown}, role ${s0.role}, orientation ${s0.orient}, tabIndex ${s0.tab})`);
-    const ax = await gripAx(page);
-    ok(ax.name === GRIP_NAME && /^(separator|splitter)$/.test(ax.role ?? ''), `${where}: the handle's computed accessible name is "${GRIP_NAME}" (AD3), as a separator (name ${JSON.stringify(ax.name)}, role ${ax.role})`);
-    ok(near(s0.min, least, 1) && near(s0.now, least, 1) && near(s0.max, most, 1),
-      `${where}: the handle reads the drawer's range: min today's open height ${fx(least)}, now ${fx(least)}, max the room under the preview header ${fx(most)} (min ${s0.min}, now ${s0.now}, max ${s0.max})`);
-    // The owner's change from the mock: the pill inside the drawer, below its top border, wider than 32; and drawn at 3:1.
-    const borderBottom = s0.drawer.top + s0.border;
-    ok(!!s0.pill && s0.pill.top >= borderBottom + 1 && s0.pill.bottom <= s0.drawer.bottom && s0.pill.left >= s0.drawer.left && s0.pill.right <= s0.drawer.right,
-      `${where}: the pill sits inside the drawer, below its top border (border's bottom edge ${fx(borderBottom)}, pill top ${fx(s0.pill?.top)}, ${fx((s0.pill?.top ?? 0) - borderBottom)}px inside)`);
-    ok(!!s0.pill && s0.pill.w > MOCK_PILL_W && s0.pill.h >= 1, `${where}: the pill is wider than the mock's ${MOCK_PILL_W}px (${fx(s0.pill?.w)} × ${fx(s0.pill?.h)})`);
-    ok(near((s0.pill.left + s0.pill.right) / 2, (s0.drawer.left + s0.drawer.right) / 2, 1), `${where}: the pill is centered on the drawer's top edge (pill ${fx((s0.pill.left + s0.pill.right) / 2)}, drawer ${fx((s0.drawer.left + s0.drawer.right) / 2)})`);
-    ok((s0.pillRatio ?? 0) >= NONTEXT_MIN, `${where}: the pill draws at ${NONTEXT_MIN}:1 on the drawer's ground (${s0.pillRatio?.toFixed(2)}:1)`);
-    ok(s0.grip.w >= 24 && s0.grip.h >= 24, `${where}: the handle's target is at least 24 × 24 (${fx(s0.grip.w)} × ${fx(s0.grip.h)})`);
-    // #4859: a slow drag, held: the drawer follows the pointer's travel, the range measured once (no `data-sized` flip per
-    // move), and the preview body keeps the rest of the column.
-    await page.evaluate(() => { window.__sized = 0; new MutationObserver((ms) => { window.__sized += ms.length; }).observe(document.querySelector('[data-p3="activity-drawer"]'), { attributes: true, attributeFilter: ['data-sized'] }); });
-    const up = Math.round((most - least) / 4);
-    const to = (await page.locator(GRIP).boundingBox()).y - up;
-    const travel = (await slowDrag(page, to, { hold: true })) - to;
-    const s1 = await gripState(page);
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dragging.png`) }).catch(() => {});
-    ok(near(s1.drawer.h, least + travel, 1), `${where}: a pointer drag up by ${fx(travel)}px makes the drawer that much taller while held (from ${fx(least)} to ${fx(s1.drawer.h)}, want ${fx(least + travel)})`);
-    ok(near(s1.now, s1.drawer.h, 1) && near(s1.body.bottom, s1.drawer.top, 1) && near(s1.drawer.bottom, s0.drawer.bottom, 1),
-      `${where}: during the drag, aria-valuenow is the height drawn and the preview body ends where the drawer starts (now ${s1.now}, drawn ${fx(s1.drawer.h)}; body bottom ${fx(s1.body.bottom)}, drawer top ${fx(s1.drawer.top)}, bottom ${fx(s1.drawer.bottom)})`);
-    const flips = await page.evaluate(() => window.__sized);
-    await page.mouse.up();
-    ok(flips <= SIZED_FLIPS_MAX, `${where}: #4859 the range is measured once per drag: its start and 24 moves set data-sized ${flips} times, at most ${SIZED_FLIPS_MAX}`);
-    // Let go a quarter of the way up, nearer today's open height than the tallest: it snaps back to today's open height.
-    const s1b = await gripState(page);
-    ok(near(s1b.drawer.h, least, 1) && near(s1b.now, least, 1) && s1b.open, `${where}: #4859 let go nearer today's open height, it snaps to it (height ${fx(s1b.drawer.h)}, want ${fx(least)}; now ${s1b.now})`);
-    // Let go three quarters of the way up: it snaps to the tallest, flush under the preview header.
-    await slowDrag(page, (await page.locator(GRIP).boundingBox()).y - 3 * up);
-    const s1c = await gripState(page);
-    ok(near(s1c.drawer.top, s0.head.bottom, 1) && near(s1c.drawer.h, most, 1), `${where}: #4859 let go nearer the tallest, it snaps to it, flush under the preview header (top ${fx(s1c.drawer.top)}, header bottom ${fx(s0.head.bottom)}; height ${fx(s1c.drawer.h)}, want ${fx(most)})`);
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-tallest.png`) }).catch(() => {});
-    // Clamped at the most: dragged far past the preview header, held, it stops just under it.
-    await slowDrag(page, 2, { hold: true });
-    const s2 = await gripState(page);
-    await page.mouse.up();
-    ok(near(s2.drawer.top, s0.head.bottom, 1) && near(s2.drawer.h, most, 1) && near(s2.now, most, 1) && s2.drawer.bottom <= s2.vh + 0.5 && near(s2.head.bottom, s0.head.bottom, 0.5),
-      `${where}: dragged past the preview header, the drawer stops just under it (top ${fx(s2.drawer.top)}, header bottom ${fx(s0.head.bottom)}; height ${fx(s2.drawer.h)}, max ${fx(most)}; now ${s2.now}; bottom ${fx(s2.drawer.bottom)} of ${s2.vh})`);
-    // A flick down from the tallest goes on to the next height down, today's open height, not back to the nearest.
-    await dragGrip(page, (await page.locator(GRIP).boundingBox()).y + up);
-    const s2f = await gripState(page);
-    ok(s2f.open && near(s2f.drawer.h, least, 1), `${where}: #4859 a flick down from the tallest goes to today's open height (height ${fx(s2f.drawer.h)}, want ${fx(least)})`);
-    // Dragged down past today's open height, held: it follows on down to the closed drawer and no further.
-    await slowDrag(page, 899, { hold: true });
-    const s3 = await gripState(page);
-    await page.mouse.up();
-    ok(near(s3.drawer.h, closedH, 1), `${where}: #4859 dragged down past today's open height, the drawer follows to its closed height and stops there (height ${fx(s3.drawer.h)}, want ${fx(closedH)})`);
-    const s3c = await gripState(page);
-    ok(!s3c.open && near(s3c.drawer.h, closedH, 1), `${where}: #4859 let go at the closed height, the drawer closes (open ${s3c.open}, height ${fx(s3c.drawer.h)}, want ${fx(closedH)})`);
-    // From closed, a slow drag up to near today's open height opens it there.
-    await slowDrag(page, (await page.locator(GRIP).boundingBox()).y - (least - closedH) + 8);
-    const s4 = await gripState(page);
-    ok(s4.open && near(s4.drawer.h, least, 1), `${where}: #4859 dragged up from closed and let go near today's open height, the drawer opens at it (open ${s4.open}, height ${fx(s4.drawer.h)}, want ${fx(least)})`);
-    // The keyboard (the window splitter pattern): focus the handle, then step it.
-    await page.locator(GRIP).focus();
-    await page.keyboard.press('ArrowUp');
-    const k1 = await gripState(page);
-    ok(k1.focus === 'activity-grip' && near(k1.drawer.h, least + GRIP_STEP, 1) && near(k1.now, k1.drawer.h, 1),
-      `${where}: Arrow Up steps the drawer ${GRIP_STEP}px taller, and aria-valuenow follows (height ${fx(k1.drawer.h)}, want ${fx(least + GRIP_STEP)}; now ${k1.now}; focus ${k1.focus})`);
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('ArrowDown');
-    const k2 = await gripState(page);
-    ok(near(k2.drawer.h, least + 2 * GRIP_STEP, 1) && near(k2.now, k2.drawer.h, 1), `${where}: Arrow Down steps it ${GRIP_STEP}px back (height ${fx(k2.drawer.h)}, want ${fx(least + 2 * GRIP_STEP)}; now ${k2.now})`);
-    await page.keyboard.press('End');
-    const k3 = await gripState(page);
-    ok(near(k3.drawer.h, most, 1) && near(k3.now, most, 1), `${where}: End goes to the most, just under the preview header (height ${fx(k3.drawer.h)}, want ${fx(most)}; now ${k3.now})`);
-    await page.keyboard.press('ArrowUp');
-    const k4 = await gripState(page);
-    ok(near(k4.drawer.h, most, 1) && near(k4.now, most, 1), `${where}: Arrow Up at the most stays there (height ${fx(k4.drawer.h)}; now ${k4.now})`);
-    await page.keyboard.press('Home');
-    await page.keyboard.press('ArrowDown');
-    const k5 = await gripState(page);
-    ok(near(k5.drawer.h, least, 1) && near(k5.now, least, 1), `${where}: Home goes to the least, and Arrow Down there stays (height ${fx(k5.drawer.h)}, want ${fx(least)}; now ${k5.now})`);
-    // Kept per person: three steps up, then a reload.
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
-    const want = Math.round(least + 3 * GRIP_STEP);
-    {
-      const posted = await page.evaluate(() => new Promise((r) => setTimeout(() => r(window.__heightPosts.slice()), 50)));
-      ok(posted.at(-1) === want, `${where}: the height is kept: posted to the main thread as set-activity-height (posted ${JSON.stringify(posted)}, want last ${want})`);
-      // A reload: the main thread answers ui-ready with what it kept (its half: apps/plugin/test-activity-height.ts).
-      await page.reload({ waitUntil: 'load' });
-      await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
-      await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }));
-      await hooks.need(page, '[data-p3="frame"]');
-      await postMsg(page, { type: 'activity-height', px: posted.at(-1) ?? null });
-    }
-    await openDrawer(page);
-    const r1 = await gripState(page);
-    ok(near(r1.drawer.h, want, 1) && near(r1.now, want, 1), `${where}: after a reload the kept height comes back when the drawer opens (height ${fx(r1.drawer.h)}, want ${want}; now ${r1.now})`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-// AD2: at 380 the open drawer is the full-pane sheet, with no handle, a kept height or not (the plugin's; Q2909.9 A).
-for (const host of ['figma']) for (const theme of ['light', 'dark']) {
-  const where = `32 ${host} ${theme} 380`;
-  const { ctx, page, errors } = await open({ host, theme, w: 380, h: 420 });
-  try {
-    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow');
-    await postMsg(page, { type: 'activity-height', px: 200 });
-    await openDrawer(page);
-    const s = await gripState(page);
-    const sheet = await page.evaluate(() => { const b = document.querySelector('[data-p3="activity-body"]'); return !!b && !b.hidden && b.getBoundingClientRect().height > 0; });
-    hooks.absent(ok, { seen: s.open && sheet, state: 'the open sheet' }, !s.gripShown, `${where}: the open sheet draws no handle (AD2) (handle ${s.gripShown}${s.grip ? `, ${fx(s.grip.w)} × ${fx(s.grip.h)}` : ''})`);
-    await page.keyboard.press('Tab');
-    const f = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
-    ok(f !== 'activity-grip', `${where}: the handle takes no focus at 380 (focus on ${f})`);
-    ok(near(s.drawer.bottom, s.vh, 1) && Math.abs(s.drawer.h - 200) > 1, `${where}: a kept height does not size the sheet: it runs to the window's bottom (height ${fx(s.drawer.h)}, bottom ${fx(s.drawer.bottom)} of ${s.vh})`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-
-// #2241 (owner Q88 A): a pinned pure gray has no hue, so Color › Palettes' neutral hue readout, the hue slider's
-// value text and the pinned color's OKLCH line all read None, never a number. Two stored forms: hue 0 (what a pick or an
-// import stores since #2241) and ~89.88° (the converter noise a brand file saved before #2241 still carries). The
-// decision is the color's CHROMA, so both must read None. A new section at the end, beside #2184's.
-for (const [form, pin] of [['stored hue 0', { l: 0.3211, c: 1.2e-8, h: 0 }], ['legacy noise hue 89.88', { l: 0.3211, c: 1.2e-8, h: 89.88 }]]) {
-  const where = `#2241 a pinned pure gray (${form}), Color › Palettes, web light 1280`;
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
-  try {
-    await page.evaluate((p) => {
-      const blob = JSON.parse(localStorage.getItem('prism3:brandInput'));
-      blob.input.neutral = { ...blob.input.neutral, anchor: p };
-      delete blob.input.neutral.auto;
-      localStorage.setItem('prism3:brandInput', JSON.stringify(blob));
-    }, pin);
-    await page.reload({ waitUntil: 'networkidle' });
-    await hooks.need(page, '[data-p3="frame"]');
-    await goPlace(page, 'color-palettes');
-    await hooks.need(page, '[data-p3="lever-neutral-hue"]');
-    const st = await page.evaluate(() => {
-      const blk = document.querySelector('[data-p3="levers-pane"] [data-p3="lever-neutral-hue"]') ?? document.querySelector('[data-p3="lever-neutral-hue"]');
-      const sl = document.querySelector('[data-p3="neutral-hue-slider"]');
-      const meta = document.querySelector('[data-p3="lever-neutral-anchor"] .p3-colorfield-meta');
-      return { readout: blk?.querySelector('.p3-readout')?.textContent ?? null, aria: sl?.getAttribute('aria-valuetext') ?? null, meta: meta?.textContent ?? null };
-    });
-    ok(st.readout === 'None' && st.aria === 'None' && /\bNone$/.test(st.meta ?? '') && !/\b(89|90)(\.\d)?°?/.test(`${st.readout} ${st.aria} ${st.meta}`),
-      `${where}: the hue readout, the slider's value text and the OKLCH line read None, not a hue (${JSON.stringify(st)})`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-
-// #2241, owner Q88 A (review of #2280): under Follow primary, a GRAY primary has no hue to follow, so Color › Palettes'
-// hue readout reads None and the follow line says so, never "0°" (the stored hue 0) or a legacy file's noise. The primary
-// is #808080 in the stored form a pick writes; the neutral keeps its usual chroma, which Q87 A overrides to gray.
-{
-  const where = '#2241 Q88 A: Follow primary with a gray primary, Color › Palettes, web light 1280';
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
-  try {
-    await page.evaluate(() => {
-      const blob = JSON.parse(localStorage.getItem('prism3:brandInput'));
-      blob.input.primary = { l: 0.5999, c: 2.2e-8, h: 0 };
-      blob.input.neutral = { hue: 40, chroma: 0.006, auto: true };
-      localStorage.setItem('prism3:brandInput', JSON.stringify(blob));
-    });
-    await page.reload({ waitUntil: 'networkidle' });
-    await hooks.need(page, '[data-p3="frame"]');
-    await goPlace(page, 'color-palettes');
-    await hooks.need(page, '[data-p3="lever-neutral-hue"]');
-    const st = await page.evaluate(() => {
-      const blk = document.querySelector('[data-p3="levers-pane"] [data-p3="lever-neutral-hue"]') ?? document.querySelector('[data-p3="lever-neutral-hue"]');
-      const follow = [...(blk?.querySelectorAll('*') ?? [])].map((n) => n.textContent ?? '').find((t) => t.startsWith('Hue follows primary')) ?? null;
-      return { readout: blk?.querySelector('.p3-readout')?.textContent ?? null, follow };
-    });
-    ok(st.readout === 'None' && st.follow === 'Hue follows primary: None.' && !/\b0°/.test(`${st.readout} ${st.follow}`),
-      `${where}: the hue readout reads None and the follow line says the primary has none, not 0° (${JSON.stringify(st)})`);
-    // The preview's neutral board, beside the levers, says the same (owner Q96 A), never "Hue 0°".
-    const board = await page.waitForFunction(() => [...document.querySelectorAll('.p3-board-desc')].map((n) => n.textContent ?? '')
-      .find((t) => t.endsWith('Text, borders and surfaces draw from it.')) ?? null, null, { timeout: 5000 }).then((hd) => hd.jsonValue()).catch(() => null);
-    ok(board === 'Gray, following primary. Text, borders and surfaces draw from it.',
-      `${where}: the preview's neutral line reads "Gray, following primary. Text, borders and surfaces draw from it." (got ${JSON.stringify(board)})`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-} // 32
+// 32 (#2176 drag the Activity drawer taller; #4859 E + F) and #4888 (a section change closes the Activity drawer):
+// RETIRED by #4992 S4. The Activity drawer at the frame's foot, its handle and its close on a section change are gone:
+// Activity is the Updates drawer's History tab (section 4992-S4).
 
 // =============================================================================================
 // 34. #2272: the switcher's tooltip follows the name's own cut, not the `trim` step. The frame picks a step from one
@@ -18162,7 +17614,8 @@ const gripProbe = () => {
   if (!g) return null;
   const r = g.getBoundingClientRect();
   const svg = g.querySelector('svg');
-  const caret = document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"] > svg');
+  // #4992 S4: the stroke every chrome glyph draws, read on the Updates button's glyph (the Activity bar's caret went).
+  const caret = document.querySelector('[data-p3="update-file"] svg');
   const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const hex = (c) => `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
   const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
@@ -18187,7 +17640,7 @@ for (const theme of ['light', 'dark']) {
     ok(!!g && near(g.r, g.vw, 0.5) && near(g.b, g.vh, 0.5) && near(g.w, GRIP_TARGET, 0.5) && near(g.h, GRIP_TARGET, 0.5) && g.cursor === 'nwse-resize',
       `${where}: the grip sits flush in the window's bottom-right corner, the ${GRIP_TARGET} × ${GRIP_TARGET} target #144 drew, its cursor nwse-resize (${JSON.stringify(g && { l: g.l, t: g.t, r: g.r, b: g.b, vw: g.vw, vh: g.vh, cursor: g.cursor })})`);
     ok(!!g && g.glyphs === 1 && g.icon === null && JSON.stringify(g.ds) === JSON.stringify(GRIP_LINES) && g.glyph === 'resize' && g.stroke === GLYPH_STROKE && g.caretStroke === GLYPH_STROKE,
-      `${where}: #4879 the grip draws the conventional two diagonal lines ${JSON.stringify(GRIP_LINES)}, one glyph, no Tabler icon, at the ${GLYPH_STROKE} stroke the drawer's caret draws (${JSON.stringify(g && { glyphs: g.glyphs, icon: g.icon, ds: g.ds, glyph: g.glyph, stroke: g.stroke, caret: g.caretStroke })})`);
+      `${where}: #4879 the grip draws the conventional two diagonal lines ${JSON.stringify(GRIP_LINES)}, one glyph, no Tabler icon, at the ${GLYPH_STROKE} stroke the Updates button's glyph draws (${JSON.stringify(g && { glyphs: g.glyphs, icon: g.icon, ds: g.ds, glyph: g.glyph, stroke: g.stroke, caret: g.caretStroke })})`);
     ok(!!g && g.ink === GRIP_INK[theme], `${where}: the grip's glyph draws in the emission's color.icon.secondary ${GRIP_INK[theme]} (read ${g?.ink})`);
     ok(!!g && g.ratio >= NONTEXT_MIN, `${where}: the grip holds ${NONTEXT_MIN}:1 on what it sits over (${g?.ink} on ${g?.ground}, ${g?.ratio}:1)`);
     ok(!!g && (g.after === 'none' || g.after === 'normal'), `${where}: the legacy corner is gone: the grip draws no ::after (content ${JSON.stringify(g?.after)})`);
@@ -18199,143 +17652,15 @@ for (const theme of ['light', 'dark']) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #4879 (the review's should-fix 1): at 380 the grip clears the bar row's caret. The narrow bar row's caret sat at x 352–368
-// over the grip's 364–380, so the grip's mark read as part of the caret. Now the two boxes do not overlap and stand at
-// least GRIP_CLEAR apart. Expectations typed here: the 380 × 420 window, the grip's corner box (364–380, 404–420), the
-// caret's 24 px square, the 4 px clearance. MUTATION: the narrow row's `padding-inline-end` rule dropped from
-// `chrome.css` → `#4879 grip … 380 … clears the caret`, by name.
-const GRIP_CLEAR = 4, CARET_BOX = 24;
-for (const theme of ['light', 'dark']) {
-  const where = `#4879 grip figma ${theme} 380`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
-  try {
-    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
-    await page.waitForFunction(() => (document.querySelector('[data-p3="activity-toggle"]')?.getBoundingClientRect().height ?? 0) > 0, null, WAIT).catch(() => {});
-    await settle(page);
-    const at = await page.evaluate(() => {
-      const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-      return { w: document.querySelector('[data-p3="frame"]')?.dataset.w ?? null, grip: box(document.querySelector('[data-p3="resize-grip"]')),
-        caret: box(document.querySelector('[data-p3="activity-toggle"] > [data-p3="activity-caret"]')), row: box(document.querySelector('[data-p3="activity-toggle"]')) };
-    });
-    const { grip: g, caret: c } = at;
-    ok(at.w === 'narrow' && !!g && g.l === 364 && g.t === 404 && g.r === 380 && g.b === 420,
-      `${where}: the grip's box is the window's corner, x 364–380, y 404–420 (${JSON.stringify(g)})`);
-    const apart = g && c ? Math.max(g.l - c.r, c.l - g.r, g.t - c.b, c.t - g.b) : null;
-    ok(!!c && c.w === CARET_BOX && c.h === CARET_BOX && apart !== null && apart >= GRIP_CLEAR && c.r <= g.l - GRIP_CLEAR,
-      `${where}: the grip clears the caret: their boxes do not overlap and stand at least ${GRIP_CLEAR}px apart (caret ${c?.l}–${c?.r} × ${c?.t}–${c?.b}, grip ${g?.l}–${g?.r} × ${g?.t}–${g?.b}, ${apart}px apart)`);
-    ok(!!c && !!at.row && c.l >= at.row.l && c.r <= at.row.r && c.t >= at.row.t && c.b <= at.row.b,
-      `${where}: the caret stays inside the bar row (${JSON.stringify(at.row)})`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-// #4879 (the owner's Q1, 2026-12-03): the bar row's caret is a ghost icon button, with its own hover and press; the row
-// stays the one toggle and draws no hover (as #4889 B). The keyboard reaches the toggle once: the caret is the row's mark,
-// hidden from assistive technology and never focusable, and the row is the button with the name and `aria-expanded`.
-// INDEPENDENCE: the edges are walked from the emission (`color.field.border.rest` light and `color.border.tertiary` dark,
-// the ghost's edge B1; `color.field.border.hover` pressed), the 24 px square is typed, the states are read as drawn under a
-// real pointer. MUTATIONS, each by name: the caret's `:hover` rule dropped → `#4879 caret … hovered draws the ghost's
-// edge`; its `:active` rule dropped → `… pressed draws …`; a hover fill on `.p3-drawer-bar` → `… the row draws no hover`;
-// `tabIndex = 0` on the caret → `… one tab stop`.
-const CARET_EDGE = { light: EMITTED('color.field.border.rest').light, dark: EMITTED('color.border.tertiary').dark };
-const CARET_PRESS = EMITTED('color.field.border.hover');
-for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const theme of ['light', 'dark']) {
-  const where = `#4879 caret figma ${theme} ${w}`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h, scale: SHOTS ? 2 : 1 });
-  try {
-    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
-    await page.waitForFunction(() => (document.querySelector('[data-p3="activity-toggle"]')?.getBoundingClientRect().height ?? 0) > 0, null, WAIT).catch(() => {});
-    await settle(page);
-    const read = () => page.evaluate(() => {
-      const row = document.querySelector('[data-p3="activity-toggle"]');
-      const c = row?.querySelector(':scope > [data-p3="activity-caret"]');
-      const parse = (s) => { const m = /^rgba?\(([^)]+)\)$/.exec(s ?? ''); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
-      const hex = (x) => (x && x.a > 0 ? `#${[x.r, x.g, x.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}` : 'none');
-      const cs = c ? getComputedStyle(c) : null, rs = row ? getComputedStyle(row) : null;
-      const r = c?.getBoundingClientRect();
-      return { edge: cs ? hex(parse(cs.borderTopColor)) : null, edgeW: cs?.borderTopWidth ?? null, rowBg: rs ? hex(parse(rs.backgroundColor)) : null, rowEdge: rs?.borderTopStyle ?? null,
-        w: r?.width ?? null, h: r?.height ?? null, cx: r ? r.left + r.width / 2 : null, cy: r ? r.top + r.height / 2 : null,
-        rowTag: row?.tagName.toLowerCase() ?? null, expanded: row?.getAttribute('aria-expanded') ?? null, caretTag: c?.tagName.toLowerCase() ?? null,
-        hidden: c?.getAttribute('aria-hidden') ?? null, tab: c ? c.tabIndex : null, focusables: c ? c.querySelectorAll('button, a[href], input, select, textarea, [tabindex]').length : null,
-        sumBox: (() => { const s = row?.querySelector('.p3-drawer-last')?.getBoundingClientRect(); return s ? { x: s.left + 4, y: s.top + s.height / 2 } : null; })() };
-    });
-    const rest = await read();
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-bar-corner.png`), clip: { x: 0, y: h - 64, width: w, height: 64 } }).catch(() => {});
-    ok(rest.w === CARET_BOX && rest.h === CARET_BOX && rest.edge === 'none' && rest.rowBg === 'none',
-      `${where}: at rest the caret is a ${CARET_BOX} × ${CARET_BOX} ghost icon button, its edge transparent, the row unfilled (${JSON.stringify({ w: rest.w, h: rest.h, edge: rest.edge, rowBg: rest.rowBg })})`);
-    ok(rest.rowTag === 'button' && rest.expanded === 'false' && rest.caretTag !== 'button' && rest.hidden === 'true' && rest.tab < 0 && rest.focusables === 0,
-      `${where}: one tab stop: the row is the button (aria-expanded), the caret its mark, hidden from assistive technology and not focusable (${JSON.stringify({ row: rest.rowTag, expanded: rest.expanded, caret: rest.caretTag, hidden: rest.hidden, tab: rest.tab, inner: rest.focusables })})`);
-    // Tab from the row: focus leaves the row and never lands inside it.
-    await page.locator('[data-p3="activity-toggle"]').focus();
-    await page.keyboard.press('Tab');
-    const inRow = await page.evaluate(() => { const a = document.activeElement; const row = document.querySelector('[data-p3="activity-toggle"]'); return !!a && a !== row && !!row?.contains(a); });
-    ok(!inRow, `${where}: one tab stop: Tab from the row does not land on the caret`);
-    await page.locator('[data-p3="activity-toggle"]').blur();
-    // The row, hovered away from the caret: no fill and no edge on the row, nothing on the caret (#4889 B).
-    if (rest.sumBox) await page.mouse.move(rest.sumBox.x, rest.sumBox.y);
-    await page.waitForTimeout(50);
-    const rowHover = await read();
-    ok(!!rest.sumBox && rowHover.rowBg === 'none' && rowHover.rowEdge === 'none' && rowHover.edge === 'none',
-      `${where}: hovered away from the caret, the row draws no hover: no fill, no edge, and the caret stays at rest (${JSON.stringify({ rowBg: rowHover.rowBg, rowEdge: rowHover.rowEdge, caret: rowHover.edge })})`);
-    await page.mouse.move(rest.cx, rest.cy);
-    await page.waitForTimeout(50);
-    const hov = await read();
-    ok(hov.edge === CARET_EDGE[theme] && hov.edgeW !== '0px' && hov.rowBg === 'none',
-      `${where}: hovered, the caret draws the ghost's edge ${CARET_EDGE[theme]} and the row stays unfilled (edge ${hov.edge} ${hov.edgeW}, row ${hov.rowBg})`);
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-caret-hover.png`), clip: { x: Math.max(0, rest.cx - 60), y: rest.cy - 24, width: 72, height: 48 } }).catch(() => {});
-    await page.mouse.down();
-    await page.waitForTimeout(50);
-    const press = await read();
-    ok(press.edge === CARET_PRESS[theme] && press.rowBg === 'none',
-      `${where}: pressed, the caret draws the field's hover edge ${CARET_PRESS[theme]}, one step stronger, and the row stays unfilled (edge ${press.edge}, row ${press.rowBg})`);
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4879-plugin-${theme}-${w}-caret-press.png`), clip: { x: Math.max(0, rest.cx - 60), y: rest.cy - 24, width: 72, height: 48 } }).catch(() => {});
-    await page.mouse.up();
-    await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, WAIT).catch(() => {});
-    const opened = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null);
-    ok(opened === 'true', `${where}: a click on the caret toggles the drawer open, as the row does (open ${opened})`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-// #4859: on a page of the shell's own (Docs, the `page` layout), the closed drawer's handle sits on the drawer's top edge,
-// centered, as it does under the panes: the drawer is its containing block there too. Mutation: the page layout's drawer
-// back to `position: static` → this arm, by name (the handle lands at the frame's top, under the top bar).
-for (const theme of ['light']) {
-  const where = `#4859 handle figma ${theme} 1280 Docs`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
-  try {
-    await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
-    await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.layout === 'page', null, WAIT).catch(() => {});
-    await settle(page);
-    const at = await page.evaluate(() => {
-      const d = document.querySelector('[data-p3="activity-drawer"]')?.getBoundingClientRect();
-      const g = document.querySelector('[data-p3="activity-grip"]')?.getBoundingClientRect();
-      return { layout: document.querySelector('[data-p3="frame"]')?.dataset.layout ?? null, open: document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null,
-        d: d && { t: d.top + parseFloat(getComputedStyle(document.querySelector('[data-p3="activity-drawer"]')).borderTopWidth), l: d.left, r: d.right }, g: g && { t: g.top, l: g.left, r: g.right, w: g.width } };
-    });
-    ok(at.layout === 'page' && at.open === 'false' && !!at.g && at.g.w > 0 && near(at.g.t, at.d.t, 0.5) && near((at.g.l + at.g.r) / 2, (at.d.l + at.d.r) / 2, 1),
-      `${where}: the closed drawer's handle sits on its top edge (inside its top border), centered, in the page layout (${JSON.stringify(at)})`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-// The Listening dot's zoom, for the PR's screenshots only (its check is section 31's `#4859 …` arms): drawn at 4×.
+// #4879's caret arms (the grip clears the narrow bar row's caret; the caret as a ghost icon button) and #4859's handle on a
+// page of the shell's own: RETIRED by #4992 S4, with the Activity bar row, its caret and its handle. The rail's Stop clears
+// the grip (section 4992-S3).
+// The grip's zoom, for the PR's screenshots only: drawn at 4×.
 if (SHOTS) for (const theme of ['light', 'dark']) {
   const { ctx, page } = await open({ host: 'figma', theme, w: 1280, h: 900, scale: 4 });
   try {
     await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
-    await postMsg(page, { type: 'agent-link-state', state: LINK_STATES.listeningBridge });
     await settle(page);
-    const b = await page.locator('[data-p3="activity-toggle"] [data-p3="activity-agent-link"]').boundingBox();
-    if (b) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dot-zoom.png`), clip: { x: b.x - 8, y: b.y - 8, width: b.width + 16, height: b.height + 16 } });
-    await hooks.click(page.locator('[data-p3="activity-toggle"]'));
-    await settle(page);
-    const d = await page.locator('[data-p3="activity-agent-detail"]').boundingBox();
-    if (d) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-dot-zoom-open.png`), clip: { x: d.x - 8, y: d.y - 8, width: Math.min(d.width, 420) + 16, height: d.height + 16 } });
     const g = await page.locator('[data-p3="resize-grip"]').boundingBox();
     if (g) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-grip-zoom.png`), clip: { x: 1280 - 48, y: 900 - 48, width: 48, height: 48 } });
   } catch (e) { console.log(`  (#4859 dot-zoom shots not taken: ${e.message.split("\n")[0]})`); } finally { await ctx.close(); }
@@ -18350,92 +17675,6 @@ if (SHOTS) for (const theme of ['light', 'dark']) {
   } finally { await ctx.close(); }
 }
 } // 4859
-// #4888 (the owner, 2026-12-03): changing sections on the rail closes the Activity drawer, with its own close motion (none
-// under reduced motion). It reopens only by hand or when a new run starts (#4879's rules). A tab inside a section leaves it
-// open: "changes sections" is the rail's areas. A run that opens the drawer in the same moment as the switch keeps it
-// open; a run that opened it earlier and still runs does not. Focus inside the drawer moves to the drawer's own row, not
-// BODY. INDEPENDENCE: every expectation is a literal typed here ('true', 'false', the exit's keyframes name `p3-drawer-down`,
-// the toggle's hook), read off the page as drawn, in the same task as the click where the moment matters.
-// MUTATION (after a `wip:` commit): the frame's `activity?.sectionChanged()` dropped from `goArea` (`frame.ts`) → `#4888 … a rail
-// section switch closes the open drawer`, by name; `ranOpen` never set (`activity.ts`) → `#4888 … a run that opens the
-// drawer in the same moment as the switch keeps it open`, by name.
-if (runs('4888')) {
-console.log(`\n#4888 — a section change closes the Activity drawer\n${'='.repeat(78)}`);
-/** The drawer, its toggle and focus, read at once: in the same task as a click, so the exit is seen as it starts. */
-const DRAWER_NOW = () => {
-  const d = document.querySelector('[data-p3="activity-drawer"]');
-  const t = document.querySelector('[data-p3="activity-toggle"]');
-  const a = document.activeElement;
-  return { open: d?.dataset.open ?? null, expanded: t?.getAttribute('aria-expanded') ?? null, closing: d?.dataset.closing ?? null,
-    anims: d ? d.getAnimations().map((x) => x.animationName ?? null).filter(Boolean) : [], focus: a === document.body ? 'BODY' : a?.getAttribute('data-p3') ?? a?.tagName ?? null };
-};
-for (const reduced of [false, true]) {
-  const where = `#4888 figma light 1280${reduced ? ' reduced motion' : ''}`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, liveMotion: true });
-  let step = 'open';
-  try {
-    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.evaluate(`window.__drawerNow = ${DRAWER_NOW.toString()}`);
-    const idle = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, WAIT).catch(() => {});
-    step = 'open the drawer';
-    await openDrawer(page);
-    await idle();
-    // A tab inside the Theme section: the drawer stays open.
-    step = 'a tab inside the section';
-    const tab = page.locator('[role="tablist"][aria-label="Settings domains"] [role="tab"][aria-selected="false"]').first();
-    const tabId = await tab.getAttribute('data-p3');
-    await hooks.click(tab);
-    await page.waitForFunction((id) => document.querySelector(`[data-p3="${id}"]`)?.getAttribute('aria-selected') === 'true', tabId, WAIT).catch(() => {});
-    const afterTab = await page.evaluate(DRAWER_NOW);
-    ok(afterTab.open === 'true' && afterTab.expanded === 'true', `${where}: a tab inside the section (${tabId}) leaves the drawer open (${JSON.stringify(afterTab)})`);
-    await page.locator('[data-p3="activity-toggle"]').blur();
-    // The rail: Theme → Components, clicked with the pointer. The page's animations are slowed 50× (CDP) for the read, so
-    // the exit is seen while it plays, never raced.
-    step = 'a rail section switch';
-    await idle();
-    const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Animation.enable');
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
-    await hooks.click(page.locator('[data-p3="rail-components"]'));
-    const sw = await page.evaluate(() => window.__drawerNow());
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
-    ok(sw.open === 'false' && sw.expanded === 'false', `${where}: a rail section switch closes the open drawer: data-open false, aria-expanded false on its toggle (${JSON.stringify(sw)})`);
-    if (!reduced) ok(sw.closing === 'true' && sw.anims.includes('p3-drawer-down'), `${where}: the switch closes it with its own close motion, p3-drawer-down, not an instant hide (${JSON.stringify(sw)})`);
-    else ok(sw.closing === null && !sw.anims.includes('p3-drawer-down'), `${where}: under reduced motion the switch closes it without the motion (${JSON.stringify(sw)})`);
-    await idle();
-    const rested = await page.evaluate(DRAWER_NOW);
-    ok(rested.open === 'false' && rested.closing === null, `${where}: the exit over, the drawer rests closed (${JSON.stringify(rested)})`);
-    // Focus inside the drawer (its handle) when the section changes: it lands on the drawer's own row, never BODY.
-    step = 'focus inside the drawer';
-    await openDrawer(page);
-    await idle();
-    await page.locator(GRIP).focus();
-    const inFocus = await page.evaluate(DRAWER_NOW);
-    // Clicked in the page (a synthetic click moves no focus), as a section change that does not start at the rail tile would.
-    const fsw = await page.evaluate(() => { document.querySelector('[data-p3="rail-documentation"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return window.__drawerNow(); });
-    ok(inFocus.focus === 'activity-grip' && fsw.open === 'false' && fsw.focus === 'activity-toggle',
-      `${where}: focus inside the drawer when the section changes moves to the drawer's own row, not BODY (before ${inFocus.focus}; after ${JSON.stringify(fsw)})`);
-    await idle();
-    // A run that opens the drawer in the same moment as the switch keeps it open; once it runs, a later switch closes it.
-    step = 'a run in the same moment';
-    const same = await page.evaluate(() => {
-      window.dispatchEvent(new MessageEvent('message', { data: { pluginMessage: { type: 'agent-started', id: 'ag4888', cmd: 'build-components' } } }));
-      const opened = document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null;
-      document.querySelector('[data-p3="rail-theme"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      return { opened, ...window.__drawerNow() };
-    });
-    ok(same.opened === 'true' && same.open === 'true' && same.expanded === 'true', `${where}: a run that opens the drawer in the same moment as the switch keeps it open (${JSON.stringify(same)})`);
-    await idle();
-    await hooks.click(page.locator('[data-p3="rail-export"]'));
-    const later = await page.evaluate(DRAWER_NOW);
-    ok(later.open === 'false' && later.expanded === 'false', `${where}: while that run goes on, a later section switch closes the drawer (${JSON.stringify(later)})`);
-    await postMsg(page, { type: 'agent-finished', id: 'ag4888', cmd: 'build-components' });
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step (${step}) that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-} // 4888
 /** Under the levers pane, from the accessibility tree: the controls it reports enabled (with their hook, read off the
  *  DOM node the tree names) and how many it reports disabled, and every name it holds. */
 if (runs('35')) {
@@ -20711,7 +19950,9 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
     } finally { await ctx.close(); }
   }
 
-  // ── the plugin at 380: the Activity sheet over a focused lever ──────────────────────────────────
+  // ── the plugin at 380: a failed write over a focused lever ──────────────────────────────────────
+  // #4992 S4: the Activity sheet that opened over the panes is gone; History opens nothing by itself, so a failure that
+  // lands leaves focus where it was (A8 asked only that it never fall to BODY), and the Updates button carries the result.
   {
     const where = '§44 figma light 380';
     const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 800 });
@@ -20722,18 +19963,11 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
       await page.locator('[data-p3="bp-input"]').nth(1).focus();
       step = 'a failed write';
       await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'The write failed.' });
-      await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, BOUND);
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-history-dot"]')?.dataset.state === 'bad', null, BOUND).catch(() => {});
       await after(page);
       const f1 = await focusOf(page);
-      // #3113 (Q3113.8 A): the sheet's first control is its header row's Close, where the bar row gave way.
-      ok(f1.hook === 'activity-close', `${where} A8: a failed write's sheet keeps focus off BODY, on the sheet's Close (focus ${JSON.stringify(f1)})`);
-      step = 'Escape';
-      await page.keyboard.press('Escape');
-      await after(page);
-      const f2 = await focusOf(page);
-      const shut = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open);
-      // #2909: the plugin draws no Activity tile, so the sheet's own toggle (the drawer's row) is where focus stays.
-      ok(shut === 'false' && f2.hook === 'activity-toggle', `${where} A8: Escape closes the sheet and leaves focus on the drawer's own toggle, off BODY (open ${shut}, focus ${JSON.stringify(f2)})`);
+      const dot = await page.evaluate(() => document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null);
+      ok(f1.hook === 'bp-input' && dot === 'bad', `${where} A8, #4992 S4: a failed write opens nothing over the lever, focus stays on it, and the Updates button's dot says a failure (focus ${JSON.stringify(f1)}, dot ${dot})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -20905,23 +20139,24 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
           await hooks.click(page.locator('[data-p3="inspect-option-tokens"]'), WAIT);
           await hooks.click(page.locator('[data-p3="token-tier-semantic"]'), WAIT);
           await hooks.need(page, '[data-p3="token-path-full"]');
-          step = 'Activity';
-          // #2909: the rail draws no Activity tile; its drawer opens from its own row, drawn once something has run. The
-          // studio runs nothing, so its drawer is never drawn (Q2909.9 A): this step is the plugin's.
+          step = 'History';
+          // #4992 S4: Activity is the Updates drawer's History tab; the drawer is a complementary landmark ("Updates"), not a
+          // named region, so with it open the named regions are Inspect's alone. The studio runs nothing, so it mounts no
+          // Updates drawer (Q2909.9 A): this step is the plugin's.
           const openActivity = async () => {
             if (host === 'web') return false;
             await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
-            await hooks.click(page.locator('[data-p3="activity-toggle"]'), WAIT);
+            await historyOpen(page);
           };
           const drew = (await openActivity()) !== false;
-          if (drew) await hooks.need(page, '[data-p3="activity-body"]');
+          if (drew) await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="activity-op"]');
           await settle(page);
           const both = await axRead(page);
-          ok(both.mains === 1 && JSON.stringify(both.regions) === JSON.stringify(drew ? ['Activity', 'Inspect'] : ['Inspect']),
-            `${where} with Inspect and Activity open: D5 Q197 exactly one main landmark, and the named regions are Inspect and Activity alone (main ${both.mains}, regions ${JSON.stringify(both.regions)})`);
+          ok(both.mains === 1 && JSON.stringify(both.regions) === JSON.stringify(['Inspect']),
+            `${where} with Inspect${drew ? ' and History' : ''} open: D5 Q197 exactly one main landmark, and the one named region is Inspect (main ${both.mains}, regions ${JSON.stringify(both.regions)})`);
           if (host === 'figma') {
             step = 'Documentation › Style guides';
-            await hooks.click(page.locator('[data-p3="activity-toggle"]'), WAIT);
+            await updatesClosed(page);
             await hooks.click(page.locator('[data-p3="inspect-close"]'), WAIT);
             await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
             await hooks.need(page, '[data-p3="style-guides"]');
@@ -23174,8 +22409,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await settle(page);
     const some = await page.evaluate(() => document.querySelector('[data-p3="docs-panels-missing-line"]')?.textContent ?? null);
     ok(some === '3 sets in this file have no usage panel yet.', `${where}: Q3137.6 A: with some missing, the count (DRAFT) (${some})`);
-    await hooks.click(page.locator('[data-p3="update-file"]'));
-    await hooks.need(page, '[data-p3="update-drawer"]');
+    await updatesOpen(page);
     step = 'Clean up, panels added';
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await settle(page);
@@ -23414,8 +22648,7 @@ for (const w of [380, 1280]) for (const theme of ['light', 'dark']) {
   try {
     await page.evaluate(() => { window.__3133 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type) window.__3133.push(m.type); }); });
     await postMsg(page, FILE_3133);
-    await hooks.click(page.locator('[data-p3="update-file"]'));
-    await hooks.need(page, '[data-p3="update-drawer"]');
+    await updatesOpen(page);
     await page.waitForFunction(() => window.__3133.includes('file-sets-request'), null, { timeout: 5000 }).catch(() => {});
     await postMsg(page, FILE_3133);
     await page.waitForFunction(() => window.__3133.includes('update-check-request'), null, { timeout: 5000 }).catch(() => {});
@@ -23594,66 +22827,56 @@ for (const host of ['web', 'figma']) {
 } // 3138
 
 // =============================================================================================
-// #3170 PART 2 — THE STATUS STRIP AT THE PANEL'S FOOT, UPDATE FILE'S ROWS, ITS STOP AND THE WRITES IT HOLDS (the owner's
-// decisions Q3170.1–6, all A, 2026-10-30)
+// #3170 PART 2 — A RUN'S PROGRESS, UPDATE FILE'S ROWS, ITS STOP AND THE WRITES IT HOLDS (the owner's decisions
+// Q3170.1–6, all A, 2026-10-30). #4992 S4: the status strip at the panel's foot is gone with the Activity bar; what it said
+// is in the Updates drawer (the run on its rows, S2; the read after open at the head of the Queue; the result in the Done
+// receipt), and its polite line stays beside the top bar (`status-live`).
 // =============================================================================================
 // The plugin, light and dark at 1280 and light at 380. The host's readings are planted as `main.ts` posts them
 // (`run-progress`), and what the panel posts back is read off the message channel. Each state is read as drawn:
 //   · Q3170.1 A: the read after open: "Reading this file…" with an indeterminate bar (no value) at page 0, "page 24 of
-//     60" and the bar at 0.4 after it, and the strip gone once the host's full read at open lands;
-//   · Q3170.2 A: Update file's update step: "Checking 2 sets before writing" (no count), then "Updating Button", "1 of 2 ·
-//     m:ss" and the bar at 0; the checklist's rows read Updating, then Updated, the set not reached still Due;
+//     60" and the bar at 0.4 after it, at the head of the Queue, and gone once the host's full read at open lands;
+//   · Q3170.2 A: Update file's update step: "Checking 2 sets before writing" at the drawer's head (no row running), then
+//     Button's row running with "Updating Button" and no count inside the set; the rows read Updating, then Updated, the
+//     set not reached still Due;
 //   · Q3170.3 A: while the run is out every writing control on Components (each box) and Documentation (the two switches,
 //     Draw specs) is off, its hover reason "Update is running", and on again when the run ends;
-//   · Q3170.5 A: "Still working on Button" after 3 s with no reading, and not at 1 s;
-//   · Q3170.4 A: "Stop after Button" posts `update-stop` and reads "Stopping after Button…", off;
-//   · #4859 (option C, replacing Q3170.6 A): the run's end leaves no strip line. The strip is hidden, and the bar row
-//     carries the result in its words and tone ("2 sets updated", "Stopped after Button", a warning that names no stop)
-//     with the run's elapsed time, m:ss, after its time of day; Apply Theme's "Writing color variables", "2 of 7", and
-//     its result on the bar row, "Theme applied";
-//   · the chrome audit (`measure`, `check`) in the reading and running states: the strip's words at their floor, its Stop
-//     a classified control at least 24 × 24.
+//   · Q3170.5 A: "Still working on Button" at the drawer's head after 3 s with no reading, and not at 1 s;
+//   · Q3170.4 A: "Stop after Button" posts `update-stop` and reads "Stopping after Tag…", unavailable;
+//   · #4859 (option C) and #4992 S4: the run's end leaves its result in the Done receipt, its words and tone ("2 sets
+//     updated", "Stopped after Button", a warning that names no stop) with the run's elapsed time, m:ss; Apply Theme's
+//     "Writing color variables" on Theme's row, its bar at 1 of 7 stages, and its receipt, "Theme applied";
+//   · the chrome audit (`measure`, `check`) in the reading and running states.
 // INDEPENDENCE (docs/34): every string, count and fill is a literal typed from the decisions and the wireframe; nothing is
 // read from `STRIP_COPY`.
-// Mutations, each failing by name: the strip never mounted (`frame.ts`' prepend dropped) → `3170 … Q3170.1 A: the read
-// after open shows …`; the read's end ignored (`stripHears`' file-sets arm dropped) → `3170 … the strip goes once the full
-// read lands`; `writeOff` ignoring the run → `3170 … Q3170.3 A: …`; `stop` not posting `update-stop` → `3170 … Q3170.4 A:
-// Stop posts update-stop …`; `rowState` dropped from the lend (every row Due) → `3170 … Q3170.2 A: the rows read …`.
-// #4859 mutations: `stripView` returning the run's result again (the strip's verdict kind back) → `3170 … #4859 the run's
-// end leaves no strip line …`; the bar row's elapsed time dropped (`activity-took` not drawn) → the same arm, by name.
+// Mutations, each failing by name: the read's end ignored (`stripHears`' file-sets arm dropped) → `3170 … the read line
+// goes once the full read lands`; `writeOff` ignoring the run → `3170 … Q3170.3 A: …`; `stop` not posting `update-stop` →
+// `3170 … Q3170.4 A: Stop posts update-stop …`; `rowState` dropped from the lend (every row Due) → `3170 … Q3170.2 A: the
+// rows read …`.
 if (runs('3170')) {
-console.log(`\n#3170 — the status strip, Update file's rows, its Stop and the writes it holds\n${'='.repeat(78)}`);
+console.log(`\n#3170 — a run's progress, Update file's rows, its Stop and the writes it holds\n${'='.repeat(78)}`);
 const T_FILE = { type: 'file-sets', present: ['button', 'tag', 'badge'], setUp: true, queued: [],
   due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' }, badge: { state: 'current' } } };
 const T_CHECK = { type: 'update-check', previewHash: 'H-3170', missing: [], refused: [], sets: [
   { def: 'button', hash: 'a', members: 576, update: 24, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
   { def: 'tag', hash: 'b', members: 45, update: 12, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] };
-const strip = (page) => page.evaluate(() => {
-  const s = document.querySelector('[data-p3="status-strip"]');
-  const t = (role) => { const n = s?.querySelector(`[data-p3="${role}"]`); return n && !n.hidden && n.checkVisibility() ? n.textContent : null; };
-  const bar = s?.querySelector('[data-p3="status-bar"]');
-  const stop = s?.querySelector('[data-p3="status-stop"]');
-  return { shown: !!s && !s.hidden && s.checkVisibility(), kind: s?.dataset.kind ?? null, tone: s?.dataset.tone ?? null, what: t('status-what'), n: t('status-n'), line: t('status-line'),
-    bar: bar && !bar.hidden && bar.checkVisibility() ? (bar.hasAttribute('value') ? Number(bar.value) : 'indeterminate') : null,
-    stop: stop && !stop.hidden && stop.checkVisibility() ? { label: stop.textContent, disabled: stop.disabled } : null,
-    inDrawer: !!s?.closest('[data-p3="activity-drawer"]'),
-    // #4859 (E): the strip sits under the drawer's bar row, never above it.
-    belowBar: (() => { const b = document.querySelector('[data-p3="activity-toggle"]'); const r = b?.getBoundingClientRect(); return !!s && !!r && r.height > 0 ? s.getBoundingClientRect().top >= r.bottom - 0.5 : null; })() };
+/** #4992 S4: the run as the drawer draws it: its head's lines, the running row's words and bar, Stop, and the receipt. */
+const runView = (page) => page.evaluate(() => {
+  const d = document.querySelector('[data-p3="update-drawer"]');
+  const running = d?.querySelector('[data-p3="update-run-row"][data-state="running"]');
+  const rb = running?.querySelector('[data-p3="update-run-rowbar"]');
+  const stop = d?.querySelector('[data-p3="update-stop"]');
+  const rc = d?.querySelector('[data-p3="update-receipt"]');
+  const rd = d?.querySelector('[data-p3="update-reading"]');
+  const rdBar = rd?.querySelector('[data-p3="update-reading-bar"]');
+  return { open: !!d, head: d?.querySelector('[data-p3="update-run-done"]') ? 'drawn' : null,
+    lines: [...(d?.querySelectorAll('[data-p3="update-run-line"]') ?? [])].map((n) => n.textContent),
+    row: running ? [running.dataset.id, running.querySelector('[data-p3="update-run-rowline"]')?.textContent ?? null, rb ? (rb.hasAttribute('value') ? [Number(rb.value), Number(rb.max)] : 'indeterminate') : null] : null,
+    stop: stop ? [stop.textContent, stop.getAttribute('aria-disabled') === 'true'] : null,
+    receipt: rc ? [rc.dataset.kind, rc.querySelector('[data-p3="update-receipt-verdict"]')?.textContent ?? null, rc.querySelector('[data-p3="update-receipt-sub"]')?.textContent ?? null] : null,
+    reading: rd ? [rd.querySelector('.p3-upd-runtext')?.textContent ?? null, rdBar?.hasAttribute('value') ? Number(rdBar.value) : 'indeterminate', rd.lastElementChild?.textContent ?? null] : null };
 });
-/** #4859: the closed drawer's height less its bar row's: its top border alone once no strip line stands. */
-const closedExtra = (page) => page.evaluate(() => {
-  const d = document.querySelector('[data-p3="activity-drawer"]'), b = d?.querySelector('[data-p3="activity-toggle"]');
-  return d?.dataset.open === 'false' && b ? Math.round((d.getBoundingClientRect().height - b.getBoundingClientRect().height) * 100) / 100 : null;
-});
-/** #4859: the bar row's result as drawn: its words, their tone, its time of day and the run's elapsed time. */
-const barRow = (page) => page.evaluate(() => {
-  const b = document.querySelector('[data-p3="activity-toggle"]');
-  const v = b?.querySelector('[data-p3="activity-verdict"]');
-  const took = b?.querySelector('[data-p3="activity-took"]');
-  return { what: v?.textContent ?? null, tone: v?.dataset.state ?? null,
-    took: took ? took.textContent.replace(/^took /, '') : null, said: took?.textContent ?? null };
-});
-const M_SS = /^\d+:\d\d$/;
+const TOOK = (done, of) => new RegExp(`^${done} of ${of} done · took \\d+:\\d\\d$`);
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `3170 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
@@ -23661,64 +22884,66 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   try {
     await page.evaluate(() => { window.__u = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'apply-theme', 'prune', 'update-check-request'].includes(m.type)) window.__u.push(m.type); }); });
     const sent = () => page.evaluate(() => window.__u.splice(0));
+    /** Untick an item by its Queue row, when it is in. */
+    const leaveOut = async (k, again) => {
+      const ROW = { theme: '[data-p3="update-row-theme"]', guides: '[data-p3="update-row-guides"]' };
+      if ((await page.evaluate((sel) => !!document.querySelector(sel), ROW[k]))) {
+        await hooks.click(itemToggle(page, k), WAIT);
+        if (again) for (const m of again) await postMsg(page, m);
+      }
+    };
     // ── Q3170.1 A ──
-    ok(!(await strip(page)).shown, `${where}: before the host says a read has started, the strip is not drawn`);
     await postMsg(page, { type: 'run-progress', run: 'read', phase: 'work', item: null, done: 0, total: 60 });
+    await updatesOpen(page);
     await settle(page);
-    const r0 = await strip(page);
-    ok(r0.shown && r0.inDrawer && r0.what === 'Reading this file…' && r0.n === null && r0.bar === 'indeterminate' && r0.stop === null,
-      `${where}: Q3170.1 A: the read after open shows "Reading this file…", indeterminate, at the panel's foot (${JSON.stringify(r0)})`);
+    const r0 = await runView(page);
+    ok(JSON.stringify(r0.reading) === '["Reading this file…","indeterminate","The panel works meanwhile. Counts may still change."]',
+      `${where}: Q3170.1 A: the read after open heads the Queue, "Reading this file…", indeterminate (${JSON.stringify(r0.reading)})`);
     await postMsg(page, { type: 'run-progress', run: 'read', phase: 'work', item: null, done: 24, total: 60 });
     await settle(page);
-    const r1 = await strip(page);
-    ok(r1.n === 'page 24 of 60' && r1.bar === 0.4 && r1.line === 'The panel works meanwhile. Counts may still change.', `${where}: Q3170.1 A: then "page 24 of 60", the bar at 0.4 (${JSON.stringify(r1)})`);
+    const r1 = await runView(page);
+    ok(JSON.stringify(r1.reading) === '["Reading this file… · page 24 of 60",0.4,"The panel works meanwhile. Counts may still change."]', `${where}: Q3170.1 A: then "page 24 of 60", the bar at 0.4 (${JSON.stringify(r1.reading)})`);
     const mr = await measure(page, `${where} / reading`, 'figma', w);
     check(mr, `${where} / reading`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
     await postMsg(page, { ...T_FILE, atOpen: true });
     await settle(page);
-    ok(!(await strip(page)).shown, `${where}: Q3170.1 A: the strip goes once the full read at open lands`);
+    ok((await runView(page)).reading === null, `${where}: Q3170.1 A: the read line goes once the full read at open lands`);
     // ── the update step ──
     step = 'Update file, the update step';
     // #4762: the file has drawn its style guides and one is stale, so Style guides is listed, ticked; unticked below.
     await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
-    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await postMsg(page, T_FILE);
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
     await postMsg(page, T_CHECK);
     // Theme off, so the run is the update alone. Since #3422 (Q44 A) it opens unticked on a file that matches the brand.
-    if ((await page.evaluate(() => (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null))) === 'true') {
-      await hooks.click(itemToggle(page, 'theme'), WAIT);
-      await postMsg(page, T_FILE);
-      await postMsg(page, T_CHECK);
-    }
+    await leaveOut('theme', [T_FILE, T_CHECK]);
     // The premise's rows, waited for and never swallowed: a slow runner waits for them, and a real absence fails by name.
     await hooks.need(page, '[data-p3="update-drawer"] [data-p3="update-due-row"][data-id="tag"]', WAIT);
     // The update alone: Style guides off too, so the run is one step.
-    if ((await page.evaluate(() => (document.querySelector('[data-p3="update-row-guides"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="guides"]') ? 'false' : null))) === 'true') await hooks.click(itemToggle(page, 'guides'), WAIT);
+    await leaveOut('guides');
     // #4992 S1: the Queue holds the two due sets alone; Theme and Style guides are left out.
     const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-qrow')].map((n) => `${n.dataset.id}=${n.getAttribute('data-p3') === 'update-left-row' ? 'false' : 'true'}`));
     ok(JSON.stringify(ticks) === '["button=true","tag=true","theme=false","guides=false"]', `${where}: premise: only the two due sets are in the Queue (${JSON.stringify(ticks)})`);
     await sent();
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-    await updatesClosed(page);
     await settle(page);
     ok(JSON.stringify(await sent()) === '["update-sets"]', `${where}: premise: Update file posts the update of the two due sets`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'check', item: null, done: 0, total: 2 });
     await settle(page);
-    const c0 = await strip(page);
-    ok(c0.what === 'Checking 2 sets before writing' && /^\d+:\d\d$/.test(c0.n ?? '') && c0.bar === 'indeterminate' && c0.stop?.label === 'Stop after the check',
-      `${where}: Q3170.2 A: before the first write the strip says it is checking, with no count and no fill (#3177) (${JSON.stringify(c0)})`);
+    const c0 = await runView(page);
+    ok(c0.row === null && JSON.stringify(c0.lines) === '["Checking 2 sets before writing"]' && JSON.stringify(c0.stop) === '["Stop after the check",false]',
+      `${where}: Q3170.2 A: before the first write the drawer's head says it is checking, no row runs, Stop reads "Stop after the check" (#3177) (${JSON.stringify(c0)})`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
-    const u0 = await strip(page);
-    ok(u0.kind === 'running' && u0.what === 'Updating Button' && /^1 of 2 · \d+:\d\d$/.test(u0.n ?? '') && u0.bar === 0 && u0.line === null && u0.stop?.label === 'Stop after Button' && !u0.stop.disabled,
-      `${where}: Q3170.2 A: "Updating Button", "1 of 2 · m:ss", the bar at 0 sets done, "Stop after Button" (${JSON.stringify(u0)})`);
+    const u0 = await runView(page);
+    ok(JSON.stringify(u0.row) === '["button","Updating Button","indeterminate"]' && u0.lines.length === 0 && JSON.stringify(u0.stop) === '["Stop after Button",false]',
+      `${where}: Q3170.2 A: Button's row runs, "Updating Button", no count inside the set; "Stop after Button" (${JSON.stringify(u0)})`);
     const mu = await measure(page, `${where} / updating`, 'figma', w);
-    check(mu, `${where} / updating`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="status-stop"]'] });
+    check(mu, `${where} / updating`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-stop"]'] });
     // ── Q3170.3 A ──
     step = 'the writing controls';
     const offs = async () => {
+      await updatesClosed(page);
       await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
       await page.waitForFunction(() => !!document.querySelector('[data-p3="components-list"] [data-p3="cp-box"]'), null, WAIT).catch(() => {});
       const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-p3="cp-box"]')].map((b) => [b.disabled, b.title]));
@@ -23735,142 +22960,115 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const during = await offs();
     ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update is running') && JSON.stringify(during.sw) === '[true,"Update is running"]' && JSON.stringify(during.draw) === '[true,"Update is running"]',
       `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, the Usage panels add and Draw specs (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
+    await updatesOpen(page);
     // ── Q3170.5 A ──
     step = 'the silence';
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     await page.waitForTimeout(1000);
-    ok((await strip(page)).line === null, `${where}: Q3170.5 A: heard from 1 s ago, no "Still working"`);
-    // The strip repaints once a second, so the line is drawn by the first tick past 3 s.
+    ok((await runView(page)).lines.length === 0, `${where}: Q3170.5 A: heard from 1 s ago, no "Still working"`);
+    // The drawer's clock ticks once a second, so the line is drawn by the first tick past 3 s.
     await page.waitForTimeout(3200);
-    const s3 = await strip(page);
-    ok(s3.line === 'Still working on Button', `${where}: Q3170.5 A: "Still working on Button" after 3 s with no reading (${JSON.stringify(s3)})`);
+    const s3 = await runView(page);
+    ok(JSON.stringify(s3.lines) === '["Still working on Button"]', `${where}: Q3170.5 A: "Still working on Button" at the drawer's head after 3 s with no reading (${JSON.stringify(s3.lines)})`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
-    ok((await strip(page)).line === null, `${where}: Q3170.5 A: a reading from the run clears it`);
+    ok((await runView(page)).lines.length === 0, `${where}: Q3170.5 A: a reading from the run clears it`);
     // ── Q3170.2 A, the rows ──
     step = 'the rows';
-    await updatesOpen(page);
     await hooks.need(page, '[data-p3="update-run-row"]', WAIT);
     const rows = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-run-state"]')?.textContent]));
     const rw0 = await rows();
-    const pos = await strip(page);
-    if (w !== 380) ok(pos.shown && pos.belowBar === true, `${where}: #4859 the strip sits under the drawer's bar row while the run is out, so the bar row is the drawer's top line (${JSON.stringify({ shown: pos.shown, belowBar: pos.belowBar })})`);
     ok(JSON.stringify(rw0) === '[["button","Updating"],["tag","Due"]]', `${where}: Q3170.2 A: the rows read Button Updating, Tag Due (${JSON.stringify(rw0)})`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await settle(page);
     const rw1 = await rows();
     ok(JSON.stringify(rw1) === '[["button","Updated"],["tag","Updating"]]', `${where}: Q3170.2 A: the rows read Button Updated, Tag Updating (${JSON.stringify(rw1)})`);
-    const u1 = await strip(page);
-    ok(u1.what === 'Updating Tag' && /^2 of 2 · /.test(u1.n ?? '') && u1.bar === 0.5, `${where}: Q3170.2 A: "Updating Tag", "2 of 2", the bar at half (${JSON.stringify(u1)})`);
-    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
     // ── Q3170.4 A ──
     step = 'Stop';
     await sent();
-    await hooks.click(page.locator('[data-p3="status-stop"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);
     await settle(page);
-    const st = await strip(page);
-    ok(JSON.stringify(await sent()) === '["update-stop"]' && st.stop?.label === 'Stopping after Tag…' && st.stop.disabled,
-      `${where}: Q3170.4 A: Stop posts update-stop and reads "Stopping after Tag…", off (${JSON.stringify(st.stop)})`);
+    const st = await runView(page);
+    ok(JSON.stringify(await sent()) === '["update-stop"]' && JSON.stringify(st.stop) === '["Stopping after Tag…",true]',
+      `${where}: Q3170.4 A: Stop posts update-stop and reads "Stopping after Tag…", unavailable (${JSON.stringify(st.stop)})`);
     // The host's stop: Tag finished, so the update ends with both written (its finish reading), and the run ends.
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 36 in place', summary: 'done', lines: ['done'] });
     await settle(page);
-    const v = await strip(page);
-    const vb = await barRow(page);
-    ok(!v.shown && vb.what === '2 sets updated' && vb.tone === 'ok' && M_SS.test(vb.took ?? '') && vb.said === `took ${vb.took}`,
-      `${where}: #4859 the run's end leaves no strip line: the bar row reads "2 sets updated" and the run's m:ss, "took" to assistive technology (strip ${JSON.stringify(v)}, bar ${JSON.stringify(vb)})`);
+    const v = await runView(page);
+    ok(v.head === null && v.receipt?.[0] === 'ok' && v.receipt?.[1] === '2 sets updated' && TOOK(2, 2).test(v.receipt?.[2] ?? ''),
+      `${where}: #4859, #4992 S4: the run's end leaves its result in the Done receipt, "2 sets updated", "2 of 2 done · took m:ss" (${JSON.stringify(v)})`);
     const after = await offs();
     ok(after.boxes.length > 0 && after.boxes.every(([d]) => !d) && after.sw?.[1] === null && after.draw?.[0] === false, `${where}: Q3170.3 A: the run ended, every writing control is on again (${JSON.stringify({ boxes: [...new Set(after.boxes.map(String))], sw: after.sw, draw: after.draw })})`);
-    ok(!(await strip(page)).shown, `${where}: #4859 no strip line stands while nothing else runs`);
-    // The closed drawer is its bar row again (and its top border), with no line above or below it.
-    if (w !== 380) {
-      if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true')) await hooks.click(page.locator('[data-p3="activity-toggle"]'), WAIT);
-      await settle(page);
-      const extra = await closedExtra(page);
-      ok(extra !== null && extra <= 1.5, `${where}: #4859 after the run the closed drawer is its bar row alone, its top border aside (${extra}px more than the bar row)`);
-      if (SHOTS) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-${w}-closed-after-run.png`) }).catch(() => {});
-    }
     // ── a run the person stops after the first set ──
     step = 'a stopped run';
     // #4762: no table stale or queued from here, so Style guides is not listed and each run below is the update alone.
     await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
-    await postMsg(page, T_FILE);
-    await postMsg(page, T_CHECK);
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]') && !document.querySelector('[data-p3="update-go"]').disabled, null, WAIT).catch(() => {});
-    if ((await page.evaluate(() => (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null))) === 'true') {
-      await hooks.click(itemToggle(page, 'theme'), WAIT);
+    const again = async () => {
+      await updatesOpen(page);
       await postMsg(page, T_FILE);
       await postMsg(page, T_CHECK);
-    }
-    await page.waitForFunction(() => !document.querySelector('[data-p3="update-go"]')?.disabled, null, WAIT).catch(() => {});
-    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-    await updatesClosed(page);
-    ok((await strip(page)).kind === 'running', `${where}: the next run shows on the strip again`);
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]') && !document.querySelector('[data-p3="update-go"]').disabled, null, WAIT).catch(() => {});
+      await leaveOut('theme', [T_FILE, T_CHECK]);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-go"]')?.disabled, null, WAIT).catch(() => {});
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await settle(page);
+    };
+    await again();
+    ok((await runView(page)).head === 'drawn', `${where}: the next run shows on the drawer's rows again`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
-    await hooks.click(page.locator('[data-p3="status-stop"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 1, total: 2 });
     await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ stopped after button: 1 of 2 sets updated', summary: 'Stopped after button, as asked.', lines: ['Stopped after button, as asked.'] });
     await settle(page);
-    const vs = await barRow(page);
-    ok(!(await strip(page)).shown && vs.tone === 'warn' && vs.what === 'Stopped after Button' && M_SS.test(vs.took ?? ''),
-      `${where}: #4859 a stopped run: the bar row reads "Stopped after Button" as a warning, with its m:ss, and no strip line (${JSON.stringify(vs)})`);
+    const vs = await runView(page);
+    ok(vs.receipt?.[0] === 'warn' && vs.receipt?.[1] === 'Stopped after Button' && TOOK(1, 2).test(vs.receipt?.[2] ?? ''),
+      `${where}: #4859 a stopped run: the receipt reads "Stopped after Button" as a warning, "1 of 2 done · took m:ss" (${JSON.stringify(vs.receipt)})`);
     // ── #3711 (Q-UF3 A): every set written, some left to check ──
     // The owner's run of 2026-11-12 read "Stopped at the update" though it wrote every set. The host's `completed` says
     // the update went through every set, so the step warns and the run goes on. (mutation: `main.ts` passing `false`
-    // for the update's `warn` → this arm, the strip reading "Stopped at Tag")
+    // for the update's `warn` → this arm, the receipt reading "Stopped at Tag")
     step = 'an update with sets to check';
-    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
-    await postMsg(page, T_FILE);
-    await postMsg(page, T_CHECK);
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]') && !document.querySelector('[data-p3="update-go"]').disabled, null, WAIT).catch(() => {});
-    if ((await page.evaluate(() => (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null))) === 'true') {
-      await hooks.click(itemToggle(page, 'theme'), WAIT);
-      await postMsg(page, T_FILE);
-      await postMsg(page, T_CHECK);
-    }
-    await page.waitForFunction(() => !document.querySelector('[data-p3="update-go"]')?.disabled, null, WAIT).catch(() => {});
-    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-    await updatesClosed(page);
+    await again();
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
     await postMsg(page, { type: 'component-update-result', ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 field still differs from the plan.', lines: ['tag: 1 field still differs from the plan.'],
       causes: [{ kind: 'warn', subject: 'tag', what: 'not verified', reasons: ['1 field still differs from the plan.'] }] });
     await settle(page);
-    const vw = await barRow(page);
-    ok(vw.tone === 'warn' && vw.what === '2 sets updated',
-      `${where}: #3711 Q-UF3 A: an update that wrote every set, 1 to check, ends as a warning on the bar row, never "Stopped at" (${JSON.stringify(vw)})`);
+    const vw = await runView(page);
+    ok(vw.receipt?.[0] === 'warn' && vw.receipt?.[1] === '2 sets updated',
+      `${where}: #3711 Q-UF3 A: an update that wrote every set, 1 to check, ends as a warning in the receipt, never "Stopped at" (${JSON.stringify(vw.receipt)})`);
     // ── Apply Theme ──
     step = 'Apply Theme';
-    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
-    await postMsg(page, { ...T_FILE, due: { button: { state: 'current' }, tag: { state: 'current' }, badge: { state: 'current' } } });
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
-    if ((await page.evaluate(() => (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null))) !== 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
-    await postMsg(page, { ...T_FILE, due: { button: { state: 'current' }, tag: { state: 'current' }, badge: { state: 'current' } } });
-    await page.waitForFunction(() => !document.querySelector('[data-p3="update-go"]')?.disabled, null, WAIT).catch(() => {});
+    const CURRENT = { ...T_FILE, due: { button: { state: 'current' }, tag: { state: 'current' }, badge: { state: 'current' } } };
+    const themeRun = async () => {
+      await updatesOpen(page);
+      await postMsg(page, CURRENT);
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
+      if ((await page.evaluate(() => (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null))) !== 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
+      await postMsg(page, CURRENT);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-go"]')?.disabled, null, WAIT).catch(() => {});
+    };
+    await themeRun();
     await sent();
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-    await updatesClosed(page);
     await settle(page);
     ok(JSON.stringify(await sent()) === '["apply-theme"]', `${where}: premise: Update file posts Apply Theme`);
     await postMsg(page, { type: 'run-progress', run: 'apply-theme', phase: 'work', item: 'color', done: 1, total: 7 });
     await settle(page);
-    const a = await strip(page);
-    ok(a.what === 'Writing color variables' && /^2 of 7 · \d+:\d\d$/.test(a.n ?? '') && Math.abs(a.bar - 1 / 7) < 1e-6 && a.stop?.label === 'Stop after Theme',
-      `${where}: Q3170.2 A: Apply Theme: "Writing color variables", "2 of 7", by stages done, "Stop after Theme" (${JSON.stringify(a)})`);
+    const a = await runView(page);
+    ok(JSON.stringify(a.row) === '["theme","Writing color variables",[1,7]]' && JSON.stringify(a.stop) === '["Stop after Theme",false]',
+      `${where}: Q3170.2 A: Apply Theme: Theme's row reads "Writing color variables", its bar by stages done, 1 of 7; "Stop after Theme" (${JSON.stringify(a)})`);
     await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
     await settle(page);
-    const av = await barRow(page);
-    ok(!(await strip(page)).shown && av.what === 'Theme applied' && M_SS.test(av.took ?? ''), `${where}: #4859 Apply Theme's run: the bar row reads "Theme applied" and its m:ss, no strip line (${JSON.stringify(av)})`);
+    const av = await runView(page);
+    ok(av.receipt?.[0] === 'ok' && av.receipt?.[1] === 'Theme applied' && TOOK(1, 1).test(av.receipt?.[2] ?? ''), `${where}: #4859 Apply Theme's run: the receipt reads "Theme applied", "1 of 1 done · took m:ss" (${JSON.stringify(av.receipt)})`);
     // ── #4219 (owner A): one announcer per run, Activity's, and a failure says why ──
-    // Every write to both polite regions is recorded through one run that fails: the drawer's `activity-status` speaks
-    // once at the start and once at the end, the strip's `status-live` not at all (it keeps only "Still working on …",
-    // held above), and the end names the host's reason. The reason is the issue's literal.
+    // Every write to both polite regions is recorded through one run that fails: Activity's `activity-status` speaks once at
+    // the start and once at the end, the strip's `status-live` (kept beside the top bar since #4992 S4) not at all (it keeps
+    // only "Still working on …" and the read after open), and the end names the host's reason. The reason is the issue's literal.
     step = '#4219 one announcer';
     await page.evaluate(() => {
       window.__live = [];
@@ -23879,15 +23077,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
         if (n) new MutationObserver(() => { if (n.textContent.trim()) window.__live.push([k, n.textContent]); }).observe(n, { childList: true, characterData: true, subtree: true });
       }
     });
-    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
-    await postMsg(page, { ...T_FILE, due: { button: { state: 'current' }, tag: { state: 'current' }, badge: { state: 'current' } } });
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
-    if ((await page.evaluate(() => (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null))) !== 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
-    await postMsg(page, { ...T_FILE, due: { button: { state: 'current' }, tag: { state: 'current' }, badge: { state: 'current' } } });
-    await page.waitForFunction(() => !document.querySelector('[data-p3="update-go"]')?.disabled, null, WAIT).catch(() => {});
-    const go4219 = await page.evaluate(() => ({ disabled: document.querySelector('[data-p3="update-go"]')?.disabled ?? null, ticks: [...document.querySelectorAll('[data-p3="update-drawer"] [role="checkbox"]')].map((n) => `${n.dataset.key}=${n.getAttribute('aria-checked')}`) }));
-    ok(go4219.disabled === false, `${where}: #4219 premise: Update file's Go is on with Theme ticked (${JSON.stringify(go4219)})`);
+    await themeRun();
+    const go4219 = await page.evaluate(() => ({ disabled: document.querySelector('[data-p3="update-go"]')?.disabled ?? null }));
+    ok(go4219.disabled === false, `${where}: #4219 premise: Update file's Go is on with Theme in the Queue (${JSON.stringify(go4219)})`);
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
     await updatesClosed(page);
     await postMsg(page, { type: 'run-progress', run: 'apply-theme', phase: 'work', item: 'color', done: 1, total: 7 });
@@ -23896,7 +23088,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const said = await page.evaluate(() => window.__live);
     const act = said.filter(([k]) => k === 'activity-status').map(([, t]) => t), str = said.filter(([k]) => k === 'status-live').map(([, t]) => t);
-    ok(str.length === 0, `${where}: #4219 the status strip announces nothing of the run (${JSON.stringify(str)})`);
+    ok(str.length === 0, `${where}: #4219 the strip's polite line announces nothing of the run (${JSON.stringify(str)})`);
     ok(act.length === 2 && act[0].startsWith('Update file'), `${where}: #4219 Activity announces the run once at its start and once at its end (${JSON.stringify(act)})`);
     ok(act[act.length - 1] === 'Update file failed: Figma refused the write: the file is read-only.', `${where}: #4219 the failure's announcement carries the host's reason (${JSON.stringify(act[act.length - 1])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -23910,13 +23102,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // #3305 — THE ACTIVITY DRAWER'S MONOSPACE TEXT AT 10px (the owner, 2026-11-02)
 // =============================================================================================
 // The drawer's mono text, a run's console lines (`.p3-op-summary`), an Update's publish description
-// (`.p3-op-publish-text`) and the status strip's counter (`.p3-status-n`), is drawn at 10px, its leading the drawer's
+// (`.p3-op-publish-text`) and, until #4992 S4 removed the strip, the status strip's counter (`.p3-status-n`), is drawn at 10px, its leading the drawer's
 // 1.5 (15px); its UI-face text, a bad result's cause (#3326: its set, `.p3-op-cause-subj`, and its reasons,
 // `.p3-op-cause-reasons`, which replaced the positional `.p3-op-reason`), the row's title and the strip's words, stays at
 // 12px. Read as computed, on both hosts, light and dark, at 1280 and 380:
-//   · the plugin, whose drawer draws: the strip planted by a `run-progress` reading, then an agent's Update result with
-//     a cause, two console lines and a publish description, each node read as drawn;
-//   · the studio, which runs no write and so draws no drawer (section 10): the same classes mounted in its frame, read
+//   · the plugin, whose History draws (#4992 S4: the Activity drawer's rows, in the Updates drawer's History tab): an
+//     agent's Update result with a cause, two console lines and a publish description, each node read as drawn;
+//   · the studio, which runs no write and so draws no History (section 10): the same classes mounted in its frame, read
 //     through the studio bundle's own stylesheet. A probe of the stylesheet, not of a drawn drawer, and labeled so.
 // INDEPENDENCE (docs/34): the sizes are the issue's literals, typed here; nothing is read from `tokens.mjs`, `spec.mjs`,
 // `chrome.css` or the emission. MUTATION: `.p3-op-summary`'s `font-size: var(--p3-fs-10)` removed from `chrome.css` (the
@@ -23927,10 +23119,10 @@ const MONO_3305 = { size: '10px', lh: '15px' }, UI_3305 = '12px';
 const FACE_3305 = (page) => page.evaluate(() => {
   const read = (sel) => { const n = document.querySelector(sel); if (!n || !n.checkVisibility()) return null; const cs = getComputedStyle(n);
     return { size: cs.fontSize, lh: cs.lineHeight, mono: /mono/i.test(cs.fontFamily) }; };
-  // By the classes the issue names, inside the drawer (`.p3-drawer`), so the studio's mounted probe needs no hook.
+  // By the classes the issue names, inside History (`.p3-upd-history`, #4992 S4), so the studio's mounted probe needs no hook.
   return {
-    summary: read('.p3-drawer .p3-op-body > .p3-op-summary'), publish: read('.p3-drawer .p3-op-publish-text'), n: read('.p3-drawer .p3-status-n'),
-    subject: read('.p3-drawer .p3-op-body .p3-op-cause-subj'), reason: read('.p3-drawer .p3-op-body .p3-op-cause-reasons > li'), title: read('.p3-drawer .p3-op-head b'), what: read('.p3-drawer .p3-status-what'),
+    summary: read('.p3-upd-history .p3-op-body > .p3-op-summary'), publish: read('.p3-upd-history .p3-op-publish-text'),
+    subject: read('.p3-upd-history .p3-op-body .p3-op-cause-subj'), reason: read('.p3-upd-history .p3-op-body .p3-op-cause-reasons > li'), title: read('.p3-upd-history .p3-op-head b'),
   };
 });
 const holds3305 = (where, f, names) => {
@@ -23939,7 +23131,6 @@ const holds3305 = (where, f, names) => {
   for (const [k, what] of names.mono) ok(mono(f[k]), `#3305 ${where}: ${what} are ${MONO_3305.size} on a ${MONO_3305.lh} line, in the mono face (read ${JSON.stringify(f[k])})`);
   for (const [k, what] of names.ui) ok(ui(f[k]), `#3305 ${where}: ${what} stays ${UI_3305} in the UI face (read ${JSON.stringify(f[k])})`);
 };
-const N_3305 = [['n', "the status strip's counter (.p3-status-n)"]], WHAT_3305 = [['what', "the status strip's words (.p3-status-what)"]];
 const ROW_MONO_3305 = [['summary', "a run's console lines (.p3-op-summary)"], ['publish', "the publish description (.p3-op-publish-text)"]];
 const ROW_UI_3305 = [['subject', "a bad result's cause, its set (.p3-op-cause-subj)"], ['reason', "a cause's reasons (.p3-op-cause-reasons)"], ['title', "the row's title (.p3-op-head b)"]];
 for (const host of ['figma', 'web']) {
@@ -23947,14 +23138,9 @@ for (const host of ['figma', 'web']) {
     for (const w of [1280, 380]) {
       const where = `${host} ${theme} ${w}`;
       const { ctx, page, errors } = await open({ host, theme, w, h: w === 380 ? 760 : 900 });
-      let step = host === 'figma' ? 'the status strip' : 'the studio stylesheet';
+      let step = host === 'figma' ? "an agent's Update result" : 'the studio stylesheet';
       try {
         if (host === 'figma') {
-          await postMsg(page, { type: 'run-progress', run: 'read', phase: 'work', item: null, done: 24, total: 60 });
-          await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="status-n"]', WAIT);
-          holds3305(where, await FACE_3305(page), { mono: N_3305, ui: WHAT_3305 });
-          await postMsg(page, { type: 'file-sets', present: [], setUp: true, queued: [], atOpen: true });
-          step = "an agent's Update result";
           await postMsg(page, { type: 'agent-started', id: 'm3305', cmd: 'update-components' });
           await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ 1 set not updated', summary: 'Button was hand-edited.',
             lines: ['Button was hand-edited.', 'button: 24 variants checked', 'tag: up to date'], publish: 'Button: 24 variants updated.',
@@ -23963,6 +23149,7 @@ for (const host of ['figma', 'web']) {
           await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="op-body"] > [data-p3="op-summary"]', WAIT);
           await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="op-publish-text"]', WAIT);
           await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="op-cause-reasons"]', WAIT);
+          await historyOpen(page);
           await settle(page);
           holds3305(where, await FACE_3305(page), { mono: ROW_MONO_3305, ui: ROW_UI_3305 });
         } else {
@@ -23970,10 +23157,7 @@ for (const host of ['figma', 'web']) {
           // classes only, no hook and no inline value.
           await page.evaluate(() => {
             const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; if (text) n.textContent = text; return n; };
-            const d = el('div', 'p3-drawer');
-            const strip = el('div', 'p3-status'), top = el('div', 'p3-status-top');
-            top.append(el('span', 'p3-status-what', 'Reading this file…'), el('span', 'p3-status-n', 'page 24 of 60'));
-            strip.append(top);
+            const d = el('div', 'p3-upd-history');
             const op = el('div', 'p3-op'), head = el('button', 'p3-op-head'), body = el('div', 'p3-op-body');
             head.append(el('b', '', 'Build set'));
             const ul = el('ul', 'p3-op-summary'); ul.append(el('li', 'p3-op-line', 'button: 24 variants checked'));
@@ -23985,12 +23169,12 @@ for (const host of ['figma', 'web']) {
             cb.append(rs); cause.append(sum, cb); li.append(cause); causes.append(li);
             body.append(causes, ul, el('pre', 'p3-op-publish-text', 'Button: 24 variants updated.'));
             op.append(head, body);
-            d.append(strip, op);
+            d.append(op);
             document.querySelector('[data-p3="frame"]').append(d);
           });
           await settle(page);
           const f = await FACE_3305(page);
-          holds3305(`${where} (the studio stylesheet, a mounted probe)`, f, { mono: [...N_3305, ...ROW_MONO_3305], ui: [...WHAT_3305, ...ROW_UI_3305] });
+          holds3305(`${where} (the studio stylesheet, a mounted probe)`, f, { mono: ROW_MONO_3305, ui: ROW_UI_3305 });
         }
         ok(errors.length === 0, `#3305 ${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
       } catch (e) {
@@ -24077,16 +23261,13 @@ const READ_RUN_3326 = (page) => page.evaluate(() => {
       disclosure: st.tagName === 'DETAILS', open: st.tagName === 'DETAILS' && st.open, lines: [...st.querySelectorAll('[data-p3="op-step-line"]')].map((l) => l.textContent) })),
     stepButtons: q('[data-p3="op-steps"] button').length,
     next: q(':scope > [data-p3="op-next"] button').map((b) => b.textContent),
-    counts: [...document.querySelectorAll('[data-p3="activity-toggle"] [data-p3="activity-count"]')].map((c) => [c.dataset.kind, c.textContent]),
   };
 });
 /** One Update file run from the checklist, the theme unticked: `sets` is the file the checklist reads. `guides`: a drawn
  *  table is stale (`SG_DUE_CATALOG`, #4762), so Style guides open ticked and the run has that step; else no table is
  *  drawn or queued (`SG_RING_CATALOG`), so it has none. */
 const runUpdate3326 = async (page, sets, narrow, guides = false) => {
-  if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true')) await hooks.click(page.locator(narrow ? '[data-p3="activity-close"]' : '[data-p3="activity-toggle"]'), WAIT);
-  await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-  await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+  await updatesOpen(page);
   await postMsg(page, { type: 'style-guide-catalog', catalog: guides ? SG_DUE_CATALOG : SG_RING_CATALOG });
   await postMsg(page, { type: 'file-sets', ...sets });
   await hooks.need(page, '[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]', WAIT);
@@ -24124,12 +23305,12 @@ const runs3326 = async (page, where, w) => {
     `#3326 PR 2 ${where}: a step the run never reached is listed with a dash and "Not run", and no disclosure (${JSON.stringify(a.steps[2])})`);
   ok(a.stepButtons === 0 && JSON.stringify(a.next) === JSON.stringify(['Update again', 'Copy details']),
     `#3326 PR 2 ${where}: no step offers a button; the run offers "Update again" and "Copy details" (step buttons ${a.stepButtons}, next ${JSON.stringify(a.next)})`);
-  ok(JSON.stringify(a.counts) === JSON.stringify([['bad', '1 failed']]),
-    `#3326 PR 2 ${where}: the run counts once, as one failure (${JSON.stringify(a.counts)})`);
   // "Update again" opens Update file again, and writes nothing by itself.
   await settleWrites(page);
+  await historyOpen(page);
   await hooks.click(page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-again"]'), WAIT);
-  const again = await page.evaluate(() => !!document.querySelector('[data-p3="update-drawer"]'));
+  // #4992 S4: History is the drawer's tab, so "Update again" brings the drawer to its Queue.
+  const again = await page.evaluate(() => !!document.querySelector('[data-p3="update-drawer"] [data-p3="update-tab-queue"][aria-selected="true"]'));
   const againW = await settleWrites(page);
   ok(again && againW.length === 0, `#3326 PR 2 ${where}: "Update again" opens Update file again and posts nothing by itself (dialog ${again}, posted ${JSON.stringify(againW.map(keyOf))})`);
   if (again) await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
@@ -24152,8 +23333,8 @@ const runs3326 = async (page, where, w) => {
   ok(b.notesLabel === 'Note' && JSON.stringify(b.notes) === JSON.stringify([['note', 'info', `To add: ${TEMPLATE_NOTE_3326}`]]) && b.causes.length === 0
     && JSON.stringify(b.order.slice(0, 4)) === JSON.stringify(['op-notes-label', 'op-notes', 'op-steps-label', 'op-steps']),
     `#3326 PR 2 ${where}: a note draws under "Note", the info mark and its step first, before the steps, and is not a cause (${JSON.stringify({ label: b.notesLabel, notes: b.notes, causes: b.causes, order: b.order })})`);
-  ok(b.mark === 'ok' && b.verdict === 'Sets added' && b.counts.length === 0,
-    `#3326 PR 2 ${where}: a note adds nothing to the count, and the run stays clean (${JSON.stringify({ mark: b.mark, verdict: b.verdict, counts: b.counts })})`);
+  ok(b.mark === 'ok' && b.verdict === 'Sets added',
+    `#3326 PR 2 ${where}: a note keeps the run clean (${JSON.stringify({ mark: b.mark, verdict: b.verdict })})`);
 };
 for (const theme of ['light', 'dark']) {
   for (const w of [1280, 380]) {
@@ -24166,6 +23347,7 @@ for (const theme of ['light', 'dark']) {
       await postMsg(page, RUN_3326);
       await postMsg(page, { type: 'agent-finished', id: 'm3326', cmd: 'build-components' });
       await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="components"] [data-p3="op-causes"]', WAIT);
+      await historyOpen(page);
       await page.waitForFunction(() => document.querySelector('[data-p3="activity-op"][data-op="components"] [data-p3="op-causes"]')?.checkVisibility() === true, null, { timeout: 5000 }).catch(() => {});
       const r = await READ_3326(page);
       const c0 = r.causes[0];
@@ -24179,6 +23361,7 @@ for (const theme of ['light', 'dark']) {
       ok(r.causes.filter((c) => c.open).length === 1 && JSON.stringify(c0?.reasons) === JSON.stringify([TEMPLATE_3326]),
         `#3326 ${where}: only the first cause is open, and it shows its reason (${JSON.stringify(r.causes.map((c) => c.open))}, ${JSON.stringify(c0?.reasons)})`);
       ok(JSON.stringify(r.lines) === JSON.stringify(RUN_3326.lines), `#3326 ${where}: every line stays, in the writer's order, below the causes (${r.lines.length} of ${RUN_3326.lines.length})`);
+      await updatesClosed(page);
       await runs3326(page, where, w);
       ok(errors.length === 0, `#3326 ${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -24243,15 +23426,8 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     ['rule', '.p3-spin'], ['rule', '.p3-spin::before'],
     ['rule', ':is(.p3-btn, .p3-menu-item):not([aria-busy="true"]) .p3-spin, :is(.p3-btn, .p3-menu-item):not([aria-busy="true"]) .p3-spin::before'],
     ['reduced', '.p3-spin::before'], ['rule', '.p3-switch-knob'], ['reduced', '.p3-switch-knob'],
-    // Slide up: the Activity drawer at every width, its body held through the exit, its chevron turning with it.
-    ['rule', '.p3-drawer[data-open="true"]'], ['rule', '.p3-frame:not([data-w="narrow"]) .p3-drawer[data-closing="true"]'],
-    ['rule', '.p3-frame[data-w="narrow"] .p3-drawer[data-closing="true"]'], ['rule', '.p3-drawer-body'],
-    ['rule', '.p3-drawer-caret > .p3-ico'], ['rule', '.p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico'],
-    // Shift: the 380 strip.
-    ['rule', '.p3-frame[data-w="narrow"] .p3-drawer'], ['start', '.p3-frame[data-w="narrow"] .p3-drawer'],
-    // Pop: the status dot on the drawer's bar row (a result nobody has opened).
-    ['rule', '.p3-drawer-bar .p3-status-dot[data-state="unread"]'], ['start', '.p3-drawer-bar .p3-status-dot[data-enter="true"]'],
-    ['rule', '.p3-drawer-bar .p3-status-dot[data-leaving="true"]'],
+    // #4992 S4: the Activity drawer's slide, its chevron, the 380 strip's shift and the bar row's unread dot went with the
+    // drawer; History is a tab of the Updates drawer, which has no motion (#4992 S1 call 11).
     // Shift: a menu.
     ['rule', '.p3-menu'], ['start', '.p3-menu'], ['rule', '.p3-menu[data-leaving="true"]'],
     // #3245: the agent link's pairing prompt, a menu's surface that is hidden rather than removed, with the menu's exit fade.
@@ -24268,12 +23444,10 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     // Expand: fold-out content, moving only in the frame its toggle opened it.
     ['rule', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)'],
     ['start', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)[data-enter="true"]'],
-    // Reduced motion: the drawer's slide and the transforms drop; every surface crossfades.
-    ['reduced', '.p3-frame[data-w] .p3-drawer[data-open]'],
-    ['reduced', '.p3-drawer-caret > .p3-ico, .p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico, :is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog)'],
-    ['reduced-start', '.p3-drawer-body'],
-    ['reduced', ':is(.p3-drawer-body, .p3-errstrip, .p3-errstrip[hidden])'],
-    ['reduced', ':is(.p3-frame[data-w="narrow"] .p3-drawer, .p3-drawer-bar .p3-status-dot[data-state="unread"], .p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body))'],
+    // Reduced motion: the transforms drop; every surface crossfades.
+    ['reduced', ':is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog)'],
+    ['reduced', ':is(.p3-errstrip, .p3-errstrip[hidden])'],
+    ['reduced', ':is(.p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body))'],
     ['reduced', '.p3-popwrap > .p3-menu.p3-agent-pair'],
     // #4872: the ⓘ's floating tip fades as the tooltip does (the owner's 2026-12-03 decision: the tiles' look).
     ['rule', '.p3-tip'], ['start', '.p3-tip:popover-open'], ['reduced', '.p3-tip'],
@@ -24281,7 +23455,7 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
   /** Every rule in the chrome's stylesheet that declares a transition or an animation, with its context. */
   const declared = (page) => page.evaluate(() => {
     const out = [];
-    const sheet = [...document.styleSheets].find((s) => { try { return [...s.cssRules].some((r) => r.selectorText === '.p3-drawer-body'); } catch { return false; } });
+    const sheet = [...document.styleSheets].find((s) => { try { return [...s.cssRules].some((r) => r.selectorText === '.p3-upd-history'); } catch { return false; } });
     if (!sheet) return null;
     // The shorthands too: a shorthand that reads a variable leaves its longhands empty in the object model.
     const PROPS = ['transition', 'animation', 'transition-property', 'transition-duration', 'transition-timing-function', 'transition-behavior', 'animation-name', 'animation-duration'];
@@ -24380,92 +23554,8 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
         ok(!!list && list.some((a) => a.props.includes('opacity')) && list.every((a) => a.dur === REDUCED), `${where}: ${what}: it crossfades on ${REDUCED}ms (read ${fmt(list)})`);
       };
 
-      // #3217: the closed drawer plays no exit at boot, nor when the width changes under it (narrow → wide). Read as the
-      // closed drawer's own animation name (a 100ms move is long gone by the time the page is ready, but the rule that
-      // matches it still names its animation), and as what runs on it the moment the width changes back.
-      step = 'the closed drawer at boot';
-      const exitAt = (p) => p.evaluate(() => {
-        const d = document.querySelector('[data-p3="activity-drawer"]');
-        return { name: getComputedStyle(d).animationName, running: d.getAnimations().map((a) => a.animationName ?? a.transitionProperty), closing: d.dataset.closing ?? null };
-      });
-      const atBoot = await exitAt(page);
-      ok(atBoot.name === 'none' && atBoot.running.length === 0 && atBoot.closing === null,
-        `${where}: at boot the closed drawer plays no exit (animation ${atBoot.name}; running ${fmt(atBoot.running)}; data-closing ${atBoot.closing})`);
-      step = 'the closed drawer across a resize';
-      await page.setViewportSize({ width: 380, height: 900 });
-      await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow', null, { timeout: 5000 });
-      await settleAll(page, cdp);
-      await slow();
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.w !== 'narrow', null, { timeout: 5000 });
-      const atWide = await exitAt(page);
-      ok(atWide.name === 'none' && atWide.running.length === 0,
-        `${where}: a narrow → wide resize under the closed drawer plays no exit (animation ${atWide.name}; running ${fmt(atWide.running)})`);
-      await settleAll(page, cdp);
-
-      // The drawer: Slide up at 1280, the chevron turning with it; the exit keeps the body drawn while it sinks.
-      step = 'the drawer opens';
-      await slow();
-      await hooks.click(page.locator('[data-p3="activity-toggle"]'));
-      const dOpen = await movesOf(page, '[data-p3="activity-drawer"]');
-      const chev = await movesOf(page, '[data-p3="activity-caret"] > .p3-ico');
-      const bOpen = await movesOf(page, '[data-p3="activity-body"]');
-      if (!reduced) {
-        const up = one(dOpen, 'p3-drawer-up');
-        ok(!!up && up.dur === IN && up.ease === ENTER && fmt(up.moves) === '["transform"]', `${where}: the drawer slides up on ${IN}ms, the enter curve, moving its transform (read ${fmt(dOpen)})`);
-        const turn = one(chev, 'transform');
-        ok(!!turn && turn.dur === IN && turn.ease === ENTER, `${where}: the drawer's chevron turns with it, ${IN}ms on the enter curve (read ${fmt(chev)})`);
-      } else {
-        reducedOk([...(dOpen ?? []), ...(chev ?? []), ...(bOpen ?? [])].filter((a) => a.name !== 'display'), 'the drawer opening');
-      }
-      await settleAll(page, cdp);
-      const dRest = await restOf(page, '[data-p3="activity-drawer"]');
-      const bRest = await restOf(page, '[data-p3="activity-body"]');
-      ok(atRest(dRest) && atRest(bRest) && bRest.display !== 'none', `${where}: settled, the open drawer sits at rest with its body drawn (drawer ${fmt(dRest)}, body ${fmt(bRest)})`);
-
-      step = 'the drawer closes';
-      await slow();
-      await hooks.click(page.locator('[data-p3="activity-toggle"]'));
-      const closing = await page.evaluate(() => getComputedStyle(document.querySelector('[data-p3="activity-body"]')).display);
-      const dClose = await movesOf(page, '[data-p3="activity-drawer"]');
-      const bClose = await movesOf(page, '[data-p3="activity-body"]');
-      if (!reduced) {
-        const down = one(dClose, 'p3-drawer-down');
-        ok(!!down && down.dur === OUT && down.ease === EXIT && fmt(down.moves) === '["transform"]', `${where}: the drawer sinks on ${OUT}ms, the exit curve (read ${fmt(dClose)})`);
-        ok(closing !== 'none' && one(bClose, 'display')?.dur === OUT, `${where}: the body stays drawn through the drawer's exit (display ${closing}; ${fmt(bClose)})`);
-      } else {
-        reducedOk([...(dClose ?? []), ...(bClose ?? [])].filter((a) => a.name !== 'display'), 'the drawer closing');
-      }
-      await settleAll(page, cdp);
-      const cRest = await restOf(page, '[data-p3="activity-drawer"]');
-      const cBody = await restOf(page, '[data-p3="activity-body"]');
-      ok(atRest(cRest) && cBody?.display === 'none', `${where}: settled, the closed drawer sits at rest and its body is undrawn (drawer ${fmt(cRest)}, body ${fmt(cBody)})`);
-      const afterClose = await exitAt(page);
-      ok(afterClose.name === 'none' && afterClose.closing === null, `${where}: once the exit ends, the close's mark goes with it (animation ${afterClose.name}; data-closing ${afterClose.closing})`);
-
-      // #3207: the bar row's unread dot. A result lands while the drawer is closed; opening the drawer reads it, and the dot
-      // shrinks away where it stood (the bar row stays at 1280), unhooked and inert, then is removed.
-      step = 'the status dot leaves';
-      await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
-      await hooks.need(page, '[data-p3="activity-unread"]');
-      await settleAll(page, cdp);
-      await slow();
-      await hooks.click(page.locator('[data-p3="activity-toggle"]'));
-      const goingSel = '[data-p3="activity-toggle"] > .p3-status-dot[data-leaving="true"]';
-      const dGo = await page.evaluate((sel) => { const d = document.querySelector(sel); return { drawn: !!d, inert: d?.inert ?? null, hook: d?.dataset.p3 ?? null, unread: !!document.querySelector('[data-p3="activity-unread"]') }; }, goingSel);
-      const dOut = await movesOf(page, goingSel);
-      ok(dGo.drawn && dGo.inert === true && dGo.hook === null && !dGo.unread, `${where}: opening the drawer reads the result: the dot stays drawn through its exit, inert and no longer the unread mark (read ${fmt(dGo)})`);
-      if (!reduced) ok(one(dOut, 'scale')?.dur === OUT && one(dOut, 'scale')?.ease === EXIT && one(dOut, 'opacity')?.dur === OUT,
-        `${where}: the status dot shrinks away, scale and opacity on ${OUT}ms, the exit curve (read ${fmt(dOut)})`);
-      else {
-        const dScale = await page.evaluate((sel) => { const d = document.querySelector(sel); return d ? getComputedStyle(d).scale : null; }, goingSel);
-        ok(!!dOut && dOut.every((a) => a.moves.length === 0) && one(dOut, 'opacity')?.dur === REDUCED && dScale === 'none',
-          `${where}: the status dot crossfades out on ${REDUCED}ms and scales nothing, not even a snap (read ${fmt(dOut)}; scale ${dScale})`);
-      }
-      await settleAll(page, cdp);
-      ok(await goneNow(page, '[data-p3="activity-toggle"] > .p3-status-dot[data-state="unread"]'), `${where}: settled, the status dot is removed once its exit ends`);
-      await hooks.click(page.locator('[data-p3="activity-toggle"]'));
-      await settleAll(page, cdp);
+      // #3217's closed-drawer exits, the drawer's slide and chevron, and #3207's unread dot on its bar row: RETIRED by #4992
+      // S4 with the Activity drawer.
 
       // The error strip: Fade in and out, the notices row holding through the exit.
       step = 'the error strip';
@@ -24602,61 +23692,19 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       await cdp.send('Animation.enable');
       await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow', null, { timeout: 5000 });
       const slow = () => cdp.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
-      step = 'the strip appears';
-      // The strip waits for the first run (Q3113.9 A): Update file's theme step starts one.
-      await hooks.click(page.locator('[data-p3="update-file"]'));
-      await hooks.need(page, '[data-p3="update-drawer"]');
+      // #4992 S4: the 380 strip, its dot and the sheet went with the Activity drawer. An operation's row in History still
+      // expands its lines as it did in the sheet, and History closed and opened again draws the open row without replaying it.
+      step = 'a run';
+      await updatesOpen(page);
       await postMsg(page, { type: 'file-sets', present: [], setUp: true });
       await hooks.need(page, '[data-p3="update-go"]');
       await tickTheme(page, { present: [], setUp: true });
-      await settleAll(page, cdp);
-      await slow();
       await hooks.click(page.locator('[data-p3="update-go"]'));
-      await updatesClosed(page);
-      await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-p3="activity-drawer"]')).display !== 'none', null, { timeout: 5000 });
-      const sIn = await movesOf(page, '[data-p3="activity-drawer"]');
-      // #3217: a strip appearing closed plays no exit (it used to sink 0px as it appeared).
-      ok(!one(sIn, 'p3-strip-down'), `${where}: the strip appearing closed plays no exit (read ${fmt(sIn)})`);
-      if (!reduced) ok(one(sIn, 'opacity')?.dur === SMALL && one(sIn, 'translate')?.dur === SMALL && one(sIn, 'translate')?.ease === ENTER,
-        `${where}: the strip shifts in, opacity and a short rise on ${SMALL}ms, the enter curve (read ${fmt(sIn)})`);
-      else ok((sIn ?? []).every((a) => a.moves.length === 0) && (sIn ?? []).every((a) => a.kind === 'CSSTransition') && one(sIn, 'opacity')?.dur === REDUCED,
-        `${where}: the strip crossfades in on ${REDUCED}ms and moves no transform (read ${fmt(sIn)})`);
-      await settleAll(page, cdp);
-      ok(atRest(await restOf(page, '[data-p3="activity-drawer"]')), `${where}: settled, the strip sits at rest (${fmt(await restOf(page, '[data-p3="activity-drawer"]'))})`);
-      // Pop: the write lands while the strip is closed, so the bar row's dot marks a result nobody has opened.
-      step = 'the status dot';
-      await slow();
       await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
-      await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-unread"]'), null, { timeout: 5000 });
-      const dotSel = '[data-p3="activity-toggle"] [data-p3="activity-unread"]';
-      const pIn = await movesOf(page, dotSel);
-      if (!reduced) ok(one(pIn, 'scale')?.dur === SMALL && one(pIn, 'scale')?.ease === ENTER && one(pIn, 'opacity')?.dur === SMALL, `${where}: the status dot pops in, scale and opacity on ${SMALL}ms, the enter curve (read ${fmt(pIn)})`);
-      else ok(!!pIn && pIn.every((a) => a.moves.length === 0) && one(pIn, 'opacity')?.dur === REDUCED, `${where}: the status dot crossfades in on ${REDUCED}ms and scales nothing (read ${fmt(pIn)})`);
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="update"][data-state="ok"]'), null, { timeout: 5000 });
+      await historyOpen(page);
       await settleAll(page, cdp);
-      ok(atRest(await restOf(page, dotSel)), `${where}: settled, the status dot sits at rest (${fmt(await restOf(page, dotSel))})`);
-      // A repaint while it stays draws it afresh, still: it does not pop again. The old node is tagged, so the arm knows the
-      // bar row really was drawn again (the agent link turning on repaints it).
-      await slow();
-      await page.evaluate((sel) => { document.querySelector(sel).p3Old = true; }, dotSel);
-      await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
-      await page.waitForFunction((sel) => !document.querySelector(sel)?.p3Old, dotSel, { timeout: 5000 }).catch(() => {});
-      const redrawn = await page.evaluate((sel) => !!document.querySelector(sel) && !document.querySelector(sel).p3Old, dotSel);
-      const pAgain = await movesOf(page, dotSel);
-      ok(redrawn && Array.isArray(pAgain) && pAgain.length === 0, `${where}: a repaint of the bar row draws the dot again without popping it (redrawn ${redrawn}; read ${fmt(pAgain)})`);
-      await settleAll(page, cdp);
-      step = 'the sheet opens';
-      await slow();
-      await hooks.click(page.locator('[data-p3="activity-toggle"]'));
-      const up = await movesOf(page, '[data-p3="activity-drawer"]');
-      // #3207: opening the sheet reads the result. At 380 the open sheet hides the bar row the dot sits on, so there is no exit
-      // to see and the dot goes at once (the exit is held at 1280, where the bar row stays).
-      const dGo = await page.evaluate(() => ({ leaving: !!document.querySelector('[data-p3="activity-toggle"] > .p3-status-dot[data-leaving="true"]'), unread: !!document.querySelector('[data-p3="activity-unread"]') }));
-      ok(!dGo.leaving && !dGo.unread, `${where}: opening the sheet reads the result, and the dot goes at once with the bar row the sheet hides (read ${fmt(dGo)})`);
-      if (!reduced) ok(one(up, 'p3-drawer-up')?.dur === IN && one(up, 'p3-drawer-up')?.ease === ENTER, `${where}: the sheet slides up on ${IN}ms, the enter curve (read ${fmt(up)})`);
-      else ok((up ?? []).every((a) => a.moves.length === 0 && a.kind !== 'CSSAnimation'), `${where}: the sheet moves no transform under reduced motion (read ${fmt(up)})`);
-      await settleAll(page, cdp);
-      ok(atRest(await restOf(page, '[data-p3="activity-drawer"]')), `${where}: settled, the sheet sits at rest (${fmt(await restOf(page, '[data-p3="activity-drawer"]'))})`);
-      // Expand: an operation's row opens its lines; the sheet closed and opened again draws the open row without replaying it.
+      // Expand: an operation's row opens its lines.
       step = 'an operation row';
       // #3326 PR 2 (Q3326.4 A): the theme ran as Update file's step, so its lines are on the run's row.
       const opBody = '[data-p3="activity-op"][data-op="update"] [data-p3="op-body"]';
@@ -24670,25 +23718,14 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
         `${where}: an operation's lines fade in a short step down on ${SMALL}ms, the enter curve (read ${fmt(oIn)})`);
       else ok(!!oIn && oIn.every((a) => a.moves.length === 0) && one(oIn, 'opacity')?.dur === REDUCED, `${where}: an operation's lines crossfade in on ${REDUCED}ms and move no transform (read ${fmt(oIn)})`);
       await settleAll(page, cdp);
-      await hooks.click(page.locator('[data-p3="activity-close"]'));
+      await updatesClosed(page);
       await settleAll(page, cdp);
       await slow();
-      await hooks.click(page.locator('[data-p3="activity-toggle"]'));
+      await historyOpen(page);
       const oAgain = await movesOf(page, opBody);
       const oShown = await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)).display, opBody);
-      ok(oShown !== 'none' && Array.isArray(oAgain) && oAgain.length === 0, `${where}: the sheet opened again draws the open row's lines without replaying them (display ${oShown}; read ${fmt(oAgain)})`);
+      ok(oShown !== 'none' && Array.isArray(oAgain) && oAgain.length === 0, `${where}: History opened again draws the open row's lines without replaying them (display ${oShown}; read ${fmt(oAgain)})`);
       await settleAll(page, cdp);
-      step = 'the sheet closes';
-      await slow();
-      await hooks.click(page.locator('[data-p3="activity-close"]'));
-      const down = await movesOf(page, '[data-p3="activity-drawer"]');
-      if (!reduced) ok(one(down, 'p3-strip-down')?.dur === OUT && one(down, 'p3-strip-down')?.ease === EXIT, `${where}: the sheet sinks back into the strip on ${OUT}ms, the exit curve (read ${fmt(down)})`);
-      else ok((down ?? []).every((a) => a.moves.length === 0 && a.kind !== 'CSSAnimation'), `${where}: the sheet's close moves no transform under reduced motion (read ${fmt(down)})`);
-      await settleAll(page, cdp);
-      const sRest = await restOf(page, '[data-p3="activity-drawer"]');
-      const sBody = await restOf(page, '[data-p3="activity-body"]');
-      ok(atRest(sRest) && sBody?.display === 'none', `${where}: settled, the strip sits at rest with the body undrawn (${fmt(sRest)}, body ${fmt(sBody)})`);
-      // The link turned on above opens the dev build's bridge socket, which nothing answers here (the agent switch's cases skip it too).
       const own = errors.filter((x) => !/ws:\/\/localhost:17331/.test(x));
       ok(own.length === 0, `${where}: 0 console errors${own.length ? ` — ${own.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -25494,7 +24531,7 @@ if (runs('3391')) {
 } // 3391
 // #3471 (owner decisions Q91 A, Q92 A): a run's time reads as clock time, "9:25 AM", never "09:25", which read as a
 // duration; a run from an earlier day also shows its date, "Nov 6, 9:25 AM". Measured as rendered in the plugin's
-// drawer: its row, its Earlier results and its bar row. The page's clock and zone are fixed here, not the host's: the
+// History (#4992 S4; the Activity drawer until then, whose bar row went with it): its row and its Earlier results. The page's clock and zone are fixed here, not the host's: the
 // zone America/Los_Angeles (UTC−8 in November 2026) and the locale de-DE, so a formatter that read UTC or the locale
 // would read differently. The expected words are literals.
 // MUTATIONS (each after a `wip:` commit): `runTime` back to `HH:MM` → `#3471 … the row reads "9:05 PM"` and its siblings;
@@ -25523,7 +24560,8 @@ if (runs('3471')) {
     await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'seed-info', ok: true, present: true, summary: 'Contract holds: 413 variables checked.', failed: 0 } }, '*'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="readback"] [data-p3="op-history-entry"]'), null, { timeout: 5000 });
     step = 'open';
-    await hooks.click(page.locator('[data-p3="activity-toggle"]'));
+    // #4992 S4: History, the Updates drawer's tab, in place of the Activity drawer.
+    await historyOpen(page);
     await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, { timeout: 5000 });
     const row = page.locator('[data-p3="activity-op"][data-op="readback"]');
     // A clean result collapses its row (#483), so open it to reach its Earlier results.
@@ -25537,11 +24575,9 @@ if (runs('3471')) {
       return {
         row: shown(r?.querySelector('[data-p3="op-head"] .p3-op-when')),
         earlier: [...(r?.querySelectorAll('[data-p3="op-history-entry"] .p3-op-when') ?? [])].map(shown),
-        bar: shown(document.querySelector('[data-p3="activity-toggle"] .p3-op-when')),
       };
     });
     ok(t.row === '9:05 PM', `#3471 ${where}: the row reads "9:05 PM", today's run with no date (got ${JSON.stringify(t.row)})`);
-    ok(t.bar === '9:05 PM', `#3471 ${where}: the bar row reads "9:05 PM" (got ${JSON.stringify(t.bar)})`);
     ok(t.earlier.length === 1 && t.earlier[0] === 'Nov 6, 9:25 AM', `#3471 ${where}: the earlier result reads "Nov 6, 9:25 AM", its date shown (got ${JSON.stringify(t.earlier)})`);
     await (SHOTS ? page.screenshot({ path: join(SHOTS, 's3471-plugin-light-1280-run-time.png') }) : null);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -25640,28 +24676,28 @@ if (runs('1909')) {
 // of 400 presses), because `focus()` succeeds on a `tabindex="-1"` button and so cannot prove the Tab order.
 // MUTATIONS (each after a `wip:` commit, `activity.ts`): the button's text put back and its glyph dropped → `quiet entry`,
 // by name; `rep.tabIndex = -1` → `quiet entry: … reached by pressing Tab`, by name.
-const quietEntry2069 = async (page, where, size) => {
+/** #2069 (the owner, 2026-11-17: "less prominent"): the quiet entry. #4992 S4: the Activity drawer's foot it sat at is gone,
+ *  so the plugin's Report a problem is the rail's foot tile beside Help, as the web's has been (#3524): an icon alone,
+ *  named and titled by its words, reached by Tab. */
+const quietEntry2069 = async (page, where) => {
   const qe = await page.evaluate(() => {
-    const b = document.querySelector('[data-p3="activity-report"]'), body = document.querySelector('[data-p3="activity-body"]');
-    if (!b || !body) return null;
-    const r = b.getBoundingClientRect(), br = body.getBoundingClientRect(), cs = getComputedStyle(body);
-    return { tag: b.tagName.toLowerCase(), name: b.getAttribute('aria-label'), title: b.title, text: b.textContent.trim(), icon: b.querySelector('svg')?.dataset.icon ?? null,
-      w: Math.round(r.width), h: Math.round(r.height), last: body.lastElementChild === b,
-      atEnd: Math.abs(r.right - (br.right - parseFloat(cs.paddingRight))) <= 1 };
+    const b = document.querySelector('[data-p3="rail-foot"] [data-p3="report-open"]');
+    if (!b) return null;
+    return { tag: b.tagName.toLowerCase(), name: b.getAttribute('aria-label'), icon: b.querySelector('svg')?.dataset.icon ?? null,
+      label: b.querySelector('.p3-tile-label')?.textContent ?? null, activity: !!document.querySelector('.p3-drawer-report') };
   });
-  ok(!!qe && qe.tag === 'button' && qe.name === 'Report a problem' && qe.title === 'Report a problem' && qe.text === '' && qe.icon === 'message-report'
-    && qe.w === size && qe.h === size && qe.last && qe.atEnd,
-    `#2069 ${where}: quiet entry: Report a problem is a small icon button (message-report, ${size} square, no visible words) named and titled "Report a problem", at the end of the drawer's last line (${JSON.stringify(qe)})`);
+  ok(!!qe && qe.tag === 'button' && qe.name === 'Report a problem' && qe.icon === 'message-report' && !qe.activity,
+    `#2069 ${where}: quiet entry: Report a problem is the rail's foot tile (message-report), named "Report a problem", and the Activity drawer's button is gone (#4992 S4) (${JSON.stringify(qe)})`);
   await page.evaluate(() => { document.activeElement?.blur(); });
   let presses = 0, reached = false;
   for (; presses < 400 && !reached; presses++) {
     await page.keyboard.press('Tab');
-    reached = await page.evaluate(() => document.activeElement?.dataset?.p3 === 'activity-report');
+    reached = await page.evaluate(() => document.activeElement?.dataset?.p3 === 'report-open');
   }
   ok(reached, `#2069 ${where}: quiet entry: Report a problem is reached by pressing Tab (${reached ? `${presses} presses` : 'not reached in 400 presses'})`);
   await page.evaluate(() => { document.activeElement?.blur(); });
 };
-// #2069 (Q116 A): REPORT A PROBLEM. The Activity drawer's foot opens a dialog showing the diagnostic bundle, with the
+// #2069 (Q116 A): REPORT A PROBLEM. The rail's foot (#4992 S4; the Activity drawer's foot until then) opens a dialog showing the diagnostic bundle, with the
 // brand's settings off by default (its token prefix shown as [brand]), Copy, and "Open a prefilled issue", which asks the
 // main thread to open GitHub's issue form. Expected words are literals; the house brand's prefix is `pds3`.
 // MUTATIONS (each after a `wip:` commit): the box starting ticked → `#2069 … the brand's settings are off by default`;
@@ -25677,11 +24713,11 @@ if (runs('2069')) {
     await page.evaluate(() => { window.__issues = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'open-issue') window.__issues.push(m); }); });
     step = 'a failed apply';
     await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ 1 conflict', summary: 'Nothing was written.', lines: ['Nothing was written. 1 conflict with existing content: variable "pds3/color/background/primary" is STRING in "color"'] });
-    await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, WAIT);
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="apply"]'), null, WAIT);
     step = 'quiet entry';
-    await quietEntry2069(page, where, 32);
+    await quietEntry2069(page, where);
     step = 'open';
-    await hooks.click(page.locator('[data-p3="activity-report"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="rail-foot"] [data-p3="report-open"]'), WAIT);
     await hooks.need(page, '[data-p3="report-dialog"]', WAIT);
     const d0 = await page.evaluate(() => ({ modal: document.querySelector('[data-p3="report-dialog"]')?.getAttribute('aria-modal'),
       box: document.querySelector('[data-p3="report-brand"]')?.checked, text: document.querySelector('[data-p3="report-text"]')?.value ?? '',
@@ -25715,9 +24751,9 @@ if (runs('2069')) {
     await page.keyboard.press('Escape');
     await settle(page);
     const back = await page.evaluate(() => ({ gone: !document.querySelector('[data-p3="report-dialog"]'), focus: document.activeElement?.getAttribute('data-p3') }));
-    ok(back.gone && back.focus === 'activity-report', `#2069 ${where}: Escape closes it and focus returns to Report a problem (${JSON.stringify(back)})`);
+    ok(back.gone && back.focus === 'report-open', `#2069 ${where}: Escape closes it and focus returns to Report a problem (${JSON.stringify(back)})`);
     step = 'again';
-    await hooks.click(page.locator('[data-p3="activity-report"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="rail-foot"] [data-p3="report-open"]'), WAIT);
     const box2 = await page.evaluate(() => document.querySelector('[data-p3="report-brand"]')?.checked);
     ok(box2 === false, `#2069 ${where}: opened again, the box is off again (nothing is remembered)`);
     await page.keyboard.press('Escape');
@@ -25772,9 +24808,9 @@ if (runs('2069')) {
     let step = 'a failed apply';
     try {
       await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ 1 conflict', summary: 'Nothing was written.', lines: ['Nothing was written. 1 conflict with existing content: variable "pds3/color/background/primary" is STRING in "color"'] });
-      await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, WAIT);
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="apply"]'), null, WAIT);
       step = 'quiet entry';
-      await quietEntry2069(page, where, 28);
+      await quietEntry2069(page, where);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -27130,10 +26166,13 @@ if (runs('focus-audit')) {
       ok(opened === 'true' && after.expanded === 'false' && after.tipHidden === true && after.focused,
         `#4225 ${where}: Escape closes an open ⓘ tip and keeps focus on the ⓘ (opened ${opened}, after ${JSON.stringify(after)})`);
       if (host === 'figma') {
-        step = 'the Activity toggle';
-        const snap = await page.locator('[data-p3="activity-toggle"]').ariaSnapshot();
+        // #4992 S4: the Activity bar row is gone; the Updates button that opens History carries the same rule: its visible
+        // words are its name, with aria-expanded for its state, and no hidden "Expand" or "Collapse" words.
+        step = 'the Updates button';
+        const snap = await page.locator('[data-p3="update-file"]').ariaSnapshot();
         const name = /button "([^"]*)"/.exec(snap)?.[1] ?? null;
-        ok(name === 'Activity', `#4226 ${where}: the Activity bar button's accessible name is "Activity", with aria-expanded for its state (${JSON.stringify(snap.split('\n')[0])})`);
+        const expanded = await page.locator('[data-p3="update-file"]').getAttribute('aria-expanded');
+        ok(name === 'Updates' && expanded === 'false', `#4226 ${where}: the Updates button's accessible name is "Updates", with aria-expanded for its state (${JSON.stringify(snap.split('\n')[0])}, expanded ${expanded})`);
       }
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -27158,8 +26197,7 @@ if (runs('focus-audit')) {
     });
     try {
       step = 'open Update file';
-      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
-      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      await updatesOpen(page);
       await postMsg(page, sets({ button: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'auto' } }));
       await hooks.need(page, '[data-key="turn-on=badge"]', WAIT);
       step = 'refused turn on';
@@ -28968,7 +28006,8 @@ const s4Read = (page) => page.evaluate(() => {
     histIn: hist ? (d && d.contains(hist) ? 'drawer' : 'parked') : null, histShown: !!hist?.checkVisibility(),
     histRows: [...(hist?.querySelectorAll('[data-p3="activity-op"]') ?? [])].map((r) => [r.dataset.op, r.dataset.kind, r.querySelector('[data-p3="op-head"]')?.getAttribute('aria-expanded') ?? null]),
     note: hist?.querySelector('[data-p3="activity-note"]')?.checkVisibility() ? txt(hist.querySelector('[data-p3="activity-note"]')) : null,
-    bar: !!document.querySelector('[data-p3="activity-toggle"], [data-p3="status-strip"], [data-p3="activity-grip"], .p3-drawer-bar'),
+    // By the classes they were drawn with (their hooks went with them): the bar row, its handle, the status strip.
+    bar: !!document.querySelector('.p3-drawer-bar, .p3-drawer-grip, .p3-status'),
     reading: d?.querySelector('[data-p3="update-reading"]') ? [txt(d.querySelector('[data-p3="update-reading"] .p3-upd-runtext')), d.querySelector('[data-p3="update-reading-bar"]')?.hasAttribute('value') ?? null] : null,
     status: txt(document.querySelector('[data-p3="status-live"]')),
     focus: a?.dataset.key ?? a?.getAttribute('data-p3') ?? null,
@@ -28994,6 +28033,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   try {
     await page.evaluate(() => { window.__s4 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'build-components', 'file-sets-request'].includes(m.type)) window.__s4.push(m.type === 'build-components' ? `build:${m.def}` : m.type); }); });
     const sent = () => page.evaluate(() => window.__s4.splice(0));
+    // Update file: the check read Popover too (the Usage panels row was in), so the run checks its sets again before it
+    // writes (#3421 `recheckFirst`); the answer is the same check.
+    const go = async () => {
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await settle(page);
+      await postMsg(page, S4_CHECK);
+      await page.waitForFunction(() => window.__s4.includes('update-sets'), null, WAIT).catch(() => {});
+    };
     const f0 = await s4Read(page);
     const rep = await page.evaluate(() => { const r = document.querySelector('[data-p3="report-open"]'); return r ? [!!r.closest('[data-p3="rail"]'), r.getAttribute('aria-label')] : null; });
     // MUTATION: `activity!.shown(false)` dropped from `park` (History's rows drawn outside their tab) → this arm, by name.
@@ -29039,7 +28086,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     step = 'the run, with the drawer closed';
     await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
     await sent();
-    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await go();
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
@@ -29101,7 +28148,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { ...S4_FILE, queued: [] });
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false && !document.querySelector('[data-key="remove=badge"]'), null, WAIT).catch(() => {});
     await sent();
-    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await go();
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
@@ -29125,7 +28172,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { ...S4_FILE, queued: [] });
     await postMsg(page, S4_CHECK);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
-    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await go();
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);

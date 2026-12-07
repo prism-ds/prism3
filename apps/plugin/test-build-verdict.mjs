@@ -229,6 +229,15 @@ const settleMotion = async (page, where) => {
     stuck.length ? ` — still running: ${stuck.slice(0, 3).join(' | ')}` : ''}`);
 };
 const post = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), msg);
+/** #4992 S4: History shown: the Updates drawer open (its button pressed only while closed) on its History tab, where the
+ *  Activity drawer's rows are now. */
+const historyOpen = async (page) => {
+  if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), { timeout: 4000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-tab-history"]'), null, { timeout: 5000 }).catch(() => {});
+  if ((await page.locator('[data-p3="update-tab-history"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-history"]'), { timeout: 4000 });
+};
+/** #4992 S4: History closed with the drawer it sits in. */
+const updatesShut = async (page) => { if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'), { timeout: 4000 }); };
 
 /** Update file's labels (#2909 IA v2 phase 1, owner decisions Q668 A and Q2909.5 A; DRAFT words, Q2909.10 A). Typed here,
  *  never read from the source: they are the words a designer reads. Since #2909 the plugin's one write is Update file,
@@ -254,7 +263,8 @@ const STEP = (headline) => { const w = WORDS(headline); return w ? w[0].toUpperC
 const readSurfaces = (page) => page.evaluate(() => {
   const btn = document.querySelector('[data-p3="update-file"]');
   const busy = btn ? btn.getAttribute('aria-busy') === 'true' : null;
-  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').replace(/ · \d+$/, '').replace(/\s*· \d+ of \d+$/, '').trim() ?? null : null;
+  // #4992 S4: the idle label's " · Done" / " · Failed" (a result not seen yet) is stripped as the count is.
+  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').replace(/ · (\d+|Done|Failed)$/, '').replace(/\s*· \d+ of \d+$/, '').trim() ?? null : null;
   // #3326 PR 2 (Q3326.4 A): a build Update file runs is its To add step, inside the run's one row ("Update file"); the
   // run's row is read when there is one, else the Build set row. The run's verdict is the strip's; the build's own words
   // are its step's, and its lines sit in that step behind the step's own disclosure (Q3326.6 A).
@@ -263,8 +273,11 @@ const readSurfaces = (page) => page.evaluate(() => {
   const pill = row?.querySelector('[data-p3="op-head"] [data-p3="op-verdict"]');
   const stepWords = run ? [...run.querySelectorAll('[data-p3="op-step-words"]')].map((n) => n.textContent) : [];
   const parts = run ? [...run.querySelectorAll('[data-p3="op-step-lines"]')] : row ? [...row.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"]')] : [];
-  const shown = run ? !!run.querySelector('[data-p3="op-body"]')?.checkVisibility() : parts.every((n) => n.checkVisibility());
   const drawer = document.querySelector('[data-p3="activity-drawer"]');
+  // #4992 S4: History's rows sit in one node, shown only in the Updates drawer's History tab; a row's body is read as the
+  // row draws it, up to that node.
+  const visIn = (n) => { for (let x = n; x && x !== drawer && x.nodeType === 1; x = x.parentElement) if (x.hidden || getComputedStyle(x).display === 'none') return false; return !!n; };
+  const shown = run ? visIn(run.querySelector('[data-p3="op-body"]')) : parts.every(visIn);
   const preview = document.querySelector('[data-p3="components-style-guide"]');
   return {
     button: label,
@@ -570,19 +583,14 @@ for (const c of CONDITIONS) {
   hooks.absent(ok, { seen: during.barPending.some((t) => /24 of 648/.test(t ?? '')) && barLanded, state: "the Activity row's progress during the build, then its verdict" },
     after.barPending.length === 0, `${c.name}: no stale fraction is left in the Activity row beside the verdict`);
 
-  // A build a designer must act on keeps the drawer open on its row, its summary showing (#483's rule). A
-  // clean one does not pin it: concept v6 collapses the whole drawer COLLAPSE_MS (4 s) after a success
-  // (UI redesign S11). Asserted because the misses live in the detail, and this suite exists because of them.
+  // A build a designer must act on keeps its row open, its summary showing (#483's rule). #4992 S4: History opens nothing
+  // by itself, so neither verdict opens it; a clean one leaves it as it was. Asserted because the misses live in the
+  // detail, and this suite exists because of them.
   if (c.verdictOpens) {
     ok(after.detail !== null && after.detail.length > 0, `${c.name}: the run's row is open, its To add step holding the misses (#3326 Q3326.6 A: behind the step's own disclosure)`);
     ok((after.detail ?? '').includes(c.msg.summary.slice(0, 24)), `${c.name}: the open row's To add step carries the host's own summary`);
   } else {
-    // v6 holds the collapse while the pointer is over the drawer, and the click that started the build
-    // can leave it there once the drawer opens under it: move it off, as a designer reading the page would.
-    await page.mouse.move(1, 1);
-    const closed = await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'false', null, { timeout: 7000 }).then(() => true, () => false);
-    hooks.absent(ok, { seen: after.drawerOpen && barLanded, state: 'the drawer open on the verdict when it landed' },
-      closed, `${c.name}: a clean verdict does not pin the drawer open — it collapses by itself after 4 s`);
+    ok(barLanded && !after.drawerOpen, `${c.name}: a clean verdict opens nothing: History stays as it was, not shown (#4992 S4)`);
   }
 
   ok(errors.length === 0, `${c.name}: no console errors (${errors.slice(0, 2).join(' · ')})`);
@@ -939,13 +947,11 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 // Apply, does post `apply-theme`. Without it a listener that caught nothing would read as "posts nothing".
 //
 // MUTATIONS, each run against the built bundle and each failing here by name:
-//   · `reduce` ignoring `agent-started` → `S11 an agent's Apply Theme run opens the Activity drawer …`.
+//   · `reduce` ignoring `agent-started` → `S11 an agent's Apply Theme run shows on the Apply Theme row …`.
 //   · `settleAgent` dropped → `S11 the agent's verdict lands on the row, still tagged Agent — state running`.
-//   · the drawer's auto-open on a start removed → `S11 an agent's Apply Theme run opens … drawer open false`.
 //   · the row's revert on a run with no verdict removed → `S11 a run that finishes with no verdict reverts …`.
 //   · `opReading` tagging no run as the agent's → `S11 the running row is tagged Agent …` and the build arm.
 //   · the reveal branch removed, or the pill's click without `hostChanged()` → `S11 clicking it opens the drawer …`.
-//   · the success collapse never scheduled → `clean build: a clean verdict does not pin the drawer open …`.
 //   · `runApply`'s busy guard removed → `S11 an Update file run started during an agent's Apply posts no apply-theme …`.
 //   · Update file's start check removed (`startStep` not ending a step whose write refused to start) → the same arm, by
 //     its "is free again" half.
@@ -953,7 +959,6 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 //   · a clean result after a run leaving its row expanded → `S11 a clean result collapses its row …`; one that
 //     lands with no run (a later read-back) → `S11 a clean read-back reads "Clean" and collapses the row …`.
 //   · `HISTORY_MAX` set to 6 → `S11 the history keeps exactly five earlier results …`.
-//   · the hover hold, or the focus hold, removed from the collapse → `S11 the collapse waits while the pointer …` / `… while focus …`.
 //   · the reveal expanding the first row, not the asked one → `S11 clicking it opens the drawer with the Style guide row expanded …`.
 //   · Read-back's verdict back to the host's sentence → `S11 a failing read-back reads "2 mismatches" …`.
 //   · the page pill's caret dropped → `S11 the page row's verdict keeps its caret …`.
@@ -976,6 +981,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
       expanded: row?.querySelector('[data-p3="op-head"]')?.getAttribute('aria-expanded') ?? null,
       history: row?.querySelector('[data-p3="op-history"] summary')?.textContent ?? null,
       drawerOpen: drawer?.dataset.open === 'true',
+      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
       statusRole: document.querySelector('[data-p3="activity-status"]')?.getAttribute('role') ?? null,
     };
@@ -985,8 +991,9 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await post(page, { type: 'agent-started', id: 'a1', cmd: 'apply-theme' });
   await settle('apply', 'running');
   const running = await readOp('apply');
-  ok(running.state === 'running' && running.drawerOpen,
-    `S11 an agent's Apply Theme run opens the Activity drawer on the Apply Theme row — state ${running.state}, drawer open ${running.drawerOpen}`);
+  // #4992 S4 (B8): an agent's run opens nothing by itself; History holds its row and the Updates button's dot says it runs.
+  ok(running.state === 'running' && !running.drawerOpen && running.dot === 'run',
+    `S11 an agent's Apply Theme run shows on the Apply Theme row in History, opening nothing, the Updates button's dot running — state ${running.state}, History shown ${running.drawerOpen}, dot ${running.dot}`);
   ok(running.agent && running.verdict === 'Running' && running.phase.some((t) => (t ?? '').includes('Writing to Figma…')),
     `S11 the running row is tagged Agent, reads "Running", phase "Writing to Figma…" — agent ${running.agent}, verdict ${JSON.stringify(running.verdict)}, phase ${JSON.stringify(running.phase)}`);
   ok(running.statusRole === 'status' && running.status === 'Apply theme, Writing to Figma…',
@@ -1298,9 +1305,6 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const BUSY = 'Update file is already running. Try again when it finishes.';
   await post(page, { type: 'agent-started', id: 'r1', cmd: 'apply-theme' });
   await page.waitForFunction(() => document.querySelector('[data-p3="activity-op"][data-op="apply"]')?.dataset.state === 'running', null, { timeout: 5000 }).catch(() => {});
-  // The start opened the drawer; close it by hand, so a refusal that opened it would show.
-  await hooks.click(page.locator('[data-p3="activity-toggle"]'), { timeout: 4000 }).catch(() => {});
-  await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'false', null, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: BUSY });
   await page.waitForTimeout(200);
   const read = await page.evaluate(() => {
@@ -1311,7 +1315,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
       verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
       history: row?.querySelector('[data-p3="op-history"] summary')?.textContent ?? null,
       items: [...(row?.querySelectorAll('[data-p3="op-history-entry"]') ?? [])].map((n) => (n.textContent ?? '').replace(/^\d\d:\d\d · /, '')),
-      count: document.querySelector('[data-p3="activity-toggle"] .p3-drawer-count')?.textContent ?? '',
+      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
       open: drawer?.dataset.open ?? null,
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
     };
@@ -1320,7 +1324,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     `#1957 a declined second Apply leaves the row on the running write — the row keeps showing the running write: state ${read.state}, verdict ${JSON.stringify(read.verdict)}`);
   ok(read.history === 'Earlier results (1)' && read.items.length === 1 && read.items[0].includes('Refused') && read.items[0].includes(BUSY),
     `#1957 a declined second Apply goes into Earlier results as "Refused", with the busy message — ${JSON.stringify(read.history)}, ${JSON.stringify(read.items)}`);
-  ok(!/attention/.test(read.count), `#1957 a declined request is not counted as needing attention — count ${JSON.stringify(read.count)}`);
+  ok(read.dot === 'run', `#1957 a declined request is not counted as needing attention: the Updates button's dot says only that a write runs (#4992 S4) — dot ${JSON.stringify(read.dot)}`);
   ok(read.open === 'false', `#1957 a declined request does not open the drawer — open ${read.open}`);
   ok(read.status === 'Apply theme already running; the second request was declined.',
     `#1957 the live line says the second request was declined — read ${JSON.stringify(read.status)}`);
@@ -1343,34 +1347,9 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 // The old Style guide page's row verdict was the last page row with one, and went with the page. Build style guides'
 // own verdict pill opens Activity on its Style guide row, expanded, with its summary: `test-style-guides-page.mjs`.
 
-// ── S11: the 4 s collapse waits while the pointer, or focus, is inside the drawer (concept v6) ──────────
-//
-// The drawer opens by itself on a run; the clean verdict schedules the collapse COLLAPSE_MS (4 s) later.
-// Held, it looks again every COLLAPSE_RECHECK_MS (1.5 s). EXPECTED: still open well past 4 s while held,
-// closed within a recheck of letting go. Each hold is read in its own panel, so one cannot stand in for
-// the other.
-for (const how of ['pointer', 'focus']) {
-  const { page, errors } = await openPanel();
-  await page.mouse.move(1, 1);
-  await post(page, { type: 'agent-started', id: 'c1', cmd: 'apply-theme' });
-  await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, { timeout: 5000 }).catch(() => {});
-  // The pointer goes in once the verdict has drawn: opening the drawer moves its bar, so a pointer placed
-  // on the bar before the row appears is no longer inside it.
-  if (how === 'focus') await page.locator('[data-p3="activity-toggle"]').focus();
-  await post(page, { type: 'apply-result', ok: true, headline: '✓ 42 roles written', summary: '42 roles written' });
-  await post(page, { type: 'agent-finished', id: 'c1', cmd: 'apply-theme' });
-  if (how === 'pointer') await page.locator('[data-p3="activity-op"][data-op="apply"]').hover();
-  await page.waitForTimeout(6000);
-  const held = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open);
-  ok(held === 'true', `S11 the collapse waits while ${how === 'pointer' ? 'the pointer is' : 'focus is'} inside the drawer — open at 6 s: ${held}`);
-  if (how === 'pointer') await page.mouse.move(1, 1);
-  else await page.evaluate(() => document.activeElement?.blur());
-  await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'false', null, { timeout: 3000 }).catch(() => {});
-  const let_go = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open);
-  ok(let_go === 'false', `S11 control: once the ${how} leaves, the drawer collapses within a recheck — open ${let_go}`);
-  ok(errors.length === 0, `S11 ${how} hold: no console errors (${errors.slice(0, 2).join(' · ')})`);
-  await page.close();
-}
+// ── S11: the 4 s collapse waits while the pointer, or focus, is inside the drawer: RETIRED by #4992 S4. The Activity
+// drawer, which opened by itself and collapsed 4 s after a success, is gone; History is the Updates drawer's tab and
+// opens and closes only by hand.
 
 // ── S11: Read-back's row shows a short verdict, the host's sentence in its details (owner decision #3) ──
 {
@@ -1381,7 +1360,9 @@ for (const how of ['pointer', 'focus']) {
   const rb = await page.evaluate(() => {
     const row = document.querySelector('[data-p3="activity-op"][data-op="readback"]');
     const sums = row ? [...row.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"]')] : [];
-    return { state: row?.dataset.state, verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, summary: sums.length && sums.every((n) => n.checkVisibility()) ? sums.map((n) => n.textContent).join('') : null };
+    // #4992 S4: read as the row draws it, up to History's node, whether or not its tab shows.
+    const visIn = (n) => { for (let x = n; x && x.dataset?.p3 !== 'activity-drawer' && x.nodeType === 1; x = x.parentElement) if (x.hidden || getComputedStyle(x).display === 'none') return false; return true; };
+    return { state: row?.dataset.state, verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, summary: sums.length && sums.every(visIn) ? sums.map((n) => n.textContent).join('') : null };
   });
   ok(rb.state === 'bad' && rb.verdict === '2 mismatches' && (rb.summary ?? '').includes(SENTENCE),
     `S11 a failing read-back reads "2 mismatches", its sentence showing in the row's details — state ${rb.state}, verdict ${JSON.stringify(rb.verdict)}, summary ${JSON.stringify(rb.summary)}`);
@@ -1491,23 +1472,19 @@ for (const how of ['pointer', 'focus']) {
     return {
       state: row?.dataset.state ?? null,
       verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
-      count: document.querySelector('[data-p3="activity-toggle"] .p3-drawer-count')?.textContent ?? '',
+      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
       open: document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null,
     };
   });
   const until = (page, w) => page.waitForFunction((want) => document.querySelector('[data-p3="activity-op"][data-op="readback"] [data-p3="op-verdict"]')?.textContent === want, w, { timeout: 5000 }).catch(() => {});
-  const closeDrawer = async (page) => {
-    if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open) === 'true') {
-      await hooks.click(page.locator('[data-p3="activity-toggle"]'), { timeout: 4000 }).catch(() => {});
-    }
-    await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'false', null, { timeout: 3000 }).catch(() => {});
-  };
+  // #4992 S4: History is never opened by a result, so this closes the Updates drawer only if a case left it open.
+  const closeDrawer = (page) => updatesShut(page);
   for (const [want, msg] of [['Clean', CLEAN], ['No theme', NO_THEME]]) {
     const check = (r, how) => {
       ok(r.verdict === want && r.state === 'ok',
         `#2008 a "${want}" read-back after a failed restore is a normal row (${how}) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}`);
-      ok(!/attention/.test(r.count), `#2008 a "${want}" read-back after a failed restore is not counted as needing attention (${how}) — count ${JSON.stringify(r.count)}`);
-      ok(r.open === 'false', `#2008 a "${want}" read-back after a failed restore does not open the drawer (${how}) — open ${r.open}`);
+      ok(r.dot !== 'bad', `#2008 a "${want}" read-back after a failed restore is not counted as needing attention: the Updates button's dot is not the failure's (${how}) — dot ${JSON.stringify(r.dot)}`);
+      ok(r.open === 'false', `#2008 a "${want}" read-back after a failed restore does not open History (${how}) — open ${r.open}`);
     };
     // The refusal first, then the read-back. The refusal alone is "Not restored", a bad row, and opens the drawer.
     {
@@ -1547,8 +1524,8 @@ for (const how of ['pointer', 'focus']) {
     await until(page, want);
     await page.waitForTimeout(200);
     const r = await read(page);
-    ok(r.verdict === want && r.state === 'bad' && /^1 failed$/.test(r.count) && r.open === 'true',
-      `#2008 control: ${what} after a failed restore is still a bad row, counted, and opens the drawer — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, count ${JSON.stringify(r.count)}, open ${r.open}`);
+    ok(r.verdict === want && r.state === 'bad' && r.dot === 'bad',
+      `#2008 control: ${what} after a failed restore is still a bad row, and the Updates button's dot says a failure (#4992 S4: History opens nothing by itself) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, dot ${JSON.stringify(r.dot)}`);
     ok(errors.length === 0, `#2008 control, ${what}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -1561,8 +1538,8 @@ for (const how of ['pointer', 'focus']) {
     await until(page, 'Not restored');
     await page.waitForTimeout(200);
     const r = await read(page);
-    ok(r.verdict === 'Not restored' && r.state === 'bad' && /^1 failed$/.test(r.count) && r.open === 'true',
-      `#2008 control: a failed restore on its own is "Not restored", a bad row, counted, and opens the drawer — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, count ${JSON.stringify(r.count)}, open ${r.open}`);
+    ok(r.verdict === 'Not restored' && r.state === 'bad' && r.dot === 'bad',
+      `#2008 control: a failed restore on its own is "Not restored", a bad row, and the Updates button's dot says a failure (#4992 S4) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, dot ${JSON.stringify(r.dot)}`);
     ok(errors.length === 0, `#2008 control, a failed restore on its own: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -1663,6 +1640,9 @@ for (const how of ['pointer', 'focus']) {
     const before = await page.evaluate((k) => ({ drawer: !!document.querySelector('[data-p3="activity-drawer"]'), row: !!document.querySelector(`[data-p3="activity-op"][data-op="${k}"]`) }), op);
     ok(before.drawer && !before.row, `#1890 ${v.type}: the drawer is mounted and has no ${op} row before the verdict — drawer ${before.drawer}, row ${before.row}`);
     await post(page, v);
+    // #4992 S4: History opens nothing by itself; the result is read with History shown.
+    await page.waitForFunction((k) => !!document.querySelector(`[data-p3="activity-op"][data-op="${k}"]`), op, { timeout: 5000 }).catch(() => {});
+    await historyOpen(page);
     await page.waitForFunction((k) => {
       // #3113 (Q3113.5 A): a bad result's details are its reason and its lines, so its body is what opens.
       const d = document.querySelector(`[data-p3="activity-op"][data-op="${k}"] [data-p3="op-body"]`);
@@ -1692,7 +1672,7 @@ for (const how of ['pointer', 'focus']) {
         chromeHeight: chrome ? chrome.offsetHeight : null,
         chromeSticky: !!cs && cs.position === 'sticky' && cs.display !== 'contents',
         drawerHolds: !!(drawer && detail && drawer.contains(detail)),
-        drawerPinned: !!drawer && drawer.dataset.open === 'true' && Math.abs(drawer.getBoundingClientRect().bottom - window.innerHeight) <= 1,
+        drawerPinned: !!drawer && drawer.dataset.open === 'true' && !!drawer.closest('[data-p3="update-drawer"]'),
         documentScrolls: maxScroll > 0, atTop, atBottom,
         detailOpen: !!detail && detail.checkVisibility(),
       };
@@ -1700,7 +1680,7 @@ for (const how of ['pointer', 'focus']) {
     ok(seen.detailOpen, `#1890 ${v.type}: a bad verdict opens the ${op} row's summary`);
     ok((seen.summary ?? '').includes(v.summary.slice(0, 24)), `#1890 ${v.type}: the open row carries the host's own summary — read ${JSON.stringify(seen.summary)}`);
     ok(seen.drawerHolds && seen.drawerPinned,
-      `#1890 ${v.type}: the summary opens in the Activity drawer, and the drawer is open and pinned to the bottom edge — in drawer ${seen.drawerHolds}, pinned and open ${seen.drawerPinned}`);
+      `#1890 ${v.type}: the summary opens in History, shown in the Updates drawer's History tab (#4992 S4) — in History ${seen.drawerHolds}, shown in the drawer ${seen.drawerPinned}`);
     ok(!seen.documentScrolls && seen.atTop,
       `#1890 ${v.type}: the open summary is in view, on a page that does not scroll the document (H12) — document scrolls ${seen.documentScrolls}, in view ${seen.atTop}`);
     ok(seen.chromeSticky && seen.finalChromeH === `${seen.chromeHeight}px`,
@@ -2233,10 +2213,9 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const tier = w === 380 ? 'narrow' : 'wide';   // typed here: 380 is under the narrow tier's 560 ceiling, 1280 over it
     const tierSet = await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, tier, { timeout: 5000 }).then(() => true, () => false);
     ok(tierSet, `#2177 ${k.op} ${w}: the frame reaches the ${tier} tier before the drawer is measured — read ${await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.w)}`);
-    if (w === 380) {
-      const sheet = await page.waitForFunction(() => !!document.querySelector('[data-p3="frame"] > [data-p3="activity-drawer"][data-open="true"]'), null, { timeout: 5000 }).then(() => true, () => false);
-      ok(sheet, `#2177 ${k.op} ${w}: the bad verdict opens the drawer, the full-pane sheet at this tier — drawer open ${await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open)}`);
-    }
+    // #4992 S4: the 380 sheet went with the Activity drawer; History, in the Updates drawer, is opened by hand.
+    await page.waitForFunction((k2) => !!document.querySelector(`[data-p3="activity-op"][data-op="${k2}"]`), k.op, { timeout: 5000 }).catch(() => {});
+    await historyOpen(page);
     const shown = await page.waitForFunction((s) => document.querySelector(s)?.checkVisibility() === true, sel, { timeout: 5000 }).then(() => true, () => false);
     ok(shown, `#2177 ${k.op} ${w}: the run's details are shown in the drawer`);
     const seen = await page.evaluate((s) => {
@@ -2244,7 +2223,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       // #3326 (Q3326.1 A): no line is set apart as the reason by its place, so every item is a line of the list.
       const reason = list?.closest('[data-p3="op-body"]')?.querySelector(':scope > .p3-op-reason') ?? null;
       const lines = list ? [...list.children] : [];
-      const body = document.querySelector('[data-p3="activity-body"]');
+      const body = document.querySelector('[data-p3="activity-drawer"]');
       const b = body?.getBoundingClientRect();
       const mono = getComputedStyle(document.documentElement).getPropertyValue('--p3-font-mono').trim();
       const r1 = (n) => Math.round(n * 10) / 10;
@@ -2487,8 +2466,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await post(page, { type: 'component-update-result', ok: true, headline: DRY_RUN.headline, summary: DRY_RUN.lines.join('\n'), lines: DRY_RUN.lines });
     const head = '[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]';
     await page.waitForFunction((s) => !!document.querySelector(s), head, { timeout: 5000 }).catch(() => {});
-    // An ok result leaves the drawer closed (as the #2858 arm opens it): open the drawer, then the row.
-    if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open !== 'true')) await hooks.click(page.locator('[data-p3="activity-toggle"]'));
+    // An ok result opens nothing (as the #2858 arm opens it): History, then the row.
+    await historyOpen(page);
     if ((await page.locator(head).getAttribute('aria-expanded')) !== 'true') await hooks.click(page.locator(head));
     const sel = '[data-p3="activity-op"][data-op="components"] [data-p3="op-summary"]';
     const shown = await page.waitForFunction((s) => document.querySelector(s)?.checkVisibility() === true, sel, { timeout: 5000 }).then(() => true, () => false);
@@ -2497,7 +2476,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const seen = await page.evaluate((s) => {
       const list = document.querySelector(s);
       const lines = list ? [...list.querySelectorAll(':scope > [data-p3="op-line"]')] : [];
-      const body = document.querySelector('[data-p3="activity-body"]');
+      const body = document.querySelector('[data-p3="activity-drawer"]');
       const b = body?.getBoundingClientRect();
       return {
         children: list ? list.children.length : 0,
@@ -2526,8 +2505,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   const publish = 'Prism3 updated tag. Engine 0.237.0. Token contract 14.7.0.\nNo breaking changes.';
   await post(page, { type: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 'tag: 3 updated in place.', lines: ['tag: 3 updated in place.'], publish });
   await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]'), null, { timeout: 5000 }).catch(() => {});
-  // An ok result with no run before it leaves the drawer closed: open it, then the row.
-  if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open !== 'true')) await hooks.click(page.locator('[data-p3="activity-toggle"]'));
+  // An ok result with no run before it opens nothing: History, then the row.
+  await historyOpen(page);
   const open = () => page.evaluate(() => document.querySelector('[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]')?.getAttribute('aria-expanded') === 'true');
   if (!(await open())) await hooks.click(page.locator('[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]'));
   await page.waitForFunction(() => !!document.querySelector('[data-p3="op-publish-text"]')?.checkVisibility(), null, { timeout: 5000 }).catch(() => {});
@@ -2641,9 +2620,11 @@ for (const w of [1280, 380]) {
   });
   await runSets(page, ['tag'], `${at} a run of one set`);
   await post(page, { type: 'component-progress', phase: 'build', done: 24, total: 648, chunkMs: 40 });
-  await page.waitForFunction(() => (document.querySelector('[data-p3="activity-verdict"]')?.textContent ?? '') === 'Building variants…', null, { timeout: 5000 }).catch(() => {});
-  const shown = await page.evaluate(() => ({ phase: document.querySelector('[data-p3="activity-verdict"]')?.textContent ?? null,
-    progress: document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-progress"]')?.textContent ?? null }));
+  // #4992 S4: the phase is read on the run's History row (the Activity bar row that led with it is gone).
+  const PHASE = '[data-p3="activity-op"][data-op="update"] [data-p3="op-progress"] b';
+  await page.waitForFunction((sel) => (document.querySelector(sel)?.textContent ?? '') === 'Building variants…', PHASE, { timeout: 5000 }).catch(() => {});
+  const shown = await page.evaluate((sel) => ({ phase: document.querySelector(sel)?.textContent ?? null,
+    progress: document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-progress"]')?.textContent ?? null }), PHASE);
   const sentRunning = await page.evaluate(() => window.__running.at(-1) ?? null);
   const RUNNING = [{ op: 'update', by: 'panel', phase: 'Building variants…', progress: { done: 24, total: 648 } }];
   ok(shown.phase === 'Building variants…' && (shown.progress ?? '').includes('24 of 648') && JSON.stringify(sentRunning) === JSON.stringify(RUNNING),
