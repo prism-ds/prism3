@@ -44,6 +44,14 @@ role fits, don't invent one (rule 1) and don't bind a primitive (rule 2). A plai
 built from tokens is covered by "or token covers the need" and is fine; a stand-in for a missing
 component is not.
 
+**In code, a component with a catalog entry is built from its spec.** No Prism3 component ships as
+code yet (#3408), so in code each component you place is the stack's equivalent, such as a shadcn/ui
+`Button`, restyled to that component's spec and recorded as a stand-in for it. That builds the
+component; it is not a substitute. The rule above is about a need with no catalog entry: a stand-in
+always names a Prism3 component with a spec, and a name in a `planned` list has none, so it is still
+left out and named. `prism3-build-screens` gives the steps under "Compose", and adds a **Stand-ins**
+heading to the ledger.
+
 A component's token bindings are in its contract, not in the catalog. Get them resolved for your
 brand with `npx tsx packages/engine/cli.ts <brief> --out <dir> --component-specs`, which writes
 `<brand>.component-contracts.json`, or with the MCP tool `export_theme`, adding `componentSpecs` to
@@ -141,6 +149,15 @@ stock DTCG reader (Style Dictionary 4 and later) resolves that pair with no cust
 single `<brand>.tokens.json` keeps its per-mode values under `$extensions`, which a standard
 reader ignores, so on its own it builds one mode. The sidecar's `mode_overrides` describes
 those values; it is not how they reach your build.
+
+**With shadcn/ui or Tailwind, start from the brand's exported theme.** Every brand exports as a
+shadcn/ui theme and a Tailwind v4 theme: from Studio's export, from the CLI with
+`npx tsx packages/engine/cli.ts <brief> --out <dir> --shadcn --tailwind`, and from the MCP's
+`export_theme` with `shadcn` and `tailwind` in `include`. The install steps, the stock class edits
+shadcn/ui needs, dark mode beside the token CSS, and the stock sizes that differ from the spec are in
+`apps/studio/README.md`, under "The shadcn/ui theme". The theme maps Prism3's colors, radius and font onto the stack's own names. A
+component spec still binds `space.*`, `size.*` and the other roles, so build the token CSS beside it,
+as above, and bind those by name.
 
 **4. Honor `avoid_when` — it is the highest-value field.**
 The sidecar's `avoid_when` encodes the traps the role's *name* can't. The portable ones
@@ -275,12 +292,23 @@ component and its tokens, or named in your report as not built ("Say what you ca
 Nothing is in between.
 
 **Render it and look before you write the ledger.** The checks above read names and ratios; they
-don't see the page. Render the build and look at it in light and dark, at a phone width (about
-390px) and at a desktop width. Look for what only a render shows: elements that overlap or clip,
-text that runs off the screen, a border or icon that disappears in dark mode, and a component that
-draws differently from its spec. Fix what is visibly wrong, then write the ledger. If you can't
-render the build (no browser, or no host to run it in), list each view you didn't see under
-**Unsure** in the ledger.
+don't see the page. Render the build and look at it in light and dark, at a phone width (390px)
+and at a desktop width (1280px), with each dialog, menu or popover both open and closed. Look for
+what only a render shows: elements that overlap or clip, text that runs off the screen or makes the
+page scroll sideways, a border or icon that disappears in dark mode, and a component that draws
+differently from its spec. Fix what is visibly wrong and make the three passes below,
+then write the ledger. If you can't render the build (no browser, or no host to run it in), list
+each view you didn't see under **Unsure** in the ledger.
+
+**Three passes a screenshot can't make.** Make each one on the rendered build. A pass you couldn't
+make goes under **Unsure** too.
+
+- **The keyboard path.** Tab through the page: the order follows the reading order, every control
+  shows its focus ring, Escape closes each dialog, and focus returns to the control that opened it.
+- **Reduced motion.** Turn on `prefers-reduced-motion` and repeat each movement: it becomes a fade,
+  and a loop that carries meaning, such as a spinner, still runs, slower, as `prism3-motion` says
+  under "Before you finish".
+- **Hover.** Hover each interactive element and check that its hover state is the spec's.
 
 ## End every build with a ledger
 

@@ -1108,6 +1108,61 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/render the build/i, /light and dark/i, /phone width/i, /desktop width/i, /then write the ledger/i, /\*\*Unsure\*\*/],
     resolve: [],
   },
+  // #4635 (follow-ups from the #4632 build-screens test, wording for owner approval on the PR): the pieces that belong
+  // in `prism3-build-ui`, each held to its section. Item 4 (neutral beside destructive) is #4604's rule, above.
+  {
+    // 1. "Say what you can't build" doesn't forbid coded components: in code, a catalog component is built as the
+    // stack's equivalent restyled to its spec, recorded as a stand-in; a planned name still gets no stand-in.
+    id: '#4635 in code, a catalog component is built from its spec',
+    skills: ['prism3-build-ui'],
+    section: "## Say what you can't build",
+    roles: [],
+    must: [/No Prism3 component ships as\s+code yet/, /restyled to that component's spec/, /`planned` list has none/, /`prism3-build-screens`/, /\*\*Stand-ins\*\*/],
+    resolve: [],
+  },
+  {
+    // 2. The shadcn/ui and Tailwind exports, and where their install steps live.
+    id: '#4635 the shadcn/ui and Tailwind themes',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/shadcn\/ui or Tailwind/, /--shadcn --tailwind/, /`export_theme`/, /`apps\/studio\/README\.md`/],
+    resolve: [],
+  },
+  {
+    // 3. The rendered check at fixed widths, with overlays open and closed.
+    id: '#4635 rendered check: fixed widths, overlays open and closed',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/phone width \(390px\)/, /desktop width \(1280px\)/, /open and closed/, /scroll sideways/],
+    resolve: [],
+  },
+  // 3, continued: one rule per pass, since each pass is its own bullet (a block), so dropping one fails by name.
+  {
+    id: '#4635 rendered check: the keyboard path',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/keyboard path/i, /Escape closes/, /focus returns/],
+    resolve: [],
+  },
+  {
+    id: '#4635 rendered check: reduced motion',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/`prefers-reduced-motion`/, /becomes a fade/, /`prism3-motion`/],
+    resolve: [],
+  },
+  {
+    id: '#4635 rendered check: hover',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/\*\*Hover\.\*\*/, /hover state is the spec's/],
+    resolve: [],
+  },
   // #4469 part 1 (owner decision A): a layer built by hand because no component fits is named `GAP / …`, the
   // audit counts those layers by name, Outline view is the check by eye, and the end-of-job note lists them.
   // Four placements, one rule each.
