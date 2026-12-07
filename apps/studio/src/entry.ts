@@ -13,7 +13,8 @@
  *   4. check the stylesheet arrived as text, and install it with the shell's (the class-scope law runs here);
  *   5. mount the plugin's resize grip (Figma only);
  *   6. `build()` — the first render. Everything above must precede it.
- *   7. on web, if step 1 refused the saved brand, the notice offering to export or clear it (#1989).
+ *   7. on web, if step 1 refused the saved brand, the notice offering to export or clear it (#1989); if step 1
+ *      migrated it (#5068), the strip's note saying what changed.
  *   8. on web, only when the page is opened with `?p3-test-hooks`, the smoke suite's edit hook (#388), and only in
  *      a build that defines PRISM3_TEST_HOOKS true (the local `dist/`, never the deployed site, #2098).
  * The font probe's canvas used to be made at import too; it is now made on first use, in `main.ts`.
@@ -23,8 +24,9 @@ import type { Origin } from './provenance';
 import { clearInput, persistInput, restoreSession, type LocalStore } from './persist-local';
 import { glyph, h, hook } from './shell/dom';
 import { initTheme } from './shell/theme';
-import { BRANDS, BOOT_BRAND, brandState, initSession, rebuild, setPersist, setPath, subscribe } from './state/store';
-import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, syncLeaving } from './main';
+import { BRANDS, BOOT_BRAND, brandState, initSession, provenance, rebuild, setPersist, setPath, subscribe } from './state/store';
+import { migratedWebLine, migrateStoredInput } from './state/legacy-input';
+import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, showMigratedNote, syncLeaving } from './main';
 // The chrome stylesheet, as TEXT rather than as a separate emitted asset (#769) — see step 4 below for
 // what that buys and what it costs.
 import STYLE from './styles.css';
@@ -53,10 +55,20 @@ import { must } from './must';
 // state and keeps what was refused, so `showRefusedBrand` below can offer to export or clear it.
 type RefusedBrand = { input: BrandInput; message: string };
 let refusedBrand: RefusedBrand | null = null;
+// #5068: what step 1's migration changed in the saved brand, one line each; null when it changed nothing.
+let bootMigrated: readonly string[] | null = null;
 const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput } => {
   if (PRISM3_HOST !== 'figma') {
-    const restored = restoreSession(localStorage);
-    if (restored) {
+    const stored = restoreSession(localStorage);
+    if (stored) {
+      // #5068: a brand saved before a validation tightened is migrated the way a Figma file's is (#4206,
+      // `legacy-input.ts`), before it is checked. A current brand comes through as the same object, untouched. The
+      // baseline is migrated with it, silently: it is only measured against, never shown.
+      const mg = migrateStoredInput(stored.input);
+      const input = mg.input as BrandInput;
+      const restored = mg.notes.length === 0 ? stored
+        : { ...stored, input, baseline: stored.baseline === stored.input ? input : migrateStoredInput(stored.baseline).input as BrandInput };
+      if (mg.notes.length) bootMigrated = mg.notes;
       // #3880 (owner decision A): the persisted web brand comes back with the origin and baseline it was persisted
       // beside, so a reload changes nothing about what is dirty: edits made before it still ask before a load replaces
       // them. Storage written before #3880 has no origin entry, and restores as it did: the brand as its own baseline,
@@ -66,7 +78,7 @@ const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput
         if (restored.baseline === restored.input) return { input: restored.input, origin: restored.origin };
         try { resolvePreview(brandTheme(restored.baseline)); } catch { return { input: restored.input, origin: { kind: 'file' } }; }
         return restored;
-      } catch (e) { refusedBrand = { input: restored.input, message: (e as Error).message }; }
+      } catch (e) { bootMigrated = null; refusedBrand = { input: stored.input, message: (e as Error).message }; }
     }
     // Web, nothing valid stored → the EMPTY STATE. brandState still holds the demo so the app is in a
     // valid state behind the start screen, but the origin is `none`: nothing has been chosen yet, so
@@ -87,6 +99,9 @@ syncLeaving();
 // plugin injects nothing: its brand is written to the file by the main thread on Apply. Statically dead in the plugin
 // bundle.
 if (PRISM3_HOST !== 'figma') setPersist((input, prov) => persistInput(localStorage, input, prov));
+// #5068: a migrated brand is saved back at once, so the next reload loads it as it is, with no note. A brand that needed
+// no migration is not written here, so its stored copy stays byte-identical.
+if (PRISM3_HOST !== 'figma' && bootMigrated) persistInput(localStorage, brandState, provenance);
 
 // ---- 2. host ---------------------------------------------------------------------------------------
 commit.onHostMessage(handleHostMessage);
@@ -186,6 +201,11 @@ if (refused) {
   // invalidates `origin`, so this hears each one whichever control made it.
   offOrigin = subscribe('origin', dismiss);
 }
+
+// ---- 7b. a saved brand migrated at boot (#5068) ---------------------------------------------------------
+// Web only (`bootMigrated` is never set in the plugin, whose file's brand is migrated in `handleHostMessage`). The note
+// is #4206's: the error strip's line with a Close, gone when it is closed or another brand loads.
+if (bootMigrated) showMigratedNote(migratedWebLine(bootMigrated));
 
 // ---- 8. the smoke suite's edit hook (#388) -------------------------------------------------------------
 // Web only, and only when the page is opened with `?p3-test-hooks`. `test-smoke.mjs` §2d checks that an edit the

@@ -13839,6 +13839,55 @@ for (const { w, h } of WIDTHS) {
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
           const gone = await page.evaluate(() => document.querySelector('[data-p3="error-bar"]')?.hidden ?? null);
           ok(gone === true, `${where}: #4206 Close takes the migration note down (hidden ${gone})`);
+          // #5068: the sibling. A brand stored before #5069 with only caption ticked in Underlined link styles loads, with
+          // body and caption back, and the strip says so. The note's words are typed here, not read off the module.
+          const LEGACY_LINKS = { ...S131_REFUSED, id: 'legacy-links', overrides: undefined, typography: { links: ['caption'] } };
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), LEGACY_LINKS);
+          await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const ll = await page.evaluate(() => {
+            const e = document.querySelector('[data-p3="error-bar"]');
+            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
+              brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+          });
+          ok(ll.shown && ll.line.startsWith("This file's saved brand was updated to load in this version: Body and caption link styles now cover every size, because inline links use them.")
+            && ll.close === 'Close' && ll.brand.includes('legacy-links'),
+            `${where}: #5068 a stored brand with only caption in its link list loads, and the strip names the change with a Close (${JSON.stringify({ ...ll, line: ll.line.slice(0, 120) })})`);
+          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
+          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+        }
+        // #5068: the web's saved brand (`prism3:brandInput`), stored before #5069 with only title ticked, loads on reload with
+        // body and caption back, the strip says so once, and the migrated brand is saved back, so the next reload loads it
+        // with no note and leaves its bytes alone. Once per width, in the light theme.
+        if (host === 'web' && theme === 'light') {
+          const NOTE = 'The saved brand was updated to load in this version: Body and caption link styles now cover every size, because inline links use them.';
+          const blob0 = await page.evaluate(() => localStorage.getItem('prism3:brandInput'));
+          await page.evaluate(() => {
+            const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
+            o.input.typography = { ...(o.input.typography ?? {}), links: ['title'] };
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          });
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const wl = await page.evaluate(() => {
+            const e = document.querySelector('[data-p3="error-bar"]');
+            let links = null; try { links = JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.links ?? null; } catch { /* unreadable */ }
+            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
+              refused: !!document.querySelector('[data-p3="refused-brand"]'), links };
+          });
+          ok(wl.shown && wl.line === NOTE && wl.close === 'Close' && !wl.refused,
+            `${where}: #5068 a saved web brand with only title in its link list loads, and the strip names the change with a Close (${JSON.stringify(wl)})`);
+          ok(JSON.stringify(wl.links) === JSON.stringify(['body', 'caption', 'title']),
+            `${where}: #5068 the migrated web brand is saved back at once, links ["body","caption","title"] (${JSON.stringify(wl.links)})`);
+          const saved = await page.evaluate(() => localStorage.getItem('prism3:brandInput'));
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
+          ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
+          await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), blob0);
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const w3 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, blob: localStorage.getItem('prism3:brandInput') }; });
+          ok(!w3.shown && w3.blob === blob0, `${where}: #5068 a compliant saved web brand loads with no note and is not rewritten (shown ${w3.shown}, bytes kept ${w3.blob === blob0})`);
         }
 
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
