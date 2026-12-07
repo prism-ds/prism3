@@ -228,8 +228,11 @@ let timerSeq = 0;
 const main = await import('./src/main');
 // A 0 ms timer is the plugin handing back the thread (`breathe`; #3170's `ui-ready` starts its reads that way), not a
 // poll: it runs on a turn of its own, so only the poll loop's timers are held here.
-g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; } const id = ++timerSeq; timers.set(id, fn); return id; }) as unknown as typeof setTimeout;
-g.clearTimeout = ((id: number) => { timers.delete(id); }) as unknown as typeof clearTimeout;
+// #4539: the holder's heartbeat (`MAILBOX.beatMs`) is held apart, in `beats`, so `tick` stays one poll and every count of
+// `timers` below stays the poll loop's. The `holder` section fires a beat by hand where it needs one.
+const beats = new Map<number, () => void>();
+g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; } const id = ++timerSeq; (ms === MAILBOX.beatMs ? beats : timers).set(id, fn); return id; }) as unknown as typeof setTimeout;
+g.clearTimeout = ((id: number) => { timers.delete(id); beats.delete(id); }) as unknown as typeof clearTimeout;
 const settle = () => new Promise<void>((r) => setImmediate(r));
 
 /** One poller tick: fire what is scheduled, then wait until the loop has re-armed (the poll finished). */
@@ -1641,7 +1644,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
   h.variables.getVariableByIdAsync = (id: string) => fx.getVariableByIdAsync(id);
   /** Every plugin-data and shared-plugin-data value on the root outside the mailbox's own namespace. */
   const otherData = () => JSON.stringify([...store.entries()].filter(([key]) => !key.startsWith(`${MAILBOX.ns}\u0000`)).sort());
-  const MAILBOX_OWN = (key: string) => key === MAILBOX.claimed || key === MAILBOX.results || key === MAILBOX.link || key.startsWith(MAILBOX.resultPrefix);
+  const MAILBOX_OWN = (key: string) => key === MAILBOX.claimed || key === MAILBOX.unread || key === MAILBOX.results || key === MAILBOX.link || key.startsWith(MAILBOX.resultPrefix);
   const run = async (cmd: string, args: unknown) => {
     const before = otherData();
     const w0 = fx.writes.length;

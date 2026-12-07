@@ -5,8 +5,9 @@
  *
  * Each script is a few hundred characters of plain Plugin-API JavaScript plus the command's own args — no
  * bundle, no engine code. It only reads and writes the `prism3agent` shared-plugin-data keys on
- * `figma.root`, and it writes exactly ONE of them (`inbox`, on send); every other key belongs to the plugin
- * (`MAILBOX` in `src/agent-protocol.ts` lists who writes what).
+ * `figma.root`, and it writes exactly ONE of them (`inbox`: on send, and since mailbox revision 2 on a full read and on
+ * `done`, which remove the read entry, the read-ack of #4747); every other key belongs to the plugin (`MAILBOX` in
+ * `src/agent-protocol.ts` lists who writes what).
  *
  * GENERATED FROM THE PROTOCOL'S CONSTANTS, never hand-typed, so a key name has one spelling. And the text
  * that is printed is the text that is tested: `test-agent-link.ts` runs these exact strings, the way
@@ -35,25 +36,34 @@ const PRELUDE =
 const BYTES = `const bytes=s=>encodeURIComponent(s).replace(/%[0-9A-F]{2}/g,"_").length;`;
 
 /**
- * SEND: append `c` to the inbox. Entries the plugin has already claimed are dropped from the inbox on the
- * way (the plugin keeps its own claim record, so a dropped entry is never re-run), which keeps the inbox
- * down to what is still waiting. Refuses rather than writes past the per-entry ceiling.
+ * SEND: append `c` to the inbox, stamped `mailbox: MAILBOX.version` (#4747), so the plugin keeps its result until it is
+ * read. Entries the plugin has already claimed are dropped from the inbox on the way (the plugin keeps its own claim
+ * record, so a dropped entry is never re-run), except one whose id is in `unread`: its entry stays until a full read
+ * removes it, which is how the plugin learns the result was read. `waiting` counts the entries not yet claimed. Refuses
+ * rather than writes past the per-entry ceiling.
  */
 export const sendSnippet = (c: AgentCommand): string =>
   PRELUDE + BYTES +
-  `const c=${J(c)};` +
-  `const taken=new Set(Array.isArray(get(${J(MAILBOX.claimed)}))?get(${J(MAILBOX.claimed)}):[]);` +
-  `const q=(Array.isArray(get(${J(MAILBOX.inbox)}))?get(${J(MAILBOX.inbox)}):[]).filter(e=>e&&!taken.has(e.id)&&e.id!==c.id);` +
+  `const c=${J({ ...c, mailbox: MAILBOX.version })},L=k=>Array.isArray(get(k))?get(k):[];` +
+  `const taken=new Set(L(${J(MAILBOX.claimed)})),wait=new Set(L(${J(MAILBOX.unread)}));` +
+  `const q=L(${J(MAILBOX.inbox)}).filter(e=>e&&(!taken.has(e.id)||wait.has(e.id))&&e.id!==c.id);` +
   `q.push(c);const s=JSON.stringify(q);` +
   `if(bytes(s)>${MAILBOX.chunkBytes})return{sent:null,error:"inbox full ("+bytes(s)+" bytes, "+q.length+" waiting) — read or wait for the queued commands first"};` +
   `R.setSharedPluginData(NS,${J(MAILBOX.inbox)},s);` +
-  `return{sent:c.id,cmd:c.cmd,waiting:q.length,link:get(${J(MAILBOX.link)})};`;
+  `return{sent:c.id,cmd:c.cmd,waiting:q.filter(e=>!taken.has(e.id)).length,link:get(${J(MAILBOX.link)})};`;
+
+/** Remove entry `id` from the inbox, and the inbox key once it is empty: the read-ack (#4747). */
+const ACK = (id: string): string =>
+  `const q=get(${J(MAILBOX.inbox)});if(Array.isArray(q)&&q.some(e=>e&&e.id===${J(id)})){const r=q.filter(e=>!(e&&e.id===${J(id)}));` +
+  `R.setSharedPluginData(NS,${J(MAILBOX.inbox)},r.length?JSON.stringify(r):"")}`;
 
 /**
  * READ: the result for `id`, reassembled when chunked. While there is none yet it says where the command
  * is — still queued, claimed and running, or not in the inbox at all — plus the plugin's link record, so
  * "no result yet" and "nobody is listening" read differently. `path` picks one subtree of the result
- * (`result.data.apply.misses`) for results too large to return whole.
+ * (`result.data.apply.misses`) for results too large to return whole. A full read (no `path`) of a result stamped
+ * `mailbox: 2` or later acks it (#4747): the plugin clears it at its next poll, so keep what it returns. A `path` read
+ * acks nothing; send `done` when finished with such a result.
  */
 export const readSnippet = (id: string, path: string[] = []): string =>
   PRELUDE +
@@ -63,7 +73,15 @@ export const readSnippet = (id: string, path: string[] = []): string =>
   `return{id,pending:true,queued:Array.isArray(q)&&q.some(e=>e&&e.id===id),claimed:Array.isArray(t)&&t.includes(id),link:get(${J(MAILBOX.link)})}}` +
   `let m=JSON.parse(v);` +
   `if(m&&m.chunked){let s="";for(let n=0;n<m.parts;n++){const p=raw(P+id+":"+n);if(!p)return{id,pending:true,chunks:n+"/"+m.parts+" visible"};s+=p}m=JSON.parse(s)}` +
+  `if(!path.length&&m&&m.mailbox>=2){${ACK(id)}}` +
   `for(const k of path)m=m==null?m:m[k];return m;`;
+
+/** DONE (#4747): ack the result for `id` without reading it whole, after `read --path`. Refuses while there is no
+ *  result yet, since removing a waiting entry would stop it from running. */
+export const doneSnippet = (id: string): string =>
+  PRELUDE +
+  `if(!raw(${J(MAILBOX.resultPrefix + id)}))return{id:${J(id)},done:false,pending:true};` +
+  ACK(id) + `return{id:${J(id)},done:true};`;
 
 /** LINK: whether the plugin is listening, what it ran last, and what is waiting — without sending. */
 export const linkSnippet = (): string =>
