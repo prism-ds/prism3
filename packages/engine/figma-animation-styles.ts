@@ -26,6 +26,12 @@
  * hover and press (whose cue is color) are style-guide rows only (Q-PT18 A's condition, not met). The entry kinds' names
  * are the host's (`write-animation-styles.ts`), and TIMING is in seconds (`emit-figma-dims.ts`).
  *
+ * A TRAVEL IS STYLE-GUIDE ONLY TOO (owner decision Q-MF3 A on #2857, 2026-12-07). A travel (the Tabs underline, the
+ * Switch thumb, the Segmented pill) moves between two places in a layout. Figma's Position plays one only as `custom`,
+ * from a start to an end position that differs on every instance and that no token holds (#4765), so a written travel
+ * style played the host's default, a 200px slide in from the left. A travel track has no entry, and each travel element
+ * is a style-guide row of its own, with its reason. `ANIMATION_STYLE_SWITCHES.travelEntries`.
+ *
  * STILL THE OWNER'S (posted on #2857 by this build): the GRAIN. A Figma animation style plays on the one layer it is
  * applied to, and a pattern can move several (a dialog's scrim, panel and content). As built, a pattern that moves more
  * than one element is a style per element; one that moves one element is one style. `ANIMATION_STYLE_SWITCHES.grain`.
@@ -42,13 +48,18 @@ export const ANIMATION_STYLE_SWITCHES: {
   /** OWNER DECISION (this build): one style per moving element of a pattern that moves several (`element`), or one style
    *  per pattern holding every element's entries (`pattern`). */
   grain: 'element' | 'pattern';
-} = { colorEntries: false, grain: 'element' };
+  /** Can a Figma animation style carry a travel, from one place in a layout to another? No (owner decision Q-MF3 A on
+   *  #2857, 2026-12-07; #4765): so a travel track has no entry, and its element is a style-guide row only. */
+  travelEntries: boolean;
+} = { colorEntries: false, grain: 'element', travelEntries: false };
 
 /** The patterns under "State/" in the picker (Q-PT19 A): changes of a control's state, not a component arriving. Typed:
  *  a new state pattern is named here on purpose. */
 export const STATE_PATTERNS: readonly string[] = ['hover', 'pressed', 'pressed/release'];
 /** Why a state pattern has no style (Q-PT18 A; the 2026-11-26 check on #2857). */
 const GUIDE_ONLY_WHY = 'a state change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)';
+/** Why a travel has no style (Q-MF3 A on #2857, 2026-12-07). Copy owner-approved 2026-12-07, from the options comment. */
+export const TRAVEL_GUIDE_ONLY_WHY = 'A travel moves between two places in the layout, and no token holds that distance.';
 
 /** What an entry animates. The host maps each to one of its own animation kinds (`write-animation-styles.ts`). */
 export type AnimationEntryKind = 'opacity' | 'scale' | 'slide' | 'travel' | 'turn' | 'size' | 'color';
@@ -100,8 +111,9 @@ export type AnimationStyleRow = {
 
 export type AnimationStylesPlan = {
   styles: AnimationStyleRow[];
-  /** Patterns with no style, and why: a style-guide row only. */
-  guideOnly: { pattern: string; reduced: boolean; why: string }[];
+  /** Patterns with no style, and why: a style-guide row only. A travel's row names its element (Q-MF3 A): its pattern
+   *  may still write a style for another element (the Tabs panel's cross-fade). */
+  guideOnly: { pattern: string; element?: string; reduced: boolean; why: string }[];
 };
 
 /** A cross-fade's two sides (#4761, owner decision A, 2026-12-02). A Figma animation style plays on the one layer it is
@@ -197,11 +209,14 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     const groups: { element: string | null; tracks: MotionTrack[] }[] = split
       ? elements.map((el) => ({ element: el, tracks: p.tracks.filter((tr) => tr.element === el) }))
       : [{ element: null, tracks: [...p.tracks] }];
+    // A travel has no entry (Q-MF3 A): its element is a style-guide row of its own, named as its style was.
+    const travels = sw.travelEntries ? [] : [...new Set(p.tracks.filter((tr) => entryKind(tr) === 'travel').map((tr) => tr.element))];
+    for (const el of travels) guideOnly.push({ pattern: p.name, ...(split ? { element: el } : {}), reduced: false, why: TRAVEL_GUIDE_ONLY_WHY });
     const say = (el: string | null, reduced: boolean): string =>
       el ? motionPlainWords(p, el, reduced) : elements.map((e) => motionPlainWords(p, e, reduced)).join(' ');
     let wrote = 0, wroteReduced = 0;
     for (const g of groups) {
-      const usable = g.tracks.filter((tr) => sw.colorEntries || tr.property !== 'color');
+      const usable = g.tracks.filter((tr) => (sw.colorEntries || tr.property !== 'color') && (sw.travelEntries || entryKind(tr) !== 'travel'));
       // A cross-fade is a style per side (#4761); every other group is one style, as before.
       const crossFade = p.half === 'change' && usable.some((tr) => tr.property === 'opacity');
       for (const side of crossFade ? CROSS_FADE_SIDES : [undefined]) {
@@ -221,27 +236,41 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
       }
     }
     const why = 'its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)';
-    if (!wrote) guideOnly.push({ pattern: p.name, reduced: false, why });
-    if (!wroteReduced) guideOnly.push({ pattern: p.name, reduced: true, why: wrote ? "under reduced motion its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)" : why });
+    // A pattern whose travel is a row of its own already has its default row (Q-MF3 A); what is left of it is color.
+    if (!wrote && !travels.length) guideOnly.push({ pattern: p.name, reduced: false, why });
+    if (!wroteReduced) guideOnly.push({ pattern: p.name, reduced: true, why: wrote || travels.length ? "under reduced motion its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)" : why });
   }
   return { styles, guideOnly };
 };
 
 /** The style guide's rows for the patterns with no style (Q-PT18 A, Q-PT22 A): what each does, in the same plain words a
- *  style's description uses, and why it has no style. One row per pattern, its reduced behavior in the same row. */
-export const animationGuideOnlyRows = (sw = ANIMATION_STYLE_SWITCHES): { pattern: string; name: string; description: string; reduced: string; why: string }[] => {
-  if (sw.colorEntries) return [];
-  return MOTION_PATTERNS.filter((p) => STATE_PATTERNS.includes(p.name)).map((p) => {
+ *  style's description uses, and why it has no style. One row per pattern, its reduced behavior in the same row. A
+ *  travel is a row per travel element (Q-MF3 A), under the folder its style had ("Tabs/select/underline"), and
+ *  `replacesStyle`: a file an earlier build themed still holds that style, left in place because layers may play it,
+ *  and the row is drawn in its place, so the table says the same in every file. */
+export const animationGuideOnlyRows = (sw = ANIMATION_STYLE_SWITCHES): { pattern: string; name: string; description: string; reduced: string; why: string; replacesStyle?: true }[] =>
+  MOTION_PATTERNS.flatMap((p) => {
     const els = [...new Set(p.tracks.map((tr) => tr.element))];
-    return {
+    if (!sw.colorEntries && STATE_PATTERNS.includes(p.name)) {
+      return [{
+        pattern: p.name,
+        name: animationStyleFolder(p.name, null),
+        description: els.map((e) => motionPlainWords(p, e)).join(" "),
+        reduced: els.map((e) => motionPlainWords(p, e, true)).join(" "),
+        why: GUIDE_ONLY_WHY,
+      }];
+    }
+    if (sw.travelEntries) return [];
+    const split = sw.grain === 'element' && els.length > 1;
+    return [...new Set(p.tracks.filter((tr) => entryKind(tr) === 'travel').map((tr) => tr.element))].map((el) => ({
       pattern: p.name,
-      name: animationStyleFolder(p.name, null),
-      description: els.map((e) => motionPlainWords(p, e)).join(" "),
-      reduced: els.map((e) => motionPlainWords(p, e, true)).join(" "),
-      why: GUIDE_ONLY_WHY,
-    };
+      name: animationStyleFolder(p.name, split ? el : null),
+      description: motionPlainWords(p, el),
+      reduced: motionPlainWords(p, el, true),
+      why: TRAVEL_GUIDE_ONLY_WHY,
+      replacesStyle: true as const,
+    }));
   });
-};
 
 /** What reduced motion does to the element a style folder names, in plain words (the owner's decision of 2026-11-26 on
  *  #4608: an element reduced motion turns off has no reduced style, and its style guide row still says what reduced
