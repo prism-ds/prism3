@@ -333,31 +333,46 @@ const releasedBrand = (): BrandInput => {
 };
 /** The display ceiling, written as the rung name the select holds. */
 export const setDisplayCeiling = (v: string): void => { setPath(brandState, 'typography.displayCeiling', v); };
-/** The ceilings the engine would refuse because they trim a display size set individually (#2044), each mapped
- *  to the largest such size: the one the reason names. A display size counts as set wherever the engine reads
- *  one: `typography.sizes.display`, a desktop or mobile `sizeOverrides.display` endpoint, and any mode's
- *  `modeLevers[mode].typeSizes.display`. The engine's own rule, no trial build: `displayCeiling` keeps the
- *  display rungs up to its position in `DISPLAY_VARIANTS` and refuses a size set on any rung above it. */
-export const ceilingBlocked = (): Map<string, string> => {
+/** What blocks a ceiling or the title floor: a size set individually (`'pinned'`, #2044, #2054), or a size picked under
+ *  Underlined link styles (`'link'`, #5081, owner option A, 2026-12-07). The engine refuses both alike, a size on a
+ *  rung the brand no longer makes; the reason says which, because only one of them was set individually. */
+export type SizeHold = 'pinned' | 'link';
+/** The sizes of `g` a sized link entry names (#112): `display.3xl` names 3xl. A bare type name covers every size the
+ *  brand makes, so it follows the rungs and holds none. */
+const linkedSizes = (g: string): string[] => { const s = linkSizesOf(g, linkEntries()); return s === 'all' ? [] : s; };
+/** The ceilings the engine would refuse because they trim a display size the brand holds (#2044, #5081), each mapped
+ *  to the largest such size, the one the reason names, and what holds it. A display size counts as set individually
+ *  wherever the engine reads one: `typography.sizes.display`, a desktop or mobile `sizeOverrides.display` endpoint,
+ *  and any mode's `modeLevers[mode].typeSizes.display`. A sized link entry (`display.3xl` in `typography.links`)
+ *  holds its size too. When both hold the largest size, the reason is the pin's. The engine's own rule, no trial
+ *  build: `displayCeiling` keeps the display rungs up to its position in `DISPLAY_VARIANTS` and refuses a size set,
+ *  or a link entry, on any rung above it. */
+export const ceilingBlocked = (): Map<string, { size: string; by: SizeHold }> => {
   const set = new Set<string>(Object.keys(brandState.typography?.sizes?.display ?? {}));
   for (const [v, ov] of Object.entries(brandState.typography?.sizeOverrides?.display ?? {}))
     if (ov?.desktop !== undefined || ov?.mobile !== undefined) set.add(v);
   for (const lev of Object.values(brandState.modeLevers ?? {}))
     for (const v of Object.keys(lev?.typeSizes?.display ?? {})) set.add(v);
   const order: readonly string[] = DISPLAY_VARIANTS;
-  const top = Math.max(-1, ...[...set].map((v) => order.indexOf(v)));
+  const topOf = (vs: Iterable<string>): number => Math.max(-1, ...[...vs].map((v) => order.indexOf(v)));
+  const pinTop = topOf(set), linkTop = topOf(linkedSizes('display'));
+  const top = Math.max(pinTop, linkTop);
   const ceiling = order[top];
-  return new Map(top < 0 || ceiling === undefined ? [] : order.slice(0, top).map((c) => [c, ceiling]));
+  if (top < 0 || ceiling === undefined) return new Map();
+  const hold = { size: ceiling, by: (pinTop === top ? 'pinned' : 'link') as SizeHold };
+  return new Map(order.slice(0, top).map((c) => [c, hold]));
 };
-/** Whether the 18px title floor is refused because title 2xs is set individually (#2054). Only the 16px floor
- *  makes title 2xs, and the engine refuses a size set on a rung the brand does not make. It counts as set
- *  wherever the engine reads one: `typography.sizes.title`, a desktop or mobile `sizeOverrides.title` endpoint,
- *  and any mode's `modeLevers[mode].typeSizes.title`. The engine's own rule, no trial build. */
-export const titleFloorBlocked = (): boolean => {
+/** What refuses the 18px title floor, or null when it builds (#2054, #5081). Only the 16px floor makes title 2xs, and
+ *  the engine refuses a size set, or a link entry, on a rung the brand does not make. Title 2xs counts as set
+ *  individually wherever the engine reads one: `typography.sizes.title`, a desktop or mobile `sizeOverrides.title`
+ *  endpoint, and any mode's `modeLevers[mode].typeSizes.title`. A `title.2xs` link entry holds it too; when both
+ *  hold it, the reason is the pin's. The engine's own rule, no trial build. */
+export const titleFloorBlocked = (): SizeHold | null => {
   const ty = brandState.typography;
   const ov = ty?.sizeOverrides?.title?.['2xs'];
-  return ty?.sizes?.title?.['2xs'] !== undefined || ov?.desktop !== undefined || ov?.mobile !== undefined
-    || Object.values(brandState.modeLevers ?? {}).some((lev) => lev?.typeSizes?.title?.['2xs'] !== undefined);
+  if (ty?.sizes?.title?.['2xs'] !== undefined || ov?.desktop !== undefined || ov?.mobile !== undefined
+    || Object.values(brandState.modeLevers ?? {}).some((lev) => lev?.typeSizes?.title?.['2xs'] !== undefined)) return 'pinned';
+  return linkedSizes('title').includes('2xs') ? 'link' : null;
 };
 /** The heading sizes whose mobile size is set individually, as `<group> <size>` in group order (#2055). The
  *  engine refuses a mobile size (`sizeOverrides.<group>.<size>.mobile`) while `responsive.fluid` is off, so
