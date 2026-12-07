@@ -220,8 +220,8 @@ export const componentDefs: readonly ComponentDef[] = [
   badge,
   // `avatar` (#4110) — nests Badge's dot for presence, so it registers after Badge.
   avatar,
-  // `tag` — the interactive counterpart to `badge`. It nests `icon-button-neutral` (its remove button) and
-  // `focus-ring`, both above it; nothing reads this array's order (see the header).
+  // `tag` — the interactive counterpart to `badge`. It draws its remove control inline and nests only
+  // `focus-ring`, above it; nothing reads this array's order (see the header).
   tag,
   // `tag-group` (#1739) — the set of tags: a wrapping row in a native `items` slot, three tags by default.
   tagGroup,

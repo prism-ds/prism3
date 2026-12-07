@@ -103,8 +103,9 @@ export const ARTIFACTS: readonly ArtifactDef[] = [
   {
     id: 'dtcg',
     label: 'Design tokens',
-    // Descriptions may carry teachable domain vocabulary (#618, reading 1) — "alias" and "token" are
-    // learnable from two encounters on screen. Engine identifiers are not; see `jargonDefects`.
+    // No jargon on screen, labels and descriptions alike (#618, decided 2026-12-02: `docs/29-tone-of-voice.md`
+    // §6, `docs/voice-standard.md` §4). `jargonDefects` catches only identifier-shaped words; whether "alias"
+    // and "token" here pass the rule is a copy call for the owner, not this comment's.
     // #2552 (DRAFT wording for the owner): the download is the base plus one overlay per mode, never the
     // single-file tree, so the copy says "files" and names the split a build composes.
     desc: 'The token set in the W3C design-token format, aliases intact: a base file and one overlay per mode. These are the files a build reads.',
@@ -796,8 +797,8 @@ export const settingDefects = (s: SettingDef): string[] => {
 };
 
 /**
- * Copy a designer can read (#618, reading 1 — labels recognizable, descriptions allowed precise
- * domain vocabulary).
+ * Copy a designer can read (#618, decided 2026-12-02: no jargon on screen, in labels and descriptions
+ * alike; `docs/29-tone-of-voice.md` §6).
  *
  * A RULE, NOT A WORD LIST. An engine internal is identifier-SHAPED — a camel hump, or an underscore
  * inside a word — where domain vocabulary is not: `ink`, `fill`, `surface`, `alias`, `token` all pass

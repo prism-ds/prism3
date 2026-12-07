@@ -157,11 +157,15 @@ export const S63 = {
   ceilingTip: 'The largest display size. Larger ones are left out.',
   /** A ceiling that would trim a display size set individually (owner, 2026-10-04, #2044). */
   ceilingPinned: (size: string): string => `Smaller than display ${size}, which you set individually.`,
+  /** A ceiling that would trim a display size picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
+  ceilingLinked: (size: string): string => `Smaller than display ${size}, which you picked for link styles.`,
   titleFloorLabel: 'Smallest title size',
   /** The 16px chip's reason under Compact: the approved info text's second sentence (owner, B8b). */
   titleFloorCompact: 'The Compact scale already places a title at 16px, so the engine refuses 16px with it.',
   /** The 18px chip's reason while title 2xs is set individually (#2054). DRAFT, pending the owner's approval. */
   titleFloorPinned: 'Leaves out title 2xs, which you set individually.',
+  /** The same, while title 2xs is picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
+  titleFloorLinked: 'Leaves out title 2xs, which you picked for link styles.',
   captionFloorLabel: 'Smallest caption size',
   sizeFloorLabel: 'Smallest type size',
   eightWarn: '8px is below the sizes the contrast floors were set for. Use it only for fine print that has an accessible alternative.',
@@ -694,7 +698,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   /** The display ceiling (the Display card, advanced since #3079): the largest display size the brand makes, each
    *  option priced by one trial build. A ceiling below a display size set individually (desktop, mobile or any mode's)
    *  is the engine's refusal, so it is disabled with that reason (owner, 2026-10-04, #2044), as a clashing scale chip
-   *  is. A brand that arrives with such a ceiling keeps its current option live, so it can move out (B8b's rule). */
+   *  is. So is one below a display size picked for link styles, with its own reason (#5081, owner option A). A brand that arrives with such a ceiling keeps its current option live, so it can move out (B8b's rule). */
   const ceilingBlock = (): Item => {
     {
       const L = leverOf('typography.displayCeiling');
@@ -706,7 +710,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const s2 = selectField('p3-type-ceiling', S63.ceilingLabel, 'type-ceiling', (v) => edit('typography.displayCeiling', () => setDisplayCeiling(v)));
       s2.set(opts.map((o) => {
         const v = String(o.value), by = v === cur ? undefined : blocked.get(v);
-        return { v, l: px.get(v) ? `display.${o.value} · ${px.get(v)}px` : `display.${o.value}`, off: by && S63.ceilingPinned(by) };
+        return { v, l: px.get(v) ? `display.${o.value} · ${px.get(v)}px` : `display.${o.value}`, off: by && (by.by === 'link' ? S63.ceilingLinked(by.size) : S63.ceilingPinned(by.size)) };
       }), cur);
       b.ctl.append(s2.el);
       return ({ el: b.el, said: b.said, key: 'typography.displayCeiling', block: b });
@@ -828,7 +832,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       // Title 2xs, drawn: its switch, showing the stored floor, to take it out again. A brand that arrives refused (title
       // 2xs set, the floor unset; the panel draws the last valid theme) shows it off, and turning it on is the way out.
       if (g === 'title' && r.variant === '2xs') {
-        const x = extraSwitch('title', '2xs', 16, floor16, floor16 && titleFloorBlocked() ? S63.titleFloorPinned : null, (on) => setTitleFloor(on));
+        const hold = floor16 ? titleFloorBlocked() : null;
+        const x = extraSwitch('title', '2xs', 16, floor16, hold === 'link' ? S63.titleFloorLinked : hold === 'pinned' ? S63.titleFloorPinned : null, (on) => setTitleFloor(on));
         cells.append(x.sw);
         if (x.why) row.append(x.why);
       }

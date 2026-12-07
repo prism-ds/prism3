@@ -611,7 +611,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       `Motion: ${motionTotal} variables (+${motionCreated})`,
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
-      // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. DRAFT copy.
+      // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
+      // owner-approved 2026-12-07 (#5102).
       ...animationStylesLeftNotes(as),
       // #2412 (Q293 A): the one deletion Apply makes, so it is always said (wording: Q302).
       motionReplacedItem(mv.replaced.length),

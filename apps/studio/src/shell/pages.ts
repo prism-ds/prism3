@@ -33,7 +33,7 @@ export const LINKS_DESC = 'Link colors in each state, on the page and on its inv
  *  QA-I10, 2026-10-02); the owner's answer gives this description to Surfaces & fills' Icon section, which a
  *  separate change restyles, so it stays here for that change to read. */
 export const ICONS_DESC = 'Icons match text at 4.5:1 by default, or meet 3:1 when they stand alone.';
-/** #4804: Color › Contrast's intro (the PR's copy, approved by the owner on 2026-12-03). */
+/** #4804: Color › Contrast's intro: CT1 from #4805's copy pass, approved by the owner on 2026-12-03. */
 export const CONTRAST_INTRO = 'How contrast is checked, and how strict buttons and disabled controls are.';
 /** #4804: the contrast floor's heading (#3366's sub-heading, unchanged), now its section's title on Color › Contrast. */
 export const FLOOR_HEADING = 'Contrast background';
@@ -281,8 +281,9 @@ export const DOMAINS = [
         // #4804 (owner decision of 2026-12-02 on the issue): a 4th Color tab, "Contrast", after Interactive, gathering the
         // contrast controls in the owner's order: the contrast floor (out of Surfaces & fills' Background fills, where
         // Q3366.1 A had put it between Default and Inverse; reversed on purpose), Strict interactive contrast (out of
-        // Interactive settings) and Disabled (out of Interactive, whole). Each section keeps its heading and copy; the
-        // intro is a DRAFT for the owner. The Strict interactive contrast section takes its lever's own name, said once
+        // Interactive settings) and Disabled (out of Interactive, whole). Each section keeps its heading and copy. The
+        // intro is approved: the PR's copy by the owner on #4837 (2026-12-03), then its CT1 rewording in #4805's copy
+        // pass (owner decision of 2026-12-03 on #4805). The Strict interactive contrast section takes its lever's own name, said once
         // (`promoteLever`), as Gradients does.
         id: 'contrast', label: 'Contrast', home: 'floors', intro: CONTRAST_INTRO,
         roles: ['disabled', 'inverse.disabled'],
@@ -406,10 +407,11 @@ export const DOMAINS = [
   {
     // S8.2: moved, one page on both hosts (owner decisions G2, G5, G6 A). Redrawn by #2700 (the owner's approved
     // wireframe, every call A): the levers pane draws the list of sets, grouped by Figma page, and the action bar
-    // (`domains/components.ts`, its intro `GROUPS_COPY.intro`); the preview pane draws the focused family, where the
-    // Button options now sit with the Buttons family (`preview/components.ts`, `domains/button-options.ts`). The
-    // sections stay in this data so every lever keeps one home (`test-pages.ts`): Button's keys are drawn in the preview
-    // pane's Buttons block, Field's and Search's in the Fields section's two blocks and
+    // (`domains/components.ts`, its intro `GROUPS_COPY.intro`); the preview pane draws only the focused family
+    // (`preview/components.ts`). A family's options are settings, so since #2815 they sit in the levers pane, in the
+    // list after their section's sets, behind one closed disclosure line (#2844, #2905). The sections stay in this
+    // data so every lever keeps one home (`test-pages.ts`): Button's keys are drawn in the Buttons section's Button
+    // options block (`domains/button-options.ts`), Field's and Search's in the Fields section's two blocks and
     // Tag's in the Tag section's (#2905, #2952), the sets by the list.
     id: 'components', label: 'Components', home: 'comps', intro: 'Every component set, by family.',
     sections: [

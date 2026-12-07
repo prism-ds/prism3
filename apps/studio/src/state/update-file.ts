@@ -461,6 +461,14 @@ export const UPDATE_COPY = {
    *  check, and still counts as finished). DRAFT for the owner: its word in place of "Done". */
   rowTone: { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>,
   runSay: (name: string, at: number, of: number): string => `${name}, ${at} of ${of}`,
+  /** #4992 S3 (boards B2, B3, B11). Owner-approved 2026-12-07: the foot's Collapse beside Stop while a run goes (B2's word),
+   *  which leaves the run in the right rail; the rail's Expand; the rail's line, the row running now (or what the step is
+   *  doing) and the run's clock; and the minimized strip's line, the button's words and the row running now. */
+  collapseRun: 'Collapse',
+  expand: 'Show updates',
+  railCount: (done: number, of: number): string => `${done}/${of}`,
+  railNow: (what: string, clock: string): string => (clock ? `${what} · ${clock}` : what),
+  stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
   cleanChecking: 'Checking for stale items…',
