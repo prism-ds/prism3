@@ -383,7 +383,7 @@ export const toolDefs = (brandSchema: unknown) => [
         // chars before, and adding this tool put it straight back to 95,907 until the size gate
         // caught it. One canonical copy lives on theme_brand; everything else points at it.
         brand: { type: 'object', description: 'The same BrandInput you passed to theme_brand — see that tool for the full input schema.' },
-        refs: { type: 'array', items: { type: 'string' }, description: 'Token refs the output used. Brace syntax, root-qualified or root-relative all accepted.' },
+        refs: { type: 'array', items: { type: 'string' }, description: 'Token refs the output used. It accepts brace syntax, root-qualified or root-relative paths, and CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var().' },
         pairs: {
           type: 'array', description: 'Optional foreground/background pairs the output placed together, checked against the contrast floor in EVERY mode.',
           items: {
@@ -402,7 +402,7 @@ export const toolDefs = (brandSchema: unknown) => [
     outputSchema: {
       type: 'object',
       properties: {
-        consumption: { type: 'object', description: 'total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate.' },
+        consumption: { type: 'object', description: 'total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for each invented ref, in the spelling it was written in.' },
         contracts: { type: 'object', description: 'checked / pass / rate / vacuous / coverage / failures / unresolved / leaks — omitted when no pairs were given. vacuous is true when no pair resolved in any mode, so rate 1 measured nothing. coverage is the share of pair-and-mode checks that resolved, 0 to 1. leaks lists pairs measured through a raw palette color (core.palette.*) rather than a role.' },
       },
       required: ['consumption'],
@@ -656,7 +656,7 @@ const shapeOf = (v: unknown): string =>
  *  fixes all of them in one round. A `pairs` that is not an array is still ignored, as an absent one is. */
 const scoreInputErrors = (refs: unknown[], pairs: unknown): string[] => {
   const errors: string[] = [];
-  refs.forEach((r, i) => { if (typeof r !== 'string') errors.push(`refs[${i}] is ${shapeOf(r)}; each ref is a token path, such as "color.text.primary"`); });
+  refs.forEach((r, i) => { if (typeof r !== 'string') errors.push(`refs[${i}] is ${shapeOf(r)}; each ref is a token path or a CSS custom property, such as "color.text.primary" or "--pds3-color-text-primary"`); });
   if (!Array.isArray(pairs)) return errors;
   pairs.forEach((p, i) => {
     if (!p || typeof p !== 'object' || Array.isArray(p)) {
