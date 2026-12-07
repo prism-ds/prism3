@@ -973,10 +973,17 @@ const headerSet = (name = '_Section-header', sizes: readonly string[] = ['XL', '
 };
 
 interface Shim { api: StyleGuideApi & CellsApi; pages: N[]; vars: ShimVar[]; cols: ShimCol[]; fontFails: Set<string>; styles: ShimStyle[]; world: World; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[]; animationStyles: ShimAnimationStyle[] }
-/** A local custom animation style, as `getLocalCustomAnimationStylesAsync` returns one (#4814): each entry by the
- *  `styleId` of the Figma animation it was added from, and its `name`, the host's localization key (#4956). Empty unless
- *  a section adds some. */
-interface ShimAnimationStyle { id: string; name: string; description: string; animationEntries: { styleId?: string; name: string }[] }
+/** A local custom animation style, as `getLocalCustomAnimationStylesAsync` returns one (#4814). Each entry carries a
+ *  `styleId`, its `name` and its `props`. Read back off a style on a real host (the JOB 134 Mac probe on #4956), the
+ *  `styleId` is a node id that names no kind and doesn't resolve (`CodeComponentId:408:54314`), the name is a localization
+ *  key (`motion.preset_name.position`), and `props.type` says the kind (`slide_in`). A fresh add's `styleId` is the
+ *  add-time id (`Position`). The not-carried list rides on shared plugin data, as the writer stamps it. Empty unless a
+ *  section adds some. */
+interface ShimAnimationStyle {
+  id: string; name: string; description: string;
+  animationEntries: { styleId?: string; name: string; props?: Record<string, unknown> }[];
+  getSharedPluginData?(ns: string, key: string): string;
+}
 /** A local grid style, as `getLocalGridStylesAsync` returns one (#3171). Empty unless a section adds some. */
 interface ShimGridStyle { id: string; name: string; description: string; layoutGrids: { pattern: string; alignment?: string; count?: number; gutterSize?: number; offset?: number; color?: { r: number; g: number; b: number; a: number } }[] }
 /** A local effect style and a local paint style, as `getLocalEffectStylesAsync` and `getLocalPaintStylesAsync` return them
@@ -5170,12 +5177,16 @@ const main = async (): Promise<void> => {
     ];
     const DEFAULT_ONLY = ['Accordion/expand/indicator', 'Accordion/collapse/indicator', 'Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
     const GUIDE_ONLY = ['State/hover', 'State/pressed', 'State/pressed/release'];
-    // An entry's name is the host's localization key; the Plays cell prints each animation's plain name (#4717, owner A).
+    // Each entry as a real host reads it back (the JOB 134 Mac probe on #4956): a node id for its styleId, a localization
+    // key for its name, and its kind in props.type. The Plays cell prints each animation's plain name (#4717, owner A).
     const PLAYS = 'Opacity · Position';
     const af = await phase2File();
     let n45 = 0;
     const style = (name: string, description: string): ShimAnimationStyle =>
-      ({ id: `S:animation:${n45++},`, name, description, animationEntries: [{ styleId: 'Opacity', name: 'motion.preset_name.opacity' }, { styleId: 'Position', name: 'motion.preset_name.position' }] });
+      ({ id: `S:animation:${n45++},`, name, description, animationEntries: [
+        { styleId: 'CodeComponentId:408:54282', name: 'motion.preset_name.opacity', props: { type: 'fadeIn' } },
+        { styleId: 'CodeComponentId:408:54314', name: 'motion.preset_name.position', props: { type: 'slide_in' } },
+      ] });
     for (const folder of PAIRED) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`), style(`${folder}/reduced`, `R:${folder}`));
     for (const folder of DEFAULT_ONLY) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
     // 59 styles, 32 folders with a default style, 3 style-guide-only rows: 35 rows, 36 grid rows with the header.
@@ -5267,28 +5278,73 @@ const main = async (): Promise<void> => {
     ok(cat45.collections[cat45.collections.length - 1]?.name === 'Animation styles',
       `45 #4815 catalog: the entry comes last, after the other style entries (${cat45.collections.map((c) => c.name).join(', ')})`);
 
-    // EACH KIND'S PLAIN NAME (#4717, owner decision A, 2026-12-04), from the entry's styleId (#4956): the seven a real host
-    // gives (the 2026-11-29 Mac check on #4694), an unknown styleId, which prints as itself, and an entry with no styleId,
-    // which prints its name as read. Typed.
+    // EACH KIND'S PLAIN NAME (#4717, owner decision A, 2026-12-04), as a fresh add gives the entries: the seven add-time ids
+    // a real host takes (the 2026-11-29 Mac check on #4694), each keyed. An unknown id and an entry with neither a known
+    // id nor a key print the neutral word, never the id or the name (#4956). Typed.
     const kf = await phase2File();
     kf.animationStyles.push({ id: 'S:animation:kinds,', name: 'Toast/enter/default', description: 'D:Toast/enter', animationEntries: [...[
       ['Position', 'position'], ['Scale', 'scale'], ['Rotation', 'rotation'], ['Size', 'size'], ['Opacity', 'opacity'], ['Path', 'path'],
       ['TextStagger', 'text_stagger'], ['WobbleSpin', 'wobble_spin'],
     ].map(([styleId, k]) => ({ styleId, name: `motion.preset_name.${k}` })), { name: 'Bounce' }] });
-    // #4956: the key format changes (another prefix, a hyphen, a localized label) or disagrees with the styleId, and the
-    // styleId does not. Each cell still names the styleId's animation.
+    // The add-time id as the last resort: a name that is no key (another prefix, a localized label) and no props.type.
     kf.animationStyles.push({ id: 'S:animation:rekeyed,', name: 'Toast/exit/default', description: 'D:Toast/exit', animationEntries: [
-      { styleId: 'Position', name: 'motion.animation.position' }, { styleId: 'TextStagger', name: 'motion.preset_name.text-stagger' },
-      { styleId: 'Opacity', name: 'Opacidad' }, { styleId: 'Scale', name: 'motion.preset_name.position' }, { styleId: 'WobbleSpin', name: 'motion.preset_name.wobble' },
+      { styleId: 'Position', name: 'motion.animation.position' }, { styleId: 'Opacity', name: 'Opacidad' }, { styleId: 'TextStagger', name: 'Texto' },
     ] });
     await draw(kf.api, contract, { types: ['animation'] });
     const gk = gridOf(tableFrame(kf.sem, 'Animation styles'));
     const kinds = textIn(cellAt(gk, rowOf(gk, 'Toast/enter'), 2));
-    ok(kinds === 'Position · Scale · Rotation · Size · Opacity · Path · Text stagger · WobbleSpin · Bounce',
-      `45 #4717 kind names: the Plays cell names each of the seven animations plainly, an unknown styleId as itself and an entry with no styleId by its name as read (${kinds})`);
+    ok(kinds === 'Position · Scale · Rotation · Size · Opacity · Path · Text stagger · Unknown · Unknown',
+      `45 #4717 kind names: the Plays cell names each of the seven animations plainly, and an unknown kind by the neutral word (${kinds})`);
     const rekeyed = textIn(cellAt(gk, rowOf(gk, 'Toast/exit'), 2));
-    ok(rekeyed === 'Position · Text stagger · Opacity · Scale · WobbleSpin',
-      `45 #4956 by styleId: with the key format changed and the styleId not, each cell still names the styleId's animation (${rekeyed})`);
+    ok(rekeyed === 'Position · Opacity · Text stagger',
+      `45 #4956 by add-time id: with no props.type and no key, each cell names the add-time id's animation (${rekeyed})`);
+
+    // THE REAL HOST'S READ-BACK SHAPE (#4956 reopened; the JOB 134 Mac probe, comment of 2026-12-07): each entry's styleId
+    // is a node id per kind that names no kind and doesn't resolve, its name a localization key, its kind in props.type.
+    // JOB 133 step 19 printed the ids. Every expectation typed by hand.
+    const REAL = {
+      opacity: { styleId: 'CodeComponentId:408:54282', name: 'motion.preset_name.opacity', props: { type: 'fadeIn' } },
+      position: { styleId: 'CodeComponentId:408:54314', name: 'motion.preset_name.position', props: { type: 'slide_in' } },
+      scale: { styleId: 'CodeComponentId:408:54288', name: 'motion.preset_name.scale', props: { type: 'scaleIn' } },
+    };
+    const rf = await phase2File();
+    const real = (folder: string, animationEntries: ShimAnimationStyle['animationEntries'], notCarried?: string[]): ShimAnimationStyle => ({
+      id: `S:animation:real:${folder},`, name: `${folder}/default`, description: `D:${folder}`, animationEntries,
+      ...(notCarried ? { getSharedPluginData: (ns: string, key: string) => (ns === 'prism3' && key === 'animation-not-carried' ? JSON.stringify(notCarried) : '') } : {}),
+    });
+    rf.animationStyles.push(
+      real('Toast/enter', [REAL.position]), real('Toast/exit', [REAL.scale]), real('Tooltip/show', [REAL.opacity]),
+      real('Tabs/select/underline', [REAL.position], ['where it travels from and to']),
+      real('Popover/open', [{ styleId: 'CodeComponentId:408:59999', name: 'motion.preset_name.wobble', props: { type: 'wobbleIn' } }, { styleId: 'CodeComponentId:408:60001', name: 'Rebote' }]),
+      // props.type alone names the kind: names that are no key.
+      real('Popover/close', [
+        { styleId: 'CodeComponentId:408:54314', name: 'Desplazamiento', props: { type: 'slide_out' } },
+        { styleId: 'CodeComponentId:408:54282', name: 'Opacidad', props: { type: 'fadeOut' } },
+        { styleId: 'CodeComponentId:408:54288', name: 'motion.animation.scale', props: { type: 'scaleOut' } },
+      ]),
+      // The name's key alone names the kind: a props.type more than one kind has, or none, and a hyphenated tail.
+      real('Fade/in', [
+        { styleId: 'CodeComponentId:408:54282', name: 'motion.preset_name.opacity', props: { type: 'custom' } },
+        { styleId: 'CodeComponentId:408:54400', name: 'motion.preset_name.text-stagger' },
+      ]),
+    );
+    await draw(rf.api, contract, { types: ['animation'] });
+    const gr = gridOf(tableFrame(rf.sem, 'Animation styles'));
+    const playsOf = (folder: string): string => textIn(cellAt(gr, rowOf(gr, folder), 2));
+    ok(playsOf('Toast/enter') === 'Position', `45 #4956 real host, Position: a read-back Position entry reads "Position" (${playsOf('Toast/enter')})`);
+    ok(playsOf('Toast/exit') === 'Scale', `45 #4956 real host, Scale: a read-back Scale entry reads "Scale" (${playsOf('Toast/exit')})`);
+    ok(playsOf('Tooltip/show') === 'Opacity', `45 #4956 real host, Opacity: a read-back Opacity entry reads "Opacity" (${playsOf('Tooltip/show')})`);
+    ok(playsOf('Tabs/select/underline') === 'Position (not carried yet: where it travels from and to)',
+      `45 #4956 real host, travel: a travel row reads "Position (not carried yet: where it travels from and to)" (${playsOf('Tabs/select/underline')})`);
+    const unresolved = playsOf('Popover/open');
+    ok(unresolved === 'Unknown · Unknown' && !unresolved.includes('CodeComponentId') && !unresolved.includes('motion.') && !unresolved.includes('Rebote'),
+      `45 #4956 real host, unresolved: an entry no read names prints the neutral word, never "CodeComponentId", a key or its name (${unresolved})`);
+    ok(playsOf('Popover/close') === 'Position · Opacity · Scale',
+      `45 #4956 by type: with names that are no key, props.type names each kind, exits included (${playsOf('Popover/close')})`);
+    ok(playsOf('Fade/in') === 'Opacity · Text stagger',
+      `45 #4956 by name: with props.type custom or absent, the key's tail names the kind, a hyphen included (${playsOf('Fade/in')})`);
+    const anyId = [...gr.children].map((k) => textIn(k)).filter((t) => t.includes('CodeComponentId'));
+    ok(anyId.length === 0, `45 #4956 real host: no cell in the table prints "CodeComponentId" (${anyId.join(' | ') || 'none'})`);
   }
 
   if (failures) { console.error(`\n${failures} style-guide check(s) failed`); process.exit(1); }
