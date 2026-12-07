@@ -21,6 +21,14 @@
  * a command's args change shape; adding a command does not bump it (an older plugin answers the new one
  * with `unknown-command`, which is the correct answer).
  *
+ * THE MAILBOX HAS A REVISION OF ITS OWN (#4747, the owner's option A, 2026-12-07): `MAILBOX.version`, carried as
+ * `mailbox` on an inbox entry its send script wrote and on the result the plugin stores for it. It moves when the
+ * mailbox's keys change meaning, not when a command does. Revision 2 is the read-ack: a full `read` of a result that
+ * carries `mailbox: 2` removes its entry from `inbox`, and the plugin then clears that result. It is not a bump of
+ * `v`, because `v` is the command envelope's and both transports send it: a raised `v` would make every plugin answer
+ * an older script's commands `bad-version`, and an older plugin a newer script's, which is the loss option A rules out.
+ * An entry with no `mailbox` field is revision 1, and the plugin keeps its result as before, until retention drops it.
+ *
  * NEVER SILENCE. Every command that carries a usable `id` gets a result: an unknown `cmd`, a bad version,
  * malformed args and a handler that threw are all FAILED RESULTS carrying an `error`. The one thing that
  * cannot be answered by id is an entry with no usable id, and the mailbox reports those on its link record
@@ -205,7 +213,10 @@ const parseChoices = (raw: unknown, cmd = 'update-components'): UpdateChoiceArgs
 };
 
 /** A command as it arrives — unvalidated. `parseCommand` turns it into a `ValidCommand` or a reason. */
-export type AgentCommand = { v: number; id: string; cmd: string; args?: unknown; issuedAt: string };
+export type AgentCommand = { v: number; id: string; cmd: string; args?: unknown; issuedAt: string;
+  /** #4747: the mailbox revision the send script speaks (`MAILBOX.version`). Absent means 1: an older script that never
+   *  acks a read. Only the mailbox reads it; `parseCommand` ignores it, and the bridge never sends it. */
+  mailbox?: number };
 
 /** A command `parseCommand` accepted: a known `cmd`, the current version, and args of that cmd's shape. */
 export type ValidCommand = { [C in AgentCmd]: { v: number; id: string; cmd: C; args: AgentArgs[C]; issuedAt: string } }[AgentCmd];
@@ -265,6 +276,9 @@ export type AgentResult = {
   result?: AgentPayload;
   error?: AgentError;
   progress?: AgentProgress[];
+  /** #4747: on a result stored in the mailbox for an entry sent at revision 2 or later, `MAILBOX.version`. It tells the
+   *  read script that this result is cleared once read, so the script acks it. Absent on every other result. */
+  mailbox?: number;
 };
 
 /** What the plugin publishes about its own link — the mailbox writes it to `MAILBOX.link`, `status`
@@ -293,6 +307,15 @@ export type AgentLinkState = {
    *  `run-code` and `scan-facts`. The bridge's `figma_status` reports this list, since only the plugin knows its build.
    *  Added without a version bump, like `fileName`; a plugin from before it omits the field. */
   commands: string[];
+  /** #4539 (the owner's option A, 2026-12-07): this plugin session's id, random per launch. The session that holds the
+   *  file's mailbox writes it in `link`; another session that finds a record naming someone else does not claim. */
+  session: string;
+  /** #4539: when the holding session last wrote `link`, ISO, refreshed every `MAILBOX.beatMs`; null before the first. */
+  beat: string | null;
+  /** #4539: the link is on here, but another session holds the file's mailbox, so this one claims no mailbox command
+   *  (`transports.mailbox` is false) until that session's record goes still for `MAILBOX.leaseMs` or is removed. The
+   *  desktop bridge is this session's own and is unaffected. Never true in a `link` record: only the holder writes one. */
+  standby: boolean;
 };
 
 /** Ids go into shared-plugin-data KEY names (`result:<id>`), so they are kept to a key-safe alphabet. */
@@ -510,25 +533,40 @@ export const failedResult = (
  * The mailbox's keys on `figma.root`'s SHARED plugin data (`setPluginData` is refused under `use_figma`;
  * shared data is not). Each key has ONE writer, so neither side ever overwrites the other's write:
  *
- *   · `inbox`             — AGENT writes: a JSON array of command envelopes, appended in send order.
+ *   · `inbox`             — AGENT writes: a JSON array of command envelopes, appended in send order. Since revision
+ *                           2 (#4747) a full read also removes its own entry, which is the read-ack, and removes the key
+ *                           once the array is empty.
  *   · `claimed`           — PLUGIN writes: the ids it has taken, written BEFORE a command runs.
+ *   · `unread`            — PLUGIN writes (#4747): the claimed ids sent at revision 2 whose results wait for a read-ack,
+ *                           written at claim time. The send script keeps these entries in `inbox`; the plugin clears
+ *                           an id's result, and the id, once its entry has left `inbox`.
  *   · `result:<id>`       — PLUGIN writes: the result envelope, or a chunk manifest when it is too big.
  *   · `result:<id>:<n>`   — PLUGIN writes: chunk n of an oversized result.
  *   · `results`           — PLUGIN writes: the ids that have a stored result, oldest first (retention).
- *   · `link`              — PLUGIN writes: an `AgentLinkState`, on switch-on and after each command; removed at
- *                           switch-off and close, so it exists only while the link is on (#4735).
+ *   · `link`              — PLUGIN writes: an `AgentLinkState`, on switch-on, after each command and every `beatMs`,
+ *                           by the session that holds the mailbox only (#4539); removed at switch-off and close, so it
+ *                           exists only while the link is on (#4735).
  */
 export const MAILBOX = {
   ns: 'prism3agent',
   inbox: 'inbox',
   claimed: 'claimed',
+  unread: 'unread',
   results: 'results',
   link: 'link',
   resultPrefix: 'result:',
-  /** Results kept; older ones (and their chunks) are cleared. */
+  /** #4747: the mailbox's own revision (the header's "THE MAILBOX HAS A REVISION OF ITS OWN"). 2 is the read-ack. */
+  version: 2,
+  /** Results kept; older ones (and their chunks) are cleared. Since #4747 a revision-2 result goes sooner, at the first
+   *  poll after it is read; this is still the bound for one that is never read, and for every revision-1 result. */
   keep: 20,
   /** The plugin's poll interval while the link is on. */
   pollMs: 1000,
+  /** #4539: how often the holding session rewrites `link` while the link is on, so a second session can tell it is alive. */
+  beatMs: 10_000,
+  /** #4539: how long a second session waits on a `link` record that has not changed before it takes the mailbox over:
+   *  three missed beats, measured on its own clock, so the two computers' clocks need not agree. */
+  leaseMs: 30_000,
   /** Largest value one key is given. Figma's documented ceiling is 100 kB per entry; this leaves room. */
   chunkBytes: 90_000,
 } as const;
