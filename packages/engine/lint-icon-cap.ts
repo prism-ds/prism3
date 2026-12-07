@@ -87,7 +87,8 @@ let nodes = 0;
 for (const def of componentDefs) {
   if (!def.figmaProperties) continue;
   let plans;
-  try { plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET }); } catch { continue; }
+  // A def that cannot project is a failure, never a skip: "I could not look" is not "I looked and found nothing" (docs/34 shape 9).
+  try { plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET }); } catch (e) { failures.push(`UNPROJECTED ${def.id}: ${(e as Error).message}`); continue; }
   for (const b of brands) {
     for (const plan of plans) {
       const walk = (n: FigmaNodePlan, sized: number | undefined): void => {
