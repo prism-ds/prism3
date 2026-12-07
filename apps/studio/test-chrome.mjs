@@ -21403,7 +21403,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const FILE2 = { ...FILE, due: { ...DUE, tag: { state: 'due', reason: 'definition' } } };
       const sets2 = [...sets, { def: 'tag', hash: 'ht', members: 24, update: 4, add: 0, drop: 0, handEdited: 3, noBaseline: 0, blocked: false, upToDate: false }];
       await page.evaluate(() => { window.__ia2.length = 0; });
-      await hooks.click(page.locator('[data-p3="update-file"]'));
+      // #4992 S4: the run ended with the drawer shut, so it opens on the run's receipt; Done takes it to the Queue.
+      await updatesOpen(page);
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
       await postMsg(page, FILE);
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
