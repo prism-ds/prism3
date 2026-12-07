@@ -1317,7 +1317,7 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
   e.at(MAILBOX.leaseMs); await e.link.poll();
   const orphanR = JSON.parse(store2.get(k(MAILBOX.ns, resultKey(o1))) ?? 'null') as AgentResult | null;
   ok(claimedBefore === o1 && d.ran.join() === o1 && e.link.state().standby === false && orphanR?.error?.code === 'stale'
-    && /stopped before it answered/.test(orphanR.error.message) && orphanR.mailbox === MAILBOX.version && e.ran.length === 0,
+    && orphanR.error.message === 'The Prism3 window that took this command stopped before answering, so it may not have finished. Check the file, then send it again if needed.' && orphanR.mailbox === MAILBOX.version && e.ran.length === 0,
     `holder/orphan-stale (#4539): a command its holder claimed and never answered is answered stale by the window that takes over, and is not run again (claimed before [${claimedBefore}], ${o1}: ${orphanR?.error?.code} "${orphanR?.error?.message}", e ran [${e.ran.join()}])`);
   const orphanRead = (await agent2(readSnippet(o1))) as AgentResult;
   await e.link.poll();

@@ -290,10 +290,10 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
       const entry = entryOf(id) as { cmd?: unknown };
       storeResult(root, stamped(failedResult(
         { id, cmd: typeof entry?.cmd === 'string' ? entry.cmd : '', transport: 'mailbox', engineVersion: deps.engineVersion, at },
-        // The orphan's reason is DRAFT wording, for the owner (#4539).
+        // The orphan's reason: owner-approved 2026-12-07 (#4539).
         pending.includes(id)
           ? { code: 'stale', message: 'this command was already in the inbox when the agent link was switched on, so it was not run — send it again' }
-          : { code: 'stale', message: 'the Prism3 window that took this command stopped before it answered, so it may not have finished — check the file, then send it again if needed' },
+          : { code: 'stale', message: 'The Prism3 window that took this command stopped before answering, so it may not have finished. Check the file, then send it again if needed.' },
       ), entry));
     }
     return answered.length;

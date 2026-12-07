@@ -121,9 +121,9 @@ export const agentLinkStatusText = (s: AgentLinkState | null, now: number = Date
 export const BRIDGE_HELD_LINE = 'The desktop bridge is connected to Prism3 in another file.';
 
 /** #4539 (the owner's option A, 2026-12-07): the full line's note while another Prism3 window with the link on in this
- *  file holds its mailbox, so this one takes no command sent through the file. DRAFT wording, for the owner. */
+ *  file holds its mailbox, so this one takes no command sent through the file. Owner-approved 2026-12-07. */
 export const MAILBOX_HELD_LINE = 'Another Prism3 window has the agent link on in this file and takes the commands sent through it. This one takes over if that one stops.';
-/** #4539: the bar row's word, and the short status, while this window is on standby with no bridge. DRAFT wording. */
+/** #4539: the bar row's word, and the short status, while this window is on standby with no bridge. Owner-approved 2026-12-07. */
 export const STANDBY_WORD = 'Standby';
 export const STANDBY_SHORT = 'Agent on standby';
 
