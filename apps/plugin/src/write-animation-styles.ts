@@ -378,11 +378,12 @@ export const animationStylesNote = (r: AnimationStylesResult): string => {
   return `${head}; ${r.misses.length} ${r.misses.length === 1 ? 'value' : 'values'} not written: ${shown}${r.misses.length > 3 ? '; …' : ''}`;
 };
 
-/** The first three names, and how many more (DRAFT copy, #2857). */
+/** The first three names, and how many more (#2857; the overflow's wording owner-approved 2026-12-07, on #5102). */
 const namedFew = (names: readonly string[]): string =>
   `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`;
-/** Q-MF4 A: the summary's lines for the styles this stage left alone, one item each (DRAFT copy, #2857): the hand-edited
- *  styles it kept, in one line, and each row a stranger's style already holds, the first three named. */
+/** Q-MF4 A: the summary's lines for the styles this stage left alone, one item each (#2857; owner-approved 2026-12-07,
+ *  on #5102): the hand-edited styles it kept, in one line, and each row a stranger's style already holds, the first three
+ *  named. */
 export const animationStylesLeftNotes = (r: AnimationStylesResult): string[] => {
   const kept = r.kept ?? [], theirs = r.theirs ?? [];
   return [
