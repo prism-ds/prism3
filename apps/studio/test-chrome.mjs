@@ -28673,6 +28673,8 @@ const railRead = (page) => page.evaluate(() => {
     expand: ex ? [ex.getAttribute('aria-label'), ex.getAttribute('aria-expanded'), ex.querySelector('svg')?.dataset.glyph ?? null] : null,
     ring: ring ? [ring.getAttribute('role'), ring.getAttribute('aria-label'), txt(ring.querySelector('[data-p3="update-rail-count"]')), ring.querySelectorAll('circle')[1]?.getAttribute('stroke-dasharray') ?? null] : null,
     now: txt(rail?.querySelector('[data-p3="update-rail-now"]')),
+    nowTitle: rail?.querySelector('[data-p3="update-rail-now"]')?.getAttribute('title') ?? null,
+    stripBad: (() => { const d = strip && !strip.hidden ? strip.querySelector('[data-p3="agent-strip-dot"]') : null; return d ? d.classList.contains('p3-dot-bad') && !d.hidden : null; })(),
     nowVertical: rail ? getComputedStyle(rail.querySelector('[data-p3="update-rail-now"]')).writingMode : null,
     stop: stop ? [stop.getAttribute('aria-label'), stop.disabled, stop.getAttribute('aria-disabled'), stop.querySelector('svg')?.dataset.glyph ?? null] : null,
     railLive: document.querySelector('[data-p3="update-rail-live"]') ? [document.querySelector('[data-p3="update-rail-live"]').getAttribute('role'), txt(document.querySelector('[data-p3="update-rail-live"]'))] : null,
@@ -28708,6 +28710,21 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     step = 'Update file';
     await sent();
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    // Owner call 7: collapsed while no row runs (the update's check, before its first write), the rail's line falls back to
+    // the step's own words, and its title carries them whole.
+    // MUTATION: `now?.line` dropped from `paintRail`'s line (`rr.running?.name ?? ''`) → this arm, by name.
+    step = 'Collapse before a row runs';
+    await settle(page);
+    await page.locator('[data-p3="update-collapse-run"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const p0 = await railRead(page);
+    ok(p0.rail && JSON.stringify(p0.ring) === '["img","0 of 3 done","0/3","0 100"]' && new RegExp(`^Updating sets in place · ${S3_CLOCK}$`).test(p0.now ?? '') && p0.nowTitle === 'Updating sets in place',
+      `${where}: owner call 7: collapsed with no row running, the rail's line reads the step's own words, "Updating sets in place · m:ss", its title the words whole (${JSON.stringify([p0.rail, p0.ring, p0.now, p0.nowTitle])})`);
+    await page.locator('[data-p3="update-expand"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    step = 'Update file';
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     const r0 = await railRead(page);
@@ -28759,6 +28776,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const m0 = await railRead(page);
     // MUTATION: the strip never told the run's line (`runSink` not called) → this arm, by name.
     ok(m0.strip === 'Updating · 1 of 3 · Tag', `${where}: minimized, the strip says what the button says and the row running now, "Updating · 1 of 3 · Tag" (${JSON.stringify(m0.strip)})`);
+    // Owner call 8: a link error still shows first in the strip while the run goes; once it clears, the run's line is back.
+    // MUTATION: `renderStrip` lets the run's line hide a link error (`updateLine ?? line?.text ?? STRIP_IDLE`) → this arm, by name.
+    step = 'a link error while minimized';
+    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: true, since: '2026-10-01T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000,
+      transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: 'the inbox is not a JSON array' } });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip-text"]')?.dataset.error === 'true', null, WAIT).catch(() => {});
+    const le0 = await railRead(page);
+    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: false, since: null, engineVersion: 'x', build: 'x', pollMs: 1000,
+      transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null } });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip-text"]')?.dataset.error === 'false', null, WAIT).catch(() => {});
+    const le1 = await railRead(page);
+    ok(le0.strip === 'Agent error' && le0.stripBad === true && le1.strip === 'Updating · 1 of 3 · Tag' && le1.stripBad === false,
+      `${where}: owner call 8: minimized mid-run, a link error shows first, "Agent error" with the bad dot, not the run's line; cleared, "Updating · 1 of 3 · Tag" is back (${JSON.stringify([le0.strip, le0.stripBad, le1.strip, le1.stripBad])})`);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 36 in place', summary: 'done', lines: ['done'] });
     await page.waitForFunction(() => window.__s3.includes('build:badge'), null, WAIT).catch(() => {});
