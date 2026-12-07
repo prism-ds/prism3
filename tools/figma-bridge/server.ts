@@ -14,7 +14,7 @@
  *     constants are imported from `packages/engine/mcp.ts`) with four tools — `figma_status`,
  *     `figma_run {cmd, args, timeoutMs}` (a plain call, or a task when the client asks for one, #4646 step 1; an
  *     `update-components` confirm that overwrites hand edits, and a `prune` confirm, ask the person first, by elicitation,
- *     #4646 step 3),
+ *     #4646 step 3; so does an update confirm that brings unrecorded members to the plan or marks members deprecated, #4688),
  *     `figma_logs {since, limit}` and `figma_result {id}`;
  *   · a WebSocket server on 127.0.0.1 (RFC 6455, hand-rolled on `node:http` + `node:crypto` — no `ws`
  *     package). The plugin's UI iframe connects to it while the owner has the agent link switched on, and
@@ -290,15 +290,95 @@ export const pruneQuestion = (c: PruneCounts | null, fileName?: unknown): string
   ].join('\n');
 };
 /**
+ * THE OTHER UPDATE WRITES NOBODY WAS ASKED ABOUT (#4688, the owner's Q-A1 A on #4683). Any `update-components` or
+ * `update-file` confirm, whatever its hand-edit choice, also (1) brings each member with no as-built record to the plan,
+ * unless its set's `noBaseline` choice is `skip` (`noRecordFor` in `update-plan.ts` defaults to `update`), where a hand
+ * edit can't be told from the plan, and (2) keeps and marks deprecated each member the plan no longer has (the check's
+ * `drop`, which since #4929 leaves out a member an earlier update already marked). Both go through the same question.
+ */
+export const updatesConfirm = (cmd: unknown, args: unknown): boolean =>
+  OVERWRITE_CMDS.includes(cmd as string) && args !== null && typeof args === 'object' && (args as { confirm?: unknown }).confirm === true;
+type SetCount = { set: string; n: number };
+type NoRecordChoices = { noBaseline?: unknown; sets?: Record<string, { noBaseline?: unknown } | undefined> };
+/**
+ * From the check's result envelope (`update.sets[]`, each `set` and `counts.noBaseline` / `counts.drop`; `update-file`:
+ * `updateFile.sets[]`, each `def`, `noBaseline` and `drop`, as `checkedSetOf` writes them): the sets whose unrecorded
+ * members the confirm brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it (its own
+ * `sets[name]`, else the run's, else `update`), and the sets where it marks members deprecated. Null when there is no
+ * check to read, as for `handEditsOverwritten`. A count that is not a number reads as none.
+ */
+export const unrecordedAndDrops = (check: AgentResult | null, args: unknown): { unrecorded: SetCount[]; drops: SetCount[] } | null => {
+  const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown } } } | undefined)?.data;
+  const read: { set: unknown; noBaseline: unknown; drop: unknown }[] | null = Array.isArray(d?.update?.sets)
+    ? (d!.update!.sets as { set?: unknown; counts?: { noBaseline?: unknown; drop?: unknown } }[]).map((s) => ({ set: s.set, noBaseline: s.counts?.noBaseline, drop: s.counts?.drop }))
+    : Array.isArray(d?.updateFile?.sets)
+      ? (d!.updateFile!.sets as { def?: unknown; noBaseline?: unknown; drop?: unknown }[]).map((s) => ({ set: s.def, noBaseline: s.noBaseline, drop: s.drop }))
+      : null;
+  if (read === null) return null;
+  const c = ((args as { choices?: NoRecordChoices }).choices ?? {}) as NoRecordChoices;
+  const counted = (k: 'noBaseline' | 'drop') => read
+    .filter((s): s is { set: string; noBaseline: unknown; drop: unknown } => typeof s.set === 'string' && typeof s[k] === 'number' && (s[k] as number) > 0)
+    .map((s) => ({ set: s.set, n: s[k] as number }));
+  return {
+    unrecorded: counted('noBaseline').filter((s) => (c.sets?.[s.set]?.noBaseline ?? c.noBaseline ?? 'update') !== 'skip'),
+    drops: counted('drop'),
+  };
+};
+/** Whether a confirm with no readable check may still bring unrecorded members to the plan: some set's choice is not `skip`. */
+const mayUpdateUnrecorded = (args: unknown): boolean => {
+  const c = ((args as { choices?: NoRecordChoices }).choices ?? {}) as NoRecordChoices;
+  return (c.noBaseline ?? 'update') !== 'skip' || Object.values(c.sets ?? {}).some((s) => s?.noBaseline === 'update');
+};
+const setList = (list: SetCount[]): string =>
+  `${list.length === 1 ? '1 set' : `${list.length} sets`}: ${list.map((s) => `${s.set} (${s.n} ${s.n === 1 ? 'variant' : 'variants'})`).join(', ')}`;
+/**
+ * The update question (#4688). DRAFT strings, held for the owner's approval in the PR (option A): one question per
+ * confirm, as Q-A1 A asked, in #4677's approved three-part shape. With a hand-edit overwrite to ask about, its approved
+ * first line and its line come first, word for word; otherwise the first line is the DRAFT `Update components in …?`.
+ * Then one DRAFT line for the unrecorded members and one for the members marked deprecated, each naming its sets with
+ * counts, or, with no check to read, one DRAFT line saying what may happen. The approved last line closes it.
+ * `hand` is the hand-edit part: undefined when the confirm overwrites none, null when it does but there is no check.
+ */
+export const updateQuestion = (
+  hand: { set: string; handEdited: number }[] | null | undefined,
+  extra: { unrecorded: SetCount[]; drops: SetCount[] } | null,
+  unrecordedPossible: boolean,
+  fileName?: unknown,
+  cmd = 'update-components',
+): string => {
+  const handLines = hand === undefined ? [] : overwriteQuestion(hand, fileName, cmd).split('\n').slice(0, 2);
+  const lines = handLines.length ? handLines : [`Update components in ${fileLabel(fileName)}?`]; // DRAFT (#4688)
+  if (extra === null) {
+    // DRAFT (#4688): nothing to count from. The hand-edit line, when there is one, already says why.
+    const what = unrecordedPossible ? 'bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated' : 'mark any variants the plan no longer has as deprecated';
+    lines.push(hand === null
+      ? `It may also ${what}.`
+      : `${cmd} may ${what}. That check didn't run through this bridge, so it can't list them here.`);
+  } else {
+    // DRAFT (#4688): from the check's counts.
+    if (extra.unrecorded.length) lines.push(`${cmd} will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in ${setList(extra.unrecorded)}.`);
+    if (extra.drops.length) lines.push(`${cmd} will mark variants the plan no longer has as deprecated, and keep them, in ${setList(extra.drops)}.`);
+  }
+  lines.push('The plugin saves a named version first. Decline, and nothing is written.');
+  return lines.join('\n');
+};
+
+/**
  * The question a confirm needs before it is sent (#4646 step 3 and Q1 A), or null when it is not one the person is asked
  * about, or when its check found it discards nothing. `check` is the check this bridge ran whose `previewHash` the confirm
  * echoes, or null when the bridge has none: then the person is asked anyway, and told the items can't be listed (Q3 A).
  * `fileName` is the plugin's link-state name, which both questions put in their first line (`fileLabel`).
+ * #4688: an update confirm is also asked about when it brings unrecorded members to the plan or marks members
+ * deprecated (`updateQuestion`); one that only overwrites hand edits gets #4677's approved question, word for word.
  */
 export const writeQuestion = (cmd: unknown, args: unknown, check: AgentResult | null, fileName?: unknown): string | null => {
-  if (overwritesHandEdits(cmd, args)) {
-    const sets = handEditsOverwritten(check, args);
-    return sets !== null && sets.length === 0 ? null : overwriteQuestion(sets, fileName, cmd as string);
+  if (updatesConfirm(cmd, args)) {
+    const handSets = overwritesHandEdits(cmd, args) ? handEditsOverwritten(check, args) : undefined;
+    const hand = handSets !== undefined && handSets !== null && handSets.length === 0 ? undefined : handSets;
+    const extra = unrecordedAndDrops(check, args);
+    const none = extra !== null && !extra.unrecorded.length && !extra.drops.length;
+    if (none) return hand === undefined ? null : overwriteQuestion(hand, fileName, cmd as string);
+    return updateQuestion(hand, extra, mayUpdateUnrecorded(args), fileName, cmd as string);
   }
   if (prunesStale(cmd, args)) {
     const c = pruneDeletes(check);
@@ -1410,7 +1490,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   type Ctx = Parameters<typeof streamTo>[0] & { mcpReq: { signal?: AbortSignal; elicitInput(params: unknown, options?: unknown): Promise<{ action: string }> } };
   const elicitTimeoutMs = opts.elicitTimeoutMs ?? ELICIT_TIMEOUT_MS;
   const askBeforeWrite = async (p: { cmd: string; args: unknown; outcome(o: Outcome, error?: unknown): void }, ctx: Ctx): Promise<ReturnType<typeof text> | null> => {
-    if (!overwritesHandEdits(p.cmd, p.args) && !prunesStale(p.cmd, p.args)) return null;
+    if (!updatesConfirm(p.cmd, p.args) && !prunesStale(p.cmd, p.args)) return null;
     if (!elicitsFor(revision, server.getClientCapabilities())) return null;
     const message = writeQuestion(p.cmd, p.args, bridge.checkFor(p.cmd, (p.args as { previewHash?: unknown }).previewHash), bridge.fileName());
     if (message === null) return null;
