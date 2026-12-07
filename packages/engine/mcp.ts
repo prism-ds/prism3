@@ -402,7 +402,7 @@ export const toolDefs = (brandSchema: unknown) => [
     outputSchema: {
       type: 'object',
       properties: {
-        consumption: { type: 'object', description: 'total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for each invented ref, in the spelling it was written in.' },
+        consumption: { type: 'object', description: 'total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for an invented ref when one is close, in the spelling it was written in.' },
         contracts: { type: 'object', description: 'checked / pass / rate / vacuous / coverage / failures / unresolved / leaks — omitted when no pairs were given. vacuous is true when no pair resolved in any mode, so rate 1 measured nothing. coverage is the share of pair-and-mode checks that resolved, 0 to 1. leaks lists pairs measured through a raw palette color (core.palette.*) rather than a role.' },
       },
       required: ['consumption'],
