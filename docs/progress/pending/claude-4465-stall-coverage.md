@@ -26,6 +26,10 @@ change covers both. Harness only: no engine, emission or bundle change, so no ch
   JavaScript loop is planted. A 3 s wait must fail saying the main thread is busy, naming the planted function, and
   showing the renderer's main thread running in the kernel reading. Mutation: 30b's `open` given `watch: false` fails
   it by name.
+- **`#5064` at boot, section 30b (review).** `open` watches the page before the app boots, because a debugger turned on
+  once the page is stuck never lands. A page whose boot click starts a named JavaScript loop (through `open`'s `prep`)
+  must fail its 3 s wait the same way, naming that loop. Mutation: `watchStalls` moved below the `start-example` click
+  fails it by name. The first `#5064` arm passed that mutation, since it stalls only after the page is watched.
 - **`#5066`, section 3044.** The watchdog child now launches a browser, so there are processes to read. Its line must
   end with the reading, through to `MB free`. It still uses the existing test-only 1 s limit
   (`CHROME_SECTION_LIMIT_S`). Mutation: the watchdog's `kernelReading` dropped fails it by name.
