@@ -45,6 +45,7 @@ import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } fr
 import { findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
 import type { CellNode } from './style-guide-cells';
 import { realYield } from './write-components';
+import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
 
 // ── The catalog: what the plan reads ───────────────────────────────────────────────────────────────
@@ -1154,14 +1155,36 @@ const DEFAULT_LEAF = new RegExp(`${ANIM_SEP.replace(/[.*+?^${}()|[\]\\/]/g, '\\$
 const STYLE_GUIDE_ONLY = 'Style guide only';
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-/** The plain name of each Figma animation an entry is added from, by the entry's `styleId` (owner decision A on #4717,
- *  2026-12-04; #4956). The entry's `name` is a localization key on a real host (`motion.preset_name.<snake>`, the
- *  2026-11-29 Mac check on #4694), so it is not read: a change to its format moves no cell. A styleId not here prints as
- *  itself, and an entry with no styleId prints its name as read. */
+/** The plain name of each Figma animation an entry is added from (owner decision A on #4717, 2026-12-04), by the id
+ *  `addAnimationEntryAsync` takes. */
 const ANIMATION_KIND_LABELS: Record<string, string> = {
   Position: 'Position', Scale: 'Scale', Rotation: 'Rotation', Size: 'Size', Opacity: 'Opacity', Path: 'Path', TextStagger: 'Text stagger',
 };
-const animationKindLabel = (e: { styleId?: string; name: string }): string => (e.styleId ? ANIMATION_KIND_LABELS[e.styleId] ?? e.styleId : e.name);
+/** The animation each `props.type` the writer sets belongs to (`write-animation-styles.ts`). `custom` is on more than one,
+ *  so it names none. */
+const ANIMATION_KIND_BY_TYPE: Record<string, string> = {
+  [FIGMA_OPACITY_PROPS.fadeIn]: 'Opacity', [FIGMA_OPACITY_PROPS.fadeOut]: 'Opacity',
+  [FIGMA_POSITION_PROPS.slideIn]: 'Position', [FIGMA_POSITION_PROPS.slideOut]: 'Position',
+  [FIGMA_SCALE_PROPS.scaleIn]: 'Scale', [FIGMA_SCALE_PROPS.scaleOut]: 'Scale',
+};
+/** The animation a localization key's tail names (`motion.preset_name.text_stagger` → `TextStagger`), its `_` or `-` dropped. */
+const ANIMATION_KIND_BY_SLUG: Record<string, string> = Object.fromEntries(Object.keys(ANIMATION_KIND_LABELS).map((k) => [k.toLowerCase(), k]));
+const ANIMATION_KEY_PREFIX = 'motion.preset_name.';
+/** What a Plays cell says for an entry none of the three reads names. DRAFT copy, for the owner (#4956). */
+const ANIMATION_KIND_UNKNOWN = 'Unknown';
+const own = (table: Record<string, string>, key: string | undefined): string | undefined => (key !== undefined && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
+/** An entry's kind, read off the entry itself (#4956). On a real host an entry read back off a style carries a node id as
+ *  its `styleId` (`CodeComponentId:408:54314`, the JOB 133 and 134 Mac checks), which neither matches the add-time id nor
+ *  resolves (`getNodeByIdAsync` throws on a CODE_COMPONENT). So the kind comes first from `props.type` (`fadeIn`,
+ *  `slide_in`, `scaleIn` and their exits), then from the name, a localization key (`motion.preset_name.<kind>`), and only
+ *  then from the `styleId`, which names a kind only as the shim and a fresh add give it. An id is never printed. */
+const animationKindLabel = (e: { styleId?: string; name: string; props?: Readonly<Record<string, unknown>> }): string => {
+  const type = e.props?.type;
+  const byType = own(ANIMATION_KIND_BY_TYPE, typeof type === 'string' ? type : undefined);
+  const byName = e.name.startsWith(ANIMATION_KEY_PREFIX) ? own(ANIMATION_KIND_BY_SLUG, e.name.slice(ANIMATION_KEY_PREFIX.length).replace(/[_-]/g, '').toLowerCase()) : undefined;
+  const kind = byType ?? byName ?? (own(ANIMATION_KIND_LABELS, e.styleId) ? e.styleId : undefined);
+  return kind ? ANIMATION_KIND_LABELS[kind] : ANIMATION_KIND_UNKNOWN;
+};
 
 /**
  * THE ANIMATION-STYLE TABLE (#2857 motion phase 3, Q-PT22 A): one row per animation style the file holds, its reduced
@@ -1658,7 +1681,7 @@ export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?:
   const es = (styles.effect ? await styles.effect() : []) as readonly SgEffectStyle[];
   const ps = (styles.paint ? await styles.paint() : []) as readonly SgPaintStyle[];
   const gs = (styles.grid ? await styles.grid() : []) as readonly SgGridStyle[];
-  const as = (styles.animation ? await styles.animation() : []) as readonly { id: string; name: string; description?: string; animationEntries?: readonly { styleId?: string; name: string }[]; getSharedPluginData?(ns: string, key: string): string }[];
+  const as = (styles.animation ? await styles.animation() : []) as readonly { id: string; name: string; description?: string; animationEntries?: readonly { styleId?: string; name: string; props?: Readonly<Record<string, unknown>> }[]; getSharedPluginData?(ns: string, key: string): string }[];
   const catalog: SgCatalog = {
     collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId })),
     variables: vs.map((v) => ({ id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, valuesByMode: v.valuesByMode, scopes: v.scopes ? [...v.scopes] : undefined })),
