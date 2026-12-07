@@ -254,7 +254,7 @@ const STEP = (headline) => { const w = WORDS(headline); return w ? w[0].toUpperC
 const readSurfaces = (page) => page.evaluate(() => {
   const btn = document.querySelector('[data-p3="update-file"]');
   const busy = btn ? btn.getAttribute('aria-busy') === 'true' : null;
-  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').replace(/ · \d+$/, '').trim() ?? null : null;
+  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').replace(/ · \d+$/, '').replace(/\s*· \d+ of \d+$/, '').trim() ?? null : null;
   // #3326 PR 2 (Q3326.4 A): a build Update file runs is its To add step, inside the run's one row ("Update file"); the
   // run's row is read when there is one, else the Build set row. The run's verdict is the strip's; the build's own words
   // are its step's, and its lines sit in that step behind the step's own disclosure (Q3326.6 A).
@@ -326,6 +326,8 @@ const idleAgain = (page) => page.waitForFunction(() => document.querySelector('[
  *  whether it is set up. Waits on the checklist itself, not on time. */
 const openUpdate = async (page, answer = { present: [], setUp: true }) => {
   const asked = await page.evaluate(() => window.__sets);
+  // #4992 S2: the drawer stays open through a run; an opening reads the file, so an open drawer is closed first.
+  if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.need(page, '[data-p3="update-drawer"]');
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
@@ -336,7 +338,8 @@ const openUpdate = async (page, answer = { present: [], setUp: true }) => {
  *  #1956's other busy controls, not `aria-disabled`, since its click opens the overlay (`shell/update-file.ts`). The
  *  click stays forced so this arm reads the overlay, not Playwright's actionability rules. */
 const reopen = async (page) => {
-  await hooks.click(page.locator('[data-p3="update-file"]'), { force: true });
+  // #4992 S2: the drawer stays open through a run, so it is pressed only while closed (a press would close it).
+  if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), { force: true });
   await hooks.need(page, '[data-p3="update-drawer"]');
 };
 /** #4992 S1: an item's place in the open Queue: 'true' while its row is in the Queue, 'false' while it is under Not in
@@ -858,9 +861,10 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   ok(JSON.stringify(await posts()) === '["file-setup"]' && pending.busy === true && pending.state === 'running' && pending.pending.some((t) => t.includes('Setting up file…')) && !pending.own,
     `#1845 the run starts with Set up file alone, Update file busy and the run's row running on "Setting up file…", with no Set up file row of its own — posted ${JSON.stringify(await posts())}, busy ${pending.busy}, row ${pending.state}, ${JSON.stringify(pending.pending)}`);
   await reopen(page);
-  const line = await page.locator('[data-p3="update-running"]').textContent().catch(() => null);
-  // #3308 (Q3308.4 A): Set up file, Theme, To add, then the cover (#4762: no Style guides on a fresh file).
-  ok(line === 'Step 1 of 4 · Set up file', `#2909 reopened while it runs, Update file says the step it is on — read ${JSON.stringify(line)}`);
+  // #4992 S2 (board B2): the step it is on is its running row, among the rows the run checked out: Set up file, Theme
+  // and the queued set (the cover, the run's fourth step, has no row of its own).
+  const line = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-row"]')].map((r) => `${r.querySelector('.p3-upd-setname')?.textContent}=${r.dataset.state}`));
+  ok(JSON.stringify(line) === '["Set up file=running","Variables and styles=waiting","Button=waiting"]', `#2909 reopened while it runs, Update file says the step it is on (#4992 S2: its row runs) — read ${JSON.stringify(line)}`);
   await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await post(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: '6 pages added, 2 template assets built' });
   await page.waitForFunction(() => window.__posts.includes('apply-theme'), null, { timeout: 4000 }).catch(() => {});

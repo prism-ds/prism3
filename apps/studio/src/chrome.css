@@ -2292,6 +2292,28 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-foot .p3-upd-btns { flex: 1 1 auto; }
 .p3-upd-btns > .p3-btn.p3-upd-go { flex: 1 1 auto; }
 .p3-upd-summaryline { margin: 0; }
+/* #4992 S2 (board B2): the Queue while a run goes. A head over the rows (the rows done, a bar filled by them, the run's
+   clock), then each row's mark (a check done, the chrome's spinner running, a ring waiting) before its name and state;
+   the running row on the selected fill with its own bar and words; a waiting row in the secondary ink. */
+.p3-upd-runhead { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
+.p3-upd-runtext, .p3-upd-runline { margin: 0; }
+.p3-upd-runrow { align-items: flex-start; }
+.p3-upd-runrow > .p3-upd-runmark, .p3-upd-runrow > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); margin-top: var(--p3-space-050); }
+.p3-upd-runrow > .p3-ico { color: var(--p3-ok-icon); }
+.p3-upd-runrow[data-tone="warn"] > .p3-ico { color: var(--p3-warn-icon); }
+.p3-upd-runrow[data-tone="bad"] > .p3-ico { color: var(--p3-bad-icon); }
+.p3-upd-wait { box-sizing: border-box; border: var(--p3-bw-thick) solid var(--p3-line-1); border-radius: var(--p3-radius-pill); }
+.p3-upd-runrow[data-state="running"] { margin: 0 calc(-1 * var(--p3-space-200)); padding-left: var(--p3-space-200); padding-right: var(--p3-space-200); background: var(--p3-fill-1); }
+.p3-upd-runrow[data-state="running"] .p3-upd-setname { font-weight: var(--p3-fw-emphasis); }
+.p3-upd-runrow[data-state="waiting"] .p3-upd-setname { color: var(--p3-text-2); }
+.p3-upd-runrow .p3-upd-rowbar { margin-top: var(--p3-space-050); }
+.p3-upd-runcount:empty { display: none; }
+/* #4992 S2, owner call 8 (2026-12-06): the run's count in tabular digits, its width reserved for the widest it can read in
+   this run (`data-max`, a zero-height line under it), so the button keeps one width as the rows finish. */
+.p3-upd-runcount { display: inline-flex; flex-direction: column; font-variant-numeric: tabular-nums; white-space: pre; }
+.p3-upd-runcount::after { content: attr(data-max); height: 0; overflow: hidden; visibility: hidden; }
+/* The polite line sits beside the drawer, outside its repaint, so it takes the drawer's face itself. */
+.p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
 /* #3083's hand-edits choice takes its own row above Update file: the drawer is 320 wide at every window width. */
 .p3-upd-drawer .p3-upd-handsel { flex-basis: 100%; }
 .p3-upd-setrow { display: grid; gap: 0; }
