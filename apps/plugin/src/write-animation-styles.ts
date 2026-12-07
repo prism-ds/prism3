@@ -33,6 +33,12 @@
  * ownership mark is someone else's: it is left exactly as it is and named in the summary, and no second style is made
  * under the same name. Only the entries are compared: a designer's description is replaced, as before.
  *
+ * A STYLE THE BRAND NO LONGER WRITES IS LEFT IN PLACE, AND LISTED (owner decision Q-MF3 A on #2857, 2026-12-07). The
+ * three travel styles (the Tabs underline, the Switch thumb, the Segmented pill) are style-guide rows now, so the plan
+ * has no row for them. A file an earlier build themed still holds them, and layers may play them, so they are never
+ * removed or rewritten: each style carrying Prism3's mark under a name no row has is named, in one line of the run's
+ * summary, as a style the brand no longer writes, as the orphan variables and styles are (`main.ts`, #1737).
+ *
  * NOT EVERY FIGMA HAS IT. `supportsAnimationStyles` reads the host for the API; a host without it (an older Figma, the
  * paste harness) skips the stage and says so, and every other stage of the apply is unaffected.
  *
@@ -200,6 +206,9 @@ export type AnimationStylesResult = {
   kept?: string[];
   /** Q-MF4 A: rows whose name a style without Prism3's mark already holds, left alone. */
   theirs?: string[];
+  /** Q-MF3 A: Prism3's styles under a name the plan no longer has (the travel styles an earlier build wrote), left in
+   *  place, in the file's order. */
+  noLongerWritten?: string[];
 };
 
 /** Writes the plan. Idempotent: a style is found by name and keeps its identity; its entries are replaced. */
@@ -221,7 +230,8 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
   const varByName = await bindingTargets(api.variables, bindIn);
   // Two styles under one name: Prism3's own wins, so a stranger's same-named style never hides it.
   const byName = new Map<string, AnimationStyleNode>();
-  for (const s of await api.getLocalCustomAnimationStylesAsync()) {
+  const local = await api.getLocalCustomAnimationStylesAsync();
+  for (const s of local) {
     const had = byName.get(s.name);
     if (!had || (!isMarkedOwned(had) && isMarkedOwned(s))) byName.set(s.name, s);
   }
@@ -361,7 +371,10 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     try { s.setSharedPluginData?.(NOT_CARRIED_NS, WRITTEN_KEY, entriesPrint(s)); } catch { /* best-effort, as the ownership mark is */ }
     await tick?.();
   }
-  return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses, kept, theirs };
+  // Q-MF3 A: Prism3's own styles that no row wrote, read after the loop so a style renamed in place is under its new name.
+  const planned = new Set(plan.styles.map((r) => r.name));
+  const noLongerWritten = local.filter((s) => isMarkedOwned(s) && !planned.has(s.name)).map((s) => s.name);
+  return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses, kept, theirs, noLongerWritten };
 };
 
 /** Apply Theme's summary line for this stage (DRAFT copy, #2857): how many styles, and how many values they don't carry
@@ -378,15 +391,19 @@ export const animationStylesNote = (r: AnimationStylesResult): string => {
   return `${head}; ${r.misses.length} ${r.misses.length === 1 ? 'value' : 'values'} not written: ${shown}${r.misses.length > 3 ? '; …' : ''}`;
 };
 
-/** The first three names, and how many more (DRAFT copy, #2857). */
+/** The first three names, and how many more (#2857; the overflow's wording owner-approved 2026-12-07, on #5102). */
 const namedFew = (names: readonly string[]): string =>
   `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`;
-/** Q-MF4 A: the summary's lines for the styles this stage left alone, one item each (DRAFT copy, #2857): the hand-edited
- *  styles it kept, in one line, and each row a stranger's style already holds, the first three named. */
+/** Q-MF4 A: the summary's lines for the styles this stage left alone, one item each (#2857; owner-approved 2026-12-07,
+ *  on #5102): the hand-edited styles it kept, in one line, and each row a stranger's style already holds, the first three
+ *  named. Q-MF3 A: Prism3's styles the brand no longer writes, in one line, the first three named (owner-approved 2026-12-07). */
 export const animationStylesLeftNotes = (r: AnimationStylesResult): string[] => {
-  const kept = r.kept ?? [], theirs = r.theirs ?? [];
+  const kept = r.kept ?? [], theirs = r.theirs ?? [], gone = r.noLongerWritten ?? [];
   return [
-    ...(kept.length ? [`Kept your edits to ${kept.length} animation ${kept.length === 1 ? 'style' : 'styles'}: ${namedFew(kept)}. Prism3 didn't rewrite them.`] : []),
+    ...(gone.length ? [`${gone.length} animation ${gone.length === 1 ? 'style' : 'styles'} the brand no longer writes: ${namedFew(gone)}.`] : []),
+    // One kept style is "it", two or more "them" (owner decision 2026-12-07, on #5116). The overflow needs more than three,
+    // so it is always "them".
+    ...(kept.length ? [`Kept your edits to ${kept.length} animation ${kept.length === 1 ? 'style' : 'styles'}: ${namedFew(kept)}. Prism3 didn't rewrite ${kept.length === 1 ? 'it' : 'them'}.`] : []),
     ...theirs.slice(0, 3).map((n) => `${n}: a style of yours already has this name, so Prism3 left it alone.`),
     ...(theirs.length > 3 ? [`${theirs.length - 3} more styles of yours already have Prism3's names, so Prism3 left them alone.`] : []),
   ];

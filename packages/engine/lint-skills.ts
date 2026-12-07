@@ -1081,12 +1081,12 @@ const OWNER_RULES: OwnerRule[] = [
     resolve: [],
   },
   {
-    // Owner decision 7175625635 (A): Composed is built only from Prism3's own parts, never a stand-in. The worked
+    // Owner decision 7175625635 (A): Composed is built only from Prism3's own parts, never a substitute. The worked
     // example's brief asks for a card, which Prism3 only plans, so the example leaves it out and names it.
     id: '#4468 the worked ledger leaves out what Prism3 lacks',
     skills: ['prism3-build-ui'],
     roles: [],
-    must: [/"Not built: the card/, /no card component yet \(it is planned\)/, /rather than build a stand-in/],
+    must: [/"Not built: the card/, /no card component yet \(it is planned\)/, /rather than build a substitute\b/],
     resolve: [],
   },
   {
@@ -1106,6 +1106,81 @@ const OWNER_RULES: OwnerRule[] = [
     section: '## The self-check',
     roles: [],
     must: [/render the build/i, /light and dark/i, /phone width/i, /desktop width/i, /then write the ledger/i, /\*\*Unsure\*\*/],
+    resolve: [],
+  },
+  // #4635 (follow-ups from the #4632 build-screens test, wording owner-approved 2026-12-07 on #5105): the pieces that belong
+  // in `prism3-build-ui`, each held to its section. Item 4 (neutral beside destructive) is #4604's rule, above.
+  {
+    // 1. "Say what you can't build" doesn't forbid coded components: in code, a catalog component is built as the
+    // stack's equivalent restyled to its spec, recorded as a stand-in; a planned name still gets no stand-in.
+    id: '#4635 in code, a catalog component is built from its spec',
+    skills: ['prism3-build-ui'],
+    section: "## Say what you can't build",
+    roles: [],
+    must: [/No Prism3 component ships as\s+code yet/, /restyled to that component's spec/, /`planned` list has none/, /`prism3-build-screens`/, /\*\*Stand-ins\*\*/],
+    resolve: [],
+  },
+  {
+    // 2. The shadcn/ui and Tailwind exports, and where their install steps live.
+    id: '#4635 the shadcn/ui and Tailwind themes',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/shadcn\/ui or Tailwind/, /--shadcn --tailwind/, /`export_theme`/, /`apps\/studio\/README\.md`/],
+    resolve: [],
+  },
+  {
+    // 3. The rendered check at fixed widths, with overlays open and closed.
+    id: '#4635 rendered check: fixed widths, overlays open and closed',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/phone width \(390px\)/, /desktop width \(1280px\)/, /open and closed/, /scroll sideways/],
+    resolve: [],
+  },
+  // 3, continued: one rule per pass, since each pass is its own bullet (a block), so dropping one fails by name.
+  {
+    id: '#4635 rendered check: the keyboard path',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/keyboard path/i, /Escape closes/, /focus returns/],
+    resolve: [],
+  },
+  {
+    id: '#4635 rendered check: reduced motion',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/`prefers-reduced-motion`/, /becomes a fade/, /`prism3-motion`/],
+    resolve: [],
+  },
+  {
+    id: '#4635 rendered check: hover',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/\*\*Hover\.\*\*/, /hover state is the spec's/],
+    resolve: [],
+  },
+  // #4180 (owner decision C, 2026-12-07, on #5105): until a stock build takes any brand (#5117), rule 3 says that full
+  // CSS custom properties for your own brand need a Style Dictionary build of the base and overlay files.
+  {
+    id: '#4180 full CSS for your own brand needs a Style Dictionary build',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/\bFull CSS custom properties for your own brand\b/, /\bStyle Dictionary build\b/, /\bbase and\s+overlay files\b/, /\(#5117\)/],
+    resolve: [],
+  },
+  // #2874 (owner decision B, (c), 2026-12-07, on #5105): the owner's sentence, word for word, held to the rules. It
+  // can't conflict with Nav item: a page-to-page row is one real link, never a Tab.
+  {
+    id: '#2874 a navigation row is a Nav item, never a Tab',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/\bA\s+navigation\s+row\s+that\s+goes\s+to\s+another\s+page\s+is\s+a\s+Nav\s+item\s+\(one\s+real\s+link\),\s+never\s+a\s+Tab\./],
     resolve: [],
   },
   // #4469 part 1 (owner decision A): a layer built by hand because no component fits is named `GAP / …`, the
@@ -1169,6 +1244,52 @@ const OWNER_RULES: OwnerRule[] = [
     section: '## 9.',
     roles: [],
     must: [/end-of-job note/i, /instances you placed/i, /`GAP \/ ` layers/, /worth suggesting/i],
+    resolve: [],
+  },
+  // #2874 (owner decision, 2026-12-07): a px value between two tokens. Ask the person once, at the start of a rebind,
+  // whether to snap or keep; with no answer, a delta of 4px or less snaps and is listed as a shift, a larger one stays
+  // raw, flagged and proposed as a token; every shift is reported with its before and after values; and a raw value is
+  // never left bound to another library's variable or style, which the rogue-binding audit counts. It replaces "apply the
+  // raw value, never snap it". One rule per bullet, held to its section, so dropping any one fails by its own id.
+  // The 4px pattern is bounded to its sentence ([^.]*?), so it cannot borrow "list it as a shift" from the next bullet.
+  {
+    id: '#2874 ask once, at the start of a rebind (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/ask once, at the start of a rebind/i, /snap to the nearest token, or stay exactly as designed/i, /sets the default for the whole run/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 with no answer, 4px decides (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/decide by the delta/i, /threshold is 4px, the starting\s+default/i, /\*\*4px or less:\*\* snap to the nearest token[^.]*?list it as a\s+shift/, /\*\*More than 4px:\*\* keep the raw value, flag it, and propose it as a token/],
+    resolve: [],
+  },
+  {
+    id: '#2874 report every shift, before and after (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/report every shift with its before and after values/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 raw means raw (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/\*\*Raw means raw\.\*\*/, /never left bound to another\s+library's variable or style/i, /rogue-binding\s+audit/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 the audit counts a raw value left bound (section 7)',
+    skills: ['prism3-rebind'],
+    section: '## 7.',
+    roles: [],
+    must: [/\*\*Raw means raw\.\*\*/, /legacy library's variable or style is rogue/i],
     resolve: [],
   },
   // #4467 (owner decision A): with the MCP, an agent lists the components, then gets each one it places, before it
@@ -1437,7 +1558,7 @@ export const ownerRuleFindings = (rule: OwnerRule, skillText: (name: string) => 
 //     component id. Checks 1-3 read only token paths, so `password-input` for `password-field` passed.
 //   · **Composed:** the same for each code span, and it names at least one registered component, so it says what it
 //     was built from. And no component that exists only in a `planned` list (`card`, `form`, `split-button`) appears in
-//     it, in code or in prose: Composed is built only from Prism3's own parts, never a stand-in for a missing one (owner
+//     it, in code or in prose: Composed is built only from Prism3's own parts, never a substitute for a missing one (owner
 //     decision 7175625635). Before, the card could sit under Composed while the report also called it not built.
 // The oracles are the registry (`componentDefs`) and its `planned` lists; the subject is the skill text.
 export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, plannedOnly: ReadonlySet<string> = new Set()): Finding[] => {
@@ -1462,7 +1583,7 @@ export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, 
     const words = body.toLowerCase();
     for (const p of plannedOnly) {
       const re = new RegExp(`(^|[^a-z0-9-])(${p.replace(/-/g, '[- ]')})(?![a-z0-9-])`, 'i');
-      if (re.test(words)) out.push({ file, kind: 'ledger component', detail: `the worked ledger's **Composed** names \`${p}\`, which exists only in a \`planned\` list: a stand-in for a missing component, not a composition (leave it out and name it)` });
+      if (re.test(words)) out.push({ file, kind: 'ledger component', detail: `the worked ledger's **Composed** names \`${p}\`, which exists only in a \`planned\` list: a substitute for a missing component, not a composition (leave it out and name it)` });
     }
   }
   return out;

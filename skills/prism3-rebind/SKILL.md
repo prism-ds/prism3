@@ -62,7 +62,7 @@ decision for the owner (section 6), and most become component work.
    instance in scope, along with what each is bound to. Map every distinct value to a Prism3 role once, in
    one shared table (against library keys on the section 8 path), with a confidence: exact, close (give the ΔE or the px), judgment, or gap. Every
    judgment row becomes an owner question **before** any write. Rows are referenced by ID from each
-   screen, so a value is decided once.
+   screen, so a value is decided once. A px value between two tokens follows the snap rule below.
 2. **Fonts.** Call `figma.listAvailableFontsAsync()` in the runtime that will write, and check every family
    and style in scope against it. Figma refuses to edit a text node's characters unless all its fonts load,
    and refuses to place a component whose text uses an unloaded font. A cloud runtime may lack fonts a
@@ -124,6 +124,29 @@ decision for the owner (section 6), and most become component work.
     Fixing them in the build is a copy decision, not a technical one.
 19. **Plugin widgets inside a design frame** (a research-tool card, a third-party embed) are designer
     artifacts. Leave them out of the inventory and the build, and report them.
+
+### A value between two tokens: ask once, then snap or keep
+
+A design value can sit between two tokens: a 14px gap on a scale with 12 and 16, a 6px radius between 4
+and 8. Search every FLOAT variable first, aliases resolved; a value that matches one is bound to it and
+is not a question. This rule covers px values (spacing, padding, gap, radius, size, stroke width).
+Colors go through the mapping pass, by role and ΔE.
+
+- **Ask once, at the start of a rebind.** Before the first write, ask the person running the rebind:
+  should a value that sits between two tokens snap to the nearest token, or stay exactly as designed?
+  Their answer sets the default for the whole run, so don't ask again per value or per screen.
+- **With no answer, decide by the delta** to the nearest token. The threshold is 4px, the starting
+  default.
+  - **4px or less:** snap to the nearest token (a tie goes to the larger), bind it, and list it as a
+    shift.
+  - **More than 4px:** keep the raw value, flag it, and propose it as a token. Never add a token to the
+    library yourself.
+- **Report every shift with its before and after values:** the node, the property, the design value,
+  and the token with its value (`14 → space/200 (16)`). A shift missing from the report is a change no
+  one approved.
+- **Raw means raw.** A value that isn't bound to a Prism3 variable is never left bound to another
+  library's variable or style. Unbind it and write the value back as a plain number. The rogue-binding
+  audit counts one still bound as rogue (section 7).
 
 ### Read the component manifest before searching the library
 
@@ -195,7 +218,7 @@ before you search the file's whole library listing: one call answers what a sear
   Activity or a result, run `activity` instead of asking them to paste it. It returns what the Activity drawer
   shows: each run's verdict, lines and causes (why, what stays, what to do), Update file's steps, and what is
   running now with its phase.
-- **Log per screen:** what was placed, every snap (value → step), every override, every gray or color snapped
+- **Log per screen:** what was placed, every shift (value before → token and value after), every override, every gray or color snapped
   to a role (for owner review), and everything left unbound. The left list is a to-do list with expected false
   positives (paints the run itself has bound).
 - **Screenshot after every component swap and compare with the original.** Some faults never show in the
@@ -224,8 +247,8 @@ before you search the file's whole library listing: one call answers what a sear
 ### Spacing
 
 - **The default rule, until the owner sets another:** for each row role, per breakpoint, take the value
-  most frames use and give it to every frame. Snap it to the nearest space step (a tie goes to the larger
-  step) and bind it. Remove spacers of 150px or more, and give that row the role's majority value. If a
+  most frames use and give it to every frame. Bind it to the space step it matches; a value between two
+  steps follows the snap rule (section 2). Remove spacers of 150px or more, and give that row the role's majority value. If a
   spacer is the only value a role has, borrow the other breakpoint's value and flag it. A value already
   bound in an earlier, decided step isn't unified again.
 - **Spacers take two forms:** large padding, and fixed-height frames with no children and no fill. Scan
@@ -235,8 +258,9 @@ before you search the file's whole library listing: one call answers what a sear
 - **After removing a spacer, screenshot the bottom of the frame** before changing a band. If the space
   below is gone, that is an owner question.
 - **An owner's value can be off the token scale.** Search every FLOAT variable first, aliases resolved.
-  If none matches, apply the raw value, flag it and propose a token. Never snap it, and never add a token
-  to the library yourself.
+  If none matches, the snap rule decides (section 2): the person's answer at the start of the run, or
+  the 4px threshold without one. A value kept raw is flagged and proposed as a token, and never left
+  bound to the legacy library.
 
 ### Building a local component: a variant only when layout or structure changes
 
@@ -270,7 +294,9 @@ axis and its reason, in the log.
 | A legacy grid style counts as a rogue binding | `gridStyleId` points at the legacy library | Apply the Prism3 grid style for the frame's breakpoint (named by the breakpoint: `sm`, `md`, …). Only if the design's grid differs from it, unlink with `setGridStyleIdAsync('')`, write back identical `layoutGrids`, and log the difference as a gap |
 | Already-bound paints slip past a value table | A pass that classifies raw paints by color skips paints that already carry a binding, including ones bound to the **legacy** library | Treat "bound to a remote variable" exactly like raw (on the library path, "remote and not one of Prism3's keys", section 8) |
 | An uninstalled font hangs the load | `loadFontAsync` on an unlisted font can take most of the call budget to fail | Never load an unlisted font. A text node that uses one can still take a Prism3 text style: load only the style's font and call `setTextStyleIdAsync`. Only character edits need the missing font |
-| `node.textStyleId = …` throws | With `"documentAccess": "dynamic-page"` in the manifest, `textStyleId` is read-only; the typings say to use `setTextStyleIdAsync` | `await node.setTextStyleIdAsync(id)` |
+| `node.textStyleId = …` throws | With `"documentAccess": "dynamic-page"` in the manifest, `textStyleId` is read-only; the typings say to use `setTextStyleIdAsync`. `fillStyleId` is read-only the same way | `await node.setTextStyleIdAsync(id)`, and `await node.setFillStyleIdAsync(id)` for a fill style. To clear a fill style, `setFillStyleIdAsync('')` |
+| A cloned variant lands on the page, not in its set | `clone()` parents the copy under `figma.currentPage`, so a member you copy to make a new variant sits outside the component set | `set.appendChild(copy)` straight after the clone, before anything else. Add the set's members and rename its axes first, and wire its prototype reactions last: a Change to reaction is refused unless its destination is a variant of the same set |
+| The agent link stalls behind a backgrounded window | A command sent through the plugin's agent link waits while the Figma window is in the background, and a run that times out there may still finish. Every entry already in the inbox when the owner switches the link on is answered `stale`, not run | Ask the owner to keep the Figma window in front during a pass. When a command stalls, read the mailbox first: the plugin's `link` state, its `claimed` list and the command's `result:<id>`. Resend each command answered `stale` after the switch-on. Write each script so a second run checks for what the first one already built |
 | A FILL instance of a hugging component doesn't stretch its parts | Placed to fill a column, the field's label stretches but its input box keeps its minimum width | Override the nested part to FILL on the instance (legal, still attached), and file it |
 | `createAutoLayout` isn't part of the plugin API | It isn't in the plugin typings, so a script written against it fails at its first call | `createFrame()`, then set the layout mode and auto sizing |
 | Mixed values are Symbols | A mixed `cornerRadius` or `strokeWeight` throws inside a template string | Guard for a Symbol before formatting |
@@ -295,6 +321,7 @@ axis and its reason, in the log.
 | A plugin restart wipes `globalThis` | A UI reload keeps the helpers you defined, but closing and reopening the plugin clears them, so the next call fails with "not defined" mid-pass | Keep the helpers in one bootstrap script you can resend, and start each call by checking that a helper exists |
 | Links inside a long paragraph overflow | Built as text pieces and `link` instances in a wrapping row, a long piece of text doesn't wrap, and the paragraph runs off the frame | Use one text node in the body style, and give each link's character range the matching `*-link` text style (the engine emits one per body style) |
 | A large result doesn't fit through the bridge's reply | Returning a snapshot of hundreds of instances can run to megabytes, far beyond what an agent should read | Keep the data on `globalThis` and return it in one call; if your harness writes an oversized result to a file, process that file with a script instead of reading it |
+| Hover doesn't play | A hover reaction plays only in Present mode, from a top-level frame. On the canvas it never plays | Check hover in Present mode, starting from the top-level frame that holds the component. Don't rebuild a reaction because the canvas shows no hover |
 | Sticky isn't settable | The plugin can't make a layer Sticky: the pinned typings have no property for it. Fixed is settable, through the parent frame's `numberOfFixedChildren`. | An owner step in the UI: Prototype, then Sticky |
 | A created node that is never appended stays on the current page | `createFrame()` and `createText()` land on whatever page is current; a helper that builds a node and uses it only sometimes, or a call that fails halfway, leaves orphans, sometimes on a page you were told not to touch | Append each node to its parent in the same step. After a pass, sweep the root of every page for nodes created in this session, check each one's contents, and remove only your own |
 | Screenshots render the active file only | A second connected file can't be screenshotted | Read its geometry back through the bridge, in that file |
@@ -385,6 +412,8 @@ gradient styles first), hidden leftovers the owner deferred. Finish by recheckin
   listed too (section 8, step 5).
 - **Exempt the placeholder (FPO) fill and deliberate component states** from consistency checks.
 - **An instance's own padding isn't a raw value.** Leave instance nodes out of the unbound-spacing scan.
+- **Raw means raw.** A value the snap rule kept raw (section 2) is a plain number. One still bound to
+  the legacy library's variable or style is rogue: unbind it, write the value back, and count it here.
 - **Count the `GAP / ` layers by name:** every layer whose name starts with the prefix (section 1). They are
   built by hand on purpose, so they are not rogue; report the count, and each one's name and screen, beside
   "left on purpose".
@@ -463,7 +492,8 @@ Log the library's name, every key imported, every import that failed and its rea
 
 ## 9. What to hand back
 
-- Per screen: placed components, overrides, snaps, grays for review, and what was left on purpose.
+- Per screen: placed components, overrides, every shift with its before and after values, every raw
+  value kept with the token it proposes, grays for review, and what was left on purpose.
 - **The end-of-job note:** the Prism3 instances you placed, by component and count; the `GAP / ` layers you
   built by hand, each with what it stands for; and the components worth suggesting, starting with the gaps
   that more than one screen needed.

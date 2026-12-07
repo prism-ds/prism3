@@ -152,11 +152,14 @@ const EXPECTED_STYLES = [
   ...pair('Accordion/expand/panel'), 'Accordion/expand/indicator/default',
   ...pair('Accordion/collapse/panel'), 'Accordion/collapse/indicator/default',
   // #4761 (owner decision A, 2026-12-02): the Tabs panel's cross-fade is a style per panel, the outgoing and the incoming.
-  'Tabs/select/underline/default', ...pair('Tabs/select/panel/outgoing'), ...pair('Tabs/select/panel/incoming'),
-  'Switch/toggle/thumb/default', 'Segmented/select/pill/default',
+  // Q-MF3 A (2026-12-07): the Tabs underline, the Switch thumb and the Segmented pill travel, and have no style.
+  ...pair('Tabs/select/panel/outgoing'), ...pair('Tabs/select/panel/incoming'),
 ];
-/** The 59 names a file written before #4761 holds, typed: the same, with the Tabs panel one style, not two sides. */
-const BEFORE_4761 = [...EXPECTED_STYLES.filter((n) => !/^Tabs\/select\/panel\//.test(n)), ...pair('Tabs/select/panel')];
+/** The three travel styles a build before Q-MF3 A wrote (#4765 decision B), typed: a file it themed still holds them. */
+const TRAVEL_STYLES = ['Tabs/select/underline/default', 'Switch/toggle/thumb/default', 'Segmented/select/pill/default'];
+/** The 59 names a file written before #4761 holds, typed: the same, with the Tabs panel one style, not two sides, and
+ *  the three travel styles. */
+const BEFORE_4761 = [...EXPECTED_STYLES.filter((n) => !/^Tabs\/select\/panel\//.test(n)), ...pair('Tabs/select/panel'), ...TRAVEL_STYLES];
 /** Which style each pre-#4761 one becomes: itself, but the Tabs panel, which is now its incoming side (it played the host's
  *  default fade-in before). Typed by hand. */
 const AFTER_4761: Record<string, string> = { 'Tabs/select/panel/default': 'Tabs/select/panel/incoming/default', 'Tabs/select/panel/reduced': 'Tabs/select/panel/incoming/reduced' };
@@ -167,9 +170,11 @@ const PATTERNS = ['dialog/enter', 'dialog/exit', 'dialog/bottom/enter', 'dialog/
   'tooltip/show', 'tooltip/hide', 'popover/open', 'popover/close', 'accordion/expand', 'accordion/collapse', 'fade/in', 'fade/out', 'hover', 'pressed',
   'pressed/release', 'tabs/select', 'switch/toggle', 'segmented/select'];
 /** Style-guide only, since no animation entry carries a fill color (the 2026-11-26 check, Q-PT18 A): hover and press
- *  entirely, and the switch's and the segmented control's reduced cue, which is their color change. */
+ *  entirely, and the switch's and the segmented control's reduced cue, which is their color change. And each travel
+ *  (Q-MF3 A, 2026-12-07): the switch and the segmented control move nothing else, so they have no style at all. */
 const GUIDE_ONLY = ['hover', 'pressed', 'pressed/release'];
 const REDUCED_GUIDE_ONLY = ['switch/toggle', 'segmented/select'];
+const TRAVEL_ONLY = ['switch/toggle', 'segmented/select'];
 const PRESET_VAR = new RegExp(`^${ROOT}/motion/preset/[a-z]+(/exit)?/(duration|easing|delay|duration-reduced)$`);
 
 // ---- run ----------------------------------------------------------------------------------------------------------
@@ -189,15 +194,24 @@ ok(first.written && missing.length === 0 && extra.length === 0 && written.length
 // A written name's pattern, read back from its folder: "Dialog/bottom/enter/panel/default" → dialog/bottom/enter.
 const pathOf = (name: string) => name.split('/').map((seg) => seg.toLowerCase()).join('/');
 const patternOf = (name: string) => PATTERNS.filter((p) => pathOf(name).startsWith(`${p}/`) || pathOf(name).startsWith(`state/${p}/`)).sort((a, b) => b.length - a.length)[0];
-const noStyle = PATTERNS.filter((p) => !GUIDE_ONLY.includes(p) && !written.some((n) => patternOf(n) === p && n.endsWith('/default')));
+const noStyle = PATTERNS.filter((p) => !GUIDE_ONLY.includes(p) && !TRAVEL_ONLY.includes(p) && !written.some((n) => patternOf(n) === p && n.endsWith('/default')));
 const noReduced = PATTERNS.filter((p) => !GUIDE_ONLY.includes(p) && !REDUCED_GUIDE_ONLY.includes(p) && !written.some((n) => patternOf(n) === p && n.endsWith('/reduced')));
 ok(written.every((n) => /\/(default|reduced)$/.test(n)), `every style sits in its pattern's folder as default or reduced, with nothing loose beside it (loose: ${written.filter((n) => !/\/(default|reduced)$/.test(n)).join(', ') || 'none'})`);
 ok(noStyle.length === 0 && noReduced.length === 0,
   `every pattern has a style and a reduced style, but the style-guide-only ones (no style: ${noStyle.join(', ') || 'none'}; no reduced style: ${noReduced.join(', ') || 'none'})`);
-const guide = new Set(plan.guideOnly.map((g) => `${g.pattern}${g.reduced ? ' (reduced)' : ''}`));
-const wantGuide = [...GUIDE_ONLY.flatMap((p) => [p, `${p} (reduced)`]), ...REDUCED_GUIDE_ONLY.map((p) => `${p} (reduced)`)];
+const guide = new Set(plan.guideOnly.map((g) => `${g.pattern}${g.element ? ` ${g.element}` : ''}${g.reduced ? ' (reduced)' : ''}`));
+const wantGuide = [...GUIDE_ONLY.flatMap((p) => [p, `${p} (reduced)`]), ...REDUCED_GUIDE_ONLY.map((p) => `${p} (reduced)`),
+  'tabs/select underline', 'switch/toggle thumb', 'segmented/select pill'];
 ok(wantGuide.every((g) => guide.has(g)) && guide.size === wantGuide.length,
-  `the style-guide-only rows are hover and press, and the switch's and segmented control's reduced cue, each with its reason (${[...guide].join(', ')})`);
+  `the style-guide-only rows are hover and press, the switch's and segmented control's reduced cue, and the three travels, each with its reason (${[...guide].join(', ')})`);
+// Q-MF3 A (2026-12-07): each travel's reason, typed whole (owner-approved 2026-12-07, from the options comment), and no travel entry
+// anywhere in the plan.
+const travelWhy = plan.guideOnly.filter((g) => g.element && ['underline', 'thumb', 'pill'].includes(g.element)).map((g) => g.why);
+ok(travelWhy.length === 3 && travelWhy.every((w) => w === 'A travel moves between two places in the layout, and no token holds that distance.'),
+  `Q-MF3: each travel's style-guide row gives its reason (${JSON.stringify([...new Set(travelWhy)])})`);
+const travelEntries = plan.styles.filter((st) => st.entries.some((e) => e.kind === 'travel')).map((st) => st.name);
+ok(travelEntries.length === 0 && TRAVEL_STYLES.every((n) => !written.includes(n)),
+  `Q-MF3: no style holds a travel, and none of the three travel styles is written (with a travel: ${travelEntries.join(', ') || 'none'}; written: ${TRAVEL_STYLES.filter((n) => written.includes(n)).join(', ') || 'none'})`);
 
 console.log('\nevery entry binds a published preset variable, never a primitive');
 const entries = host.styles.flatMap((s) => s.animationEntries.map((e) => ({ style: s.name, e })));
@@ -394,39 +408,33 @@ console.log('\nnothing the plan carries is dropped silently (#4608 review, findi
 // What is not written yet (#2857): a self-sized slide's distance (no property for it is named). Each one the executor
 // drops must be a named miss, and must ride on the style. Typed for the default brand: the four self-sized panel slides
 // carry their own-size distance. Every edge is written now (bottom sheet and toast #4707, end panel #4768), so none is here.
-// #4765, owner decision B: each change half's travel (the Tabs underline, the Switch thumb, the Segmented pill) is not
-// carried either, and says so the same way, with its own reason in the report.
+// A travel (#4765) is no longer a style at all (Q-MF3 A), so it is no miss either.
 const NOT_CARRIED_WANT: Record<string, string[]> = {
   'Dialog/bottom/enter/panel/default': ['its own-size distance'],
   'Dialog/bottom/exit/panel/default': ['its own-size distance'],
   'Dialog/end/enter/panel/default': ['its own-size distance'],
   'Dialog/end/exit/panel/default': ['its own-size distance'],
-  'Tabs/select/underline/default': ['where it travels from and to'],
-  'Switch/toggle/thumb/default': ['where it travels from and to'],
-  'Segmented/select/pill/default': ['where it travels from and to'],
 };
 // Each one's miss, typed whole: what it names and why.
 const MISS_WANT: Record<string, RegExp> = {
   'its own-size distance': /: its own-size distance is not written yet, because Figma's property for it is not named \(#2857\)$/,
-  'where it travels from and to': /: where it travels from and to is not written yet, because how Figma plays a travel is not settled \(#4765\)$/,
 };
 const stamped = (h: typeof host, name: string): string[] => { const raw = h.styles.find((s) => s.name === name)?.getSharedPluginData('prism3', 'animation-not-carried'); return raw ? JSON.parse(raw) : []; };
 const stampOff = host.styles.filter((s) => JSON.stringify(stamped(host, s.name).sort()) !== JSON.stringify([...(NOT_CARRIED_WANT[s.name] ?? [])].sort())).map((s) => `${s.name}: ${JSON.stringify(stamped(host, s.name))}`);
-ok(stampOff.length === 0, `#4765: each style carries the list of what it doesn't carry yet, and only those seven do, four distances and three travels (off: ${stampOff.slice(0, 3).join('; ') || 'none'})`);
+ok(stampOff.length === 0, `#4765: each style carries the list of what it doesn't carry yet, and only those four do, the own-size distances (off: ${stampOff.slice(0, 3).join('; ') || 'none'})`);
 const missFor = (r: { misses: string[] }, style: string, what: RegExp) => r.misses.some((m) => m.startsWith(`${style}: `) && what.test(m));
 const missOff = Object.entries(NOT_CARRIED_WANT).flatMap(([style, whats]) => whats.filter((w) => !missFor(first, style, MISS_WANT[w])).map((w) => `${style}: ${w}`));
-ok(missOff.length === 0 && first.misses.length === 7, `#4765: every own-size distance and travel the executor doesn't write is a named miss in its report, with its reason, 7 in all (missing: ${missOff.join('; ') || 'none'}; ${first.misses.length} misses)`);
+ok(missOff.length === 0 && first.misses.length === 4, `#4765: every own-size distance the executor doesn't write is a named miss in its report, with its reason, 4 in all (missing: ${missOff.join('; ') || 'none'}; ${first.misses.length} misses)`);
 // No silent drop, read off the plan the executor was given: every entry with an edge or a self-sized distance has, in
 // what landed, either the value or a miss naming its style.
-const silent = plan.styles.flatMap((st) => st.entries.filter((e) => (e.from || (e.distance && 'self' in e.distance) || e.kind === 'travel'))
+const silent = plan.styles.flatMap((st) => st.entries.filter((e) => (e.from || (e.distance && 'self' in e.distance)))
   .filter((e) => {
     const landed = host.styles.find((h) => h.name === st.name)?.animationEntries.find((x) => x.styleId === 'Position');
     const edgeOk = !e.from || landed?.props.direction !== undefined || first.misses.some((m) => m.startsWith(`${st.name}: the edge it slides from`));
     const sizeOk = !(e.distance && 'self' in e.distance) || first.misses.some((m) => m.startsWith(`${st.name}: its own-size distance`));
-    const travelOk = e.kind !== 'travel' || first.misses.some((m) => m.startsWith(`${st.name}: where it travels from and to`));
-    return !edgeOk || !sizeOk || !travelOk;
+    return !edgeOk || !sizeOk;
   }).map(() => st.name));
-ok(silent.length === 0, `#4765: no entry's edge, own-size distance or travel is dropped without a miss (silent: ${[...new Set(silent)].join(', ') || 'none'})`);
+ok(silent.length === 0, `#4765: no entry's edge or own-size distance is dropped without a miss (silent: ${[...new Set(silent)].join(', ') || 'none'})`);
 
 console.log('\n#4707: each entry binds its preset\'s delay');
 // Every entry's `delay` binds the delay variable of the same preset its duration binds, zero or not, so re-pointing a
@@ -534,14 +542,12 @@ ok(exitSlideWant > 0 && exitSlides.length === exitSlideWant && exitSlideOff.leng
   `#4755: every exit's slide plays out (${exitSlides.length - exitSlideOff.length} slide_out of ${exitSlideWant} exit slides in the plan; off: ${exitSlideOff.slice(0, 3).join(', ') || 'none'})`);
 ok(enterSlideWant > 0 && enterSlides.length === enterSlideWant && enterSlideOff.length === 0,
   `#4755: every enter's slide plays in (${enterSlides.length - enterSlideOff.length} slide_in of ${enterSlideWant} enter slides in the plan; off: ${enterSlideOff.slice(0, 3).join(', ') || 'none'})`);
-// OWNER DECISION B (#4765, 2026-12-04, comment 7429616234; replacing the HELD arm): a `change` half's travel (the Tabs
-// underline, the Switch thumb, the Segmented pill) also lands on Position, writes no `type`, and keeps the host's
-// default. Its style records the travel as not carried (the arm above, and the style guide's row below). Typed by hand,
-// never read from `half`.
-const TRAVEL_STYLES = ['Tabs/select/underline/default', 'Switch/toggle/thumb/default', 'Segmented/select/pill/default'];
-const travelOff = TRAVEL_STYLES.filter((n) => !host.styles.find((st) => st.name === n)?.animationEntries.some((e) => e.styleId === 'Position') || positionTypeOf(n) !== undefined || JSON.stringify(stamped(host, n)) !== '["where it travels from and to"]').map((n) => `${n}=${String(positionTypeOf(n))} ${JSON.stringify(stamped(host, n))}`);
-ok(TRAVEL_STYLES.length === 3 && travelOff.length === 0 && !first.misses.some((m) => /'Position'|refused/.test(m)),
-  `#4765: decision B: a change half's travel writes no Position type, keeps the host's default, and its style says the travel is not carried (off: ${travelOff.join('; ') || 'none'})`);
+// OWNER DECISION Q-MF3 A (#2857, 2026-12-07), replacing #4765's decision B: a travel wrote a Position entry with no
+// `type`, which played the host's default slide in from the left. No style is written for one now, so every Position
+// entry in the file says which way it slides. Read off what landed, typed by hand.
+const untyped = host.styles.filter((st) => st.animationEntries.some((e) => e.styleId === 'Position') && positionTypeOf(st.name) === undefined).map((st) => st.name);
+ok(untyped.length === 0 && !first.misses.some((m) => /'Position'|refused|travel/.test(m)),
+  `Q-MF3: every Position entry written says which way it slides, so none plays Figma's default (untyped: ${untyped.join(', ') || 'none'})`);
 
 console.log('\nthe style guide: one row per pattern, its reduced sibling in the same row (Q-PT22 A)');
 // The catalog is built from what landed in the shim, as `readCatalog` reads a file: each style's name, description and
@@ -555,7 +561,7 @@ const table = sg.tables.find((t) => t.type === 'animation');
 const rowOf = (name: string) => table?.rows.find((r) => r.name === name);
 const folders = EXPECTED_STYLES.filter((n) => n.endsWith('/default')).map((n) => n.replace(/\/default$/, ''));
 const rowNames = table?.rows.map((r) => r.name) ?? [];
-const wantRows = [...folders, 'State/hover', 'State/pressed', 'State/pressed/release'];
+const wantRows = [...folders, 'State/hover', 'State/pressed', 'State/pressed/release', 'Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
 ok(sg.tables.length === 1 && rowNames.length === wantRows.length && wantRows.every((n) => rowNames.includes(n)),
   `one animation table, a row per pattern folder, its default style the specimen, and one per style-guide-only pattern (${rowNames.length} rows, ${wantRows.length} expected; missing: ${wantRows.filter((n) => !rowNames.includes(n)).join(', ') || 'none'})`);
 const toastRow = rowOf('Toast/enter');
@@ -576,11 +582,24 @@ ok(reducedWordsOff.length === 0, `a folder with no reduced style says in its row
 const sheetRow = rowOf('Dialog/end/enter/panel');
 ok(sheetRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
   `a row says what its style doesn't carry yet (Dialog/end/enter/panel: ${JSON.stringify(sheetRow?.cells[0]?.value)})`);
-const travelRows = ['Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'].map((f) => [f, rowOf(f)?.cells[0]?.value] as const);
-// Typed whole, as the owner worded it (Q-4765-1 A, 2026-12-05). This catalog is built straight from the shim, so the
-// kind cell keeps the host's key; on a real file it reads `Position (not carried yet: where it travels from and to)`.
-const travelRowOff = travelRows.filter(([, v]) => v !== 'motion.preset_name.position (not carried yet: where it travels from and to)');
-ok(travelRowOff.length === 0, `#4765: a travel's row says the travel is not carried yet (off: ${travelRowOff.map(([f, v]) => `${f}: ${JSON.stringify(v)}`).join('; ') || 'none'})`);
+// Q-MF3 A (2026-12-07): a travel's row is style guide only, with no style, and says what its element does. Typed whole.
+const TRAVEL_WORDS: Record<string, string> = {
+  'Tabs/select/underline': 'The underline travels to its new place.', 'Switch/toggle/thumb': 'The thumb travels to its new place.',
+  'Segmented/select/pill': 'The pill travels to its new place.',
+};
+const travelRowOff = Object.entries(TRAVEL_WORDS).filter(([f, w]) => rowOf(f)?.variableId !== '' || rowOf(f)?.cells[0]?.value !== 'Style guide only' || rowOf(f)?.description !== w)
+  .map(([f]) => `${f}: ${JSON.stringify([rowOf(f)?.variableId, rowOf(f)?.cells[0]?.value, rowOf(f)?.description])}`);
+ok(travelRowOff.length === 0, `Q-MF3: a travel's row is style guide only, saying what its element does (off: ${travelRowOff.join('; ') || 'none'})`);
+// A file an earlier build themed still holds the three travel styles, left in place: each row is still style guide only,
+// drawn in the old style's place, so the table reads the same in every file (36 rows, 30 with a style, typed).
+{
+  const OLD = 'motion.preset_name.position';
+  const oldCatalog = { ...catalog, animationStyles: [...catalog.animationStyles, ...TRAVEL_STYLES.map((n, i) => ({ id: `old:${i}`, name: n, description: 'old travel', entries: [OLD], notCarried: ['where it travels from and to'] }))] };
+  const t = planStyleGuide(oldCatalog, null, { types: ['animation'] }).tables.find((x) => x.type === 'animation');
+  const off = Object.keys(TRAVEL_WORDS).filter((f) => { const r = t?.rows.filter((x) => x.name === f) ?? []; return r.length !== 1 || r[0].variableId !== '' || r[0].cells[0]?.value !== 'Style guide only'; });
+  ok(off.length === 0 && t?.rows.length === 36 && t?.rows.filter((r) => r.variableId).length === 30 && t?.description === '30 animation styles in this file, 6 style guide only',
+    `Q-MF3: in a file still holding the travel styles, each travel row is style guide only, once (off: ${off.join(', ') || 'none'}; ${t?.rows.length} rows; ${JSON.stringify(t?.description)})`);
+}
 const bottomRow = rowOf('Dialog/bottom/enter/panel');
 ok(bottomRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,
   `#4707: a style whose edge is written no longer says it isn't (Dialog/bottom/enter/panel: ${JSON.stringify(bottomRow?.cells[0]?.value)})`);
@@ -614,6 +633,8 @@ ok(written.includes('Toast/enter/default') && written.includes('Dialog/bottom/ex
 /** A name as a file written before #4764 holds it, typed here: the same segments joined by " / ". */
 const SPACED = (name: string): string => name.split('/').join(' / ');
 ok(SPACED('Toast/enter/default') === 'Toast / enter / default', 'the former spelling, as typed: "Toast / enter / default"');
+/** The three travel styles under their former spaced names, typed. */
+const SPACED_TRAVELS = ['Tabs / select / underline / default', 'Switch / toggle / thumb / default', 'Segmented / select / pill / default'];
 /** A frame plays a style by its id, as a layer holds any style; the shim's frame is that id and nothing else. */
 type ShimFrame = { name: string; animationStyleId: string };
 /** Seeds `h` with every expected style under its former spaced name, each holding one entry, and a frame playing the
@@ -625,7 +646,8 @@ const seedFormer = async (h: { createCustomAnimationStyle(): ShimAnimationStyle 
     st.name = SPACED(n);
     st.setSharedPluginData('prism3', 'owned', '1');   // as every style an earlier build wrote carries (#1884), typed here
     await st.addAnimationEntryAsync('Opacity', {});
-    ids.set(AFTER_4761[n] ?? n, st.id);
+    // Q-MF3 A: a travel style is left in place, under the name it had.
+    ids.set(TRAVEL_STYLES.includes(n) ? SPACED(n) : (AFTER_4761[n] ?? n), st.id);
   }
   return { frame: { name: 'Toast frame', animationStyleId: ids.get('Toast/enter/default')! }, ids };
 };
@@ -644,9 +666,16 @@ const migrated = (styles: readonly ShimAnimationStyle[], ids: Map<string, string
   const { frame, ids } = await seedFormer(h);
   const r = await apply('a file holding the former names', plan, h);
   const m = migrated(h.styles, ids, frame);
-  // #4761: 59 renamed (the Tabs panel to its incoming side) and 2 created (the outgoing side, default and reduced).
-  ok(r.written && r.created === 2 && r.renamed === 59 && BEFORE_4761.length === 59 && m.count === 61 && EXPECTED_STYLES.length === 61 && !m.dup.length && !m.unexpected.length && !m.moved.length,
+  // #4761: 56 renamed (the Tabs panel to its incoming side) and 2 created (the outgoing side, default and reduced).
+  // Q-MF3 A: the three travel styles are left as they are, under their spaced names, and listed.
+  ok(r.written && r.created === 2 && r.renamed === 56 && BEFORE_4761.length === 59 && m.count === 61 && EXPECTED_STYLES.length === 58 && !m.dup.length
+    && JSON.stringify(m.unexpected) === JSON.stringify(SPACED_TRAVELS) && !m.moved.length,
     `#4764: a file holding every style under its former spaced name has each renamed in place, only the outgoing cross-fade side created, none duplicated (${m.count} styles; created ${r.created}; renamed ${r.renamed}; duplicated: ${m.dup.join(', ') || 'none'}; not expected: ${m.unexpected.slice(0, 3).join(', ') || 'none'}; id changed: ${m.moved.slice(0, 3).join(', ') || 'none'})`);
+  const left = SPACED_TRAVELS.map((n) => h.styles.find((st) => st.name === n)?.animationEntries.map((e) => e.styleId));
+  ok(JSON.stringify(left) === '[["Opacity"],["Opacity"],["Opacity"]]' && JSON.stringify(r.noLongerWritten) === JSON.stringify(SPACED_TRAVELS),
+    `Q-MF3: the travel styles an earlier build wrote are left as they were, never rewritten, and listed as no longer written (hold ${JSON.stringify(left)}; listed ${JSON.stringify(r.noLongerWritten)})`);
+  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(['3 animation styles the brand no longer writes: Tabs / select / underline / default, Switch / toggle / thumb / default, Segmented / select / pill / default.']),
+    `Q-MF3: the run's summary lists them once, in one line (${JSON.stringify(animationStylesLeftNotes(r))})`);
   ok(m.plays?.name === 'Toast/enter/default' && JSON.stringify(m.plays.animationEntries.map((e) => e.styleId)) === JSON.stringify(['Opacity', 'Position']),
     `#4764: a frame playing "Toast / enter / default" still plays it, now "Toast/enter/default" with the plan's entries (${JSON.stringify([m.plays?.name, m.plays?.animationEntries.map((e) => e.styleId)])})`);
 }
@@ -668,16 +697,17 @@ console.log('\n#4764: Apply Theme over a file holding the 59 former spaced names
   try { run = await runApplyTheme(brand, file as any); } catch (e) { threw = e instanceof Error ? e.message : String(e); }
   const as = run?.guarded.ok ? run.guarded.result.as : null;
   const m = migrated(anim.styles, ids, frame);
-  ok(!threw && !!as && as.written && m.count === 61 && EXPECTED_STYLES.length === 61 && !m.dup.length && !m.unexpected.length && !m.moved.length && as.created === 2,
-    `#4764: Apply Theme over the 59 former spaced names ends with exactly 61 styles, every one with its new name, the 2 outgoing cross-fade sides created, none duplicated (threw: ${threw || 'no'}; ${m.count} styles; created ${as?.created}; duplicated: ${m.dup.join(', ') || 'none'}; not expected: ${m.unexpected.slice(0, 3).join(', ') || 'none'}; id changed: ${m.moved.slice(0, 3).join(', ') || 'none'})`);
+  ok(!threw && !!as && as.written && m.count === 61 && EXPECTED_STYLES.length === 58 && !m.dup.length && JSON.stringify(m.unexpected) === JSON.stringify(SPACED_TRAVELS) && !m.moved.length && as.created === 2
+    && JSON.stringify(as.noLongerWritten) === JSON.stringify(SPACED_TRAVELS),
+    `#4764: Apply Theme over the 59 former spaced names ends with exactly 61 styles, the 58 it writes under their new names, the 2 outgoing cross-fade sides created, none duplicated, and the 3 travel styles left and listed (Q-MF3 A) (threw: ${threw || 'no'}; ${m.count} styles; created ${as?.created}; duplicated: ${m.dup.join(', ') || 'none'}; not expected: ${m.unexpected.slice(0, 3).join(', ') || 'none'}; id changed: ${m.moved.slice(0, 3).join(', ') || 'none'})`);
   ok(m.plays?.name === 'Toast/enter/default' && (m.plays?.animationEntries.length ?? 0) > 0,
     `#4764: after Apply Theme the frame still plays its animation, now named "Toast/enter/default" (${JSON.stringify([m.plays?.name, m.plays?.animationEntries.length])})`);
 }
 
 console.log('\n#4777: the style guide reads a file that still holds the former spaced names');
 // Building the style guide is not gated on Apply Theme, so a file an earlier build themed is read under its spaced names.
-// The counts are typed by hand: 36 rows (33 folders with a style, 3 style-guide only), as the new names give (#4761: the
-// Tabs panel is two folders, its outgoing and incoming sides).
+// The counts are typed by hand: 36 rows (30 folders with a style, 6 style-guide only), as the new names give (#4761: the
+// Tabs panel is two folders, its outgoing and incoming sides; Q-MF3 A: the three travels are style guide only).
 {
   const spacedCatalog = { ...catalog, animationStyles: catalog.animationStyles.map((st) => ({ ...st, name: SPACED(st.name) })) };
   const read = (c: typeof catalog) => {
@@ -685,13 +715,13 @@ console.log('\n#4777: the style guide reads a file that still holds the former s
     return { key: t?.key, rows: t?.rows.length ?? 0, styled: t?.rows.filter((r) => r.variableId !== '').length ?? 0, names: t?.rows.map((r) => r.name) ?? [] };
   };
   const plainRead = read(catalog), spacedRead = read(spacedCatalog);
-  ok(plainRead.rows === 36 && plainRead.styled === 33 && spacedRead.rows === 36 && spacedRead.styled === 33 && spacedRead.key === plainRead.key && rowNames.every((n) => spacedRead.names.includes(n)),
-    `#4777: the style guide draws every animation row from the former spaced names, under the same table key (new names: ${plainRead.rows} rows, ${plainRead.styled} with a style; spaced: ${spacedRead.rows} rows, ${spacedRead.styled} with a style; 36 and 33 expected; key ${JSON.stringify(spacedRead.key)})`);
+  ok(plainRead.rows === 36 && plainRead.styled === 30 && spacedRead.rows === 36 && spacedRead.styled === 30 && spacedRead.key === plainRead.key && rowNames.every((n) => spacedRead.names.includes(n)),
+    `#4777: the style guide draws every animation row from the former spaced names, under the same table key (new names: ${plainRead.rows} rows, ${plainRead.styled} with a style; spaced: ${spacedRead.rows} rows, ${spacedRead.styled} with a style; 36 and 30 expected; key ${JSON.stringify(spacedRead.key)})`);
   // Both spellings of one name, as a teammate on an older build re-applying can leave: the plain one wins, one row each.
   const bothCatalog = { ...catalog, animationStyles: [...catalog.animationStyles, ...spacedCatalog.animationStyles.map((st) => ({ ...st, id: `old:${st.id}` }))] };
   const bothRead = read(bothCatalog);
   const toastRowBoth = planStyleGuide(bothCatalog, null, { types: ['animation'] }).tables[0]?.rows.find((r) => r.name === 'Toast/enter');
-  ok(bothRead.rows === 36 && bothRead.styled === 33 && !!toastRowBoth && !toastRowBoth.variableId.startsWith('old:'),
+  ok(bothRead.rows === 36 && bothRead.styled === 30 && !!toastRowBoth && !toastRowBoth.variableId.startsWith('old:'),
     `#4777: a file holding both spellings draws one row per folder, from the plain-slash style (${bothRead.rows} rows, ${bothRead.styled} with a style; Toast/enter from ${JSON.stringify(toastRowBoth?.variableId)})`);
 }
 
@@ -727,7 +757,7 @@ console.log('\n#4761: a file holding the Tabs panel as one plain-slash style');
   const r = await apply('a file holding the one-style Tabs panel', plan, h);
   const idOf = (n: string) => h.styles.find((st) => st.name === n)?.id;
   const left = h.styles.filter((st) => /^Tabs\/select\/panel\/(default|reduced)$/.test(st.name)).map((st) => st.name);
-  ok(r.renamed === 2 && r.created === 59 && h.styles.length === 61 && !left.length
+  ok(r.renamed === 2 && r.created === 56 && h.styles.length === 58 && !left.length
     && idOf('Tabs/select/panel/incoming/default') === seeded.get('Tabs/select/panel/default') && idOf('Tabs/select/panel/incoming/reduced') === seeded.get('Tabs/select/panel/reduced')
     && JSON.stringify(h.styles.find((st) => st.name === 'Tabs/select/panel/incoming/default')?.animationEntries.map((e) => [e.props.type, e.props.startFrame, e.props.endFrame])) === '[["custom",0,100]]',
     `#4761: "Tabs/select/panel/default" and its reduced become the incoming side in place, the outgoing side is new, and none is left behind (renamed ${r.renamed}; created ${r.created}; ${h.styles.length} styles; left: ${left.join(', ') || 'none'})`);
@@ -735,7 +765,7 @@ console.log('\n#4761: a file holding the Tabs panel as one plain-slash style');
   const theirs = h2.createCustomAnimationStyle();
   theirs.name = 'Tabs/select/panel/default';   // typed; no ownership mark
   const r2 = await apply('a file holding an unmarked one-style Tabs panel', plan, h2);
-  ok(r2.renamed === 0 && theirs.name === 'Tabs/select/panel/default' && h2.styles.find((st) => st.name === 'Tabs/select/panel/incoming/default')?.id !== theirs.id && r2.created === 61,
+  ok(r2.renamed === 0 && theirs.name === 'Tabs/select/panel/default' && h2.styles.find((st) => st.name === 'Tabs/select/panel/incoming/default')?.id !== theirs.id && r2.created === 58,
     `#4761: an unmarked "Tabs/select/panel/default" keeps its name, and the incoming side is a new style (renamed ${r2.renamed}; created ${r2.created}; theirs: ${JSON.stringify(theirs.name)})`);
 }
 // Each side's plain words, the four DRAFT descriptions (#4761), typed.
@@ -789,7 +819,7 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
     && toast.animationEntries[1]?.props.duration === 0.5 && JSON.stringify(r.kept) === '["Toast/enter/default"]'
     && otherAfter.length === otherBefore.length && otherAfter.length > 0 && !otherAfter.some((id) => otherBefore.includes(id)),
     `Q-MF4: a hand-edited style is kept as the designer left it, and named, while the others are rewritten (kept ${JSON.stringify(r.kept)}; Toast/enter holds ${JSON.stringify(toast.animationEntries.map((e) => [e.styleId, e.props.duration]))}; Toast/exit rewritten: ${!otherAfter.some((id) => otherBefore.includes(id))})`);
-  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(["Kept your edits to 1 animation style: Toast/enter/default. Prism3 didn't rewrite them."]),
+  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(["Kept your edits to 1 animation style: Toast/enter/default. Prism3 didn't rewrite it."]),
     `Q-MF4: the run's summary reports the kept style (${JSON.stringify(animationStylesLeftNotes(r))})`);
   const again = await apply('a second run after the hand edit', plan, h);
   ok(JSON.stringify(again.kept) === '["Toast/enter/default"]' && toast.animationEntries[1]?.props.duration === 0.5,
@@ -806,7 +836,7 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
   const r = await apply('a file holding an unmarked same-named style', plan, h);
   ok(theirs.name === 'Toast/enter/default' && theirs.description === "a team's own toast" && JSON.stringify(theirs.animationEntries.map((e) => e.styleId)) === '["Scale"]'
     && theirs.getSharedPluginData('prism3', 'owned') === '' && theirs.getSharedPluginData('prism3', 'animation-written') === ''
-    && h.styles.filter((st) => st.name === 'Toast/enter/default').length === 1 && r.created === 60 && JSON.stringify(r.theirs) === '["Toast/enter/default"]',
+    && h.styles.filter((st) => st.name === 'Toast/enter/default').length === 1 && r.created === 57 && JSON.stringify(r.theirs) === '["Toast/enter/default"]',
     `Q-MF4: an unmarked style under a row's name keeps its entries, description and lack of a mark, is named, and gets no twin (theirs ${JSON.stringify(r.theirs)}; created ${r.created}; holds ${JSON.stringify(theirs.animationEntries.map((e) => e.styleId))}; mark ${JSON.stringify(theirs.getSharedPluginData('prism3', 'owned'))})`);
   ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(['Toast/enter/default: a style of yours already has this name, so Prism3 left it alone.']),
     `Q-MF4: the run's summary reports the stranger's style (${JSON.stringify(animationStylesLeftNotes(r))})`);
@@ -821,7 +851,7 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
   await old.addAnimationEntryAsync('Opacity', { duration: 0.5 });
   const r = await apply('a file written before the record', plan, h);
   ok(JSON.stringify(old.animationEntries.map((e) => e.styleId)) === '["Opacity","Position"]' && old.animationEntries[0]?.props.duration !== 0.5
-    && JSON.stringify(r.kept) === '[]' && JSON.stringify(r.theirs) === '[]' && r.created === 60 && old.getSharedPluginData('prism3', 'animation-written') !== '',
+    && JSON.stringify(r.kept) === '[]' && JSON.stringify(r.theirs) === '[]' && r.created === 57 && old.getSharedPluginData('prism3', 'animation-written') !== '',
     `Q-MF4: a marked style with no record is rewritten, and recorded (holds ${JSON.stringify(old.animationEntries.map((e) => e.styleId))}; kept ${JSON.stringify(r.kept)}; recorded: ${old.getSharedPluginData('prism3', 'animation-written') !== ''})`);
 }
 {
@@ -857,6 +887,16 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
   ok(ours !== '' && toast.description === ours && entriesAfter.length > 0 && !entriesAfter.some((id) => entriesBefore.includes(id)) && JSON.stringify(r.kept) === '[]',
     `Q-MF4: a description edit alone is replaced and the style is rewritten, not kept (description ${JSON.stringify(toast.description)}; rewritten: ${!entriesAfter.some((id) => entriesBefore.includes(id))}; kept ${JSON.stringify(r.kept)})`);
 }
+// The kept line's singular and plural, on a typed result: one style is "it", two or more "them" (owner decision
+// 2026-12-07, on #5116).
+{
+  const one: AnimationStylesResult = { written: true, total: 61, created: 0, entries: 0, bound: 0, misses: [], kept: ['A/default'] };
+  ok(JSON.stringify(animationStylesLeftNotes(one)) === JSON.stringify(["Kept your edits to 1 animation style: A/default. Prism3 didn't rewrite it."]),
+    `Q-MF4: one kept style reads "rewrite it" (${JSON.stringify(animationStylesLeftNotes(one))})`);
+  const two: AnimationStylesResult = { ...one, kept: ['A/default', 'B/default'] };
+  ok(JSON.stringify(animationStylesLeftNotes(two)) === JSON.stringify(["Kept your edits to 2 animation styles: A/default, B/default. Prism3 didn't rewrite them."]),
+    `Q-MF4: two kept styles read "rewrite them" (${JSON.stringify(animationStylesLeftNotes(two))})`);
+}
 // The lines' plural and overflow forms, on a typed result.
 {
   const many: AnimationStylesResult = { written: true, total: 61, created: 0, entries: 0, bound: 0, misses: [], kept: ['A/default', 'B/default', 'C/default', 'D/default', 'E/default'], theirs: ['P', 'Q', 'R', 'S', 'T'] };
@@ -868,6 +908,31 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
     "2 more styles of yours already have Prism3's names, so Prism3 left them alone.",
   ]) && JSON.stringify(animationStylesLeftNotes(first)) === '[]',
     `Q-MF4: five kept and five strangers read three names each and a count, and a clean run says nothing (${JSON.stringify(animationStylesLeftNotes(many))})`);
+}
+// Q-MF3 A (2026-12-07): the no-longer-written line's singular and overflow forms, on typed results (owner-approved 2026-12-07).
+{
+  const one: AnimationStylesResult = { written: true, total: 58, created: 0, entries: 0, bound: 0, misses: [], noLongerWritten: ['Tabs/select/underline/default'] };
+  const five: AnimationStylesResult = { ...one, noLongerWritten: ['A/default', 'B/default', 'C/default', 'D/default', 'E/default'] };
+  ok(JSON.stringify(animationStylesLeftNotes(one)) === JSON.stringify(['1 animation style the brand no longer writes: Tabs/select/underline/default.'])
+    && JSON.stringify(animationStylesLeftNotes(five)) === JSON.stringify(['5 animation styles the brand no longer writes: A/default, B/default, C/default and 2 more.']),
+    `Q-MF3: one style no longer written reads in the singular, and five name three and a count (${JSON.stringify([...animationStylesLeftNotes(one), ...animationStylesLeftNotes(five)])})`);
+}
+// Q-MF3 A: only Prism3's own style is listed. A team's unmarked style under a travel's old name is neither touched nor
+// named, and a plain-slash travel style Prism3 wrote is left with its entries and listed.
+{
+  const h = shimOf(vars, HOST_KINDS, HOST_PROPS);
+  const theirs = h.createCustomAnimationStyle();
+  theirs.name = 'Switch/toggle/thumb/default';   // typed; no ownership mark
+  await theirs.addAnimationEntryAsync('Scale', {});
+  const ours = h.createCustomAnimationStyle();
+  ours.name = 'Tabs/select/underline/default';
+  ours.setSharedPluginData('prism3', 'owned', '1');
+  await ours.addAnimationEntryAsync('Position', {});
+  const r = await apply('a file holding a marked and an unmarked travel style', plan, h);
+  ok(JSON.stringify(r.noLongerWritten) === '["Tabs/select/underline/default"]' && JSON.stringify(r.theirs) === '[]'
+    && JSON.stringify(theirs.animationEntries.map((e) => e.styleId)) === '["Scale"]' && JSON.stringify(ours.animationEntries.map((e) => e.styleId)) === '["Position"]'
+    && r.created === 58 && h.styles.length === 60,
+    `Q-MF3: only Prism3's own travel style is listed, and neither is rewritten (listed ${JSON.stringify(r.noLongerWritten)}; theirs holds ${JSON.stringify(theirs.animationEntries.map((e) => e.styleId))}; ours holds ${JSON.stringify(ours.animationEntries.map((e) => e.styleId))}; ${h.styles.length} styles)`);
 }
 
 console.log(`\nplugin ANIMATION STYLES write-adapter: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);

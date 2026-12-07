@@ -305,6 +305,7 @@ import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, ledgerAfter, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
+import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { readFileSync } from 'node:fs';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
@@ -8130,6 +8131,178 @@ section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, ke
     `page-nav-item/current kept: 32 members, and the current item is the same node, id and key kept, now ${curNow ? String(curNow.name) : 'gone'} (${after.length})`);
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
   ok(post?.counts.current === 32 && !post.merges && !post.setRename, `page-nav-item/current: every member reads current after, nothing left to rename or merge (${JSON.stringify(post?.counts)})`);
+}
+
+/* ── PageNav.Item's label and chevron across the re-point to NavItem (#5094) ─────────────────────────────────── */
+// #5094 (JOB 134, the real-Figma check on main c693a8a8): Update file re-pointed the header's PageNav.Items to Nav items and
+// kept each node and its current state, but every label read the default "Nav item", and the has-children chevron was
+// gone without a word. PageNav.Item, as main shipped it until #5004 (`page-nav-item.ts` at c693a8a8^), held no text of
+// its own: each member was a hugging `container` row holding one EXPOSED nested Link, the `link` layer (standalone,
+// default weight, at the item's size, `state` exposed), and a designer typed the page's name into that Link's `label`.
+// The has-children chevron was the same Link's `trailing icon`, swapped to a chevron. The old set below is that shape,
+// typed here from the old def, never projected from today's: 4 members on `selection` × `size`, no component property of
+// its own. Link's own properties, which the nested instance shows, are typed from main's Link (`label` "Link text",
+// `trailing icon` off, `↳ swap trailing icon`). The placed items are the host's model, as `link selection`'s are: a
+// placed instance reads its set's definitions live, holds a value by the property's `#id`, and refuses an unknown key.
+// What NavItem has: its own TEXT property `label` (default "Nav item"), and, horizontal, no chevron: `expansion` is a
+// vertical item's only (#5004 owner call 3), so a horizontal item that opens a panel is not built. The chevron can't
+// carry, so the update names it, before and after, and never moves the item to vertical to show one, in the owner's
+// words (decision C, 2026-12-07), typed here as a literal.
+// Mutations, each on a `wip:` commit: the fill's `setProperties` dropped → `nav-item label carry/products` and
+// `/section 2`; the capture's `lost` list dropped → `nav-item label carry/chevron named`; the arrow's line reverted to
+// the old "Can't carry over: its link's …" wording → `/chevron named` and `/dry run lines`; the lost value's line reverted
+// to the old DRAFT ("Can't carry over: …" / "not carried over: …") → `/state dry run` and `/state apply`; the summary
+// reverted to the old DRAFT ("what was set on the nested link moves onto …") → `/summary` and `/dry run lines`.
+section('nav-item label carry — a placed PageNav.Item keeps its label across the re-point to NavItem, and its chevron is named (#5094)');
+{
+  const next = plansOf('nav-item');
+  const oldItem = (selection: string, size: string): AnatomyPlan => ({
+    component: 'page-nav-item', size, slots: { leading: false, trailing: false }, slotAxes: [], coord: { selection }, gridAxisOrder: ['selection'], derived: {}, footprintVaries: [],
+    axisKinds: { selection: 'runtime', size: 'authoring' }, codeOnly: [],
+    root: {
+      name: 'container', type: 'FRAME', layoutMode: 'HORIZONTAL', primaryAxisAlignItems: 'MIN', counterAxisAlignItems: 'CENTER', primaryAxisSizingMode: 'AUTO', counterAxisSizingMode: 'AUTO',
+      bound: { itemSpacing: 'space/0' },
+      children: [{ name: 'link', type: 'NESTED_INSTANCE', nestTarget: 'link', nestVariant: { style: 'standalone', weight: 'default', size, surface: 'default', tone: 'interactive', state: 'rest' }, nestExpose: ['state'], bound: {}, children: [] }],
+    },
+  } as unknown as AnatomyPlan);
+  const before = ['unselected', 'selected'].flatMap((sel) => ['medium', 'small'].map((size) => oldItem(sel, size)));
+  const LINK_PROPS = {
+    'label#5:0': { type: 'TEXT', defaultValue: 'Link text' },
+    'trailing icon#5:1': { type: 'BOOLEAN', defaultValue: false },
+    '↳ swap trailing icon#5:2': { type: 'INSTANCE_SWAP', defaultValue: '73:1' },
+  };
+  const w = await world('page-nav-item', before, { componentProps: { link: LINK_PROPS }, extraStyles: [...new Set(next.flatMap((p) => planTextStyles(p.root)))], extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraComps: [...new Set(next.flatMap((p) => planComps(p.root)))] });
+  const set = w.set();
+  const names = membersOf(set).map((m) => String(m.name)).sort();
+  const nestedDefault = (childNamed(membersOf(set)[0], 'link').componentProperties ?? {}) as Record<string, { type: string; value: unknown }>;
+  ok(names.length === 4 && names.every((n) => /^selection=(un)?selected, size=(medium|small)$/.test(n)) && membersOf(set).every((m) => (m.children as Node[]).length === 1 && childNamed(m, 'link')?.type === 'INSTANCE')
+    && Object.keys((set.componentPropertyDefinitions ?? {}) as object).every((k) => ((set.componentPropertyDefinitions as Record<string, { type: string }>)[k]).type === 'VARIANT')
+    && nestedDefault['label#5:0']?.value === 'Link text' && nestedDefault['trailing icon#5:1']?.value === false,
+    `premise: main's PageNav.Item — 4 members on selection × size, each one nested link and no text of its own; the nested link reads "Link text", trailing icon off (${JSON.stringify(names)}; ${JSON.stringify(Object.fromEntries(Object.entries(nestedDefault).map(([k, v]) => [k, v.value])))})`);
+  // THE HOST'S PLACED INSTANCES. Each holds a nested `link` whose values are the member's own nested link's, with the
+  // placed overrides on top; a value set on the item is held by the property's `#id`.
+  const placerOf = (set: Node, tag: string) => {
+    const placedOf = new Map<Node, Node[]>();
+    let seq = 0;
+    const idOf = (k: string): string => k.slice(k.lastIndexOf('#'));
+    return (member: string, nested: Record<string, unknown> = {}): Node => {
+      const m = membersOf(set).find((x) => x.name === member)!;
+      const link = { type: 'INSTANCE', name: 'link', componentProperties: Object.fromEntries(Object.entries(childNamed(m, 'link').componentProperties as Record<string, { type: string; value: unknown }>)
+        .map(([k, p]) => [k, { type: p.type, value: k.split('#')[0] in nested ? nested[k.split('#')[0]] : p.value }])) };
+      const own: Record<string, unknown> = {};
+      const defs = (i: { mainComponent: Node }): Record<string, { type: string; defaultValue?: unknown }> => ((i.mainComponent.parent as Node).componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>;
+      const i = {
+        type: 'INSTANCE', id: `I:${tag}:${seq++}`, name: 'PageNav.Item', mainComponent: m, children: [link], width: Number(m.width), height: Number(m.height), _swaps: 0,
+        get componentProperties() { return Object.fromEntries(Object.entries(defs(this)).filter(([, d]) => d.type !== 'VARIANT').map(([k, d]) => [k, { type: d.type, value: idOf(k) in own ? own[idOf(k)] : d.defaultValue }])); },
+        setProperties(p: Record<string, unknown>) {
+          const all = defs(this);
+          for (const k of Object.keys(p)) if (!all[k] || all[k].type === 'VARIANT') throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
+          for (const [k, v] of Object.entries(p)) own[idOf(k)] = v;
+        },
+        async getMainComponentAsync() { return this.mainComponent; },
+        resize(x: number, y: number) { this.width = x; this.height = y; },
+        swapComponent(c: Node) { this.mainComponent = c; this.width = Number(c.width); this.height = Number(c.height); this._swaps++; },
+      } as unknown as Node;
+      (link as { parent?: unknown }).parent = i;
+      placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
+      (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+      return i;
+    };
+  };
+  const place = placerOf(set, '5094');
+  // The header row of JOB 134: the current page "Products", "Section 2" with children (its chevron: the trailing icon on,
+  // swapped to a chevron), and one item nobody typed into.
+  const products = place('selection=selected, size=medium', { label: 'Products' });
+  const section2 = place('selection=unselected, size=small', { label: 'Section 2', 'trailing icon': true, '↳ swap trailing icon': '73:9' });
+  const untouched = place('selection=unselected, size=medium');
+  const curNode = membersOf(set).find((m) => m.name === 'selection=selected, size=medium')!;
+  const { pre, res } = await confirm(w, [{ def: 'nav-item', plans: next }]);
+  const p = pre.sets[0];
+  const carry = p?.nestTextCarry;
+  const capOf = (i: Node) => carry?.instances.find((c) => c.id === String(i.id));
+  ok(!!p && !!p.setRename && !p.blockers.length && carry?.instances.length === 2 && capOf(products)?.values.label === 'Products' && capOf(section2)?.values.label === 'Section 2' && !capOf(untouched),
+    `nav-item label carry/dry run: the set is renamed, and the check lists the 2 placed items whose label it carries, the untouched one left out (${p ? p.blockers.join('; ') || 'no blockers' : 'no set'}; ${JSON.stringify(carry?.instances.map((c) => [c.name, c.values, c.lost]))})`);
+  const lines = previewVerdict(pre).lines;
+  // The owner's wording for the menu arrow (#5094, decision C, 2026-12-07), typed.
+  const ARROW_WORDS = "Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.";
+  // The owner's wording for the summary and each item's line (#5099, 2026-12-07), typed. The shim's placed items sit on
+  // no page, so each line names the item by its label alone.
+  ok(lines.includes(`Nav item: page names move from the old link onto each item's own label. 2 items in this file, 1 with something that couldn't be kept.`)
+    && lines.includes(`"Products": keeps its label.`) && lines.includes(`"Section 2": keeps its label. ${ARROW_WORDS}`),
+    `nav-item label carry/dry run lines: the check names each carried label, and the chevron that can't carry, before anything is written (${lines.filter((l) => l.startsWith('Nav item:') || l.startsWith('"')).join(' | ').slice(0, 400)})`);
+  const o = res.outcomes[0];
+  // The chevron that can't carry makes the set one to check (⚠), never a bare ✓; nothing else is wrong with it.
+  ok(applyVerdict(res).headline === '⚠ Updated 1 set · 1 to check' && applyVerdict(res).completed && !res.refusedAll && o?.merged?.length === 2 && o.content.length === 0 && o.identity.length === 0 && o.carriedNest?.instances === 2 && o.carriedNest.carried === 2 && o.carriedNest.misses.length === 0,
+    `nav-item label carry/apply: ${applyVerdict(res).headline} (${o?.merged?.length ?? 0} merged; carried ${JSON.stringify(o?.carriedNest)}; ${o?.content.slice(0, 2).join('; ') || 'no content miss'})`);
+  const labelOf = (i: Node): unknown => Object.entries((i.componentProperties ?? {}) as Record<string, { value: unknown }>).find(([k]) => k.split('#')[0] === 'label')?.[1]?.value;
+  const mainName = (i: Node): string => String((i.mainComponent as Node | undefined)?.name ?? '');
+  ok(labelOf(products) === 'Products' && (products.mainComponent as Node) === curNode && mainName(products) === 'orientation=horizontal, selection=selected, expansion=none, state=rest',
+    `nav-item label carry/products: the current item reads "Products", still on its own node, now the current horizontal Nav item (${JSON.stringify(labelOf(products))}; ${mainName(products)})`);
+  ok(labelOf(section2) === 'Section 2' && mainName(section2) === 'orientation=horizontal, selection=unselected, expansion=none, state=rest',
+    `nav-item label carry/section 2: the small item, merged into medium, reads "Section 2" (${JSON.stringify(labelOf(section2))}; ${mainName(section2)})`);
+  ok(labelOf(untouched) === 'Nav item' && !(untouched as { _swaps?: number })._swaps,
+    `nav-item label carry/default kept: an item nobody typed into keeps the default, "Nav item", unswapped (${JSON.stringify(labelOf(untouched))})`);
+  const v = applyVerdict(res);
+  const named = v.lines.find((l) => l.startsWith('"Section 2":') && l.includes(ARROW_WORDS)) ?? '';
+  ok(named === `"Section 2": ${ARROW_WORDS}` && o?.carriedNest?.lost.length === 1 && mainName(section2).includes('expansion=none')
+    && v.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${ARROW_WORDS}`))),
+    `nav-item label carry/chevron named: the chevron a horizontal Nav item has no place for is named after the update and warned, and the item stays horizontal with expansion none, never moved to vertical (${named}; ${JSON.stringify(v.causes.map((c) => c.kind))})`);
+  const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
+  ok(post?.counts.current === 32 && !post.nestTextCarry && !post.setRename && !post.merges,
+    `nav-item label carry/settled: every member reads current after, and nothing is left to carry (${JSON.stringify(post?.counts)}; ${JSON.stringify(post?.nestTextCarry ?? null)})`);
+
+  // ANY OTHER VALUE A NAV ITEM CAN'T HOLD, NO CHEVRON (#5099): an item whose nested Link was set to `state` hover. Its
+  // label carries; the state can't, and is named in the owner's words (2026-12-07), typed here as a literal.
+  {
+    const w2 = await world('page-nav-item', before, { componentProps: { link: LINK_PROPS }, extraStyles: [...new Set(next.flatMap((p) => planTextStyles(p.root)))], extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraComps: [...new Set(next.flatMap((p) => planComps(p.root)))] });
+    // Figma lists an exposed variant (`nestExpose: ['state']`) in a nested instance's `componentProperties`, keyed by
+    // name with no `#id`; the shim leaves variants out, so each member's nested link reads `state` "rest" here, as on
+    // the host, and the placed item's nested link reads its own value on top.
+    for (const m of membersOf(w2.set())) {
+      const l = childNamed(m, 'link');
+      const read = Object.getOwnPropertyDescriptor(l, 'componentProperties')!.get!;
+      Object.defineProperty(l, 'componentProperties', { configurable: true, enumerable: false, get: () => ({ ...read.call(l), state: { type: 'VARIANT', value: 'rest' } }) });
+    }
+    const pricing = placerOf(w2.set(), '5099')('selection=unselected, size=medium', { label: 'Pricing', state: 'hover' });
+    const STATE_WORDS = `Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`;
+    const { pre: pre2, res: res2 } = await confirm(w2, [{ def: 'nav-item', plans: next }]);
+    const cap = pre2.sets[0]?.nestTextCarry?.instances.find((c) => c.id === String(pricing.id));
+    const dry = previewVerdict(pre2).lines.find((l) => l.startsWith('"Pricing":')) ?? '';
+    ok(!!cap && !cap.arrow && cap.values.label === 'Pricing' && dry === `"Pricing": keeps its label. ${STATE_WORDS}`,
+      `nav-item label carry/state dry run: the check carries the label and names the state a Nav item has no place for, with no menu arrow (${dry || JSON.stringify(cap)})`);
+    const v2 = applyVerdict(res2);
+    const after = v2.lines.find((l) => l.startsWith('"Pricing":') && l.includes('Nav item has no place')) ?? '';
+    ok(v2.headline === '⚠ Updated 1 set · 1 to check' && labelOf(pricing) === 'Pricing' && after === `"Pricing": ${STATE_WORDS}`
+      && v2.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${STATE_WORDS}`))),
+      `nav-item label carry/state apply: ${v2.headline}; the label reads "Pricing" and the state is named after the update and warned (${JSON.stringify(labelOf(pricing))}; ${after})`);
+  }
+
+  // THE OWNER'S LINES, ONE BY ONE (#5099, owner-approved 2026-12-07), each expectation typed by hand: the summary with
+  // nothing lost and with something lost, the singular count, an item that keeps its label, one with nothing to carry,
+  // one inside another component, and an item on no page (named by its label alone) or with no label (by its layer name).
+  {
+    const cap = (o: Partial<NestTextCapture>): NestTextCapture => ({ id: 'x', name: 'PageNav.Item', page: 'Home', member: 'selection=unselected, size=medium', values: {}, lost: [], ...o });
+    const keeps = cap({ values: { label: 'Products' } });
+    const arrow = cap({ values: { label: 'Section 2' }, arrow: true });
+    const nothing = cap({ page: 'Pricing', lost: [`Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`] });
+    const owned = cap({ values: { label: 'Docs' }, page: 'Components', owned: true });
+    const clean = nestTextLines({ nests: ['link'], instances: [keeps, owned] });
+    const one = nestTextLines({ nests: ['link'], instances: [keeps] });
+    const lossy = nestTextLines({ nests: ['link'], instances: [keeps, arrow, nothing] });
+    ok(clean[0] === `Nav item: page names move from the old link onto each item's own label. 2 items in this file.`
+      && one[0] === `Nav item: page names move from the old link onto each item's own label. 1 item in this file.`
+      && lossy[0] === `Nav item: page names move from the old link onto each item's own label. 3 items in this file, 2 with something that couldn't be kept.`,
+      `nav-item label carry/summary: the set's line reads the owner's words, the count singular for one item and the second clause only when something couldn't be kept (${[clean[0], one[0], lossy[0]].join(' | ')})`);
+    ok(clean[1] === `"Products" on Home: keeps its label.` && lossy[2] === `"Section 2" on Home: keeps its label. Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.`,
+      `nav-item label carry/keeps: an item's line names its label and page, then the arrow's sentence when it had one (${clean[1]} | ${lossy[2]})`);
+    ok(lossy[3] === `"PageNav.Item" on Pricing: nothing to carry. Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`,
+      `nav-item label carry/nothing to carry: an item with no label to carry is named by its layer name, says so, then names what it couldn't keep (${lossy[3]})`);
+    ok(clean[2] === `"Docs" on Components: part of another component, so that component's update handles it.`,
+      `nav-item label carry/inside a component: an item inside another component is left to that component's update, in the owner's words (${clean[2]})`);
+    const bare = nestTextLines({ nests: ['link'], instances: [cap({ values: { label: 'About' }, page: '' }), cap({ name: '', page: '', arrow: true })] });
+    ok(bare[1] === `"About": keeps its label.` && bare[2] === `An item: nothing to carry. Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.`,
+      `nav-item label carry/no page: an item on no page drops "on ‹page›", and one with no label or layer name reads "An item" (${bare.slice(1).join(' | ')})`);
+  }
 }
 
 void STYLE_FONT; void BASELINE_KEY;
