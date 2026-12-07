@@ -33,7 +33,7 @@ export const LINKS_DESC = 'Link colors in each state, on the page and on its inv
  *  QA-I10, 2026-10-02); the owner's answer gives this description to Surfaces & fills' Icon section, which a
  *  separate change restyles, so it stays here for that change to read. */
 export const ICONS_DESC = 'Icons match text at 4.5:1 by default, or meet 3:1 when they stand alone.';
-/** #4804: Color › Contrast's intro (the PR's copy, approved by the owner on 2026-12-03). */
+/** #4804: Color › Contrast's intro: CT1 from #4805's copy pass, approved by the owner on 2026-12-03. */
 export const CONTRAST_INTRO = 'How contrast is checked, and how strict buttons and disabled controls are.';
 /** #4804: the contrast floor's heading (#3366's sub-heading, unchanged), now its section's title on Color › Contrast. */
 export const FLOOR_HEADING = 'Contrast background';

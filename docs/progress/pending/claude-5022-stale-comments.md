@@ -1,8 +1,8 @@
-## (2026-12-07) — Stale code comments, batch #5022: five issues closed, comments only
+## (2026-12-07) — Stale code comments, batch #5022: six issues closed, comments only
 
 Six code comments said something the code no longer does. Each was checked against `main` before it was changed. No string, value or behavior moves, and `regen.ts` writes no artifact, so there is no change note.
 
-- **#1907, `verify.ts`.** The `chromiumPrecondition` header, the #935 preflight header, the `plugin-verdict` row and the `smoke` row counted "two browser gates". Ten gates now declare that precondition. The comments name no count: the `precondition` field is the list. The issue's second half (the `mode-audit.mjs` "exits 1 only through `ok()`" sentence) is moot, because S8.3 deleted that suite (#1897).
+- **#1907, `verify.ts`.** The `chromiumPrecondition` header, the #935 preflight header, the `plugin-verdict` row and the `smoke` row counted "two browser gates". Ten gates now declare that precondition. The comments name no count: the `precondition` field is the list. The issue's second half (the `mode-audit.mjs` "exits 1 only through `ok()`" sentence) is moot, because S8.3 deleted that suite (#2094).
 - **#2910, `apps/studio/src/shell/pages.ts`.** The Components page comment said Button options sit in the preview pane's Buttons block. Since #2815 they sit in the levers pane, after the Buttons section's sets, behind its disclosure line (#2844, #2905). The headers of `domains/components.ts` and `preview/components.ts` already said so.
 - **#4908, the same file.** The Contrast tab's intro comment still called the intro a DRAFT. The approval is on #4837 (owner decision, 2026-12-03). The words on screen now are CT1 from #4805's copy pass, which the owner approved the same day on #4805. The comment cites both. No string changed.
 - **#4521, `packages/engine/components/index.ts`.** Tag's registry comment said it nests `icon-button-neutral`. Tag draws its remove control inline and composes only `focus-ring` (`tag.ts`).

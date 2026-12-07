@@ -468,8 +468,10 @@ const browserCacheDir = (): string =>
     || (process.platform === 'darwin' ? join(process.env.HOME ?? '', 'Library/Caches/ms-playwright') : join(process.env.HOME ?? '', '.cache/ms-playwright'));
 
 /**
- * The browser gates' shared skip reason: no Chromium on this machine. Every gate that drives Chromium
- * declares it as its `precondition`, so that field, not a count here, is the list.
+ * The browser gates' shared skip reason: no Chromium on this machine. Every gate whose suite is a
+ * browser suite declares it as its `precondition`, so that field, not a count here, is the list.
+ * (`plugin-test` also launches Chromium, in one case of `test-agent-bridge.ts`, without declaring it:
+ * #5118.)
  *
  * Absent, a browser suite must SKIP rather than FAIL — a missing browser is an ambient-setup fact
  * about this machine, not a defect in the change under test — and it must not be a PASS either, which
@@ -497,7 +499,9 @@ const chromiumPrecondition = (): string | null => {
 
 /**
  * PREFLIGHT (#935) — a THIRD kind of red, distinct from a failing gate, for the two ways a fresh
- * container fails EVERY browser gate for reasons that have nothing to do with the diff:
+ * container fails every browser gate (each gate that declares `chromiumPrecondition`, and
+ * `plugin-test`'s Chromium case in `test-agent-bridge.ts`, which does not: #5118) for reasons that
+ * have nothing to do with the diff:
  *
  *   1. `playwright` is a devDependency (`apps/studio` + `apps/plugin`, hoisted to the repo root) that
  *      a container provisioned before #775/#883 flipped smoke to gating simply does not have.
