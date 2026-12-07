@@ -38,8 +38,9 @@
  * changed for `MAILBOX.leaseMs` by its own clock (the holder's window died). On takeover it does what a switch-on does,
  * so a command that waited in the inbox meanwhile is answered `stale`, not run. A holder that finds `link` naming
  * another session steps down to standby before it claims anything, which settles two sessions that switched on at
- * once: the last record written wins, and each sees the same one at its next poll. Until that poll a command sent in
- * the first second could still be claimed by both, so the race is narrowed to switch-on, not closed. A record with no
+ * once: the last record written wins, and each sees the same one at its next poll after it arrives. Until each session
+ * sees the other's record, a command sent then could still be claimed by both, so the race is narrowed to switch-on,
+ * not closed. A record with no
  * `session` is from a build before #4539 and is not a lease: this session takes the mailbox, as both did before. The
  * desktop bridge (transport B) is each session's own socket with its own hold (#3297), so standby leaves it running.
  *
@@ -53,7 +54,9 @@
  * claimed entries before anything is read, so its leaving the inbox says nothing: its result is kept as before, until
  * retention drops it, and no answer an older script has not read is lost. BOUNDED: a read result is cleared at the
  * holder's first poll after the read (about `MAILBOX.pollMs`); one read while the link is off waits for the next
- * switch-on; one never read is dropped by retention after `MAILBOX.keep` newer results, as every result was before.
+ * switch-on; one never read is dropped by retention after `MAILBOX.keep` newer results, as every result was before,
+ * and leaves `unread` as it goes. One whose window stopped mid-command, claimed with no result, is answered `stale` by
+ * the next session to take the mailbox (STALE ON SWITCH-ON), and then drains the same way.
  * An older send script run in the same file as a new one drops the new one's claimed entries too, which the plugin
  * reads as an ack: a mix of script generations in one file is outside what this promises.
  *
@@ -74,7 +77,10 @@
  * STALE ON SWITCH-ON. Every inbox entry already present when the owner switches the link on is answered
  * with a `stale` failure instead of being run. Turning the link on must never replay a queue somebody
  * wrote an hour ago; the agent sends after the owner says the link is on (the runbook's first step). A standby session
- * that takes the mailbox over does the same at takeover, and a standby session's own switch-on retires nothing.
+ * that takes the mailbox over does the same at takeover, and a standby session's own switch-on retires nothing. Taking
+ * the mailbox also answers `stale` each entry that is claimed but has no result and is not running in this session: the
+ * window that claimed it stopped before it answered (closed, crashed or taken over), and nothing else would ever answer
+ * it, so its entry would wait in the inbox for good.
  *
  * The retention rule keeps `claimed` from growing without bound WITHOUT ever forgetting an id the inbox
  * still holds: an id leaves `claimed` only once the agent has dropped it from `inbox`.
@@ -216,6 +222,8 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   let timer: unknown = null;
   let beatTimer: unknown = null;
   let busy = false;
+  /** The id this session is running now, so a switch-off and back on mid-command never answers it as an orphan. */
+  let running: string | null = null;
   /** #4539, on standby: the holder's record as last read, and when (this session's clock) it was first read so. */
   let seen: { raw: string; at: number } | null = null;
 
@@ -248,8 +256,9 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   const claim = (entries: unknown[], claimed: string[], ids: string[], acked: string[] = []): void => {
     const inInbox = new Set(entries.map(commandId).filter((x): x is string => x !== null));
     const kept = [...claimed.filter((x) => inInbox.has(x) && !ids.includes(x)), ...ids];
-    root.setSharedPluginData(MAILBOX.ns, MAILBOX.claimed, JSON.stringify(kept));
+    // `unread` first: a send script that reads between the two writes then keeps the entry, never drops one unread.
     if (acked.length) root.setSharedPluginData(MAILBOX.ns, MAILBOX.unread, JSON.stringify([...listOf(root, MAILBOX.unread).filter((x) => !acked.includes(x)), ...acked]));
+    root.setSharedPluginData(MAILBOX.ns, MAILBOX.claimed, JSON.stringify(kept));
   };
   /** The result as stored: stamped `mailbox` when its entry acks reads (#4747). */
   const stamped = (r: AgentResult, entry: unknown): AgentResult => (acks(entry) ? { ...r, mailbox: MAILBOX.version } : r);
@@ -260,24 +269,34 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     return bad.length ? `inbox entr${bad.length === 1 ? 'y' : 'ies'} ${bad.join(', ')} ha${bad.length === 1 ? 's' : 've'} no usable id and cannot be answered` : null;
   };
 
-  /** Answer every unclaimed entry as `stale` — run once, when this session takes the mailbox. */
+  /** Answer every unclaimed entry as `stale` — run once, when this session takes the mailbox. A claimed entry with no
+   *  result and no run in this session (an ORPHAN: the window that claimed it stopped mid-command) is answered `stale`
+   *  too, with its own reason, so its id drains from `claimed`, `unread` and `inbox` like any other (#4539). */
   const retireStale = (): number => {
     const q = readQueue();
     if (!q.entries) return 0;
     sweepRead(root, q.entries);
-    const pending = q.entries.map(commandId).filter((id): id is string => id !== null && !q.claimed.includes(id));
-    if (!pending.length) return 0;
+    const claimedNow = readQueue().claimed;
+    const ids = q.entries.map(commandId).filter((id): id is string => id !== null);
+    const pending = ids.filter((id) => !claimedNow.includes(id));
+    const orphans = ids.filter((id) => claimedNow.includes(id) && id !== running && !root.getSharedPluginData(MAILBOX.ns, resultKey(id)));
+    if (!pending.length && !orphans.length) return 0;
     const entryOf = (id: string) => q.entries!.find((e) => commandId(e) === id);
-    claim(q.entries, readQueue().claimed, pending, pending.filter((id) => acks(entryOf(id))));
+    const answered = [...pending, ...orphans];
+    // Each orphan stays claimed, so it is never run; each answered revision-2 entry waits in `unread` for its read.
+    claim(q.entries, claimedNow, answered, answered.filter((id) => acks(entryOf(id))));
     const at = now().toISOString();
-    for (const id of pending) {
+    for (const id of answered) {
       const entry = entryOf(id) as { cmd?: unknown };
       storeResult(root, stamped(failedResult(
         { id, cmd: typeof entry?.cmd === 'string' ? entry.cmd : '', transport: 'mailbox', engineVersion: deps.engineVersion, at },
-        { code: 'stale', message: 'this command was already in the inbox when the agent link was switched on, so it was not run — send it again' },
+        // The orphan's reason is DRAFT wording, for the owner (#4539).
+        pending.includes(id)
+          ? { code: 'stale', message: 'this command was already in the inbox when the agent link was switched on, so it was not run — send it again' }
+          : { code: 'stale', message: 'the Prism3 window that took this command stopped before it answered, so it may not have finished — check the file, then send it again if needed' },
       ), entry));
     }
-    return pending.length;
+    return answered.length;
   };
 
   /** #4539: the heartbeat. While this session holds the mailbox it rewrites `link` every `MAILBOX.beatMs`. */
@@ -337,6 +356,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
       if (next === undefined) return null;
       const id = commandId(next) as string;
       claim(q.entries, q.claimed, [id], acks(next) ? [id] : []);
+      running = id;
       const r = await deps.dispatch(next, 'mailbox');
       // The dispatcher answers a bad envelope with the id it could read; the mailbox only takes entries
       // with a usable id, so the stored key and the envelope's id always agree.
@@ -345,6 +365,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
       return r;
     } finally {
       busy = false;
+      running = null;
     }
   };
 

@@ -135,15 +135,19 @@
  *     each on its own clock: /one, /standby-writes-nothing, /no-claim (a command polled by both runs once, in the
  *     holder), /alive (a beating holder is never taken over), /takeover (at exactly 30 000 ms after the standby first read
  *     the holder's last record, not 1 ms before, and what waited is answered stale), /takeover-runs, /step-down,
- *     /standby-off, /switch-off, /released, /legacy-record. (mutations, each failing by name: no standby at switch-on →
+ *     /standby-off, /switch-off, /released, /legacy-record, /orphan-stale (a holder that dies mid-command leaves a claimed
+ *     id with no result, which the window that takes over answers stale), /orphan-drained, /orphan-cycles (25 cycles after
+ *     it leave nothing behind). (mutations, each failing by name: no orphan answered at takeover → /orphan-stale,
+ *     /orphan-drained, /orphan-cycles; no standby at switch-on →
  *     /one, /standby-writes-nothing, /no-claim and five more; the lease never expiring → /takeover, /takeover-runs and
  *     three more; the lease timed from the first sight, not the last change → /alive, /takeover, /takeover-runs, /step-down)
  *   · ack/<arm> (#4747, the owner's option A, 2026-12-07): /send, /unread, /read, /cleared (a full read, then one poll,
  *     leaves only `link`), /legacy-unstamped, /legacy-kept (an older script's entry dropped from the inbox unread keeps
  *     its result), /legacy-readable, /unread-kept (a reader that never acks loses nothing), /send-keeps, /path,
- *     /done-pending, /done, /off, /switch-on. (mutations, each failing by name: the sweep disabled → /cleared, /done,
+ *     /done-pending, /done, /off, /switch-on, /retention-unread (in the holder block: a result never read and dropped by
+ *     retention leaves `unread`, and the next send drops its entry). (mutations, each failing by name: the sweep disabled → /cleared, /done,
  *     /switch-on; every entry treated as acking → /legacy-unstamped, /legacy-kept, /legacy-readable; the send script
- *     dropping unread entries → /send-keeps, /path, /done)
+ *     dropping unread entries → /send-keeps, /path, /done; retention not pruning `unread` → /retention-unread)
  *   · state: the panel receives the link state and the last command's headline
  *   · snippets: every agent-side script is short
  *   · #4656 update/progress, update/not-verdicts, update/streamed: an agent's update readings stream through the
@@ -1220,13 +1224,14 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
     setSharedPluginData: (ns: string, key: string, v: string) => { writes2.push(`${who} ${key}`); if (v === '') store2.delete(k(ns, key)); else store2.set(k(ns, key), v); },
   });
   const fileRoot = { getSharedPluginData: port('agent').getSharedPluginData, setSharedPluginData: port('agent').setSharedPluginData };
-  const window = (session: string) => {
+  const window = (session: string, hang = false) => {
     let t = T0;
     const ran: string[] = [];
     const beats: Array<() => void> = [];
     const link = createAgentLink({
       root: port(session), session, engineVersion: ENGINE_VERSION, build: 'holder test', now: () => new Date(t),
-      dispatch: async (raw) => { const e = raw as { id: string; cmd: string }; ran.push(e.id); const at = new Date(t).toISOString(); return { v: 1, id: e.id, cmd: e.cmd, ok: true, startedAt: at, finishedAt: at, engineVersion: ENGINE_VERSION, transport: 'mailbox', result: { verdict: null, data: { by: session }, logs: [] } }; },
+      // `hang`: a window that dies mid-command — the dispatcher never answers, as when the plugin is closed or crashes.
+      dispatch: async (raw) => { const e = raw as { id: string; cmd: string }; ran.push(e.id); if (hang) await new Promise<never>(() => undefined); const at = new Date(t).toISOString(); return { v: 1, id: e.id, cmd: e.cmd, ok: true, startedAt: at, finishedAt: at, engineVersion: ENGINE_VERSION, transport: 'mailbox', result: { verdict: null, data: { by: session }, logs: [] } }; },
       schedule: (fn, ms) => { if (ms === MAILBOX.beatMs) beats.push(fn); return 1; },
       cancel: () => undefined,
     });
@@ -1295,6 +1300,50 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
   c.link.setOn(true);
   ok(c.link.state().standby === false && holderNow() === 'win-c', `holder/legacy-record (#4539): a record with no session is not a lease (record names ${holderNow()})`);
   c.link.setOn(false);
+
+  // The holder's window dies MID-COMMAND (review of #5122): the id is claimed and listed in unread, and no result is ever
+  // written. The window that takes over answers it stale, so it drains like any other result, and nothing is left behind.
+  store2.clear();
+  const keys2 = () => [...store2.keys()].filter((x) => x.startsWith(`${MAILBOX.ns}\u0000`)).map((x) => x.slice(MAILBOX.ns.length + 1)).sort();
+  const list2 = (key: string): string[] => { try { return (JSON.parse(store2.get(k(MAILBOX.ns, key)) ?? '[]') as unknown[]).map((e) => (typeof e === 'string' ? e : (e as { id: string }).id)); } catch { return []; } };
+  const d = window('win-d', true);
+  const e = window('win-e');
+  d.link.setOn(true);
+  e.link.setOn(true);
+  const o1 = await send2('orphan-1');
+  void d.link.poll();   // claims orphan-1 and never comes back: the window is gone
+  await settle();
+  const claimedBefore = list2(MAILBOX.claimed).join();
+  e.at(MAILBOX.leaseMs); await e.link.poll();
+  const orphanR = JSON.parse(store2.get(k(MAILBOX.ns, resultKey(o1))) ?? 'null') as AgentResult | null;
+  ok(claimedBefore === o1 && d.ran.join() === o1 && e.link.state().standby === false && orphanR?.error?.code === 'stale'
+    && /stopped before it answered/.test(orphanR.error.message) && orphanR.mailbox === MAILBOX.version && e.ran.length === 0,
+    `holder/orphan-stale (#4539): a command its holder claimed and never answered is answered stale by the window that takes over, and is not run again (claimed before [${claimedBefore}], ${o1}: ${orphanR?.error?.code} "${orphanR?.error?.message}", e ran [${e.ran.join()}])`);
+  const orphanRead = (await agent2(readSnippet(o1))) as AgentResult;
+  await e.link.poll();
+  ok(orphanRead.error?.code === 'stale' && keys2().join() === 'link',
+    `holder/orphan-drained (#4539): once the agent reads it, claimed, unread, inbox and its result are all gone at the next poll (keys left: ${keys2().join()})`);
+  for (let i = 1; i <= 25; i++) {
+    const id = await send2(`cycle-${i}`);
+    await e.link.poll();
+    await agent2(readSnippet(id));
+    await e.link.poll();
+  }
+  ok(e.ran.length === 25 && keys2().join() === 'link',
+    `holder/orphan-cycles (#4539): 25 send-and-read cycles after the takeover leave no entry, claim or unread id behind (e ran ${e.ran.length}, keys left: ${keys2().join()})`);
+
+  // Retention prunes unread (review of #5122): a stamped result never read is dropped after MAILBOX.keep newer ones, and
+  // its id leaves unread with it, so the next send drops its entry from the inbox and nothing holds it forever.
+  const never = await send2('never-read');
+  await e.link.poll();
+  const unreadAt0 = list2(MAILBOX.unread).includes(never);
+  for (let i = 1; i <= MAILBOX.keep; i++) { await send2(`newer-${i}`); await e.link.poll(); }
+  const unreadAfter = list2(MAILBOX.unread).includes(never);
+  const resultAfter = store2.has(k(MAILBOX.ns, resultKey(never)));
+  await send2('after-retention');
+  ok(unreadAt0 && !unreadAfter && !resultAfter && !list2(MAILBOX.results).includes(never) && !list2(MAILBOX.inbox).includes(never),
+    `ack/retention-unread (#4747): a revision-2 result never read and dropped by retention leaves unread, and the next send drops its entry from the inbox (unread before ${unreadAt0}, after ${unreadAfter}; result kept ${resultAfter}; inbox [${list2(MAILBOX.inbox).slice(0, 2).join()}, …])`);
+  e.link.setOn(false);
 }
 
 /* ── read-ack (#4747, the owner's option A, 2026-12-07) ──────────────────────────────────────────────── */
