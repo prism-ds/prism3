@@ -69,10 +69,11 @@ const SPACING_FIELDS = ['itemSpacing', 'paddingLeft', 'paddingRight', 'paddingTo
 export const R5_MENTION = /\brating\b|\bstars?\b/i;
 /** The agent-link commands that write, by their args. Literal, not read from the plugin. */
 const WRITE_CMDS = new Set(['apply-theme', 'build-components', 'file-setup', 'style-guide', 'capture-baseline', 'adopt-members', 'draw-specs']);
-const CONFIRMED_WRITE_CMDS = new Set(['prune', 'update-components', 'update-file', 'panels-clean']);
+const CONFIRMED_WRITE_CMDS = new Set(['prune', 'update-components', 'update-file', 'panels-clean', 'set-override']);
 /** Of those, the ones whose confirm also echoes its preview's `previewHash`: without one the plugin refuses the command as
- *  `bad-args` before any write (#3697 R6 added `prune`; #4994 PR A, `update-file`). Literal, not read from the plugin. */
-const HASHED_CONFIRM_CMDS = new Set(['prune', 'update-components', 'update-file']);
+ *  `bad-args` before any write (#3697 R6 added `prune`; #4994 PR A, `update-file`; #3692, `set-override`, whose confirm
+ *  writes the theme). Literal, not read from the plugin. */
+const HASHED_CONFIRM_CMDS = new Set(['prune', 'update-components', 'update-file', 'set-override']);
 /**
  * A `run-code` body that changes the file: a property assignment, plain or compound (`+=`, `||=`, …), or a call to a
  * method that writes, `figma.variables.create…` among them (review S4). Review N4 adds a property `++`/`--` (either
