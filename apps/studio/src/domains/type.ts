@@ -157,14 +157,14 @@ export const S63 = {
   ceilingTip: 'The largest display size. Larger ones are left out.',
   /** A ceiling that would trim a display size set individually (owner, 2026-10-04, #2044). */
   ceilingPinned: (size: string): string => `Smaller than display ${size}, which you set individually.`,
-  /** A ceiling that would trim a display size picked for link styles (#5081, owner option A, 2026-12-07). DRAFT. */
+  /** A ceiling that would trim a display size picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
   ceilingLinked: (size: string): string => `Smaller than display ${size}, which you picked for link styles.`,
   titleFloorLabel: 'Smallest title size',
   /** The 16px chip's reason under Compact: the approved info text's second sentence (owner, B8b). */
   titleFloorCompact: 'The Compact scale already places a title at 16px, so the engine refuses 16px with it.',
   /** The 18px chip's reason while title 2xs is set individually (#2054). DRAFT, pending the owner's approval. */
   titleFloorPinned: 'Leaves out title 2xs, which you set individually.',
-  /** The same, while title 2xs is picked for link styles (#5081, owner option A, 2026-12-07). DRAFT. */
+  /** The same, while title 2xs is picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
   titleFloorLinked: 'Leaves out title 2xs, which you picked for link styles.',
   captionFloorLabel: 'Smallest caption size',
   sizeFloorLabel: 'Smallest type size',

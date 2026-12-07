@@ -12,9 +12,9 @@ disables it (#2054, #2044).
   **`ceilingBlocked()`** maps each refused ceiling to `{ size, by }` instead of a bare size. Both read sized link
   entries through `linkSizesOf(g, linkEntries())`, the reader the link chips are drawn from. A bare type name (every
   size) holds nothing: it follows the rungs.
-- **Reasons.** Two new DRAFT strings, in the pinned reasons' pattern: "Leaves out title 2xs, which you picked for link
-  styles." and "Smaller than display 3xl, which you picked for link styles." The pinned sentence ("which you set
-  individually") isn't reused, because a link size isn't set individually.
+- **Reasons.** Two new strings, owner-approved 2026-12-07, in the pinned reasons' pattern: "Leaves out title 2xs,
+  which you picked for link styles." and "Smaller than display 3xl, which you picked for link styles." The pinned
+  sentence ("which you set individually") isn't reused, because a link size isn't set individually.
 - **Which reason wins.** The ceiling names the largest held size, as before, with that size's cause. When a pin and a
   link entry hold the same size, the pin's reason is shown.
 - **The engine is unchanged.** Its refusal stays the backstop for a hand-written brand.

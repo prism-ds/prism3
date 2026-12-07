@@ -9815,7 +9815,7 @@ for (const host of ['web', 'figma']) {
 // individually does (#2044, #2054). With title 2xs picked, the title 2xs switch can't be turned off; with display 3xl
 // picked, every largest display size below 3xl is disabled. Each says why, in the link reason, not the pinned one.
 // EXPECTED typed here: the ceiling order and both reasons' words, never read from the page's module (docs/34). Both
-// reasons are DRAFTS pending the owner's approval; a change to either is a change to this arm.
+// reasons are owner-approved 2026-12-07; a change to either is a change to this arm.
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
