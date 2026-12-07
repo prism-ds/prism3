@@ -21,6 +21,18 @@
  * came after the mark (#1884). That pass is not reused: it renames by a recorded rule table, one rule per name, and
  * this is one rule over every name (the separator), applied by the row loop where it finds the style.
  *
+ * HAND EDITS ARE KEPT, AND A STRANGER'S STYLE IS NEVER TAKEN OVER (owner decision Q-MF4 A on #2857, 2026-12-07). Each
+ * write leaves a record on the style (`WRITTEN_KEY`, shared plugin data beside the ownership mark): its entries' props
+ * as Figma reads them back right after the write, key-sorted. A later run reads the entries again and compares. Equal:
+ * nobody changed them since Prism3 did, so the style is rewritten. Different: a designer did, so the style is kept
+ * whole and named in the run's summary. The record is read off the HOST, never off the plan, for `member-baseline.ts`'s
+ * reason (docs/34 shape 11): a record computed from the plan would agree with any plan and see no hand edit at all. A
+ * brand change moves the plan, not the record, so an untouched style is still rewritten. A marked style with no record
+ * was written before the record existed, and is Prism3's to rewrite, the posture Q113 A and the description record
+ * (#2865, `descriptionIsOurs`) take; the write that follows leaves it recorded. A style under a row's name WITHOUT the
+ * ownership mark is someone else's: it is left exactly as it is and named in the summary, and no second style is made
+ * under the same name. Only the entries are compared: a designer's description is replaced, as before.
+ *
  * NOT EVERY FIGMA HAS IT. `supportsAnimationStyles` reads the host for the API; a host without it (an older Figma, the
  * paste harness) skips the stage and says so, and every other stage of the apply is unaffected.
  *
@@ -44,6 +56,7 @@ import type { AnimationEntryKind, AnimationEntryRow, AnimationStylesPlan } from 
 import { formerAnimationStyleName } from '@prism3/engine/figma';
 import { bindingTargets } from './binding-targets';
 import { failureDetail } from './host-detail';
+import { canon } from './persist-figma';
 import { isMarkedOwned, markOwned, type Markable } from './provenance';
 
 /** The Figma animation each entry kind is added from, by its `styleId` in `figma.motion.figmaAnimationStyles()` (the seven
@@ -127,6 +140,17 @@ const NOT_CARRIED_WHY: Record<keyof typeof NOT_CARRIED, string> = {
 export const NOT_CARRIED_NS = 'prism3';
 export const NOT_CARRIED_KEY = 'animation-not-carried';
 
+/** Where the record of what Prism3 last wrote rides on the style (Q-MF4 A): the same namespace as the mark. */
+export const WRITTEN_KEY = 'animation-written';
+/** What a style's entries hold, as Figma reads them back: each entry's props, in order, key-sorted. Never the entry's id,
+ *  which a host may mint afresh, and never its name, which is a label (#4690). */
+export const entriesPrint = (s: { readonly animationEntries: readonly AnimationEntryNode[] }): string =>
+  canon(s.animationEntries.map((e) => e.props ?? {}));
+/** The record on a style, or '' when it has none or it cannot be read. */
+const recordOf = (s: Markable): string => {
+  try { return s.getSharedPluginData?.(NOT_CARRIED_NS, WRITTEN_KEY) ?? ''; } catch { return ''; }
+};
+
 type Alias = { type: 'VARIABLE_ALIAS'; id: string };
 export type AnimationEntryNode = { readonly id: string; readonly name: string; readonly props?: Readonly<Record<string, unknown>> };
 /** The slice of Figma's `CustomAnimationStyle` this writes. */
@@ -172,6 +196,10 @@ export type AnimationStylesResult = {
   /** Entry values bound to a variable. */
   bound: number;
   misses: string[];
+  /** Q-MF4 A: Prism3's styles a designer changed since Prism3 last wrote them, kept as they are. */
+  kept?: string[];
+  /** Q-MF4 A: rows whose name a style without Prism3's mark already holds, left alone. */
+  theirs?: string[];
 };
 
 /** Writes the plan. Idempotent: a style is found by name and keeps its identity; its entries are replaced. */
@@ -191,11 +219,18 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     return { written: false, skipped: `This Figma lists none of the animations they're built from (${[...wanted].join(', ')}).`, listed: listed.length, total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
   }
   const varByName = await bindingTargets(api.variables, bindIn);
-  const byName = new Map((await api.getLocalCustomAnimationStylesAsync()).map((s) => [s.name, s] as const));
-  const misses: string[] = [];
+  // Two styles under one name: Prism3's own wins, so a stranger's same-named style never hides it.
+  const byName = new Map<string, AnimationStyleNode>();
+  for (const s of await api.getLocalCustomAnimationStylesAsync()) {
+    const had = byName.get(s.name);
+    if (!had || (!isMarkedOwned(had) && isMarkedOwned(s))) byName.set(s.name, s);
+  }
+  const misses: string[] = [], kept: string[] = [], theirs: string[] = [];
   let created = 0, renamed = 0, entries = 0, bound = 0;
   for (const row of plan.styles) {
     let s = byName.get(row.name);
+    // Q-MF4 A: a style under this name without the mark is someone else's. Left alone, and named.
+    if (s && !isMarkedOwned(s)) { theirs.push(row.name); continue; }
     // #4764: a style written under the former name is renamed in place, keeping its id and every frame that plays it.
     // Only Prism3's own (#4777): renaming moves a name someone chose, so a style without the ownership mark is left alone
     // and the row gets a new style, as #1040's pass leaves a client's style (`rename-styles.ts`).
@@ -212,6 +247,9 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       renamed++;
     }
     if (!s) { s = api.createCustomAnimationStyle(); s.name = row.name; byName.set(row.name, s); created++; }
+    // Q-MF4 A: entries that no longer match the record are a designer's edit. Kept whole, and named.
+    const rec = recordOf(s);
+    if (rec && rec !== entriesPrint(s)) { kept.push(row.name); continue; }
     markOwned(s);   // the ownership mark (#1884), as every style this plugin writes carries
     s.description = row.description;
     for (const e of [...s.animationEntries]) s.removeAnimationEntry(e.id);
@@ -318,9 +356,12 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     // In one stated order, edge, distance, travel, whatever order the entries met them in.
     const said = Object.values(NOT_CARRIED).filter((w) => notCarried.has(w));
     try { s.setSharedPluginData?.(NOT_CARRIED_NS, NOT_CARRIED_KEY, said.length ? JSON.stringify(said) : ''); } catch { /* best-effort, as the ownership mark is */ }
+    // Q-MF4 A: the record, read back off the host after the write, so a value the host rounded or filled in is recorded
+    // as the host holds it.
+    try { s.setSharedPluginData?.(NOT_CARRIED_NS, WRITTEN_KEY, entriesPrint(s)); } catch { /* best-effort, as the ownership mark is */ }
     await tick?.();
   }
-  return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses };
+  return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses, kept, theirs };
 };
 
 /** Apply Theme's summary line for this stage (DRAFT copy, #2857): how many styles, and how many values they don't carry
@@ -335,4 +376,18 @@ export const animationStylesNote = (r: AnimationStylesResult): string => {
   if (!r.misses.length) return head;
   const shown = r.misses.slice(0, 3).join('; ');
   return `${head}; ${r.misses.length} ${r.misses.length === 1 ? 'value' : 'values'} not written: ${shown}${r.misses.length > 3 ? '; …' : ''}`;
+};
+
+/** The first three names, and how many more (DRAFT copy, #2857). */
+const namedFew = (names: readonly string[]): string =>
+  `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`;
+/** Q-MF4 A: the summary's lines for the styles this stage left alone, one item each (DRAFT copy, #2857): the hand-edited
+ *  styles it kept, in one line, and each row a stranger's style already holds, the first three named. */
+export const animationStylesLeftNotes = (r: AnimationStylesResult): string[] => {
+  const kept = r.kept ?? [], theirs = r.theirs ?? [];
+  return [
+    ...(kept.length ? [`Kept your edits to ${kept.length} animation ${kept.length === 1 ? 'style' : 'styles'}: ${namedFew(kept)}. Prism3 didn't rewrite them.`] : []),
+    ...theirs.slice(0, 3).map((n) => `${n}: a style of yours already has this name, so Prism3 left it alone.`),
+    ...(theirs.length > 3 ? [`${theirs.length - 3} more styles of yours already have Prism3's names, so Prism3 left them alone.`] : []),
+  ];
 };
