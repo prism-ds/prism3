@@ -769,7 +769,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
   },
 
   // #822 (shape C): what the label holds. The 3-word budget is the label pattern's own "≤3 words"; it wraps rather than
-  // truncating (codeOnly, label overflow). An icon slot is not modeled: whether it counts as content is a DRAFT question.
+  // truncating (codeOnly, label overflow). Single icon slots are not modeled (owner approval 2026-12-07).
   contentModel: {
     label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' },
     href: { kind: 'url' },

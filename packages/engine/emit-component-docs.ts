@@ -140,7 +140,7 @@ export const mdEscape = (s: string): string =>
 const code = (s: string) => `\`${s}\``;
 const list = (xs: readonly string[]) => xs.map(code).join(', ');
 
-/** What each overflow word does, as the page's "What it holds" table says it (#822). DRAFT words, for the owner. */
+/** What each overflow word does, as the page's "What it holds" table says it (#822; the table approved, owner approval 2026-12-07). */
 const OVERFLOW_WORDS: Partial<Record<DocHolds['kind'], Record<string, string>>> = {
   text: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis', truncate: 'stays on one line and ends in an ellipsis', grow: 'stays on one line, and the component widens' },
   richText: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis' },
@@ -219,7 +219,7 @@ export const renderMarkdown = (def: ComponentDef): string => {
       case 'content':
         para(s.guidelines);
         fields(s.patterns);
-        // What it holds (#822): one row per modeled prop. The words in the last column are DRAFT, for the owner.
+        // What it holds (#822): one row per modeled prop. Heading and columns approved (owner approval 2026-12-07, comment 7470870997).
         if (s.holds.length) {
           out.push('### What it holds', '');
           out.push('Write to the length given; past it, the last column says what the component does.', '');

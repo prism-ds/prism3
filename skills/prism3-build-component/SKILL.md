@@ -689,7 +689,8 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
 - **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
 - **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model**, or a line in
   `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
-- Every name in the model is a DRAFT for the owner until #822's draft table is answered.
+- Every name in the model was approved as drafted (owner, 2026-12-07, on #5078): `max` stays advisory, checked only
+  against the Figma placeholder, and a single icon slot is not content.
 
 ### The `figmaProperties` fields beyond the basics
 

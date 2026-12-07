@@ -62,7 +62,8 @@ export type PropDef = {
 };
 
 // ---------------------------------------------------------------------------------------
-// THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C) — `ComponentDef.contentModel`. Every name is a DRAFT.
+// THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C) — `ComponentDef.contentModel`. Every name approved
+// as drafted (owner approval 2026-12-07, comment 7470870997 on #5078).
 //
 // The vocabularies are closed `as const` lists, so `tsc` binds a def file and `contentModelErrors` binds anything that
 // arrives as data (a brand's own def, a test object), the same split `states` makes.
@@ -2429,7 +2430,8 @@ export type ComponentDef = {
    *  against the anatomy, the Figma placeholder, and a completeness list that may only shrink (#822 arms).
    *
    *  Populating lags (`docs/39` §8, "decide the shape now"): the pilot defs carry it, the rest are listed in `test.ts`.
-   *  Every name here (the field, the kinds, the overflow words, the budget shape) is a DRAFT for the owner. */
+   *  The field, the kinds, the overflow words and the budget shape (`max` advisory) were approved as drafted (owner approval 2026-12-07,
+   *  comment 7470870997 on #5078). */
   contentModel?: ContentModel;
 
   // ---- docs projection (docs/19 §6 — carried so docs are a projection, not a re-author) ----

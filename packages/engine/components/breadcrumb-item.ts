@@ -220,8 +220,8 @@ export const breadcrumbItem: ComponentDef = {
   },
 
   // #822 (shape C). The label states no length, so it has no budget. `truncate` is the current page's rule, the text
-  // part this label drives; an ancestor's label (the nested link) grows instead. One overflow per prop cannot say both:
-  // a DRAFT question for the owner.
+  // part this label drives; an ancestor's label (the nested link) grows instead. One overflow per prop cannot say both,
+  // and `truncate` was approved (owner approval 2026-12-07, comment 7470870997 on #5078).
   contentModel: {
     label: { kind: 'text', overflow: 'truncate' },
     href: { kind: 'url' },
