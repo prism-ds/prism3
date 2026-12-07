@@ -16872,6 +16872,41 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}${e.applyState ? ` · Apply as it stood (#2486): ${e.applyState}` : ''}`);
   } finally { await ctx.close(); }
 }
+// #5064, at boot: `open` watches the page before the app boots, not after, because a debugger turned on once the page is
+// already stuck never lands (test-bounded.mjs's header): a stall in the boot click, or the first render after it, would
+// otherwise go unlocated. Held by a page whose boot click itself starts a named JavaScript loop (`prep` adds a one-shot
+// capture-phase listener, which tells this side through a binding before it starts the loop). `open` then never returns,
+// so its page is taken from `prep`, and a 3s wait on it must fail saying the main thread is busy, naming the loop, with
+// the renderer's main thread running in the kernel's reading. Closing the context ends the loop and `open`. The expected
+// words are typed here. Mutation this fails by name: `watchStalls` moved below the `start-example` click in `open` →
+// `#5064: a stall started by the boot click …` (the message ends at "renders no frame").
+{
+  let bootPage = null;
+  let begun;
+  const started = new Promise((r) => { begun = r; });
+  const opening = open({ host: 'web', theme: 'light', w: 1280, h: 900, prep: async (p) => {
+    bootPage = p;
+    await p.exposeFunction('__p3BootStall', () => begun(true));
+    await p.addInitScript(() => document.addEventListener('click', () => {
+      window.__p3BootStall();
+      setTimeout(function bootStallSelfCheck() { for (;;) { /* held until the context closes */ } }, 0);
+    }, { capture: true, once: true }));
+  } }).then(() => 'open returned', (e) => String(e?.message ?? e));
+  let said = '';
+  try {
+    const go = await Promise.race([started, new Promise((r) => setTimeout(() => r(false), 60000))]);
+    said = !go ? 'the boot click never came within 60s'
+      : await within(bootPage, 'boot stall self-check', bootPage.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 200))), 3000)
+        .then(() => 'returned', (e) => String(e?.message ?? e));
+  } finally {
+    await bootPage?.context().close().catch(() => {});
+    await Promise.race([opening, new Promise((r) => setTimeout(r, 30000))]);
+  }
+  const k = said.indexOf('; the kernel, over ');
+  ok(said.startsWith('boot stall self-check did not settle within 3s; the page renders no frame; the main thread runs no script, so it is busy; no frame in 3s more; it was running JavaScript: bootStallSelfCheck')
+    && /^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? running \+[1-9]\d*ms/.test(said.slice(k)),
+    `#5064: a stall started by the boot click is located on the page \`open\` watched before the app booted, and read from the kernel (${said.slice(0, 200)} … ${k < 0 ? 'no kernel reading' : said.slice(k, k + 300)})`);
+}
 } // 30b
 
 // =============================================================================================
