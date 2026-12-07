@@ -781,8 +781,9 @@ export const CONTRACT_VERSION = '17.0.0';
  *                                   edit to the schema moves no shape and needs no bump.
  *  - `COMPONENT_CONTRACT_VERSION` — "can my file and my code still resolve the component API they reference?" The
  *                                   guaranteed component-API surface: each def's id and name, its props (name, type,
- *                                   required, default, values), its states, its variant axes and values, and its
- *                                   slots.
+ *                                   required, default, values), its states, its variant axes and values, its
+ *                                   slots, each standalone component's name and the icon set's deprecated aliases
+ *                                   (#5123).
  *
  * Neither is `CONTRACT_VERSION`: a component consumer and a token consumer hold different names, and one number for
  * both would cry wolf at each of them for the other's changes (#1325 Option 2, rejected).
