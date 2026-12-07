@@ -1171,6 +1171,51 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/end-of-job note/i, /instances you placed/i, /`GAP \/ ` layers/, /worth suggesting/i],
     resolve: [],
   },
+  // #2874 (owner decision, 2026-12-07): a px value between two tokens. Ask the person once, at the start of a rebind,
+  // whether to snap or keep; with no answer, a delta of 4px or less snaps and is listed as a shift, a larger one stays
+  // raw, flagged and proposed as a token; every shift is reported with its before and after values; and a raw value is
+  // never left bound to another library's variable or style, which the rogue-binding audit counts. It replaces "apply the
+  // raw value, never snap it". One rule per bullet, held to its section, so dropping any one fails by its own id.
+  {
+    id: '#2874 ask once, at the start of a rebind (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/ask once, at the start of a rebind/i, /snap to the nearest token, or stay exactly as designed/i, /sets the default for the whole run/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 with no answer, 4px decides (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/decide by the delta/i, /threshold is 4px, the starting\s+default/i, /\*\*4px or less:\*\* snap to the nearest token[\s\S]*?list it as a\s+shift/, /\*\*More than 4px:\*\* keep the raw value, flag it, and propose it as a token/],
+    resolve: [],
+  },
+  {
+    id: '#2874 report every shift, before and after (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/report every shift with its before and after values/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 raw means raw (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/\*\*Raw means raw\.\*\*/, /never left bound to another\s+library's variable or style/i, /rogue-binding\s+audit/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 the audit counts a raw value left bound (section 7)',
+    skills: ['prism3-rebind'],
+    section: '## 7.',
+    roles: [],
+    must: [/\*\*Raw means raw\.\*\*/, /legacy library's variable or style is rogue/i],
+    resolve: [],
+  },
   // #4467 (owner decision A): with the MCP, an agent lists the components, then gets each one it places, before it
   // composes. One paragraph names both tools and the order.
   {
