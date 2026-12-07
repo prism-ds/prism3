@@ -7,7 +7,7 @@ You make those choices in Studio, either on the web or inside the Figma plugin, 
 The engine checks every text and fill pairing it generates against a contrast floor, such as 4.5:1 for body text, in every mode the brand ships. <!-- src: packages/engine/mcp.ts@"type: 'array', description: 'Optional".."kind: { type: 'string"#787f0dc9 -->
 Secondary, status and link text is checked on the page and on the secondary background, and on every background nearer the page. Text on a deeper background isn't checked unless the brand moves its contrast floor there; then each of those colors is picked again to clear it. <!-- src: packages/engine/modes.ts@"const bg = bgLadder(".."base: surfAtP(baseS."#979c5e3f --> <!-- src: packages/engine/test.ts@"// the steps that built".."const m = new RegExp"#fd07d44a -->
 In Figma, **Update file** writes the result as variables, modes and styles, then builds component sets and style-guide tables that use them. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."go: 'Update file'," -->
-The same brand exports as DTCG token files or as a brand brief, so developers and agents read the same values you set. <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."label: 'Brand brief'"#7f4a6381 -->
+The same brand exports as DTCG token files or as a brand brief, so developers and agents read the same values you set. <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."label: 'Brand brief'"#eee87447 -->
 
 ## Guides
 
