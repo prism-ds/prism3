@@ -8149,7 +8149,8 @@ section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, ke
 // words (decision C, 2026-12-07), typed here as a literal.
 // Mutations, each on a `wip:` commit: the fill's `setProperties` dropped → `nav-item label carry/products` and
 // `/section 2`; the capture's `lost` list dropped → `nav-item label carry/chevron named`; the arrow's line reverted to
-// the old "Can't carry over: its link's …" wording → `/chevron named` and `/dry run lines`.
+// the old "Can't carry over: its link's …" wording → `/chevron named` and `/dry run lines`; the lost value's line reverted
+// to the old DRAFT ("Can't carry over: …" / "not carried over: …") → `/state dry run` and `/state apply`.
 section('nav-item label carry — a placed PageNav.Item keeps its label across the re-point to NavItem, and its chevron is named (#5094)');
 {
   const next = plansOf('nav-item');
@@ -8178,32 +8179,35 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     `premise: main's PageNav.Item — 4 members on selection × size, each one nested link and no text of its own; the nested link reads "Link text", trailing icon off (${JSON.stringify(names)}; ${JSON.stringify(Object.fromEntries(Object.entries(nestedDefault).map(([k, v]) => [k, v.value])))})`);
   // THE HOST'S PLACED INSTANCES. Each holds a nested `link` whose values are the member's own nested link's, with the
   // placed overrides on top; a value set on the item is held by the property's `#id`.
-  const placedOf = new Map<Node, Node[]>();
-  let seq = 0;
-  const idOf = (k: string): string => k.slice(k.lastIndexOf('#'));
-  const place = (member: string, nested: Record<string, unknown> = {}): Node => {
-    const m = membersOf(set).find((x) => x.name === member)!;
-    const link = { type: 'INSTANCE', name: 'link', componentProperties: Object.fromEntries(Object.entries(childNamed(m, 'link').componentProperties as Record<string, { type: string; value: unknown }>)
-      .map(([k, p]) => [k, { type: p.type, value: k.split('#')[0] in nested ? nested[k.split('#')[0]] : p.value }])) };
-    const own: Record<string, unknown> = {};
-    const defs = (i: { mainComponent: Node }): Record<string, { type: string; defaultValue?: unknown }> => ((i.mainComponent.parent as Node).componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>;
-    const i = {
-      type: 'INSTANCE', id: `I:5094:${seq++}`, name: 'PageNav.Item', mainComponent: m, children: [link], width: Number(m.width), height: Number(m.height), _swaps: 0,
-      get componentProperties() { return Object.fromEntries(Object.entries(defs(this)).filter(([, d]) => d.type !== 'VARIANT').map(([k, d]) => [k, { type: d.type, value: idOf(k) in own ? own[idOf(k)] : d.defaultValue }])); },
-      setProperties(p: Record<string, unknown>) {
-        const all = defs(this);
-        for (const k of Object.keys(p)) if (!all[k] || all[k].type === 'VARIANT') throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
-        for (const [k, v] of Object.entries(p)) own[idOf(k)] = v;
-      },
-      async getMainComponentAsync() { return this.mainComponent; },
-      resize(x: number, y: number) { this.width = x; this.height = y; },
-      swapComponent(c: Node) { this.mainComponent = c; this.width = Number(c.width); this.height = Number(c.height); this._swaps++; },
-    } as unknown as Node;
-    (link as { parent?: unknown }).parent = i;
-    placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
-    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
-    return i;
+  const placerOf = (set: Node, tag: string) => {
+    const placedOf = new Map<Node, Node[]>();
+    let seq = 0;
+    const idOf = (k: string): string => k.slice(k.lastIndexOf('#'));
+    return (member: string, nested: Record<string, unknown> = {}): Node => {
+      const m = membersOf(set).find((x) => x.name === member)!;
+      const link = { type: 'INSTANCE', name: 'link', componentProperties: Object.fromEntries(Object.entries(childNamed(m, 'link').componentProperties as Record<string, { type: string; value: unknown }>)
+        .map(([k, p]) => [k, { type: p.type, value: k.split('#')[0] in nested ? nested[k.split('#')[0]] : p.value }])) };
+      const own: Record<string, unknown> = {};
+      const defs = (i: { mainComponent: Node }): Record<string, { type: string; defaultValue?: unknown }> => ((i.mainComponent.parent as Node).componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>;
+      const i = {
+        type: 'INSTANCE', id: `I:${tag}:${seq++}`, name: 'PageNav.Item', mainComponent: m, children: [link], width: Number(m.width), height: Number(m.height), _swaps: 0,
+        get componentProperties() { return Object.fromEntries(Object.entries(defs(this)).filter(([, d]) => d.type !== 'VARIANT').map(([k, d]) => [k, { type: d.type, value: idOf(k) in own ? own[idOf(k)] : d.defaultValue }])); },
+        setProperties(p: Record<string, unknown>) {
+          const all = defs(this);
+          for (const k of Object.keys(p)) if (!all[k] || all[k].type === 'VARIANT') throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
+          for (const [k, v] of Object.entries(p)) own[idOf(k)] = v;
+        },
+        async getMainComponentAsync() { return this.mainComponent; },
+        resize(x: number, y: number) { this.width = x; this.height = y; },
+        swapComponent(c: Node) { this.mainComponent = c; this.width = Number(c.width); this.height = Number(c.height); this._swaps++; },
+      } as unknown as Node;
+      (link as { parent?: unknown }).parent = i;
+      placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
+      (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+      return i;
+    };
   };
+  const place = placerOf(set, '5094');
   // The header row of JOB 134: the current page "Products", "Section 2" with children (its chevron: the trailing icon on,
   // swapped to a chevron), and one item nobody typed into.
   const products = place('selection=selected, size=medium', { label: 'Products' });
@@ -8241,6 +8245,32 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
   ok(post?.counts.current === 32 && !post.nestTextCarry && !post.setRename && !post.merges,
     `nav-item label carry/settled: every member reads current after, and nothing is left to carry (${JSON.stringify(post?.counts)}; ${JSON.stringify(post?.nestTextCarry ?? null)})`);
+
+  // ANY OTHER VALUE A NAV ITEM CAN'T HOLD, NO CHEVRON (#5099): an item whose nested Link was set to `state` hover. Its
+  // label carries; the state can't, and is named in the owner's words (2026-12-07), typed here as a literal.
+  {
+    const w2 = await world('page-nav-item', before, { componentProps: { link: LINK_PROPS }, extraStyles: [...new Set(next.flatMap((p) => planTextStyles(p.root)))], extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraComps: [...new Set(next.flatMap((p) => planComps(p.root)))] });
+    // Figma lists an exposed variant (`nestExpose: ['state']`) in a nested instance's `componentProperties`, keyed by
+    // name with no `#id`; the shim leaves variants out, so each member's nested link reads `state` "rest" here, as on
+    // the host, and the placed item's nested link reads its own value on top.
+    for (const m of membersOf(w2.set())) {
+      const l = childNamed(m, 'link');
+      const read = Object.getOwnPropertyDescriptor(l, 'componentProperties')!.get!;
+      Object.defineProperty(l, 'componentProperties', { configurable: true, enumerable: false, get: () => ({ ...read.call(l), state: { type: 'VARIANT', value: 'rest' } }) });
+    }
+    const pricing = placerOf(w2.set(), '5099')('selection=unselected, size=medium', { label: 'Pricing', state: 'hover' });
+    const STATE_WORDS = `Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`;
+    const { pre: pre2, res: res2 } = await confirm(w2, [{ def: 'nav-item', plans: next }]);
+    const cap = pre2.sets[0]?.nestTextCarry?.instances.find((c) => c.id === String(pricing.id));
+    const dry = previewVerdict(pre2).lines.find((l) => l.includes('("Pricing")')) ?? '';
+    ok(!!cap && !cap.arrow && cap.values.label === 'Pricing' && dry.endsWith(`"label" keeps "Pricing". ${STATE_WORDS}`) && !dry.includes(ARROW_WORDS),
+      `nav-item label carry/state dry run: the check carries the label and names the state a Nav item has no place for, with no menu arrow (${dry || JSON.stringify(cap)})`);
+    const v2 = applyVerdict(res2);
+    const after = v2.lines.find((l) => l.includes('("Pricing")') && l.includes('Nav item has no place')) ?? '';
+    ok(v2.headline === '⚠ Updated 1 set · 1 to check' && labelOf(pricing) === 'Pricing' && after.endsWith(`: ${STATE_WORDS}`) && !after.includes(ARROW_WORDS)
+      && v2.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${STATE_WORDS}`))),
+      `nav-item label carry/state apply: ${v2.headline}; the label reads "Pricing" and the state is named after the update and warned (${JSON.stringify(labelOf(pricing))}; ${after})`);
+  }
 }
 
 void STYLE_FONT; void BASELINE_KEY;

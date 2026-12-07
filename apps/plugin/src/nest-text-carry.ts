@@ -73,8 +73,9 @@ const nestOf = (n: NestNode, name: string): NestNode | undefined => {
   }
   return undefined;
 };
-/** A property's value as a designer reads it in the panel. DRAFT. */
-const shown = (p: Prop): string => typeof p.value === 'boolean' ? (p.value ? 'on' : 'off') : p.type === 'INSTANCE_SWAP' ? 'swapped' : JSON.stringify(p.value);
+/** A property's value as a designer reads it in the panel: a variant's value bare, as the owner's example reads it
+ *  ("hover"), a switch on or off, a swap as swapped, typed text in quotes. */
+const shown = (p: Prop): string => typeof p.value === 'boolean' ? (p.value ? 'on' : 'off') : p.type === 'INSTANCE_SWAP' ? 'swapped' : p.type === 'VARIANT' && typeof p.value === 'string' ? p.value : JSON.stringify(p.value);
 
 const instancesOf = async (set: NestNode, breathe?: () => Promise<void>): Promise<NestNode[]> => {
   const out: NestNode[] = [];
@@ -115,7 +116,7 @@ export const captureNestText = async (set: NestNode, entries: readonly NestTextE
         const e = entries.find((x) => x.nest === nest && x.from === name);
         if (e && p.type === 'TEXT' && typeof p.value === 'string') cap.values[e.to] = p.value;
         else if (isArrow(nest, name)) cap.arrow = true;
-        else cap.lost.push(`its ${nest}'s "${name}" (${shown(p)})`);
+        else cap.lost.push(lostLine(name, shown(p)));
       }
     }
     if (!Object.keys(cap.values).length && !nestLossy(cap)) continue;
@@ -135,10 +136,14 @@ export const keptNestLive = async (set: NestNode, kept: readonly NestTextCapture
   return out;
 };
 
-// ---- the words (#5094: the menu arrow's line is the owner's, 2026-12-07; every other line DRAFT, for the owner) ----
+// ---- the words (#5094: the menu arrow's line and the lost value's line are the owner's, 2026-12-07; the rest DRAFT) ----
 
 /** The menu arrow's line, the owner's wording (#5094, 2026-12-07). Not DRAFT. */
 export const ARROW_LINE = "Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.";
+/** Any other value on the nested Link that a Nav item can't hold, such as a `state` override: one sentence per value,
+ *  owner-approved 2026-12-07 (#5099). Each value gets the whole approved sentence, rather than one sentence listing
+ *  several, so every line reads exactly as approved and no plural form is invented for the owner. */
+const lostLine = (prop: string, value: string): string => `Couldn't keep this item's "${prop}" setting (${value}): a Nav item has no place for it.`;
 
 /** Which instance, as a designer finds it: its layer name, the text it shows (placed items share one layer name, as
  *  every item of a header row is "PageNav.Item"), and its page. DRAFT. */
@@ -147,21 +152,20 @@ const who = (set: string, c: NestTextCapture): string => {
   return `${set} instance "${c.name}"${shows !== undefined ? ` (${JSON.stringify(shows)})` : ''}${c.page ? ` on ${c.page}` : ''}`;
 };
 
-/** One instance's line: what the update carries, and what it can't. DRAFT. */
+/** One instance's line: what the update carries (DRAFT), and what it can't (the owner's lines). */
 export const nestTextLine = (set: string, c: NestTextCapture): string => {
   const where = who(set, c);
   if (c.owned) return `${where}: inside a component, so it follows that component's own update and is not changed here.`;
   const moves = Object.entries(c.values).map(([to, v]) => `"${to}" keeps ${JSON.stringify(v)}`);
   const arrow = c.arrow ? ` ${ARROW_LINE}` : '';
-  // DRAFT, for the owner: any other value the new set has no place for.
-  const lost = c.lost.length ? ` Can't carry over: ${c.lost.join('; ')}, which the new component has no place for.` : '';
+  const lost = c.lost.length ? ` ${c.lost.join(' ')}` : '';
   return `${where}: ${moves.length ? moves.join(', ') : 'nothing to carry'}.${arrow}${lost}`;
 };
 
-/** The apply's line for what one instance could not carry, after the update: the menu arrow in the owner's words, and
- *  any other value in the DRAFT line, for the owner. */
+/** The apply's line for what one instance could not carry, after the update: the menu arrow and each other value, in
+ *  the owner's words (2026-12-07). */
 export const nestLostLine = (set: string, c: NestTextCapture): string => {
-  const parts = [...(c.arrow ? [ARROW_LINE] : []), ...(c.lost.length ? [`${c.arrow ? 'Not' : 'not'} carried over: ${c.lost.join('; ')}, which the new component has no place for.`] : [])];
+  const parts = [...(c.arrow ? [ARROW_LINE] : []), ...c.lost];
   return `${who(set, c)}: ${parts.join(' ')}`;
 };
 
