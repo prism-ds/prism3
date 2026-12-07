@@ -613,7 +613,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
       // owner-approved 2026-12-07 (#5102). Q-MF3 A: Prism3's styles the brand no longer writes (the travels), left in
-      // place; that line is DRAFT copy.
+      // place; that line owner-approved 2026-12-07.
       ...animationStylesLeftNotes(as),
       // #2412 (Q293 A): the one deletion Apply makes, so it is always said (wording: Q302).
       motionReplacedItem(mv.replaced.length),

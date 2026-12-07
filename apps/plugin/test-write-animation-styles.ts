@@ -204,7 +204,7 @@ const wantGuide = [...GUIDE_ONLY.flatMap((p) => [p, `${p} (reduced)`]), ...REDUC
   'tabs/select underline', 'switch/toggle thumb', 'segmented/select pill'];
 ok(wantGuide.every((g) => guide.has(g)) && guide.size === wantGuide.length,
   `the style-guide-only rows are hover and press, the switch's and segmented control's reduced cue, and the three travels, each with its reason (${[...guide].join(', ')})`);
-// Q-MF3 A (2026-12-07): each travel's reason, typed whole (DRAFT copy from the options comment), and no travel entry
+// Q-MF3 A (2026-12-07): each travel's reason, typed whole (owner-approved 2026-12-07, from the options comment), and no travel entry
 // anywhere in the plan.
 const travelWhy = plan.guideOnly.filter((g) => g.element && ['underline', 'thumb', 'pill'].includes(g.element)).map((g) => g.why);
 ok(travelWhy.length === 3 && travelWhy.every((w) => w === 'A travel moves between two places in the layout, and no token holds that distance.'),
@@ -909,7 +909,7 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
   ]) && JSON.stringify(animationStylesLeftNotes(first)) === '[]',
     `Q-MF4: five kept and five strangers read three names each and a count, and a clean run says nothing (${JSON.stringify(animationStylesLeftNotes(many))})`);
 }
-// Q-MF3 A (2026-12-07): the no-longer-written line's singular and overflow forms, on typed results (DRAFT copy).
+// Q-MF3 A (2026-12-07): the no-longer-written line's singular and overflow forms, on typed results (owner-approved 2026-12-07).
 {
   const one: AnimationStylesResult = { written: true, total: 58, created: 0, entries: 0, bound: 0, misses: [], noLongerWritten: ['Tabs/select/underline/default'] };
   const five: AnimationStylesResult = { ...one, noLongerWritten: ['A/default', 'B/default', 'C/default', 'D/default', 'E/default'] };

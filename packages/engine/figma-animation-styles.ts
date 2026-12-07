@@ -58,7 +58,7 @@ export const ANIMATION_STYLE_SWITCHES: {
 export const STATE_PATTERNS: readonly string[] = ['hover', 'pressed', 'pressed/release'];
 /** Why a state pattern has no style (Q-PT18 A; the 2026-11-26 check on #2857). */
 const GUIDE_ONLY_WHY = 'a state change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)';
-/** Why a travel has no style (Q-MF3 A on #2857, 2026-12-07). DRAFT copy for the owner, from the options comment. */
+/** Why a travel has no style (Q-MF3 A on #2857, 2026-12-07). Copy owner-approved 2026-12-07, from the options comment. */
 export const TRAVEL_GUIDE_ONLY_WHY = 'A travel moves between two places in the layout, and no token holds that distance.';
 
 /** What an entry animates. The host maps each to one of its own animation kinds (`write-animation-styles.ts`). */
