@@ -2012,6 +2012,8 @@ let heldRestore: BrandInput | null = null;
 let heldMigrated: string | null = null;
 let migratedNote: string | null = null;
 const closeMigratedNote = (): void => { migratedNote = null; syncErrorBar(); };
+/** #5068: the web's boot shows the note for a brand migrated from the browser's storage (`entry.ts`). */
+export const showMigratedNote = (line: string): void => { migratedNote = line; syncErrorBar(); };
 /** #3697 R9: the designer has acted — chosen a brand (the sibling guards' identity test) or edited the placeholder. */
 const userActed = (): boolean => provenance !== bootProvenance || isDirty(brandState, bootProvenance);
 /** #3697 R9: the strip's offer while a late restore is held. OWNER DECISION: copy — a DRAFT to `docs/voice-standard.md`,

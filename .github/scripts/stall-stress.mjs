@@ -20,8 +20,10 @@
  * would not finish inside `--minutes`, and always exits 0: a hit is data here.
  *
  * `summary` reads `<out>` and writes one row per failure line in a failed repetition to `$GITHUB_STEP_SUMMARY` (or
- * stdout): the section, the time, each renderer's main-thread state and the busiest thread from the kernel reading,
- * or "no kernel reading" when the line carries none. It exits 1 when a repetition failed, so a run with a hit reads
+ * stdout): the section, the time, each renderer's main thread as the thread reading classes it (idle pump, blocked on
+ * an event, blocked on a mutex, running or other) with its stack's fingerprint label in brackets, whether a fresh CDP
+ * session on the page answered, each renderer's main-thread state and the busiest thread from the kernel reading, or
+ * "no kernel reading" when the line carries none. It exits 1 when a repetition failed, so a run with a hit reads
  * red in the run list. The workflow is never required and nothing reads its result.
  */
 import { spawn } from 'node:child_process';
@@ -107,7 +109,14 @@ export const readingOf = (line) => {
   const main = procs.filter((p) => p[1] === 'renderer').map((p) => `renderer ${p[2]}: ${p[3]}`);
   const ms = (s) => Number(/\+(\d+)ms$/.exec(s ?? '')?.[1] ?? -1);
   const busy = procs.filter((p) => p[4]).sort((a, b) => ms(b[4]) - ms(a[4]))[0];
-  return { main: main.length ? main.join('; ') : 'no renderer read', busiest: busy ? `${busy[1]} ${busy[2]}: ${busy[4]}` : 'none used CPU', host: `load ${m[2]}, pressure ${m[3]}, ${m[4]} free` };
+  // #4465 PR 1: each renderer's main thread as the thread part classes it, with its fingerprint label in brackets, the
+  // renderers not idle in their pump first; and whether a fresh CDP session on the page answered.
+  const classed = /; main threads \(build ([^),]+)(, no fingerprint table)?\): (.*?)(?:; \d+ more thread|; threads of |$)/.exec(line);
+  const rmains = classed ? classed[3].split(' | ').filter((x) => x.startsWith('renderer ')) : [];
+  const idle = (x) => x.includes('idle pump (timed futex 0x89)');
+  const cls = classed ? `${[...rmains.filter((x) => !idle(x)), ...rmains.filter(idle)].join('; ') || 'no renderer classed'} (build ${classed[1].slice(0, 8)}${classed[2] ?? ''})` : 'no thread reading';
+  const cdp = /; a fresh CDP session on the page: ([^;]*)/.exec(line)?.[1] ?? '—';
+  return { main: main.length ? main.join('; ') : 'no renderer read', busiest: busy ? `${busy[1]} ${busy[2]}: ${busy[4]}` : 'none used CPU', host: `load ${m[2]}, pressure ${m[3]}, ${m[4]} free`, classed: cls, cdp };
 };
 
 /** The section a line of the suite is in: the last guard above it. */
@@ -126,7 +135,7 @@ const summary = () => {
   const md = [`## Stall stress (#4465): ${hits.length} hit(s) in ${meta.runs.length} repetition(s)`, '',
     `Sections ${meta.sections}; ${(total / 60000).toFixed(0)} min of suite time. Each hit's full log is in the \`stall-report-*\` artifact.`, ''];
   if (!meta.runs.length) md.push('No repetition finished: read the job log.');
-  if (hits.length) md.push('| repetition | section | time (UTC) | main thread | busiest thread | host | line |', '|---|---|---|---|---|---|---|');
+  if (hits.length) md.push('| repetition | section | time (UTC) | renderer main thread [fingerprint] | fresh CDP session | main thread | busiest thread | host | line |', '|---|---|---|---|---|---|---|---|---|');
   for (const r of hits) {
     const dir = join(OUT, 'hits', r.name);
     const lines = readFileSync(join(dir, `${r.name}.log`), 'utf8').split('\n');
@@ -145,9 +154,9 @@ const summary = () => {
         ?? record?.sections.find((s) => s.assertions.includes(text))?.id
         ?? `? (${text.split(':')[0].slice(0, 40)})`;
       const k = readingOf(text);
-      md.push(`| ${r.name} | ${cell(section)} | ${time} | ${cell(k ? k.main : 'no kernel reading')} | ${cell(k ? k.busiest : '—')} | ${cell(k ? k.host : '—')} | ${cell(text.slice(0, 160))} |`);
+      md.push(`| ${r.name} | ${cell(section)} | ${time} | ${cell(k ? k.classed : 'no kernel reading')} | ${cell(k ? k.cdp : '—')} | ${cell(k ? k.main : 'no kernel reading')} | ${cell(k ? k.busiest : '—')} | ${cell(k ? k.host : '—')} | ${cell(text.slice(0, 160))} |`);
     }
-    if (!fails.length) md.push(`| ${r.name} | ? | ${r.started.slice(11, 19)}Z | exit ${r.code}, no failure line | — | — | — |`);
+    if (!fails.length) md.push(`| ${r.name} | ? | ${r.started.slice(11, 19)}Z | exit ${r.code}, no failure line | — | — | — | — | — |`);
   }
   const text = `${md.join('\n')}\n`;
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
