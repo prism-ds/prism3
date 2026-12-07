@@ -291,7 +291,9 @@ that found nothing stale isn't asked about, and a task is made only after an acc
 (the default, `noBaseline: "update"`), where a hand edit can't be told from the plan, and keeps and marks deprecated
 each variant the plan no longer has (the check's `drop`). The question names each set with unrecorded variants it
 brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it, and each set where it marks
-variants deprecated, with counts from the same check. With a hand-edit overwrite as well, it is one question: the
+variants deprecated, with counts from the same check. `update-file`'s check names a set only by its def id, while the
+plugin resolves a per-set choice by the Figma set name (#5114), so for `update-file` a per-set `skip` leaves no set out
+and a per-set `update` counts for every set: it errs toward asking. With a hand-edit overwrite as well, it is one question: the
 approved overwrite lines first, then these. With no check to read, it says what the confirm may do and that it can't
 list them. A confirm whose check found neither, and no hand edits to overwrite, isn't asked about. The same sessions
 are asked, and decline, cancel, a failed question and a timeout write nothing. The wording is a draft held for the

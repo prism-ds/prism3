@@ -68,6 +68,11 @@
  * `/skip`, `/per-set`, `/with-hand-edits`, `/update-file`; `updateFile.sets` counts not read → `unrecorded/update-file`; a
  * confirm with no readable check and no overwrite sent unasked → `unrecorded/no-check`, `/no-check-skip`, `arm/0-unrecorded`,
  * `record/calls`)
+ * unrecorded/no-check-per-set · unrecorded/update-file-per-set-skip · unrecorded/update-file-per-set-update ·
+ * unrecorded/update-file-skip (#5110 review: update-file's check names sets by def id and the apply resolves per-set
+ * choices by set name, so its unrecorded count fails safe toward asking. MUTATIONS, each failing by name: the update-file
+ * lookup keyed by def id again → `unrecorded/update-file-per-set-skip`, `/update-file-per-set-update`; `mayUpdateUnrecorded`'s
+ * per-set clause removed → `unrecorded/no-check-per-set`, `/update-file-per-set-update`)
  * elicit/update-file-check · elicit/update-file · elicit/update-file-decline · elicit/update-file-per-set · elicit/update-file-no-check ·
  * elicit/update-file-keep (#4994 PR A: update-file's overwrite is asked about as update-components' is. MUTATIONS, each failing by
  * name: `overwritesHandEdits` matching update-components alone → `elicit/update-file`, `elicit/update-file-per-set`;
@@ -1920,6 +1925,12 @@ section('elicitation — the person is asked before update-components overwrites
   const UF_UR_CHECK = { updateFile: { mode: 'check', previewHash: UF_UR_HASH, updates: ['button', 'wallet-button'], sets: [
     { def: 'button', handEdited: 0, noBaseline: 1, drop: 0 }, { def: 'wallet-button', handEdited: 0, noBaseline: 0, drop: 2 },
   ] } };
+  // #5110 review, should-fix 1: an update-file check (`input.textField`) whose one set's def id, `text-field`, differs from
+  // its Figma set name, `TextField`, which is the key the plugin's apply resolves `choices.sets` by (`noRecordFor`).
+  const UF_TF_HASH = 'h-update-file-text-field';
+  const UF_TF_CHECK = { updateFile: { mode: 'check', previewHash: UF_TF_HASH, updates: ['text-field'], sets: [
+    { def: 'text-field', handEdited: 0, noBaseline: 2, drop: 0 },
+  ] } };
   const answered = new Set<string>();
   const responder = setInterval(() => {
     for (const m of p.texts()) {
@@ -1928,7 +1939,7 @@ section('elicitation — the person is asked before update-components overwrites
       const data = m.command.cmd === 'prune'
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
-          : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : UF_CHECK)
+          : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : UF_CHECK)
             : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : CHECK;
       p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
     }
@@ -2069,6 +2080,9 @@ section('elicitation — the person is asked before update-components overwrites
   const urElsewhereSkip = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere', choices: { noBaseline: 'skip' } }, { action: 'decline' });
   ok(urElsewhereSkip.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components may mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewhereSkip.reached,
     `unrecorded/no-check-skip (#4688): with noBaseline "skip" and no check, only the deprecated members are mentioned (${JSON.stringify(urElsewhereSkip.question[0]?.params?.message)})`);
+  const urElsewherePerSet = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere', choices: { noBaseline: 'skip', sets: { Card: { noBaseline: 'update' } } } }, { action: 'decline' });
+  ok(urElsewherePerSet.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components may bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewherePerSet.reached,
+    `unrecorded/no-check-per-set (#5110 review): with noBaseline "skip", one set's own "update" and no check, both writes are mentioned (${JSON.stringify(urElsewherePerSet.question[0]?.params?.message)})`);
   const urElsewhereHand = await confirm({ ...OVERWRITE, previewHash: 'h-unrecorded-elsewhere' }, { action: 'decline' });
   ok(urElsewhereHand.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here.\nIt may also bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated.\n${UR_TAIL}` && !urElsewhereHand.reached,
     `unrecorded/no-check-hand-edits (#4688): an overwrite with no check keeps its approved lines and adds what else it may do (${JSON.stringify(urElsewhereHand.question[0]?.params?.message)})`);
@@ -2081,6 +2095,20 @@ section('elicitation — the person is asked before update-components overwrites
   ok(ufUr.question[0]?.params?.message === `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: button (1 variant).\nupdate-file will mark variants the plan no longer has as deprecated, and keep them, in 1 set: wallet-button (2 variants).\n${UR_TAIL}` && !ufUr.reached
     && ufUr.value?.error === "The person declined, so update-file wasn't sent and nothing was written. Don't send it again unless they ask.",
     `unrecorded/update-file (#4688): an update-file confirm is asked about the same way, from updateFile.sets (${JSON.stringify(ufUr.question[0]?.params?.message)})`);
+  // #5110 review, should-fix 1: update-file's check names a set by def id, the apply resolves a per-set choice by set
+  // name, so a per-set choice can't be matched and the question errs toward asking: a per-set `skip` leaves no set out,
+  // and a per-set `update` (under any key) counts for every set.
+  const UF_TF_LINE = `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}`;
+  await confirm({ input: { textField: true } }, null, false, 'update-file');
+  const ufTfSkip = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { sets: { 'text-field': { noBaseline: 'skip' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfSkip.question[0]?.params?.message === UF_TF_LINE && !ufTfSkip.reached,
+    `unrecorded/update-file-per-set-skip (#5110 review): a per-set "skip" keyed by def id leaves no set out, since the apply keys by set name (TextField) (${ufTfSkip.question.length} asked; ${JSON.stringify(ufTfSkip.question[0]?.params?.message)})`);
+  const ufTfUpdate = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { noBaseline: 'skip', sets: { TextField: { noBaseline: 'update' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfUpdate.question[0]?.params?.message === UF_TF_LINE && !ufTfUpdate.reached,
+    `unrecorded/update-file-per-set-update (#5110 review): with noBaseline "skip", a per-set "update" keyed by set name (TextField) counts for the def-id set text-field (${ufTfUpdate.question.length} asked; ${JSON.stringify(ufTfUpdate.question[0]?.params?.message)})`);
+  const ufTfNone = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { noBaseline: 'skip' } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfNone.question.length === 0 && ufTfNone.reached,
+    `unrecorded/update-file-skip (#5110 review): with noBaseline "skip" and no per-set "update", an update-file confirm that marks nothing deprecated is sent unasked (${ufTfNone.question.length} asked)`);
   // The same per-revision rule as an overwrite. Literals, not the bridge's lists.
   for (const asked of ['2024-11-05', '2025-03-26']) {
     await session(asked, { elicitation: {} });

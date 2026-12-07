@@ -306,10 +306,15 @@ type NoRecordChoices = { noBaseline?: unknown; sets?: Record<string, { noBaselin
  * members the confirm brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it (its own
  * `sets[name]`, else the run's, else `update`), and the sets where it marks members deprecated. Null when there is no
  * check to read, as for `handEditsOverwritten`. A count that is not a number reads as none.
+ * `update-file`'s check names a set only by its def id, but the plugin resolves `choices.sets` by the Figma set name
+ * (#5114), so no per-set choice can be matched to it. It fails safe toward asking (#5110 review): a per-set `skip`
+ * leaves no set out, and a per-set `update` may apply to any set, so every set counts unless `mayUpdateUnrecorded` says
+ * no set can bring an unrecorded member to the plan.
  */
 export const unrecordedAndDrops = (check: AgentResult | null, args: unknown): { unrecorded: SetCount[]; drops: SetCount[] } | null => {
   const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown } } } | undefined)?.data;
-  const read: { set: unknown; noBaseline: unknown; drop: unknown }[] | null = Array.isArray(d?.update?.sets)
+  const byName = Array.isArray(d?.update?.sets);
+  const read: { set: unknown; noBaseline: unknown; drop: unknown }[] | null = byName
     ? (d!.update!.sets as { set?: unknown; counts?: { noBaseline?: unknown; drop?: unknown } }[]).map((s) => ({ set: s.set, noBaseline: s.counts?.noBaseline, drop: s.counts?.drop }))
     : Array.isArray(d?.updateFile?.sets)
       ? (d!.updateFile!.sets as { def?: unknown; noBaseline?: unknown; drop?: unknown }[]).map((s) => ({ set: s.def, noBaseline: s.noBaseline, drop: s.drop }))
@@ -320,7 +325,7 @@ export const unrecordedAndDrops = (check: AgentResult | null, args: unknown): { 
     .filter((s): s is { set: string; noBaseline: unknown; drop: unknown } => typeof s.set === 'string' && typeof s[k] === 'number' && (s[k] as number) > 0)
     .map((s) => ({ set: s.set, n: s[k] as number }));
   return {
-    unrecorded: counted('noBaseline').filter((s) => (c.sets?.[s.set]?.noBaseline ?? c.noBaseline ?? 'update') !== 'skip'),
+    unrecorded: counted('noBaseline').filter((s) => byName ? (c.sets?.[s.set]?.noBaseline ?? c.noBaseline ?? 'update') !== 'skip' : mayUpdateUnrecorded(args)),
     drops: counted('drop'),
   };
 };
