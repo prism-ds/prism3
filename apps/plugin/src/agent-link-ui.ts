@@ -102,9 +102,7 @@ export const agentLinkStatusText = (s: AgentLinkState | null, now: number = Date
   if (!s || !s.on) return 'Off — agent commands are ignored.';
   const every = `${Math.round(s.pollMs / 100) / 10} s`;
   const how = [s.transports.mailbox && `file mailbox, every ${every}`, s.transports.bridge && 'desktop bridge'].filter(Boolean).join(', and the ');
-  // #4539: on standby the mailbox is another window's, so the line says that instead of "not listening".
-  const listening = (how ? `Listening for agent commands (${how}).` : s.standby ? MAILBOX_HELD_LINE : 'On, but not listening: no transport is open.')
-    + (how && s.standby ? ` ${MAILBOX_HELD_LINE}` : '')
+  const listening = (how ? `Listening for agent commands (${how}).` : 'On, but not listening: no transport is open.')
     + (bridgeHeld && !s.transports.bridge ? ` ${BRIDGE_HELD_LINE}` : '');
   const c = s.lastCommand;
   const at = c ? Date.parse(c.finishedAt) : NaN;
@@ -120,13 +118,6 @@ export const agentLinkStatusText = (s: AgentLinkState | null, now: number = Date
  *  PR's Owner Q-block). The short word stays "Listening · mailbox", which is true and holds still. */
 export const BRIDGE_HELD_LINE = 'The desktop bridge is connected to Prism3 in another file.';
 
-/** #4539 (the owner's option A, 2026-12-07): the full line's note while another Prism3 window with the link on in this
- *  file holds its mailbox, so this one takes no command sent through the file. Owner-approved 2026-12-07. */
-export const MAILBOX_HELD_LINE = 'Another Prism3 window has the agent link on in this file and takes the commands sent through it. This one takes over if that one stops.';
-/** #4539: the bar row's word, and the short status, while this window is on standby with no bridge. Owner-approved 2026-12-07. */
-export const STANDBY_WORD = 'Standby';
-export const STANDBY_SHORT = 'Agent on standby';
-
 /** #3113 (Q3113.7 A): the bar row's one word for the link, beside its glyph and dot: nothing while it is off, "Error" for
  *  an inbox error, "Not listening" while it is on with no transport listening, otherwise "Listening". The error states
  *  draw in the chrome's error inks. Since #3147 Phase 1 the listening word names the transport commands arrive by:
@@ -137,7 +128,6 @@ export const STANDBY_SHORT = 'Agent on standby';
 export const agentLinkWord = (s: AgentLinkState | null, bridgeBuilt = true): { readonly text: string; readonly error: boolean } | null => {
   if (!s || !s.on) return null;
   if (s.inboxError) return { text: 'Error', error: true };
-  if (s.standby && !s.transports.bridge) return { text: STANDBY_WORD, error: false };
   if (!s.transports.mailbox && !s.transports.bridge) return { text: 'Not listening', error: true };
   if (!bridgeBuilt) return { text: 'Listening · mailbox only', error: false };
   return { text: `Listening · ${s.transports.bridge ? 'bridge' : 'mailbox'}`, error: false };
@@ -174,7 +164,6 @@ export const pairPromptText = (p: BridgePairing): { readonly line: string; reado
 export const agentLinkShortStatus = (s: AgentLinkState | null): { readonly text: string; readonly error: boolean } | null => {
   if (!s || !s.on) return null;
   if (s.inboxError) return { text: 'Agent error', error: true };
-  if (s.standby && !s.transports.bridge) return { text: STANDBY_SHORT, error: false };
   if (!s.transports.mailbox && !s.transports.bridge) return { text: 'Agent not listening', error: true };
   return { text: 'Agent listening', error: false };
 };

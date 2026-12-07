@@ -946,18 +946,12 @@
         "keys": {
           "inbox": "inbox",
           "claimed": "claimed",
-          "unread": "unread",
           "results": "results",
           "link": "link",
           "result": "result:<id>",
           "resultChunk": "result:<id>:<n>"
         },
-        "version": 2,
-        "readAck": "A send at this revision stamps its entry mailbox: version, and the plugin stamps that result the same. A full read of a stamped result removes its entry from inbox, and the plugin then clears the result. A read of one subtree acks nothing; the done script acks after it. An entry with no stamp keeps its result until retention drops it.",
-        "holder": "One plugin session holds the mailbox: its id is in link.session, and it rewrites link every beatMs. Another session with the link on in the same file claims nothing until that record is removed or has not changed for leaseMs.",
         "pollMs": 1000,
-        "beatMs": 10000,
-        "leaseMs": 30000,
         "keep": 20,
         "chunkBytes": 90000,
         "source": "apps/plugin/src/agent-protocol.ts#MAILBOX"
@@ -1865,10 +1859,6 @@
         },
         {
           "text": "npx tsx tools/figma-mcp/agent-link.ts read <id> [--path result.data.apply.misses]",
-          "source": "tools/figma-mcp/agent-link.ts#header"
-        },
-        {
-          "text": "npx tsx tools/figma-mcp/agent-link.ts done <id>",
           "source": "tools/figma-mcp/agent-link.ts#header"
         },
         {

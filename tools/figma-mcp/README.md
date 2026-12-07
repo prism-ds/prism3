@@ -153,7 +153,6 @@ npx tsx tools/figma-mcp/agent-link.ts send activity '{"limit":5}'               
 npx tsx tools/figma-mcp/agent-link.ts send context                                      # read-only: what the open file is
 npx tsx tools/figma-mcp/agent-link.ts read <id>                          # the result, or where the command is
 npx tsx tools/figma-mcp/agent-link.ts read <id> --path result.data.apply.misses
-npx tsx tools/figma-mcp/agent-link.ts done <id>                          # after --path reads: the plugin may clear it
 ```
 
 The loop:
@@ -166,9 +165,7 @@ The loop:
 3. Send one command, then run its `read` script until it returns a result rather than
    `{ pending: true }`. `queued: true` means the plugin has not taken it yet; `claimed: true` means it
    is running. The plugin polls about once a second and runs one command at a time, in send order, so
-   send the next command after the previous one has a result. A full `read` collects the result (#4747): the
-   plugin clears it at its next poll, so keep what the read returns. A read with `--path` leaves the result in
-   place; run `done` once you have read what you need.
+   send the next command after the previous one has a result.
 4. Check `ok`. On `ok: false`, `error` says why the command was not run (`unknown-command`,
    `bad-version`, `bad-args`, `stale`, `handler-threw`); otherwise `result.verdict` is the panel's
    own verdict and `result.data` holds the detail.
@@ -215,21 +212,13 @@ Rules:
   commands that read and the ones that write, and what is read-only by default (Q3147.11): pages whose name contains
   FINAL, locked layers and `Original · …` copies, each with its id. Leave those, and anything inside them, unchanged.
 - **No `cleanup` command exists**, because no panel action removes components. Use §4's scripts.
-- **Read each result once, whole, or finish with `done`.** A result is cleared about a second after a full read
-  (#4747). One you never read stays until 20 newer results push it out, so read each before sending 20 more commands.
-- **One window takes the file's commands** (#4539). If Prism3 is open with the link on in two windows of the file,
-  the first holds the mailbox and the other stands by; `link.session` names the holder. The other takes over when
-  the holder switches off or closes, or about 30 seconds after the holder's window stops (its `link.beat` stops
-  moving). A command waiting at that moment is answered `stale`: send it again.
+- **The mailbox keeps the last 20 results.** Read each result before sending 20 more commands.
 
 The keys live under the `prism3agent` namespace of the file's root shared plugin data: `inbox` (yours),
-and `claimed`, `unread`, `result:<id>`, `results` and `link` (the plugin's). Each key has one writer, so the two
-sides never overwrite each other. `link` exists only while the link is on. Your send script stamps each command
-`mailbox: 2`, and the plugin stamps that command's result the same. A full read of a stamped result removes its
-command from `inbox`, which tells the plugin it was read, and the plugin clears the result, its claim and its
-`results` entry, and each key once it is empty. A result read while the link is off is cleared at the next
-switch-on. Scripts from before #4747 send no stamp and never ack: their results stay until retention drops them,
-as before. Use one generation of scripts per file: an older `send` drops a newer command's entry as if it were read.
+and `claimed`, `result:<id>`, `results` and `link` (the plugin's). Each key has one writer, so the two
+sides never overwrite each other. `link` exists only while the link is on. The results, their claims and
+`results` stay after the link goes off, because a `read` writes nothing and the plugin can't tell which
+results you have read.
 
 **On the owner's machine, use the desktop bridge instead** (`tools/figma-bridge/README.md`). It runs the
 same commands over a localhost WebSocket, with no round trip through the file.

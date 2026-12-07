@@ -2158,6 +2158,25 @@ const pageX = (n: SgNode): number => {
   for (let q: SgNode | null | undefined = n; q && q.type !== 'PAGE'; q = q.parent as SgNode | null | undefined) x += num(q.x);
   return x;
 };
+/**
+ * A POSITION IS WRITTEN ONLY WHEN THE HOST CAN TAKE IT (#5136). The host refuses an `x` or `y` that is not a finite number
+ * ("in set_y: Property "y" failed validation: Expected number, received NaN"), and the refusal ended the whole style-guide
+ * run. Every position the run writes goes through here: a non-finite one is not written, the node stays where it was, its
+ * name goes on `unplaced` once, and the run goes on. Returns whether the node was placed.
+ */
+export const placeAt = (n: SgNode, x: number, y: number, unplaced: string[]): boolean => {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    const name = String(n.name ?? '') || 'A layer';
+    if (!unplaced.includes(name)) unplaced.push(name);
+    return false;
+  }
+  n.x = x;
+  n.y = y;
+  return true;
+};
+/** The run's miss for the layers `placeAt` left where they were, by name (#5136). DRAFT copy, for the owner. */
+export const unplacedMiss = (names: readonly string[]): string | null =>
+  names.length ? `Could not place ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}, so ${names.length === 1 ? 'it stays where it was' : 'they stay where they were'}` : null;
 /** A grid's track sizes written whole, or, on a host that refuses the array, one track at a time. */
 const setSizes = (grid: SgNode, key: 'gridColumnSizes' | 'gridRowSizes', sizes: { type: string; value?: number }[]): void => {
   try { grid[key] = sizes; }
@@ -2339,9 +2358,10 @@ export const tableMovesDue = (pages: readonly unknown[]): TableMove[] => tablesD
  * and its group record cleared, so the next style-guide run puts it in its group there. A grid of guides it leaves closes
  * over the gap, as it does for a deleted guide; every other guide keeps its order. No page is ever deleted.
  */
-export const relocateTables = async (api: { root: { readonly children: readonly unknown[] }; loadAllPagesAsync(): Promise<void> }): Promise<{ moved: TableMove[] }> => {
+export const relocateTables = async (api: { root: { readonly children: readonly unknown[] }; loadAllPagesAsync(): Promise<void> }): Promise<{ moved: TableMove[]; unplaced: string[] }> => {
   await api.loadAllPagesAsync();
   const moved: TableMove[] = [];
+  const unplaced: string[] = [];
   for (const d of tablesDue(api.root.children as readonly SgPage[])) {
     const grid = d.frame.parent as SgNode | null | undefined;
     const closes = !!grid && grid.layoutMode === 'GRID' && grid.getPluginData?.(PART_KEY) === 'guides';
@@ -2349,13 +2369,12 @@ export const relocateTables = async (api: { root: { readonly children: readonly 
     const shown = (d.to.children as readonly SgNode[]).filter((n) => n.visible !== false);
     const at = shown.length ? { x: Math.min(...shown.map((n) => num(n.x))), y: Math.max(...shown.map((n) => num(n.y) + num(n.height))) + GROUP_GAP } : { x: 0, y: 0 };
     d.to.appendChild(d.frame);
-    d.frame.x = at.x;
-    d.frame.y = at.y;
+    placeAt(d.frame, at.x, at.y, unplaced);
     d.frame.setPluginData?.(IN_GROUP_KEY, '');
     if (closes) closeGrid(grid!);
     moved.push(d.move);
   }
-  return { moved };
+  return { moved, unplaced };
 };
 
 /** Run the plan into the file. Never throws for a missing optional piece; the host throwing is the caller's.
@@ -2389,7 +2408,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   if (plan.tables.length) await run.beforeWrite?.(plan.tables.length);
   // A TABLE ON A FORMER PAGE MOVES FIRST (#3171, Q3171.7 A), once the version is saved, so the run finds it on its page and
   // updates it there, never drawing a second.
-  const relocated = plan.tables.length ? (await relocateTables(api)).moved : [];
+  /** The layers this run could not place (#5136, `placeAt`), named once in its misses. */
+  const unplaced: string[] = [];
+  const relocation = plan.tables.length ? await relocateTables(api) : null;
+  const relocated = relocation?.moved ?? [];
+  if (relocation) unplaced.push(...relocation.unplaced);
   if (plan.tables.some((t) => t.kind === 'primitive')) stretchSwatches(swatches);
   const allSets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly SgNode[];
   const headerSet = allSets.find((n) => n.name === SECTION_HEADER_SET) ?? allSets.find((n) => isTemplateSet(n.name, SECTION_HEADER_SET));
@@ -2718,9 +2741,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     f.fills = [];
     f.setPluginData?.(GROUP_KEY, id);
     p.appendChild(f);
-    f.x = at.x;
-    f.y = at.y;
-    f.setPluginData?.(GROUP_AT_KEY, `${at.x},${at.y}`);
+    if (placeAt(f, at.x, at.y, unplaced)) f.setPluginData?.(GROUP_AT_KEY, `${at.x},${at.y}`);
     f.setPluginData?.(GROUP_MARK_KEY, `${String(p.id)}|${String(f.id)}`);
     let header: SgNode | null = null;
     if (groupHeaderVariant?.createInstance) {
@@ -2807,8 +2828,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     else {
       const guides = kids.filter((k) => !!k.getPluginData?.(TABLE_KEY));
       c.appendChild?.(wrap);
-      wrap.x = guides.length ? Math.max(...guides.map((k) => num(k.x) + num(k.width))) + GUIDE_GAP : 0;
-      wrap.y = guides.length ? Math.min(...guides.map((k) => num(k.y))) : 0;
+      placeAt(wrap, guides.length ? Math.max(...guides.map((k) => num(k.x) + num(k.width))) + GUIDE_GAP : 0,
+        guides.length ? Math.min(...guides.map((k) => num(k.y))) : 0, unplaced);
     }
     // A guide keeps hugging its table wherever it lands.
     sizing(wrap, 'HUG');
@@ -2879,9 +2900,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (home) placeGuide(wrap, t.key, home, await mateColOf(page, t.group!, t.key));
       else if (at) {
         page.appendChild(wrap);
-        wrap.x = at.x;
-        wrap.y = at.y;
-        wrap.setPluginData?.(AT_KEY, `${at.x},${at.y}`);
+        if (placeAt(wrap, at.x, at.y, unplaced)) wrap.setPluginData?.(AT_KEY, `${at.x},${at.y}`);
       }
       if (headerVariant?.createInstance) {
         const h = headerVariant.createInstance() as SgNode;
@@ -3097,8 +3116,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
           f.fills = fills;
           into.appendChild?.(f);
           f.resize?.(Math.max(0.5, w), GRID_SPECIMEN_H);
-          f.x = x;
-          f.y = 0;
+          placeAt(f, x, 0, unplaced);
         };
         const frame = api.createFrame();
         frame.name = 'Grid';
@@ -3491,7 +3509,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         grid.gridRowGap = gap;
         grid.gridColumnGap = gap;
         if (auto && c.insertChild) c.insertChild(index, grid);
-        else { c.appendChild?.(grid); grid.x = at.x; grid.y = at.y; }
+        else { c.appendChild?.(grid); placeAt(grid, at.x, at.y, unplaced); }
         for (const [i, k] of defaults.entries()) {
           grid.appendChildAt?.(k, 0, i);
           sizing(k, 'HUG');
@@ -3596,9 +3614,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const placeUnder = (u: SgNode, anchor: Home): void => {
     const g = guidesGridOf(u);
     const top = anchor.frame;
-    u.x = g && anchor.container !== top ? num(u.x) + pageX(anchor.container) - pageX(g) : num(top.x);
-    u.y = num(top.y) + num(top.height) + GROUP_GAP;
-    u.setPluginData?.(GROUP_AT_KEY, `${num(u.x)},${num(u.y)}`);
+    if (placeAt(u, g && anchor.container !== top ? num(u.x) + pageX(anchor.container) - pageX(g) : num(top.x), num(top.y) + num(top.height) + GROUP_GAP, unplaced))
+      u.setPluginData?.(GROUP_AT_KEY, `${num(u.x)},${num(u.y)}`);
     pushFrom.set(u, num(top.y) + num(top.height));
     placed.add(u);
   };
@@ -3660,9 +3677,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const x = Math.min(o.x, ...freedGroups.map((f) => f.x));
     let y = Math.min(o.y, ...freedGroups.map((f) => f.y));
     for (const g of stack) {
-      g.x = x;
-      g.y = y;
-      g.setPluginData?.(GROUP_AT_KEY, `${x},${y}`);
+      if (placeAt(g, x, y, unplaced)) g.setPluginData?.(GROUP_AT_KEY, `${x},${y}`);
       y += num(g.height) + GROUP_GAP;
       // The group drawn under this one takes the next place down the stack.
       for (const [u, anchor] of followers) if (anchor.frame === g && groupAt(u)) {
@@ -3684,7 +3699,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       const ours = isOurGroup(n) && groupAt(n) && !newGroups.has(n);
       const table = !!n.getPluginData?.(TABLE_KEY) && !n.getPluginData?.(IN_GROUP_KEY) && !!recordOf(n) && near(num(n.x), recordOf(n)!.x) && near(num(n.y), recordOf(n)!.y);
       if (!ours && !table) continue;
-      n.y = num(n.y) + dh;
+      if (!placeAt(n, num(n.x), num(n.y) + dh, unplaced)) continue;
       if (ours) n.setPluginData?.(GROUP_AT_KEY, `${num(n.x)},${num(n.y)}`);
       else n.setPluginData?.(AT_KEY, `${num(n.x)},${num(n.y)}`);
     }
@@ -3719,9 +3734,13 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   if (partial) for (const p of drawnOn) {
     // Every table the run drew here, a NEW one included (review of f3bb76cd): a first-time table lands at the end of
     // its row, and when it is taller than the row it must push the rows below down, or it runs over them.
-    const mine = drawn.filter((d) => d.page === p);
-    if (!mine.length) continue;
+    // Only the tables in a row (#5136): a table drawn in a group is in no row, and the group's own push-down above moves
+    // what is below it. Counted here, its row was empty, and the tallest of no table, -Infinity, less itself, is NaN: every
+    // loose table Prism3 placed below it was moved by NaN, which the host refuses, and the run failed (the owner's Update
+    // file on the Prism3 template, 2026-12-07, the first draw of the loose Animation styles table).
     const ours = (p.children as readonly SgNode[]).filter(rowTable);
+    const mine = drawn.filter((d) => d.page === p && ours.includes(d.frame));
+    if (!mine.length) continue;
     const x0 = new Map(ours.map((n) => [n, num(n.x)]));
     const y0 = new Map(ours.map((n) => [n, num(n.y)]));
     const inRowOf = (d: SgNode, n: SgNode): boolean => catOf(n) === catOf(d) && near(y0.get(n) ?? 0, y0.get(d) ?? 0);
@@ -3739,9 +3758,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       const dx = mine.filter((d) => d.frame !== n && inRowOf(d.frame, n) && (x0.get(d.frame) ?? 0) < (x0.get(n) ?? 0)).reduce((s, d) => s + d.delta, 0);
       const dy = rowDrops.filter((r) => r.y < (y0.get(n) ?? 0) && !near(r.y, y0.get(n) ?? 0)).reduce((s, r) => s + r.drop, 0);
       if (near(dx, 0) && near(dy, 0)) continue;
-      n.x = num(n.x) + dx;
-      n.y = num(n.y) + dy;
-      n.setPluginData?.(AT_KEY, `${num(n.x)},${num(n.y)}`);
+      if (placeAt(n, num(n.x) + dx, num(n.y) + dy, unplaced)) n.setPluginData?.(AT_KEY, `${num(n.x)},${num(n.y)}`);
     }
   }
   else for (const p of drawnOn) {
@@ -3768,9 +3785,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       const row = taken.filter((n) => catOf(n) === cat).sort(byRow);
       let x = x0;
       for (const n of row) {
-        n.x = x;
-        n.y = y;
-        n.setPluginData?.(AT_KEY, `${x},${y}`);
+        if (placeAt(n, x, y, unplaced)) n.setPluginData?.(AT_KEY, `${x},${y}`);
         x += num(n.width) + TABLE_GAP;
       }
       y += Math.max(...row.map((n) => num(n.height))) + TABLE_GAP;
@@ -3803,8 +3818,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const shift = (n: SgNode, dx: number, dy: number): void => {
       const ours = isOurGroup(n) && groupAt(n);
       const table = !!n.getPluginData?.(TABLE_KEY) && leftAt(n);
-      n.x = num(n.x) + dx;
-      n.y = num(n.y) + dy;
+      if (!placeAt(n, num(n.x) + dx, num(n.y) + dy, unplaced)) return;
       if (ours) n.setPluginData?.(GROUP_AT_KEY, `${num(n.x)},${num(n.y)}`);
       if (table) n.setPluginData?.(AT_KEY, `${num(n.x)},${num(n.y)}`);
     };
@@ -3854,6 +3868,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
   }
 
+  // #5136: each layer a position could not be worked out for, by name, once.
+  const notPlaced = unplacedMiss(unplaced);
+  if (notPlaced) misses.push(notPlaced);
   const count = (...ms: Map<string, string[]>[]): number => ms.flatMap((m) => [...m.values()]).reduce((a, w) => a + w.length, 0);
   const unbound = [...unboundIn.values()].reduce((a, b) => a + b, 0) + count(unboundSpec, unsized, noLayer, noSet, fixedLayer);
   const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);

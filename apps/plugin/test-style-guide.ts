@@ -331,7 +331,7 @@ import { dirname, join } from 'node:path';
 import { ensureStyleGuideCells } from './src/style-guide-cells';
 import type { CellsApi } from './src/style-guide-cells';
 import { STYLE_GUIDE_GROUPS, styleGuideGroupOf } from '@prism3/engine/figma';
-import { planStyleGuide, runStyleGuide, removeRetiredTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables } from './src/style-guide';
+import { planStyleGuide, runStyleGuide, removeRetiredTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables, placeAt, unplacedMiss } from './src/style-guide';
 import { createRunGuard, busyMessage } from './src/run-guard';
 import type { StyleGuideApi, SgNode, SgCatalog, SgCollection, SgVariable, SgTable, TableOutcome, StyleGuideResult, StyleGuideRun, StyleGuideOptions, StyleGuideProgress } from './src/style-guide';
 import { parseDesignMd, brandTheme, resolveAllModes } from '@prism3/engine';
@@ -484,6 +484,11 @@ const BUMP: ProxyHandler<object> = {
   defineProperty: (t, k, d) => { epoch++; return Reflect.defineProperty(t, k, d); },
   deleteProperty: (t, k) => { epoch++; return Reflect.deleteProperty(t, k); },
 };
+/** The host refuses a position that is not a finite number, in its own words (#5136, the owner's Update file run). */
+const finiteOrRefuse = (axis: 'x' | 'y', v: unknown): number => {
+  if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`in set_${axis}: Property "${axis}" failed validation: Expected number, received ${typeof v === 'number' ? String(v) : typeof v}`);
+  return v;
+};
 class N {
   id = `node:${nextId++}`;
   name = '';
@@ -513,8 +518,10 @@ class N {
     }
     return this._x;
   }
-  set x(v: number) { if (refuseMove && insideInstance(this)) throw new Error('cannot move a layer inside an instance'); this._x = v; }
-  y = 0;
+  set x(v: number) { if (refuseMove && insideInstance(this)) throw new Error('cannot move a layer inside an instance'); this._x = finiteOrRefuse('x', v); }
+  private _y = 0;
+  get y(): number { return this._y; }
+  set y(v: number) { this._y = finiteOrRefuse('y', v); }
   private _constraints?: { horizontal: string; vertical: string };
   get constraints(): { horizontal: string; vertical: string } | undefined { return this._constraints; }
   set constraints(v: { horizontal: string; vertical: string } | undefined) {
@@ -5354,6 +5361,77 @@ const main = async (): Promise<void> => {
       `45 #4956 by name: with props.type custom or absent, the key's tail names the kind, a hyphen included (${playsOf('Fade/in')})`);
     const anyId = [...gr.children].map((k) => textIn(k)).filter((t) => t.includes('CodeComponentId'));
     ok(anyId.length === 0, `45 #4956 real host: no cell in the table prints "CodeComponentId" (${anyId.join(' | ') || 'none'})`);
+  }
+
+  console.log('46. a position the host refuses is never written (#5136): Update file\'s partial run draws a grouped table and the first loose one, and a NaN is skipped and named');
+  {
+    // THE SHIM REFUSES AS THE HOST DOES (#5136): the owner's words from the Update file run on the Prism3 template, typed.
+    const bare = new N('FRAME');
+    const refusal = (f: () => void): string => { try { f(); return 'accepted'; } catch (e) { return e instanceof Error ? e.message : String(e); } };
+    ok(refusal(() => { bare.y = NaN; }) === 'in set_y: Property "y" failed validation: Expected number, received NaN'
+      && refusal(() => { bare.x = Infinity; }) === 'in set_x: Property "x" failed validation: Expected number, received Infinity'
+      && refusal(() => { bare.y = 12; }) === 'accepted',
+      `46 #5136 shim: a NaN y and an Infinity x are refused in the host's words, a number is taken (${refusal(() => { bare.y = NaN; })})`);
+
+    // THE REPRO: the template's state. Semantic tokens holds grouped tables an earlier run drew; the file then gains its
+    // animation styles, the three travels among them, as an earlier build wrote them; and Update file draws only the
+    // tables due or queued (`guidesRunOf`), so the run is partial: one grouped table and the new Animation styles table,
+    // which is in no group and lands loose with its position recorded.
+    const tf = await phase2File();
+    await draw(tf.api, contract, {});
+    const groupedKey = tablesOn(tf.sem).find((n) => n.pluginData['prism3-style-guide-in-group'])?.pluginData['prism3-style-guide'];
+    let n46 = 0;
+    for (const name of ['Toast/enter/default', 'Toast/enter/reduced', 'Tabs/select/underline/default', 'Switch/toggle/thumb/default', 'Segmented/select/pill/default']) {
+      tf.animationStyles.push({ id: `S:animation:t${n46++},`, name, description: `D:${name}`, animationEntries: [
+        { styleId: 'CodeComponentId:408:54282', name: 'motion.preset_name.opacity', props: { type: 'fadeIn' } },
+      ] });
+    }
+    let thrown = '';
+    let r46: StyleGuideResult | null = null;
+    try { r46 = await draw(tf.api, contract, { tables: [groupedKey ?? '', 'animation|animation-styles|'] }); } catch (e) { thrown = e instanceof Error ? e.message : String(e); }
+    const anim = tableFrame(tf.sem, 'Animation styles');
+    const groups = pageFrames(tf.sem).filter((n) => n !== anim);
+    const lowest = Math.max(...groups.map((n) => Number(n.y) + n.height));
+    // TABLE_GAP is 160, typed: the new table starts one gap below the lowest group on the page.
+    ok(!!groupedKey && thrown === '' && r46?.tables.find((t) => t.title === 'Animation styles')?.status === 'created',
+      `46 #5136 repro: Update file's partial run over a grouped table and the new Animation styles table finishes (grouped ${String(groupedKey)}; threw "${thrown}"; ${r46?.tables.map((t) => `${t.title} ${t.status}`).join(', ')})`);
+    ok(!!anim && Number(anim.y) === lowest + 160 && anim.pluginData['prism3-style-guide-at'] === `${Number(anim.x)},${lowest + 160}`,
+      `46 #5136 repro: the Animation styles table sits 160 below the lowest group, its record where it is (at ${anim ? `${String(anim.x)},${String(anim.y)}` : 'none'}; record ${String(anim?.pluginData['prism3-style-guide-at'])}; lowest group ends ${lowest})`);
+    const notPlaced = (r46?.misses ?? []).filter((m) => m.startsWith('Could not place'));
+    ok(notPlaced.length === 0, `46 #5136 repro: nothing went unplaced, so the cause is fixed and not only caught (${notPlaced.join(' | ') || 'none'})`);
+
+    // THE GUARD, FED A NaN DIRECTLY: nothing is written, the node keeps its place, and its name is kept once.
+    const card = new N('FRAME');
+    card.name = 'Card';
+    card.x = 10; card.y = 20;
+    const unplaced: string[] = [];
+    let guardThrew = '';
+    let placed: boolean | null = null;
+    try { placed = placeAt(card as unknown as SgNode, 30, NaN, unplaced); placeAt(card as unknown as SgNode, Infinity, 40, unplaced); } catch (e) { guardThrew = e instanceof Error ? e.message : String(e); }
+    ok(guardThrew === '' && placed === false && card.x === 10 && card.y === 20 && JSON.stringify(unplaced) === '["Card"]',
+      `46 #5136 guard: a NaN y and an Infinity x write nothing, the node stays at 10,20, and "Card" is named once (threw "${guardThrew}"; placed ${String(placed)}; at ${card.x},${card.y}; ${JSON.stringify(unplaced)})`);
+    ok(placeAt(card as unknown as SgNode, 30, 40, unplaced) && card.x === 30 && card.y === 40 && unplaced.length === 1,
+      `46 #5136 guard: a finite position is written (${card.x},${card.y})`);
+    ok(unplacedMiss(['Card']) === 'Could not place Card, so it stays where it was'
+      && unplacedMiss(['Style guides — Borders', 'Style guides — Fonts']) === 'Could not place Style guides — Borders and Style guides — Fonts, so they stay where they were'
+      && unplacedMiss([]) === null,
+      `46 #5136 guard: the miss names each layer, one and two, and says nothing for none (${String(unplacedMiss(['Card']))})`);
+
+    // THE GUARD IN A RUN: a group whose height reads NaN would move every group stacked under it by NaN. The run finishes,
+    // each group below it stays where it was, and the run's misses name them.
+    const gf = await phase2File();
+    await draw(gf.api, contract, {});
+    const stack = pageFrames(gf.sem).filter((n) => n.pluginData['prism3-style-guide-group']).sort((a, b) => Number(a.y) - Number(b.y));
+    const first = stack[0];
+    const below = stack.slice(1).map((n) => ({ name: n.name, y: Number(n.y) }));
+    Object.defineProperty(first, 'height', { get: () => NaN, configurable: true });
+    let runThrew = '';
+    let rg: StyleGuideResult | null = null;
+    try { rg = await draw(gf.api, contract, {}); } catch (e) { runThrew = e instanceof Error ? e.message : String(e); }
+    const stayed = below.filter((b) => Number(pageFrames(gf.sem).find((n) => n.name === b.name)?.y) === b.y);
+    const miss = (rg?.misses ?? []).find((m) => m.startsWith('Could not place')) ?? '';
+    ok(stack.length >= 2 && runThrew === '' && stayed.length === below.length && below.every((b) => miss.includes(b.name)),
+      `46 #5136 guard in a run: a NaN height ends nothing; the ${below.length} groups under it stay put and are named (threw "${runThrew}"; stayed ${stayed.length}; "${miss}")`);
   }
 
   if (failures) { console.error(`\n${failures} style-guide check(s) failed`); process.exit(1); }

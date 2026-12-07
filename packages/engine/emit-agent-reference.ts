@@ -289,14 +289,8 @@ const agentLink = () => {
       mailbox: {
         about: 'The file\'s root shared plugin data, for an agent whose only Figma access is a use_figma call. The agent writes the inbox; the plugin writes everything else.',
         namespace: MAILBOX.ns,
-        keys: { inbox: MAILBOX.inbox, claimed: MAILBOX.claimed, unread: MAILBOX.unread, results: MAILBOX.results, link: MAILBOX.link, result: `${MAILBOX.resultPrefix}<id>`, resultChunk: `${MAILBOX.resultPrefix}<id>:<n>` },
-        // #4747: the mailbox's own revision and its read-ack; #4539: the holder's heartbeat and lease.
-        version: MAILBOX.version,
-        readAck: 'A send at this revision stamps its entry mailbox: version, and the plugin stamps that result the same. A full read of a stamped result removes its entry from inbox, and the plugin then clears the result. A read of one subtree acks nothing; the done script acks after it. An entry with no stamp keeps its result until retention drops it.',
-        holder: 'One plugin session holds the mailbox: its id is in link.session, and it rewrites link every beatMs. Another session with the link on in the same file claims nothing until that record is removed or has not changed for leaseMs.',
+        keys: { inbox: MAILBOX.inbox, claimed: MAILBOX.claimed, results: MAILBOX.results, link: MAILBOX.link, result: `${MAILBOX.resultPrefix}<id>`, resultChunk: `${MAILBOX.resultPrefix}<id>:<n>` },
         pollMs: MAILBOX.pollMs,
-        beatMs: MAILBOX.beatMs,
-        leaseMs: MAILBOX.leaseMs,
         keep: MAILBOX.keep,
         chunkBytes: MAILBOX.chunkBytes,
         source: at(PROTOCOL, /^export const MAILBOX = /, 'MAILBOX'),
