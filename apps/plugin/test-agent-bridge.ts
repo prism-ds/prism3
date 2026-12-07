@@ -2038,7 +2038,7 @@ section('elicitation — the person is asked before update-components overwrites
 
   // #4688 (the owner's Q-A1 A on #4683): an update confirm that brings members with no as-built record to the plan, or
   // marks members deprecated, is asked about through the same question, whatever its hand-edit choice. The strings are
-  // DRAFT (held for the owner in the PR), typed here in full so a change to them is a change to this file.
+  // owner-approved 2026-12-07 (option A on #5110), typed here in full so a change to them is a change to this file.
   const UR_TAIL = 'The plugin saves a named version first. Decline, and nothing is written.';
   const UR_LINE = 'update-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 2 sets: Button (4 variants), Card (1 variant).';
   const DROP_LINE = 'update-components will mark variants the plan no longer has as deprecated, and keep them, in 1 set: Wallet (2 variants).';

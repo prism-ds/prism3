@@ -337,11 +337,11 @@ const mayUpdateUnrecorded = (args: unknown): boolean => {
 const setList = (list: SetCount[]): string =>
   `${list.length === 1 ? '1 set' : `${list.length} sets`}: ${list.map((s) => `${s.set} (${s.n} ${s.n === 1 ? 'variant' : 'variants'})`).join(', ')}`;
 /**
- * The update question (#4688). DRAFT strings, held for the owner's approval in the PR (option A): one question per
+ * The update question (#4688). Its strings are owner-approved 2026-12-07 (option A on #5110): one question per
  * confirm, as Q-A1 A asked, in #4677's approved three-part shape. With a hand-edit overwrite to ask about, its approved
- * first line and its line come first, word for word; otherwise the first line is the DRAFT `Update components in …?`.
- * Then one DRAFT line for the unrecorded members and one for the members marked deprecated, each naming its sets with
- * counts, or, with no check to read, one DRAFT line saying what may happen. The approved last line closes it.
+ * first line and its line come first, word for word; otherwise the first line is `Update components in …?`.
+ * Then one line for the unrecorded members and one for the members marked deprecated, each naming its sets with
+ * counts, or, with no check to read, one line saying what may happen. The approved last line closes it.
  * `hand` is the hand-edit part: undefined when the confirm overwrites none, null when it does but there is no check.
  */
 export const updateQuestion = (
@@ -352,15 +352,16 @@ export const updateQuestion = (
   cmd = 'update-components',
 ): string => {
   const handLines = hand === undefined ? [] : overwriteQuestion(hand, fileName, cmd).split('\n').slice(0, 2);
-  const lines = handLines.length ? handLines : [`Update components in ${fileLabel(fileName)}?`]; // DRAFT (#4688)
+  const lines = handLines.length ? handLines : [`Update components in ${fileLabel(fileName)}?`]; // owner-approved 2026-12-07 (#4688)
   if (extra === null) {
-    // DRAFT (#4688): nothing to count from. The hand-edit line, when there is one, already says why.
+    // owner-approved 2026-12-07 (#4688), as is asking at all with no check to read: nothing to count from. The
+    // hand-edit line, when there is one, already says why.
     const what = unrecordedPossible ? 'bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated' : 'mark any variants the plan no longer has as deprecated';
     lines.push(hand === null
       ? `It may also ${what}.`
       : `${cmd} may ${what}. That check didn't run through this bridge, so it can't list them here.`);
   } else {
-    // DRAFT (#4688): from the check's counts.
+    // owner-approved 2026-12-07 (#4688): from the check's counts.
     if (extra.unrecorded.length) lines.push(`${cmd} will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in ${setList(extra.unrecorded)}.`);
     if (extra.drops.length) lines.push(`${cmd} will mark variants the plan no longer has as deprecated, and keep them, in ${setList(extra.drops)}.`);
   }

@@ -296,8 +296,8 @@ plugin resolves a per-set choice by the Figma set name (#5114), so for `update-f
 and a per-set `update` counts for every set: it errs toward asking. With a hand-edit overwrite as well, it is one question: the
 approved overwrite lines first, then these. With no check to read, it says what the confirm may do and that it can't
 list them. A confirm whose check found neither, and no hand edits to overwrite, isn't asked about. The same sessions
-are asked, and decline, cancel, a failed question and a timeout write nothing. The wording is a draft held for the
-owner's approval on the PR that added it. The suite's `unrecorded/…` arms hold this.
+are asked, and decline, cancel, a failed question and a timeout write nothing. The wording, and asking when there is
+no check to read, are owner-approved 2026-12-07 (#5110). The suite's `unrecorded/…` arms hold this.
 
 `panels-clean` and any other write that removes nodes aren't asked about yet.
 
