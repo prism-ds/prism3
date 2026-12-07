@@ -36,7 +36,7 @@ agent link's data report.
 
 ### Tests and mutations
 
-`apps/plugin/test-write-animation-styles.ts` adds six Q-MF4 arms, every name and line typed by hand: an untouched style
+`apps/plugin/test-write-animation-styles.ts` adds eight Q-MF4 assertions, every name and line typed by hand: an untouched style
 rewritten after a brand change (Dialog/enter/panel's delays 0s then 0.4s on a file with no preset variables); a
 hand-re-timed Toast/enter kept, named, and still kept on the next run; an unmarked Toast/enter left alone with no twin;
 a marked, unrecorded style rewritten and recorded; and the lines' plural and overflow forms. Three mutations fail by
