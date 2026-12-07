@@ -1,0 +1,13 @@
+## (2026-12-07) — Travel animation styles become style-guide only (#2857, Q-MF3 A)
+
+Part 2 of option B on #2857, on owner decision Q-MF3 A (2026-12-07). The three travels, the Tabs underline, the Switch thumb and the Segmented pill, were written as animation styles with a Position entry and no `type` (#4765 decision B), so each played Figma's default, a 200px slide in from the left. Figma's Position plays a travel only as `custom`, from a start to an end position that differs on every instance and that no token holds.
+
+**The engine.** `ANIMATION_STYLE_SWITCHES.travelEntries` is `false`. A travel track has no entry, so the plan writes 58 styles, not 61. Each travel element is a `guideOnly` row of its own, carrying its element and the DRAFT reason "A travel moves between two places in the layout, and no token holds that distance." `animationGuideOnlyRows` gives a row per travel element, under the folder its style had (`Tabs/select/underline`), marked `replacesStyle`. The switch and the segmented control now have no style at all: what's left of each is a color change.
+
+**The style guide.** A travel row is drawn in place of any style under its folder. Without that, a file an earlier build themed would keep drawing the old style's row, "Position (not carried yet: where it travels from and to)", in exactly the files that hold the wrong styles. A state row keeps its old rule: a style under its name is drawn as a style. The header reads "30 animation styles in this file, 6 style guide only" on a freshly themed file. Because the travel rows are drawn in every file, the plain "N animation styles in this file" sentence can't show while the switch is off. The code path stays for when it flips.
+
+**Update file.** A style is never removed or rewritten for this. After the row loop, each style carrying Prism3's mark under a name no row has is listed in `noLongerWritten`, and the summary says it in one line: "3 animation styles the brand no longer writes: …" (DRAFT, first three names and a count). An unmarked style under a travel's name is someone else's and isn't named. The rule is general, not travel-specific, so any style a future plan drops is listed the same way.
+
+**Docs.** The `apply-a-theme.md` Animation styles row and the `prism3-motion` gap row now name the three travels. The guide row cites the switch, fingerprinted.
+
+**Tests.** `test-write-animation-styles.ts`, `test-style-guide.ts` §45 and the engine's #2857 arm have hand-typed expectations: 58 styles, 6 guide-only rows, the reason typed whole, a file seeded with the 59 former names keeping its 3 spaced travel styles as they were and listing them, the line's singular and overflow forms, and an old file's travel row reading "Style guide only".
