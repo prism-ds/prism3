@@ -131,6 +131,19 @@
  *     plugin with the link on removes the record. (mutations: `setOn(false)` writing `on: false` instead of removing
  *     the record → switch-off/no-link, bridge-read-only/no-residue, /late-result and /close; `publish` writing while
  *     off → bridge-read-only/late-result, each by name)
+ *   · holder/<arm> (#4539, the owner's option A, 2026-12-07): two sessions of the real `createAgentLink` over one file,
+ *     each on its own clock: /one, /standby-writes-nothing, /no-claim (a command polled by both runs once, in the
+ *     holder), /alive (a beating holder is never taken over), /takeover (at exactly 30 000 ms after the standby first read
+ *     the holder's last record, not 1 ms before, and what waited is answered stale), /takeover-runs, /step-down,
+ *     /standby-off, /switch-off, /released, /legacy-record. (mutations, each failing by name: no standby at switch-on →
+ *     /one, /standby-writes-nothing, /no-claim and five more; the lease never expiring → /takeover, /takeover-runs and
+ *     three more; the lease timed from the first sight, not the last change → /alive, /takeover, /takeover-runs, /step-down)
+ *   · ack/<arm> (#4747, the owner's option A, 2026-12-07): /send, /unread, /read, /cleared (a full read, then one poll,
+ *     leaves only `link`), /legacy-unstamped, /legacy-kept (an older script's entry dropped from the inbox unread keeps
+ *     its result), /legacy-readable, /unread-kept (a reader that never acks loses nothing), /send-keeps, /path,
+ *     /done-pending, /done, /off, /switch-on. (mutations, each failing by name: the sweep disabled → /cleared, /done,
+ *     /switch-on; every entry treated as acking → /legacy-unstamped, /legacy-kept, /legacy-readable; the send script
+ *     dropping unread entries → /send-keeps, /path, /done)
  *   · state: the panel receives the link state and the last command's headline
  *   · snippets: every agent-side script is short
  *   · #4656 update/progress, update/not-verdicts, update/streamed: an agent's update readings stream through the

@@ -22,7 +22,10 @@
  * mcp/args (#2639; mutation: the hand-typed args line back → `mcp/args`) · mcp/build-claim (#4690; mutation: the old timeoutMs text back → `mcp/build-claim`) ·
  * status/commands-none · status/commands-dev · status/commands-release · status/accepted-dev · status/accepted-release (#4690; mutation: run-code dropped
  * from the dev build's list → `status/commands-dev`) · status/commands-after-disconnect (#4690 review; mutation: the `plugin ? pluginState : null` guard
- * dropped → `status/commands-after-disconnect`) · e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
+ * dropped → `status/commands-after-disconnect`) · standby/steps-down · standby/words · standby/bridge-runs · standby/no-mailbox-write ·
+ * standby/status · standby/takes-over (#4539: with another window's record in the file, this one stands by, writes nothing
+ * to the mailbox and keeps its bridge; mutation: `publish` writing `link` on standby → `standby/no-mailbox-write`) ·
+ * e2e/link-off · e2e/switch-off · bridge/<read> · envelope/<read> · no-write/<read> · context/commands · context/engine-mcp · context/read-first (#3300 B) ·
  * arm/0-starts · arm/1-starts · arm/<n>-context · arm/<n>-resources · arm/no-leak · arm/1-note · record/calls · record/args · arm/bad-value (#3440;
  * mutation: one sentence of the note leaked into arm 0's figma_status description → `arm/no-leak: arm 0's tools/list …`;
  * one appended to the context refusal's message → `arm/no-leak: arm 0's context refusal …`)
