@@ -65,7 +65,7 @@
             "status-warning",
             "status-warning-solid"
           ],
-          "description": "Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. Per-glyph components, such as IconSearch, are the equivalent for a tree-shaken delivery."
+          "description": "Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. A renamed glyph's old name still resolves to its new one, with a warning, until the next major version. Per-glyph components, such as SearchIcon, are the equivalent for a tree-shaken delivery."
         },
         {
           "name": "size",

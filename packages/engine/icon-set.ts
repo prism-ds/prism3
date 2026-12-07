@@ -301,11 +301,16 @@ export const isDeprecatedIconName = (name: string): boolean => hasOwn(ICON_ALIAS
  */
 const warned = new Set<string>();
 export const resolveIconName = (name: string, warn?: (message: string) => void): string => {
-  if (!isDeprecatedIconName(name)) return name;
-  const to = ICON_ALIASES[name];
+  const to = isDeprecatedIconName(name) ? ICON_ALIASES[name] : undefined;
+  if (to === undefined) return name;
   const message = deprecatedIconMessage(name, to);
   if (warn) warn(message);
-  else if (!warned.has(name)) { warned.add(name); console.warn(`⚠ ${message}`); }
+  else if (!warned.has(name)) {
+    warned.add(name);
+    // Pure module (the plugin bundles it, and the component typecheck carries no DOM or Node types), so the console is
+    // reached through `globalThis`, where every host this runs in has one.
+    (globalThis as { console?: { warn: (m: string) => void } }).console?.warn(`⚠ ${message}`);
+  }
   return to;
 };
 

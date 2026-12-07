@@ -1002,8 +1002,10 @@ export const standaloneComponentName = (defId: string, value: string): string =>
 export const standaloneComponentNames = (def: ComponentDef): string[] => {
   const fp = def.figmaProperties;
   if (!fp?.emitAsComponents) return [];
-  if (fp.variantAxes.length !== 1) throw new Error(`${def.id}: builds standalone components (emitAsComponents) but projects ${fp.variantAxes.length} variant axes; a standalone name carries one value`);
-  return (def.variants?.[fp.variantAxes[0]] ?? []).map((v) => standaloneComponentName(def.id, String(v)));
+  const [axis, ...more] = fp.variantAxes;
+  if (axis === undefined || more.length) throw new Error(`${def.id}: builds standalone components (emitAsComponents) but projects ${fp.variantAxes.length} variant axes; a standalone name carries one value`);
+  const values: readonly (string | number)[] = (def.variants as Readonly<Record<string, readonly (string | number)[] | undefined>> | undefined)?.[axis] ?? [];
+  return values.map((v) => standaloneComponentName(def.id, String(v)));
 };
 
 /** The component a provider logo is (#2343): `provider-logo/<kind>/<name>`, the name `emitAsComponents` gives each member. */

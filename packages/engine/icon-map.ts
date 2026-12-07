@@ -28,7 +28,7 @@
  * every entry path passes through.
  */
 import { ICON_NAMES } from './icon-glyphs';
-import { ICON_ALIASES, ICON_NAME_SHAPE, isDeprecatedIconName, resolveIconName } from './icon-set';
+import { ICON_NAME_SHAPE, isDeprecatedIconName, resolveIconName } from './icon-set';
 import { componentGlyph } from './component-glyphs';
 import type { ComponentDef, PartDef } from './component-schema';
 
@@ -210,11 +210,13 @@ const aliasClashes = (icons: BrandIcons): string[] => {
   const out: string[] = [];
   const clash = (field: 'map' | 'glyphs', rec: Record<string, unknown>, same: (a: unknown, b: unknown) => boolean): void => {
     const by = new Map<string, string[]>();
-    for (const k of Object.keys(rec)) { const now = isDeprecatedIconName(k) ? ICON_ALIASES[k] : k; by.set(now, [...(by.get(now) ?? []), k]); }
+    for (const k of Object.keys(rec)) { const now = resolveIconName(k, () => {}); by.set(now, [...(by.get(now) ?? []), k]); }
     for (const [now, keys] of by) {
-      if (keys.length < 2 || keys.every((k) => same(rec[k], rec[keys[0]]))) continue;
-      const olds = keys.filter(isDeprecatedIconName);
-      out.push(`icons.${field}.${olds[0]}: '${olds[0]}' is the deprecated name of '${now}', and the block also names '${now}' as ${keys.filter((k) => k !== olds[0]).map((k) => `'${k}'`).join(', ')} with a different ${field === 'map' ? 'target' : 'path'}; keep one`);
+      const [first] = keys;
+      if (first === undefined || keys.length < 2 || keys.every((k) => same(rec[k], rec[first]))) continue;
+      const old = keys.find(isDeprecatedIconName) ?? first;
+      const others = keys.filter((k) => k !== old).map((k) => `'${k}'`).join(', ');
+      out.push(`icons.${field}.${old}: '${old}' is the deprecated name of '${now}', which the block also names (${others}) with a different ${field === 'map' ? 'target' : 'path'}; keep one`);
     }
   };
   clash('map', icons.map ?? {}, (a, b) => a === b || (typeof a === 'string' && typeof b === 'string' && resolveIconName(a, () => {}) === resolveIconName(b, () => {})));
