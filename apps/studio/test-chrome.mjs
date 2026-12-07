@@ -510,7 +510,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { hookGuard, WHY } from './test-hooks.mjs';
-import { BOUND_MS, boundEvaluates, DISARM, INPUT_METHODS, INPUT_MS, kernelReading, makeBounded, rendersFrame, stallMessage, stallWhere, watchStalls } from './test-bounded.mjs';
+import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { SHARDS } from './chrome-shards.mjs';
@@ -3452,12 +3452,13 @@ const stopped = (e) => {
   const reason = [...steps].reverse().find((l) => ACTIONABILITY.test(l))
     ?? [...steps].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
   // #4465: the kernel reading `nativeReading` appends to a stall's message comes after a prefix of about 200
-  // characters, so a line cap would always cut it. It is taken off its line and kept whole, last.
+  // characters, so a line cap would always cut it. It is taken off its line and kept whole, last. Its own cap, 12000,
+  // is over the most the reading prints: the summary, the CDP probe, then `THREAD_CHARS` (8000) of threads.
   const ki = lines.findIndex((l) => l.includes(KERNEL));
   const kernel = ki < 0 ? null : lines[ki].slice(lines[ki].indexOf(KERNEL) + 2);
   if (ki >= 0) lines[ki] = lines[ki].slice(0, lines[ki].indexOf(KERNEL));
   const cap = (s, n = 200) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600), kernel && cap(kernel, 4000)].filter(Boolean).join(' · ');
+  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600), kernel && cap(kernel, 12000)].filter(Boolean).join(' · ');
 };
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 /** #3712's fold went with the dialog (#4992 S1): the Queue's groups are always open. A case that opened Components with
@@ -10153,9 +10154,11 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     {
       const sctx = await browser.newContext();
       try {
+        const others = rendererPids();
         const sp = await sctx.newPage();
         await sp.setContent('<p>stall</p>');
         await watchStalls(sp);
+        const spPid = rendererPids().find((p) => !others.includes(p)) ?? 'unknown';
         await sp.evaluate(() => { setTimeout(function stallSelfCheck() { for (;;) { /* held until the context closes */ } }, 50); });
         const said = await within(sp, 'stall self-check', sp.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 200))), 3000)
           .then(() => 'returned', (e) => String(e?.message ?? e));
@@ -10165,6 +10168,14 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
         const k = said.slice(said.indexOf('; the kernel, over '));
         ok(/^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? running \+[1-9]\d*ms/.test(k) && /; host load [\d.]+, pressure \(some, 10s\) cpu [\d.?]+%/.test(k),
           `#4465: a page stuck in JavaScript is also read from the kernel: its renderer's main thread running, using CPU, then the host's load and pressure (${k.slice(0, 400)})`);
+        // #4465 PR 1: the thread part classes that renderer's main thread "running" (its own pid, found as the one renderer
+        // the page added), and the fresh CDP session (experiment 2) is recorded either way. Measured here: a session
+        // attached during a JavaScript loop gets no answer to `Runtime.evaluate`, which the renderer runs on the busy main
+        // thread, not by interrupt as it does `Debugger.pause`. Mutation this fails by name: the main-thread class dropped.
+        ok(new RegExp(`; main threads \\(build \\w+[^)]*\\): (?:[^;]* \\| )?renderer ${spPid} running(?: \\||;)`).test(k),
+          `#4465: the thread part classes the looping page's renderer main thread (pid ${spPid}) as running (${(/; main threads [^;]*/.exec(k) ?? ['none'])[0].slice(0, 400)})`);
+        ok(/; a fresh CDP session on the page: (?:alive \(evaluated 1 in \d+ms\)|no answer[^;]*); main threads /.test(k),
+          `#4465: a stall's reading records whether a fresh CDP session on the page answered, alive or no answer (${(/; a fresh CDP session[^;]*/.exec(k) ?? ['none'])[0]})`);
       } finally { await sctx.close(); }
     }
     // #4465: CI's own stall state, planted. CI's Type-path stall reads "the main thread runs no script ... the debugger
@@ -10181,10 +10192,12 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       const held = [];
       let hp = null;
       try {
+        const others = rendererPids();
         hp = await hctx.newPage();
         await hp.route('http://held.invalid/**', (route) => { held.push(route); /* not answered until the finally below */ });
         await hp.setContent('<p>held</p>');
         await watchStalls(hp);
+        const hpPid = rendererPids().find((p) => !others.includes(p)) ?? 'unknown';
         // The worker says it has started before the main thread blocks: a worker's start needs its page's main thread.
         await hp.evaluate(() => new Promise((spinning) => {
           window.__p3Spin = new Worker(URL.createObjectURL(new Blob(['postMessage(0); const end = Date.now() + 40000; while (Date.now() < end) { /* busy */ }'], { type: 'text/javascript' })));
@@ -10202,18 +10215,77 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
           `#4465: a main thread blocked in a synchronous wait reads as CI's stall, and the kernel says it is asleep, using no CPU, and no renderer is running (${said.slice(0, 120)} … ${k.slice(0, 400)})`);
         ok(/\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms, busiest DedicatedWorker running \+[1-9]\d*ms/.test(k),
           `#4465: while the main thread waits, the kernel names the renderer's busiest thread, its spinning worker, running and using CPU (${k.slice(0, 400)})`);
+        // #4465 PR 1: the planted synchronous request, as the thread part reads it. Its renderer (the one the page added)
+        // has its main thread in an untimed futex wait, FUTEX_WAIT_BITSET|PRIVATE|CLOCK_REALTIME (0x189), so it is
+        // "blocked on event", and its frame-pointer stack opens with the frames the analysis planted the same request to
+        // get: "sync XHR" in CI's build's table. Another build has no table and says so; nothing is labeled then.
+        // Mutations this fails by name: the futex op misdecoded, or the stack walk dropped.
+        const ours = FINGERPRINTS[(/; main threads \(build (\w+)/.exec(k) ?? [])[1]] ? ' \\[sync XHR\\]' : '';
+        ok(new RegExp(`; main threads \\(build \\w+[^)]*\\): (?:[^;]* \\| )?renderer ${hpPid} blocked on event \\(untimed 0x189\\)${ours}(?: \\||;)`).test(k) && !!ours,
+          `#4465: a main thread blocked in a synchronous request reads "blocked on event (untimed 0x189)", with the fingerprint "sync XHR" (renderer ${hpPid}, CI's build ${ours ? 'read' : 'NOT read: re-seed FINGERPRINTS for this build'}: ${(/; main threads [^;]*/.exec(k) ?? ['none'])[0].slice(0, 400)})`);
+        const mainRow = new RegExp(`; threads of renderer ${hpPid}: main ((?:(?! \\| )[^;])*)`).exec(k)?.[1] ?? 'none';
+        ok(/^asleep in \S+, futex\(WAIT_BITSET\|PRIVATE\|CLOCK_REALTIME, untimed\), cs \+\d+\/\+\d+, stack (?:(?:\+0x[0-9a-f]+|lib) ){3,15}(?:\+0x[0-9a-f]+|lib)\s*$/.test(mainRow),
+          `#4465: every thread of the stalled renderer is listed, its main thread with the decoded futex call, its context switches and a stack of 4 to 16 frames (${mainRow.slice(0, 300)})`);
         // #4465 (the stress run, #5067 review): a case reports a stall from its `catch` through `stopped`, which caps each
         // line at 200 characters, and the kernel reading comes after a prefix about that long. So `stopped` keeps the
         // reading whole and last, as it keeps #4679's `why`. Mutation this fails by name: `stopped` caps the reading again.
         let caught = '';
         try { if (heldErr) throw heldErr; } catch (e) { caught = `the case stopped at a step that threw — ${stopped(e)}`; }
-        ok(/ · the kernel, over 1s: .*\brenderer \d+: main .*; host load [\d.?]+, pressure \(some, 10s\) .* MB free$/.test(caught),
+        ok(/ · the kernel, over 1s: .*\brenderer \d+: main .*; host load [\d.?]+, pressure \(some, 10s\) .* MB free; a fresh CDP session on the page: [^;]*; main threads \(build .*; threads of renderer \d+: main .*$/.test(caught),
           `#4465: a stall thrown through a case's catch keeps its whole kernel reading in the reported line (${caught.slice(0, 120)} … ${caught.slice(-200)})`);
       } finally {
         for (const r of held) await r.abort().catch(() => {});
         if (hp) await within(hp, 'held self-check release', hp.evaluate(() => { window.__p3Spin?.terminate(); return true; }), 10000).catch(() => {});
         await hctx.close();
       }
+    }
+    // #4465 PR 1: an idle page, read the same way, for the third class. A page of its own, loaded and left alone: its
+    // renderer's main thread waits in its message pump for the next task, a futex wait with a timeout,
+    // FUTEX_WAIT_BITSET|PRIVATE (0x89), so "idle pump", and its stack is the pump's ("idle pump" in CI's build's table).
+    // A fresh CDP session on it answers. This is the reading's baseline: CI's caught stall (#4465, comment 7468736104)
+    // matched an idle browser line for line, and this is the line it now gets instead. Mutations this fails by name: the
+    // futex op misdecoded (the PRIVATE or CLOCK_REALTIME bit read wrong), or the CDP probe dropped.
+    {
+      const ictx = await browser.newContext();
+      try {
+        const others = rendererPids();
+        const ip = await ictx.newPage();
+        await ip.setContent('<p>idle</p>');
+        await watchStalls(ip);
+        const ipPid = rendererPids().find((p) => !others.includes(p)) ?? 'unknown';
+        await new Promise((r) => setTimeout(r, 1500));
+        const k = await nativeReading(ip);
+        const ours = FINGERPRINTS[(/; main threads \(build (\w+)/.exec(k) ?? [])[1]] ? ' \\[idle pump\\]' : '';
+        ok(new RegExp(`; main threads \\(build \\w+[^)]*\\): (?:[^;]* \\| )?renderer ${ipPid} idle pump \\(timed futex 0x89\\)${ours}(?: \\||;)`).test(k) && !!ours,
+          `#4465: an idle page's renderer main thread reads "idle pump (timed futex 0x89)", with the fingerprint "idle pump" (renderer ${ipPid}, CI's build ${ours ? 'read' : 'NOT read: re-seed FINGERPRINTS for this build'}: ${(/; main threads [^;]*/.exec(k) ?? ['none'])[0].slice(0, 400)})`);
+        ok(/; a fresh CDP session on the page: alive \(evaluated 1 in \d+ms\);/.test(k),
+          `#4465: a fresh CDP session on an idle page answers "alive" (${(/; a fresh CDP session[^;]*/.exec(k) ?? ['none'])[0]})`);
+      } finally { await ictx.close(); }
+    }
+    // #4465 PR 1: the decoding and the fingerprint table on their own, with lines and stacks typed here. The three futex
+    // ops are the analysis's measured `syscall` lines (the last two fields shortened): 0x89 with a timeout, 0x189
+    // without, and 0x80. A stack copied from CI's build carries its label only under CI's build id: the table is keyed by
+    // build, so another build's identical offsets mean nothing and are never labeled. Mutations these fail by name: the
+    // futex op misdecoded, and the table keyed without the build id.
+    {
+      const lines = {
+        idle: '202 0x7ffe4ad64590 0x89 0x0 0x7ffe4ad644f8 0x0 0xffffffff 0x7ffe4ad64400 0x7f0000001000',
+        event: '202 0x7ffd2368bc70 0x189 0x0 0x0 0x0 0xffffffff 0x7ffd2368bb00 0x7f0000001000',
+        mutex: '202 0x55d0c0de0040 0x80 0x2 0x0 0x0 0x0 0x7ffd2368bb00 0x7f0000001000',
+      };
+      const said = Object.fromEntries(Object.entries(lines).map(([k, l]) => { const d = decodeSyscall(l); return [k, `${d.text} → ${mainWaitOf('S', d)}`]; }));
+      ok(said.idle === 'futex(WAIT_BITSET|PRIVATE, timed) → idle pump (timed futex 0x89)'
+        && said.event === 'futex(WAIT_BITSET|PRIVATE|CLOCK_REALTIME, untimed) → blocked on event (untimed 0x189)'
+        && said.mutex === 'futex(WAIT|PRIVATE, untimed) → blocked on mutex (0x80)'
+        && mainWaitOf('R', decodeSyscall('running')) === 'running',
+        `#4465: the futex op decodes to its command, PRIVATE and CLOCK_REALTIME flags and timeout, and classes the main thread (${JSON.stringify(said)})`);
+      const xhr = ['lib', 'lib', '+0x1affbe4', '+0x1aff54a', '+0x31ab1d8', '+0x44b97f8', '+0x44b8717', '+0x37fc8b5'];
+      const font = ['+0x3f95bc8', '+0x3f93fdb', '+0x3f00010', '+0x3118c99', '+0x402853a', '+0x1d62be3'];
+      const ci = 'f82c39f61b945c01b61f7d38af6f556977779661';
+      const other = '0123456789abcdef0123456789abcdef01234567';
+      const labels = [fingerprintOf(ci, xhr), fingerprintOf(ci, font), fingerprintOf(ci, xhr.slice(0, 5)), fingerprintOf(other, xhr), fingerprintOf(other, font)];
+      ok(labels.join(' | ') === 'sync XHR | font match sync call |  |  | ',
+        `#4465: a known stack is labeled only under the build id it was planted on, and a part of one is not labeled (${JSON.stringify(labels)})`);
     }
 
     await installGlideLog(page);
@@ -24877,7 +24949,9 @@ if (runs('3044')) {
   // (it launches one), then the host's load, pressure and free memory, on the watchdog's own line, where the stress
   // summary reads it. Typed here. Mutation this fails by name: the watchdog's `kernelReading` dropped from `enter`.
   const line = String(child.stderr ?? '').split('\n').find((l) => l.includes('✗ section stall-self-check: no progress for 1s')) ?? '';
-  ok(/the last check it reached: "stall self-check: the section began"; the kernel, over 1s: (?:[\w-]+ \d+: main [^;]+; )+(?:\d+ more using less CPU, not listed; )?host load [\d.]+, pressure \(some, 10s\) cpu [\d.?]+% io [\d.?]+% memory [\d.?]+%, \d+ MB free$/.test(line),
+  // #4465 PR 1: and, with no page to probe, straight after the summary, the thread part: every main thread classed and
+  // every thread listed, last on the line.
+  ok(/the last check it reached: "stall self-check: the section began"; the kernel, over 1s: (?:[\w-]+ \d+: main [^;]+; )+(?:\d+ more using less CPU, not listed; )?host load [\d.]+, pressure \(some, 10s\) cpu [\d.?]+% io [\d.?]+% memory [\d.?]+%, \d+ MB free; main threads \(build [^)]+\): [\w-]+ \d+ [^;]*; (?:[^;]*; )?threads of [\w-]+ \d+: main .*$/.test(line),
     `#5066: the watchdog's line ends with the kernel reading, taken before the run stops (${JSON.stringify(line.slice(-400))})`);
 } // 3044
 // 3298. THE INSPECT MENU STAYS INSIDE THE WINDOW (#3298, owner decision Q3298.1 A). Sized to its longest unwrapped line
