@@ -17784,24 +17784,27 @@ const caretOf = async (page) => {
 /** #4914: a flick's events are this far apart, in the timestamps the drawer reads (8 moves and the release, 72 ms in all,
  *  inside the flick's 100 ms window). Literal. */
 const FLICK_STEP_MS = 8;
-/** #4859, #4914: flick the handle from its center to `y` (a viewport y): a press, 8 moves and a release, each stamped
- *  `FLICK_STEP_MS` after the last through CDP's own event timestamp. The drawer reads a flick's speed from
- *  `PointerEvent.timeStamp`, so the gesture is the same flick however late a loaded machine delivers each event; driven
- *  by `page.mouse`, each move was stamped when it arrived, and under load the moves fell outside the 100 ms window and
- *  the release read as no flick (#4914). */
+/** #4859, #4914: flick the handle from its center to `y` (a viewport y): a press, 8 moves and a release, dispatched on the
+ *  handle in one bounded `page.evaluate`, each event's `timeStamp` set `FLICK_STEP_MS` after the last. The drawer reads a
+ *  flick's speed from `PointerEvent.timeStamp`, so the gesture is the same flick however busy the machine is. Driven by
+ *  `page.mouse`, each move was stamped when it arrived, and under load the moves fell outside the 100 ms window and the
+ *  release read as no flick (#4914). Not CDP `Input`: `lint-chrome-bounds` keeps raw input out of this file (#4649). */
 const flickGrip = async (page, y) => {
   const b = await page.locator(GRIP).boundingBox();
   const x = b.x + b.width / 2, y0 = b.y + b.height / 2;
-  const cdp = await page.context().newCDPSession(page);
-  try {
-    const t0 = Date.now() / 1000;
-    const send = (type, at, i, buttons) =>
-      cdp.send('Input.dispatchMouseEvent', { type, x, y: at, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1, timestamp: t0 + (i * FLICK_STEP_MS) / 1000 });
-    await send('mouseMoved', y0, 0, 0);
-    await send('mousePressed', y0, 0, 1);
-    for (let i = 1; i <= 8; i++) await send('mouseMoved', y0 + ((y - y0) * i) / 8, i, 1);
-    await send('mouseReleased', y, 9, 0);
-  } finally { await cdp.detach(); }
+  await page.evaluate(({ sel, x, y0, y, step }) => {
+    const grip = document.querySelector(sel);
+    const t0 = performance.now();
+    const fire = (type, at, i) => {
+      const e = new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+        clientX: x, clientY: at, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1 });
+      Object.defineProperty(e, 'timeStamp', { value: t0 + i * step });
+      grip.dispatchEvent(e);
+    };
+    fire('pointerdown', y0, 0);
+    for (let i = 1; i <= 8; i++) fire('pointermove', y0 + ((y - y0) * i) / 8, i);
+    fire('pointerup', y, 9);
+  }, { sel: GRIP, x, y0, y, step: FLICK_STEP_MS });
   return y0;
 };
 const openDrawer = async (page) => {
