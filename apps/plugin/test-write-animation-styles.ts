@@ -24,7 +24,7 @@
  */
 import { buildAnimationStylesPlan, buildMotionVarPlan } from '@prism3/engine/figma';
 import { brandTheme, type BrandInput, EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { applyAnimationStylesPlan, animationStylesNote, type AnimationStylesResult } from './src/write-animation-styles';
+import { applyAnimationStylesPlan, animationStylesLeftNotes, animationStylesNote, type AnimationStylesResult } from './src/write-animation-styles';
 import { planStyleGuide } from './src/style-guide';
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -91,8 +91,11 @@ class ShimAnimationStyle {
   description = '';
   #entries: Entry[] = [];
   #plugin = new Map<string, string>();
-  /** `refuse`: the host's throw for one style's entry, or null (#4690 review: a host that refuses one entry). */
-  constructor(private readonly kinds: ReadonlyMap<string, string>, private readonly refuse?: (style: string, styleId: string) => string | null) {}
+  /** `refuse`: the host's throw for one style's entry, or null (#4690 review: a host that refuses one entry). `fill`: props
+   *  the host fills in on add where the write left them out, so what it reads back differs from what it was given (the
+   *  Q-MF4 arms only; see `FILLING`). */
+  constructor(private readonly kinds: ReadonlyMap<string, string>, private readonly refuse?: (style: string, styleId: string) => string | null,
+    private readonly fill: Readonly<Record<string, unknown>> = {}) {}
   get animationEntries(): readonly Entry[] { return [...this.#entries]; }
   async addAnimationEntryAsync(styleId: string, props: Record<string, unknown> = {}): Promise<Entry> {
     const name = this.kinds.get(styleId);
@@ -102,7 +105,7 @@ class ShimAnimationStyle {
     for (const [k, allowed] of Object.entries(HOST_ENUMS[styleId] ?? {})) {
       if (k in props && !allowed.includes(props[k] as string)) throw new Error(`Invalid value for ${styleId}.${k}: ${JSON.stringify(props[k])}, expected one of ${allowed.join(', ')}`);
     }
-    const e: Entry = Object.freeze({ id: `E:${++nextId}`, name, styleId, props: Object.freeze({ ...props }) });
+    const e: Entry = Object.freeze({ id: `E:${++nextId}`, name, styleId, props: Object.freeze({ ...this.fill, ...props }) });
     this.#entries.push(e);
     return e;
   }
@@ -115,13 +118,14 @@ class ShimAnimationStyle {
   setSharedPluginData(ns: string, k: string, v: string): void { this.#plugin.set(`${ns}:${k}`, v); }
 }
 type ShimVar = { id: string; name: string; hidden: boolean; variableCollectionId: string };
-const shimOf = (vars: ShimVar[], kindIds: readonly string[], propsOf: Record<string, string[]> = {}, refuse?: (style: string, styleId: string) => string | null) => {
+const shimOf = (vars: ShimVar[], kindIds: readonly string[], propsOf: Record<string, string[]> = {}, refuse?: (style: string, styleId: string) => string | null,
+  fill?: Readonly<Record<string, unknown>>) => {
   const kinds = new Map(kindIds.map((id) => [id, LABEL_OF(id)] as const));
   const styles: ShimAnimationStyle[] = [];
   return {
     styles,
     getLocalCustomAnimationStylesAsync: async () => [...styles],
-    createCustomAnimationStyle: () => { const s = new ShimAnimationStyle(kinds, refuse); styles.push(s); return s; },
+    createCustomAnimationStyle: () => { const s = new ShimAnimationStyle(kinds, refuse, fill); styles.push(s); return s; },
     motion: { figmaAnimationStyles: () => [...kinds].map(([styleId, name]) => ({ styleId, name, ...(propsOf[styleId] ? { props: Object.fromEntries(propsOf[styleId].map((k) => [k, 'number'])) } : {}) })) },
     variables: {
       getLocalVariablesAsync: async () => vars,
@@ -741,6 +745,130 @@ const CROSS_FADE_WORDS: Record<string, string> = {
 };
 const wordsOff = Object.entries(CROSS_FADE_WORDS).filter(([n, w]) => host.styles.find((st) => st.name === n)?.description !== w).map(([n]) => `${n}: ${JSON.stringify(host.styles.find((st) => st.name === n)?.description)}`);
 ok(wordsOff.length === 0, `#4761: each cross-fade side says which panel it fades and which way (off: ${wordsOff.join('; ') || 'none'})`);
+
+console.log('\nQ-MF4 A: a hand-edited style is kept and reported, and a stranger\'s same-named style is never taken over');
+// Owner decision Q-MF4 A on #2857 (2026-12-07). Every name, entry and line below is typed by hand.
+// FILLING (docs/34, the #5102 review's should-fix 1): every arm here runs on a host that fills one prop in on add, so what
+// Figma reads back is NOT what the plan wrote. On the plain shim the two are byte-equal, and a record built from the plan
+// would pass every arm while a real host that fills or rounds a value would read every style as hand-edited. Only these
+// arms: the exact-props assertions above (#4690, #4761) read the shim's echo on purpose.
+const FILLING = { hostFilled: 0 } as const;
+const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, FILLING);
+{
+  const h = filling(vars);
+  await apply('the filling host', plan, h);
+  const toast = h.styles.find((st) => st.name === 'Toast/enter/default');
+  ok(!!toast && toast.animationEntries.length > 0 && toast.animationEntries.every((e) => e.props.hostFilled === 0),
+    `Q-MF4: the filling host reads back a prop the write left out, so its read-back differs from the plan (Toast/enter holds ${JSON.stringify(toast?.animationEntries.map((e) => Object.keys(e.props)))})`);
+}
+{
+  // A brand change rewrites a style Prism3 wrote and nobody touched. On a file without the preset variables each delay is
+  // written as its value, so delaying the surface preset by delay.show (400ms) moves Dialog/enter/panel's entries from
+  // 0s to 0.4s: the plan moved, the style did not, so the record still matches and the style is Prism3's to rewrite.
+  const h = filling([]);
+  await apply('the brand before its change', plan, h);
+  const panel = () => h.styles.find((st) => st.name === 'Dialog/enter/panel/default')?.animationEntries.map((e) => e.props.delay);
+  const before = JSON.stringify(panel());
+  const r = await apply('the brand after its change', buildAnimationStylesPlan(delayed), h);
+  ok(before === '[0,0]' && JSON.stringify(panel()) === '[0.4,0.4]' && JSON.stringify(r.kept) === '[]' && JSON.stringify(r.theirs) === '[]' && r.created === 0,
+    `Q-MF4: a style Prism3 wrote and nobody changed is rewritten when the brand changes (Dialog/enter/panel delays ${before} then ${JSON.stringify(panel())}; kept ${JSON.stringify(r.kept)}; theirs ${JSON.stringify(r.theirs)})`);
+}
+{
+  // A designer re-times Toast/enter/default by hand: its fade is replaced by one lasting 0.5s. The next run keeps it.
+  const h = filling(vars);
+  await apply('the first write', plan, h);
+  const toast = h.styles.find((st) => st.name === 'Toast/enter/default')!;
+  const fade = toast.animationEntries.find((e) => e.styleId === 'Opacity')!;
+  toast.removeAnimationEntry(fade.id);
+  await toast.addAnimationEntryAsync('Opacity', { type: 'fadeIn', duration: 0.5 });
+  const edited = JSON.stringify(toast.animationEntries.map((e) => [e.id, e.props]));
+  const otherBefore = h.styles.find((st) => st.name === 'Toast/exit/default')!.animationEntries.map((e) => e.id);
+  const r = await apply('the run after a hand edit', plan, h);
+  const otherAfter = h.styles.find((st) => st.name === 'Toast/exit/default')!.animationEntries.map((e) => e.id);
+  ok(JSON.stringify(toast.animationEntries.map((e) => [e.id, e.props])) === edited && JSON.stringify(toast.animationEntries.map((e) => e.styleId)) === '["Position","Opacity"]'
+    && toast.animationEntries[1]?.props.duration === 0.5 && JSON.stringify(r.kept) === '["Toast/enter/default"]'
+    && otherAfter.length === otherBefore.length && otherAfter.length > 0 && !otherAfter.some((id) => otherBefore.includes(id)),
+    `Q-MF4: a hand-edited style is kept as the designer left it, and named, while the others are rewritten (kept ${JSON.stringify(r.kept)}; Toast/enter holds ${JSON.stringify(toast.animationEntries.map((e) => [e.styleId, e.props.duration]))}; Toast/exit rewritten: ${!otherAfter.some((id) => otherBefore.includes(id))})`);
+  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(["Kept your edits to 1 animation style: Toast/enter/default. Prism3 didn't rewrite them."]),
+    `Q-MF4: the run's summary reports the kept style (${JSON.stringify(animationStylesLeftNotes(r))})`);
+  const again = await apply('a second run after the hand edit', plan, h);
+  ok(JSON.stringify(again.kept) === '["Toast/enter/default"]' && toast.animationEntries[1]?.props.duration === 0.5,
+    `Q-MF4: the edit stays kept on every later run (kept ${JSON.stringify(again.kept)})`);
+}
+{
+  // A team's own style already holds a row's exact name, with no ownership mark. It is left alone and reported, and no
+  // second style is made under that name.
+  const h = filling(vars);
+  const theirs = h.createCustomAnimationStyle();
+  theirs.name = 'Toast/enter/default';
+  theirs.description = "a team's own toast";
+  await theirs.addAnimationEntryAsync('Scale', {});
+  const r = await apply('a file holding an unmarked same-named style', plan, h);
+  ok(theirs.name === 'Toast/enter/default' && theirs.description === "a team's own toast" && JSON.stringify(theirs.animationEntries.map((e) => e.styleId)) === '["Scale"]'
+    && theirs.getSharedPluginData('prism3', 'owned') === '' && theirs.getSharedPluginData('prism3', 'animation-written') === ''
+    && h.styles.filter((st) => st.name === 'Toast/enter/default').length === 1 && r.created === 60 && JSON.stringify(r.theirs) === '["Toast/enter/default"]',
+    `Q-MF4: an unmarked style under a row's name keeps its entries, description and lack of a mark, is named, and gets no twin (theirs ${JSON.stringify(r.theirs)}; created ${r.created}; holds ${JSON.stringify(theirs.animationEntries.map((e) => e.styleId))}; mark ${JSON.stringify(theirs.getSharedPluginData('prism3', 'owned'))})`);
+  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(['Toast/enter/default: a style of yours already has this name, so Prism3 left it alone.']),
+    `Q-MF4: the run's summary reports the stranger's style (${JSON.stringify(animationStylesLeftNotes(r))})`);
+}
+{
+  // A style Prism3 wrote before the record existed: the mark, an entry, and no record. It is still Prism3's to rewrite
+  // (the posture Q113 A and #2865 take), and leaves recorded.
+  const h = filling(vars);
+  const old = h.createCustomAnimationStyle();
+  old.name = 'Toast/enter/default';
+  old.setSharedPluginData('prism3', 'owned', '1');
+  await old.addAnimationEntryAsync('Opacity', { duration: 0.5 });
+  const r = await apply('a file written before the record', plan, h);
+  ok(JSON.stringify(old.animationEntries.map((e) => e.styleId)) === '["Opacity","Position"]' && old.animationEntries[0]?.props.duration !== 0.5
+    && JSON.stringify(r.kept) === '[]' && JSON.stringify(r.theirs) === '[]' && r.created === 60 && old.getSharedPluginData('prism3', 'animation-written') !== '',
+    `Q-MF4: a marked style with no record is rewritten, and recorded (holds ${JSON.stringify(old.animationEntries.map((e) => e.styleId))}; kept ${JSON.stringify(r.kept)}; recorded: ${old.getSharedPluginData('prism3', 'animation-written') !== ''})`);
+}
+{
+  // Two styles under one name: Prism3's marked Toast/enter/default, then a team's unmarked one made after it under the same
+  // name. The marked one is written, and the stranger's is left exactly as it is, as the executor's header says.
+  const h = filling(vars);
+  await apply('the first write', plan, h);
+  const ours = h.styles.find((st) => st.name === 'Toast/enter/default')!;
+  const oursBefore = ours.animationEntries.map((e) => e.id);
+  const twin = h.createCustomAnimationStyle();
+  twin.name = 'Toast/enter/default';
+  twin.description = "a team's own toast";
+  await twin.addAnimationEntryAsync('Scale', {});
+  const twinBefore = JSON.stringify(twin.animationEntries.map((e) => [e.id, e.props]));
+  const r = await apply('a file holding a marked and an unmarked style under one name', plan, h);
+  const oursAfter = ours.animationEntries.map((e) => e.id);
+  ok(oursAfter.length === oursBefore.length && oursAfter.length > 0 && !oursAfter.some((id) => oursBefore.includes(id))
+    && JSON.stringify(twin.animationEntries.map((e) => [e.id, e.props])) === twinBefore && twin.description === "a team's own toast"
+    && twin.getSharedPluginData('prism3', 'owned') === '' && JSON.stringify(r.theirs) === '[]' && JSON.stringify(r.kept) === '[]' && r.created === 0,
+    `Q-MF4: where a marked and an unmarked style share a name, the marked one is written and the unmarked one is untouched (marked rewritten: ${!oursAfter.some((id) => oursBefore.includes(id))}; theirs ${JSON.stringify(r.theirs)}; kept ${JSON.stringify(r.kept)})`);
+}
+{
+  // A designer edits only Toast/enter/default's description. Only the entries are compared, so the style is still
+  // Prism3's: it is rewritten, its description goes back to Prism3's, and it is not reported as kept.
+  const h = filling(vars);
+  await apply('the first write', plan, h);
+  const toast = h.styles.find((st) => st.name === 'Toast/enter/default')!;
+  const ours = toast.description;
+  const entriesBefore = toast.animationEntries.map((e) => e.id);
+  toast.description = 'our toast, slower on mobile';
+  const r = await apply('the run after a description edit', plan, h);
+  const entriesAfter = toast.animationEntries.map((e) => e.id);
+  ok(ours !== '' && toast.description === ours && entriesAfter.length > 0 && !entriesAfter.some((id) => entriesBefore.includes(id)) && JSON.stringify(r.kept) === '[]',
+    `Q-MF4: a description edit alone is replaced and the style is rewritten, not kept (description ${JSON.stringify(toast.description)}; rewritten: ${!entriesAfter.some((id) => entriesBefore.includes(id))}; kept ${JSON.stringify(r.kept)})`);
+}
+// The lines' plural and overflow forms, on a typed result.
+{
+  const many: AnimationStylesResult = { written: true, total: 61, created: 0, entries: 0, bound: 0, misses: [], kept: ['A/default', 'B/default', 'C/default', 'D/default', 'E/default'], theirs: ['P', 'Q', 'R', 'S', 'T'] };
+  ok(JSON.stringify(animationStylesLeftNotes(many)) === JSON.stringify([
+    "Kept your edits to 5 animation styles: A/default, B/default, C/default and 2 more. Prism3 didn't rewrite them.",
+    'P: a style of yours already has this name, so Prism3 left it alone.',
+    'Q: a style of yours already has this name, so Prism3 left it alone.',
+    'R: a style of yours already has this name, so Prism3 left it alone.',
+    "2 more styles of yours already have Prism3's names, so Prism3 left them alone.",
+  ]) && JSON.stringify(animationStylesLeftNotes(first)) === '[]',
+    `Q-MF4: five kept and five strangers read three names each and a count, and a clean run says nothing (${JSON.stringify(animationStylesLeftNotes(many))})`);
+}
 
 console.log(`\nplugin ANIMATION STYLES write-adapter: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);
 if (failed) process.exit(1);

@@ -308,7 +308,7 @@
               "properties": {
                 "consumption": {
                   "type": "object",
-                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for each invented ref, in the spelling it was written in."
+                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for an invented ref when one is close, in the spelling it was written in."
                 },
                 "contracts": {
                   "type": "object",
