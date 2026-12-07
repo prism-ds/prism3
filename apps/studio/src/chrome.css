@@ -2307,6 +2307,29 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-runrow[data-state="running"] .p3-upd-setname { font-weight: var(--p3-fw-emphasis); }
 .p3-upd-runrow[data-state="waiting"] .p3-upd-setname { color: var(--p3-text-2); }
 .p3-upd-runrow .p3-upd-rowbar { margin-top: var(--p3-space-050); }
+/* #4992 S3 (boards B3, B11): Collapse sits beside Stop in the foot, at its own width. The run's right rail, the left
+   rail's width and ground, mirrored on the right edge: Expand at the top, the ring with its count, the row running now and
+   the clock written down the rail, Stop at the foot. The frame gives up only the rail's width, at every window width:
+   the rail never lies over the page. The ring's arc starts at the top and fills clockwise. */
+.p3-upd-btns > .p3-btn.p3-upd-collapse-run { flex: none; }
+.p3-upd-rail {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 45; box-sizing: border-box; width: var(--p3-rail-w);
+  display: flex; flex-direction: column; align-items: center; gap: var(--p3-space-150);
+  padding: var(--p3-space-100) 0 calc(var(--p3-icon-xs) + var(--p3-space-050));
+  background: var(--p3-bg-page); border-left: var(--p3-bw-hairline) solid var(--p3-line-1);
+  color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy);
+}
+/* Stop clears the plugin's resize grip (#4879, 16 px in the bottom-right corner): the rail's foot keeps the grip's height
+   plus space-050 free. */
+.p3-frame[data-shell="rail"]:is([data-layout="panes"], [data-layout="page"], [data-layout="home"]):has(> .p3-upd-layer > .p3-upd-rail) { right: var(--p3-rail-w); }
+.p3-btn.p3-btn-icon.p3-upd-railbtn { flex: none; min-width: var(--p3-rail-tile); min-height: var(--p3-rail-tile); }
+.p3-btn.p3-upd-railstop { margin-top: auto; }
+.p3-upd-ring { position: relative; flex: none; width: calc(var(--p3-rail-tile) + var(--p3-space-100)); height: calc(var(--p3-rail-tile) + var(--p3-space-100)); }
+.p3-upd-ring > svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
+.p3-upd-ringtrack { stroke: var(--p3-line-1); }
+.p3-upd-ringfill { stroke: var(--p3-icon); }
+.p3-upd-ringcount { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--p3-fs-10); font-weight: var(--p3-fw-emphasis); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p3-upd-railnow { flex: 0 1 auto; min-height: 0; margin: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
 .p3-upd-runcount:empty { display: none; }
 /* #4992 S2, owner call 8 (2026-12-06): the run's count in tabular digits, its width reserved for the widest it can read in
    this run (`data-max`, a zero-height line under it), so the button keeps one width as the rows finish. */

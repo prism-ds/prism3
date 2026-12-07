@@ -38,6 +38,8 @@
  * which turns the link off and so restores the window too (`main.ts`). While the link is off, it holds the product's
  * name and Restore only (`STRIP_IDLE`; placeholder wording, Q2909.10 A). Everything else stays mounted under it, only not drawn, so Restore returns to the same page and state. The
  * strip is built once and appended to `<body>`, like the live region, since the frame comes and goes with the app view.
+ * While an Update file run goes (#4992 S3, board B11), the strip's line is the run's, as the top bar's button says it plus
+ * the row running now ("Updating · 4 of 7 · Veil", `watchUpdateRun`), in place of the link's line; a link error still wins.
  *
  * THE LIBRARY HOME'S SWITCH (#2879; the owner's Q613 3 A, 2026-10-23). The library home (`apps/studio/src/shell/home.ts`)
  * holds a card with an empty slot, `home-agent`. This fills it with "Agent link", the link's full status line, and the
@@ -64,6 +66,7 @@ import type { BridgePairing, WsLike } from './agent-bridge-relay';
 import { codeShaped } from './bridge-auth';
 import { glyph, h, hook, switchEl, tile } from '../../studio/src/shell/dom';
 import { OP_TITLE, setAgentLinkOn, setAgentLinkStatus } from '../../studio/src/shell/activity';
+import { watchUpdateRun } from '../../studio/src/shell/update-file';
 
 /** The frame's stable slot for the tile, by its hook: on the top bar since Q731 (the rail's foot under #2909). */
 const SLOT = '[data-p3="bar-agent"]';
@@ -311,10 +314,14 @@ export const mountAgentLink = (): void => {
   let ticker: ReturnType<typeof setInterval> | null = null;
   /** #2909: keeps the drawer's "… ago" current while the link is on. */
   let drawerTicker: ReturnType<typeof setInterval> | null = null;
+  /** #4992 S3 (board B11): an Update file run's line while one goes, "Updating · 4 of 7 · Veil" (`watchUpdateRun`), else null. */
+  let updateLine: string | null = null;
   const renderStrip = (): void => {
     if (!minimized) return;
     const line = agentStripText(state, running, Date.now());
-    stripText.textContent = line?.text ?? STRIP_IDLE;
+    // #4992 S3: an Update file run says what the top bar's button says, and the row running now, in the link's place; the
+    // link's own error still wins, since it is the one thing the strip must never hide.
+    stripText.textContent = line?.error ? line.text : updateLine ?? line?.text ?? STRIP_IDLE;
     stripText.dataset.error = String(!!line?.error);
     stripDot.className = line?.error ? 'p3-dot p3-dot-bad' : 'p3-dot p3-dot-ok';
     // The link's own parts only while it is on (the owner's direction on #2909, 2026-10-24).
@@ -333,6 +340,8 @@ export const mountAgentLink = (): void => {
     if (on) { renderStrip(); ticker = setInterval(renderStrip, 1000); restore.focus(); }
     else if (minBtn.isConnected) minBtn.focus();
   };
+
+  watchUpdateRun((l) => { updateLine = l; renderStrip(); });
 
   const render = (): void => {
     const on = !!state?.on;
