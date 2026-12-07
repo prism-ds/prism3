@@ -9867,6 +9867,69 @@ for (const host of ['web', 'figma']) {
     ok(false, `#112 link sizes: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5081 (owner option A, 2026-12-07): a size picked under Underlined link styles holds its rung as a size set
+// individually does (#2044, #2054). With title 2xs picked, the title 2xs switch can't be turned off; with display 3xl
+// picked, every largest display size below 3xl is disabled. Each says why, in the link reason, not the pinned one.
+// EXPECTED typed here: the ceiling order and both reasons' words, never read from the page's module (docs/34). Both
+// reasons are owner-approved 2026-12-07; a change to either is a change to this arm.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    const p0 = await persisted(page);
+    const CELL = (g) => `[data-p3="link-cell"][data-group="${g}"]`;
+    const ROW = (g) => `[data-p3="link-size-row"][data-group="${g}"]`;
+    const R2XS = 'Leaves out title 2xs, which you picked for link styles.';
+    const R3XL = 'Smaller than display 3xl, which you picked for link styles.';
+    const ORDER = ['sm', 'md', 'lg', 'xl', '2xl', '3xl'];
+    const sw2xs = () => page.evaluate((x) => { const b = document.querySelector(x); return { on: b?.getAttribute('aria-checked'), off: b?.disabled, why: b?.title }; }, EXTRA('title', '2xs'));
+    const ceil = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="type-ceiling"] option')].map((o) => ({ v: o.value, off: o.disabled, why: o.title })));
+    ok((await ceil()).every((o) => !o.off), `#5081: with no sized link entry, every largest display size is live (${JSON.stringify(await ceil())})`);
+    // Title: the 16px floor on (Add title 2xs), then title linked at Some sizes, which starts at the smallest, 2xs.
+    await hooks.click(page.locator(EXTRA('title', '2xs')));
+    await page.waitForFunction((x) => document.querySelector(x)?.getAttribute('aria-checked') === 'true', EXTRA('title', '2xs'), { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await sw2xs()) === JSON.stringify({ on: 'true', off: false, why: '' }), `#5081: title 2xs on with no sized link entry, its switch is live (${JSON.stringify(await sw2xs())})`);
+    await hooks.click(page.locator(CELL('title')));
+    await page.waitForFunction((r) => !!document.querySelector(r), ROW('title'), { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator(`${ROW('title')} [data-p3="link-size-choice-some"]`));
+    await page.waitForFunction((r) => !!document.querySelector(`${r} [data-p3="link-size-cell"]`), ROW('title'), { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify((await persisted(page))?.typography?.links) === '["title.2xs","body","caption"]', `#5081: Some sizes on the 16px floor writes title.2xs (${JSON.stringify((await persisted(page))?.typography?.links)})`);
+    await page.waitForFunction((x) => document.querySelector(x)?.disabled === true, EXTRA('title', '2xs'), { timeout: 5000 }).catch(() => {});
+    const held = await sw2xs();
+    ok(held.on === 'true' && held.off === true && held.why === R2XS, `#5081: with title.2xs linked, the title 2xs switch is disabled with "${R2XS}" (${JSON.stringify(held)})`);
+    const before = JSON.stringify(await persisted(page));
+    // force: Playwright holds a disabled button not actionable; the point is that a click on it writes nothing.
+    await hooks.click(page.locator(EXTRA('title', '2xs')), { force: true });
+    await page.waitForTimeout(80);
+    ok(JSON.stringify(await persisted(page)) === before, '#5081: clicking the disabled title 2xs switch writes nothing');
+    // Display: linked at Some sizes (display.sm), then the 3xl chip added.
+    await hooks.click(page.locator(CELL('display')));
+    await page.waitForFunction((r) => !!document.querySelector(r), ROW('display'), { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator(`${ROW('display')} [data-p3="link-size-choice-some"]`));
+    await page.waitForFunction((r) => !!document.querySelector(`${r} [data-p3="link-size-cell"][data-size="3xl"]`), ROW('display'), { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator(`${ROW('display')} [data-p3="link-size-cell"][data-size="3xl"]`));
+    await page.waitForFunction(() => document.querySelector('[data-p3="type-ceiling"] option[value="2xl"]')?.disabled === true, null, { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify((await persisted(page))?.typography?.links) === '["display.sm","display.3xl","title.2xs","body","caption"]',
+      `#5081: the display 3xl chip writes display.3xl (${JSON.stringify((await persisted(page))?.typography?.links)})`);
+    const got = await ceil();
+    const want = ORDER.map((v) => (v === '3xl' ? { v, off: false, why: '' } : { v, off: true, why: R3XL }));
+    ok(JSON.stringify(got) === JSON.stringify(want), `#5081: with display.3xl linked, display.sm to 2xl are disabled with "${R3XL}" and 3xl stays live (${JSON.stringify(got)})`);
+    // Back out: untick both types, then turn the floor off, which is live again.
+    await hooks.click(page.locator(CELL('display')));
+    await page.waitForFunction((r) => !document.querySelector(r), ROW('display'), { timeout: 5000 }).catch(() => {});
+    ok((await ceil()).every((o) => !o.off), '#5081: unticking display makes every largest display size live again');
+    await hooks.click(page.locator(CELL('title')));
+    await page.waitForFunction((x) => document.querySelector(x)?.disabled === false, EXTRA('title', '2xs'), { timeout: 5000 }).catch(() => {});
+    ok((await sw2xs()).off === false, '#5081: unticking title makes the title 2xs switch live again');
+    await hooks.click(page.locator(EXTRA('title', '2xs')));
+    await page.waitForFunction((x) => document.querySelector(x)?.getAttribute('aria-checked') === 'false', EXTRA('title', '2xs'), { timeout: 5000 }).catch(() => {});
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), '#5081: backing out returns the persisted brand to its bytes');
+    ok(errors.length === 0, `#5081 link holds: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5081 link holds: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 20b
 
 // =============================================================================================

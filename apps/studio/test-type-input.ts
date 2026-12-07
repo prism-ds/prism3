@@ -427,11 +427,11 @@ ok(JSON.stringify(T.rowsOf(store.theme, 'display').map((r) => r.variant)) === '[
   const ORDER = ['sm', 'md', 'lg', 'xl', '2xl', '3xl'];
   const below = (pinned: string): string[] => ORDER.slice(0, ORDER.indexOf(pinned));
   const builds = (c: string): boolean => { try { brandTheme({ ...structuredClone(store.brandState), typography: { ...structuredClone(store.brandState.typography), displayCeiling: c as never } }); return true; } catch { return false; } };
-  const check = (what: string, pinned: string | null): void => {
+  const check = (what: string, pinned: string | null, by: 'pinned' | 'link' = 'pinned'): void => {
     const want = pinned ? below(pinned) : [];
     const got = T.ceilingBlocked();
-    ok(JSON.stringify([...got.keys()]) === JSON.stringify(want) && [...got.values()].every((v) => v === pinned),
-      `ceilingBlocked, ${what}: refuses ${JSON.stringify(want)}, each naming ${pinned} (${JSON.stringify([...got])})`);
+    ok(JSON.stringify([...got.keys()]) === JSON.stringify(want) && [...got.values()].every((v) => v.size === pinned && v.by === by),
+      `ceilingBlocked, ${what}: refuses ${JSON.stringify(want)}, each naming ${pinned} as ${by} (${JSON.stringify([...got])})`);
     ok(ORDER.every((c) => builds(c) === !want.includes(c)), `ceilingBlocked, ${what}: the engine refuses exactly those ceilings and builds the rest`);
   };
   reset();
@@ -449,6 +449,30 @@ ok(JSON.stringify(T.rowsOf(store.theme, 'display').map((r) => r.variant)) === '[
   reset();
   T.setSizePin(null, 'display', 'sm', 40);
   check('display sm set: nothing is below it', null);
+  // #5081 (owner option A, 2026-12-07): a sized link entry holds its display size as a pin does, with its own reason.
+  // The issue's reproduction: harbor, display ticked under Underlined link styles, Some sizes, the largest size, 3xl.
+  reset('harbor');
+  check('harbor as loaded, no link entry', null);
+  T.setLinkSizes('display', ['3xl'], T.linkEntries());
+  ok(JSON.stringify((store.brandState.typography as any).links) === '["display.3xl","body","caption"]' && takes(), `#5081: harbor with display.3xl linked builds (${ty()})`);
+  check('#5081 harbor, display.3xl linked', '3xl', 'link');
+  T.setLinkSizes('display', ['md'], T.linkEntries());
+  check('#5081 harbor, display.md linked', 'md', 'link');
+  T.setSizePin(null, 'display', 'lg', 72); // harbor's own lg px, so the pin itself builds
+  check('#5081 harbor, display.md linked and display lg set: the larger names the reason, the pin', 'lg', 'pinned');
+  reset('harbor');
+  T.setSizePin(null, 'display', 'md', 56); // harbor's own md px
+  T.setLinkSizes('display', ['xl'], T.linkEntries());
+  check('#5081 harbor, display md set and display.xl linked: the larger names the reason, the link', 'xl', 'link');
+  reset('harbor');
+  T.setLinkSizes('display', ['3xl'], T.linkEntries());
+  T.setSizePin(null, 'display', '3xl', 144); // harbor's own 3xl px
+  check('#5081 harbor, display.3xl linked and display 3xl set: the reason is the pin', '3xl', 'pinned');
+  reset('harbor');
+  T.setLinkSizes('display', 'all', T.linkEntries());
+  check('#5081 harbor, display linked at every size (bare): it follows the ceiling, nothing is refused', null);
+  T.setLinkSizes('display', ['sm'], T.linkEntries());
+  check('#5081 harbor, display.sm linked: nothing is below it', null);
   reset();
 }
 // #2054: the 18px title floor is refused while title 2xs is set individually, so its chip is disabled. EXPECTED from
@@ -456,24 +480,38 @@ ok(JSON.stringify(T.rowsOf(store.theme, 'display').map((r) => r.variant)) === '[
 // second witness: on 18px each blocked case throws and each other one builds, and on 16px every case builds.
 {
   const at18 = (): boolean => { try { brandTheme({ ...structuredClone(store.brandState), typography: { ...structuredClone(store.brandState.typography), titleFloor: undefined } }); return true; } catch { return false; } };
-  const check = (what: string, want: boolean): void => {
-    ok(T.titleFloorBlocked() === want, `titleFloorBlocked, ${what}: ${want ? 'refuses' : 'offers'} 18px (got ${T.titleFloorBlocked()})`);
+  const check = (what: string, want: 'pinned' | 'link' | null): void => {
+    ok(T.titleFloorBlocked() === want, `titleFloorBlocked, ${what}: ${want ? `refuses 18px, held by ${want}` : 'offers 18px'} (got ${T.titleFloorBlocked()})`);
     ok(takes() && at18() === !want, `titleFloorBlocked, ${what}: the engine takes 16px and ${want ? 'refuses' : 'builds'} 18px`);
   };
   const on16 = (): void => { reset(); T.setTitleFloor(true); store.rebuild(); };
   on16();
-  check('nothing set', false);
+  check('nothing set', null);
   T.setSizePin(null, 'title', 'xl', 36);
-  check('title xl set, not 2xs', false);
+  check('title xl set, not 2xs', null);
   on16();
   T.setSizePin(null, 'title', '2xs', 16);
-  check('title 2xs set on desktop', true);
+  check('title 2xs set on desktop', 'pinned');
   on16();
   T.setMobileSize('title', '2xs', 16);
-  check('title 2xs set on mobile', true);
+  check('title 2xs set on mobile', 'pinned');
   on16();
   T.setSizePin('dark', 'title', '2xs', 16);
-  check('title 2xs set in Dark only', true);
+  check('title 2xs set in Dark only', 'pinned');
+  // #5081 (owner option A, 2026-12-07): a title.2xs link entry holds title 2xs as a pin does, with its own reason.
+  // The issue's reproduction: aurora (title floor 16px), title ticked under Underlined link styles, Some sizes, 2xs.
+  reset('aurora');
+  check('aurora as loaded, no link entry', null);
+  T.setLinkSizes('title', ['2xs'], T.linkEntries());
+  ok(JSON.stringify((store.brandState.typography as any).links) === '["title.2xs","body","caption"]', `#5081: aurora with title.2xs linked writes the sized entry (${ty()})`);
+  check('#5081 aurora, title.2xs linked', 'link');
+  T.setLinkSizes('title', ['xs', 'md'], T.linkEntries());
+  check('#5081 aurora, title.xs and title.md linked, not 2xs', null);
+  T.setLinkSizes('title', 'all', T.linkEntries());
+  check('#5081 aurora, title linked at every size (bare): it follows the floor', null);
+  T.setLinkSizes('title', ['2xs'], T.linkEntries());
+  T.setSizePin(null, 'title', '2xs', 16);
+  check('#5081 aurora, title.2xs linked and title 2xs set: the reason is the pin', 'pinned');
   reset();
 }
 // #2055: turning off fluid headings is refused while a mobile size is set individually, so the switch is
