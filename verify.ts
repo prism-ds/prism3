@@ -468,14 +468,17 @@ const browserCacheDir = (): string =>
     || (process.platform === 'darwin' ? join(process.env.HOME ?? '', 'Library/Caches/ms-playwright') : join(process.env.HOME ?? '', '.cache/ms-playwright'));
 
 /**
- * The two browser gates' shared skip reason: no Chromium on this machine.
+ * The browser gates' shared skip reason: no Chromium on this machine. Every gate whose suite is a
+ * browser suite declares it as its `precondition`, so that field, not a count here, is the list.
+ * (`plugin-test` also launches Chromium, in one case of `test-agent-bridge.ts`, without declaring it:
+ * #5118.)
  *
  * Absent, a browser suite must SKIP rather than FAIL — a missing browser is an ambient-setup fact
  * about this machine, not a defect in the change under test — and it must not be a PASS either, which
  * is the whole of point 4.
  *
- * ONE PREDICATE FOR BOTH, and this is a sharing that is correct rather than the `docs/34` trap: these
- * are two consumers of one environment question, not a gate and the thing it checks. The alternative
+ * ONE PREDICATE FOR ALL OF THEM, and this is a sharing that is correct rather than the `docs/34` trap:
+ * they are consumers of one environment question, not a gate and the thing it checks. The alternative
  * is the shape this file exists to prevent one tier up — the second browser gate (#870) copying the
  * cache-path logic, and a fixed path drifting in one copy so one suite skips honestly while the other
  * reports a browser it does not have.
@@ -496,7 +499,9 @@ const chromiumPrecondition = (): string | null => {
 
 /**
  * PREFLIGHT (#935) — a THIRD kind of red, distinct from a failing gate, for the two ways a fresh
- * container fails BOTH browser gates for reasons that have nothing to do with the diff:
+ * container fails every browser gate (each gate that declares `chromiumPrecondition`, and
+ * `plugin-test`'s Chromium case in `test-agent-bridge.ts`, which does not: #5118) for reasons that
+ * have nothing to do with the diff:
  *
  *   1. `playwright` is a devDependency (`apps/studio` + `apps/plugin`, hoisted to the repo root) that
  *      a container provisioned before #775/#883 flipped smoke to gating simply does not have.
@@ -507,7 +512,7 @@ const chromiumPrecondition = (): string | null => {
  *   2. The pre-installed browser cache is pinned to whatever revision was baked into the container
  *      image, and `package-lock.json` moves independently of it. `chromiumPrecondition` above only
  *      asks "is there a Chromium here at all", which cannot see a cache that has the WRONG one — the
- *      two gates then run, launch, and fail on a Playwright "Executable doesn't exist" error, which
+ *      browser gates then run, launch, and fail on a Playwright "Executable doesn't exist" error, which
  *      again is a genuine FAIL by point 4's own rule, and again is not about the diff.
  *
  * THREE LANES (#883, #910, #929) each hit this, each correctly declined to fix an environment problem
@@ -540,8 +545,8 @@ const chromiumPrecondition = (): string | null => {
  * this file; asking Playwright is what keeps this from becoming the next stale landmark (#568).
  *
  * SCOPED TO WHEN IT MATTERS, not every invocation: the caller only awaits this when `selected` contains
- * a gate whose `precondition` is `chromiumPrecondition` — the same marker that already identifies "the
- * two browser gates" for that predicate, so there is no second hardcoded id list to drift out of step
+ * a gate whose `precondition` is `chromiumPrecondition` — the same marker that already identifies the
+ * browser gates for that predicate, so there is no second hardcoded id list to drift out of step
  * with the first (the exact sibling-gate hazard `chromiumPrecondition`'s own header names for #870).
  * `verify.ts engine-test` on a container with no browsers at all pays nothing for this.
  *
@@ -854,8 +859,8 @@ export const GATES: Gate[] = [
     },
   },
   {
-    // The panel's own browser suite, and the SECOND browser gate here — see `chromiumPrecondition` for
-    // why both share one skip predicate. It is a separate suite from `smoke` rather than more cases in
+    // The panel's own browser suite, and the second browser gate added here (#870) — see `chromiumPrecondition`
+    // for why every browser gate shares one skip predicate. It is a separate suite from `smoke` rather than more cases in
     // it because the subject is a different bundle: the Components page is `figmaOnly`, so the studio's
     // web bundle has no route to the control this asserts.
     id: 'plugin-verdict',
@@ -1492,7 +1497,7 @@ export const GATES: Gate[] = [
     cmd: ws('@prism3/studio', 'test:smoke'),
     after: ['build-web'],
     why: 'it drives the built dist/main.js in a browser',
-    // One of the TWO gates here that need a browser — see `chromiumPrecondition`.
+    // One of the gates here that need a browser — see `chromiumPrecondition`.
     precondition: chromiumPrecondition,
   },
 ];
