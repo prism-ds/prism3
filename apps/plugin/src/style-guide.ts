@@ -1189,7 +1189,7 @@ const animationKindLabel = (e: { styleId?: string; name: string; props?: Readonl
 /**
  * THE ANIMATION-STYLE TABLE (#2857 motion phase 3, Q-PT22 A): one row per animation style the file holds, its reduced
  * sibling in the same row, then one row per pattern that is style-guide only (hover and press until a style can carry a
- * fill color, Q-PT18 A). The specimen is a card playing the style. DRAFT copy, for the owner: the title, the column
+ * fill color, Q-PT18 A; and each travel, the Tabs underline, the Switch thumb and the Segmented pill, Q-MF3 A). The specimen is a card playing the style. DRAFT copy, for the owner: the title, the column
  * names "Plays" and "Reduced", "Style guide only", and "—".
  */
 const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): SgTable[] => {
@@ -1200,8 +1200,12 @@ const planAnimationStyles = (catalog: SgCatalog, options: StyleGuideOptions): Sg
   if (!all.length) return [];
   const byName = new Map(all.map((s) => [s.name, s] as const));
   // A row is a folder: its default style is the specimen, and its reduced sibling's words sit in the same row.
-  const styles = all.filter((s) => DEFAULT_LEAF.test(s.name)).map((s) => ({ ...s, folder: s.name.replace(DEFAULT_LEAF, '') }));
-  const guide = animationGuideOnlyRows().filter((g) => !byName.has(`${g.name}${ANIM_SEP}default`));
+  // A travel's row is drawn in place of the style an earlier build wrote for it (Q-MF3 A on #2857): Apply Theme leaves that
+  // style in the file, because layers may play it, but no longer writes it, so the row says what Prism3 says today.
+  const guideRows = animationGuideOnlyRows();
+  const replaced = new Set(guideRows.filter((g) => g.replacesStyle).map((g) => g.name));
+  const styles = all.filter((s) => DEFAULT_LEAF.test(s.name)).map((s) => ({ ...s, folder: s.name.replace(DEFAULT_LEAF, '') })).filter((s) => !replaced.has(s.folder));
+  const guide = guideRows.filter((g) => g.replacesStyle || !byName.has(`${g.name}${ANIM_SEP}default`));
   const prefix = commonPrefix([...styles.map((s) => s.folder), ...guide.map((g) => g.name)].map((n) => n.split(ANIM_SEP).slice(0, -1)));
   const row = (id: string, name: string, plays: string, reduced: string, description: string): SgRow => {
     const token = name.split(ANIM_SEP).slice(prefix.length).join(ANIM_SEP);
