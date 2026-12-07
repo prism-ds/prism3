@@ -36,6 +36,16 @@
  * each row as it starts, while the drawer is open (Activity says the run's start and end, #4219). When the run ends the
  * Queue is read afresh; the bottom bar and Activity say how it went, as before.
  *
+ * THE RAIL (#4992 S3, boards B3 and B11): while a run goes, Collapse beside Stop (B2) folds the drawer into a narrow rail
+ * on the same edge, the left rail's width, and the page takes back the rest. The rail is a region named "Updates": Expand
+ * (the collapse control's mirror) at its top, a ring filled by the rows done with the count inside it, the row running
+ * now and the run's clock written down the rail, and Stop (the run's own, as in the foot) at its foot. Its own polite line
+ * names each row as it starts, never the row already said in the drawer; only one of the two lines exists at a time.
+ * Focus goes to Expand as the drawer collapses, and to Collapse as Expand opens it again. The run's end takes the rail
+ * away (the receipt is S4), and focus in it goes to the Updates button. Hide updates, Escape and the button still close
+ * the drawer outright, as before; the button opens it from the rail. The minimized strip (#2949, `agent-link-ui.ts`)
+ * shows the same status as the button, plus the row running now (`watchUpdateRun`).
+ *
  * WHAT IS COUNTED (Q2909.8 A, #3081 Q810 A): the button's count is the badge's live recount (`badgeParts`), which never
  * runs the full check; its name splits it (Q3129.11 A). The Queue tab and Update file count the opening's own rows
  * (`queueItemsOf`).
@@ -134,6 +144,15 @@ export type UpdateFileLend = {
  *  UI entry). Nothing while no Updates drawer is mounted. */
 let opener: (() => void) | null = null;
 export const openUpdateFile = (): void => { opener?.(); };
+/** #4992 S3 (board B11): the minimized strip's line while a run goes, "Updating · 4 of 7 · Veil", or null with no run.
+ *  The plugin's strip (`agent-link-ui.ts`) watches it; the drawer tells it on each change. */
+let runSink: ((line: string | null) => void) | null = null;
+let runLine: string | null = null;
+export const watchUpdateRun = (fn: (line: string | null) => void): (() => void) => {
+  runSink = fn;
+  fn(runLine);
+  return () => { if (runSink === fn) runSink = null; };
+};
 
 /** #4992 S2: a row Update file checked out: its key, its name, the step that writes it and the sets it covers. */
 type PlanRow = { readonly key: string; readonly name: string; readonly step: StepKey; readonly ids: readonly string[] };
@@ -230,6 +249,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   /** #4992 S2: while a run goes and the drawer is open, the head's clock ticks once a second, in place. */
   let clock: ReturnType<typeof setInterval> | null = null;
   cleanups.push(() => { if (clock !== null) clearInterval(clock); });
+  /** #4992 S3: the run sits in the right rail (Collapse), until Expand, the button, or the run's end. */
+  let railed = false;
+  /** #4992 S3: the rail's own polite line, kept beside the rail through its repaints, and the row it last named. */
+  const railLive = hook(h('p', 'p3-sr'), 'update-rail-live');
+  railLive.setAttribute('role', 'status');
+  let railSaid: string | null = null;
 
   /** Read the file afresh, as the drawer opening does and as Check again does: the ticks start from their defaults.
    *  #4992 S2: `ask` false as a run ends with the drawer open, since the run's end asks the file itself (`main.ts`). */
@@ -253,6 +278,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   const focusTab = (): void => { layer.querySelector<HTMLElement>(`[data-key="tab=${tab}"]`)?.focus({ preventScroll: true }); };
   const show = (): void => {
     if (open) { tab = 'queue'; paint(); focusTab(); return; }
+    railed = false;
     open = true;
     tab = 'queue';
     pruneAsked = false;
@@ -267,8 +293,25 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
   const close = (): void => {
     if (!open) return;
     open = false;
+    railed = false;
     paint();
     button.focus({ preventScroll: true });
+  };
+  /** #4992 S3: Collapse (the foot, while a run goes): the drawer folds into the rail and focus moves to its Expand. The
+   *  row the drawer has already said is not said again by the rail. */
+  const collapse = (): void => {
+    if (!open || !lend.read().run) return;
+    open = false;
+    railed = true;
+    railSaid = said;
+    paint();
+    layer.querySelector<HTMLElement>('[data-key="expand"]')?.focus({ preventScroll: true });
+  };
+  /** #4992 S3: Expand: the drawer opens again, as the button opens it, and focus moves to Collapse, the control that
+   *  brought the rail, in the foot (else the selected tab, if the run has just ended). */
+  const expand = (): void => {
+    show();
+    layer.querySelector<HTMLElement>('[data-key="collapse-run"]')?.focus({ preventScroll: true });
   };
   // Busy, it still opens: the drawer then shows the step running and Stop.
   button.onclick = () => { if (open) close(); else show(); };
@@ -451,7 +494,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     // Stopping, it is unavailable but keeps focus (`aria-disabled`, not `disabled`), so a keyboard press never drops it.
     const stop = btn('p3-btn p3-btn-page p3-upd-stop', 'update-stop', 'stop', r.stopLabel() ?? UPDATE_COPY.stop, () => { if (!lend.read().run?.stopping) lend.stop(); });
     if (run.stopping) stop.setAttribute('aria-disabled', 'true');
-    return { body, foot: footOf([], [stop]) };
+    // #4992 S3 (board B2): Collapse beside Stop leaves the run in the right rail.
+    const fold = btn('p3-btn p3-btn-page p3-upd-collapse-run', 'update-collapse-run', 'collapse-run', UPDATE_COPY.collapseRun, collapse);
+    return { body, foot: footOf([], [stop, fold]) };
   };
 
   const updateBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => {
@@ -1054,8 +1099,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     const r = lend.read();
     setBusy(button, !!r.run);
     // #4992 S2: the run ended: the rows it checked out go, and an open drawer reads the file afresh (the run's end asked).
+    // #4992 S3: the rail goes with them; focus in it goes to the Updates button.
+    let railFocus = false;
     if (runWas && !r.run) {
       plan = null; said = null; live.textContent = '';
+      if (railed) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
       if (open) {
         readAfresh(false);
         // The run's read measures against the brand the run left (#3023 Q701 B: the stored one, unless it wrote Theme). The
@@ -1084,12 +1132,27 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     // tabular digits (`chrome.css`), so the button keeps one width from the press to the run's end.
     runBadge.dataset.max = rows ? UPDATE_COPY.runCount(rows.total, rows.total) : '';
     if (rows) button.setAttribute('aria-label', UPDATE_COPY.runName(rows.done, rows.total));
-    if (open && r.run) { if (clock === null) clock = setInterval(tick, TICK_MS); }
+    // #4992 S3 (board B11): the minimized strip says what the button says, and the row running now.
+    const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : null;
+    if (stripLine !== runLine) { runLine = stripLine; runSink?.(stripLine); }
+    if ((open || railed) && r.run) { if (clock === null) clock = setInterval(tick, TICK_MS); }
     else if (clock !== null) { clearInterval(clock); clock = null; }
     // Busy, it still opens the drawer (the step running, and Stop), so it is not announced as unavailable.
     button.removeAttribute('aria-disabled');
     button.setAttribute('aria-expanded', String(open));
-    if (!open) { waited = false; pendingLines = new Set(); said = null; live.textContent = ''; layer.replaceChildren(); return; }
+    if (!open) {
+      waited = false; pendingLines = new Set(); said = null; live.textContent = '';
+      if (railed && r.run && rows) { paintRail(r, rows); return; }
+      railSaid = null; railLive.textContent = '';
+      layer.replaceChildren();
+      if (railFocus) button.focus({ preventScroll: true });
+      return;
+    }
+    // #4992 S3: the drawer replaces the rail; the rail's polite line goes with it, so the two never both speak.
+    // Expanded from the rail, the drawer's line does not say again the row the rail already said.
+    if (railSaid !== null && said === null) said = railSaid;
+    layer.querySelector('[data-p3="update-rail"]')?.remove();
+    railLive.remove(); railLive.textContent = ''; railSaid = null;
     // A repaint restores focus only while focus was in the drawer: a host answer never takes it from the page.
     const inside = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement);
     const focused = refocus ?? (inside ? (document.activeElement as HTMLElement).dataset.key ?? null : null);
@@ -1183,13 +1246,77 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[]):
     else if (awaitKey && onDrawer) drawer.focus({ preventScroll: true });
     else if (inside) drawer.focus({ preventScroll: true });
   };
-  /** #4992 S2: the head's clock, once a second, in place; a repaint only when the strip's "Still working on …" comes or goes. */
+  /** #4992 S2: the head's clock, once a second, in place; a repaint only when the strip's "Still working on …" comes or goes.
+   *  #4992 S3: the rail's line too, in place; the rail draws no "Still working on …". */
   const tick = (): void => {
     const n = lend.read().runNow();
+    const rl = layer.querySelector<HTMLElement>('[data-p3="update-rail-now"]');
+    if (rl && n) rl.textContent = UPDATE_COPY.railNow(rl.dataset.what ?? '', n.clock);
+    if (!open) return;
     const el = layer.querySelector('[data-p3="update-run-clock"]');
     if (el && n) el.textContent = n.clock;
     const shown = [...layer.querySelectorAll('[data-p3="update-run-line"]')].some((x) => x.textContent === n?.still);
     if (!!n?.still !== shown) paint();
+  };
+  /** #4992 S3 (boards B3, B11): the run in the right rail. Expand at its top; a ring filled by the rows done, the count in
+   *  it; the row running now (else what the step is doing) and the clock, down the rail; Stop at its foot. Rebuilt on each
+   *  repaint, keeping focus on the same control; its polite line stays beside it, so a change to it is announced. */
+  const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows): void => {
+    const run = r.run!;
+    const now = r.runNow();
+    const active = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : null;
+    const focused = active?.dataset.key ?? null;
+    const rail = hook(h('section', 'p3-upd-rail'), 'update-rail');
+    rail.setAttribute('aria-label', UPDATE_COPY.title);
+    const iconBtn = (role: string, key: string, name: string, g: 'expand' | 'stop', onClick: () => void): HTMLButtonElement => {
+      const b = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-upd-railbtn'), role);
+      b.type = 'button';
+      b.dataset.key = key;
+      b.setAttribute('aria-label', name);
+      b.title = name;
+      b.append(glyph(g));
+      b.onclick = onClick;
+      return b;
+    };
+    const ex = iconBtn('update-expand', 'expand', UPDATE_COPY.expand, 'expand', expand);
+    ex.setAttribute('aria-expanded', 'false');
+    // The ring: a track and an arc filled by the rows done, from the top, clockwise; the count inside it. One image to a
+    // screen reader, named as the drawer's head names it ("4 of 7 done").
+    const ring = hook(h('div', 'p3-upd-ring'), 'update-rail-ring');
+    ring.setAttribute('role', 'img');
+    ring.setAttribute('aria-label', UPDATE_COPY.runDone(rr.done, rr.total));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 36 36');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const [cls, part] of [['p3-upd-ringtrack', 100], ['p3-upd-ringfill', rr.total ? Math.round((rr.done / rr.total) * 100) : 0]] as const) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('class', cls);
+      c.setAttribute('cx', '18');
+      c.setAttribute('cy', '18');
+      c.setAttribute('r', '15');
+      c.setAttribute('pathLength', '100');
+      c.setAttribute('stroke-dasharray', `${part} 100`);
+      svg.append(c);
+    }
+    ring.append(svg, hook(h('span', 'p3-upd-ringcount', UPDATE_COPY.railCount(rr.done, rr.total)), 'update-rail-count'));
+    const what = rr.running?.name ?? now?.line ?? '';
+    const line = hook(h('p', 'p3-upd-railnow', UPDATE_COPY.railNow(what, now?.clock ?? '')), 'update-rail-now');
+    line.dataset.what = what;
+    line.title = what;
+    const label = r.stopLabel() ?? UPDATE_COPY.stop;
+    const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!lend.read().run?.stopping) lend.stop(); });
+    stop.classList.add('p3-upd-railstop');
+    // Stopping, it is unavailable but keeps focus, as the foot's Stop does.
+    if (run.stopping) stop.setAttribute('aria-disabled', 'true');
+    rail.append(ex, ring, line, stop);
+    // A row as it starts, said once, politely; never the row the drawer said before it collapsed.
+    if (rr.running && railSaid !== rr.running.key) { railSaid = rr.running.key; railLive.textContent = UPDATE_COPY.runSay(rr.running.name, rr.done + 1, rr.total); }
+    layer.querySelector('[data-p3="update-drawer"]')?.remove();
+    live.remove();
+    const prev = layer.querySelector('[data-p3="update-rail"]');
+    if (prev) prev.replaceWith(rail); else layer.prepend(rail);
+    if (!railLive.isConnected) layer.append(railLive);
+    if (focused) (rail.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`) ?? ex).focus({ preventScroll: true });
   };
   /** #4217: where focus goes when a turn off or back on redraws its own button away. The set's row moved: to the button
    *  that now undoes it, if the set has one; else the next row with the same action, else the one before; else the

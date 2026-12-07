@@ -28690,6 +28690,228 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S2
+// #4992 S3 — THE RUN IN THE RIGHT RAIL, AND THE MINIMIZED STRIP (boards B3 and B11)
+// =============================================================================================
+// The plugin, light and dark at 1280 and light at 380, on S2's file: Button, Tag, Icon and Focus ring; Button and Tag due
+// on their settings; Badge queued. Update file checks out 3 rows; the run is the update (Button, then Tag), then the sets
+// step (Badge). Each state is read as drawn:
+//   · during a run the foot holds Stop and Collapse (B2); Hide updates' paths (Escape) still close the drawer outright, no rail;
+//   · Collapse by keyboard: the drawer folds into a rail 60 wide (the left rail's width) on the right edge, a region named
+//     "Updates"; the page gives up only those 60; focus on Expand ("Show updates", not expanded); the ring "0 of 3 done",
+//     "0/3"; the row running now and the clock down the rail, "Button · m:ss"; Stop "Stop after Button";
+//   · the rail's polite line says nothing for Button (the drawer said it), then "Tag, 2 of 3" as Tag starts; the drawer's
+//     line is gone while the rail shows, so nothing is said twice; the ring's arc at a third;
+//   · minimized, the strip reads "Updating · 1 of 3 · Tag", then "Updating · 2 of 3 · Badge"; restored, the rail again;
+//   · Tab from Expand reaches the rail's Stop; a reading from the run keeps focus on it;
+//   · Expand by keyboard: the drawer again, focus on Collapse, the page gives up the drawer's 320 (at 380 the drawer lies
+//     over the page, as S1 drew it), the rail and its line gone, and the drawer does not say Badge again;
+//   · Stop from the rail by keyboard: "Stopping after Badge…", unavailable, focus stays; the run's end takes the rail away,
+//     focus to the Updates button, the page gets its full width back, and the strip says the product's name again.
+// INDEPENDENCE (docs/34): every string, count, width and state is a literal typed from the boards, S1/S2's approved words
+// and the fixture; nothing is read from `UPDATE_COPY` or the stylesheet.
+// Mutations, each failing by name: see the PR (#4992 S3).
+if (runs('4992-S3')) {
+console.log(`\n#4992 S3 — the run in the right rail, and the minimized strip\n${'='.repeat(78)}`);
+const S3_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
+  due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' } } };
+const S3_CHECK = { type: 'update-check', previewHash: 'H-4992-S3', missing: [], refused: [], sets: [
+  { def: 'button', hash: 'a', members: 576, update: 24, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
+  { def: 'tag', hash: 'b', members: 45, update: 12, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] };
+const railRead = (page) => page.evaluate(() => {
+  const rail = document.querySelector('[data-p3="update-rail"]');
+  const d = document.querySelector('[data-p3="update-drawer"]');
+  const frame = document.querySelector('[data-p3="frame"]');
+  const b = document.querySelector('[data-p3="update-file"]');
+  const a = document.activeElement;
+  const txt = (n) => n?.textContent ?? null;
+  const rr = rail?.getBoundingClientRect();
+  const ex = rail?.querySelector('[data-p3="update-expand"]');
+  const ring = rail?.querySelector('[data-p3="update-rail-ring"]');
+  const stop = rail?.querySelector('[data-p3="update-rail-stop"]');
+  const strip = document.querySelector('[data-p3="agent-strip"]');
+  return {
+    rail: !!rail, drawer: !!d, tag: rail?.tagName ?? null, name: rail?.getAttribute('aria-label') ?? null,
+    railBox: rr ? [Math.round(rr.left), Math.round(rr.width), Math.round(rr.top), Math.round(rr.height)] : null,
+    vw: window.innerWidth, vh: window.innerHeight, frameRight: frame ? Math.round(frame.getBoundingClientRect().right) : null,
+    expand: ex ? [ex.getAttribute('aria-label'), ex.getAttribute('aria-expanded'), ex.querySelector('svg')?.dataset.glyph ?? null] : null,
+    ring: ring ? [ring.getAttribute('role'), ring.getAttribute('aria-label'), txt(ring.querySelector('[data-p3="update-rail-count"]')), ring.querySelectorAll('circle')[1]?.getAttribute('stroke-dasharray') ?? null] : null,
+    now: txt(rail?.querySelector('[data-p3="update-rail-now"]')),
+    nowTitle: rail?.querySelector('[data-p3="update-rail-now"]')?.getAttribute('title') ?? null,
+    stripBad: (() => { const d = strip && !strip.hidden ? strip.querySelector('[data-p3="agent-strip-dot"]') : null; return d ? d.classList.contains('p3-dot-bad') && !d.hidden : null; })(),
+    nowVertical: rail ? getComputedStyle(rail.querySelector('[data-p3="update-rail-now"]')).writingMode : null,
+    stop: stop ? [stop.getAttribute('aria-label'), stop.disabled, stop.getAttribute('aria-disabled'), stop.querySelector('svg')?.dataset.glyph ?? null] : null,
+    railLive: document.querySelector('[data-p3="update-rail-live"]') ? [document.querySelector('[data-p3="update-rail-live"]').getAttribute('role'), txt(document.querySelector('[data-p3="update-rail-live"]'))] : null,
+    drawerLive: document.querySelector('[data-p3="update-run-live"]') ? txt(document.querySelector('[data-p3="update-run-live"]')) : null,
+    foot: d ? [...d.querySelectorAll('[data-p3="update-foot-buttons"] > button')].map((x) => [x.dataset.p3, x.textContent]) : null,
+    btnBusy: b?.querySelector('[data-p3="label-busy"]')?.checkVisibility() ? txt(b.querySelector('[data-p3="label-busy"]')).replace(/^…\s*/, '').replace(/\s+/g, ' ').trim() : null,
+    btnExpanded: b?.getAttribute('aria-expanded') ?? null, busy: b?.getAttribute('aria-busy') ?? null, runCount: txt(b?.querySelector('[data-p3="update-run-count"]')),
+    strip: strip && !strip.hidden ? txt(strip.querySelector('[data-p3="agent-strip-text"]')) : null,
+    // Stop's box against the plugin's resize grip (#4879, the bottom-right corner): the overlap's area, 0 when clear.
+    stopOverGrip: (() => { const g = document.querySelector('.p3-resize-grip')?.getBoundingClientRect(); const s = stop?.getBoundingClientRect();
+      return g && s ? Math.max(0, Math.min(g.right, s.right) - Math.max(g.left, s.left)) * Math.max(0, Math.min(g.bottom, s.bottom) - Math.max(g.top, s.top)) : null; })(),
+    focus: a?.dataset.key ?? a?.getAttribute('data-p3') ?? null, focusInRail: !!(rail && rail.contains(a)),
+  };
+});
+const S3_CLOCK = '\\d+:\\d\\d';
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
+  const where = `4992-S3 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'the Queue';
+  try {
+    await page.evaluate(() => { window.__s3 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request'].includes(m.type)) window.__s3.push(m.type === 'build-components' ? `build:${m.def}` : m.type); }); });
+    const sent = () => page.evaluate(() => window.__s3.splice(0));
+    await postMsg(page, S3_FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, S3_FILE);
+    await postMsg(page, S3_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    const q = await page.evaluate(() => document.querySelector('[data-p3="update-go"]')?.textContent ?? null);
+    ok(q === 'Update file · 3 items', `${where}: premise: Update file checks out 3 items (${JSON.stringify(q)})`);
+    const idle = await railRead(page);
+    ok(!idle.rail && idle.foot && !idle.foot.some((f) => f[0] === 'update-collapse-run'), `${where}: with no run there is no rail and no Collapse in the foot (${JSON.stringify([idle.rail, idle.foot])})`);
+    step = 'Update file';
+    await sent();
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    // Owner call 7: collapsed while no row runs (the update's check, before its first write), the rail's line falls back to
+    // the step's own words, and its title carries them whole.
+    // MUTATION: `now?.line` dropped from `paintRail`'s line (`rr.running?.name ?? ''`) → this arm, by name.
+    step = 'Collapse before a row runs';
+    await settle(page);
+    await page.locator('[data-p3="update-collapse-run"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const p0 = await railRead(page);
+    ok(p0.rail && JSON.stringify(p0.ring) === '["img","0 of 3 done","0/3","0 100"]' && new RegExp(`^Updating sets in place · ${S3_CLOCK}$`).test(p0.now ?? '') && p0.nowTitle === 'Updating sets in place',
+      `${where}: owner call 7: collapsed with no row running, the rail's line reads the step's own words, "Updating sets in place · m:ss", its title the words whole (${JSON.stringify([p0.rail, p0.ring, p0.now, p0.nowTitle])})`);
+    await page.locator('[data-p3="update-expand"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    step = 'Update file';
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
+    await settle(page);
+    const r0 = await railRead(page);
+    ok(JSON.stringify(await sent()) === '["update-sets"]', `${where}: premise: Update file starts the update`);
+    ok(r0.drawer && !r0.rail && JSON.stringify(r0.foot) === JSON.stringify([['update-stop', 'Stop after Button'], ['update-collapse-run', 'Collapse']]),
+      `${where}: while the run goes the foot holds Stop and Collapse, in that order (board B2) (${JSON.stringify([r0.drawer, r0.rail, r0.foot])})`);
+    step = 'Escape still hides';
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const h0 = await railRead(page);
+    ok(!h0.drawer && !h0.rail && h0.focus === 'update-file' && h0.frameRight === h0.vw,
+      `${where}: Escape during a run closes the drawer outright, as approved: no rail, focus on the Updates button, the page at full width (${JSON.stringify([h0.drawer, h0.rail, h0.focus, h0.frameRight, h0.vw])})`);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    step = 'Collapse';
+    await page.locator('[data-p3="update-collapse-run"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const c0 = await railRead(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-S3-rail-${theme}-${w}.png`) });
+    // MUTATION: Collapse closes the drawer outright (`railed = true` dropped) → this arm, by name.
+    ok(c0.rail && !c0.drawer && c0.tag === 'SECTION' && c0.name === 'Updates' && c0.btnExpanded === 'false',
+      `${where}: Collapse folds the drawer into the rail, a region named "Updates"; the button reads not expanded (${JSON.stringify([c0.rail, c0.drawer, c0.tag, c0.name, c0.btnExpanded])})`);
+    // MUTATION: the frame's rail rule dropped (`chrome.css`) → this arm, by name.
+    ok(JSON.stringify(c0.railBox) === JSON.stringify([c0.vw - 60, 60, 0, c0.vh]) && c0.frameRight === c0.vw - 60,
+      `${where}: the rail is 60 wide on the right edge, full height, and the page gives up only those 60 (${JSON.stringify([c0.railBox, c0.frameRight, c0.vw, c0.vh])})`);
+    ok(c0.stopOverGrip === 0, `${where}: the rail's Stop clears the window's resize grip in the corner (overlap ${c0.stopOverGrip} px²)`);
+    ok(c0.focus === 'expand' && c0.focusInRail && JSON.stringify(c0.expand) === '["Show updates","false","expand"]',
+      `${where}: focus moves to the rail's Expand, "Show updates", not expanded (${JSON.stringify([c0.focus, c0.expand])})`);
+    ok(JSON.stringify(c0.ring) === '["img","0 of 3 done","0/3","0 100"]' && new RegExp(`^Button · ${S3_CLOCK}$`).test(c0.now ?? '') && c0.nowVertical === 'vertical-rl'
+      && JSON.stringify(c0.stop) === '["Stop after Button",false,null,"stop"]',
+      `${where}: the rail: the ring "0 of 3 done" with "0/3", "Button · m:ss" written down the rail, Stop "Stop after Button" (${JSON.stringify([c0.ring, c0.now, c0.nowVertical, c0.stop])})`);
+    ok(c0.drawerLive === null && JSON.stringify(c0.railLive) === '["status",""]',
+      `${where}: collapsed, the drawer's polite line is gone and the rail's says nothing for Button, which the drawer already said (${JSON.stringify([c0.drawerLive, c0.railLive])})`);
+    const mr = await measure(page, `${where} / rail`, 'figma', w);
+    check(mr, `${where} / rail`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-expand"]', '[data-p3="update-rail-stop"]'] });
+    step = 'Tag starts in the rail';
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
+    await settle(page);
+    const t0 = await railRead(page);
+    // MUTATION: the rail's polite line never written → this arm, by name.
+    ok(JSON.stringify(t0.ring) === '["img","1 of 3 done","1/3","33 100"]' && new RegExp(`^Tag · ${S3_CLOCK}$`).test(t0.now ?? '') && t0.stop?.[0] === 'Stop after Tag'
+      && JSON.stringify(t0.railLive) === '["status","Tag, 2 of 3"]' && t0.drawerLive === null && t0.btnBusy === 'Updating· 1 of 3',
+      `${where}: Tag starts: the ring a third filled, "1/3", "Tag · m:ss", Stop "Stop after Tag"; the rail's line says "Tag, 2 of 3", the drawer's is gone; the button "Updating · 1 of 3" (${JSON.stringify([t0.ring, t0.now, t0.stop, t0.railLive, t0.drawerLive, t0.btnBusy])})`);
+    step = 'minimized';
+    await postMsg(page, { type: 'ui-minimized', minimized: true });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    const m0 = await railRead(page);
+    // MUTATION: the strip never told the run's line (`runSink` not called) → this arm, by name.
+    ok(m0.strip === 'Updating · 1 of 3 · Tag', `${where}: minimized, the strip says what the button says and the row running now, "Updating · 1 of 3 · Tag" (${JSON.stringify(m0.strip)})`);
+    // Owner call 8: a link error still shows first in the strip while the run goes; once it clears, the run's line is back.
+    // MUTATION: `renderStrip` lets the run's line hide a link error (`updateLine ?? line?.text ?? STRIP_IDLE`) → this arm, by name.
+    step = 'a link error while minimized';
+    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: true, since: '2026-10-01T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000,
+      transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: 'the inbox is not a JSON array' } });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip-text"]')?.dataset.error === 'true', null, WAIT).catch(() => {});
+    const le0 = await railRead(page);
+    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: false, since: null, engineVersion: 'x', build: 'x', pollMs: 1000,
+      transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null } });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip-text"]')?.dataset.error === 'false', null, WAIT).catch(() => {});
+    const le1 = await railRead(page);
+    ok(le0.strip === 'Agent error' && le0.stripBad === true && le1.strip === 'Updating · 1 of 3 · Tag' && le1.stripBad === false,
+      `${where}: owner call 8: minimized mid-run, a link error shows first, "Agent error" with the bad dot, not the run's line; cleared, "Updating · 1 of 3 · Tag" is back (${JSON.stringify([le0.strip, le0.stripBad, le1.strip, le1.stripBad])})`);
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
+    await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 36 in place', summary: 'done', lines: ['done'] });
+    await page.waitForFunction(() => window.__s3.includes('build:badge'), null, WAIT).catch(() => {});
+    await postMsg(page, { type: 'component-progress', phase: 'build', done: 3, total: 12, chunkMs: 40 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip-text"]')?.textContent?.includes('Badge'), null, WAIT).catch(() => {});
+    const m1 = await railRead(page);
+    ok(m1.strip === 'Updating · 2 of 3 · Badge', `${where}: minimized, the strip follows the run to "Updating · 2 of 3 · Badge" (${JSON.stringify(m1.strip)})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: false });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    await settle(page);
+    const m2 = await railRead(page);
+    ok(m2.rail && m2.ring?.[2] === '2/3' && new RegExp(`^Badge · ${S3_CLOCK}$`).test(m2.now ?? ''), `${where}: restored, the run is still in the rail at "2/3", "Badge · m:ss" (${JSON.stringify([m2.rail, m2.ring, m2.now])})`);
+    step = 'keyboard in the rail';
+    await page.locator('[data-p3="update-expand"]').focus();
+    await page.keyboard.press('Tab');
+    const k0 = await railRead(page);
+    await postMsg(page, { type: 'component-progress', phase: 'build', done: 6, total: 12, chunkMs: 40 });
+    await settle(page);
+    const k1 = await railRead(page);
+    ok(k0.focus === 'rail-stop' && k1.focus === 'rail-stop' && k1.focusInRail,
+      `${where}: Tab from Expand reaches the rail's Stop, and a reading from the run keeps focus on it (${JSON.stringify([k0.focus, k1.focus])})`);
+    step = 'Expand';
+    await page.locator('[data-p3="update-expand"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const e0 = await railRead(page);
+    // MUTATION: Expand's focus to Collapse dropped → this arm, by name.
+    ok(e0.drawer && !e0.rail && e0.focus === 'collapse-run' && e0.railLive === null && e0.drawerLive === '' && e0.btnExpanded === 'true'
+      && e0.frameRight === (w === 380 ? e0.vw : e0.vw - 320),
+      `${where}: Expand opens the drawer again with focus on Collapse; the rail and its line go, the drawer does not say Badge again, and the page gives up the drawer's width (${JSON.stringify([e0.drawer, e0.rail, e0.focus, e0.railLive, e0.drawerLive, e0.btnExpanded, e0.frameRight, e0.vw])})`);
+    step = 'Stop from the rail';
+    await page.locator('[data-p3="update-collapse-run"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    await page.locator('[data-p3="update-rail-stop"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const s0 = await railRead(page);
+    // The sets step stops on the UI side (no message): the run's own Stop, read by its label, as S2 reads the foot's.
+    ok(JSON.stringify(s0.stop) === '["Stopping after Badge…",false,"true","stop"]' && s0.focus === 'rail-stop' && s0.focusInRail,
+      `${where}: Stop from the rail by keyboard: "Stopping after Badge…", unavailable, and focus stays on it (${JSON.stringify([s0.stop, s0.focus])})`);
+    step = 'the run ends';
+    await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'set' });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
+    await settle(page);
+    const z0 = await railRead(page);
+    // MUTATION: the rail kept after the run (`railed = false` dropped at the run's end) → this arm, by name.
+    ok(!z0.rail && !z0.drawer && z0.railLive === null && z0.focus === 'update-file' && z0.frameRight === z0.vw && z0.busy !== 'true' && z0.runCount === '',
+      `${where}: the run's end takes the rail away, focus goes to the Updates button and the page gets its full width back (${JSON.stringify([z0.rail, z0.drawer, z0.railLive, z0.focus, z0.frameRight, z0.vw, z0.busy, z0.runCount])})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: true });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    const z1 = await railRead(page);
+    ok(z1.strip === 'Prism3', `${where}: minimized after the run, the strip says the product's name again, as before (${JSON.stringify(z1.strip)})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: false });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4992-S3
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
