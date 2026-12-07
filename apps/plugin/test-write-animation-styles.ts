@@ -819,7 +819,7 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
     && toast.animationEntries[1]?.props.duration === 0.5 && JSON.stringify(r.kept) === '["Toast/enter/default"]'
     && otherAfter.length === otherBefore.length && otherAfter.length > 0 && !otherAfter.some((id) => otherBefore.includes(id)),
     `Q-MF4: a hand-edited style is kept as the designer left it, and named, while the others are rewritten (kept ${JSON.stringify(r.kept)}; Toast/enter holds ${JSON.stringify(toast.animationEntries.map((e) => [e.styleId, e.props.duration]))}; Toast/exit rewritten: ${!otherAfter.some((id) => otherBefore.includes(id))})`);
-  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(["Kept your edits to 1 animation style: Toast/enter/default. Prism3 didn't rewrite them."]),
+  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(["Kept your edits to 1 animation style: Toast/enter/default. Prism3 didn't rewrite it."]),
     `Q-MF4: the run's summary reports the kept style (${JSON.stringify(animationStylesLeftNotes(r))})`);
   const again = await apply('a second run after the hand edit', plan, h);
   ok(JSON.stringify(again.kept) === '["Toast/enter/default"]' && toast.animationEntries[1]?.props.duration === 0.5,
@@ -886,6 +886,16 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
   const entriesAfter = toast.animationEntries.map((e) => e.id);
   ok(ours !== '' && toast.description === ours && entriesAfter.length > 0 && !entriesAfter.some((id) => entriesBefore.includes(id)) && JSON.stringify(r.kept) === '[]',
     `Q-MF4: a description edit alone is replaced and the style is rewritten, not kept (description ${JSON.stringify(toast.description)}; rewritten: ${!entriesAfter.some((id) => entriesBefore.includes(id))}; kept ${JSON.stringify(r.kept)})`);
+}
+// The kept line's singular and plural, on a typed result: one style is "it", two or more "them" (owner decision
+// 2026-12-07, on #5116).
+{
+  const one: AnimationStylesResult = { written: true, total: 61, created: 0, entries: 0, bound: 0, misses: [], kept: ['A/default'] };
+  ok(JSON.stringify(animationStylesLeftNotes(one)) === JSON.stringify(["Kept your edits to 1 animation style: A/default. Prism3 didn't rewrite it."]),
+    `Q-MF4: one kept style reads "rewrite it" (${JSON.stringify(animationStylesLeftNotes(one))})`);
+  const two: AnimationStylesResult = { ...one, kept: ['A/default', 'B/default'] };
+  ok(JSON.stringify(animationStylesLeftNotes(two)) === JSON.stringify(["Kept your edits to 2 animation styles: A/default, B/default. Prism3 didn't rewrite them."]),
+    `Q-MF4: two kept styles read "rewrite them" (${JSON.stringify(animationStylesLeftNotes(two))})`);
 }
 // The lines' plural and overflow forms, on a typed result.
 {

@@ -44,8 +44,9 @@ status:
 density: comfortable
 radiusScale: 1
 
-# A compact type scale on a plain SYSTEM stack (families omitted → the engine's
-# system fallback stacks). No custom face — the pragmatic, license-free default.
+# A compact type scale on the engine's default face (families omitted → Inter, padded
+# with its system fallback stack; no code face, so no code styles, #4806). No custom
+# face to choose or license — the pragmatic default.
 typography:
   typeScale: compact
 

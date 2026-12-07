@@ -37,12 +37,20 @@ your report.**
 
 A Prism3 component exists only when the component catalog
 (`packages/engine/out/components/components.ai.json`) has an entry with its `id`. A name that appears only in another entry's `planned` list (under `composition`) is not
-built yet: it has no spec, no states, no keyboard behavior and no contrast contract. A stand-in
+built yet: it has no spec, no states, no keyboard behavior and no contrast contract. A substitute
 assembled from other components, a native element or hand-styled markup ships behavior nobody
 designed or verified, and it reads as part of the system when it isn't. A token is the same: when no
 role fits, don't invent one (rule 1) and don't bind a primitive (rule 2). A plain layout or surface
-built from tokens is covered by "or token covers the need" and is fine; a stand-in for a missing
+built from tokens is covered by "or token covers the need" and is fine; a substitute for a missing
 component is not.
+
+**In code, a component with a catalog entry is built from its spec.** No Prism3 component ships as
+code yet (#3408), so in code each component you place is the stack's equivalent, such as a shadcn/ui
+`Button`, restyled to that component's spec and recorded as a stand-in for it. That builds the
+component; it is not a substitute. The rule above is about a need with no catalog entry: a stand-in
+always names a Prism3 component with a spec, and a name in a `planned` list has none, so it is still
+left out and named. `prism3-build-screens` gives the steps under "Compose", and adds a **Stand-ins**
+heading to the ledger.
 
 A component's token bindings are in its contract, not in the catalog. Get them resolved for your
 brand with `npx tsx packages/engine/cli.ts <brief> --out <dir> --component-specs`, which writes
@@ -65,7 +73,7 @@ Tempting: a button joined to an arrow that opens a positioned list of `div`s on 
 `background.primary` and a shadow. Wrong: it has no menu role, no arrow-key movement, no Escape dismissal and no
 measured contrast, so it fails every keyboard and screen reader user. Build the Save button with its label, leave
 the menu out, and write in the report: "Not built: the save options menu on the Save button. Prism3 has no split
-button component yet (it is planned), so I left it out rather than build a stand-in."
+button component yet (it is planned), so I left it out rather than build a substitute."
 
 ## The four layers (reach for the right one)
 
@@ -142,6 +150,18 @@ single `<brand>.tokens.json` keeps its per-mode values under `$extensions`, whic
 reader ignores, so on its own it builds one mode. The sidecar's `mode_overrides` describes
 those values; it is not how they reach your build.
 
+**With shadcn/ui or Tailwind, start from the brand's exported theme.** Every brand exports as a
+shadcn/ui theme and a Tailwind v4 theme: from Studio's export, from the CLI with
+`npx tsx packages/engine/cli.ts <brief> --out <dir> --shadcn --tailwind`, and from the MCP's
+`export_theme` with `shadcn` and `tailwind` in `include`. The install steps, the stock class edits
+shadcn/ui needs, dark mode beside the token CSS, and the stock sizes that differ from the spec are in
+`apps/studio/README.md`, under "The shadcn/ui theme". The theme maps Prism3's colors, radius and font onto the stack's own names. A
+component spec still binds `space.*`, `size.*` and the other roles, so build the token CSS beside it,
+as above, and bind those by name.
+
+Full CSS custom properties for your own brand need a Style Dictionary build of the base and
+overlay files, with your own config, until a stock build for any brand ships (#5117).
+
 **4. Honor `avoid_when` — it is the highest-value field.**
 The sidecar's `avoid_when` encodes the traps the role's *name* can't. The portable ones
 that hold across brands:
@@ -191,6 +211,8 @@ not `button`. The destructive button is then the only filled action that reads a
 Save can't be mistaken for Delete. This holds for every brand, not only one whose primary is red.
 It wins over the `avoid_when` of `button` and `button-neutral`, which send a view's main action to
 `button`.
+
+A navigation row that goes to another page is a Nav item (one real link), never a Tab.
 
 **5. Prefer type composites + weight *roles*.**
 Apply a `type.*` composite for a text style; reference `core.font.weight-role.emphasis` (the
@@ -275,12 +297,23 @@ component and its tokens, or named in your report as not built ("Say what you ca
 Nothing is in between.
 
 **Render it and look before you write the ledger.** The checks above read names and ratios; they
-don't see the page. Render the build and look at it in light and dark, at a phone width (about
-390px) and at a desktop width. Look for what only a render shows: elements that overlap or clip,
-text that runs off the screen, a border or icon that disappears in dark mode, and a component that
-draws differently from its spec. Fix what is visibly wrong, then write the ledger. If you can't
-render the build (no browser, or no host to run it in), list each view you didn't see under
-**Unsure** in the ledger.
+don't see the page. Render the build and look at it in light and dark, at a phone width (390px)
+and at a desktop width (1280px), with each dialog, menu or popover both open and closed. Look for
+what only a render shows: elements that overlap or clip, text that runs off the screen or makes the
+page scroll sideways, a border or icon that disappears in dark mode, and a component that draws
+differently from its spec. Fix what is visibly wrong and make the three passes below,
+then write the ledger. If you can't render the build (no browser, or no host to run it in), list
+each view you didn't see under **Unsure** in the ledger.
+
+**Three passes a screenshot can't make.** Make each one on the rendered build. A pass you couldn't
+make goes under **Unsure** too.
+
+- **The keyboard path.** Tab through the page: the order follows the reading order, every control
+  shows its focus ring, Escape closes each dialog, and focus returns to the control that opened it.
+- **Reduced motion.** Turn on `prefers-reduced-motion` and repeat each movement: it becomes a fade,
+  and a loop that carries meaning, such as a spinner, still runs, slower, as `prism3-motion` says
+  under "Before you finish".
+- **Hover.** Hover each interactive element and check that its hover state is the spec's.
 
 ## End every build with a ledger
 
@@ -292,7 +325,7 @@ reviewer reads it to tell a faithful build from one that filled gaps, without re
   name (`text.primary`, `interactive.primary.fill.rest`).
 - **Composed:** each piece you built from Prism3 components and token roles because no single component
   is that piece, such as a settings row from `text.primary`, `text.secondary` and a `switch-row`. This is the
-  plain layout or surface "Say what you can't build" allows. A stand-in for a missing component is not
+  plain layout or surface "Say what you can't build" allows. A substitute for a missing component is not
   composed: leave it out and name it, as that section says.
 - **Invented:** anything that is not a Prism3 component or role, with the reason. The rules above leave
   this empty in a faithful build, so each entry here is a departure for the reviewer to decide on.
@@ -307,7 +340,7 @@ components' `planned` lists. So the card is left out and named, and everything e
 components and tokens.
 
 The report names the card first, as "Say what you can't build" asks: "Not built: the card around the form. Prism3
-has no card component yet (it is planned), so I left it out rather than build a stand-in from a surface, a border
+has no card component yet (it is planned), so I left it out rather than build a substitute from a surface, a border
 and a radius." Then the ledger closes it:
 
 > **Used:** `text-field`, `password-field`, `button` (`appearance="filled"`), `link`; `background.primary`,
@@ -338,8 +371,9 @@ Get those two right and you match the engine's own compliance contract.
 
 ## Native (iOS, Android, Compose) is not in the stock promise
 
-Web is whole: a stock Style Dictionary 4 or later build reads the base and overlay set and writes CSS,
-SCSS and JavaScript that carry every type usably, apart from gradients on CSS and SCSS. Native is not
+Web is whole: a Style Dictionary 4 or later build with stock transforms reads the base and overlay
+set and writes CSS, SCSS and JavaScript that carry every type usably, apart from gradients on CSS and
+SCSS. For your own brand, that build's config is yours to write for now (rule 3). Native is not
 covered yet. A stock build for Swift, Android resource XML or Compose reaches every token, but several
 types come out wrong or uncompilable. `packages/tokens/` pins each as a `[GAP]`. Each is stock Style
 Dictionary's gap, not a defect in the DTCG, and each is a documented consumer gap: the options for
