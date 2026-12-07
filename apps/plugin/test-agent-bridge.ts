@@ -57,6 +57,17 @@
  * reports is not timed out, and its wait starts when the one ahead lands. MUTATIONS: a log line no longer restarting the
  * wait → `hung/log-restarts`; the hello no longer restarting it → `hung/reconnect`; the drop no longer pausing it →
  * `hung/away`; a line restarting only its own run's wait (`heard`) → `queue/behind-long`)
+ * unrecorded/check · unrecorded/ask · unrecorded/decline · unrecorded/cancel · unrecorded/accept · unrecorded/skip · unrecorded/per-set ·
+ * unrecorded/with-hand-edits · unrecorded/nothing-lost · unrecorded/only · unrecorded/no-check · unrecorded/no-check-skip ·
+ * unrecorded/no-check-hand-edits · unrecorded/task · unrecorded/update-file · unrecorded/old-revision · unrecorded/no-capability ·
+ * unrecorded/timeout · arm/0-unrecorded (#4688, the owner's Q-A1 A on #4683: an update confirm that brings variants with no
+ * as-built record to the plan, or marks variants deprecated, is asked about through #4677's question. MUTATIONS, each failing
+ * by name: `askBeforeWrite` gated on `overwritesHandEdits` alone → `unrecorded/ask`, `/decline`, `/cancel`, `/accept`, `/skip`,
+ * `/per-set`, `/only`, `/no-check`, `/no-check-skip`, `/task`, `/update-file`, `/timeout`, `arm/0-unrecorded`, `record/calls`;
+ * the `noBaseline` choice ignored → `unrecorded/skip`, `/per-set`, `/nothing-lost`; drops not counted → `unrecorded/ask`,
+ * `/skip`, `/per-set`, `/with-hand-edits`, `/update-file`; `updateFile.sets` counts not read → `unrecorded/update-file`; a
+ * confirm with no readable check and no overwrite sent unasked → `unrecorded/no-check`, `/no-check-skip`, `arm/0-unrecorded`,
+ * `record/calls`)
  * elicit/update-file-check · elicit/update-file · elicit/update-file-decline · elicit/update-file-per-set · elicit/update-file-no-check ·
  * elicit/update-file-keep (#4994 PR A: update-file's overwrite is asked about as update-components' is. MUTATIONS, each failing by
  * name: `overwritesHandEdits` matching update-components alone → `elicit/update-file`, `elicit/update-file-per-set`;
