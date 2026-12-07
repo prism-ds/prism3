@@ -1150,7 +1150,8 @@ section('failures — answered, never silent');
   }
 
   // An entry with no usable id cannot be answered by id — it is reported on the link record instead.
-  const q = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox));
+  // #4747: a full read removes the inbox key once the inbox is empty, so a missing key reads as an empty inbox here.
+  const q = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox) || '[]');
   agentSide = true;
   root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, JSON.stringify([...q, { v: 1, cmd: 'status' }]));
   agentSide = false;
