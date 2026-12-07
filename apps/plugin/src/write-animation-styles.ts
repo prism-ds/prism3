@@ -387,7 +387,9 @@ const namedFew = (names: readonly string[]): string =>
 export const animationStylesLeftNotes = (r: AnimationStylesResult): string[] => {
   const kept = r.kept ?? [], theirs = r.theirs ?? [];
   return [
-    ...(kept.length ? [`Kept your edits to ${kept.length} animation ${kept.length === 1 ? 'style' : 'styles'}: ${namedFew(kept)}. Prism3 didn't rewrite them.`] : []),
+    // One kept style is "it", two or more "them" (owner decision 2026-12-07, on #5116). The overflow needs more than three,
+    // so it is always "them".
+    ...(kept.length ? [`Kept your edits to ${kept.length} animation ${kept.length === 1 ? 'style' : 'styles'}: ${namedFew(kept)}. Prism3 didn't rewrite ${kept.length === 1 ? 'it' : 'them'}.`] : []),
     ...theirs.slice(0, 3).map((n) => `${n}: a style of yours already has this name, so Prism3 left it alone.`),
     ...(theirs.length > 3 ? [`${theirs.length - 3} more styles of yours already have Prism3's names, so Prism3 left them alone.`] : []),
   ];
