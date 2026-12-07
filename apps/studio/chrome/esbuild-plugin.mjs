@@ -26,16 +26,20 @@
  *               runtime variable (RUNTIME_VARS, a literal list) is defined by the shell instead; it must be
  *               read too, and the map may not define it as well (#2176).
  *   [brand]     a chrome color resolves through the brand palette or a brand, link or focus role, in
- *               either theme (v6 check 7), except the two exceptions BRAND_ALLOW names, each on its path per
- *               theme: `--p3-focus-ring` on `color.border.focus` (#2144) and `--p3-tool-accent` on
- *               `core.palette.accent.600` / `.300` (#4810); BRAND_ALLOW itself not exactly those two entries
- *               (BRAND_ALLOW_IS, #2156); or BRAND_CANARIES, which hold each entry to its one name and its paths.
- *   [scoped]    a SCOPED_ALLOW variable (#4846: `--p3-tool-accent`, #4810, and `--p3-held-fill`, #4803) is read by a
+ *               either theme (v6 check 7), except the four exceptions BRAND_ALLOW names, each on its path per
+ *               theme: `--p3-focus-ring` on `color.border.focus` (#2144), `--p3-tool-accent` on
+ *               `core.palette.accent.600` / `.300` (#4810), and the rail's selected tile (#5135 R1), `--p3-rail-sel-fill`
+ *               on `color.foreground.brand-subtle` / `core.palette.primary.950` and `--p3-rail-sel-ink` on
+ *               `color.icon.brand`; BRAND_ALLOW itself not exactly those four entries (BRAND_ALLOW_IS, #2156); or
+ *               BRAND_CANARIES, which hold each entry to its one name and its paths.
+ *   [scoped]    a SCOPED_ALLOW variable (#4846: `--p3-tool-accent`, #4810, `--p3-held-fill`, #4803, and
+ *               `--p3-rail-sel-fill` and `--p3-rail-sel-ink`, #5135) is read by a
  *               declaration in `chrome.css` that is not one of its typed [selector, property] reads, word for word with
  *               its enclosing at-rules and nesting (so it cannot spread to a second rule unnoticed); a typed read does
  *               not read it exactly once; a read the walk cannot place in a declaration; its map row reads other paths
  *               than the light and dark ones typed there; another mapped color variable resolves to either typed
- *               palette step in its theme, by the same path or through an alias; or a
+ *               palette step in its theme (the step its typed path resolves to), by the same path or through an alias,
+ *               but a variable the entry names as sharing it; or a
  *               SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
  *   [offline]   the output would make a network request: a remote `url()`, an `@import`, or an
  *               `@font-face` that is not a `data:` URI (v6 check 10).
@@ -190,8 +194,8 @@ export const RAW_CANARIES = [
 ];
 
 /**
- * THE BRAND EXCEPTIONS' OWN CANARIES (#2144, #4810), run on every build before the map is scanned. The real map has
- * exactly two variables on a brand path, the allowed ones, so it cannot show the exceptions are still narrow: an
+ * THE BRAND EXCEPTIONS' OWN CANARIES (#2144, #4810, #5135), run on every build before the map is scanned. The real map
+ * has exactly four variables on a brand path, the allowed ones, so it cannot show the exceptions are still narrow: an
  * allowlist widened to a pattern, to every variable reading `border.focus` or the accent palette, or to one path for
  * both themes, would pass it unchanged. Each canary is a literal row, [what, row, must fail]; a row's path is one
  * string for both themes or `{ light, dark }`, and each theme is measured with its own. A row that should fail and
@@ -206,8 +210,11 @@ export const RAW_CANARIES = [
 export const BRAND_ALLOW_IS = [
   ['focus-ring', { light: 'color.border.focus', dark: 'color.border.focus' }],
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }],
+  ['rail-sel-fill', { light: 'color.foreground.brand-subtle', dark: 'core.palette.primary.950' }],
+  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }],
 ];
 const ACCENT = { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' };
+const RAIL_FILL = { light: 'color.foreground.brand-subtle', dark: 'core.palette.primary.950' };
 export const BRAND_CANARIES = [
   ['the focus ring on Prism3\'s focus color (an exception)', ['focus-ring', 'color.border.focus', C], false],
   ['a sibling name on the focus color', ['focus-ring-hover', 'color.border.focus', C], true],
@@ -222,6 +229,16 @@ export const BRAND_CANARIES = [
   ['a sibling name on the tool accent\'s steps (a second color)', ['tool-accent-hover', ACCENT, C], true],
   ['a non-accent variable on the tool accent\'s steps', ['ctl-edge', ACCENT, C], true],
   ['the focus ring on the tool accent\'s steps', ['focus-ring', ACCENT, C], true],
+  // #5135 R1: the rail's selected tint and icon, each on its paths and nowhere else.
+  ['the rail tint on brand-subtle in light and primary 950 in dark (an exception)', ['rail-sel-fill', RAIL_FILL, C], false],
+  ['the rail tint on the role in dark too (primary 900, the step the owner found heavy)', ['rail-sel-fill', 'color.foreground.brand-subtle', C], true],
+  ['the rail tint with its two paths swapped', ['rail-sel-fill', { light: RAIL_FILL.dark, dark: RAIL_FILL.light }, C], true],
+  ['a non-rail variable on the rail tint\'s paths', ['fill-1', RAIL_FILL, C], true],
+  ['the rail icon on the brand icon role (an exception)', ['rail-sel-ink', 'color.icon.brand', C], false],
+  ['the rail icon on the brand text role', ['rail-sel-ink', 'color.text.brand', C], true],
+  ['a sibling name on the brand icon role (a hover blue)', ['rail-sel-ink-hover', 'color.icon.brand', C], true],
+  ['a non-rail variable on the brand icon role', ['icon', 'color.icon.brand', C], true],
+  ['the rail icon on the tool accent\'s steps', ['rail-sel-ink', ACCENT, C], true],
 ];
 /** One canary row's findings, each theme measured with its own path. */
 const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mode) =>
@@ -249,15 +266,23 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  * the binding is to the step, not the value.
  * BRAND_ALLOW (`tokens.mjs`) separately lets `tool-accent` through the brand scan; this keeps it on one rule.
  *
- * Entries: [name, { light, dark } path, [[selector, property], ...], what the owner decided].
+ * Entries: [name, { light, dark } path, [[selector, property], ...], what the owner decided, shares]. `shares` names the
+ * variables, if any, that may resolve to the same step by an earlier decision of their own, each typed here: the rail's
+ * blue icon (#5135) draws the steps the focus ring (#2144) draws, Prism3's primary 600 and 450, by the owner's R1.
  */
 export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
 const TOP_TAB = '.p3-nav .p3-tab[aria-selected="true"]';
+export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark';
+const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
 export const SCOPED_ALLOW = [
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color']],
     '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row'],
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.800' }, [[HELD_SELECTED, 'background-color']],
     '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment'],
+  ['rail-sel-fill', { light: 'color.foreground.brand-subtle', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
+    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark DRAFT)'],
+  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color']],
+    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s icon', ['focus-ring']],
 ];
 
 /**
@@ -317,18 +342,20 @@ export function scopedFindings(css, where, [name, , allowed, why]) {
 export const stepOf = (tree, path) => resolve(tree, P(path)).chain.at(-1).slice(P('').length);
 /** The [scoped] findings for one SCOPED_ALLOW entry over the map's rows ({ light, dark }, as `shellRows` gives them)
  *  and the trees they resolve in ({ light, dark }): its row on another path than the typed one, or missing; another
- *  color row whose path resolves, in that theme, to either typed step. */
-export function scopedPathFindings(rows, trees, [name, paths]) {
+ *  color row, not one the entry says `shares` it, whose path resolves, in that theme, to the step the typed path
+ *  resolves to (the typed path itself, for a palette step; #5135's rows type a role, so it is that role's step). */
+export function scopedPathFindings(rows, trees, [name, paths, , , shares = []]) {
   const out = [];
   for (const mode of ['light', 'dark']) {
     const row = rows[mode].find((r) => Array.isArray(r) && r[0] === name);
     if (!row) out.push(`SCOPED_ALLOW (esbuild-plugin.mjs) names --p3-${name}, which no ${mode} row maps`);
     else if (row[1] !== paths[mode]) out.push(`--p3-${name} reads ${row[1]} in ${mode}, not ${paths[mode]}, the path SCOPED_ALLOW (esbuild-plugin.mjs) binds it to; moving it changes that literal too`);
+    const target = stepOf(trees[mode], paths[mode]);
     for (const r of rows[mode]) {
-      if (!Array.isArray(r) || r[0] === name || r[2] !== C) continue;
+      if (!Array.isArray(r) || r[0] === name || r[2] !== C || shares.includes(r[0])) continue;
       const step = stepOf(trees[mode], r[1]);
       const via = step === r[1] ? '' : `, which resolves to ${step},`;
-      if (step === paths[mode]) out.push(`--p3-${r[0]} reads ${r[1]}${via} in ${mode}, the step SCOPED_ALLOW (esbuild-plugin.mjs) binds to --p3-${name} alone; a second variable on it is --p3-${name}'s value under another name`);
+      if (step === target) out.push(`--p3-${r[0]} reads ${r[1]}${via} in ${mode}, the step SCOPED_ALLOW (esbuild-plugin.mjs) binds to --p3-${name} alone; a second variable on it is --p3-${name}'s value under another name`);
     }
   }
   return out;
@@ -342,6 +369,9 @@ export function scopedPathFindings(rows, trees, [name, paths]) {
  */
 const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); }`;
 const HELD_ONE = `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`;
+const RAIL_FILL_ONE = `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); }`;
+const RAIL_INK_ONE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); }`;
+const RAIL_HOVER = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:hover > .p3-tile-mark';
 export const SCOPED_CANARIES = [
   // #4810's cases, on the tool accent.
   ['the selected tab\'s underline alone', 'tool-accent', ACCENT_ONE, undefined],
@@ -368,6 +398,15 @@ export const SCOPED_CANARIES = [
   ['a held-fill read beside a nested rule', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill); & .b { gap: 0 } }`, '.a'],
   ['a held-fill read beside a nested rule, its ";" missing', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill) & .b { gap: 0 } }`, null],
   ['a sibling name of the held fill passes', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill-2); }`, undefined],
+  // #5135's cases, on the rail's selected tint and icon.
+  ['the rail tint\'s one rule', 'rail-sel-fill', RAIL_FILL_ONE, undefined],
+  ['the rail tint on the hover rule too', 'rail-sel-fill', `${RAIL_FILL_ONE}\n${RAIL_HOVER} { background: var(--p3-rail-sel-fill); }`, RAIL_HOVER],
+  ['the rail tint on every rail tile', 'rail-sel-fill', '.p3-rail .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }', '.p3-rail .p3-tile-mark'],
+  ['the rail tint read as the mark\'s edge too', 'rail-sel-fill', `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); border-color: var(--p3-rail-sel-fill); }`, RAIL_SEL_MARK],
+  ['the rail icon\'s one rule', 'rail-sel-ink', RAIL_INK_ONE, undefined],
+  ['the rail icon\'s blue on the label too', 'rail-sel-ink', `${RAIL_INK_ONE}\n${RAIL_SEL_MARK.replace('.p3-tile-mark', '.p3-tile-label')} { color: var(--p3-rail-sel-ink); }`, RAIL_SEL_MARK.replace('.p3-tile-mark', '.p3-tile-label')],
+  ['the rail icon\'s blue on a tab', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-nav .p3-tab[aria-selected="true"] { color: var(--p3-rail-sel-ink); }`, '.p3-nav .p3-tab[aria-selected="true"]'],
+  ['the rail icon\'s rule dropped', 'rail-sel-ink', `${RAIL_SEL_ICO} { color: var(--p3-icon-2); }`, RAIL_SEL_ICO],
 ];
 /**
  * THE PATH BINDING'S OWN CANARIES: literal map rows ({ light, dark }), resolved in the hand-typed trees below and
@@ -377,16 +416,20 @@ export const SCOPED_CANARIES = [
  * them is the shape the check must see through, not the engine's current mapping.
  */
 const leaf = (v) => ({ $type: 'color', $value: v });
-const canaryTree = (tertiary, text) => ({ pds3: {
+const canaryTree = (tertiary, text, blue, subtle) => ({ pds3: {
   core: { palette: {
     accent: Object.fromEntries(['300', '400', '600'].map((s) => [s, leaf(`#a${s}`)])),
     neutral: Object.fromEntries(['150', '200', '800', '850'].map((s) => [s, leaf(`#e${s}`)])),
+    primary: Object.fromEntries(['050', '450', '600', '900', '950'].map((s) => [s, leaf(`#b${s}`)])),
   } },
-  color: { foreground: { tertiary: leaf(`{pds3.core.palette.${tertiary}}`) }, text: { primary: leaf(`{pds3.core.palette.${text}}`) } },
+  color: { foreground: { tertiary: leaf(`{pds3.core.palette.${tertiary}}`), 'brand-subtle': leaf(`{pds3.core.palette.${subtle}}`) },
+    text: { primary: leaf(`{pds3.core.palette.${text}}`) },
+    icon: { brand: leaf(`{pds3.core.palette.${blue}}`) }, border: { focus: leaf(`{pds3.core.palette.${blue}}`) } },
 } });
-const PATH_TREES = { light: canaryTree('neutral.150', 'neutral.850'), dark: canaryTree('neutral.800', 'neutral.200') };
+const PATH_TREES = { light: canaryTree('neutral.150', 'neutral.850', 'primary.600', 'primary.050'), dark: canaryTree('neutral.800', 'neutral.200', 'primary.450', 'primary.900') };
 const pathRows = (over = {}) => {
-  const base = { 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.300'], 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.800'], text: ['color.text.primary', 'color.text.primary'], ...over };
+  const base = { 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.300'], 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.800'], text: ['color.text.primary', 'color.text.primary'],
+    'rail-sel-fill': ['color.foreground.brand-subtle', 'core.palette.primary.950'], 'rail-sel-ink': ['color.icon.brand', 'color.icon.brand'], 'focus-ring': ['color.border.focus', 'color.border.focus'], ...over };
   const rowsOf = (i) => Object.entries(base).filter(([, p]) => p).map(([n, p]) => [n, p[i], C]);
   return { light: rowsOf(0), dark: rowsOf(1) };
 };
@@ -402,6 +445,14 @@ export const SCOPED_PATH_CANARIES = [
   ['a second variable on the tool accent\'s two steps', pathRows({ 'tab-mark': ['core.palette.accent.600', 'core.palette.accent.300'] }), '--p3-tab-mark reads core.palette.accent.600 in light'],
   ['a second variable on a semantic alias that resolves to the held fill\'s steps', pathRows({ 'seg-gray': ['color.foreground.tertiary', 'color.foreground.tertiary'] }), '--p3-seg-gray reads color.foreground.tertiary, which resolves to core.palette.neutral.150, in light'],
   ['a semantic alias on another step passes', pathRows({ 'seg-ink': ['color.text.primary', 'color.text.primary'] }), undefined],
+  // #5135: the rail's rows type a role, so the binding is to the step the role resolves to; the focus ring shares the
+  // icon's steps by name (`shares`), and nothing else does.
+  ['the rail tint\'s dark path back on the role (primary 900)', pathRows({ 'rail-sel-fill': ['color.foreground.brand-subtle', 'color.foreground.brand-subtle'] }), '--p3-rail-sel-fill reads color.foreground.brand-subtle in dark'],
+  ['a second variable on the rail tint\'s dark step', pathRows({ 'x-navy': ['color.text.primary', 'core.palette.primary.950'] }), '--p3-x-navy reads core.palette.primary.950 in dark'],
+  ['a second variable on the rail tint\'s role, resolved to its light step', pathRows({ 'x-wash': ['core.palette.primary.050', 'color.text.primary'] }), '--p3-x-wash reads core.palette.primary.050 in light'],
+  ['a second variable on the rail icon\'s role', pathRows({ 'tab-blue': ['color.icon.brand', 'color.icon.brand'] }), '--p3-tab-blue reads color.icon.brand, which resolves to core.palette.primary.600, in light'],
+  ['a second variable on the rail icon\'s dark step, by its palette path', pathRows({ 'x-blue': ['color.text.primary', 'core.palette.primary.450'] }), '--p3-x-blue reads core.palette.primary.450 in dark'],
+  ['a sibling of the focus ring on the rail icon\'s steps (only the focus ring shares them)', pathRows({ 'focus-ring-2': ['color.border.focus', 'color.border.focus'] }), '--p3-focus-ring-2 reads color.border.focus, which resolves to core.palette.primary.600, in light'],
 ];
 
 /**
@@ -649,7 +700,7 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   if (allowed !== JSON.stringify(BRAND_ALLOW_IS)) fail('brand', `self-check: BRAND_ALLOW (tokens.mjs) is ${allowed}, not the one exception ${JSON.stringify(BRAND_ALLOW_IS)} (#2144); widening it changes BRAND_ALLOW_IS (esbuild-plugin.mjs) too`);
   for (const [label, row, mustFail] of BRAND_CANARIES) {
     const got = canaryLeaks(modes, row);
-    if (mustFail && !got.length) fail('brand', `self-check: brandLeaks no longer refuses ${label} (--p3-${row[0]} on ${JSON.stringify(row[1])}); BRAND_ALLOW (tokens.mjs) allows two variables, by name, each on its path per theme: focus-ring on color.border.focus, tool-accent on core.palette.accent.600 (light) and core.palette.accent.300 (dark)`);
+    if (mustFail && !got.length) fail('brand', `self-check: brandLeaks no longer refuses ${label} (--p3-${row[0]} on ${JSON.stringify(row[1])}); BRAND_ALLOW (tokens.mjs) allows four variables, by name, each on its path per theme: focus-ring on color.border.focus, tool-accent on core.palette.accent.600 (light) and core.palette.accent.300 (dark), rail-sel-fill on color.foreground.brand-subtle (light) and core.palette.primary.950 (dark), rail-sel-ink on color.icon.brand`);
     if (!mustFail && got.length) fail('brand', `self-check: brandLeaks now refuses ${label}: ${got.join('; ')}`);
   }
   for (const mode of ['light', 'dark']) {

@@ -216,6 +216,19 @@ export const PRODUCT_VARS = [
   // page (neutral 950), 1.39:1 off the page, 1.15:1 off the track, `line-1` (neutral 750) at 1.19:1. Only the held
   // selected segment's rule may read it: SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two paths and that rule.
   ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.800', C, 'a held segmented control\'s selected segment (#4803)'],
+  // #5135 (the owner's R1, 2026-12-07, "R1, blue, all recommendations"): the rail's current tile, a soft blue tint behind a
+  // blue icon, Prism3's default primary from the default theme the chrome is built from, never the loaded brand. It
+  // replaces Q2909.24 A's `fill-2` selected fill. Both read brand roles, so `brandLeaks` lets each through by name, on
+  // these paths per theme, only (BRAND_ALLOW, `tokens.mjs`), and SCOPED_ALLOW (`esbuild-plugin.mjs`) binds each to the
+  // rail's selected-tile rule.
+  // The ink is `color.icon.brand` in both themes (primary 600 in light, 450 in dark), the steps the focus ring draws.
+  // The tint is `color.foreground.brand-subtle` in light (primary 050). In dark that role is primary 900, a saturated
+  // navy that reads heavier than "soft", so the dark tint is primary 950 instead: DRAFT, the owner's to confirm on the
+  // PR. It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.01:1 off the dark page,
+  // and the ink measures 5.11:1 on it (4.81 on 900); in light the ink is 6.48:1 on the tint. No existing step is a
+  // low-chroma dark blue; one would be a new engine value (#5135's PR body has the proposal).
+  ['rail-sel-fill', 'color.foreground.brand-subtle', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark DRAFT)'],
+  ['rail-sel-ink', 'color.icon.brand', 'color.icon.brand', C, 'the rail\'s current tile\'s icon (#5135 R1)'],
 ];
 /** Pairs the product adds beyond the mockup's PAIRS, for PRODUCT_VARS rows the mockup never maps (`build-v6.mjs` reads
  *  PAIRS and would refuse a name it has no row for). Same shape as PAIRS; the product build evaluates both. */
@@ -231,6 +244,10 @@ export const PRODUCT_PAIRS = [
   ['tool-accent', 'line-1', 3, 'selected tab underline against the tab row\'s hairline'],
   // #4803: the held selected segment keeps the live ink, so its label clears the text floor on its gray, in both themes.
   ['text', 'held-fill', 4.5, 'the held selected segment\'s label on its gray (#4803)'],
+  // #5135 R1: the rail's current tile's blue icon on its blue tint, a graphic, in both themes; and a tile's full-ink
+  // icon on its hover wash. Each label sits on the page below its mark, so `text` and `text-2` on `bg-page` hold them.
+  ['rail-sel-ink', 'rail-sel-fill', 3, 'the rail\'s current tile\'s icon on its tint (#5135)'],
+  ['icon', 'levers-bg', 3, 'a rail tile\'s icon on its hover wash (#5135)'],
 ];
 export const PRODUCT_FOR = (mode) => PRODUCT_VARS.map(([n, l, d, k]) => [n, mode === 'light' ? l : d, k]);
 
@@ -293,6 +310,8 @@ export const SHELL_VARS = [
   'rhythm-label', 'rhythm-hint', 'rhythm-row', 'rhythm-group', 'rhythm-section',
   // #4803: the held selected segment's gray, read by that one rule only (SCOPED_ALLOW, `esbuild-plugin.mjs`).
   'held-fill',
+  // #5135 R1: the rail's current tile's tint and icon, each read by its one rule only (SCOPED_ALLOW).
+  'rail-sel-fill', 'rail-sel-ink',
 ];
 
 // Mapped color variables that carry no contrast duty: a hairline that splits regions, a hover wash.

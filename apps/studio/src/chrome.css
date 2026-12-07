@@ -2118,11 +2118,16 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    as drawn. */
 /* ── the plugin's left rail (#2909 IA v2 phase 1, round-4 wireframe; plugin only) ───────────── */
 /* A 60px column on the page ground, fixed to the window's left edge, and every layout of the frame starts after it. Its
-   tiles are bar tiles (`dom.ts` `tile`), labels kept at every width (Q2909.16 A), their tooltips to the right. The
-   current area's tile and the Agent tile while the link is on take the second inset fill behind the glyph: the dark
-   rail's first inset (`fill-1`) is too faint to read as a selected tile, so the round-4 wireframe drew a value outside
-   the map there; `fill-2` is the mapped step, the same in both themes (the owner's Q2909.24 A). Hover takes
-   `fill-1`. */
+   tiles are bar tiles (`dom.ts` `tile`), labels kept at every width (Q2909.16 A), their tooltips to the right. A divider
+   under the logo and one above the foot.
+   THE TILE STATES are the owner's R1 (#5135, 2026-12-07, "R1, blue, all recommendations"), which replaces Q2909.24 A's
+   `fill-2` selected fill and the `fill-1` hover. At rest the icon and the label share the muted ink (`icon-2`,
+   `text-2`). Hover lays the faintest wash in each theme, `levers-bg`'s two values (neutral 025 in light,
+   background.secondary in dark), and takes the icon and the label to full ink. The current area's tile is a soft blue
+   tint (`rail-sel-fill`), a blue icon (`rail-sel-ink`) and a bold label in full ink: three cues, so color is never the
+   only one. The blue is Prism3's default primary, from the default theme the chrome is built from, never the loaded
+   brand; the two rows are brand exceptions held to these rules alone (BRAND_ALLOW, `tokens.mjs`; SCOPED_ALLOW,
+   `esbuild-plugin.mjs`). */
 .p3-rail { display: none; }
 .p3-frame[data-shell="rail"] > .p3-rail {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 35; box-sizing: border-box; width: var(--p3-rail-w);
@@ -2134,6 +2139,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-rail-areas, .p3-rail-foot { display: flex; flex-direction: column; align-items: center; gap: var(--p3-space-025); }
 .p3-rail-foot { margin-top: auto; }
 .p3-rail-div { width: var(--p3-space-400); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); margin: var(--p3-space-050) 0; }
+/* #5135 R1: the divider under the logo sits as far under the mark as above the first tile. */
+.p3-rail-mark + .p3-rail-div { margin: 0 0 var(--p3-space-075); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile { min-height: var(--p3-ctl-h); padding: var(--p3-space-025) 0; }
 /* #3083 (the owner, 2026-10-28): the foot's Minimize, Help and Appearance draw their icon alone (`tile`'s null label),
    so each tile is its square mark and no taller, the icon centered in it: a 32 × 32 target, over the 24px floor. */
@@ -2147,16 +2154,21 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* The labels at 9px and −1% tracking (the owner's, 2026-10-26). The engine's type scale stops at 10px, so 9px is three
    quarters of its 12px step, on the scale rather than a raw length. */
 .p3-frame[data-shell="rail"] .p3-rail .p3-tile-label {
-  display: block; max-width: var(--p3-rail-w); color: var(--p3-text); text-align: center; white-space: normal; hyphens: manual;
+  display: block; max-width: var(--p3-rail-w); color: var(--p3-text-2); text-align: center; white-space: normal; hyphens: manual;
   font-size: calc(var(--p3-fs-12) * 0.75); letter-spacing: var(--p3-ls-snug);
 }
 /* A full-width page on the rail (Documentation, Export) draws its own header: the tab row and Color's sub-row are Theme's. */
 .p3-frame[data-shell="rail"][data-layout="page"] :is(.p3-nav, .p3-subnav) { display: none; }
-.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { background: var(--p3-fill-1); }
-/* The current area's fill. The Agent tile's on fill and its edge on the top bar (Q738 A, Q788 C) went with the tile, for
-   the Agent switch (#3083). */
-.p3-frame[data-shell="rail"] .p3-rail .p3-tile[aria-current="page"] > .p3-tile-mark { background: var(--p3-fill-2); }
-.p3-frame[data-shell="rail"] .p3-rail .p3-tile[aria-current="page"] .p3-tile-label { font-weight: var(--p3-fw-strong); }
+/* #5135 R1: hover, the faint wash and full ink. */
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { background: var(--p3-levers-bg); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark > .p3-ico { color: var(--p3-icon); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-label { color: var(--p3-text); }
+/* #5135 R1: the current area, the blue tint, the blue icon and the bold label in full ink. One class more than the hover
+   rules, so a hovered current tile stays selected. The Agent tile's on fill and its edge on the top bar (Q738 A, Q788 C)
+   went with the tile, for the Agent switch (#3083). */
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark > .p3-ico { color: var(--p3-rail-sel-ink); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-label { color: var(--p3-text); font-weight: var(--p3-fw-strong); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-tile-tip { top: 0; right: auto; left: calc(100% + var(--p3-space-050)); }
 /* A menu a rail tile opens (Appearance, at the rail's foot) opens beside the rail, to the right of its tile and level with
    its bottom, so it stays in the window: under the tile it ran past the window's bottom edge, and right-aligned past its left. */
@@ -2443,7 +2455,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* Q2995.1 A (#2909): at the narrow tier the agent link's short status keeps its words whole, and the summary gives way. */
 .p3-frame[data-w="narrow"] .p3-drawer-link { flex: none; max-width: none; }
 /* Q2995.2 A (#2909): when the rail would run past the window's bottom edge, its logo hides (`rail.ts` measures it). */
-.p3-rail[data-tight="true"] > .p3-rail-mark { display: none; }
+.p3-rail[data-tight="true"] > :is(.p3-rail-mark, .p3-rail-mark + .p3-rail-div) { display: none; }
 @media (forced-colors: active) {
   /* #4872: the floating tip keeps an edge: its fill is forced to the page's, so without one it would sit on the page unseen. */
   .p3-tip { border: var(--p3-bw-hairline) solid CanvasText; background-color: Canvas; color: CanvasText; }

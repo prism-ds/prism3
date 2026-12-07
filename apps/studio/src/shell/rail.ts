@@ -5,9 +5,10 @@
  * Help and Appearance at its foot and no Minimize.
  *
  * WHAT IT HOLDS, top to bottom:
- *   · the product mark (the logo; its name is the mark's accessible name);
+ *   · the product mark (the logo; its name is the mark's accessible name), then a divider (the owner's R1, #5135,
+ *     2026-12-07), which hides with the logo when the rail is short of room;
  *   · the four areas, Theme · Components · Documentation · Export (`RAIL_AREAS`, `pages.ts`), each a place the panel
- *     opens: the area's current tile is filled and carries `aria-current="page"`;
+ *     opens: the area's current tile carries `aria-current="page"`, and `chrome.css` draws it selected (R1);
  *   · at the foot, after a divider, the nodes the frame places: Minimize's slot (the plugin's own entry mounts Minimize
  *     there, `apps/plugin/src/agent-link-ui.ts`; Q731 put it where the Agent tile was, the Agent tile on the top bar),
  *     Help (the old bar's Docs, renamed so it does not collide with Documentation) and Appearance (the old bar's Theme
@@ -22,7 +23,8 @@
  * between the area tiles, Home and End to the first and the last, as a toolbar of tiles would.
  *
  * The labels and icons are the owner's (Chunk 2, 2026-10-24: Q2909.19 A icons, Q2909.20 A labels). The rail keeps its
- * labels at 380 (Q2909.16 A), the areas' tiles; the foot's draw none (#3083). Its selected tile's fill is the mapped `fill-2` (Q2909.24 A).
+ * labels at 380 (Q2909.16 A), the areas' tiles; the foot's draw none (#3083). Its tile states are the owner's R1 (#5135,
+ * 2026-12-07), which replaced Q2909.24 A's `fill-2` selected fill: a blue tint, a blue icon and a bold label.
  */
 import type { AreaId, RailArea } from './pages';
 import { glyph, h, hook, tile } from './dom';
@@ -69,7 +71,7 @@ export const mountRail = (opts: { readonly logo: HTMLElement; readonly areas: re
   });
   const foot = hook(h('div', 'p3-rail-foot'), 'rail-foot');
   foot.append(h('span', 'p3-rail-div'), ...opts.foot);
-  node.append(mark, areas, foot);
+  node.append(mark, h('span', 'p3-rail-div'), areas, foot);
   // The owner's Q2995.2 A: below the height the rail needs (420px is the plugin's least), the logo hides, so every tile
   // keeps its label inside the window. Measured, not a breakpoint: with the logo shown, does the column overflow?
   const fit = (): void => {

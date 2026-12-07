@@ -683,25 +683,19 @@ const PRISM3_DISABLED = (() => {
     text: hex(tree, `${root}.color.disabled.text`), icon: hex(tree, `${root}.color.disabled.icon`) });
   return { light: skin(base), dark: skin(dark) };
 })();
-/** #2909's ORACLE for the rail's selected tile: the inset role the round-4 build maps it to, `color.foreground.secondary`
- *  (the chrome's second inset step), resolved in Node from the committed emission per chrome theme, the alias chain
- *  followed as `PRISM3_DISABLED` follows it, never read from the studio's CSS or `chrome/spec.mjs`. */
-const RAIL_SELECTED = (() => {
-  const out = join(REPO, 'packages/engine/out');
-  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8'));
-  const root = Object.keys(base).find((k) => !k.startsWith('$'));
-  const leafAt = (tree, path) => path.split('.').reduce((n, k) => n?.[k], tree);
-  const dark = structuredClone(base);
-  const put = (src, dst) => { for (const [k, v] of Object.entries(src)) { if (k.startsWith('$')) continue; if (v && typeof v === 'object' && '$value' in v) dst[k] = v; else put(v, dst[k] ??= {}); } };
-  put(JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8')), dark);
-  const hex = (tree, path, seen = 0) => {
-    const v = leafAt(tree, path)?.$value;
-    if (typeof v !== 'string' || seen > 20) return null;
-    const m = /^\{(.+)\}$/.exec(v);
-    return m ? hex(tree, m[1], seen + 1) : v.toLowerCase();
-  };
-  return { light: hex(base, `${root}.color.foreground.secondary`), dark: hex(dark, `${root}.color.foreground.secondary`) };
-})();
+/** #5135's ORACLE for the rail's tile states, the owner's R1 (2026-12-07, "R1, blue, all recommendations"), which replaced
+ *  Q2909.24 A's `fill-2` selected fill and the `fill-1` hover. Hand-typed from the rail-state boards' value table (the
+ *  default theme's values at main 1bc1aed57), never read from the studio's CSS, `chrome/spec.mjs` or the emission, so a
+ *  move in any of them is seen here (docs/34). Rest: icon and label share the muted ink (`icon.secondary`,
+ *  `text.secondary`). Hover: the levers panel's wash (neutral 025 in light, neutral 900 in dark) and full ink. Selected:
+ *  the blue tint (`foreground.brand-subtle`, primary 050, in light; primary 950 in dark, the DRAFT softer than the role's
+ *  900), the blue icon (`icon.brand`, primary 600 and 450) and the label in full ink at 600. Divider: the hairline. */
+const RAIL_R1 = {
+  light: { rest: { fill: null, icon: '#67696b', label: '#67696b', weight: '400' }, hover: { fill: '#f7f7f7', icon: '#0d0d0e', label: '#0d0d0e', weight: '400' },
+    sel: { fill: '#e2eafb', icon: '#1e1eff', label: '#0d0d0e', weight: '600' }, line: '#dbdbdc' },
+  dark: { rest: { fill: null, icon: '#808284', label: '#808284', weight: '400' }, hover: { fill: '#171718', icon: '#f7f7f7', label: '#f7f7f7', weight: '400' },
+    sel: { fill: '#02003b', icon: '#4f79fa', label: '#f7f7f7', weight: '600' }, line: '#37383a' },
+};
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
  *  live white fill. The live selected segment's fill and ink are the roles the chrome's page and its body text take,
@@ -2105,7 +2099,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       {
         // #2909 IA v2: the product mark is the rail's (`rail-mark`, the logo, named "Prism3"), and the top bar draws none,
         // on both hosts since Q2909.9 A (the web's "Prism3 Studio" mark on its bar went with the bar's tiles). The rail: its four areas, then its foot, in the wireframe's order, labels shown at every
-        // width (Q2909.16 A); the current area's tile filled with the inset role `RAIL_SELECTED` resolves. All literals.
+        // width (Q2909.16 A); the tile states and the two dividers the owner's R1 (#5135), `RAIL_R1`. All literals.
         const rl = await page.evaluate(() => {
           const rail = document.querySelector('[data-p3="rail"]');
           const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).display !== 'none'; };
@@ -2302,7 +2296,51 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // this arm, by name, at 1280 and 640 on both hosts.
         const tabGap = await page.evaluate(() => { const t = document.querySelector('[data-p3="frame"] .p3-nav .p3-tabs'); return t && t.getBoundingClientRect().width > 0 && getComputedStyle(t).display !== 'none' ? getComputedStyle(t).columnGap : null; });
         if (w > 560) ok(tabGap === '16px', `rail ${where}: the Theme tab row's gap is 16px, one step up from 12px (read ${tabGap})`);
-        ok(rl.current === 'rail-theme' && hexOfRgb(rl.curBg) === RAIL_SELECTED[theme], `rail ${where}: Theme is the current area, its tile filled with the inset role (${RAIL_SELECTED[theme]}) (${rl.current}, ${rl.curBg})`);
+        ok(rl.current === 'rail-theme', `rail ${where}: Theme is the current area (${rl.current})`);
+        {
+          // #5135 R1 (the owner, 2026-12-07): each tile state as drawn, against RAIL_R1's hand-typed hexes. Rest is Export,
+          // with the pointer off the rail; hover is Components under the pointer; selected is Theme, at rest and hovered
+          // (the selected rules outrank the hover ones). MUTATIONS, each failing its arm by name: the label rule back on
+          // `text` → `… at rest …`; the hover fill back on `fill-1` → `… under the pointer …`; the selected icon rule
+          // dropped → `… the current tile …`; the second divider dropped from `rail.ts` → `… a divider under the logo …`.
+          const R = RAIL_R1[theme];
+          const tileState = (hk) => page.evaluate((k) => {
+            const t = document.querySelector(`[data-p3="rail"] [data-p3="${k}"]`);
+            const hx = (c) => { const m = /^rgba?\(([^)]+)\)$/.exec(c ?? ''); if (!m) return c; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+              return p.length > 3 && p[3] === 0 ? null : `#${p.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`; };
+            const lab = t?.querySelector(':scope > .p3-tile-label');
+            return { fill: hx(getComputedStyle(t.querySelector('.p3-tile-mark')).backgroundColor), icon: hx(getComputedStyle(t.querySelector('.p3-tile-mark > svg')).color),
+              label: lab ? hx(getComputedStyle(lab).color) : null, weight: lab ? getComputedStyle(lab).fontWeight : null };
+          }, hk);
+          const same = (got, want) => got.fill === want.fill && got.icon === want.icon && got.label === want.label && got.weight === want.weight;
+          await page.mouse.move(w - 2, h - 2);
+          const rest = await tileState('rail-export');
+          ok(same(rest, R.rest), `#5135 R1 rail ${where}: a tile at rest draws no fill, its icon and label in one muted ink (want ${JSON.stringify(R.rest)}, drew ${JSON.stringify(rest)})`);
+          const sel = await tileState('rail-theme');
+          ok(same(sel, R.sel), `#5135 R1 rail ${where}: the current tile draws the blue tint, the blue icon and a bold label in full ink (want ${JSON.stringify(R.sel)}, drew ${JSON.stringify(sel)})`);
+          await page.locator('[data-p3="rail"] [data-p3="rail-components"]').hover();
+          const hov = await tileState('rail-components');
+          ok(same(hov, R.hover), `#5135 R1 rail ${where}: a tile under the pointer draws the faint wash, its icon and label in full ink (want ${JSON.stringify(R.hover)}, drew ${JSON.stringify(hov)})`);
+          await page.locator('[data-p3="rail"] [data-p3="rail-theme"]').hover();
+          const selHov = await tileState('rail-theme');
+          ok(same(selHov, R.sel), `#5135 R1 rail ${where}: the current tile under the pointer stays selected (want ${JSON.stringify(R.sel)}, drew ${JSON.stringify(selHov)})`);
+          await page.mouse.move(w - 2, h - 2);
+          // The dividers: one straight after the logo, before the areas, and the foot's first; each the hairline, 1px.
+          const div = await page.evaluate(() => {
+            const rail = document.querySelector('[data-p3="rail"]');
+            const mark = rail?.querySelector(':scope > [data-p3="rail-mark"]');
+            const hx = (c) => { const m = /^rgba?\(([^)]+)\)$/.exec(c ?? ''); return m ? `#${m[1].split(/[,\s/]+/).filter(Boolean).slice(0, 3).map((x) => Math.round(Number(x)).toString(16).padStart(2, '0')).join('')}` : c; };
+            const look = (n) => { if (!n || !n.classList.contains('p3-rail-div')) return null; const cs = getComputedStyle(n); const r = n.getBoundingClientRect();
+              return { shown: r.width > 0 && cs.display !== 'none', w: Math.round(r.width), line: cs.borderTopWidth, color: hx(cs.borderTopColor) }; };
+            const top = look(mark?.nextElementSibling ?? null);
+            return { top, topBeforeAreas: mark?.nextElementSibling?.nextElementSibling?.getAttribute('data-p3') ?? null,
+              foot: look(rail?.querySelector(':scope > [data-p3="rail-foot"]')?.firstElementChild ?? null), n: rail ? rail.querySelectorAll('.p3-rail-div').length : 0 };
+          });
+          const drawnDiv = (d) => !!d && d.shown && d.w === 32 && d.line === '1px' && d.color === R.line;
+          ok(div.n === 2 && div.topBeforeAreas === 'rail-areas' && (rl.mark.shown ? drawnDiv(div.top) : !!div.top && !div.top.shown),
+            `#5135 R1 rail ${where}: a divider under the logo, before the areas, the hairline ${R.line} 32px wide, ${rl.mark.shown ? 'drawn' : 'hidden with the logo'} (${JSON.stringify(div)})`);
+          ok(drawnDiv(div.foot), `#5135 R1 rail ${where}: the foot keeps its divider, the hairline ${R.line} (${JSON.stringify(div.foot)})`);
+        }
         // Q2995.2 A (#2909): below the height the rail needs, the logo hides so every tile keeps its place; elsewhere it shows.
         // The web's rail (five tiles, Q2909.9 A) fits at 420 with its logo, and since #3083's label-less foot (2026-10-28) the
         // plugin's does too, so the logo shows at every size here. Its hide is held below 420 in section 2232.
