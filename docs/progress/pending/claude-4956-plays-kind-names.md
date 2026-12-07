@@ -7,7 +7,7 @@
 2. The name's key, `motion.preset_name.<kind>`, its `_` or `-` dropped.
 3. The add-time `styleId`, which only the shim and a fresh add give.
 
-Anything else prints "Unknown" (DRAFT word, for the owner). An id, a key or a raw name is never printed. #4717 decision A still holds: the kind comes from the same entry, and the seven plain names are unchanged. An unknown kind now prints "Unknown" instead of the id. The travel rows read their kind the same way, so they now say "Position (not carried yet: where it travels from and to)".
+Anything else prints "Unknown" (owner-approved 2026-12-07). An id, a key or a raw name is never printed. #4717 decision A still holds: the kind comes from the same entry, and the seven plain names are unchanged. An unknown kind now prints "Unknown" instead of the id. The travel rows read their kind the same way, so they now say "Position (not carried yet: where it travels from and to)".
 
 **Why the shim missed it.** Its entries carried `styleId: 'Position'`, the add-time id, so `45 #4956 by styleId` checked the shim's assumption, not the host's shape. The section-45 fixture now carries the real read-back shape: a `CodeComponentId:…` styleId, the key, and `props.type`. Hand-typed arms: `45 #4956 real host, Position`/`Scale`/`Opacity`/`travel`/`unresolved`, `45 #4956 by type`, `45 #4956 by name`, `45 #4956 by add-time id`, and no cell prints "CodeComponentId".
 

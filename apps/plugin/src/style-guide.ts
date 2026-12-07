@@ -1170,7 +1170,7 @@ const ANIMATION_KIND_BY_TYPE: Record<string, string> = {
 /** The animation a localization key's tail names (`motion.preset_name.text_stagger` → `TextStagger`), its `_` or `-` dropped. */
 const ANIMATION_KIND_BY_SLUG: Record<string, string> = Object.fromEntries(Object.keys(ANIMATION_KIND_LABELS).map((k) => [k.toLowerCase(), k]));
 const ANIMATION_KEY_PREFIX = 'motion.preset_name.';
-/** What a Plays cell says for an entry none of the three reads names. DRAFT copy, for the owner (#4956). */
+/** What a Plays cell says for an entry none of the three reads names. Owner-approved 2026-12-07 (#4956). */
 const ANIMATION_KIND_UNKNOWN = 'Unknown';
 const own = (table: Record<string, string>, key: string | undefined): string | undefined => (key !== undefined && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
 /** An entry's kind, read off the entry itself (#4956). On a real host an entry read back off a style carries a node id as
