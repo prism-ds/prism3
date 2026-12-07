@@ -265,7 +265,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Token refs the output used. Brace syntax, root-qualified or root-relative paths are accepted, and so are CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var()."
+                "description": "Token refs the output used. It accepts brace syntax, root-qualified or root-relative paths, and CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var()."
               },
               "pairs": {
                 "type": "array",
@@ -308,7 +308,7 @@
               "properties": {
                 "consumption": {
                   "type": "object",
-                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property named. suggestions gives the nearest real name for each invented ref, in the spelling it was written in."
+                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for each invented ref, in the spelling it was written in."
                 },
                 "contracts": {
                   "type": "object",

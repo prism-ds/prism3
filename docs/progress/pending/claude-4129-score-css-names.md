@@ -4,7 +4,7 @@
 
 **Why match leaves, not split names.** A CSS name can't be split back into segments: `--pds3-color-text-on-brand` reads as `on.brand` or `on-brand`. So each leaf path is written out the way the ship build names it, `.` as `-`, and the CSS ref is looked up in that map. No committed brand has two leaves that collide this way (checked across all five trees); were two to, the first in tree order wins, as in a stock CSS build.
 
-**Decisions followed.** #4129 held three owner questions with recommendations: accept `--<root>-…` and the shipped `--pds3-…` (c), add `suggestions`, and keep `0` rates while naming each divisor (b). The batch (#5034) is marked ready with no decision pending, and this PR builds those three recommendations. The `0` rates on an empty run are unchanged; #4125's `rate` decision is the place to revisit them together.
+**Owner decisions (2026-12-07, on #4129).** All recommendations: (1) accept `--<root>-…`, `var(--<root>-…)` and the shipped `--pds3-…` (c); (2) add `suggestions`, with a distance bound so a far miss gets none; (3) keep `0` rates on an empty run and name each rate's divisor (b); (4) the description reads "it accepts" and "each CSS custom property resolved to".
 
 **Tests.** Two `mcp-test.ts` arms over real stdio, with hand-typed expectations: CSS NAMES (a shipped `--pds3-` property, a `--prism-` one in `var()`, a hyphenated segment) and SUGGESTIONS (a misspelled property and a misspelled path). Mutations: the CSS lookup dropped fails CSS NAMES by name; `suggestions` left empty fails SUGGESTIONS by name; the distance bound dropped fails NO FAR SUGGESTION by name; the length prune and band dropped (a full walk of every candidate) fails COST by name.
 
