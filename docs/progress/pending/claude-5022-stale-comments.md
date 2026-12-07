@@ -12,7 +12,7 @@ Six code comments said something the code no longer does. Each was checked again
 ### Held and filed
 
 - **#1837 is held, not changed.** Since #4014 `main.ts` reads `window` at import on the web host, so "imports under `tsx`" would still be false. It waits for #5013, as the comment on #1837 records.
-- **The Button options file's own header** (`domains/button-options.ts`, "WHERE THEY ARE DRAWN") repeats #2910's stale claim. It is outside #2910's record, so it is filed as its own issue under #5022.
+- **The Button options file's own header** (`domains/button-options.ts`, "WHERE THEY ARE DRAWN") repeats #2910's stale claim. It is outside #2910's record, so it is filed as #5112, under #5022.
 
 ### Checked
 
