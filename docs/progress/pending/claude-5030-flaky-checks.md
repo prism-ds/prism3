@@ -32,7 +32,6 @@ proves. No engine, studio or plugin source changed: only suites, a test script a
 - **#4429, `test-install-chromium.sh`.** The stall stand-in started its lock holder inside the 2 s bound, so a slow
   interpreter start let `timeout` kill it first. `run` now starts the holder, and waits for its lock, before the subject
   runs. Attempt 1 never checks the lock, so a holder that is already there is the world a stalled attempt 1 leaves.
-
 - **#5142, `test-docs-route.ts` (found by this lane's own verify).** `get` used Node's keep-alive agent. The site build
   is a `spawnSync`, which blocks the server too. When the build outlasted the 5 s keep-alive timeout, the server closed
   the pooled socket as the next GET went out on it, and the suite died with ECONNRESET (2 of 4 runs here). Requests now
