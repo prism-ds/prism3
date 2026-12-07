@@ -93,6 +93,15 @@ Verb-first, specific, sentence case, no terminal punctuation, ≤3 words to boun
 - **Errors:** Button has no error state — surface failures in an adjacent FieldMessage or Banner (errors belong to the form/field).
 - **Dialogs:** Match the destructive verb to the consequence ("Delete", not "Confirm"). Cancel = abort+revert; Close/Dismiss = dismiss info; never "OK" on an error.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 3 words | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `focus-ring`, `spinner`

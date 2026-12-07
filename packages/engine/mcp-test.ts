@@ -872,6 +872,24 @@ await new Promise((r) => setTimeout(r, 3000));
     && trackPreset(dlg) === 'surface' && trackPreset(dlgB) === 'fade',
     `#4467: get_component returns the motion patterns the catalog names for a def, with their tracks, and a brand's track override (dialog/enter panel.opacity: neutral ${trackPreset(dlg)}, brand ${trackPreset(dlgB)}; names ${dlgNames.join(', ') || 'none'})`);
 
+  // content (#822): get_component carries what each content prop holds and the copy guidance. Before #822 it carried
+  // neither. The oracle is literals typed here from Dialog's own prose (a required title that wraps, one or two
+  // sentences of description, one to three buttons), and the committed catalog's `content` prose.
+  const dlgCm = dlg.contentModel ?? {};
+  const catContent = (catalog as Record<string, { content?: Record<string, string> }>).dialog?.content;
+  const iconView = (await server.call('get_component', { id: 'icon' })).structuredContent ?? {};
+  const contentOff = [
+    JSON.stringify(dlgCm.title) === JSON.stringify({ kind: 'text', required: true, part: 'title', overflow: 'wrap' }) ? '' : `title ${JSON.stringify(dlgCm.title)}`,
+    dlgCm.description?.budget?.unit === 'sentences' && dlgCm.description?.budget?.target === 2 ? '' : `description ${JSON.stringify(dlgCm.description)}`,
+    dlgCm.children?.kind === 'region' && dlgCm.children?.part === 'body' && dlgCm.children?.overflow === 'scroll' ? '' : `children ${JSON.stringify(dlgCm.children)}`,
+    JSON.stringify(dlgCm.actions?.accepts) === JSON.stringify(['button', 'button-destructive', 'button-neutral']) && dlgCm.actions?.min === 1 && dlgCm.actions?.max === 3 ? '' : `actions ${JSON.stringify(dlgCm.actions)}`,
+    !!catContent?.labelPattern && JSON.stringify(dlg.content) === JSON.stringify(catContent) ? '' : `content ${JSON.stringify(dlg.content)?.slice(0, 60)}`,
+    !('contentModel' in iconView) ? '' : 'icon carries a content model it does not have',
+    JSON.stringify(dlgB.contentModel) === JSON.stringify(dlg.contentModel) ? '' : 'the brand view differs',
+  ].filter(Boolean);
+  ok(contentOff.length === 0,
+    `#822: get_component carries the joined content model and the content prose, brand-neutral and for a brand, and no model for a component without one (off: ${contentOff.join('; ') || 'none'})`);
+
   // the ceiling: every component, brand-neutral and for the brand, at or under the figure its description states
   const ceiling = Number((desc('get_component').match(/At most ([\d,]+) characters/)?.[1] ?? 'NaN').replace(/,/g, ''));
   const over: string[] = [];

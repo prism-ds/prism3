@@ -252,6 +252,11 @@ export const breadcrumbs: ComponentDef = {
     labelPattern: 'Each step is its page\'s own title, short and in sentence case. The root is "Home". No "You are here" prefix and no separators typed as text.',
   },
 
+  // #822 (shape C): a long trail collapses its middle behind one overflow button rather than wrapping.
+  contentModel: {
+    items: { kind: 'items', overflow: 'collapse' },
+  },
+
   docs: {
     usage: 'Use breadcrumbs on a site three or more levels deep, to show where a page sits and to climb back up. They follow the site\'s structure, not the visitor\'s history, and supplement the main navigation. For a one or two level site, use a single link back, or nothing. To go back in history, use the browser\'s Back or a Link. To switch between peers at one level, use Tabs. A trail of six steps collapses to four: Home, the overflow button, the parent and the current page. Pressing the button shows all six in place, and focus moves to the first step it revealed.',
     do: [

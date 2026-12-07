@@ -510,7 +510,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'get_component',
     title: 'Get one component\'s contract',
-    description: 'One component\'s contract: its props with their allowed values and defaults, its variants and states, each part with the tokens it may bind (grouped by the property it binds), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion: the motion.* tokens it binds and its motion patterns, each track naming the preset it plays on. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand\'s settings bind, and `values`, each named token\'s value (a color as a hex per mode). Without `brand` the answer is brand-neutral: token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most ' + COMPONENT_RESULT_CEILING.toLocaleString('en-US') + ' characters.',
+    description: 'One component\'s contract: its props with their allowed values and defaults, its variants and states, each part with the tokens it may bind (grouped by the property it binds), what its props hold (contentModel: each content prop\'s kind, length budget and what happens when it does not fit, where the component has one) and how to write them (content), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion: the motion.* tokens it binds and its motion patterns, each track naming the preset it plays on. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand\'s settings bind, and `values`, each named token\'s value (a color as a hex per mode). Without `brand` the answer is brand-neutral: token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most ' + COMPONENT_RESULT_CEILING.toLocaleString('en-US') + ' characters.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -530,6 +530,8 @@ export const toolDefs = (brandSchema: unknown) => [
         states: { type: 'array', items: { type: 'string' } },
         parts: { type: 'array', description: 'Each part: its path, kind, when it is present, and the tokens it may bind, by property.' },
         values: { type: 'object', description: 'With brand: each named token\'s value for the brand.' },
+        contentModel: { type: 'object', description: 'Where the component has one: each content prop, by name, with its kind, whether it is required, its length budget and what happens when it does not fit (overflow); a list adds the components it accepts and their count, a text or region the part it lands in.' },
+        content: { type: 'object', description: 'Copy guidance for a writer, per pattern (labelPattern, errorPattern and the like), where the component has any.' },
         whenToUse: { type: 'string' }, avoidWhen: { type: 'string' },
         partners: { type: 'object', description: 'commonPartners, composesWith and alternativeTo: component ids.' },
         motion: { type: 'object', description: 'The motion prose, the motion.* tokens it binds and, where the component has them, its motion patterns (with brand, the brand\'s overrides applied).' },
