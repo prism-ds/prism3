@@ -16,6 +16,11 @@ A polite line (`update-run-live`, kept beside the drawer so a repaint doesn't re
 
 The run's end asks the file with the brand the run left in it (`panelBrand(runTheme(steps))`, #3023 Q701 B), which is right for the badge. The open Queue's defaults, though, tick a due Theme (#3422 Q44 A), and with Theme ticked its due sets are measured against the panel's brand. So after a run that skipped a due Theme, the drawer asks again with the panel's brand and waits past the run's answer (`skipRead`). The ask is deferred a microtask: the drawer's repaint runs inside `endStep`, before the run's own request, and the host answers in order. Found in review; the 4992-S2 arm reproduced it on the unfixed shell (one read, the stored brand's).
 
+### Owner decisions on #5018 (2026-12-06)
+
+- **Call 12, a failed set:** a finished row reads how it went. An added set reads its own build's result from the build queue (`RunNow.failed` / `issues`, from `lastRun` once the step has ended); a row that is its step reads the step's result. A failure gets Activity's error mark in the bad ink and "Failed", a build with problems the warning mark and "With problems"; both still count as finished. A set the update reaches stays ok, because the update's failure ends the run.
+- **Call 8, the button's width:** the count stays in the button, drawn in tabular digits with its width reserved for the widest it can read in the run (`data-max` drawn as a zero-height `::after` line), so the button widens once at the press and then holds. S1.4 measures the whole button again.
+
 ### Tests
 
 New `test:chrome` section `4992-S2` (light and dark at 1280, light at 380), every expectation typed from the fixture. Suites written for the dialog's close on Update file collapse the drawer after it (`updatesClosed`) or open it only if closed (`updatesOpen`), so their flows read as before.
