@@ -2305,7 +2305,7 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
       // #3225: the slot text moving into its property, every carried instance named.
       ...(p.slotTextMigration && !p.blockers.length ? slotTextLines(p.set, p.slotTextMigration) : []),
       // #5094: a nested instance's text moving onto the set's own property, every carried instance named.
-      ...(p.nestTextCarry && !p.blockers.length ? nestTextLines(p.set, p.nestTextCarry) : []),
+      ...(p.nestTextCarry && !p.blockers.length ? nestTextLines(p.nestTextCarry) : []),
       // #3796 review B2: a kept carry this version can't read, named once per set.
       ...(p.carryUnreadable?.length ? [unreadableLine(p.set)] : []),
       // #2865: the description's change, named, and one a designer changed, kept.

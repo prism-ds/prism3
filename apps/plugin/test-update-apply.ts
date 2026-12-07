@@ -305,6 +305,7 @@ import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, ledgerAfter, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
+import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { readFileSync } from 'node:fs';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
@@ -8150,7 +8151,8 @@ section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, ke
 // Mutations, each on a `wip:` commit: the fill's `setProperties` dropped → `nav-item label carry/products` and
 // `/section 2`; the capture's `lost` list dropped → `nav-item label carry/chevron named`; the arrow's line reverted to
 // the old "Can't carry over: its link's …" wording → `/chevron named` and `/dry run lines`; the lost value's line reverted
-// to the old DRAFT ("Can't carry over: …" / "not carried over: …") → `/state dry run` and `/state apply`.
+// to the old DRAFT ("Can't carry over: …" / "not carried over: …") → `/state dry run` and `/state apply`; the summary
+// reverted to the old DRAFT ("what was set on the nested link moves onto …") → `/summary` and `/dry run lines`.
 section('nav-item label carry — a placed PageNav.Item keeps its label across the re-point to NavItem, and its chevron is named (#5094)');
 {
   const next = plansOf('nav-item');
@@ -8223,8 +8225,11 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
   const lines = previewVerdict(pre).lines;
   // The owner's wording for the menu arrow (#5094, decision C, 2026-12-07), typed.
   const ARROW_WORDS = "Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.";
-  ok(lines.some((l) => l.includes('"label" keeps "Products"')) && lines.some((l) => l.endsWith(`"label" keeps "Section 2". ${ARROW_WORDS}`) && !l.includes('trailing icon') && !l.includes("Can't carry over")),
-    `nav-item label carry/dry run lines: the check names each carried label, and the chevron that can't carry, before anything is written (${lines.filter((l) => l.includes('PageNav.Item instance') || l.includes('nav-item instance')).join(' | ').slice(0, 400)})`);
+  // The owner's wording for the summary and each item's line (#5099, 2026-12-07), typed. The shim's placed items sit on
+  // no page, so each line names the item by its label alone.
+  ok(lines.includes(`Nav item: page names move from the old link onto each item's own label. 2 items in this file, 1 with something that couldn't be kept.`)
+    && lines.includes(`"Products": keeps its label.`) && lines.includes(`"Section 2": keeps its label. ${ARROW_WORDS}`),
+    `nav-item label carry/dry run lines: the check names each carried label, and the chevron that can't carry, before anything is written (${lines.filter((l) => l.startsWith('Nav item:') || l.startsWith('"')).join(' | ').slice(0, 400)})`);
   const o = res.outcomes[0];
   // The chevron that can't carry makes the set one to check (⚠), never a bare ✓; nothing else is wrong with it.
   ok(applyVerdict(res).headline === '⚠ Updated 1 set · 1 to check' && applyVerdict(res).completed && !res.refusedAll && o?.merged?.length === 2 && o.content.length === 0 && o.identity.length === 0 && o.carriedNest?.instances === 2 && o.carriedNest.carried === 2 && o.carriedNest.misses.length === 0,
@@ -8238,8 +8243,8 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
   ok(labelOf(untouched) === 'Nav item' && !(untouched as { _swaps?: number })._swaps,
     `nav-item label carry/default kept: an item nobody typed into keeps the default, "Nav item", unswapped (${JSON.stringify(labelOf(untouched))})`);
   const v = applyVerdict(res);
-  const named = v.lines.find((l) => l.includes('("Section 2")') && l.includes(ARROW_WORDS)) ?? '';
-  ok(named.endsWith(`: ${ARROW_WORDS}`) && !named.includes('carried over') && o?.carriedNest?.lost.length === 1 && mainName(section2).includes('expansion=none')
+  const named = v.lines.find((l) => l.startsWith('"Section 2":') && l.includes(ARROW_WORDS)) ?? '';
+  ok(named === `"Section 2": ${ARROW_WORDS}` && o?.carriedNest?.lost.length === 1 && mainName(section2).includes('expansion=none')
     && v.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${ARROW_WORDS}`))),
     `nav-item label carry/chevron named: the chevron a horizontal Nav item has no place for is named after the update and warned, and the item stays horizontal with expansion none, never moved to vertical (${named}; ${JSON.stringify(v.causes.map((c) => c.kind))})`);
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
@@ -8262,14 +8267,41 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     const STATE_WORDS = `Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`;
     const { pre: pre2, res: res2 } = await confirm(w2, [{ def: 'nav-item', plans: next }]);
     const cap = pre2.sets[0]?.nestTextCarry?.instances.find((c) => c.id === String(pricing.id));
-    const dry = previewVerdict(pre2).lines.find((l) => l.includes('("Pricing")')) ?? '';
-    ok(!!cap && !cap.arrow && cap.values.label === 'Pricing' && dry.endsWith(`"label" keeps "Pricing". ${STATE_WORDS}`) && !dry.includes(ARROW_WORDS),
+    const dry = previewVerdict(pre2).lines.find((l) => l.startsWith('"Pricing":')) ?? '';
+    ok(!!cap && !cap.arrow && cap.values.label === 'Pricing' && dry === `"Pricing": keeps its label. ${STATE_WORDS}`,
       `nav-item label carry/state dry run: the check carries the label and names the state a Nav item has no place for, with no menu arrow (${dry || JSON.stringify(cap)})`);
     const v2 = applyVerdict(res2);
-    const after = v2.lines.find((l) => l.includes('("Pricing")') && l.includes('Nav item has no place')) ?? '';
-    ok(v2.headline === '⚠ Updated 1 set · 1 to check' && labelOf(pricing) === 'Pricing' && after.endsWith(`: ${STATE_WORDS}`) && !after.includes(ARROW_WORDS)
+    const after = v2.lines.find((l) => l.startsWith('"Pricing":') && l.includes('Nav item has no place')) ?? '';
+    ok(v2.headline === '⚠ Updated 1 set · 1 to check' && labelOf(pricing) === 'Pricing' && after === `"Pricing": ${STATE_WORDS}`
       && v2.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${STATE_WORDS}`))),
       `nav-item label carry/state apply: ${v2.headline}; the label reads "Pricing" and the state is named after the update and warned (${JSON.stringify(labelOf(pricing))}; ${after})`);
+  }
+
+  // THE OWNER'S LINES, ONE BY ONE (#5099, owner-approved 2026-12-07), each expectation typed by hand: the summary with
+  // nothing lost and with something lost, the singular count, an item that keeps its label, one with nothing to carry,
+  // one inside another component, and an item on no page (named by its label alone) or with no label (by its layer name).
+  {
+    const cap = (o: Partial<NestTextCapture>): NestTextCapture => ({ id: 'x', name: 'PageNav.Item', page: 'Home', member: 'selection=unselected, size=medium', values: {}, lost: [], ...o });
+    const keeps = cap({ values: { label: 'Products' } });
+    const arrow = cap({ values: { label: 'Section 2' }, arrow: true });
+    const nothing = cap({ page: 'Pricing', lost: [`Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`] });
+    const owned = cap({ values: { label: 'Docs' }, page: 'Components', owned: true });
+    const clean = nestTextLines({ nests: ['link'], instances: [keeps, owned] });
+    const one = nestTextLines({ nests: ['link'], instances: [keeps] });
+    const lossy = nestTextLines({ nests: ['link'], instances: [keeps, arrow, nothing] });
+    ok(clean[0] === `Nav item: page names move from the old link onto each item's own label. 2 items in this file.`
+      && one[0] === `Nav item: page names move from the old link onto each item's own label. 1 item in this file.`
+      && lossy[0] === `Nav item: page names move from the old link onto each item's own label. 3 items in this file, 2 with something that couldn't be kept.`,
+      `nav-item label carry/summary: the set's line reads the owner's words, the count singular for one item and the second clause only when something couldn't be kept (${[clean[0], one[0], lossy[0]].join(' | ')})`);
+    ok(clean[1] === `"Products" on Home: keeps its label.` && lossy[2] === `"Section 2" on Home: keeps its label. Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.`,
+      `nav-item label carry/keeps: an item's line names its label and page, then the arrow's sentence when it had one (${clean[1]} | ${lossy[2]})`);
+    ok(lossy[3] === `"PageNav.Item" on Pricing: nothing to carry. Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`,
+      `nav-item label carry/nothing to carry: an item with no label to carry is named by its layer name, says so, then names what it couldn't keep (${lossy[3]})`);
+    ok(clean[2] === `"Docs" on Components: part of another component, so that component's update handles it.`,
+      `nav-item label carry/inside a component: an item inside another component is left to that component's update, in the owner's words (${clean[2]})`);
+    const bare = nestTextLines({ nests: ['link'], instances: [cap({ values: { label: 'About' }, page: '' }), cap({ name: '', page: '', arrow: true })] });
+    ok(bare[1] === `"About": keeps its label.` && bare[2] === `An item: nothing to carry. Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.`,
+      `nav-item label carry/no page: an item on no page drops "on ‹page›", and one with no label or layer name reads "An item" (${bare.slice(1).join(' | ')})`);
   }
 }
 

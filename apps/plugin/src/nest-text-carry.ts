@@ -136,44 +136,45 @@ export const keptNestLive = async (set: NestNode, kept: readonly NestTextCapture
   return out;
 };
 
-// ---- the words (#5094: the menu arrow's line and the lost value's line are the owner's, 2026-12-07; the rest DRAFT) ----
+// ---- the words (#5094, #5099: every line here is the owner's wording, owner-approved 2026-12-07) ----------------
+// The words are Nav item's: `nav-item` is the only def with a `nest-text` entry. A new entry for another set needs its
+// own wording from the owner before it ships.
 
-/** The menu arrow's line, the owner's wording (#5094, 2026-12-07). Not DRAFT. */
+/** The menu arrow's line, the owner's wording (#5094, owner-approved 2026-12-07). */
 export const ARROW_LINE = "Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.";
 /** Any other value on the nested Link that a Nav item can't hold, such as a `state` override: one sentence per value,
  *  owner-approved 2026-12-07 (#5099). Each value gets the whole approved sentence, rather than one sentence listing
  *  several, so every line reads exactly as approved and no plural form is invented for the owner. */
 const lostLine = (prop: string, value: string): string => `Couldn't keep this item's "${prop}" setting (${value}): a Nav item has no place for it.`;
 
-/** Which instance, as a designer finds it: its layer name, the text it shows (placed items share one layer name, as
- *  every item of a header row is "PageNav.Item"), and its page. DRAFT. */
-const who = (set: string, c: NestTextCapture): string => {
-  const shows = Object.values(c.values)[0];
-  return `${set} instance "${c.name}"${shows !== undefined ? ` (${JSON.stringify(shows)})` : ''}${c.page ? ` on ${c.page}` : ''}`;
+/** Which item, as a designer finds it: `"‹label›" on ‹page›`, owner-approved 2026-12-07 (#5099). The label is the one
+ *  the item carries. An item with no label to carry (one whose only change has nowhere to go) is named by its layer
+ *  name instead, in the same quotes, as the layers panel shows it; an item with neither reads "An item". With no page
+ *  (an item the host can't place on one), the line drops " on ‹page›" rather than naming an empty one. */
+const who = (c: NestTextCapture): string => {
+  const label = Object.values(c.values)[0] ?? (c.name || undefined);
+  return `${label !== undefined ? JSON.stringify(label) : 'An item'}${c.page ? ` on ${c.page}` : ''}`;
 };
 
-/** One instance's line: what the update carries (DRAFT), and what it can't (the owner's lines). */
-export const nestTextLine = (set: string, c: NestTextCapture): string => {
-  const where = who(set, c);
-  if (c.owned) return `${where}: inside a component, so it follows that component's own update and is not changed here.`;
-  const moves = Object.entries(c.values).map(([to, v]) => `"${to}" keeps ${JSON.stringify(v)}`);
-  const arrow = c.arrow ? ` ${ARROW_LINE}` : '';
-  const lost = c.lost.length ? ` ${c.lost.join(' ')}` : '';
-  return `${where}: ${moves.length ? moves.join(', ') : 'nothing to carry'}.${arrow}${lost}`;
+/** One item's line, owner-approved 2026-12-07 (#5099): it keeps its label, or has nothing to carry, then the arrow's
+ *  and each lost value's sentence. An item inside another component is that component's update's to write. */
+export const nestTextLine = (c: NestTextCapture): string => {
+  const where = who(c);
+  if (c.owned) return `${where}: part of another component, so that component's update handles it.`;
+  const head = Object.keys(c.values).length ? 'keeps its label.' : 'nothing to carry.';
+  return [`${where}: ${head}`, ...(c.arrow ? [ARROW_LINE] : []), ...c.lost].join(' ');
 };
 
-/** The apply's line for what one instance could not carry, after the update: the menu arrow and each other value, in
- *  the owner's words (2026-12-07). */
-export const nestLostLine = (set: string, c: NestTextCapture): string => {
-  const parts = [...(c.arrow ? [ARROW_LINE] : []), ...c.lost];
-  return `${who(set, c)}: ${parts.join(' ')}`;
-};
+/** The apply's line for what one item could not keep, after the update: the same prefix, then the menu arrow and each
+ *  other value, in the owner's words (2026-12-07). */
+export const nestLostLine = (c: NestTextCapture): string => [`${who(c)}:`, ...(c.arrow ? [ARROW_LINE] : []), ...c.lost].join(' ');
 
-/** The set's summary line, then one line per instance, every one listed. DRAFT. */
-export const nestTextLines = (set: string, m: NestTextCarry): string[] => {
-  const head = `${set}: what was set on the nested ${m.nests.join(', ')} moves onto the component's own properties.`;
+/** The set's summary line, owner-approved 2026-12-07 (#5099), then one line per item, every one listed. */
+export const nestTextLines = (m: NestTextCarry): string[] => {
+  const n = m.instances.length;
   const lossy = m.instances.filter(nestLossy).length;
-  return [`${head} ${m.instances.length} instance${m.instances.length === 1 ? '' : 's'} in this file ${m.instances.length === 1 ? 'is' : 'are'} carried across${lossy ? `, ${lossy} with something that can't carry over` : ''}.`, ...m.instances.map((c) => nestTextLine(set, c))];
+  const count = `${n} item${n === 1 ? '' : 's'} in this file`;
+  return [`Nav item: page names move from the old link onto each item's own label. ${count}${lossy ? `, ${lossy} with something that couldn't be kept` : ''}.`, ...m.instances.map(nestTextLine)];
 };
 
 // ---- the fill -------------------------------------------------------------------------------------------------
@@ -189,7 +190,7 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
   for (const c of captured.instances) {
     if (c.owned) continue;
     if (breathe && ++k % 24 === 0) await breathe();
-    if (nestLossy(c)) out.lost.push(nestLostLine(setName, c));
+    if (nestLossy(c)) out.lost.push(nestLostLine(c));
     if (!Object.keys(c.values).length) continue;
     const inst = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;
