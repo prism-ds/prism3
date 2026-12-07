@@ -38,6 +38,8 @@
  * #4796: the repeated-`seq` void dropped → `calls/repeated-seq-restart`, `calls/repeated-seq-rerun`,
  * `calls/repeated-outcome-seq`; the void keyed on `seq` alone (not kind and `seq`) → `calls/good-late-shares-seq`; the
  * runner's `freshCallLog` made a no-op → `runner/fresh-call-log`. 207 assertions run.
+ * #3692: `set-override` left out of `CONFIRMED_WRITE_CMDS` → `R7/bad-set-override-confirm-hashed`; left out of
+ * `HASHED_CONFIRM_CMDS` → `R7/good-set-override-confirm-no-hash`. 213 assertions run.
  * THE PLUGIN IS THE ORACLE for the `args/*` arms (#3469): every command `setupCommands`, `resetCommands` and
  * `captureCommands` send goes through the plugin's own `parseCommand` (and `parseRunCode` for the dev `run-code`),
  * imported from `apps/plugin/src/`, and an arg it refuses, drops or rewrites fails that command's arm by its key.
@@ -365,6 +367,10 @@ for (const [name, cmd, args, writes] of [
   ['update-file-confirm-no-hash', 'update-file', { confirm: true }, false],
   ['update-file-check', 'update-file', {}, false],
   ['panels-clean-confirm', 'panels-clean', { confirm: true }, true],
+  // #3692: a confirmed set-override writes the theme's role overrides; its preview and an unhashed confirm do not.
+  ['set-override-confirm-hashed', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: true, previewHash: 'abcdef01' }, true],
+  ['set-override-confirm-no-hash', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: true }, false],
+  ['set-override-preview', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: false }, false],
 ] as const) {
   const r = fresh();
   r.calls.push({ kind: 'attempt', seq: 0, cmd, args } as any, { kind: 'outcome', seq: 0, outcome: writes ? 'ok' : 'error' } as any);
